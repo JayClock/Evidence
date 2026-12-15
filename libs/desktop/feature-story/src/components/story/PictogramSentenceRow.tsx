@@ -58,22 +58,13 @@ export function PictogramSentenceRow({
           {timing.displayDate}
         </time>
       )}
-      {needsDecision ? (
+      {needsDecision && (
         <Badge
           variant="outline"
           className="border-warning-border bg-warning-subtle text-warning"
         >
           待拍板
         </Badge>
-      ) : (
-        scene.hardeningStatus === 'ready' && (
-          <Badge
-            variant="outline"
-            className="border-success-border bg-success-subtle text-success"
-          >
-            已硬化
-          </Badge>
-        )
       )}
       <ChevronRight
         aria-hidden="true"

@@ -601,7 +601,6 @@ export const installDesktopApi = ({
       },
     },
     agent: {
-      hardenStory: async () => ({ ok: false, reason: '未配置内置硬化模型' }),
       getSessionState: async ({ rootPath }) => sessionStateFor(rootPath),
       warmSession: async ({ rootPath }) => {
         calls.warmSession.push(rootPath);

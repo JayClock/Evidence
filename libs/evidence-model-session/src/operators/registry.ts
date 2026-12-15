@@ -58,10 +58,6 @@ import {
   upsertDisputePlaybacks,
 } from '../mutations/storyReviewMutations.js';
 import {
-  HardenSubgraphInputSchema,
-  applySubgraphHardening,
-} from '../session/backgroundHardeningQueue.js';
-import {
   TraceEvidenceInputSchema,
   traceEvidence,
 } from '../mutations/traceEvidence.js';
@@ -287,13 +283,6 @@ const definitions = [
       `反转依赖 · ${targetConfirmationRef} ⇢ ${providerConfirmationRef}`,
   }),
 
-  defineModelOperator({
-    name: 'harden_subgraph_to_l2',
-    label: '局部契约硬化',
-    description: '由后台队列将通过交付校验的工程字段写入指定修订。',
-    inputSchema: HardenSubgraphInputSchema,
-    apply: applySubgraphHardening,
-  }),
   defineModelOperator({
     name: 'record_assumptions',
     label: '登记业务假设',

@@ -52,20 +52,15 @@ export function createStory(
   draft: DomainModelDocument,
   input: DomainStoryAST,
 ): void {
-  const { deliveryRevisions: _revisions, ...story } = input;
-  publish(draft, [...draft.stories, DomainStoryASTSchema.parse(story)]);
+  publish(draft, [...draft.stories, DomainStoryASTSchema.parse(input)]);
 }
 
 export function replaceStory(
   draft: DomainModelDocument,
   input: DomainStoryAST,
 ): void {
-  const old = requireStory(draft, input.id);
-  const { deliveryRevisions: _revisions, ...story } = input;
-  const next = DomainStoryASTSchema.parse({
-    ...story,
-    ...(old.deliveryRevisions && { deliveryRevisions: old.deliveryRevisions }),
-  });
+  requireStory(draft, input.id);
+  const next = DomainStoryASTSchema.parse(input);
   publish(
     draft,
     draft.stories.map((story) => (story.id === next.id ? next : story)),

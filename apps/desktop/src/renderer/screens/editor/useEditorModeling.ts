@@ -18,7 +18,6 @@ import {
   useAgentConversation,
   useTurnCheckpoints,
 } from '@evidence/desktop-feature-agent';
-import { useBackgroundHardening } from './useBackgroundHardening';
 import { useLiveModelBridge } from '../../state/useLiveModelBridge';
 import { useAiConfiguration } from '../../state/AiConfiguration';
 import type { EditorSessionState } from '../../state/useEditorSession';
@@ -81,12 +80,6 @@ export const useEditorModeling = (
     liveModel.prompt,
   );
   const { running, submit, reload } = agent;
-  const hardening = useBackgroundHardening(
-    project.rootPath,
-    session,
-    state.persistence.kind === 'conflict',
-    ai?.settingsRevision ?? 0,
-  );
   const changedTargetsByMessageId = useMemo(
     () =>
       new Map<string, ChangedTargets>(
@@ -342,7 +335,6 @@ export const useEditorModeling = (
     agent,
     liveModel,
     checkpoints,
-    hardening,
     changedTargetsByMessageId,
     modelActionsBlocked,
     dock,

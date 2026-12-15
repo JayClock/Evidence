@@ -39,10 +39,3 @@ export {
   livePreviewOf,
   parseLiveDeliveryInput,
 } from './liveDeliveryPreview.js';
-
-export {
-  runStoryHardening,
-  hardeningCompletionTool,
-  readHardeningCompletion,
-  type HardeningCompletion,
-} from './storyHardeningService.js';

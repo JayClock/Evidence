@@ -67,7 +67,7 @@ async function stagedCase(id: string) {
   return { beforeDocument, checks: vars.checks, run, trial };
 }
 
-it('SE02 records the selected alternative and validates revised steps without treating pending hardening as a draft failure', async () => {
+it('SE02 records the selected alternative and validates revised steps in the main modeling turn', async () => {
   const { beforeDocument, checks, run, trial } = await stagedCase('SE02');
   const focus = await run('get_focus_context', {});
   expect(focus).toMatchObject({
@@ -100,6 +100,18 @@ it('SE02 records the selected alternative and validates revised steps without tr
       },
     })),
   });
+  await run('mutate_rules', {
+    upsert: [
+      {
+        ruleId: 'rule.request.renewal-deadline',
+        patch: {
+          expression: 'self.started_at + duration("48h")',
+          label: '会员续费申请自发起起 48 小时有效',
+          description: '会员续费申请自发起起 48 小时有效',
+        },
+      },
+    ],
+  });
   await run('resolve_assumptions', {
     resolutions: [
       {
@@ -111,13 +123,12 @@ it('SE02 records the selected alternative and validates revised steps without tr
   });
   await run('run_sensors', {});
   const metadata = await trial();
-  expect(
-    metadata.sensorOutcome.report.issues.some(
-      ({ code }) => code === 'STORY_HARDENING_REQUIRED',
-    ),
-  ).toBe(true);
+
   const grade = gradeSensors(metadata, checks, 100);
-  expect(grade.pass, grade.reason).toBe(true);
+  expect(
+    grade.pass,
+    `${grade.reason}\n${JSON.stringify(metadata.sensorOutcome.report.issues.filter(({ severity }) => severity === 'block'))}`,
+  ).toBe(true);
   expect(
     gradeSensors({ ...metadata, finalDocument: beforeDocument }, checks, 100)
       .reason,

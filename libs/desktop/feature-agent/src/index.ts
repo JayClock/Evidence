@@ -6,5 +6,3 @@ export {
   readStorySuggestions,
   stripStorySuggestions,
 } from './state/storySuggestions';
-
-export { IncrementalHardeningBadge } from './components/agent/IncrementalHardeningBadge';

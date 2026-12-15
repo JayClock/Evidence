@@ -1,6 +1,4 @@
 import type { AggregateStory } from '@evidence/schema';
-import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
-import type { HardeningJob } from '@evidence/model-session';
 import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ContextKind, DomainStoryAST } from '@evidence/schema';
@@ -12,7 +10,6 @@ import {
   type FlattenedBreachStory,
   type FlowScenarioTrace,
   type StoryActSummary,
-  type StoryScene,
   type StoryFlowGroup,
   type FlowPrefixProgress,
 } from '@evidence/model-core';
@@ -49,8 +46,6 @@ type FlowNavigatorRailProps = {
   journeys?: readonly FlowScenarioTrace[];
   activeJourneyActs?: readonly StoryActSummary[];
   activeActKey?: string;
-  reviewScenes?: readonly StoryScene[];
-  hardening?: HardeningJob;
   contextLabels?: ReadonlyMap<string, string>;
   contextKinds?: ReadonlyMap<string, ContextKind>;
   domainStories?: readonly AggregateStory[];
@@ -71,11 +66,7 @@ type FlowNavigatorRailProps = {
 
 type FlowControls = Pick<
   FlowNavigatorRailProps,
-  | 'selectedStoryId'
-  | 'onSelectFlow'
-  | 'onSelectStep'
-  | 'reviewScenes'
-  | 'hardening'
+  'selectedStoryId' | 'onSelectFlow' | 'onSelectStep'
 >;
 type Coverage = { bound: number; total: number };
 
@@ -108,27 +99,6 @@ function JourneyActs({
             const open = openActKey === actKey;
             const title = alias ? `${storyTitle} [${alias}]` : storyTitle;
             const firstStep = stepIndexes[0];
-            const scenes =
-              controls.reviewScenes?.filter(({ stepIndex }) =>
-                stepIndexes.includes(stepIndex),
-              ) ?? [];
-            const statuses = scenes.map(
-              ({ hardeningStatus }) => hardeningStatus,
-            );
-            const active =
-              controls.hardening &&
-              scenes.some(
-                ({ storyId, stepId }) =>
-                  storyId === controls.hardening?.storyId &&
-                  stepId === controls.hardening.stepId,
-              );
-            const status = active
-              ? 'working'
-              : (statuses.find((value) => value === 'awaiting_decision') ??
-                statuses.find(
-                  (value) => value === 'pending' || value === 'stale',
-                ) ??
-                statuses.find((value) => value === 'ready'));
             return (
               <li key={actKey} className="min-w-0">
                 <button
@@ -149,7 +119,6 @@ function JourneyActs({
                     {index + 1}.
                   </span>
                   <span className="min-w-0 flex-1 truncate">{storyTitle}</span>
-                  {status && <IncrementalHardeningBadge status={status} />}
                   {alias && (
                     <Badge
                       variant="outline"

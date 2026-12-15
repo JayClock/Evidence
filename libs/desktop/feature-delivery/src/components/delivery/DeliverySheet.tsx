@@ -69,7 +69,7 @@ export interface DeliverySheetProps<
   renderScenarioAction?: (storyId: string | null) => ReactNode;
   onFocusEntity?: (entityRef: string, lens?: 'engineering') => void;
   onDebugFlow?: (storyId: string, entityRef: string, sequence?: number) => void;
-  onJumpToAssumption?: (target: DeliveryFrontierTarget) => void;
+  onJumpToFrontier?: (target: DeliveryFrontierTarget) => void;
 }
 
 export function DeliverySheet<Finding extends PreflightFinding>({
@@ -117,7 +117,7 @@ function DeliveryWorkspace<Finding extends PreflightFinding>({
   renderScenarioAction,
   onFocusEntity,
   onDebugFlow,
-  onJumpToAssumption,
+  onJumpToFrontier,
 }: Omit<
   DeliverySheetProps<Finding>,
   'open' | 'onOpenChange' | 'onCloseAutoFocus'
@@ -362,7 +362,7 @@ function DeliveryWorkspace<Finding extends PreflightFinding>({
               <AcceptanceFrontierBanner
                 analysis={analysis}
                 current={current}
-                onJumpToAssumption={onJumpToAssumption}
+                onJumpToFrontier={onJumpToFrontier}
               />
               {standalone && (
                 <Button

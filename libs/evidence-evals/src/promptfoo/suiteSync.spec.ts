@@ -126,7 +126,6 @@ it.each([
   'staged-evolution',
   'ablation',
   'models',
-  'hardening',
   'grader-calibration',
 ])('loads every case and wires the Langfuse hook for %s', (name) => {
   const suite = yaml(name);

@@ -1,9 +1,7 @@
 import {
-  computeSubgraphDependencyClosure,
   createDomainGraph,
   indexStoryReview,
   projectDisputeEvidenceChain,
-  type SensorIssue,
 } from '@evidence/model-core';
 import {
   indexAggregateOwnerParties,
@@ -257,25 +255,4 @@ export function stagedIssues(
       issues.push(`readDenial: ${storyId}`);
   }
   return issues;
-}
-
-/** This harness stops before the desktop background hardening queue runs. */
-export function expectedPendingHardening(
-  document: DomainModelDocument,
-  decision: StagedChecks['assumptionDecision'],
-  issue: SensorIssue,
-): boolean {
-  if (!decision || issue.code !== 'STORY_HARDENING_REQUIRED') return false;
-  const ref = issue.issueId.split(':').at(-1);
-  const [storyId, stepId] = ref?.split('#') ?? [];
-  if (!storyId || !stepId) return false;
-  return (
-    computeSubgraphDependencyClosure(
-      indexStoryReview(document),
-      storyId,
-      stepId,
-    )?.assumptions.some(
-      ({ id, status }) => id === decision.id && status === decision.status,
-    ) ?? false
-  );
 }

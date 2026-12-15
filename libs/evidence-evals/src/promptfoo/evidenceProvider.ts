@@ -19,7 +19,6 @@ import {
   TURN_TRACE_NOTIFICATION,
   createPiAcpHarnessAgent,
   EVIDENCE_PROMPT_SECTIONS,
-  L2_SUBGRAPH_HARDENING_PROMPT,
   PI_AGENT_DIR_ENV,
   type HarnessTelemetry,
   type PiSessionUsage,
@@ -27,10 +26,6 @@ import {
 } from '@evidence/agent';
 import { createEvidenceMcpServer, createEvidenceTools } from '@evidence/mcp';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import {
-  EngineeringPatchSchema,
-  hardeningCompletionTool,
-} from '@evidence/model-session';
 import type { DomainModelDocument } from '@evidence/schema';
 import type { SensorOutcome } from '@evidence/sensors';
 import type {
@@ -82,7 +77,7 @@ export interface EvidenceMetadata {
 }
 
 interface ProviderConfig {
-  mode?: 'l2-hardening' | 'echo';
+  mode?: 'echo';
   suite?: string;
   captureTrace?: boolean;
   providerId?: string;
@@ -158,59 +153,6 @@ export default class EvidenceProvider implements ApiProvider {
       thinkingLevel: this.thinkingLevel,
     };
   }
-  private async harden(
-    prompt: string,
-    telemetry?: HarnessTelemetry,
-    signal?: AbortSignal,
-  ): Promise<ProviderResponse> {
-    const { model, modelRuntime, thinkingLevel } = await this.modelOptions();
-    const request = {
-      systemPrompt: L2_SUBGRAPH_HARDENING_PROMPT,
-      messages: [
-        { role: 'user' as const, content: prompt, timestamp: Date.now() },
-      ],
-      tools: [hardeningCompletionTool],
-    };
-    const span = telemetry?.startCompletion(
-      'evidence-l2-hardening',
-      model,
-      request,
-    );
-    const response = await modelRuntime
-      .completeSimple(model, request, {
-        signal,
-        maxTokens: 4096,
-        reasoning: thinkingLevel === 'off' ? undefined : thinkingLevel,
-      })
-      .catch((error) => {
-        span?.interrupt(signal?.aborted === true);
-        throw error;
-      });
-    span?.finish(response);
-    const calls = response.content.filter((p) => p.type === 'toolCall');
-    const patch = EngineeringPatchSchema.safeParse(calls[0]?.arguments);
-    const valid =
-      response.stopReason === 'toolUse' &&
-      calls.length === 1 &&
-      calls[0].name === hardeningCompletionTool.name &&
-      patch.success;
-    return {
-      output: valid ? JSON.stringify(patch.data) : '',
-      error: valid
-        ? undefined
-        : 'Expected one valid harden_subgraph_to_l2 patch',
-      tokenUsage: {
-        total: response.usage.totalTokens,
-        prompt:
-          response.usage.input +
-          response.usage.cacheRead +
-          response.usage.cacheWrite,
-        completion: response.usage.output,
-      },
-      cost: response.usage.cost.total,
-      metadata: { tools: calls.map((c) => c.name) },
-    };
-  }
   async callApi(
     prompt: string,
     context?: CallApiContextParams,
@@ -227,9 +169,7 @@ export default class EvidenceProvider implements ApiProvider {
       response =
         this.mode === 'echo'
           ? { output: prompt }
-          : this.mode === 'l2-hardening'
-            ? await this.harden(prompt, telemetry, options?.abortSignal)
-            : await this.model(prompt, context, options, telemetry);
+          : await this.model(prompt, context, options, telemetry);
       if (span && trial) {
         const metrics = response.metadata
           ?.draftMetrics as EvidenceMetadata['draftMetrics'];

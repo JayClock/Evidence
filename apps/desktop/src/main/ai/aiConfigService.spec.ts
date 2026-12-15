@@ -93,18 +93,6 @@ afterEach(async () => {
 });
 
 describe('managed Evidence AI configuration', () => {
-  it('explains why background repair cannot start without a built-in model', async () => {
-    const { service } = await setup();
-    await expect(
-      service.completeHardening({
-        scope: {},
-        gaps: ['missing sample'],
-        previous: {},
-        signal: new AbortController().signal,
-      }),
-    ).rejects.toThrow('未配置内置硬化模型');
-  });
-
   it('configures a provider without global Pi, persists encrypted keys, keeps blanks and clears nulls', async () => {
     const { agentDir, service, endpoint, reloadFromDisk, read } = await setup();
     expect(await service.getStatus()).toMatchObject({

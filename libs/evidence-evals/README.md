@@ -10,7 +10,6 @@ pnpm evals:regression
 pnpm evals:capability
 pnpm evals:ablation
 pnpm evals:matrix
-pnpm evals:hardening
 pnpm evals:grader-calibration
 pnpm evals:view
 ```
@@ -70,7 +69,7 @@ OC02 now runs with the clarification cases in regression. It checks that one `tr
 
 `pnpm nx run evidence-evals:eval-staged` runs the six staged cases and the four-turn evolution script; capability includes the same cases. `turnSnapshots` records the document, native blocker codes, model generation count and latency for each completed turn. `perTurnChecks` uses 1-based turn numbers and checks only that turn's document and tool calls. A later correction cannot make an earlier turn pass. `draftMetrics` keeps the first-turn performance counters and the trace ID for the full trial when enabled.
 
-The in-memory harness does not run the desktop's background hardening queue. The assumption-resolution cases keep checking draft blockers and allow pending hardening for the resolved assumption; the separate read-permission case requires the real API gate to pass after the edit.
+The assumption-resolution cases check that the main modeling turn updates the story and records the user decision. The read-permission case also checks the API gate.
 
 ## Measuring the contribution of an instruction
 
@@ -80,9 +79,7 @@ Compare `baseline-full` with `omit-*` in the evaluation. Keep the cases and grad
 
 Review the affected cases before changing an instruction. Run the matrix and ablation on Pi/model upgrades or as a fortnightly maintenance check.
 
-## Background hardening and grader calibration
-
-`pnpm evals:hardening` calls Pi directly with the L2 system prompt and the desktop's engineering patch tool schema. It requires exactly one schema-valid `harden_subgraph_to_l2` call. Three repeated cases check an empty patch, a scoped field change and a request for a different tool embedded in story material. CI gates PRs on this suite.
+## Grader calibration
 
 `pnpm evals:grader-calibration` sends six labeled answers through the shared business rubric using the Evidence provider in echo mode. Positive labels use `llm-rubric` and negative labels use `not-llm-rubric`. All six must agree with their labels. CI runs calibration when the shared defaults, rubric or calibration cases change. Run it against the proposed grader before adopting a new model or version. Scripted loopback tests verify configuration and assertion wiring. Promotion and calibration decisions require the actual reference model or judge.
 

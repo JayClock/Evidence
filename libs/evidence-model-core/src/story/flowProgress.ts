@@ -1,8 +1,4 @@
-import type { StepHardeningStatus } from './storyReview.js';
-
 export type FlowGapKind =
-  | 'assumption'
-  | 'delivery_hardening'
   | 'missing_role'
   | 'missing_confirmation'
   | 'missing_time_attribute'
@@ -15,11 +11,7 @@ export type FlowGapKind =
   | 'missing_causal_dependency'
   | 'unresolvable_derivation';
 
-export type FlowGapCategory =
-  | 'modeling'
-  | 'example'
-  | 'assumption'
-  | 'hardening';
+export type FlowGapCategory = 'modeling' | 'example';
 
 export interface FlowGapSlot {
   readonly slotId: string;
@@ -55,7 +47,6 @@ export interface FlowReadinessInput {
   readonly steps: readonly {
     readonly stepSequence: number;
     readonly status: FlowStepStatus;
-    readonly hardeningStatus?: StepHardeningStatus;
     readonly ownGaps: readonly {
       readonly kind: string;
       readonly category: FlowGapCategory;
@@ -66,8 +57,6 @@ export interface FlowReadinessInput {
 }
 
 const labels: Record<FlowGapKind, string> = {
-  assumption: '确认业务假设',
-  delivery_hardening: '等待契约校验',
   missing_role: '补齐经办角色',
   missing_confirmation: '补齐确认凭证',
   missing_time_attribute: '补齐标准时间属性',
@@ -108,15 +97,11 @@ export function flowGapSlot(
 ): FlowGapSlot {
   const subject = fieldName ? `${labels[kind]} · ${fieldName}` : labels[kind];
   const category =
-    kind === 'assumption'
-      ? 'assumption'
-      : kind === 'delivery_hardening'
-        ? 'hardening'
-        : kind === 'missing_as_of' ||
-            kind === 'missing_required_value' ||
-            kind === 'invalid_example_attribute'
-          ? 'example'
-          : 'modeling';
+    kind === 'missing_as_of' ||
+    kind === 'missing_required_value' ||
+    kind === 'invalid_example_attribute'
+      ? 'example'
+      : 'modeling';
   return {
     slotId: `${flowId}:${step.sequence}:${kind}:${fieldName ?? detail}`,
     stepSequence: step.sequence,
@@ -125,18 +110,14 @@ export function flowGapSlot(
     category,
     label: subject,
     suggestedPrompt:
-      category === 'assumption' || category === 'hardening'
-        ? ''
-        : category === 'example'
-          ? `请基于当前模型规范，为第 ${step.sequence} 步《${step.entityLabel}》拟定模拟演练数据（${subject}：${detail}），通过 upsert_stories 暂存供我审阅。标注为模拟演练样本，不得修改模型规范或新增规则。`
-          : `请围绕第 ${step.sequence} 步《${step.entityLabel}》${subject}：${detail}。只读澄清缺失的模型规范，请业务方确认，不要猜测或擅自补写。`,
+      category === 'example'
+        ? `请基于当前模型规范，为第 ${step.sequence} 步《${step.entityLabel}》拟定模拟演练数据（${subject}：${detail}），通过 upsert_stories 暂存供我审阅。标注为模拟演练样本，不得修改模型规范或新增规则。`
+        : `请围绕第 ${step.sequence} 步《${step.entityLabel}》${subject}：${detail}。只读澄清缺失的模型规范，请业务方确认，不要猜测或擅自补写。`,
   };
 }
 
 export function acceptanceGapKind(kind: string): FlowGapKind {
   switch (kind) {
-    case 'assumption':
-    case 'delivery_hardening':
     case 'missing_as_of':
     case 'invalid_example_attribute':
     case 'unbound_route':

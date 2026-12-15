@@ -4,7 +4,6 @@ import {
   createDomainGraph,
   projectModelStories,
   indexStoryReview,
-  computeSubgraphDependencyClosure,
   projectDisputeEvidenceChain,
   type FlowGapKind,
 } from '@evidence/model-core';
@@ -24,8 +23,6 @@ import {
 import type { McpAppState } from '../types.js';
 
 const operatorsByGap = {
-  assumption: [],
-  delivery_hardening: [],
   missing_role: ['upsert_entities'],
   missing_confirmation: ['upsert_entities'],
   missing_time_attribute: ['upsert_entities'],
@@ -87,11 +84,9 @@ export function canvasFocus(
         assumption &&
         [...review.steps.values()]
           .filter(({ story, step }) =>
-            computeSubgraphDependencyClosure(
-              review,
-              story.id,
-              step.id,
-            )?.assumptions.some(({ id }) => id === assumption.id),
+            review
+              .ownAssumptions(story.id, step.id)
+              .some(({ id }) => id === assumption.id),
           )
           .map(({ story, step }) => ({
             storyId: story.id,
@@ -133,7 +128,7 @@ export function canvasFocus(
     }
     return result({
       reviewRequest,
-      story: review.stories.get(reviewRequest.storyId),
+      story: document.stories.find(({ id }) => id === reviewRequest.storyId),
       comparison:
         reviewRequest.comparisonFlowId &&
         projectModelStories(document, {

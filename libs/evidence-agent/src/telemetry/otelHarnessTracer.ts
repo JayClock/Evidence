@@ -75,17 +75,11 @@ export interface HarnessTelemetry {
     },
     run: (span?: TurnSpan) => Promise<T>,
   ): Promise<T>;
-  startCompletion(
-    name: string,
-    model: RequestModel,
-    context: Context,
-  ): GenerationSpan | undefined;
   recordFeedback(turn: TurnTrace, kind: FeedbackKind): Promise<void>;
   shutdown(): Promise<void>;
 }
 export const noopTelemetry: HarnessTelemetry = {
   withTurnSpan: (_turn, run) => run(),
-  startCompletion: () => undefined,
   recordFeedback: () => Promise.resolve(),
   shutdown: () => Promise.resolve(),
 };
@@ -104,27 +98,5 @@ export async function createHarnessTelemetry(
   } catch {
     console.warn('Evidence could not initialize trace export.');
     return noopTelemetry;
-  }
-}
-
-export async function traceModelCompletion(
-  name: string,
-  model: RequestModel,
-  context: Context,
-  signal: AbortSignal | undefined,
-  complete: () => Promise<AssistantMessage>,
-): Promise<AssistantMessage> {
-  const telemetry = await createHarnessTelemetry();
-  const generation = telemetry.startCompletion(name, model, context);
-  try {
-    const response = await complete();
-    generation?.finish(response);
-    return response;
-  } catch (error) {
-    generation?.interrupt(signal?.aborted === true);
-    throw error;
-  } finally {
-    // A slow collector must not delay the desktop operation.
-    void telemetry.shutdown().catch(() => undefined);
   }
 }

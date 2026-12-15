@@ -46,4 +46,3 @@ export {
 export const EVIDENCE_SYSTEM_PROMPT = composeEvidenceSystemPrompt();
 
 export { L1_STORY_DRAFTING_PROMPT } from './l1-story-drafting.js';
-export { L2_SUBGRAPH_HARDENING_PROMPT } from './l2-subgraph-hardening.js';

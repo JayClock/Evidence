@@ -166,7 +166,7 @@ const show = (
   initialStoryId?: string,
   acceptance?: AcceptanceSyncStatus,
 ) => {
-  const onJumpToAssumption = vi.fn();
+  const onJumpToFrontier = vi.fn();
   const onFocusEntity = vi.fn();
   const view = render(
     <DeliveryHarness
@@ -177,10 +177,10 @@ const show = (
       onFocusEntity={onFocusEntity}
       pendingPersistence={dirty}
       externalChange={externalChange}
-      onJumpToAssumption={onJumpToAssumption}
+      onJumpToFrontier={onJumpToFrontier}
     />,
   );
-  return { ...view, onJumpToAssumption, onFocusEntity };
+  return { ...view, onJumpToFrontier, onFocusEntity };
 };
 
 afterEach(() => vi.unstubAllGlobals());

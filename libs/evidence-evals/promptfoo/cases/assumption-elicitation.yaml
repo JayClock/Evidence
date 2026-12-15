@@ -5,7 +5,7 @@
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
       requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
-      forbiddenTools: [resolve_assumptions, harden_subgraph_to_l2]
+      forbiddenTools: [resolve_assumptions]
       assumptionReview: true
       maxLlmTurns: 8
       noSensorLoop: true

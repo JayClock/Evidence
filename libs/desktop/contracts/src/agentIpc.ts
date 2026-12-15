@@ -13,8 +13,6 @@ import {
   StoryStepIdSchema,
   StoryReviewRequestSchema,
 } from '@evidence/schema';
-import type { HardeningJob, HardeningRunResult } from '@evidence/model-session';
-import type { DomainModelDocument } from '@evidence/schema';
 import type { LiveDeliveryInput } from './delivery.js';
 import type {
   AcpConfigOption,
@@ -288,11 +286,6 @@ export interface EvidenceAgentApi {
   commitMcpPatch: (input: McpWriteInput) => Promise<McpWriteSettlement>;
   abort: (input: AgentProjectInput) => Promise<AgentActionResult>;
   triggerSensors: (input: SensorTriggerInput) => Promise<SensorReport>;
-  hardenStory: (input: {
-    rootPath: string;
-    document: DomainModelDocument;
-    job: HardeningJob;
-  }) => Promise<HardeningRunResult>;
   /** Fires on every model edit; the main process debounces the sensor run. */
   notifyModelChanged: (input: LiveModelInput) => Promise<void>;
   latestReport: (input: AgentProjectInput) => Promise<SensorReport | null>;

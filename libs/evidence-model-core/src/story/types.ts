@@ -14,10 +14,7 @@ import type {
   FlowStepStatus,
 } from './flowProgress.js';
 
-import type {
-  projectDisputeEvidenceChain,
-  StepHardeningStatus,
-} from './storyReview.js';
+import type { projectDisputeEvidenceChain } from './storyReview.js';
 
 export type DocumentCardFieldOrigin = 'submitted' | 'derived' | 'referenced';
 export type DocumentCardFieldEmphasis = 'normal' | 'number' | 'highlight';
@@ -143,7 +140,6 @@ export interface StoryScene {
   };
   readonly expectation?: NextStepExpectation;
   readonly acceptanceStatus?: FlowStepStatus;
-  readonly hardeningStatus?: StepHardeningStatus;
   readonly gapSlots?: readonly FlowGapSlot[];
 }
 

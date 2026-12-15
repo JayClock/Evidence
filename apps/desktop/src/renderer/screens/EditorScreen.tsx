@@ -17,11 +17,7 @@ import {
   type SensorIssue,
 } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
-import {
-  isContextEntity,
-  type Assumption,
-  type DomainModelDocument,
-} from '@evidence/schema';
+import { isContextEntity, type DomainModelDocument } from '@evidence/schema';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { WorkbenchSaveStatus } from '../components/WorkbenchSaveStatus';
 import { CommandPalette } from '../components/command/CommandPalette';
@@ -230,18 +226,6 @@ const EditorWorkspace = ({
     event.preventDefault();
     if (!workspaceRef.current?.contains(document.activeElement))
       surfaces.returnToCanvas();
-  };
-  const openAssumption = (assumption: Assumption) => {
-    const target = assumption.targetRefs[0];
-    if (target)
-      openReview(
-        {
-          target: 'assumption',
-          flowId: target.storyId,
-          assumptionId: assumption.id,
-        },
-        target.stepId,
-      );
   };
   const triage = useMemo(
     () => buildTriage(state.document, playback.localFlows),
@@ -485,8 +469,6 @@ const EditorWorkspace = ({
         sensorIssues: diagnosticsStale ? [] : (sensors.report?.issues ?? []),
         sync: deliverySync,
         acceptance: artifacts?.acceptance,
-        active: modeling.hardening.active,
-        failures: modeling.hardening.failures,
       }),
     [
       state.graph,
@@ -497,8 +479,6 @@ const EditorWorkspace = ({
       sensors.report,
       deliverySync,
       artifacts?.acceptance,
-      modeling.hardening.active,
-      modeling.hardening.failures,
     ],
   );
   const findingsByStep = useMemo(
@@ -506,11 +486,9 @@ const EditorWorkspace = ({
     [findings, playback.localFlows],
   );
   const blockers = findings.filter(({ blocking }) => blocking);
-  const checking =
-    sensors.loading || delivery.loading || !!modeling.hardening.active;
+  const checking = sensors.loading || delivery.loading;
   const checkAgain = () => {
     if (checking) return;
-    modeling.hardening.retry();
     void sensors.refresh();
     delivery.refresh?.();
   };
@@ -772,12 +750,6 @@ const EditorWorkspace = ({
                 story.projection?.journey ? story.projection.acts : undefined
               }
               activeActKey={story.activeAct?.actKey}
-              reviewScenes={
-                story.projection?.flowId === selectedFlowId
-                  ? story.projection.scenes
-                  : undefined
-              }
-              hardening={modeling.hardening.active}
               triageItems={triage.inbox}
               activeStep={surfaces.activeFlowStep}
               onSelectTriageItem={openTriageItem}
@@ -966,11 +938,7 @@ const EditorWorkspace = ({
                 onRepairFinding={(finding) =>
                   handleHealthAction('repair', finding)
                 }
-                checking={
-                  sensors.loading ||
-                  delivery.loading ||
-                  !!modeling.hardening.active
-                }
+                checking={checking}
                 triageCount={storyTriage?.length ?? 0}
                 onSelectTriageItem={openTriageItem}
                 onAssumptionConfirmed={() =>
@@ -1141,32 +1109,9 @@ const EditorWorkspace = ({
           }
           pendingPersistence={pendingPersistence}
           externalChange={externalConflict}
-          onJumpToAssumption={({ storyId, stepId, sequence, assumptionId }) => {
+          onJumpToFrontier={({ storyId, stepId, sequence }) => {
             deliveryHandoff.current = true;
-            const assumption = state.document.assumptions?.find(
-              ({ id }) => id === assumptionId,
-            );
-            const refs = assumption?.targetRefs ?? [];
-            const binding = storyFlows
-              ?.find((flow) => flow.storyId === storyId)
-              ?.steps.find((step) => step.sequence === sequence);
-            const owningStoryId = binding?.storyId ?? storyId;
-            const exact = refs.some(
-              (ref) =>
-                ref.storyId === owningStoryId &&
-                (ref.stepId === undefined || ref.stepId === stepId),
-            );
-            if (assumption && !exact) openAssumption(assumption);
-            else
-              openReview(
-                {
-                  target: assumption ? 'assumption' : 'step',
-                  flowId: storyId,
-                  sequence,
-                  assumptionId,
-                },
-                stepId,
-              );
+            openReview({ target: 'step', flowId: storyId, sequence }, stepId);
           }}
           onFocusEntity={(entityRef, lens) => {
             closeDelivery();

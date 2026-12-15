@@ -6,7 +6,6 @@ export {
   composeEvidenceSystemPrompt,
   EVIDENCE_PROMPT_SECTIONS,
   L1_STORY_DRAFTING_PROMPT,
-  L2_SUBGRAPH_HARDENING_PROMPT,
   type PromptSectionKey,
   STORY_SAMPLE_INSTRUCTIONS,
   STORMING_PROMPT,
@@ -51,7 +50,6 @@ export {
 
 export {
   createHarnessTelemetry,
-  traceModelCompletion,
   type TurnTrace,
   type FeedbackKind,
   type HarnessTelemetry,

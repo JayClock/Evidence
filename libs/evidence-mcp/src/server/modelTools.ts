@@ -35,11 +35,7 @@ export type {
   ModelPatchResult,
 } from '@evidence/model-session';
 
-const internalOperators = [
-  'harden_subgraph_to_l2',
-  'review_dispute',
-  'rename_ubiquitous_term',
-] as const;
+const internalOperators = ['review_dispute', 'rename_ubiquitous_term'] as const;
 export type McpModelOperatorName = Exclude<
   ModelOperatorName,
   (typeof internalOperators)[number]

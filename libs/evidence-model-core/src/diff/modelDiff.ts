@@ -211,7 +211,6 @@ const STORY_FIELDS = Object.keys({
   prerequisites: true,
   inputs: true,
   assumptionRefs: true,
-  deliveryRevisions: true,
 } satisfies Record<Exclude<keyof DomainStoryAST, 'type' | 'id'>, true>);
 
 const STORY_FIELDS_BY_TYPE = {

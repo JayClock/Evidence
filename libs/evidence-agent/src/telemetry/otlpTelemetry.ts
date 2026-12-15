@@ -137,8 +137,8 @@ export function otlpTelemetry(
     name: string,
     model: RequestModel,
     context: Context,
-    parent?: Span,
-    turn?: TurnIdentity,
+    parent: Span,
+    turn: TurnIdentity,
   ): GenerationSpan => {
     const input = capture
       ? context.messages
@@ -151,15 +151,7 @@ export function otlpTelemetry(
       {
         attributes: {
           ...experiment?.attributes,
-          ...(turn
-            ? identity(turn)
-            : langfuse && !experiment
-              ? {
-                  [LangfuseOtelSpanAttributes.TRACE_TAGS]: [
-                    'evidence-hardening',
-                  ],
-                }
-              : {}),
+          ...identity(turn),
           [genAi.operation]: 'chat',
           [genAi.provider]: model.provider,
           [genAi.model]: model.id,
@@ -262,8 +254,6 @@ export function otlpTelemetry(
               : SpanStatusCode.OK,
         });
         if (error) recordError(error);
-        if (failed && !parent)
-          markFailures(span, 'evidence-hardening', new Set(['turn_error']));
         span.end();
       },
       interrupt(cancelled, error) {
@@ -273,11 +263,7 @@ export function otlpTelemetry(
           cancelled ? 'aborted' : 'error',
         ]);
         if (error) recordError(error);
-        if (!cancelled) {
-          span.setStatus({ code: SpanStatusCode.ERROR });
-          if (!parent)
-            markFailures(span, 'evidence-hardening', new Set(['turn_error']));
-        }
+        if (!cancelled) span.setStatus({ code: SpanStatusCode.ERROR });
         span.end();
       },
     };
@@ -324,8 +310,6 @@ export function otlpTelemetry(
           };
         }
       : undefined,
-    startCompletion: (name, model, context) =>
-      startGeneration(name, model, context),
     async withTurnSpan(turn, run) {
       const input = capture ? redactTraceText(turn.userText) : undefined;
       const promptDigest = digestBytes(turn.systemPrompt);

@@ -16,11 +16,7 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
-import {
-  expectedPendingHardening,
-  stagedIssues,
-  type StagedChecks,
-} from './stagedAssertions.js';
+import { stagedIssues, type StagedChecks } from './stagedAssertions.js';
 
 type ToolCall = Extract<
   EvidenceMetadata['toolCalls'][number],
@@ -829,16 +825,7 @@ export function gradeSensors(
     issue.issueId.endsWith(`:${expected}`);
   if (expected && !blocks.some(matchesExpected))
     failures.push(`expectedStoryBlocker: ${expected}`);
-  const decision =
-    checks.staged?.assumptionDecision ??
-    checks.perTurnChecks?.findLast(({ staged }) => staged?.assumptionDecision)
-      ?.staged?.assumptionDecision;
-  const unexpected = blocks.filter(
-    (issue) =>
-      !matchesExpected(issue) &&
-      !expectedPendingHardening(finalDocument, decision, issue) &&
-      !(checks.assumptionReview && issue.code === 'ASSUMPTION_UNRESOLVED'),
-  );
+  const unexpected = blocks.filter((issue) => !matchesExpected(issue));
   if (unexpected.length)
     failures.push(
       `zeroSensorBlocks: ${unexpected.map((i) => i.code).join(', ')}`,

@@ -5,12 +5,9 @@ export interface DeliveryFrontierTarget {
   storyId: string;
   stepId: string;
   sequence: number;
-  assumptionId?: string;
 }
 
 const gapLabels = {
-  assumption: '待拍板',
-  hardening: '待检查',
   modeling: '结构待补齐',
   example: '演练数据待补齐',
 } as const;
@@ -18,11 +15,11 @@ const gapLabels = {
 export function AcceptanceFrontierBanner({
   analysis,
   current,
-  onJumpToAssumption,
+  onJumpToFrontier,
 }: {
   analysis: LiveDeliveryPreview | null;
   current: boolean;
-  onJumpToAssumption?: (target: DeliveryFrontierTarget) => void;
+  onJumpToFrontier?: (target: DeliveryFrontierTarget) => void;
 }) {
   const readiness = analysis?.storyReadiness;
   const truncated =
@@ -50,9 +47,7 @@ export function AcceptanceFrontierBanner({
           const binding = flow?.steps.find(
             ({ sequence }) => sequence === step.stepSequence,
           );
-          const gap =
-            step.ownGaps.find(({ assumptionId }) => assumptionId) ??
-            step.ownGaps[0];
+          const gap = step.ownGaps[0];
           return (
             <li
               key={report.storyId}
@@ -83,17 +78,16 @@ export function AcceptanceFrontierBanner({
                 type="button"
                 size="xs"
                 variant="outline"
-                disabled={!current || !onJumpToAssumption}
+                disabled={!current || !onJumpToFrontier}
                 onClick={() =>
-                  onJumpToAssumption?.({
+                  onJumpToFrontier?.({
                     storyId: report.storyId,
                     stepId: step.stepId,
                     sequence: step.stepSequence,
-                    assumptionId: gap?.assumptionId,
                   })
                 }
               >
-                {gap?.assumptionId ? '回到画布拍板 ↗' : '定位步骤 ↗'}
+                定位步骤 ↗
               </Button>
             </li>
           );

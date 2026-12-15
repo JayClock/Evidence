@@ -15,13 +15,14 @@ import {
   readStableModelRoot,
   writeWorkspaceConfig,
 } from '@evidence/model-io';
+import { renderDeliverables } from './renderDeliverables.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import {
   createWorkspaceRevisionGuard,
   syncWorkspacePipeline,
 } from './syncWorkspacePipeline.js';
 
-it('drops an in-flight draft when workspace settings change before publication', async () => {
+it('drops an in-flight delivery plan when workspace settings change before publication', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'evidence-delivery-guard-'));
   try {
     const document = createEmptyDomainModel();
@@ -33,30 +34,28 @@ it('drops an in-flight draft when workspace settings change before publication',
       inputs,
     });
     expect(await guard()).toBe(true);
-    const writeDelivery = vi.fn();
+    const onDelivery = vi.fn();
     const result = await syncWorkspacePipeline({
       workspace,
       document,
       inputs,
       guard,
+      onDelivery,
       tools: {
-        writeDelivery,
-        async plan() {
+        async render(...args) {
           await writeWorkspaceConfig(workspace.root, {
             delivery: { githubWorkflows: false },
           });
-          return {
-            status: 'blocked',
-            modelId: document.manifest.id,
-            modelDigest: sourceDigest,
-            issues: [],
-          };
+          return renderDeliverables(...args);
         },
       },
     });
     expect(result).toBeUndefined();
     expect(await guard()).toBe(false);
-    expect(writeDelivery).not.toHaveBeenCalled();
+    expect(onDelivery).not.toHaveBeenCalled();
+    await expect(
+      readFile(path.join(workspace.release, 'openapi.json')),
+    ).rejects.toMatchObject({ code: 'ENOENT' });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -69,17 +68,19 @@ it('keeps the acceptance suite when only domain stories remain', async () => {
     const workspace = await initializeWorkspace(root, document);
     const inputs = readWorkspaceDeliverableInputs(workspace);
     const { digest: sourceDigest } = await readStableModelRoot(workspace.model);
-    const onAcceptance = vi.fn();
+    const onDelivery = vi.fn();
     await syncWorkspacePipeline({
       workspace,
       document,
       inputs,
       guard: createWorkspaceRevisionGuard(workspace, { sourceDigest, inputs }),
-      onAcceptance,
+      onDelivery,
     });
-    expect(onAcceptance).toHaveBeenCalledWith({
+    expect(onDelivery).toHaveBeenCalledWith({
       kind: 'synced',
-      flows: expect.any(Number),
+      plan: expect.objectContaining({
+        stats: expect.objectContaining({ flowCount: expect.any(Number) }),
+      }),
     });
     const { flows } = await readAcceptanceSuite(workspace.acceptance);
     expect(
@@ -90,7 +91,7 @@ it('keeps the acceptance suite when only domain stories remain', async () => {
   }
 });
 
-it('publishes an executable acceptance prefix while keeping the last valid OpenAPI when a branch has a structural error', async () => {
+it('preserves the prior OpenAPI and acceptance together when a branch has a structural error', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'evidence-branch-autosync-'));
   try {
     const document = createProcurementModel();
@@ -98,21 +99,25 @@ it('publishes an executable acceptance prefix while keeping the last valid OpenA
     document.stories = [story];
     const workspace = await initializeWorkspace(root, document);
     const inputs = readWorkspaceDeliverableInputs(workspace);
-    const onAcceptance = vi.fn();
+    const onDelivery = vi.fn();
     const sync = (model: typeof document) =>
       syncWorkspacePipeline({
         workspace,
         document: model,
         inputs,
         guard: async () => true,
-        onAcceptance,
+        onDelivery,
       });
     await sync(document);
     const openapi = path.join(root, '.evidence/delivery/release/openapi.json');
     const published = await readFile(openapi, 'utf8');
-    expect(onAcceptance).toHaveBeenLastCalledWith({
+    const suite = path.join(workspace.acceptance, 'evidence-acceptance.json');
+    const priorSuite = await readFile(suite, 'utf8');
+    expect(onDelivery).toHaveBeenLastCalledWith({
       kind: 'synced',
-      flows: expect.any(Number),
+      plan: expect.objectContaining({
+        stats: expect.objectContaining({ flowCount: expect.any(Number) }),
+      }),
     });
 
     const draft = structuredClone(document);
@@ -135,19 +140,11 @@ it('publishes an executable acceptance prefix while keeping the last valid OpenA
       label: '补偿',
     });
     const result = await sync(draft);
-    expect(result?.plan.status).toBe('blocked');
-    expect(onAcceptance).toHaveBeenLastCalledWith({
-      kind: 'synced',
-      flows: expect.any(Number),
-    });
-    const { flows } = await readAcceptanceSuite(workspace.acceptance);
-    expect(flows.find(({ id }) => id === story.id)?.steps).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          ref: `${story.id}#${story.steps[0]!.id}`,
-        }),
-      ]),
+    expect(result?.kind).toBe('blocked');
+    expect(onDelivery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: 'blocked' }),
     );
+    expect(await readFile(suite, 'utf8')).toBe(priorSuite);
     expect(await readFile(openapi, 'utf8')).toBe(published);
   } finally {
     await rm(root, { recursive: true, force: true });

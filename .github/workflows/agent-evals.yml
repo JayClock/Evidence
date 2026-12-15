@@ -21,15 +21,7 @@ on:
         type: choice
         required: true
         default: regression
-        options:
-          [
-            regression,
-            capability,
-            ablation,
-            matrix,
-            hardening,
-            grader-calibration,
-          ]
+        options: [regression, capability, ablation, matrix, grader-calibration]
 
 permissions:
   contents: read
@@ -109,7 +101,6 @@ jobs:
           FORCE_COLOR: '0'
         run: |
           suites=("$SUITE")
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then suites+=(hardening); fi
           if [[ "$CALIBRATE" == true ]]; then suites+=(grader-calibration); fi
           summary="$RUNNER_TEMP/agent-evals.md"
           printf '## Agent evaluations\n' > "$summary"

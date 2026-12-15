@@ -113,13 +113,6 @@ it.each(['otlp', 'langfuse'] as const)(
           }
           return { stopReason: 'error' };
         });
-        telemetry
-          .startCompletion(
-            'generate-story-hardening-patch',
-            { id: 'example', provider: 'fixture' },
-            { messages: [] },
-          )
-          ?.interrupt(false);
       } finally {
         await telemetry.shutdown();
       }
@@ -142,7 +135,6 @@ it.each(['otlp', 'langfuse'] as const)(
           },
         });
         expect(body).toContain('evidence-modeling');
-        expect(body).toContain('evidence-hardening');
         expect(body).toContain('eval-candidate');
         expect(
           scores
@@ -152,7 +144,6 @@ it.each(['otlp', 'langfuse'] as const)(
         ).toEqual([
           'reject_patch',
           'sensor_loop',
-          'turn_error',
           'turn_error',
           'turn_error',
           'write_without_sensors',

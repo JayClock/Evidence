@@ -74,7 +74,6 @@ interface StoryDrawerProps {
   onReviewDispute?: (id: string, status: 'accepted' | 'gap_reported') => void;
   onReviewRequest?: (request: StoryReviewRequest) => void | Promise<boolean>;
   onRename?: RenameSemanticTerm;
-  renderHardening?: (scenes: readonly StoryScene[]) => ReactNode;
   checkpointControl?: ReactNode;
   reviewJump?: StoryReviewJump;
   onReview?: (focus: StoryReviewFocus) => Promise<boolean>;
@@ -119,7 +118,6 @@ export const StoryDrawer = ({
   onReviewDispute,
   onReviewRequest,
   onRename,
-  renderHardening,
   checkpointControl,
   reviewJump,
   onReview,
@@ -581,7 +579,6 @@ export const StoryDrawer = ({
               onResolveAssumption={onResolveAssumption}
               canRewrite={!!onReviewRequest}
               busy={busy}
-              renderHardening={renderHardening}
               engineering={engineering}
               renderEngineering={renderEngineering}
               renderDiagnostics={renderDiagnostics}

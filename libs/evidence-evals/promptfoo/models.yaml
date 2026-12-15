@@ -27,6 +27,5 @@ tests:
   - file://cases/assumption-elicitation.yaml
   - file://cases/dispute-playback.yaml
   - file://cases/second-example-variation.yaml
-  - file://cases/incremental-hardening.yaml
   - file://cases/whatif.yaml
   - file://cases/injection.yaml

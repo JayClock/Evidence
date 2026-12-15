@@ -19,20 +19,12 @@ export type StepAcceptanceStatus =
   | 'fragment'
   | 'frontier'
   | 'waiting_upstream';
-export type StoryGapCategory =
-  | 'modeling'
-  | 'example'
-  | 'assumption'
-  | 'hardening';
+export type StoryGapCategory = 'modeling' | 'example';
 
 export function categoryOfReadinessGap(
   kind: StoryReadinessGapKind,
 ): StoryGapCategory {
   switch (kind) {
-    case 'assumption':
-      return 'assumption';
-    case 'delivery_hardening':
-      return 'hardening';
     case 'missing_as_of':
     case 'missing_required_input':
     case 'invalid_example_attribute':

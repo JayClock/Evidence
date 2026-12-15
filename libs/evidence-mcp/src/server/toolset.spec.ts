@@ -1177,7 +1177,6 @@ describe('createEvidenceTools', () => {
       'story_review',
       'third_party',
       'top_level',
-      'harden_subgraph_to_l2', // Private background-provider tool.
     ]);
     const assertLinks = (text: string, source: string) => {
       expect(

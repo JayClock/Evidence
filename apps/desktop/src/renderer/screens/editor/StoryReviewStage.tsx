@@ -5,7 +5,6 @@ import type {
 } from '@evidence/desktop-contracts/delivery';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import { gapSlotPrompt } from '@evidence/desktop-feature-canvas';
-import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import {
   StoryDrawer,
   StepEngineeringXRay,
@@ -109,8 +108,7 @@ export const StoryReviewStage = ({
       structural,
     };
   }, [analysis, selectedFlowId]);
-  const { ai, modelActionsBlocked, dispatchIntent, checkpoints, hardening } =
-    modeling;
+  const { ai, modelActionsBlocked, dispatchIntent, checkpoints } = modeling;
   const projectedDisputes = story.projection?.disputes;
   const disputes = useMemo(() => {
     // Review actions update the document before the evidence projection reloads.
@@ -303,24 +301,6 @@ export const StoryReviewStage = ({
             error instanceof Error ? error.message : '未能保存争议核对结果。',
           );
         }
-      }}
-      renderHardening={(scenes) => {
-        const active =
-          hardening.active &&
-          scenes.some(
-            ({ storyId, stepId }) =>
-              storyId === hardening.active?.storyId &&
-              stepId === hardening.active.stepId,
-          );
-        const statuses = scenes.map(({ hardeningStatus }) => hardeningStatus);
-        const status = active
-          ? 'working'
-          : (statuses.find((value) => value === 'awaiting_decision') ??
-            statuses.find(
-              (value) => value === 'stale' || value === 'pending',
-            ) ??
-            statuses.find((value) => value === 'ready'));
-        return status && <IncrementalHardeningBadge status={status} />;
       }}
       onReview={
         ai?.aiConfigured === false

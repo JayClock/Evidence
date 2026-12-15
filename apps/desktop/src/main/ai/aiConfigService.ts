@@ -12,11 +12,9 @@ import type {
 } from '@earendil-works/pi-coding-agent';
 import {
   AI_HARNESS_CONFIG_ENV,
-  L2_SUBGRAPH_HARDENING_PROMPT,
   createIsolatedPiModelRuntime,
   PI_AGENT_DIR_ENV,
   testAcpHandshake,
-  traceModelCompletion,
   type BuiltinPiLaunchConfig,
 } from '@evidence/agent';
 import {
@@ -50,10 +48,7 @@ import { AiCredentialStore, type CredentialCipher } from './aiConfigFiles';
 import {
   AgentLaunchUnavailableError,
   createLocalConfig,
-  hardeningCompletionTool,
-  readHardeningCompletion,
   type AgentLaunchSelection,
-  type HardeningCompletion,
 } from '@evidence/desktop-services';
 
 type Model = Parameters<ModelRuntime['completeSimple']>[0];
@@ -680,50 +675,6 @@ export class AiConfigService {
     };
     return { agentId: BUILTIN_AGENT_ID, launch, supportsMcpPassthrough: true };
   }
-
-  completeHardening: HardeningCompletion = async ({
-    scope,
-    gaps,
-    previous,
-    signal,
-  }) => {
-    await this.queue;
-    const state = await this.load();
-    if (!state.model || !(await state.runtime.getAuth(state.model)))
-      throw new Error('未配置内置硬化模型');
-    const tool: Tool = hardeningCompletionTool;
-    const model = state.model;
-    const context = {
-      systemPrompt: L2_SUBGRAPH_HARDENING_PROMPT,
-      messages: [
-        {
-          role: 'user' as const,
-          content: JSON.stringify({ scope, sensorGaps: gaps, previous }),
-          timestamp: Date.now(),
-        },
-      ],
-      tools: [tool],
-    };
-    const response = await abortable(signal, () =>
-      traceModelCompletion(
-        'generate-story-hardening-patch',
-        model,
-        context,
-        signal,
-        () =>
-          state.runtime.completeSimple(model, context, {
-            signal,
-            maxTokens: 4096,
-          }),
-      ),
-    );
-    const call = response.content.find(
-      (part) => part.type === 'toolCall' && part.name === tool.name,
-    );
-    if (call?.type !== 'toolCall')
-      throw new Error('内置硬化模型未返回工程补丁。');
-    return readHardeningCompletion(call.arguments);
-  };
 
   private async customEnv() {
     return readCustomEnv((await this.credentials.read())[ACP_ENV_CREDENTIAL]);

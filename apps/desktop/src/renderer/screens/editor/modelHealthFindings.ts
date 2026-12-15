@@ -4,7 +4,6 @@ import {
   type SensorIssue,
   type FlowScenarioTrace,
 } from '@evidence/model-core';
-import type { HardeningFailure, HardeningJob } from '@evidence/model-session';
 import type { ValidationResult } from '@evidence/schema';
 import type {
   AcceptanceSyncStatus,
@@ -87,8 +86,6 @@ export function modelHealthFindings({
   sensorIssues,
   sync,
   acceptance,
-  active,
-  failures,
 }: {
   graph: DomainGraph;
   validation: ValidationResult;
@@ -96,8 +93,6 @@ export function modelHealthFindings({
   sensorIssues: readonly SensorIssue[];
   sync: DeliverySyncStatus | null | undefined;
   acceptance: AcceptanceSyncStatus | null | undefined;
-  active?: HardeningJob;
-  failures: ReadonlyMap<string, HardeningFailure>;
 }): HealthFinding[] {
   const findings = new Map<string, HealthFinding>();
   const add = (issue: HealthFinding) => {
@@ -163,9 +158,7 @@ export function modelHealthFindings({
       (validation.issues.length &&
         ['FM_INVALID', 'FM_INCONSISTENT'].includes(issue.code)) ||
       (analysis?.storyReadiness?.length &&
-        ['STORY_ACCEPTANCE_FRONTIER', 'STORY_HARDENING_REQUIRED'].includes(
-          issue.code,
-        ))
+        issue.code === 'STORY_ACCEPTANCE_FRONTIER')
     )
       continue;
     const subject = issue.targetNodeId?.split('#')[0];
@@ -217,21 +210,13 @@ export function modelHealthFindings({
     );
     for (const { ownGaps } of flow.steps)
       for (const gap of ownGaps) {
-        if (gap.kind === 'assumption') continue;
         const ownerId =
           bound?.steps.find(({ sequence }) => sequence === gap.stepSequence)
             ?.storyId ?? flow.storyId;
-        const job = active?.storyId === ownerId && active.stepId === gap.stepId;
-        const failure = failures.get(ownerId);
-        const hardening = gap.kind === 'delivery_hardening';
         const field = graph
           .getEntity(gap.entityId)
           ?.attributes?.find(({ name }) => name === gap.fieldName);
-        const reason = hardening
-          ? !job && failure?.job.stepId === gap.stepId
-            ? `业务口径已确认，但交付校验失败：${failure.reason}（可重试）。`
-            : `业务口径已确认，但交付校验尚未同步（${job ? '后台运行中' : '等待后台校验'}）。`
-          : gaps[gap.kind];
+        const reason = gaps[gap.kind];
         add({
           id: `${flow.storyId}-${gap.stepSequence}-${gap.kind}-${gap.fieldName ?? ''}`,
           label: `「${storyLabel(flow.storyId)}」第 ${gap.stepSequence} 步${field ? `的「${field.label}」` : ''} ${reason}`,
@@ -244,19 +229,15 @@ export function modelHealthFindings({
           entityId: gap.entityId,
           detail: `${field ? `「${field.label}」：` : ''}${reason}`,
           blocking: true,
-          repair: hardening
-            ? job
-              ? undefined
-              : 'retry'
-            : [
-                  'missing_as_of',
-                  'missing_required_input',
-                  'invalid_example_attribute',
-                  'missing_causal_dependency',
-                  'unbound_route',
-                ].includes(gap.kind)
-              ? 'example'
-              : undefined,
+          repair: [
+            'missing_as_of',
+            'missing_required_input',
+            'invalid_example_attribute',
+            'missing_causal_dependency',
+            'unbound_route',
+          ].includes(gap.kind)
+            ? 'example'
+            : undefined,
         });
       }
   }

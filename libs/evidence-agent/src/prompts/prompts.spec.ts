@@ -5,7 +5,6 @@ import {
   EVIDENCE_SYSTEM_PROMPT,
   MODELING_PROMPT,
   L1_STORY_DRAFTING_PROMPT,
-  L2_SUBGRAPH_HARDENING_PROMPT,
   STORY_SAMPLE_INSTRUCTIONS,
   ROLE_PROMPT,
   STORMING_PROMPT,
@@ -353,7 +352,7 @@ describe('evidence modeling instructions', () => {
   });
 
   it('keeps protocol fields out of both authored and repaired rule examples', () => {
-    for (const prompt of [MODELING_PROMPT, L2_SUBGRAPH_HARDENING_PROMPT]) {
+    for (const prompt of [MODELING_PROMPT]) {
       expect(prompt).toContain('禁止填写 expectedStatus');
       expect(prompt).toContain('$.status、$.code、$.failedRuleRef');
       expect(prompt).toContain(

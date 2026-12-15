@@ -67,12 +67,6 @@
           "build"
         ]
       },
-      "eval-hardening": {
-        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/hardening.yaml --no-cache -o dist/evals/hardening.json",
-        "dependsOn": [
-          "build"
-        ]
-      },
       "eval-grader-calibration": {
         "command": "promptfoo eval -c libs/evidence-evals/promptfoo/grader-calibration.yaml --no-cache -o dist/evals/grader-calibration.json",
         "dependsOn": [

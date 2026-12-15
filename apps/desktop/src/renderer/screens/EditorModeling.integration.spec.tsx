@@ -420,7 +420,7 @@ describe('Editor modeling and patch review', () => {
     },
   );
 
-  it('confirms a ledger card locally and sends the unlocked step to background validation', async () => {
+  it('confirms a ledger card locally without starting an AI turn', async () => {
     const document = createDesktopStoryFixture();
     const story = document.stories[0]!;
     const step = story.steps[0]!;
@@ -449,10 +449,6 @@ describe('Editor modeling and patch review', () => {
       ...projectModelStories(live ?? document, { preferredFlowId }),
       snapshotId: crypto.randomUUID(),
     }));
-    api.agent.hardenStory = vi.fn(async () => ({
-      ok: false as const,
-      reason: '未配置内置硬化模型',
-    }));
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const inbox = within(
@@ -463,20 +459,11 @@ describe('Editor modeling and patch review', () => {
       await screen.findByRole('region', { name: '业务故事' }),
     );
     expect(await drawer.findByText('签署即生效')).toBeVisible();
-    expect(api.agent.hardenStory).not.toHaveBeenCalled();
     fireEvent.click(drawer.getByRole('button', { name: /^确认当前口径/ }));
-    await waitFor(() =>
-      expect(api.agent.hardenStory).toHaveBeenCalledWith(
-        expect.objectContaining({
-          job: expect.objectContaining({ storyId: story.id, stepId: step.id }),
-          document: expect.objectContaining({
-            assumptions: [
-              expect.objectContaining({ status: 'user_confirmed' }),
-            ],
-          }),
-        }),
-      ),
-    );
+    expect(
+      await drawer.findByRole('button', { name: /已拍板.*双方签署时生效/ }),
+    ).toBeVisible();
+    expect(inbox.getByText('暂无待确认项')).toBeVisible();
     expect(api.calls.prompt).toHaveLength(0);
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
     const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
@@ -584,7 +571,7 @@ describe('Editor modeling and patch review', () => {
     expect(inline.getByRole('article', { name: dispute.title })).toBeVisible();
   });
 
-  it('opens the exact decision from the project inbox and the delivery frontier', async () => {
+  it('opens the exact decision from the project inbox', async () => {
     const document = createDesktopStoryFixture();
     const alternate = structuredClone(document.stories[0]!);
     alternate.id = 'alternate-procurement';
@@ -634,22 +621,6 @@ describe('Editor modeling and patch review', () => {
       'step',
     );
 
-    fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
-    selectWorkbenchTab('Bruno 黑盒验收');
-    const frontier = within(
-      await screen.findByRole('region', { name: '验收前沿截断清单' }),
-    );
-    expect(screen.getByRole('dialog', { name: '交付' })).toBeVisible();
-    const jump = frontier.getByRole('button', { name: /回到画布拍板/ });
-    fireEvent.click(jump);
-    expect(
-      screen.getByRole('radio', { name: '业务视角', checked: true }),
-    ).toBeVisible();
-    await waitFor(() => expect(card).toHaveFocus());
-    expect(card.closest('[data-story-step]')).toHaveAttribute(
-      'aria-current',
-      'step',
-    );
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     expect(
       await within(

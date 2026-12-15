@@ -220,7 +220,6 @@ export function createDesktopMcpSession({
     try {
       const command = request.command;
       if (
-        command.operator === 'harden_subgraph_to_l2' ||
         command.operator === 'review_dispute' ||
         command.operator === 'rename_ubiquitous_term'
       )

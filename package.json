@@ -53,7 +53,6 @@
     "docs:test": "node --test tools/docs/check-docs-drift.spec.mjs",
     "c4:check": "nx run workspace:c4-check",
     "c4:test": "node --test tools/architecture/check-c4-drift.test.mjs",
-    "evals:hardening": "nx run evidence-evals:eval-hardening --",
     "evals:grader-calibration": "nx run evidence-evals:eval-grader-calibration --"
   },
   "private": true,

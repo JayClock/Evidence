@@ -33,7 +33,6 @@ export function StoryScriptView({
   onResolveAssumption,
   canRewrite,
   busy,
-  renderHardening,
   engineering,
   renderEngineering,
   renderDiagnostics,
@@ -60,7 +59,6 @@ export function StoryScriptView({
   onResolveAssumption?: (resolution: AssumptionResolution) => void;
   canRewrite?: boolean;
   busy?: boolean;
-  renderHardening?: (scenes: readonly StoryScene[]) => ReactNode;
   engineering?: boolean;
   onZoomDomain?: (contextRef: string) => void;
   onRename?: RenameSemanticTerm;
@@ -153,11 +151,6 @@ export function StoryScriptView({
                 {act.storyTitle}
                 {act.alias ? ` [${act.alias}]` : ''}
                 {act.instanceLabel ? ` · ${act.instanceLabel}` : ''}
-                {renderHardening?.(
-                  scenes.filter(({ stepIndex }) =>
-                    act.stepIndexes.includes(stepIndex),
-                  ),
-                )}
               </h3>
             )}
             <section

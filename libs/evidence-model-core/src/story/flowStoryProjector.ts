@@ -31,9 +31,7 @@ import {
   documentReferenceOf,
 } from './storyDocument.js';
 import {
-  computeSubgraphDependencyClosure,
   indexStoryReview,
-  isBlockingAssumption,
   projectDisputeEvidenceChain,
 } from './storyReview.js';
 import { describeConfirmationRole } from './storyExpectation.js';
@@ -179,27 +177,9 @@ export function projectModelStories(
         ...flow,
         steps: flow.steps.map((step) => {
           const result = compiled?.steps[step.sequence - 1];
-          const scope =
-            !result &&
-            review &&
-            computeSubgraphDependencyClosure(review, step.storyId, step.stepId);
-          const saved = review?.stories.get(step.storyId)?.deliveryRevisions?.[
-            step.stepId
-          ];
           return {
             ...step,
             acceptanceStatus: result?.status,
-            hardeningStatus:
-              result?.hardeningStatus ??
-              (scope && scope.assumptions.length
-                ? scope.assumptions.some(isBlockingAssumption)
-                  ? 'awaiting_decision'
-                  : saved === scope.revision
-                    ? 'ready'
-                    : saved
-                      ? 'stale'
-                      : 'pending'
-                : undefined),
           } satisfies FlowStepTrace;
         }),
         prefixProgress,
@@ -769,7 +749,6 @@ export const projectStoryFacts = (
         ...(step.acceptanceStatus !== undefined && {
           acceptanceStatus: step.acceptanceStatus,
         }),
-        ...(step.hardeningStatus && { hardeningStatus: step.hardeningStatus }),
         narrative: {
           headline,
           prose,

@@ -13,7 +13,7 @@ import {
 } from '@evidence/desktop-testing/liveDelivery';
 import { modelHealthFindings } from './modelHealthFindings';
 
-it('translates route, rule, hardening and sample blockers into actionable business findings', () => {
+it('translates route, rule and sample blockers into actionable business findings', () => {
   const document = createProcurementModel();
   const story = createPaymentStory();
   document.stories.push(story);
@@ -54,19 +54,12 @@ it('translates route, rule, hardening and sample blockers into actionable busine
     stepSequence: 2,
     entityId: step!.workObjectRef,
   };
-  const job = {
-    storyId: story.id,
-    stepId: step!.id,
-    baseRevision: 'sha256:rev',
-  };
   const args = {
     graph,
     validation: { valid: true, issues: [] },
     sensorIssues: [],
     sync: null,
     acceptance: null,
-    active: job,
-    failures: new Map(),
     analysis: {
       ...preview,
       preview: { ...preview.preview, network },
@@ -95,12 +88,6 @@ it('translates route, rule, hardening and sample blockers into actionable busine
               ownGaps: [
                 {
                   ...gapBase,
-                  kind: 'delivery_hardening' as const,
-                  category: 'hardening' as const,
-                  message: '',
-                },
-                {
-                  ...gapBase,
                   kind: 'missing_required_input' as const,
                   category: 'example' as const,
                   message: '',
@@ -125,29 +112,9 @@ it('translates route, rule, hardening and sample blockers into actionable busine
         repair: 'rule',
       }),
       expect.objectContaining({
-        label: expect.stringContaining('后台运行中'),
-        repair: undefined,
-      }),
-      expect.objectContaining({
         label: expect.stringContaining('示例单据缺少必填值'),
         repair: 'example',
       }),
     ]),
-  );
-  expect(
-    modelHealthFindings({
-      ...args,
-      active: undefined,
-      failures: new Map([
-        [story.id, { job, reason: 'rule.deposit: missing counterexample' }],
-      ]),
-    }),
-  ).toContainEqual(
-    expect.objectContaining({
-      label: expect.stringContaining(
-        '交付校验失败：rule.deposit: missing counterexample（可重试）',
-      ),
-      repair: 'retry',
-    }),
   );
 });

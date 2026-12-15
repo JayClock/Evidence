@@ -195,7 +195,6 @@ const mutationLabels: Partial<Record<ModelOperatorName, string>> = {
   upsert_stories: '保存故事演练',
   delete_stories: '移除故事演练',
   mutate_rules: '更新业务规则',
-  harden_subgraph_to_l2: '同步工程契约',
 };
 
 const writeNarratives = MODEL_OPERATOR_NAMES.map(
