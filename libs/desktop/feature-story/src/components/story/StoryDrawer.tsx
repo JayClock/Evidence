@@ -81,6 +81,7 @@ interface StoryDrawerProps {
   busy?: boolean;
   engineering?: boolean;
   renderEngineering?: (scene: StoryScene, expanded: boolean) => ReactNode;
+  renderDiagnostics?: (scene: StoryScene) => ReactNode;
   reviewStrip?: ReactNode;
   stageActions?: ReactNode;
   onZoomDomain?: (contextRef: string) => void;
@@ -125,6 +126,7 @@ export const StoryDrawer = ({
   busy = false,
   engineering = false,
   renderEngineering,
+  renderDiagnostics,
   stageActions,
   reviewStrip,
   onZoomDomain,
@@ -582,6 +584,7 @@ export const StoryDrawer = ({
               renderHardening={renderHardening}
               engineering={engineering}
               renderEngineering={renderEngineering}
+              renderDiagnostics={renderDiagnostics}
               onZoomDomain={onZoomDomain}
               onRename={onRename}
               onDispute={onDispute}

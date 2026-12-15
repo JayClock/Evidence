@@ -36,6 +36,7 @@ export function StoryScriptView({
   renderHardening,
   engineering,
   renderEngineering,
+  renderDiagnostics,
   onZoomDomain,
   onRename,
   onDispute,
@@ -70,6 +71,7 @@ export function StoryScriptView({
   systemFields?: { sceneKey: string; open: boolean };
   onSystemFieldsChange: (state: { sceneKey: string; open: boolean }) => void;
   renderEngineering?: (scene: StoryScene, expanded: boolean) => ReactNode;
+  renderDiagnostics?: (scene: StoryScene) => ReactNode;
 }) {
   const contentId = useId();
   const activeSummary = useRef<HTMLButtonElement>(null);
@@ -185,6 +187,7 @@ export function StoryScriptView({
                     onActiveStep?.(scene.stepIndex);
                 }}
               />
+              {renderDiagnostics?.(scene)}
               {engineering &&
                 (renderEngineering?.(scene, open) ?? (
                   <StepEngineeringXRay scene={scene} expanded={open} />

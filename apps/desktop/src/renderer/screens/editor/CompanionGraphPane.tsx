@@ -1,10 +1,15 @@
 import type { ReactNode } from 'react';
+import { Table2 } from 'lucide-react';
+import { Button, KbdChord } from '@evidence/desktop-ui-kit';
+import { CHORDS } from '../../state/commandRegistry';
 
 export function CompanionGraphPane({
   open,
+  onOpenLedger,
   children,
 }: {
   open: boolean;
+  onOpenLedger: () => void;
   children: ReactNode;
 }) {
   return (
@@ -14,7 +19,24 @@ export function CompanionGraphPane({
       hidden={!open}
       className="relative col-start-3 row-start-1 min-h-0 min-w-0 overflow-hidden border-l border-border bg-background"
     >
-      {children}
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-2.5 py-1 text-xs text-muted-foreground">
+          <span className="truncate">伴随四色图</span>
+          <Button
+            size="xs"
+            variant="outline"
+            aria-haspopup="dialog"
+            onClick={onOpenLedger}
+            title="打开实体总台账"
+          >
+            <Table2 aria-hidden="true" /> 台账{' '}
+            <span aria-hidden="true">
+              <KbdChord chord={CHORDS.ledger} />
+            </span>
+          </Button>
+        </div>
+        <div className="relative min-h-0 flex-1">{children}</div>
+      </div>
     </aside>
   );
 }

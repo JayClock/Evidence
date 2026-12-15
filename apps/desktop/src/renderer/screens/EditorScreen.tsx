@@ -62,12 +62,13 @@ import {
   nextTriageItem,
   type TriageItem,
 } from './editor/triageItems';
+import { ModelHealthDrawer } from '@evidence/desktop-feature-diagnostics';
 import {
-  ModelHealthDrawer,
+  indexFindingsByStep,
+  modelHealthFindings,
   type HealthAction,
   type HealthFinding,
-} from '@evidence/desktop-feature-diagnostics';
-import { modelHealthFindings } from './editor/modelHealthFindings';
+} from './editor/modelHealthFindings';
 import { StoryFirstStage } from './editor/StoryFirstStage';
 import { EditorAiComposer } from './editor/EditorAiComposer';
 import { AgentSessionProvider } from '../state/AgentSessionState';
@@ -508,6 +509,10 @@ const EditorWorkspace = ({
       modeling.hardening.failures,
     ],
   );
+  const findingsByStep = useMemo(
+    () => indexFindingsByStep(findings, playback.localFlows),
+    [findings, playback.localFlows],
+  );
   const blockers = findings.filter(({ blocking }) => blocking);
   const checkAgain = () => {
     modeling.hardening.retry();
@@ -918,6 +923,19 @@ const EditorWorkspace = ({
                 }
                 reviewJump={reviewJump}
                 nextTriage={nextInStory}
+                stepFindings={
+                  selectedFlowId
+                    ? findingsByStep.get(selectedFlowId)
+                    : undefined
+                }
+                onRepairFinding={(finding) =>
+                  handleHealthAction('repair', finding)
+                }
+                checking={
+                  sensors.loading ||
+                  delivery.loading ||
+                  !!modeling.hardening.active
+                }
                 triageCount={storyTriage?.length ?? 0}
                 onSelectTriageItem={openTriageItem}
                 revealOnGraph={revealOnGraph}
@@ -942,7 +960,10 @@ const EditorWorkspace = ({
               onResize={layout.setCompanionWidth}
             />
           )}
-          <CompanionGraphPane open={layout.companionGraphOpen}>
+          <CompanionGraphPane
+            open={layout.companionGraphOpen}
+            onOpenLedger={surfaces.openLedger}
+          >
             {liveModel.error !== null && (
               <p
                 role="alert"

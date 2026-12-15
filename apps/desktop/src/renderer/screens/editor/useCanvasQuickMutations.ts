@@ -14,6 +14,19 @@ export function useCanvasQuickMutations(
 ) {
   return useMemo<CanvasQuickMutatorActions | undefined>(() => {
     if (!enabled) return undefined;
+    const notifyUndoable = (label: string) => {
+      const changed = session.getDocument();
+      toast(label, {
+        duration: 4000,
+        action: {
+          label: '撤回',
+          onClick: () => {
+            if (session.getDocument() !== changed || !session.undo())
+              toast.error('当前无法撤回这次修改，请核对最新模型。');
+          },
+        },
+      });
+    };
     const run = <
       Name extends
         | 'upsert_entities'
@@ -21,11 +34,15 @@ export function useCanvasQuickMutations(
         | 'delete_relationships'
         | 'delete_entities',
     >(
+      label: string,
       command: OperatorCommand<Name>,
     ) => {
       if (session.isDocumentLocked()) return;
       try {
-        return session.dispatch<Name>(command);
+        const before = session.getDocument();
+        const result = session.dispatch<Name>(command);
+        if (session.getDocument() !== before) notifyUndoable(label);
+        return result;
       } catch (error) {
         const message =
           error instanceof ZodError
@@ -44,17 +61,17 @@ export function useCanvasQuickMutations(
     };
     return {
       renameEntity: ({ entityId, ...fields }) =>
-        !!run({
+        !!run('已更新对象名称', {
           operator: 'upsert_entities',
           input: { entities: [{ ref: entityId, ...fields }] },
         }),
       renameRelationship: (relationshipId, label) =>
-        !!run({
+        !!run('已更新关系名称', {
           operator: 'upsert_relationships',
           input: { relationships: [{ relationshipId, label }] },
         }),
       updateCardinality: ({ relationshipId, end, cardinality }) =>
-        !!run({
+        !!run('已更新关系基数', {
           operator: 'upsert_relationships',
           input: {
             relationships: [
@@ -67,7 +84,7 @@ export function useCanvasQuickMutations(
           },
         }),
       rebindResponsibleRole: (evidenceRef, responsibleRoleRef) =>
-        !!run({
+        !!run('已更新责任角色', {
           operator: 'upsert_entities',
           input: {
             entities: [
@@ -80,18 +97,18 @@ export function useCanvasQuickMutations(
         }),
       deleteSelection: (selection) => {
         if (selection.kind === 'relationship')
-          run({
+          run('已删除关系', {
             operator: 'delete_relationships',
             input: { relationshipIds: [selection.edgeId] },
           });
         if (selection.kind === 'entities')
-          run({
+          run('已删除对象', {
             operator: 'delete_entities',
             input: { entityRefs: [...selection.nodeIds], cascade: true },
           });
       },
       lockRequestInput: (evidenceRef, attribute) =>
-        !!run({
+        !!run('已锁定为请求输入', {
           operator: 'upsert_entities',
           input: {
             entities: [

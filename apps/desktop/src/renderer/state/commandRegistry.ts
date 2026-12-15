@@ -62,6 +62,7 @@ export const CHORDS = {
   redo: '⌘+Shift+Z',
   palette: '⌘+K',
   journey: '⌥+1',
+  ledger: '⌘+1',
   canvasLens: '⇧+D',
   zoomSelection: '⇧+2',
   delivery: '⌘+E',

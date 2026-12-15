@@ -1455,9 +1455,16 @@ describe('EditorScreen', () => {
         },
       }),
     );
-    fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
+    const review = within(screen.getByRole('region', { name: '业务故事' }));
+    const diagnostics = await review.findByRole('list', {
+      name: '本步交付诊断',
+    });
+    expect(diagnostics.closest('[data-story-step]')).toHaveAttribute(
+      'data-story-step',
+      '2',
+    );
     fireEvent.click(
-      await screen.findByRole('button', { name: '让 AI 修复规则' }),
+      within(diagnostics).getByRole('button', { name: 'AI 修复规则' }),
     );
     await waitFor(() =>
       expect(api.calls.prompt[0]).toMatchObject({

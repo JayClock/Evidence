@@ -150,8 +150,7 @@ describe('EditorScreen stage navigation', () => {
     );
     await readyCanvas();
     const viewport = container.querySelector('[data-region="canvas-viewport"]');
-    fireEvent.click(screen.getByRole('button', { name: /^模型检查/ }));
-    fireEvent.click(screen.getByRole('button', { name: '打开总台账' }));
+    fireEvent.click(screen.getByRole('button', { name: '台账' }));
     expect(await screen.findByLabelText('业务总台账')).toBeVisible();
     expect(
       screen.getByRole('tab', { name: '全部对象 (8)', selected: true }),

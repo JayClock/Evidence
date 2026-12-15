@@ -194,7 +194,13 @@ describe('direct manipulation in the desktop editor', () => {
     expect(saved()).toBeUndefined();
     expect(edge()).toBeNull();
     expect(screen.queryByRole('group', { name: '关系操作' })).toBeNull();
-    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    const notice = (await screen.findByText('已删除关系')).closest(
+      '[data-sonner-toast]',
+    );
+    expect(notice).not.toBeNull();
+    fireEvent.click(
+      within(notice as HTMLElement).getByRole('button', { name: '撤回' }),
+    );
     expect(saved()?.label).toBe('交付验收依据');
     expect(hit()).toHaveAttribute('points', route);
     fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
@@ -247,7 +253,7 @@ describe('direct manipulation in the desktop editor', () => {
     readyProject(createDesktopStoryFixture());
     render(editor);
     await readyCanvas();
-    const navigator = await selectCanvasFlow();
+    await selectCanvasFlow();
     await screen.findByRole('article', { name: '业务单据' });
     fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
     fireEvent.click(
@@ -261,13 +267,11 @@ describe('direct manipulation in the desktop editor', () => {
       await screen.findByRole('menuitem', { name: /采购履约流 · 第 2 步/ }),
     );
     expect(screen.getByRole('radio', { name: '工程视角' })).toBeChecked();
-    const steps = within(
-      navigator.getByRole('list', { name: '采购履约流的步骤' }),
-    );
-    expect(steps.getAllByRole('button')[1]).toHaveAttribute(
-      'aria-current',
-      'step',
-    );
+    expect(
+      screen
+        .getByRole('region', { name: '业务故事' })
+        .querySelector('[aria-current="step"]'),
+    ).toHaveAttribute('data-story-step', '2');
     expect(screen.queryByRole('dialog', { name: '链式联调' })).toBeNull();
   });
 

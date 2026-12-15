@@ -2,6 +2,7 @@ import {
   inspectModelHealth,
   type DomainGraph,
   type SensorIssue,
+  type FlowScenarioTrace,
 } from '@evidence/model-core';
 import type { HardeningFailure, HardeningJob } from '@evidence/model-session';
 import type { ValidationResult } from '@evidence/schema';
@@ -11,7 +12,61 @@ import type {
   LiveDeliveryPreview,
 } from '@evidence/desktop-contracts/delivery';
 
-import type { HealthFinding } from '@evidence/desktop-feature-diagnostics';
+export type HealthFinding = {
+  id: string;
+  label: string;
+  detail?: string;
+  blocking: boolean;
+  entityId?: string;
+  story?: {
+    flowId: string;
+    sequence: number;
+    stepId: string;
+    ownerId?: string;
+  };
+  ruleId?: string;
+  routeIds?: readonly string[];
+  repair?: 'example' | 'rule' | 'retry' | 'inquiry' | 'simulate';
+  sensor?: SensorIssue;
+  prompt?: string;
+};
+
+export type HealthAction = 'locate' | 'restore' | 'repair';
+
+export function indexFindingsByStep(
+  findings: readonly HealthFinding[],
+  flows: readonly FlowScenarioTrace[] = [],
+) {
+  const index = new Map<string, Map<number, HealthFinding[]>>();
+  const byEntity = Map.groupBy(
+    findings.filter(
+      ({ blocking, story, entityId, repair, sensor }) =>
+        (blocking || !!sensor?.negativeCoverage) &&
+        !story &&
+        !!entityId &&
+        repair === 'rule',
+    ),
+    ({ entityId }) => entityId,
+  );
+  const add = (flowId: string, sequence: number, finding: HealthFinding) => {
+    const steps = index.get(flowId) ?? new Map<number, HealthFinding[]>();
+    const items = steps.get(sequence) ?? [];
+    if (!items.some(({ id }) => id === finding.id)) items.push(finding);
+    steps.set(sequence, items);
+    index.set(flowId, steps);
+  };
+  for (const finding of findings) {
+    if (finding.blocking && finding.story)
+      add(finding.story.flowId, finding.story.sequence, finding);
+  }
+  for (const { flowId, steps, journey } of flows)
+    for (const step of steps) {
+      if (!journey && step.origin !== 'local') continue;
+      for (const finding of byEntity.get(step.entityId) ?? [])
+        add(flowId, step.sequence, finding);
+    }
+  return index;
+}
 
 const uuid = /[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}/gi;
 const businessText = (message: string, graph: DomainGraph, fallback: string) =>
@@ -42,7 +97,13 @@ export function modelHealthFindings({
 }): HealthFinding[] {
   const findings = new Map<string, HealthFinding>();
   const add = (issue: HealthFinding) => {
-    const key = `${issue.story?.flowId ?? issue.entityId ?? ''}/${issue.label}`;
+    const key = JSON.stringify([
+      issue.story?.flowId,
+      issue.story?.sequence,
+      issue.entityId,
+      issue.ruleId,
+      issue.label,
+    ]);
     const existing = findings.get(key);
     if (!existing || (issue.blocking && !existing.blocking))
       findings.set(key, issue);
@@ -177,6 +238,7 @@ export function modelHealthFindings({
             ownerId,
           },
           entityId: gap.entityId,
+          detail: `${field ? `「${field.label}」：` : ''}${reason}`,
           blocking: true,
           repair: hardening
             ? job

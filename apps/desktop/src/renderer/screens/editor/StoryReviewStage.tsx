@@ -16,6 +16,8 @@ import {
 import { ArrowDown } from 'lucide-react';
 import { Button, toast } from '@evidence/desktop-ui-kit';
 import type { TriageItem } from './triageItems';
+import type { HealthFinding } from './modelHealthFindings';
+import { StepDiagnostics } from './StepDiagnostics';
 import type {
   AssumptionResolution,
   StoryReviewRequest,
@@ -42,6 +44,9 @@ export const StoryReviewStage = ({
   onOpenPrerequisite,
   reviewJump,
   nextTriage,
+  stepFindings,
+  onRepairFinding,
+  checking,
   triageCount,
   onSelectTriageItem,
   analysis,
@@ -57,6 +62,9 @@ export const StoryReviewStage = ({
   onOpenPrerequisite: (storyId: string, stepId: string) => void;
   reviewJump?: StoryReviewJump;
   nextTriage?: TriageItem;
+  stepFindings?: ReadonlyMap<number, readonly HealthFinding[]>;
+  onRepairFinding: (finding: HealthFinding) => void;
+  checking: boolean;
   triageCount: number;
   onSelectTriageItem: (item: TriageItem) => void;
   analysis: LiveDeliveryPreview | null;
@@ -175,6 +183,17 @@ export const StoryReviewStage = ({
   return (
     <StoryDrawer
       engineering={surfaces.canvasLens === 'engineering'}
+      renderDiagnostics={(scene) => {
+        const items = stepFindings?.get(scene.stepIndex);
+        return items?.length ? (
+          <StepDiagnostics
+            items={items}
+            onRepair={onRepairFinding}
+            busy={modelActionsBlocked}
+            checking={checking}
+          />
+        ) : null;
+      }}
       renderEngineering={(scene, expanded) => {
         const structural =
           story.projection?.source === 'structural'
