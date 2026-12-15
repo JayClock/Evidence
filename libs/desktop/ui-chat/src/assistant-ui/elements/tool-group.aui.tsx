@@ -1,18 +1,14 @@
 // Upstream registry source: https://r.assistant-ui.com/tool-group.json
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
 import { ChevronDownIcon, LoaderIcon } from 'lucide-react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { useScrollLock } from '@assistant-ui/react';
 import { cn } from '@evidence/desktop-ui-kit';
 import {
   CollapsibleRoot as Collapsible,
-  CollapsibleContent,
+  CollapsibleDisclosure,
   CollapsibleTrigger,
 } from './collapsible-root';
-
-const ANIMATION_DURATION = 200;
 
 const toolGroupVariants = cva('aui-tool-group-root group/tool-group w-full', {
   variants: {
@@ -35,54 +31,18 @@ export type ToolGroupRootProps = Omit<
     defaultOpen?: boolean;
   };
 
-function ToolGroupRoot({
-  className,
-  variant,
-  open: controlledOpen,
-  onOpenChange: controlledOnOpenChange,
-  defaultOpen = false,
-  children,
-  ...props
-}: ToolGroupRootProps) {
-  const collapsibleRef = useRef<HTMLDivElement>(null);
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const lockScroll = useScrollLock(collapsibleRef, ANIMATION_DURATION);
-
-  const isControlled = controlledOpen !== undefined;
-  const isOpen = isControlled ? controlledOpen : uncontrolledOpen;
-
-  const handleOpenChange = useCallback(
-    (open: boolean) => {
-      lockScroll();
-      if (!isControlled) {
-        setUncontrolledOpen(open);
-      }
-      controlledOnOpenChange?.(open);
-    },
-    [lockScroll, isControlled, controlledOnOpenChange],
-  );
-
+function ToolGroupRoot({ className, variant, ...props }: ToolGroupRootProps) {
   return (
     <Collapsible
-      ref={collapsibleRef}
       data-slot="tool-group-root"
       data-variant={variant ?? 'outline'}
-      open={isOpen}
-      onOpenChange={handleOpenChange}
       className={cn(
         toolGroupVariants({ variant }),
         'group/tool-group-root',
         className,
       )}
-      style={
-        {
-          '--animation-duration': `${ANIMATION_DURATION}ms`,
-        } as React.CSSProperties
-      }
       {...props}
-    >
-      {children}
-    </Collapsible>
+    />
   );
 }
 
@@ -99,7 +59,7 @@ function ToolGroupTrigger({
     <CollapsibleTrigger
       data-slot="tool-group-trigger"
       className={cn(
-        'aui-tool-group-trigger group/trigger flex origin-left items-center gap-2 text-sm transition-[color,scale] active:scale-[0.98]',
+        'aui-tool-group-trigger group/trigger flex origin-left items-center gap-2 text-sm transition-colors',
         'group-data-[variant=ghost]/tool-group-root:text-muted-foreground group-data-[variant=ghost]/tool-group-root:hover:text-foreground group-data-[variant=ghost]/tool-group-root:py-1.5',
         'group-data-[variant=outline]/tool-group-root:w-full group-data-[variant=outline]/tool-group-root:px-4',
         'group-data-[variant=muted]/tool-group-root:w-full group-data-[variant=muted]/tool-group-root:px-4',
@@ -110,7 +70,7 @@ function ToolGroupTrigger({
       {active && (
         <LoaderIcon
           data-slot="tool-group-trigger-loader"
-          className="aui-tool-group-trigger-loader size-3 shrink-0 motion-safe:animate-spin [animation-duration:0.6s]"
+          className="aui-tool-group-trigger-loader size-3 shrink-0 motion-safe:animate-spin"
         />
       )}
       <span
@@ -120,7 +80,6 @@ function ToolGroupTrigger({
           'group-data-[variant=ghost]/tool-group-root:font-normal',
           'group-data-[variant=outline]/tool-group-root:grow',
           'group-data-[variant=muted]/tool-group-root:grow',
-          active && 'shimmer motion-reduce:animate-none',
         )}
       >
         {label}
@@ -129,7 +88,7 @@ function ToolGroupTrigger({
         data-slot="tool-group-trigger-chevron"
         className={cn(
           'aui-tool-group-trigger-chevron size-3 shrink-0',
-          'transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+          'motion-safe:transition-[rotate] duration-(--duration-disclosure) ease-(--ease-enter)',
           '-rotate-90',
           'group-aria-expanded/trigger:rotate-0',
         )}
@@ -142,18 +101,12 @@ function ToolGroupContent({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof CollapsibleContent>) {
+}: React.ComponentProps<typeof CollapsibleDisclosure>) {
   return (
-    <CollapsibleContent
+    <CollapsibleDisclosure
       data-slot="tool-group-content"
       className={cn(
         'aui-tool-group-content relative overflow-hidden text-sm outline-none',
-        'group/collapsible-content ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:animate-none',
-        'data-[state=closed]:animate-collapsible-up',
-        'data-[state=open]:animate-collapsible-down',
-        'data-[state=closed]:fill-mode-forwards',
-        'data-[state=closed]:pointer-events-none',
-        '[--tw-duration:var(--animation-duration)]',
         className,
       )}
       {...props}
@@ -164,17 +117,11 @@ function ToolGroupContent({
           'group-data-[variant=ghost]/tool-group-root:mt-1 group-data-[variant=ghost]/tool-group-root:gap-1',
           'group-data-[variant=outline]/tool-group-root:mt-3 group-data-[variant=outline]/tool-group-root:border-t group-data-[variant=outline]/tool-group-root:px-4 group-data-[variant=outline]/tool-group-root:pt-3',
           'group-data-[variant=muted]/tool-group-root:mt-3 group-data-[variant=muted]/tool-group-root:border-t group-data-[variant=muted]/tool-group-root:px-4 group-data-[variant=muted]/tool-group-root:pt-3',
-          '[&>*]:animate-in [&>*]:fade-in-0 [&>*]:blur-in-[2px] [&>*]:slide-in-from-top-1 [&>*]:animation-duration-(--animation-duration) [&>*]:ease-[cubic-bezier(0.32,0.72,0,1)]',
-          '[&>*]:motion-reduce:animate-none',
-          '[&>*:nth-child(2)]:[animation-delay:40ms]',
-          '[&>*:nth-child(3)]:[animation-delay:80ms]',
-          '[&>*:nth-child(4)]:[animation-delay:120ms]',
-          '[&>*:nth-child(n+5)]:[animation-delay:160ms]',
         )}
       >
         {children}
       </div>
-    </CollapsibleContent>
+    </CollapsibleDisclosure>
   );
 }
 

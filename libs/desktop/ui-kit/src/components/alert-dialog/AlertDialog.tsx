@@ -15,10 +15,14 @@ export function AlertDialogContent({
 }: ComponentProps<typeof Primitive.Content>) {
   return (
     <Primitive.Portal>
-      <Primitive.Overlay className="fixed inset-0 z-50 bg-foreground/25 backdrop-blur-[1px]" />
+      <Primitive.Overlay
+        data-surface-motion="scrim"
+        className="fixed inset-0 z-50 bg-foreground/22"
+      />
       <Primitive.Content
+        data-surface-motion="dialog"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 w-[min(24rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-popover shadow-overlay outline-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95',
+          'fixed top-1/2 left-1/2 z-50 w-[min(24rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-popover shadow-overlay outline-none',
           className,
         )}
         {...props}

@@ -258,7 +258,7 @@ function ImagePreview({
           data-slot="image-preview-loading"
           className="bg-muted/50 absolute inset-0 flex items-center justify-center"
         >
-          <ImageIcon className="text-muted-foreground size-8 animate-pulse" />
+          <ImageIcon className="text-muted-foreground size-8" />
         </div>
       )}
       {error ? (
@@ -476,7 +476,7 @@ function ImageZoom({ src, alt = '图片预览', children }: ImageZoomProps) {
             data-slot="image-zoom-overlay"
             role="dialog"
             aria-modal="true"
-            className="aui-image-zoom-overlay fade-in animate-in fixed inset-0 z-50 flex items-center justify-center bg-black/80 duration-200"
+            className="aui-image-zoom-overlay fixed inset-0 z-50 flex items-center justify-center bg-foreground/22 motion-safe:animate-surface-fade"
             onClick={handleClose}
             aria-label="放大后的图片"
           >
@@ -484,7 +484,7 @@ function ImageZoom({ src, alt = '图片预览', children }: ImageZoomProps) {
               data-slot="image-zoom-content"
               src={src}
               alt={alt}
-              className="aui-image-zoom-content fade-in zoom-in-95 animate-in max-h-[90%] max-w-[90%] cursor-zoom-out object-contain duration-200"
+              className="aui-image-zoom-content max-h-[90%] max-w-[90%] cursor-zoom-out rounded-sm border border-border bg-surface object-contain shadow-overlay"
               onClick={(e) => {
                 e.stopPropagation();
                 handleClose();
@@ -518,7 +518,7 @@ function ImageGenerating({ className }: { className?: string }) {
         className,
       )}
     >
-      <Loader2Icon className="text-muted-foreground size-8 animate-spin" />
+      <Loader2Icon className="text-muted-foreground size-8 motion-safe:animate-spin" />
       <span className="sr-only">正在生成图片…</span>
     </div>
   );
@@ -580,7 +580,7 @@ function RegenerateButton({
       className="hover:bg-muted inline-flex size-7 items-center justify-center rounded disabled:opacity-50"
     >
       <RefreshCwIcon
-        className={cn('size-4', isRegenerating && 'animate-spin')}
+        className={cn('size-4', isRegenerating && 'motion-safe:animate-spin')}
       />
     </button>
   );

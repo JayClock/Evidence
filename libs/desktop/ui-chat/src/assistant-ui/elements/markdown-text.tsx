@@ -85,12 +85,8 @@ const CodeHeader: FC<CodeHeaderProps> = ({ language, code }) => {
         {language}
       </span>
       <TooltipIconButton tooltip="复制" onClick={onCopy}>
-        {!isCopied && (
-          <CopyIcon className="animate-in zoom-in-75 fade-in duration-150" />
-        )}
-        {isCopied && (
-          <CheckIcon className="animate-in zoom-in-50 fade-in duration-200 ease-out" />
-        )}
+        {!isCopied && <CopyIcon className="size-3.5" />}
+        {isCopied && <CheckIcon className="size-3.5" />}
       </TooltipIconButton>
     </div>
   );

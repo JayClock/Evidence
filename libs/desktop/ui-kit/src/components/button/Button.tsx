@@ -15,7 +15,7 @@ import { cn } from '../../utils';
 export const controlVariants = cva(
   [
     'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border font-[inherit]',
-    'select-none transition-colors outline-none',
+    'select-none transition-[background-color,border-color,color,scale] duration-(--duration-state) ease-(--ease-state) outline-none',
     'focus-visible:ring-2 focus-visible:ring-ring',
     'disabled:pointer-events-none disabled:opacity-40',
     '[&_svg]:shrink-0',
@@ -24,14 +24,14 @@ export const controlVariants = cva(
     variants: {
       variant: {
         default:
-          'border-primary bg-primary text-primary-foreground hover:bg-primary-hover',
+          'border-primary bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-hover motion-safe:active:scale-[0.985]',
         secondary: 'border-border bg-background text-foreground hover:bg-muted',
         outline:
           'border-border bg-surface text-foreground hover:border-primary hover:bg-muted',
         ghost:
           'border-transparent bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
         destructive:
-          'border-destructive-border bg-destructive-subtle text-destructive hover:bg-destructive-border/60',
+          'border-destructive-border bg-destructive-subtle text-destructive hover:bg-destructive-border/60 active:bg-destructive-border/60 motion-safe:active:scale-[0.985]',
       },
       size: {
         xs: 'h-6 rounded px-1.5 text-[11px]',
@@ -58,7 +58,7 @@ const Spinner = () => (
   <span
     aria-hidden="true"
     data-slot="button-spinner"
-    className="size-3 animate-spin rounded-full border-[1.5px] border-current border-t-transparent"
+    className="size-3 motion-safe:animate-spin rounded-full border-[1.5px] border-current border-t-transparent"
   />
 );
 

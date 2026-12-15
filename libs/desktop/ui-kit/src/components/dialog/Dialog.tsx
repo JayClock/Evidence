@@ -15,12 +15,8 @@ export const DialogOverlay = ({
 }: ComponentProps<typeof DialogPrimitive.Overlay>) => (
   <DialogPrimitive.Overlay
     data-slot="dialog-overlay"
-    className={cn(
-      'fixed inset-0 z-50 bg-foreground/25 backdrop-blur-[1px]',
-      'motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in-0 motion-safe:data-[state=open]:duration-150',
-      'motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:fade-out-0 motion-safe:data-[state=closed]:duration-100',
-      className,
-    )}
+    data-surface-motion="scrim"
+    className={cn('fixed inset-0 z-50 bg-foreground/22', className)}
     {...props}
   />
 );
@@ -30,24 +26,28 @@ export const DialogContent = ({
   children,
   showClose = true,
   fullScreen = false,
+  instant = false,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content> & {
   /** The command palette draws its own header and keeps the corner free. */
   showClose?: boolean;
   fullScreen?: boolean;
+  /** Command surfaces open and release focus without waiting for motion. */
+  instant?: boolean;
 }) => (
   <DialogPortal>
-    {fullScreen ? null : <DialogOverlay />}
+    {fullScreen ? null : (
+      <DialogOverlay data-surface-motion={instant ? undefined : 'scrim'} />
+    )}
     <DialogPrimitive.Content
       data-slot="dialog-content"
+      data-surface-motion={instant || fullScreen ? undefined : 'dialog'}
       className={cn(
         fullScreen
           ? 'fixed inset-0 z-50 bg-surface outline-none'
           : [
               'fixed top-1/2 left-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2',
               'rounded-lg border border-border bg-surface shadow-overlay',
-              'motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:zoom-in-95 motion-safe:data-[state=open]:fade-in-0 motion-safe:data-[state=open]:duration-150',
-              'motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:zoom-out-95 motion-safe:data-[state=closed]:fade-out-0 motion-safe:data-[state=closed]:duration-100',
             ],
         className,
       )}

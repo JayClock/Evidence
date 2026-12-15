@@ -256,19 +256,19 @@ const ThreadHistorySkeleton: FC = () => (
   <div
     data-slot="aui_thread-history-skeleton"
     role="status"
-    className="animate-in fade-in fill-mode-both flex flex-col gap-y-6 [animation-delay:150ms] [animation-duration:200ms]"
+    className="flex flex-col gap-y-6"
   >
     <span className="sr-only">正在加载会话</span>
-    <Skeleton className="ml-auto h-9 w-2/5 rounded-xl motion-reduce:animate-none" />
+    <Skeleton className="ml-auto h-9 w-2/5 rounded-xl" />
     <div className="flex flex-col gap-y-2">
-      <Skeleton className="h-4 w-11/12 motion-reduce:animate-none" />
-      <Skeleton className="h-4 w-4/5 motion-reduce:animate-none" />
-      <Skeleton className="h-4 w-3/5 motion-reduce:animate-none" />
+      <Skeleton className="h-4 w-11/12" />
+      <Skeleton className="h-4 w-4/5" />
+      <Skeleton className="h-4 w-3/5" />
     </div>
-    <Skeleton className="ml-auto h-9 w-1/3 rounded-xl motion-reduce:animate-none" />
+    <Skeleton className="ml-auto h-9 w-1/3 rounded-xl" />
     <div className="flex flex-col gap-y-2">
-      <Skeleton className="h-4 w-10/12 motion-reduce:animate-none" />
-      <Skeleton className="h-4 w-2/3 motion-reduce:animate-none" />
+      <Skeleton className="h-4 w-10/12" />
+      <Skeleton className="h-4 w-2/3" />
     </div>
   </div>
 );
@@ -380,9 +380,7 @@ const ThreadLoadEarlier: FC = () => {
             data-slot="aui_thread-load-earlier"
             className="aui-thread-load-earlier text-muted-foreground mb-6 self-center rounded-full"
           >
-            <span
-              className={cn(loading && 'shimmer motion-reduce:animate-none')}
-            >
+            <span className={cn(loading && 'text-muted-foreground')}>
               {loading ? '正在加载更早消息' : '加载更早消息'}
             </span>
           </Button>
@@ -409,7 +407,7 @@ const ThreadScrollToBottom: FC = () => {
 const ThreadWelcome: FC = () => {
   return (
     <div className="aui-thread-welcome-root mb-6 flex flex-col px-2">
-      <p className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-2xl font-medium tracking-tight duration-200">
+      <p className="aui-thread-welcome-message-inner motion-safe:animate-message-enter text-2xl font-medium tracking-tight">
         有什么想讨论的？
       </p>
     </div>
@@ -569,7 +567,7 @@ const MessageError: FC = () => {
     <MessagePrimitive.Error>
       <ErrorPrimitive.Root className="aui-message-error-root group/error border-destructive-border bg-destructive-subtle text-destructive data-[run-state=in-progress]:border-border data-[run-state=in-progress]:bg-muted/40 data-[run-state=in-progress]:text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border p-3 text-sm data-[run-state=stale]:border-warning-border data-[run-state=stale]:bg-warning-subtle data-[run-state=stale]:text-warning">
         <TriangleAlertIcon className="hidden size-4 shrink-0 group-data-[run-state=stale]/error:block" />
-        <Loader2Icon className="hidden size-4 shrink-0 animate-spin group-data-[run-state=in-progress]/error:block motion-reduce:animate-none" />
+        <Loader2Icon className="hidden size-4 shrink-0 motion-safe:animate-spin group-data-[run-state=in-progress]/error:block" />
         <ErrorPrimitive.Message className="aui-message-error-message line-clamp-2 min-w-0 flex-1" />
         <ActionBarPrimitive.Resume asChild>
           <Button
@@ -606,7 +604,7 @@ const AssistantMessage: FC = () => {
     <MessagePrimitive.Root
       data-slot="aui_assistant-message-root"
       data-role="assistant"
-      className="fade-in slide-in-from-bottom-1 animate-in relative -mb-6 pb-6 duration-150 [contain-intrinsic-size:auto_200px] [content-visibility:auto]"
+      className="motion-safe:animate-message-enter relative -mb-6 pb-6 [contain-intrinsic-size:auto_200px] [content-visibility:auto]"
     >
       <div
         data-slot="aui_assistant-message-content"
@@ -663,7 +661,7 @@ const AssistantMessage: FC = () => {
                 return (
                   <span
                     data-slot="aui_assistant-message-indicator"
-                    className="animate-pulse font-sans"
+                    className="text-primary font-sans"
                     aria-label="助手正在处理"
                   >
                     {'●'}
@@ -697,21 +695,15 @@ const AssistantActionBar: FC = () => {
     <ActionBarPrimitive.Root
       hideWhenRunning
       autohide={extra ? 'never' : 'not-last'}
-      className="aui-assistant-action-bar-root text-muted-foreground animate-in fade-in col-start-3 row-start-2 -ms-1 flex flex-wrap gap-1 duration-200"
+      className="aui-assistant-action-bar-root text-muted-foreground col-start-3 row-start-2 -ms-1 flex flex-wrap gap-1"
     >
       <ActionBarPrimitive.Copy asChild>
         <Button type="button" variant="ghost" size="xs">
           <AuiIf condition={(s) => s.message.isCopied}>
-            <CheckIcon
-              aria-hidden
-              className="size-3.5 animate-in zoom-in-50 fade-in duration-200 ease-out"
-            />
+            <CheckIcon aria-hidden className="size-3.5" />
           </AuiIf>
           <AuiIf condition={(s) => !s.message.isCopied}>
-            <CopyIcon
-              aria-hidden
-              className="size-3.5 animate-in zoom-in-75 fade-in duration-150"
-            />
+            <CopyIcon aria-hidden className="size-3.5" />
           </AuiIf>
           复制
         </Button>
@@ -796,7 +788,7 @@ const UserMessage: FC = () => {
   return (
     <MessagePrimitive.Root
       data-slot="aui_user-message-root"
-      className="fade-in slide-in-from-bottom-1 animate-in grid auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] content-start gap-y-2 px-2 duration-150 [contain-intrinsic-size:auto_200px] [content-visibility:auto] [&:where(>*)]:col-start-2"
+      className="motion-safe:animate-message-enter grid auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] content-start gap-y-2 px-2 [contain-intrinsic-size:auto_200px] [content-visibility:auto] [&:where(>*)]:col-start-2"
       data-role="user"
     >
       <UserMessageAttachments />

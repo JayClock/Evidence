@@ -33,6 +33,30 @@
   --ease-flow: linear;
   --default-transition-duration: var(--duration-state);
   --default-transition-timing-function: var(--ease-state);
+  --animate-message-enter: evidence-message-enter var(--duration-disclosure)
+    var(--ease-enter) both;
+  --animate-surface-fade: evidence-surface-fade var(--duration-enter)
+    var(--ease-enter) both;
+
+  @keyframes evidence-message-enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes evidence-surface-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 
   --color-background: #f8fafc;
   --color-surface: #ffffff;
@@ -150,6 +174,126 @@ body[data-evidence-capture='true'] [data-node-id] {
 
 body[data-evidence-capture='true'] [data-evidence-capture-hide] {
   display: none !important;
+}
+
+/* Radix Presence waits for a CSS animation (not a transition) on exit.
+   This animation only retains the node; the visible properties are transitions
+   so reopening midway reverses from the current position and opacity. */
+@keyframes evidence-surface-presence {
+  from,
+  to {
+    --evidence-exiting: 1;
+  }
+}
+
+[data-surface-motion][data-state='closed'] {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-surface-motion] {
+    transition-property: opacity, transform, scale;
+    transition-duration: var(--duration-enter);
+    transition-timing-function: var(--ease-enter);
+  }
+
+  [data-surface-motion='anchor'],
+  [data-surface-motion='dock'] {
+    transition-duration: var(--duration-panel);
+  }
+
+  [data-surface-motion='dialog'] {
+    --surface-scale: 0.98;
+  }
+
+  [data-surface-motion='sheet'] {
+    --surface-distance: 36px;
+  }
+
+  [data-surface-motion='anchor'],
+  [data-surface-motion='dock'] {
+    --surface-distance: 4px;
+  }
+
+  [data-surface-motion='dock'] {
+    --surface-transform: translateY(var(--surface-distance));
+  }
+
+  [data-surface-motion='sheet'][data-side='right'],
+  [data-surface-motion='anchor'][data-side='left'] {
+    --surface-transform: translateX(var(--surface-distance));
+  }
+
+  [data-surface-motion='sheet'][data-side='left'],
+  [data-surface-motion='anchor'][data-side='right'] {
+    --surface-transform: translateX(calc(-1 * var(--surface-distance)));
+  }
+
+  [data-surface-motion='sheet'][data-side='bottom'],
+  [data-surface-motion='anchor'][data-side='top'] {
+    --surface-transform: translateY(var(--surface-distance));
+  }
+
+  [data-surface-motion='sheet'][data-side='top'],
+  [data-surface-motion='anchor'][data-side='bottom'] {
+    --surface-transform: translateY(calc(-1 * var(--surface-distance)));
+  }
+
+  [data-surface-motion][data-state='closed'] {
+    animation: evidence-surface-presence var(--duration-exit);
+    opacity: 0;
+    scale: var(--surface-scale, 1);
+    transform: var(--surface-transform, none);
+    transition-duration: var(--duration-exit);
+    transition-timing-function: var(--ease-exit);
+  }
+
+  @starting-style {
+    [data-surface-motion]:not([data-state='closed']) {
+      opacity: 0;
+      scale: var(--surface-scale, 1);
+      transform: var(--surface-transform, none);
+    }
+  }
+}
+
+[data-motion-disclosure] {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+[data-motion-disclosure][data-state='closed'] {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+
+[data-slot='disclosure-clip'] {
+  min-height: 0;
+  overflow: clip;
+  opacity: 1;
+}
+
+[data-motion-disclosure][data-state='closed'] > [data-slot='disclosure-clip'] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion-disclosure]:not([data-instant]) {
+    --disclosure-duration: var(--duration-disclosure);
+    --disclosure-ease: var(--ease-enter);
+    transition:
+      grid-template-rows var(--disclosure-duration) var(--disclosure-ease),
+      visibility var(--disclosure-duration) allow-discrete;
+  }
+
+  [data-motion-disclosure][data-exit][data-state='closed'] {
+    --disclosure-duration: var(--duration-exit);
+    --disclosure-ease: var(--ease-exit);
+  }
+
+  [data-motion-disclosure]:not([data-instant]) > [data-slot='disclosure-clip'] {
+    transition: opacity var(--disclosure-duration) var(--disclosure-ease);
+  }
 }
 
 @keyframes evidence-flow-travel {

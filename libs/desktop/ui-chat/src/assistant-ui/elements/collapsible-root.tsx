@@ -1,5 +1,5 @@
 export {
   Collapsible as CollapsibleRoot,
   CollapsibleTrigger,
-  CollapsibleContent,
+  CollapsibleDisclosure,
 } from '@evidence/desktop-ui-kit';

@@ -22,12 +22,8 @@ export const SheetOverlay = ({
 }: ComponentProps<typeof DialogPrimitive.Overlay>) => (
   <DialogPrimitive.Overlay
     data-slot="sheet-overlay"
-    className={cn(
-      'fixed inset-0 z-50 bg-foreground/20',
-      'motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in-0 motion-safe:data-[state=open]:duration-150',
-      'motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:fade-out-0 motion-safe:data-[state=closed]:duration-100',
-      className,
-    )}
+    data-surface-motion="scrim"
+    className={cn('fixed inset-0 z-50 bg-foreground/22', className)}
     {...props}
   />
 );
@@ -37,12 +33,10 @@ const sheetVariants = cva(
   {
     variants: {
       side: {
-        right:
-          'inset-y-0 right-0 h-full w-full max-w-2xl border-l motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:slide-in-from-right motion-safe:data-[state=open]:duration-150 motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:slide-out-to-right motion-safe:data-[state=closed]:duration-150',
-        left: 'inset-y-0 left-0 h-full w-full max-w-md border-r motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:slide-in-from-left motion-safe:data-[state=open]:duration-150 motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:slide-out-to-left motion-safe:data-[state=closed]:duration-150',
-        bottom:
-          'inset-x-0 bottom-0 max-h-[80vh] w-full border-t motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:slide-in-from-bottom motion-safe:data-[state=open]:duration-150 motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:slide-out-to-bottom motion-safe:data-[state=closed]:duration-150',
-        top: 'inset-x-0 top-0 max-h-[80vh] w-full border-b motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:slide-in-from-top motion-safe:data-[state=open]:duration-150 motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:slide-out-to-top motion-safe:data-[state=closed]:duration-150',
+        right: 'inset-y-0 right-0 h-full w-full max-w-2xl border-l',
+        left: 'inset-y-0 left-0 h-full w-full max-w-md border-r',
+        bottom: 'inset-x-0 bottom-0 max-h-[80vh] w-full border-t',
+        top: 'inset-x-0 top-0 max-h-[80vh] w-full border-b',
       },
     },
     defaultVariants: { side: 'right' },
@@ -68,6 +62,7 @@ export const SheetContent = ({
     <SheetOverlay className={overlayClassName} />
     <DialogPrimitive.Content
       data-slot="sheet-content"
+      data-surface-motion="sheet"
       data-side={side}
       className={cn(sheetVariants({ side }), className)}
       {...props}

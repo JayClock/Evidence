@@ -63,6 +63,7 @@ export const CommandDialog = ({
     >
       <DialogContent
         showClose={false}
+        instant
         onOpenAutoFocus={() => {
           dismissed.current = false;
           const active = document.activeElement;
