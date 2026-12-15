@@ -45,9 +45,5 @@
       },
       "narration": "委托客户按《尾款结算单》付清余款。设计方核对《尾款到账凭证》，12 月 13 日 12 时实收 1 万元。"
     }
-  ],
-  "deliveryRevisions": {
-    "balance-request": "sha256:9722537efa8ae9eb8bf8789026685a02b732e2047cb9e241ec7d4ccd468d159a",
-    "balance-received": "sha256:1402df66940d0d040ebda57efaed42ffe2184bc190cb3354339bc6977f421727"
-  }
+  ]
 }

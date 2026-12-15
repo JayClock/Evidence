@@ -114,13 +114,5 @@
       },
       "narration": "委托客户核对《定稿确认请求》中的首页和产品页，确认 V3 可以定稿。12 月 12 日 17 时，客户向设计方出具《客户定稿确认单》。"
     }
-  ],
-  "deliveryRevisions": {
-    "first-revision": "sha256:64d82405f44f554e3e3d703dbf3ce1c571cebbcefc135b65b86340149531d224",
-    "first-revised": "sha256:95b35b983d47b47f58dded1403e8d6a2ce441500b8cfc04feabbf93d84a218d2",
-    "second-revision": "sha256:1d8174feb2f599b073b6831e3d66335d25c636c18c090cbce1adb1e5b84daf0e",
-    "second-revised": "sha256:6df104f2ae649cd17439cd9e002d10a0fa427ed33ae256f5870e98843867f17d",
-    "approval-request": "sha256:ce0e8d73db9dbb9a212ad5c0aea150595e642cfba803cf41c47e025a44986b0a",
-    "approved": "sha256:4222acb0b48d899908268b7116944ab7015cc5ef23425a9324e4c77fafbcfacb"
-  }
+  ]
 }

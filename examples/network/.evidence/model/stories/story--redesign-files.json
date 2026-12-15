@@ -43,9 +43,5 @@
       },
       "narration": "设计方按《源文件交付要求》交付可编辑的首页和产品页设计文件。双方核对《源文件交付记录》，清单包含首页和产品页的 V3 文件各一份。"
     }
-  ],
-  "deliveryRevisions": {
-    "files-request": "sha256:fb2842524966b616909f84821241c1dbe80d6859644573452c678ab17c505b74",
-    "files-delivered": "sha256:a370a408b7a1a9deb174c41cd538d6094c725860fd3ecda6ae61b28d199cd35a"
-  }
+  ]
 }

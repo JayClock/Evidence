@@ -1,0 +1,99 @@
+{
+  "issues": [
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "message": "角色「设计方」虽有权执行 /website-redesigns/{contractId}/deposits，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.2e16441a-2643-43d6-b146-ddd658c2030c",
+      "message": "角色「委托客户」虽有权执行 /website-redesigns/{contractId}/design-drafts，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "2e16441a-2643-43d6-b146-ddd658c2030c"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.open.3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+      "message": "角色「询价客户」虽有权执行 /redesign-briefs，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "3fd031c4-b0aa-4b9f-836c-ec56275fafca"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.5331453d-6bc6-57ab-8537-f954580e57a5",
+      "message": "角色「设计方」虽有权执行 /design-draft-requests/{designDraftRequestId}/design-drafts，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "5331453d-6bc6-57ab-8537-f954580e57a5"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+      "message": "角色「委托客户」虽有权执行 /website-redesigns/{contractId}/source-files，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+      "message": "角色「设计方」虽有权执行 /website-redesigns/{contractId}/balances，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.a1444efa-c567-5cf8-928a-0c8629491685",
+      "message": "角色「委托客户」虽有权执行 /final-approval-requests/{finalApprovalRequestId}/final-approvals，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "a1444efa-c567-5cf8-928a-0c8629491685"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.b5379e74-9f74-438c-8f1b-7956281b0b77",
+      "message": "角色「设计方」虽有权执行 /website-redesigns/{contractId}/final-approvals，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "b5379e74-9f74-438c-8f1b-7956281b0b77"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.propose.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "message": "角色「报价设计方」虽有权执行 /redesign-briefs/{briefId}/redesign-quotes，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "c5f536e7-7004-4800-a2c5-2f4702d2c921"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.sign-from-c5f536e7-7004-4800-a2c5-2f4702d2c921.d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+      "message": "角色「询价客户」虽有权执行 /redesign-quotes/{redesignQuoteId}/website-redesigns，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "message": "角色「委托客户」虽有权执行 /website-redesigns/{contractId}/major-revisions，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c"
+    }
+  ],
+  "modelDigest": "sha256:560a0324dd138b385e26987e76f9022f2576495fdeaec926672509cb5c54624a",
+  "modelId": "model-mxmv1uy9",
+  "pendingAssumptions": [
+    {
+      "id": "assumption.review-schedule",
+      "impact": "medium",
+      "storyIds": [
+        "story.redesign-balance",
+        "story.redesign-deposit",
+        "story.redesign-draft",
+        "story.redesign-files",
+        "story.redesign-quote",
+        "story.redesign-review"
+      ],
+      "summary": "演练按每次请求约定的时长核对截止时间"
+    }
+  ],
+  "status": "synced"
+}

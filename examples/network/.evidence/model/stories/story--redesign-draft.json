@@ -42,9 +42,5 @@
       },
       "narration": "12 月 10 日，设计方按《设计稿交付要求》将首页和产品页的首稿交给委托客户。双方在《设计稿送审记录》中把这份稿件记为 V1。"
     }
-  ],
-  "deliveryRevisions": {
-    "draft-request": "sha256:182574c4cb57c159ef2e7e900d5330300e9d762dcdada6683a6c9ec79834a899",
-    "draft-delivered": "sha256:3d64a0b1962aafb3cbacd1b8e4e4e019587da4cbc13b3a1e3683c81debdba5e3"
-  }
+  ]
 }
