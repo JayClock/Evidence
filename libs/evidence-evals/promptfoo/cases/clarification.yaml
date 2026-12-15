@@ -162,6 +162,7 @@
     checks:
       readBeforeWrite: get_focus_context
       requiredTools: [upsert_stories]
+      forbiddenTools: [mutate_rules, upsert_entities]
       expectedStoryBlocker: direct-order#bill
       revisedStorySteps:
         - {

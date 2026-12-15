@@ -99,7 +99,16 @@ describe('evidence modeling instructions', () => {
       '模型规范有局部缺口时仍可补演练示例',
     );
     expect(CLARIFICATION_PROMPT).toMatch(
-      /storyReviewFocus[^\n]+完整批注列表[^\n]+fieldName[^\n]+同步修订关联规则、上下游示例及旁白[^\n]+sensorBlockers/,
+      /storyReviewFocus[^\n]+完整批注列表[^\n]+fieldName[^\n]+同一批 steps\.upsert 中仅更新被批注步骤的 asOf、values 或 narration/,
+    );
+  });
+
+  it('keeps story comment edits scoped and reports acceptance frontier conflicts', () => {
+    expect(WORKFLOW_PROMPT).toMatch(
+      /仅落实 storyReviewFocus 批注时[^。]+只用 upsert_stories[^。]+不得调用 mutate_rules 或 upsert_entities/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /sensorBlockers 出现 STORY_ACCEPTANCE_FRONTIER，保留原阻断[^。]+现有规则冲突[^。]+交付前需重新确认业务口径/,
     );
   });
 

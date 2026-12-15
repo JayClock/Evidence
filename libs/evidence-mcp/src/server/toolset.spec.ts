@@ -1029,7 +1029,7 @@ describe('createEvidenceTools', () => {
       /Thing as subjectMatter[^\n]+first story's fixtures[^\n]+fixture ID[^\n]+basedOn/,
     );
     expect(SERVER_INSTRUCTIONS).toContain(
-      'Review all supplied comments together',
+      'For storyReviewFocus, review all supplied comments together',
     );
     expect(SERVER_INSTRUCTIONS).toContain('make at most one batch of fixes');
     expect(SERVER_INSTRUCTIONS).toMatch(
@@ -1044,6 +1044,15 @@ describe('createEvidenceTools', () => {
     );
     expect(SERVER_INSTRUCTIONS).toMatch(
       /cross-contract or global context, start with search_model_entities; use get_domain_model only when targeted reads cannot answer it/,
+    );
+  });
+
+  it('preserves acceptance frontier blockers when applying story comments', () => {
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /storyReviewFocus[^\n]+use upsert_stories steps\.upsert with only the commented step IDs[^\n]+Do not call mutate_rules or upsert_entities to clear warnings/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /sensorBlockers report STORY_ACCEPTANCE_FRONTIER, leave it in place[^\n]+rule conflicts with the sample[^\n]+reconfirmed before delivery/,
     );
   });
 
