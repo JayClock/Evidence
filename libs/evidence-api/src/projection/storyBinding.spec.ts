@@ -172,7 +172,24 @@ it('selects the proposal from the signing dependency and binds each call to its 
     'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698',
   ]);
 
-  story.steps[1]!.actorRef = '49cf3b57-b5d5-5982-a5a6-dda759fc3da4';
+  const offer = story.steps[1]!;
+  const unplayed = {
+    ...model,
+    relationships: model.relationships.filter(
+      ({ kind, targetRef }) =>
+        kind !== 'plays_role' || targetRef !== offer.actorRef,
+    ),
+  };
+  expect(
+    bindStoryFlowsToRoutes(unplayed, buildDeliveryRoutes(unplayed))[0]!
+      .steps[1],
+  ).toMatchObject({
+    route: null,
+    bindingError:
+      "role 'role.quoter' (报价方) has no playing Party for route.propose.0d26abae-2c9c-5122-a989-fc0c6f98f345; bind a domain party via playedBy / plays_role",
+  });
+
+  offer.actorRef = '49cf3b57-b5d5-5982-a5a6-dda759fc3da4';
   story.steps[2]!.actorRef = signed.actorRef;
   expect(
     bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model))[0]!.steps.slice(
@@ -182,11 +199,12 @@ it('selects the proposal from the signing dependency and binds each call to its 
     {
       route: null,
       bindingError:
-        "role '49cf3b57-b5d5-5982-a5a6-dda759fc3da4' cannot call route.propose.0d26abae-2c9c-5122-a989-fc0c6f98f345",
+        "role 'role.seller' (卖方) cannot call route.propose.0d26abae-2c9c-5122-a989-fc0c6f98f345; allowed callers: [role.quoter]",
     },
     {
       route: null,
-      bindingError: `role '${signed.actorRef}' cannot call route.sign-from-0d26abae-2c9c-5122-a989-fc0c6f98f345.99473381-f84a-57cd-a9e8-8d41c8866698`,
+      bindingError:
+        "role 'role.buyer' (买方) cannot call route.sign-from-0d26abae-2c9c-5122-a989-fc0c6f98f345.99473381-f84a-57cd-a9e8-8d41c8866698; allowed callers: [role.inquirer]",
     },
     { route: { id: 'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698' } },
   ]);
@@ -214,7 +232,7 @@ it('keeps gaps for missing routes, ambiguous commands, unauthorized callers and 
     [null, 'requires exactly one modeled command route'],
     [
       null,
-      "role '49cf3b57-b5d5-5982-a5a6-dda759fc3da4' cannot call route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1",
+      "role 'role.seller' (卖方) cannot call route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1; allowed callers: [role.buyer]",
     ],
   ]);
   expect(draft!.steps[0]).toMatchObject({

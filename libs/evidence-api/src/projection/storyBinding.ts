@@ -1,14 +1,17 @@
 import {
   buildStoryFlowGroups,
+  createDomainGraph,
   resolveStory,
   resolveJourney,
   storyStepRole,
+  type DomainGraph,
   type FlowSegmentRole,
   type ResolvedStoryFixture,
   type ResolvedStoryStep,
 } from '@evidence/model-core';
 import { indexStoryRoutes, selectStepRoute } from '@evidence/fulfillment';
 import {
+  isPartyRole,
   isStoryEvidenceSlot,
   type DomainJourneyAST,
   type StoryCallFrame,
@@ -77,6 +80,7 @@ function checkPathParameters(
 }
 
 function bindStep(
+  graph: DomainGraph,
   step: ResolvedStoryStep,
   candidates: readonly DeliveryRoute[],
   preceding: ReadonlyMap<string, string>,
@@ -105,11 +109,20 @@ function bindStep(
   const route = matches[0]!;
   const bindingError = checkPathParameters(step, route);
   if (bindingError) return { route: null, bindingError };
-  if (!allowedCallerRoleRefs(route).includes(step.actorRef))
+  const allowed = allowedCallerRoleRefs(route);
+  if (!allowed.includes(step.actorRef)) {
+    const actor = graph.getEntity(step.actorRef);
+    const role = actor
+      ? `'${actor.key}' (${actor.label})`
+      : `'${step.actorRef}'`;
     return {
       route: null,
-      bindingError: `role '${step.actorRef}' cannot call ${route.id}`,
+      bindingError:
+        isPartyRole(actor) && graph.partiesOfRole(actor.id).length === 0
+          ? `role ${role} has no playing Party for ${route.id}; bind a domain party via playedBy / plays_role`
+          : `role ${role} cannot call ${route.id}; allowed callers: [${allowed.map((ref) => graph.getEntity(ref)?.key ?? ref).join(', ')}]`,
     };
+  }
   return { route };
 }
 
@@ -118,7 +131,7 @@ export function bindStoryFlowsToRoutes(
   model: DomainModelDocument,
   routes: readonly DeliveryRoute[],
 ): BoundStoryFlow[] {
-  const labels = new Map(model.entities.map(({ id, label }) => [id, label]));
+  const graph = createDomainGraph(model);
   const { commands } = indexStoryRoutes(model, routes);
   const stories = new Map(model.stories.map((story) => [story.id, story]));
   const slotIds = new Set(
@@ -194,7 +207,12 @@ export function bindStoryFlowsToRoutes(
         ? { route: null, bindingError: lineageError }
         : slot
           ? { route: null }
-          : bindStep(source, commands.get(workObjectRef) ?? [], preceding);
+          : bindStep(
+              graph,
+              source,
+              commands.get(workObjectRef) ?? [],
+              preceding,
+            );
       preceding.set(ref, workObjectRef);
       return {
         sequence,
@@ -203,9 +221,9 @@ export function bindStoryFlowsToRoutes(
         ref,
         activity,
         actorRef,
-        actorLabel: labels.get(actorRef) ?? actorRef,
+        actorLabel: graph.getEntity(actorRef)?.label ?? actorRef,
         workObjectRef,
-        workObjectLabel: labels.get(workObjectRef) ?? workObjectRef,
+        workObjectLabel: graph.getEntity(workObjectRef)?.label ?? workObjectRef,
         origin,
         prerequisiteAlias,
         ...(source.callStack && { callStack: source.callStack }),
