@@ -9,7 +9,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { digestBytes } from '@evidence/schema';
 import { expect, it } from 'vitest';
-import { writeDirectoryAtomically, writeFileAtomically } from './atomicIo.js';
+import {
+  writeDirectoryAtomically,
+  writeDirectorySetAtomically,
+  writeFileAtomically,
+} from './atomicIo.js';
 
 it('hashes equivalent string and Buffer content as SHA-256', () => {
   expect(digestBytes('abc')).toBe(
@@ -70,6 +74,34 @@ it('publishes nested files and rejects traversal without replacing the previous 
       'replacement',
     );
     expect(existsSync(nested)).toBe(false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('stages both delivery trees and restores the contract if acceptance cannot be replaced', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'evidence-output-set-'));
+  try {
+    const release = path.join(root, 'release');
+    const acceptance = path.join(root, 'acceptance');
+    writeDirectoryAtomically(release, { 'openapi.json': 'original' });
+    await writeFileAtomically(acceptance, 'not a directory');
+    for (const [name, error] of [
+      ['../escaped', 'OUTPUT_NAME_INVALID'],
+      ['valid.json', 'DELIVERY_UNSAFE_OUTPUT'],
+    ] as const) {
+      expect(() =>
+        writeDirectorySetAtomically([
+          { directory: release, files: { 'openapi.json': 'replacement' } },
+          { directory: acceptance, files: { [name]: 'next suite' } },
+        ]),
+      ).toThrow(error);
+      expect(readFileSync(path.join(release, 'openapi.json'), 'utf8')).toBe(
+        'original',
+      );
+      expect(readFileSync(acceptance, 'utf8')).toBe('not a directory');
+      expect(readdirSync(root).sort()).toEqual(['acceptance', 'release']);
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

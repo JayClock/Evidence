@@ -8,6 +8,7 @@
  */
 export {
   writeDirectoryAtomically,
+  writeDirectorySetAtomically,
   writeFileAtomically,
 } from './adapters/atomicIo.js';
 export {

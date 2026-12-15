@@ -49,11 +49,6 @@ export async function writeFileAtomically(
   }
 }
 
-/**
- * Publish fully staged delivery trees. The two renames may briefly leave the
- * destination absent; this is not a filesystem transaction.
- */
-
 /** Writes one generated file, flushed so a crash cannot leave a torn tail. */
 const writeFileDurably = (
   directory: string,
@@ -66,51 +61,84 @@ const writeFileDurably = (
   writeFileSync(destination, content, { flag: 'wx', flush: true });
 };
 
-/**
- * Replaces a generated directory, keeping the old one when anything fails.
- *
- * The staging directory is a sibling so the final move is a rename on the same
- * filesystem; a failed move restores the previous tree rather than leaving none.
- */
-export const writeDirectoryAtomically = (
-  out: string,
-  outputs: Readonly<Record<string, string>>,
-): void => {
-  const parent = path.dirname(out);
-  mkdirSync(parent, { recursive: true });
-  const stage = mkdtempSync(path.join(parent, `.${path.basename(out)}.stage-`));
-  let backup: string | null = null;
+type DirectoryOutput = {
+  directory: string;
+  files: Readonly<Record<string, string>>;
+};
 
+/** Stage every disjoint tree before replacing any. Roll back on a failed rename.
+ * Independent directory renames are not a filesystem transaction: other processes
+ * can still observe an intermediate state, and a crash requires regeneration. */
+export function writeDirectorySetAtomically(
+  outputs: readonly DirectoryOutput[],
+): void {
+  const staged: {
+    directory: string;
+    stage: string;
+    backup?: string;
+    published?: boolean;
+  }[] = [];
   try {
-    for (const name of Object.keys(outputs).sort()) {
-      writeFileDurably(stage, name, outputs[name] as string);
+    for (const { directory, files } of outputs) {
+      const parent = path.dirname(directory);
+      mkdirSync(parent, { recursive: true });
+      const stage = mkdtempSync(
+        path.join(parent, `.${path.basename(directory)}.stage-`),
+      );
+      staged.push({ directory, stage });
+      for (const [name, content] of Object.entries(files).sort(([a], [b]) =>
+        a.localeCompare(b),
+      ))
+        writeFileDurably(stage, name, content);
     }
-
-    const previous = lstatSync(out, { throwIfNoEntry: false });
-    if (previous) {
-      if (!previous.isDirectory())
-        throw new Error(`DELIVERY_UNSAFE_OUTPUT: ${out} is not a directory`);
-      backup = mkdtempSync(path.join(parent, `.${path.basename(out)}.backup-`));
-      rmSync(backup, { recursive: true, force: true });
-      renameSync(out, backup);
-    }
-
     try {
-      renameSync(stage, out);
-    } catch (error) {
-      if (backup !== null && !lstatSync(out, { throwIfNoEntry: false })) {
-        renameSync(backup, out);
-        backup = null;
+      for (const entry of staged) {
+        const { directory, stage } = entry;
+        const previous = lstatSync(directory, { throwIfNoEntry: false });
+        if (previous) {
+          if (!previous.isDirectory())
+            throw new Error(
+              `DELIVERY_UNSAFE_OUTPUT: ${directory} is not a directory`,
+            );
+          const backup = `${stage}.backup`;
+          renameSync(directory, backup);
+          entry.backup = backup;
+        }
+        renameSync(stage, directory);
+        entry.published = true;
       }
-
+    } catch (error) {
+      const failures: unknown[] = [];
+      for (const {
+        directory,
+        stage,
+        published,
+        backup,
+      } of staged.toReversed()) {
+        try {
+          if (published) renameSync(directory, stage);
+          if (backup) renameSync(backup, directory);
+        } catch (rollbackError) {
+          failures.push(rollbackError);
+        }
+      }
+      if (failures.length)
+        throw new AggregateError(
+          [error, ...failures],
+          'Could not restore all previous delivery trees',
+        );
       throw error;
     }
-
-    if (backup !== null) {
-      rmSync(backup, { recursive: true, force: true });
-      backup = null;
-    }
+    for (const { backup } of staged)
+      if (backup) rmSync(backup, { recursive: true, force: true });
   } finally {
-    rmSync(stage, { recursive: true, force: true });
+    for (const { stage } of staged)
+      rmSync(stage, { recursive: true, force: true });
   }
-};
+}
+
+/** Replace one generated directory using the same staged publication. */
+export const writeDirectoryAtomically = (
+  directory: string,
+  files: Readonly<Record<string, string>>,
+): void => writeDirectorySetAtomically([{ directory, files }]);

@@ -11,7 +11,7 @@ import {
   mergeManagedSection,
   verifyDirectoryOutput,
   verifyManagedSection,
-  writeDirectoryAtomically,
+  writeDirectorySetAtomically,
   writeManagedFiles,
   writeWorkspaceFile,
   type workspacePaths,
@@ -346,8 +346,7 @@ export async function commitWorkspaceDeliverables(
   )
     checkAcceptanceOutput(workspace);
   const agentEntries = agentEntriesOf(workspace, plan, true);
-  for (const { directory, files } of changed)
-    writeDirectoryAtomically(directory, files);
+  writeDirectorySetAtomically(changed);
   for (const { file, content } of reportsOf(workspace, plan))
     await writeWorkspaceFile(root, file, content);
   if (plan.workspaceIndex)
