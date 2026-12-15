@@ -1,0 +1,41 @@
+meta {
+  name: waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.UPSTREAM_UNAVAILABLE#reject
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}/waybills/{{capture_36_5_1}}/dispatch/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: aef1158a-db1d-5eee-baea-614152695b54
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 503
+  res.body?.capabilityRef?.errorCode: eq "UPSTREAM_UNAVAILABLE"
+  res.body?.capabilityRef?.operation: eq "match_capacity"
+  res.body?.capabilityRef?.retryable: eq true
+  res.body?.capabilityRef?.roleRef: eq "aef1158a-db1d-5eee-baea-614152695b54"
+  res.body?.code: eq "capability.rejected"
+  res.body?.status: eq 503
+}
+
+tests {
+  evidenceChecks.response(503);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,78 @@
+{
+  "issues": [
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "message": "角色「核赔员」虽有权执行 /coverages/{contractId}/loss-verification/confirmation，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "1a1a757b-4229-564c-a018-42e8ca9347fd"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.1a1d172b-ed67-5126-a09f-d0d0063ba266",
+      "message": "角色「核赔员」虽有权执行 /coverages/{contractId}/claim/confirmation，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "1a1d172b-ed67-5126-a09f-d0d0063ba266"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "message": "角色「核赔员」虽有权执行 /coverages/{contractId}/invoice-verification，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "1f652a3e-8944-582b-af8d-29c699ff1ad6"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "message": "角色「申请理赔方」虽有权执行 /coverages/{contractId}/assessments，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "74042a2d-123f-56fa-ae9d-69f7a1885297"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "message": "角色「核赔员」虽有权执行 /assessments/{assessmentId}/confirmation，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "message": "角色「申请理赔方」虽有权执行 /coverages/{contractId}/loss-verification，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "message": "角色「申请理赔方」虽有权执行 /coverages/{contractId}/incident-registration，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "message": "角色「申请理赔方」虽有权执行 /coverages/{contractId}/payout，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "message": "角色「申请理赔方」虽有权执行 /coverages/{contractId}/claim，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.e0463168-5919-5868-a701-a66432517da4",
+      "message": "角色「核赔员」虽有权执行 /coverages/{contractId}/incident-registration/confirmation，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "e0463168-5919-5868-a701-a66432517da4"
+    }
+  ],
+  "modelDigest": "sha256:23b880e949c62046163d612d3a1f36c22aaf8faf56e4a27059de287826020189",
+  "modelId": "insurance-claim",
+  "pendingAssumptions": [],
+  "status": "synced"
+}

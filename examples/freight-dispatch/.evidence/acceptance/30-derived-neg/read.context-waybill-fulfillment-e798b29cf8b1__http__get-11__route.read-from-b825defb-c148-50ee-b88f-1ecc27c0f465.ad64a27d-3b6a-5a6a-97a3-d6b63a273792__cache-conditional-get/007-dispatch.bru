@@ -22,8 +22,8 @@ body:json {
 }
 
 vars:post-response {
-  capture_97_7_1: res.body?.id
-  identity_97_7: res.body?.id
+  capture_99_7_1: res.body?.id
+  identity_99_7: res.body?.id
 }
 
 assert {
@@ -33,7 +33,7 @@ assert {
 }
 
 script:pre-request {
-  globalThis.followEvidenceLink("address_97_6", "address_97_6_1", "ev:request-dispatch", null, {"contractId":"capture_97_5_1"});
+  globalThis.followEvidenceLink("address_99_6", "address_99_6_1", "ev:request-dispatch", null, {"contractId":"capture_99_5_1"});
 }
 
 tests {

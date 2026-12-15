@@ -1,0 +1,22 @@
+{
+  "issues": [
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+      "message": "角色「产品负责人」虽有权执行 /sprint-plans/{contractId}/backlog，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "87334273-f3cc-5d16-98ea-a9010014d457"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+      "message": "角色「研发团队」虽有权执行 /sprint-plans/{contractId}/sprint-review，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+    }
+  ],
+  "modelDigest": "sha256:6923e8895f796864ce21cd4877448188eefc326c2ce69622c309ad4b2b4e8c90",
+  "modelId": "sprint-delivery",
+  "pendingAssumptions": [],
+  "status": "synced"
+}

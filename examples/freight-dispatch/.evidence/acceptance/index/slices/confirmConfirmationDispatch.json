@@ -131,6 +131,18 @@
             "label": "无可用运力",
             "httpStatus": 409,
             "retryable": false
+          },
+          {
+            "code": "UPSTREAM_BAD_GATEWAY",
+            "label": "上游响应异常",
+            "httpStatus": 502,
+            "retryable": true
+          },
+          {
+            "code": "UPSTREAM_UNAVAILABLE",
+            "label": "上游暂不可用",
+            "httpStatus": 503,
+            "retryable": true
           }
         ],
         "idempotency": "idempotency-key",
@@ -225,6 +237,28 @@
         "sourceStepRef": "waybill-fulfillment#matched",
         "stepCount": 8,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.NO_CAPACITY --env test --bail)"
+      },
+      {
+        "id": "waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.UPSTREAM_BAD_GATEWAY",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.UPSTREAM_BAD_GATEWAY",
+        "origin": "derived",
+        "rule": "capability.error",
+        "key": "role.matching-service.match_capacity.UPSTREAM_BAD_GATEWAY",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#matched",
+        "stepCount": 8,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.UPSTREAM_BAD_GATEWAY --env test --bail)"
+      },
+      {
+        "id": "waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.UPSTREAM_UNAVAILABLE",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.UPSTREAM_UNAVAILABLE",
+        "origin": "derived",
+        "rule": "capability.error",
+        "key": "role.matching-service.match_capacity.UPSTREAM_UNAVAILABLE",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#matched",
+        "stepCount": 8,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.UPSTREAM_UNAVAILABLE --env test --bail)"
       },
       {
         "id": "waybill-fulfillment__neg__matched__state-duplicate-singleton",

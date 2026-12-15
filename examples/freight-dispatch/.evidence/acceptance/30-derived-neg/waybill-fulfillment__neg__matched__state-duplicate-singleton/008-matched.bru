@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/waybills/{{capture_36_5_1}}/dispatch/confirmation
+  url: {{host}}/waybills/{{capture_38_5_1}}/dispatch/confirmation
   body: json
   auth: none
 }
@@ -22,8 +22,8 @@ body:json {
 }
 
 vars:post-response {
-  capture_36_8_1: res.body?.id
-  identity_36_8: res.body?.id
+  capture_38_8_1: res.body?.id
+  identity_38_8: res.body?.id
 }
 
 assert {

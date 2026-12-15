@@ -24,9 +24,9 @@ body:json {
 }
 
 vars:post-response {
-  address_64_16: req.getUrl()
-  address_64_16_1: res.body?._links?.["ev:request-cargo-signoff"]
-  identity_64_16: res.body?.id
+  address_66_16: req.getUrl()
+  address_66_16_1: res.body?._links?.["ev:request-cargo-signoff"]
+  identity_66_16: res.body?.id
 }
 
 assert {
@@ -37,7 +37,7 @@ assert {
 }
 
 script:pre-request {
-  globalThis.followEvidenceLink("address_64_15", "address_64_15_1", "ev:confirm-unloading", null, {"contractId":"capture_64_5_1"});
+  globalThis.followEvidenceLink("address_66_15", "address_66_15_1", "ev:confirm-unloading", null, {"contractId":"capture_66_5_1"});
 }
 
 tests {

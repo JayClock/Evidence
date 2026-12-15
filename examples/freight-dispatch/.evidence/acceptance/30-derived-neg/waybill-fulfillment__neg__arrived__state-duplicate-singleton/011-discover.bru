@@ -18,8 +18,8 @@ headers {
 }
 
 vars:post-response {
-  address_61_11: req.getUrl()
-  address_61_11_1: res.body?._links?.["ev:confirm-loading"]
+  address_63_11: req.getUrl()
+  address_63_11_1: res.body?._links?.["ev:confirm-loading"]
 }
 
 assert {
@@ -28,7 +28,7 @@ assert {
 }
 
 script:pre-request {
-  globalThis.followEvidenceLink("address_61_10", "address_61_10_1", null);
+  globalThis.followEvidenceLink("address_63_10", "address_63_10_1", null);
 }
 
 tests {
