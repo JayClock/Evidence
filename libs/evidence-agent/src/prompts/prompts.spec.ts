@@ -237,6 +237,16 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('prompts for each agreed breach obligor and one confirmation for one delivery', () => {
+    expect(MODELING_PROMPT).toMatch(
+      /双方各有违约条款[^。]+各自作为义务方[^。]+breachOutcomes[^。]+breachRule/,
+    );
+    expect(MODELING_PROMPT).toMatch(
+      /单次交付只建一张核心 fulfillment_confirmation[^。]+1:1 排他确认对/,
+    );
+    expect(MODELING_PROMPT).toContain('材料明确区分多阶段验收时才建确认链');
+  });
+
   it('models service subjects and retains catalog snapshots and overdue windows', () => {
     expect(MODELING_PROMPT).toMatch(
       /服务、会员或约课合同[^\n]+grow_contract\.contracts\[\]\.subjectMatter 声明 Thing/,

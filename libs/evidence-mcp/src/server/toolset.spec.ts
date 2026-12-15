@@ -1173,6 +1173,18 @@ describe('createEvidenceTools', () => {
     );
   });
 
+  it('prompts for both stipulated breaches and one confirmation for a single delivery', () => {
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /breaches by both parties[^.]+that party's obligation[^.]+breachOutcomes and breachRule/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /single delivery[^.]+one core fulfillment_confirmation[^.]+one-to-one exclusive pair/,
+    );
+    expect(SERVER_INSTRUCTIONS).toContain(
+      'confirmation chain only when the evidence distinguishes acceptance stages',
+    );
+  });
+
   it('describes service subjects, locked catalog prices and overdue rule skeletons', () => {
     expect(SERVER_INSTRUCTIONS).toMatch(
       /service package, slot, or membership benefit[^\n]+Thing in grow_contract\.contracts\[\]\.subjectMatter/,
