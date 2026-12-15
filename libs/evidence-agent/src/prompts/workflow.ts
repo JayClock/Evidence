@@ -70,7 +70,7 @@ export const WORKFLOW_PROMPT = `# 运行与交付
 
 ${INTENT_ROUTING_INSTRUCTIONS}
 
-选区读取失败时按错误修正参数。选区已失效且用户已明确目标时，用 search_model_entities 按业务键定位，或用 get_domain_model 核对。没有新线索时停止重复读取；目标仍不明确就请用户重选。检查最近一次写入附带的 sensorBlockers。首轮起草最多一轮批量补正。仅在需要完整报告或交付时运行 run_sensors。
+选区读取失败时按错误修正参数。只读单节点问题中，get_focus_context 已返回选中对象及直接相关的字段、关系或规则摘要，且足以作答时，直接回答，不得再调用 get_domain_model。选区失效但目标明确，或确实需要跨合同或全局核对时，先用 search_model_entities 定位；只有定向读取仍不足时才用 get_domain_model。没有新线索时停止重复读取；目标仍不明确就请用户重选。检查最近一次写入附带的 sensorBlockers。首轮起草最多一轮批量补正。仅在需要完整报告或交付时运行 run_sensors。
 
 用 upsert_entities 批量修改实体、字段和结构，用 trace_evidence 补齐已有凭证的数据来源，用 upsert_relationships 精确修边。通过 delete_entities、delete_relationships、delete_stories 批量移除明确的目标。模型资料用 update_model_manifest。业务尚待定的期限、确认方式和金额来源应登记为高影响 Assumption。结构错误拒绝写入；业务缺口不是保存的阻塞条件。
 

@@ -67,6 +67,12 @@ describe('evidence modeling instructions', () => {
       'evaluate_rule_or_scenario',
     ])
       expect(EVIDENCE_SYSTEM_PROMPT).toContain(tool);
+    expect(WORKFLOW_PROMPT).toMatch(
+      /只读单节点问题中，get_focus_context[^。]+足以作答时，直接回答，不得再调用 get_domain_model/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /跨合同或全局核对时，先用 search_model_entities 定位；只有定向读取仍不足时才用 get_domain_model/,
+    );
   });
 
   it('drafts directly from fragmented business input and respects explicit discussion-only intent', () => {

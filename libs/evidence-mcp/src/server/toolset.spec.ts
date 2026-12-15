@@ -1038,6 +1038,15 @@ describe('createEvidenceTools', () => {
     expect(SERVER_INSTRUCTIONS).not.toContain('in two or three sentences');
   });
 
+  it('answers local selection questions without reading the full model', () => {
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /Read get_focus_context[^\n]+read-only question about one node, answer directly[^\n]+Do not call get_domain_model in that case/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /cross-contract or global context, start with search_model_entities; use get_domain_model only when targeted reads cannot answer it/,
+    );
+  });
+
   it('aggregates field and story comments with their receipts and neighbors', async () => {
     const document = createProcurementModel();
     const story = createPaymentStory();
