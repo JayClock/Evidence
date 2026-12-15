@@ -4,7 +4,6 @@ import {
   fulfillmentRolePartners,
   responsibleRoleOptions,
 } from '@evidence/model-core';
-import { updateEntityMutator } from './entityMutations.js';
 import { requireEntity } from './guards.js';
 
 export function assertResponsibleRoleBinding(
@@ -33,16 +32,4 @@ export function assertResponsibleRoleBinding(
       throw new Error('请选择凭证所属上下文中可承担责任的参与方角色。');
     }
   }
-}
-
-export function rebindResponsibleRoleMutator(
-  draft: DomainModelDocument,
-  {
-    evidenceRef,
-    responsibleRoleRef,
-  }: { evidenceRef: string; responsibleRoleRef?: string },
-) {
-  assertResponsibleRoleBinding(draft, evidenceRef, responsibleRoleRef);
-  updateEntityMutator(draft, evidenceRef, { responsibleRoleRef });
-  return { createdIds: [] };
 }
