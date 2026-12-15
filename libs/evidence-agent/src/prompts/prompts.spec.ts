@@ -55,7 +55,7 @@ describe('evidence modeling instructions', () => {
     expect(MODELING_PROMPT).toContain(
       'source.entityRef 不得指向渠道或其中的凭证',
     );
-    expect(STORMING_PROMPT).toContain('在 values 中按值写入合同条款');
+    expect(STORMING_PROMPT).toContain('values 按值写入合同条款');
   });
 
   it('routes targeted model reads before asking for the full document', () => {
@@ -175,7 +175,9 @@ describe('evidence modeling instructions', () => {
     );
     expect(STORMING_PROMPT).not.toContain('具体主体跨合同复用时再建');
     expect(STORMING_PROMPT).toContain('actorRef 用同渠道的接受方角色');
-    expect(STORMING_PROMPT).toContain('pathParameters 用提案的路径参数名');
+    expect(STORMING_PROMPT).toContain(
+      '能唯一匹配返回 id 的上游步骤时，省略 pathParameters',
+    );
     expect(STORMING_PROMPT).toContain('前期凭证不声明 fact 来源');
     expect(STORMING_PROMPT).toContain(
       '把完成凭证建成确认，不要建成 other_evidence',
