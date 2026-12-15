@@ -41,6 +41,7 @@ import {
 import {
   completionRuleOf,
   linkFulfillmentConfirmationMutator,
+  oppositeContractRole,
   pairFulfillmentMutator,
 } from './fulfillmentPairMutations.js';
 import { fail, requireContractContext, requirePartyRole } from './guards.js';
@@ -171,13 +172,11 @@ const KeyDataDraftSchema = FieldDescriptionSchema.extend({
 });
 const RequestDraftSchema = FulfillmentRequestFieldsSchema.partial({
   name: true,
-})
-  .required({ responsibleRoleRef: true })
-  .extend({
-    attributes,
-    keyDataSources,
-    tracesTo,
-  });
+}).extend({
+  attributes,
+  keyDataSources,
+  tracesTo,
+});
 const ConfirmationDraftSchema = NamedDraftSchema.extend({
   responsibleRoleRef: EntityRefSchema,
   occurrence: FieldDescriptionSchema.optional(),
@@ -196,15 +195,23 @@ const ConfirmationDraftSchema = NamedDraftSchema.extend({
   tracesTo,
   callbackRoleRefs: z.array(EntityRefSchema).min(1).optional(),
 });
-const EmbeddedPairDraftSchema = z.strictObject({
-  request: RequestDraftSchema,
-  result: z.discriminatedUnion('kind', [
-    ConfirmationDraftSchema.extend({
-      kind: z.literal('confirmation'),
-      asyncAcceptance: z.literal(true).optional(),
-    }),
-    z.strictObject({ kind: z.literal('proof_role'), roleRef: EntityRefSchema }),
-  ]),
+const ConfirmationPairDraftSchema = z.strictObject({
+  result: ConfirmationDraftSchema.extend({
+    kind: z.literal('confirmation'),
+    asyncAcceptance: z.literal(true).optional(),
+  }),
+  request: RequestDraftSchema.extend({
+    responsibleRoleRef: EntityRefSchema.optional().describe(
+      '请求由主张方负责；缺省取根合同中确认签发方的对端角色。',
+    ),
+  }),
+});
+const ProofRolePairDraftSchema = z.strictObject({
+  result: z.strictObject({
+    kind: z.literal('proof_role'),
+    roleRef: EntityRefSchema,
+  }),
+  request: RequestDraftSchema.required({ responsibleRoleRef: true }),
 });
 const CompletionDraftSchema = RuleDraftSchema.pick({
   id: true,
@@ -221,9 +228,10 @@ const FulfillmentPairDraftSchema = z.union([
     confirmationRef: EntityRefSchema,
     completionRule: CompletionDraftSchema.optional(),
   }),
-  EmbeddedPairDraftSchema.extend({
+  ConfirmationPairDraftSchema.extend({
     completionRule: CompletionDraftSchema.optional(),
   }),
+  ProofRolePairDraftSchema,
 ]);
 const RemedyRequestDraftSchema = RequestDraftSchema.partial({
   key: true,
@@ -264,8 +272,8 @@ const BreachOutcomeDraftSchema = z
     outcome: z.discriminatedUnion('kind', [
       z.strictObject({
         kind: z.literal('remedy_pair'),
-        remedyRequest: RemedyRequestDraftSchema,
         remedyConfirmation: RemedyConfirmationDraftSchema.optional(),
+        remedyRequest: RemedyRequestDraftSchema,
         completionRule: CompletionDraftSchema.optional(),
       }),
       z.strictObject({
@@ -700,12 +708,20 @@ export function growFulfillment(
       );
       continue;
     }
-    const { request, result, completionRule } = item;
+    const { request, result } = item;
     const { attributes, keyDataSources, tracesTo, ...requestFields } = request;
+    const confirmationRole =
+      result.kind === 'confirmation'
+        ? entityIdOf(draft, result.responsibleRoleRef)
+        : undefined;
     const normalizedRequest = {
       ...requestFields,
       name: request.name ?? request.key,
-      responsibleRoleRef: entityIdOf(draft, request.responsibleRoleRef),
+      responsibleRoleRef:
+        request.responsibleRoleRef !== undefined
+          ? entityIdOf(draft, request.responsibleRoleRef)
+          : confirmationRole &&
+            oppositeContractRole(draft, contextRef, confirmationRole),
     };
     let confirmationKey: string | undefined;
     if (result.kind === 'proof_role') {
@@ -744,7 +760,7 @@ export function growFulfillment(
               kind: 'fulfillment_confirmation',
               stage: 'fulfillment',
               contextRef,
-              responsibleRoleRef: result.responsibleRoleRef,
+              responsibleRoleRef: confirmationRole,
               callbackRoleRefs: result.callbackRoleRefs,
               asyncAcceptance: result.asyncAcceptance,
               attributes: {
@@ -778,7 +794,13 @@ export function growFulfillment(
       if (isFulfillmentRequest(obligation))
         attachRootContract(draft, obligation);
       createdIds.push(
-        ...pair(draft, contextRef, request.key, result.key, completionRule),
+        ...pair(
+          draft,
+          contextRef,
+          request.key,
+          result.key,
+          'completionRule' in item ? item.completionRule : undefined,
+        ),
       );
     }
     if (attributes?.length && !confirmationKey)

@@ -9,12 +9,29 @@ import {
   isFulfillmentRequest,
 } from '@evidence/schema';
 import { completionExpressionFor } from '@evidence/cel';
+import { createDomainGraph } from '@evidence/model-core';
 
 import { fail, requireContractContext, requireEntity } from './guards.js';
 import { assertMandatoryTime } from './derivationMutations.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
 import { assertRelationshipValid } from './relationshipGuards.js';
 import { createRuleMutator } from './ruleMutations.js';
+
+export function oppositeContractRole(
+  draft: DomainModelDocument,
+  contextRef: string,
+  roleRef: string,
+): string {
+  const roles = createDomainGraph(draft).rootContractOf(contextRef)?.roleRefs;
+  const other = roles?.find((ref) => ref !== roleRef);
+  if (roles?.length !== 2 || !roles.includes(roleRef) || !other)
+    fail(
+      'context.responsibility',
+      '请使用根合同的双方当事方角色确定履约责任。',
+    );
+  return other;
+}
+
 export interface PairFulfillmentInput {
   /** Request whose result side is being paired. */
   requestRef: string;

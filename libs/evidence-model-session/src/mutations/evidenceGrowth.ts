@@ -36,6 +36,7 @@ import {
   bindBreachRuleMutator,
   completionRuleOf,
   linkFulfillmentConfirmationMutator,
+  oppositeContractRole,
   pairFulfillmentMutator,
 } from './fulfillmentPairMutations.js';
 import {
@@ -607,22 +608,20 @@ export const recordBreachOutcomeMutator = (
     draft,
     keys,
   );
+  const explicitConfirmationRole = confirmedOutcome?.responsibleRoleRef;
+  const requestRole =
+    outcome.request.responsibleRoleRef ??
+    (explicitConfirmationRole === undefined
+      ? original.responsibleRoleRef
+      : oppositeContractRole(draft, contextRef, explicitConfirmationRole));
   const confirmationRole =
-    confirmedOutcome?.responsibleRoleRef ??
-    createDomainGraph(draft)
-      .rootContractOf(contextRef)
-      ?.roleRefs?.find(
-        (ref) =>
-          ref !==
-          (outcome.request.responsibleRoleRef ?? original.responsibleRoleRef),
-      );
+    explicitConfirmationRole ??
+    (confirmedOutcome && requestRole !== undefined
+      ? oppositeContractRole(draft, contextRef, requestRole)
+      : undefined);
   const request = addRequest(
     draft,
-    {
-      ...outcome.request,
-      responsibleRoleRef:
-        outcome.request.responsibleRoleRef ?? original.responsibleRoleRef,
-    },
+    { ...outcome.request, responsibleRoleRef: requestRole },
     requestIdentity!,
     contextRef,
   );

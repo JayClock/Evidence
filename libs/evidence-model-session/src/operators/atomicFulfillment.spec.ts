@@ -38,6 +38,30 @@ it('commits a request, confirmation and their references in one transaction', ()
     deadlineMeaning: '按合同约定日期交付',
   };
   const before = session.getDocument();
+  const { responsibleRoleRef: _claimant, ...inferredRequest } = request;
+  const confirmation = {
+    kind: 'confirmation' as const,
+    key: 'confirmation.delivery',
+    name: 'Delivery Receipt',
+    label: '交付确认',
+    responsibleRoleRef: fulfiller,
+    tracesTo: [{ targetRef: 'context.delivery.agreement' }],
+  };
+  expect(() =>
+    session.dispatch({
+      operator: 'grow_fulfillment',
+      input: {
+        contractContextRef: 'context.delivery',
+        fulfillmentPairs: [
+          {
+            result: confirmation,
+            request: { ...request, responsibleRoleRef: fulfiller },
+          },
+        ],
+      },
+    }),
+  ).toThrow('必须由合同双方分别负责');
+  expect(session.getDocument()).toBe(before);
   expect(() =>
     session.dispatch({
       operator: 'grow_fulfillment',
@@ -58,23 +82,15 @@ it('commits a request, confirmation and their references in one transaction', ()
     operator: 'grow_fulfillment',
     input: {
       contractContextRef: 'context.delivery',
-      fulfillmentPairs: [
-        {
-          request,
-          result: {
-            kind: 'confirmation',
-            key: 'confirmation.delivery',
-            name: 'Delivery Receipt',
-            label: '交付确认',
-            responsibleRoleRef: fulfiller,
-            tracesTo: [{ targetRef: 'context.delivery.agreement' }],
-          },
-        },
-      ],
+      fulfillmentPairs: [{ result: confirmation, request: inferredRequest }],
     },
   });
   const [requestId, confirmationId] = result.createdIds;
   expect(strictValidateDomainModel(document).valid).toBe(true);
+  expect(document.entities.find(({ id }) => id === requestId)).toMatchObject({
+    responsibleRoleRef: document.entities.find(({ key }) => key === claimant)
+      ?.id,
+  });
   expect(document.relationships).toEqual(
     expect.arrayContaining([
       expect.objectContaining({

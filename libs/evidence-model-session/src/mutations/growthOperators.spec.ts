@@ -95,6 +95,30 @@ function expectServiceIds(document: DomainModelDocument, ...refs: string[]) {
 }
 
 describe('model growth', () => {
+  it('describes embedded fulfillment drafts in result-first order', () => {
+    const [, confirmation, proofRole] =
+      GrowFulfillmentInputSchema.shape.fulfillmentPairs.removeDefault().element
+        .options;
+    for (const pair of [confirmation, proofRole])
+      expect(Object.keys(pair.shape).slice(0, 2)).toEqual([
+        'result',
+        'request',
+      ]);
+    expect(
+      confirmation.shape.request.shape.responsibleRoleRef.isOptional(),
+    ).toBe(true);
+    expect(proofRole.shape.request.shape.responsibleRoleRef.isOptional()).toBe(
+      false,
+    );
+    const remedy =
+      GrowFulfillmentInputSchema.shape.breachOutcomes.removeDefault().element
+        .shape.outcome.options[0];
+    expect(Object.keys(remedy.shape).slice(0, 3)).toEqual([
+      'kind',
+      'remedyConfirmation',
+      'remedyRequest',
+    ]);
+  });
   it('grows a domain with local roles and a named aggregate root', () => {
     const { document } = executeOperator(createEmptyDomainModel(), {
       operator: 'grow_domain',
@@ -582,6 +606,11 @@ describe('model growth', () => {
             condition: '未按期支付',
             outcome: {
               kind: 'remedy_pair',
+              remedyConfirmation: {
+                key: 'evidence.refunded',
+                label: '退款确认',
+                responsibleRoleRef: 'role.client',
+              },
               remedyRequest: {
                 key: 'evidence.refund',
                 label: '退款',
@@ -607,11 +636,6 @@ describe('model growth', () => {
                     },
                   },
                 },
-              },
-              remedyConfirmation: {
-                key: 'evidence.refunded',
-                label: '退款确认',
-                responsibleRoleRef: 'role.vendor',
               },
             },
           },
@@ -648,6 +672,10 @@ describe('model growth', () => {
         flowKind: 'breach_compensation',
         sourceRef: resolveEntityInDraft(document, 'evidence.refund').id,
       }),
+    );
+    expect(resolveEntityInDraft(document, 'evidence.refund')).toHaveProperty(
+      'responsibleRoleRef',
+      resolveEntityInDraft(document, 'role.vendor').id,
     );
     expect(resolveEntityInDraft(document, 'evidence.receipt')).toHaveProperty(
       'callbackRoleRefs',
