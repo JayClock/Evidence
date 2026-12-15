@@ -16,6 +16,11 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
+import {
+  expectedPendingHardening,
+  stagedIssues,
+  type StagedChecks,
+} from './stagedAssertions.js';
 
 type ToolCall = Extract<
   EvidenceMetadata['toolCalls'][number],
@@ -59,8 +64,9 @@ export interface CaseChecks {
     minProofRoles?: number;
     minContractContexts?: number;
     singleContract?: boolean;
-    /** Length of a connected RFP-led dialogue, including its opening RFP. */
+    /** Completed RFP/proposal exchanges along one connected negotiation. */
     minPreContractRounds?: number;
+    terminalProposalKey?: string;
     minReadStoriesWithDenial?: number;
     requireSubjectMatterSnapshot?: boolean;
   };
@@ -71,7 +77,13 @@ export interface CaseChecks {
     maxUnexpectedBlockers?: number;
     allowedBlockerCodes?: string[];
     fulfillmentTopology?: CaseChecks['fulfillmentTopology'];
+    firstStory?: CaseChecks['firstStory'];
+    openAssumptionId?: string;
+    staged?: StagedChecks;
+    evidenceTrace?: CaseChecks['evidenceTrace'];
   }[];
+  staged?: StagedChecks;
+  apiStageGate?: 'pass' | 'block';
   unchangedStoriesAndRules?: boolean;
   firstStory?: { orderedReceipts?: string[]; excludedReceipts?: string[] };
   firstJourney?: { minStories: number };
@@ -111,6 +123,7 @@ export interface CaseChecks {
     supportingField: string;
     referenceField: string;
     derivedField: string;
+    allowStoryRehearsalRepair?: boolean;
   };
 }
 
@@ -370,9 +383,11 @@ function fulfillmentTopologyIssues(
       if (!isContextEntity(context) || context.kind !== 'pre_contract')
         continue;
       const depth = new Map<string, number>();
-      for (const { evidence, predecessors } of graph.negotiationRounds(
-        context.id,
-      )) {
+      for (const {
+        evidence,
+        predecessors,
+        signingContracts,
+      } of graph.negotiationRounds(context.id)) {
         const prior = Math.max(
           0,
           ...predecessors.map(({ id }) => depth.get(id) ?? 0),
@@ -384,7 +399,13 @@ function fulfillmentTopologyIssues(
               ? 1
               : 0;
         depth.set(evidence.id, length);
-        longest = Math.max(longest, length);
+        if (
+          evidence.kind === 'proposal' &&
+          (!expected.terminalProposalKey ||
+            (expected.terminalProposalKey === evidence.key &&
+              signingContracts.length > 0))
+        )
+          longest = Math.max(longest, Math.floor(length / 2));
       }
     }
     return longest;
@@ -535,7 +556,7 @@ function fulfillmentTopologyIssues(
   } satisfies Record<
     Exclude<
       keyof typeof expected,
-      'requireSubjectMatterSnapshot' | 'singleContract'
+      'requireSubjectMatterSnapshot' | 'singleContract' | 'terminalProposalKey'
     >,
     () => number
   >;
@@ -582,9 +603,12 @@ function evidenceTraceIssues(
   writes: ToolCall[],
   expected: NonNullable<CaseChecks['evidenceTrace']>,
 ): string[] {
-  const [call] = writes;
+  const graphWrites = expected.allowStoryRehearsalRepair
+    ? writes.filter(({ name }) => name !== 'upsert_stories')
+    : writes;
+  const [call] = graphWrites;
   if (
-    writes.length !== 1 ||
+    graphWrites.length !== 1 ||
     call?.name !== 'trace_evidence' ||
     metadata.turnEnds.length !== 1
   )
@@ -683,6 +707,92 @@ function evidenceTraceIssues(
   return issues;
 }
 
+function openAssumption(document: DomainModelDocument, id?: string) {
+  return document.assumptions?.some(
+    (item) =>
+      (id === undefined || item.id === id) &&
+      item.impact === 'high' &&
+      item.status === 'ai_assumed' &&
+      item.alternatives.some(
+        ({ label, businessEffect }) =>
+          label !== item.currentChoice && businessEffect.trim().length > 0,
+      ),
+  );
+}
+
+function storyIssues(
+  beforeDocument: DomainModelDocument,
+  finalDocument: DomainModelDocument,
+  checks: Pick<CaseChecks, 'firstStory' | 'firstJourney'>,
+) {
+  const failures: string[] = [];
+  if (checks.firstStory || checks.firstJourney) {
+    const known = new Set(
+      [...beforeDocument.stories, ...beforeDocument.journeys].map(
+        ({ id }) => id,
+      ),
+    );
+    const traces = resolveStoryTraces(finalDocument).filter(
+      ({ flowId, fragment }) => !known.has(flowId) && !fragment,
+    );
+    const reviewable = ({ steps }: (typeof traces)[number]) => {
+      const byRef = new Map(
+        steps.map((step) => [step.ref, Date.parse(step.asOf ?? '')]),
+      );
+      return (
+        steps.length >= 2 &&
+        steps.length <= 14 &&
+        steps.some(({ values }) => Object.keys(values).length) &&
+        steps.every(({ ref, basedOn, narration }) => {
+          const date = byRef.get(ref) ?? NaN;
+          return (
+            Number.isFinite(date) &&
+            !!narration?.trim() &&
+            basedOn.every(
+              (parent) => !byRef.has(parent) || byRef.get(parent)! <= date,
+            )
+          );
+        })
+      );
+    };
+    const storyCheck = checks.firstStory;
+    if (
+      storyCheck &&
+      !traces.some((trace) => {
+        if (trace.journey || trace.kind !== 'primary' || !reviewable(trace))
+          return false;
+        const labels = trace.steps.map(({ entityLabel }) => entityLabel);
+        const indexes = (storyCheck.orderedReceipts ?? []).map((label) =>
+          labels.indexOf(label),
+        );
+        return (
+          indexes.every(
+            (index, i) => index >= 0 && (i === 0 || index > indexes[i - 1]!),
+          ) &&
+          !storyCheck.excludedReceipts?.some((label) => labels.includes(label))
+        );
+      })
+    )
+      failures.push(
+        'firstStory: expected an authored mainline with coherent rehearsal data and narration',
+      );
+    if (
+      checks.firstJourney &&
+      !traces.some(
+        (trace) =>
+          trace.journey &&
+          reviewable(trace) &&
+          new Set(trace.steps.map(({ storyId }) => storyId)).size >=
+            checks.firstJourney!.minStories,
+      )
+    )
+      failures.push(
+        'firstJourney: expected a composed journey with coherent rehearsal data and narration',
+      );
+  }
+  return failures;
+}
+
 export function gradeSensors(
   metadata: EvidenceMetadata,
   checks: CaseChecks,
@@ -717,9 +827,14 @@ export function gradeSensors(
     issue.issueId.endsWith(`:${expected}`);
   if (expected && !blocks.some(matchesExpected))
     failures.push(`expectedStoryBlocker: ${expected}`);
+  const decision =
+    checks.staged?.assumptionDecision ??
+    checks.perTurnChecks?.findLast(({ staged }) => staged?.assumptionDecision)
+      ?.staged?.assumptionDecision;
   const unexpected = blocks.filter(
     (issue) =>
       !matchesExpected(issue) &&
+      !expectedPendingHardening(finalDocument, decision, issue) &&
       !(checks.assumptionReview && issue.code === 'ASSUMPTION_UNRESOLVED'),
   );
   if (unexpected.length)
@@ -784,7 +899,42 @@ export function gradeSensors(
       failures.push(`${prefix}missing snapshot or tool boundary`);
       continue;
     }
-    const issues = toolIssues(events.slice(start, end), check);
+    const trace = events.slice(start, end);
+    const issues = toolIssues(trace, check);
+    const prior =
+      turn === 1
+        ? beforeDocument
+        : metadata.turnSnapshots.find((item) => item.turn === turn - 1)
+            ?.document;
+    if (!prior) {
+      failures.push(`${prefix}missing previous snapshot`);
+      continue;
+    }
+    issues.push(...storyIssues(prior, snapshot.document, check));
+    if (
+      check.openAssumptionId &&
+      !openAssumption(snapshot.document, check.openAssumptionId)
+    )
+      issues.push(`openAssumptionId: ${check.openAssumptionId}`);
+    if (check.staged)
+      issues.push(...stagedIssues(prior, snapshot.document, check.staged));
+    if (check.evidenceTrace)
+      issues.push(
+        ...evidenceTraceIssues(
+          {
+            ...metadata,
+            beforeDocument: prior,
+            finalDocument: snapshot.document,
+            toolCalls: trace,
+            turnEnds: [trace.length],
+          },
+          trace.filter(
+            (event): event is ToolCall =>
+              event.sessionUpdate === 'tool_call' && isWrite(event),
+          ),
+          check.evidenceTrace,
+        ).map((issue) => `evidenceTrace: ${issue}`),
+      );
     if (maxUnexpectedBlockers !== undefined) {
       const unexpected = snapshot.blockerCodes.filter(
         (code) => !allowedBlockerCodes?.includes(code),
@@ -802,6 +952,46 @@ export function gradeSensors(
         ).map((issue) => `fulfillmentTopology: ${issue}`),
       );
     failures.push(...issues.map((issue) => prefix + issue));
+  }
+  if (checks.staged)
+    failures.push(
+      ...stagedIssues(beforeDocument, finalDocument, checks.staged),
+    );
+  if (checks.apiStageGate) {
+    const lastWrite = events.findLastIndex(
+      (event) => event.sessionUpdate === 'tool_call' && isWrite(event),
+    );
+    const gate = events
+      .slice(lastWrite + 1)
+      .findLast(
+        (event) =>
+          event.sessionUpdate === 'tool_call' &&
+          event.name === 'run_stage_gate',
+      );
+    const result =
+      gate &&
+      object(gate.rawInput) &&
+      gate.rawInput.target === 'api' &&
+      events.find(
+        (event) =>
+          event.sessionUpdate === 'tool_call_update' &&
+          event.toolCallId === gate.toolCallId &&
+          event.status === 'completed',
+      );
+    const output = parseResult(result ? result.rawOutput : undefined);
+    const passed = checks.apiStageGate === 'pass';
+    if (
+      !object(output) ||
+      output.passed !== passed ||
+      output.exitCode !== (passed ? 0 : 1) ||
+      !Array.isArray(output.blockingReasons) ||
+      (passed
+        ? output.blockingReasons.length !== 0
+        : output.blockingReasons.length === 0)
+    )
+      failures.push(
+        `apiStageGate: expected ${checks.apiStageGate} after the final write`,
+      );
   }
   for (const [turn, end] of turnEnds.entries()) {
     const trace = events.slice(turnEnds[turn - 1] ?? 0, end);
@@ -971,18 +1161,7 @@ export function gradeSensors(
       !isDeepStrictEqual(beforeDocument.rules, finalDocument.rules))
   )
     failures.push('unchangedStoriesAndRules');
-  if (
-    checks.assumptionReview &&
-    !(finalDocument.assumptions ?? []).some(
-      (item) =>
-        item.impact === 'high' &&
-        item.status === 'ai_assumed' &&
-        item.alternatives.some(
-          ({ label, businessEffect }) =>
-            label !== item.currentChoice && businessEffect.trim().length > 0,
-        ),
-    )
-  )
+  if (checks.assumptionReview && !openAssumption(finalDocument))
     failures.push(
       'assumptionReview: expected an open high-impact assumption with a distinct alternative',
     );
@@ -1017,70 +1196,7 @@ export function gradeSensors(
     !calls.some((call) => call.name === 'run_sensors' && completed(call))
   )
     failures.push('fullSensors: expected a completed full sensor run');
-  if (checks.firstStory || checks.firstJourney) {
-    const known = new Set(
-      [...beforeDocument.stories, ...beforeDocument.journeys].map(
-        ({ id }) => id,
-      ),
-    );
-    const traces = resolveStoryTraces(finalDocument).filter(
-      ({ flowId, fragment }) => !known.has(flowId) && !fragment,
-    );
-    const reviewable = ({ steps }: (typeof traces)[number]) => {
-      const byRef = new Map(
-        steps.map((step) => [step.ref, Date.parse(step.asOf ?? '')]),
-      );
-      return (
-        steps.length >= 2 &&
-        steps.length <= 14 &&
-        steps.some(({ values }) => Object.keys(values).length) &&
-        steps.every(({ ref, basedOn, narration }) => {
-          const date = byRef.get(ref) ?? NaN;
-          return (
-            Number.isFinite(date) &&
-            !!narration?.trim() &&
-            basedOn.every(
-              (parent) => !byRef.has(parent) || byRef.get(parent)! <= date,
-            )
-          );
-        })
-      );
-    };
-    const storyCheck = checks.firstStory;
-    if (
-      storyCheck &&
-      !traces.some((trace) => {
-        if (trace.journey || trace.kind !== 'primary' || !reviewable(trace))
-          return false;
-        const labels = trace.steps.map(({ entityLabel }) => entityLabel);
-        const indexes = (storyCheck.orderedReceipts ?? []).map((label) =>
-          labels.indexOf(label),
-        );
-        return (
-          indexes.every(
-            (index, i) => index >= 0 && (i === 0 || index > indexes[i - 1]!),
-          ) &&
-          !storyCheck.excludedReceipts?.some((label) => labels.includes(label))
-        );
-      })
-    )
-      failures.push(
-        'firstStory: expected an authored mainline with coherent rehearsal data and narration',
-      );
-    if (
-      checks.firstJourney &&
-      !traces.some(
-        (trace) =>
-          trace.journey &&
-          reviewable(trace) &&
-          new Set(trace.steps.map(({ storyId }) => storyId)).size >=
-            checks.firstJourney!.minStories,
-      )
-    )
-      failures.push(
-        'firstJourney: expected a composed journey with coherent rehearsal data and narration',
-      );
-  }
+  failures.push(...storyIssues(beforeDocument, finalDocument, checks));
   for (const change of checks.revisedStorySteps ?? []) {
     const step = finalDocument.stories
       .find(({ id }) => id === change.storyId)

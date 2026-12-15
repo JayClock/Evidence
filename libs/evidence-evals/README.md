@@ -68,6 +68,12 @@ HP01 retains the growth sequence and performance gate from the original software
 
 OC02 now runs with the clarification cases in regression. It checks that one `trace_evidence` call saves the bank capability, supporting receipt, references, field sources and derivation together. Replay it with `pnpm evals:regression --filter-pattern '^OC02' --repeat 1`.
 
+## Staged evolution
+
+`pnpm nx run evidence-evals:eval-staged` runs the six staged cases and the four-turn evolution script; capability includes the same cases. `turnSnapshots` records the document, native blocker codes, model generation count and latency for each completed turn. `perTurnChecks` uses 1-based turn numbers and checks only that turn's document and tool calls. A later correction cannot make an earlier turn pass. `draftMetrics` still describes only the first turn.
+
+The in-memory harness does not run the desktop's background hardening queue. The assumption-resolution cases keep checking draft blockers and allow pending hardening for the resolved assumption; the separate read-permission case requires the real API gate to pass after the edit.
+
 ## Measuring the contribution of an instruction
 
 `pnpm evals:ablation` runs every regression case and the What-If cases three times on one model. `suiteSync.spec.ts` checks that each prompt section except `role` has a matching omission column and that both ablation and the model matrix include every regression file. It also parses the referenced case files during `pnpm test`.

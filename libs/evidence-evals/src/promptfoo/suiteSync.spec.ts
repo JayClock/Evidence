@@ -92,10 +92,38 @@ it('compares every removable section on three trials of every regression case', 
       expect.arrayContaining(yaml('regression').tests),
     );
 });
+it('keeps the staged cases in capability and checks every turn of the evolution script', () => {
+  const ref = 'file://cases/staged-evolution.yaml';
+  expect(yaml('capability').tests).toContain(ref);
+  expect(yaml('staged-evolution').tests).toEqual([ref]);
+  const cases = yaml('cases/staged-evolution') as {
+    description: string;
+    vars: {
+      turns?: string[];
+      checks: import('../graders/sensorAssertions.js').CaseChecks;
+    };
+  }[];
+  expect(cases.map(({ description }) => description.split(' ')[0])).toEqual([
+    'SE01',
+    'SE02',
+    'SE03',
+    'SE04',
+    'SE05',
+    'SE06',
+    'SE07',
+  ]);
+  const script = cases.at(-1)!.vars;
+  expect(script.turns).toHaveLength(3);
+  expect(script.checks.perTurnChecks?.map(({ turn }) => turn)).toEqual([
+    1, 2, 3, 4,
+  ]);
+});
+
 it.each([
   'regression',
   'capability',
   'homepage-presets',
+  'staged-evolution',
   'ablation',
   'models',
   'hardening',

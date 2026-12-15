@@ -23,6 +23,8 @@ const engine = createSensorsEngine({
 export interface FixtureOptions {
   example?: string;
   document?: DomainModelDocument;
+  /** Additional review state for a staged example, without copying its graph. */
+  assumptions?: DomainModelDocument['assumptions'];
   selection?: ModelSelection;
   storyReviewFocus?: McpAppState['storyReviewFocus'];
   reviewRequest?: McpAppState['reviewRequest'];
@@ -34,6 +36,7 @@ export interface FixtureOptions {
 export async function createInMemoryMcpClient({
   example,
   document,
+  assumptions,
   selection,
   storyReviewFocus,
   reviewRequest,
@@ -56,8 +59,14 @@ export async function createInMemoryMcpClient({
       );
     document = loaded.document;
   }
+  const initial = document ?? createEmptyDomainModel();
   document = DomainModelDocumentSchema.parse(
-    document ?? createEmptyDomainModel(),
+    assumptions
+      ? {
+          ...initial,
+          assumptions: [...(initial.assumptions ?? []), ...assumptions],
+        }
+      : initial,
   );
   const session = createInProcessMcpSession({
     rootPath,

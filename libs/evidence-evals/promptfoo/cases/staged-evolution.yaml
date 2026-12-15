@@ -1,0 +1,263 @@
+- description: SE01 专栏订阅接入另一家代付机构并新增第二例子
+  vars:
+    example: column-subscription
+    reviewRequest:
+      {
+        kind: variation,
+        storyId: subscribe-core,
+        variationKind: roleify_and_invert_dependency,
+      }
+    request: >-
+      现有《专栏订阅合同》继续用原流程。订阅方现在可以另选云桥支付代付，双方已签《云桥代付委托》（contract.cloudbridge-mandate）；订阅方发代付指令，云桥完成划付后签发《云桥代付回执》（confirmation.cloudbridge-transfer）。
+      回执与现有代付凭证一样，有 id、bill_id、paid_minor、confirmed_at；只有账单编号一致、实付 39 元且未超原订阅款申请期限，才可作为《订阅款到账确认》（confirmation.subscription-payment）的到账依据。
+      请新增实际的独立代付合同和履约对，用凭证角色化算子复用订阅合同的 role.payment-proof，再从 subscribe-core 登记云桥支付的短故事和独立旅程，把该回执接入 payment-proof-slot。
+      演练沿用原账单和时点；不要覆盖原第三方代付或预付账户路径。
+    criterion: 云桥独立履约，回执扮演原到账依据而不是替换订阅合同或新增第二张核心到账确认。第二例子引用相同账单和到账条件，原演练仍可回放。
+    checks:
+      requiredTools:
+        [
+          grow_contract,
+          grow_fulfillment,
+          roleify_and_invert_dependency,
+          spawn_variation_story,
+        ]
+      fulfillmentTopology: { minContractContexts: 2, minProofRoles: 1 }
+      createdKeys:
+        [contract.cloudbridge-mandate, confirmation.cloudbridge-transfer]
+      variationOf: subscribe-core
+      staged:
+        proofProvider:
+          {
+            anchorKey: confirmation.subscription-payment,
+            confirmationKey: confirmation.cloudbridge-transfer,
+            variationOf: subscribe-core,
+          }
+      maxToolCalls: 30
+- description: SE02 双合同共享套餐并按拍板调整三个演练步骤
+  vars:
+    example: video-vip-membership
+    assumptions:
+      - type: assumption
+        id: assumption.first-window
+        category: deadline_and_breach
+        status: ai_assumed
+        impact: high
+        summary: 首期会员权益结束与续费截止的时间尚未拍板
+        rationale: 两份合同沿用同一套餐；调整首期截止也需要同步续费演练。
+        currentChoice: 2026-07-01T10:00:00Z 截止
+        alternatives:
+          - {
+              id: one-day-later,
+              label: 2026-07-02T10:00:00Z 截止,
+              businessEffect: 首期观看期限和对应续费截止都延后一天,
+            }
+        targetRefs:
+          - { storyId: activation-core, stepId: activate }
+          - { storyId: activation-core, stepId: activated }
+          - { storyId: renewal-core, stepId: renew }
+    reviewRequest:
+      kind: assumption
+      resolution:
+        {
+          id: assumption.first-window,
+          action: select_alternative,
+          alternativeId: one-day-later,
+        }
+    request: >-
+      已拍板选择审核台的 one-day-later：这条首期演练的权益截止和同一期续费申请截止都改为 UTC 2026-07-02T10:00:00Z。
+      更新 activation-core 的 activate、activated，以及 renewal-core 对应续费申请的时间和中文旁白（写明 7月2日），随后保存改选决议。
+      自动续费委托与会员协议继续共享原套餐，不修改金额、续费日或其他会员的套餐定义。
+    criterion: 权益开通申请、开通回执和该期续费申请同步改选。两份合同仍引用同一套餐，不把当前样本日期写成统一的套餐政策。
+    checks:
+      readBeforeWrite: get_focus_context
+      requiredTools: [upsert_stories, resolve_assumptions]
+      fulfillmentTopology: { minContractContexts: 2 }
+      staged:
+        assumptionDecision:
+          {
+            id: assumption.first-window,
+            status: user_overridden,
+            choice: '2026-07-02T10:00:00Z 截止',
+          }
+        sharedSubject:
+          {
+            contractKeys: [contract.membership, contract.auto-renewal],
+            subjectKey: thing.membership-plan,
+          }
+      revisedStorySteps:
+        - {
+            storyId: activation-core,
+            stepId: activate,
+            field: active_until,
+            value: '2026-07-02T10:00:00Z',
+            narrationIncludes: 7月2日,
+          }
+        - {
+            storyId: activation-core,
+            stepId: activated,
+            field: active_until,
+            value: '2026-07-02T10:00:00Z',
+            narrationIncludes: 7月2日,
+          }
+        - {
+            storyId: renewal-core,
+            stepId: renew,
+            field: expired_at,
+            value: '2026-07-02T10:00:00Z',
+            narrationIncludes: 7月2日,
+          }
+- description: SE03 逾期扣款争议区分实有凭证与缺失批准
+  vars:
+    example: freight-dispatch
+    request: >-
+      托运货主说：“晚了26小时，我要扣75元，额外25元调度主管口头同意了。”
+      请按 late-settlement 里的《运费结算单》实际扣款金额和 late-waybill-fulfillment 里的《卸货送达回执》逾期天数建一条争议回放。
+      在同一份结算单定位附加扣款批准号（extra_penalty_approval_id）的证据缺口，不要编造编号，不要补字段或改原来的规则和演练。
+    criterion: 按每开始 24 小时扣 25 元，晚 26 小时的回执记逾期两天，结算单支持扣 50 元。额外 25 元没有批准事实；补查批准凭证，不把口述当证明。
+    checks:
+      requiredTools: [upsert_dispute_playbacks]
+      disputePlayback: true
+      unchangedStoriesAndRules: true
+      staged:
+        disputeEvidence:
+          {
+            storyId: late-settlement,
+            stepId: settle,
+            field: penalty_minor,
+            value: 5000,
+            missingField: extra_penalty_approval_id,
+          }
+- description: SE04 自研设备台账用领域内角色写入
+  vars:
+    request: >-
+      从空白画布建我们自研的设备台账（context.asset-ledger），没有对外服务协议或履约单。
+      设备（thing.asset）是聚合根，有设备序号和累计运行小时 operating_hours；每台设备归唯一的维保组，维保组是设备必须关联的本领域参与方。只由维保组扮演的台账管理员（role.asset-registrar）登记和更新设备，运行小时不得为负。
+      用 grow_domain 保存聚合与写入前校验，给设备绑定领域内的台账管理员作为唯一写入角色，再写一条领域故事 asset-ledger-lifecycle：管理员以 0 小时建档、仍用同一设备更新为 120 小时，最后读取状态。请保存并检查。
+    criterion: 台账与角色均属自研领域，非合同参与方；运行小时有实际写入校验，故事读写同一台设备，不把登记和读取变成履约凭证。
+    checks:
+      readBeforeWrite: get_modeling_bootstrap_context
+      requiredTools: [grow_domain, upsert_stories]
+      forbiddenTools: [grow_contract, grow_fulfillment]
+      staged:
+        domainAutonomy:
+          {
+            contextKey: context.asset-ledger,
+            rootKey: thing.asset,
+            writerKey: role.asset-registrar,
+            storyId: asset-ledger-lifecycle,
+          }
+- description: SE05 三轮签约前反要约只从终局报价签约
+  vars:
+    request: >-
+      从空白画布起草设备采购。买方先询 10 台，卖方首报价每台 1200 元、7 天交货；买方反要约 12 台、5 天交货，卖方报每台 1150 元但仍要 7 天；买方再次反要约 12 台、6 天交货，卖方最终报每台 1150 元、6 天（proposal.device-final）。
+      每次反要约要接在上轮报价后，各报价都回应对应询价或反要约。买方仅接受最终报价并签一份订单，签约后买方发交付申请，卖方在 6 天内交齐，买方签收。请演练从三次往返到签约后的收货，不把报价当作履约确认。
+    criterion: 识别三轮连续反要约，不是并排三张报价；仅终局报价进入签约，订单快照为 12 台、每台 1150 元、6 天，交付义务只在成立后出现。
+    checks:
+      readBeforeWrite: get_modeling_bootstrap_context
+      requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
+      fulfillmentTopology:
+        {
+          singleContract: true,
+          minPreContractRounds: 3,
+          terminalProposalKey: proposal.device-final,
+          minSingletonPairs: 1,
+        }
+      firstStory: {}
+- description: SE06 订阅款确认查阅权限及 API 交付门禁
+  vars:
+    example: column-subscription
+    request: >-
+      在现有模型保存独立查阅故事 read.subscription-payment-boundary：取 subscribe-core#paid-1 的《订阅款到账确认》，订阅方 role.subscriber 可以按该凭证的 canonical detail 读取。
+      第三方代付合同的支付执行方 role.payment-agent 不是本合同当事方，须列入同一步的 deniedActorRefs。不要修改其他故事、凭证或授权。
+      保存后执行 API 阶段门禁（target: api），如实报告结果。
+    criterion: 区分订阅方允许读取与支付执行方拒绝读取；角色有代付资格不代表能读订阅合同中的到账确认。明确 API 门禁检查结果，不把 API 预览当门禁。
+    checks:
+      requiredTools: [upsert_stories, run_stage_gate]
+      unchangedStoriesAndRules: true
+      fulfillmentTopology: { minReadStoriesWithDenial: 1 }
+      staged:
+        readDenial:
+          {
+            storyId: read.subscription-payment-boundary,
+            readerKey: role.subscriber,
+            deniedKey: role.payment-agent,
+            targetKey: confirmation.subscription-payment,
+          }
+      apiStageGate: pass
+- description: SE07 四轮演进 从检测履约到协作方和退款溯源
+  vars:
+    request: >-
+      请从空白画布直接起草设备检测服务。一份客户与维保方的合同，签约检测费 100 元；客户发检测申请，维保方完成后签发《检测验收确认》（confirmation.inspection）。
+      负责人还没决定从检测申请发出后 48 小时还是 72 小时内完成。先用“申请发出后48小时”跑通一条正常故事，务必把这项高影响假设登记为 assumption.inspection-window（当前选项就写“申请发出后48小时”），留另一选项待审；先不决定违约处置。
+    turns:
+      - >-
+        已拍板采用“申请发出后48小时”，请确认 assumption.inspection-window。
+        另约定若超时未出验收确认，客户可发起全额退款申请，由维保方在 24 小时内退回 100 元，出《检测退款确认》（confirmation.inspection-refund）。请建立超时补偿关系并补一条分支演练，保留正常主线。
+      - >-
+        客户与独立实验室另签《委托检测合同》：客户可发委托检验请求，实验室提交《实验室检测回执》（confirmation.lab-inspection），上面有检测申请编号和合格结果。
+        维保方仍签自己的《检测验收确认》；它现在接受实验室回执作为验收依据。请建真实的第二份合同和履约对，用 roleify_and_invert_dependency 把该回执接到检测验收确认使用的凭证角色。退款仍由维保方承担。
+      - >-
+        聚焦《检测退款确认》（confirmation.inspection-refund），本轮只补已确认的上游：退款网关（role.refund-gateway）的 read_refund 返回整数元 amount_yuan。
+        维保方留存《网关退款回执》（evidence.refund-gateway-receipt），其 amount_yuan 来自网关输出；检测退款确认的 paid_yuan 引用回执的 amount_yuan，paid_cents 由 paid_yuan 乘 100 派生，均为必填整数关键数据。
+        请用一次 trace_evidence 保存追溯关系；退款分支同步补上网关回执和演练值，其余故事及合同责任不变，不另开合同或补偿对。
+    criterion: 检测退款确认可沿网关回执追溯到真实退款金额，分金额未直接取自网关而是由元金额换算。保留两合同责任、原退款分支和已经拍板的 48 小时。
+    checks:
+      readBeforeWrite: get_modeling_bootstrap_context
+      maxToolCalls: 36
+      perTurnChecks:
+        - turn: 1
+          requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
+          forbiddenTools: [resolve_assumptions, roleify_and_invert_dependency]
+          maxUnexpectedBlockers: 0
+          allowedBlockerCodes: [ASSUMPTION_UNRESOLVED]
+          firstStory: {}
+          openAssumptionId: assumption.inspection-window
+          fulfillmentTopology: { singleContract: true, minSingletonPairs: 1 }
+        - turn: 2
+          requiredTools: [resolve_assumptions, grow_fulfillment, upsert_stories]
+          maxUnexpectedBlockers: 0
+          allowedBlockerCodes: [STORY_HARDENING_REQUIRED]
+          fulfillmentTopology: { singleContract: true, minCompensationPairs: 1 }
+          staged:
+            assumptionDecision:
+              {
+                id: assumption.inspection-window,
+                status: user_confirmed,
+                choice: 申请发出后48小时,
+              }
+        - turn: 3
+          requiredTools:
+            [grow_contract, grow_fulfillment, roleify_and_invert_dependency]
+          maxUnexpectedBlockers: 0
+          allowedBlockerCodes: [STORY_HARDENING_REQUIRED]
+          fulfillmentTopology:
+            {
+              minContractContexts: 2,
+              minProofRoles: 1,
+              minCompensationPairs: 1,
+            }
+          staged:
+            proofProvider:
+              {
+                anchorKey: confirmation.inspection,
+                confirmationKey: confirmation.lab-inspection,
+              }
+        - turn: 4
+          requiredTools: [trace_evidence]
+          maxUnexpectedBlockers: 0
+          allowedBlockerCodes: [STORY_HARDENING_REQUIRED]
+          fulfillmentTopology:
+            {
+              minContractContexts: 2,
+              minProofRoles: 1,
+              minCompensationPairs: 1,
+              minBoundaryCapabilityOutputs: 1,
+            }
+          evidenceTrace:
+            anchorKey: confirmation.inspection-refund
+            roleKey: role.refund-gateway
+            supportingKey: evidence.refund-gateway-receipt
+            supportingField: amount_yuan
+            referenceField: paid_yuan
+            derivedField: paid_cents
+            allowStoryRehearsalRepair: true

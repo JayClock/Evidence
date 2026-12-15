@@ -24,6 +24,13 @@
       "scope:evals"
     ],
     "targets": {
+      "test": {
+        "inputs": [
+          "...",
+          "{workspaceRoot}/apps/desktop/src/renderer/components/dashboard/presets.ts",
+          "{workspaceRoot}/examples/{column-subscription,commodity-rfp,freight-dispatch,multi-channel-retail,video-vip-membership}/.evidence/**/*"
+        ]
+      },
       "eval-regression": {
         "command": "promptfoo eval -c libs/evidence-evals/promptfoo/regression.yaml -o dist/evals/regression.json dist/evals/regression.html dist/evals/regression.csv",
         "dependsOn": [
@@ -32,6 +39,12 @@
       },
       "eval-homepage": {
         "command": "promptfoo eval -c libs/evidence-evals/promptfoo/homepage-presets.yaml --no-cache -o dist/evals/homepage-presets.json dist/evals/homepage-presets.html dist/evals/homepage-presets.csv",
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "eval-staged": {
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/staged-evolution.yaml --no-cache -o dist/evals/staged-evolution.json dist/evals/staged-evolution.html dist/evals/staged-evolution.csv",
         "dependsOn": [
           "build"
         ]

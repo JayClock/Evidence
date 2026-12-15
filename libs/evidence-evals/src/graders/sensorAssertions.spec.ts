@@ -563,16 +563,26 @@ it('counts connected negotiation rounds rather than parallel quotes', async () =
   document.entities.push(revisedRfp, revisedQuote);
   const link = primaryLink(revisedQuote.id, revisedRfp.id);
   const counterOffer = primaryLink(revisedRfp.id, proposal!.id);
-  const check = { minPreContractRounds: 4 };
-  expect(
-    gradeTopology(
-      {
-        ...document,
-        relationships: [...document.relationships, link, counterOffer],
-      },
-      check,
-    ).pass,
-  ).toBe(true);
+  const check = { minPreContractRounds: 2 };
+  const connected = {
+    ...document,
+    relationships: [...document.relationships, link, counterOffer],
+  };
+  expect(gradeTopology(connected, check).pass).toBe(true);
+  const signed = { ...check, terminalProposalKey: revisedQuote.key };
+  expect(gradeTopology(connected, signed).reason).toContain(
+    'minPreContractRounds: 0 < 2',
+  );
+  const signing = document.relationships.find(({ kind }) => kind === 'signs')!;
+  const finalSigning = {
+    ...connected,
+    relationships: connected.relationships.map((edge) =>
+      edge.id === signing.id
+        ? { ...signing, sourceRef: revisedQuote.id }
+        : edge,
+    ),
+  };
+  expect(gradeTopology(finalSigning, signed).pass).toBe(true);
   expect(
     gradeTopology(
       {
@@ -584,7 +594,7 @@ it('counts connected negotiation rounds rather than parallel quotes', async () =
       },
       check,
     ).reason,
-  ).toContain('minPreContractRounds: 2 < 4');
+  ).toContain('minPreContractRounds: 1 < 2');
 });
 
 it('requires a snapshot sourced from the referenced subject itself', async () => {
@@ -860,6 +870,53 @@ it('grades the trace benchmark from a real atomic write and rejects split or inc
   const grade = (trial: EvidenceMetadata) =>
     gradeSensors(trial, benchmark.checks, 30_000);
   expect(grade(metadata)).toMatchObject({ pass: true });
+  const storyWrite: ToolEvent[] = [
+    start('align-story', 'upsert_stories'),
+    {
+      ...finish('align-story'),
+      name: 'upsert_stories',
+      rawOutput: { sensorBlockers: { issues: [] } },
+    },
+  ];
+  const evolution: EvidenceMetadata = {
+    ...metadata,
+    beforeDocument: baseline.beforeDocument,
+    turnSnapshots: [beforeDocument, metadata.finalDocument].map(
+      (document, index) => ({
+        turn: index + 1,
+        document,
+        blockCount: 0,
+        blockerCodes: [],
+        latencyMs: 2,
+      }),
+    ),
+    turnEnds: [0, metadata.toolCalls.length + storyWrite.length],
+    toolCalls: [...metadata.toolCalls, ...storyWrite],
+    writeTools: [...metadata.writeTools, 'upsert_stories'],
+  };
+  const scopedTrace = benchmark.checks.evidenceTrace;
+  if (!scopedTrace) throw new Error('OC02 must verify trace_evidence');
+  expect(
+    gradeSensors(
+      evolution,
+      {
+        perTurnChecks: [
+          {
+            turn: 2,
+            evidenceTrace: { ...scopedTrace, allowStoryRehearsalRepair: true },
+          },
+        ],
+      },
+      1,
+    ).pass,
+  ).toBe(true);
+  expect(
+    gradeSensors(
+      evolution,
+      { perTurnChecks: [{ turn: 2, evidenceTrace: scopedTrace }] },
+      1,
+    ).reason,
+  ).toContain('expected one trace_evidence write');
   expect(
     grade({
       ...metadata,
