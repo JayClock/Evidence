@@ -144,6 +144,22 @@ export function writeRoles(
   ];
 }
 
+export const SERVICE_ID_ATTRIBUTE: AttributeAST = {
+  name: 'id',
+  label: '实例编号',
+  meaning: '服务端生成的资源实例唯一标识。',
+  valueType: 'id',
+  required: true,
+};
+
+export function withServiceId(
+  fields: readonly AttributeAST[] = [],
+): AttributeAST[] {
+  return fields.some(({ name }) => name === SERVICE_ID_ATTRIBUTE.name)
+    ? [...fields]
+    : [{ ...SERVICE_ID_ATTRIBUTE }, ...fields];
+}
+
 export function participantEntity(
   contextRef: string,
   participant: Pick<
@@ -159,7 +175,7 @@ export function participantEntity(
     label,
     kind,
     contextRef,
-    ...(attributes?.length && { attributes: { upsert: attributes } }),
+    attributes: { upsert: withServiceId(attributes) },
   };
 }
 
@@ -170,7 +186,7 @@ export function evidenceAttributes(
   ownFacts = false,
 ) {
   const attributes = new Map(
-    fields?.map((field) => {
+    withServiceId(fields).map((field) => {
       const timeRole =
         field.timeRole ?? canonicalTimeRoleForName(kind, field.name);
       return [
@@ -203,7 +219,11 @@ export function evidenceAttributes(
     });
   }
   return [...attributes.values()].map((field) =>
-    ownFacts && field.keyData && !field.source && !field.derivedByRuleRef
+    ownFacts &&
+    field.name !== 'id' &&
+    field.keyData &&
+    !field.source &&
+    !field.derivedByRuleRef
       ? { ...field, source: { kind: 'fact' as const } }
       : field,
   );

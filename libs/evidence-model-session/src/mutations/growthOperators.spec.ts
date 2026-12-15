@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyDomainModel } from '@evidence/schema';
+import { fieldFor } from '@evidence/fulfillment';
+import { createDomainGraph } from '@evidence/model-core';
+import {
+  createEmptyDomainModel,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import { executeOperator } from '../operators/execute.js';
 import { resolveEntityInDraft } from './resolveRef.js';
 import {
@@ -49,6 +54,9 @@ function sign(includesSubject = false) {
   return executeOperator(createEmptyDomainModel(), {
     operator: 'grow_contract',
     input: {
+      domainParticipants: [
+        { key: 'party.vendor', label: '软件商', kind: 'party' },
+      ],
       preContract,
       contracts: [
         includesSubject
@@ -64,6 +72,26 @@ function sign(includesSubject = false) {
       ],
     },
   }).document;
+}
+
+function expectServiceIds(document: DomainModelDocument, ...refs: string[]) {
+  const graph = createDomainGraph(document);
+  for (const ref of refs) {
+    const { id, attributes } = resolveEntityInDraft(document, ref);
+    expect(
+      attributes?.filter(({ name }) => name === 'id'),
+      ref,
+    ).toHaveLength(1);
+    const field = attributes![0]!;
+    expect(field, ref).toMatchObject({
+      name: 'id',
+      valueType: 'id',
+      required: true,
+    });
+    expect(field.source, ref).toBeUndefined();
+    expect(field.keyData, ref).toBeUndefined();
+    expect(fieldFor(field, graph, id).reason, ref).toBe('service-id');
+  }
 }
 
 describe('model growth', () => {
@@ -93,6 +121,15 @@ describe('model growth', () => {
         ],
       },
     });
+    expectServiceIds(
+      document,
+      'thing.catalog',
+      'thing.product',
+      'party.editor',
+    );
+    expect(
+      resolveEntityInDraft(document, 'role.editor').attributes,
+    ).toBeUndefined();
     expect(resolveEntityInDraft(document, 'context.catalog')).toHaveProperty(
       'rootRefs',
       [
@@ -127,6 +164,13 @@ describe('model growth', () => {
       entryPlacement: 'top_level',
     });
     const products = sign(true);
+    expectServiceIds(
+      products,
+      'party.vendor',
+      'thing.software',
+      'evidence.quote',
+      'evidence.agreement',
+    );
     const quote = resolveEntityInDraft(products, 'evidence.quote');
     expect(quote).not.toHaveProperty('entryPlacement');
     expect(products.relationships).toContainEqual(
@@ -142,6 +186,51 @@ describe('model growth', () => {
       expect.objectContaining({ name: 'price', source: { kind: 'fact' } }),
     );
   });
+  it('preserves explicit id definitions on grown evidence and participants', () => {
+    const customId = {
+      name: 'id',
+      label: '业务编号',
+      meaning: '业务明确声明的编号。',
+      valueType: 'id' as const,
+      required: false,
+      keyData: true,
+    };
+    const participantId = { ...customId, source: { kind: 'fact' as const } };
+    const { document } = executeOperator(createEmptyDomainModel(), {
+      operator: 'grow_contract',
+      input: {
+        preContract,
+        domainParticipants: [
+          {
+            key: 'party.vendor',
+            label: '软件商',
+            kind: 'party',
+            attributes: [participantId],
+          },
+        ],
+        contracts: [
+          {
+            ...contract,
+            contractEvidence: {
+              ...contract.contractEvidence,
+              attributes: [customId],
+            },
+          },
+        ],
+      },
+    });
+    for (const [ref, field] of [
+      ['party.vendor', participantId],
+      ['evidence.agreement', customId],
+    ] as const) {
+      expect(
+        resolveEntityInDraft(document, ref).attributes?.filter(
+          ({ name }) => name === 'id',
+        ),
+      ).toEqual([field]);
+    }
+  });
+
   it('infers canonical time roles for custom fields on newly grown evidence', () => {
     const timestamp = (name: string, label: string) => ({
       name,
@@ -180,12 +269,14 @@ describe('model growth', () => {
     expect(
       resolveEntityInDraft(document, 'evidence.quote').attributes,
     ).toMatchObject([
+      { name: 'id' },
       { name: 'started_at', label: '报价时间', timeRole: 'start' },
       { name: 'expired_at', label: '报价截止时间', timeRole: 'deadline' },
     ]);
     expect(
       resolveEntityInDraft(document, 'evidence.agreement').attributes,
     ).toMatchObject([
+      { name: 'id' },
       { name: 'signed_at', label: '约定签署时间', timeRole: 'occurrence' },
     ]);
   });
@@ -277,8 +368,19 @@ describe('model growth', () => {
         boundaryRoles: [
           { key: 'role.bank', label: '收款行', kind: 'third_party' },
         ],
+        domainParticipants: [
+          { key: 'party.bank', label: '银行', kind: 'party' },
+        ],
+        supportingEvidences: [
+          {
+            key: 'evidence.bank-receipt',
+            label: '银行回执',
+            responsibleRoleRef: 'role.vendor',
+          },
+        ],
       },
     });
+    expectServiceIds(withBank, 'party.bank', 'evidence.bank-receipt');
     const { document } = executeOperator(withBank, {
       operator: 'grow_fulfillment',
       input: {
@@ -348,6 +450,12 @@ describe('model growth', () => {
         ],
       },
     });
+    expectServiceIds(
+      document,
+      'evidence.payment',
+      'evidence.receipt',
+      'evidence.screenshot',
+    );
     expect(document.rules).toContainEqual(
       expect.objectContaining({ kind: 'completion' }),
     );

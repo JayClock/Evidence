@@ -434,7 +434,10 @@ it('creates a contract, its owning context and party roles in one transaction', 
       key: 'context.sale.agreement',
       contextRef: contextId,
       roleRefs: [...partyRoleIds],
-      attributes: [{ name: 'signed_at', timeRole: 'occurrence' }],
+      attributes: [
+        { name: 'id', valueType: 'id', required: true },
+        { name: 'signed_at', timeRole: 'occurrence' },
+      ],
     },
   ]);
   expect(result.createdIds).toEqual([contextId, ...partyRoleIds, contractId]);
