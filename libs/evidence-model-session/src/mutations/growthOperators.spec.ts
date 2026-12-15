@@ -140,6 +140,124 @@ describe('model growth', () => {
     ]);
   });
 
+  it('builds a batched confirmation chain and decides completion at the final inspection', () => {
+    const one = { min: 1, max: 1 } as const;
+    const many = { min: 1, max: 'many' } as const;
+    const { document } = executeOperator(sign(), {
+      operator: 'grow_fulfillment',
+      input: {
+        contractContextRef: 'context.software',
+        evidences: [
+          {
+            key: 'request.delivery',
+            label: '交付请求',
+            kind: 'fulfillment_request',
+            responsibleRoleRef: 'role.client',
+          },
+          {
+            key: 'confirmation.arrival',
+            label: '分批到货签收单',
+            kind: 'fulfillment_confirmation',
+            responsibleRoleRef: 'role.vendor',
+            tracesTo: [
+              {
+                targetRef: 'request.delivery',
+                sourceCardinality: many,
+                cardinality: one,
+              },
+            ],
+          },
+          {
+            key: 'confirmation.final-pass',
+            label: '终检合格单',
+            kind: 'fulfillment_confirmation',
+            responsibleRoleRef: 'role.vendor',
+            tracesTo: [
+              {
+                targetRef: 'confirmation.arrival',
+                sourceCardinality: one,
+                cardinality: one,
+              },
+            ],
+          },
+          {
+            key: 'evidence.payment-log',
+            label: '付款记录',
+            kind: 'other_evidence',
+            responsibleRoleRef: 'role.client',
+            tracesTo: [{ targetRef: 'confirmation.paid' }],
+          },
+        ],
+        fulfillmentPairs: [
+          {
+            result: {
+              kind: 'confirmation',
+              key: 'confirmation.paid',
+              label: '收款确认',
+              responsibleRoleRef: 'role.vendor',
+            },
+            request: {
+              key: 'request.payment',
+              label: '付款请求',
+              deadlineMeaning: '按合同期限',
+            },
+          },
+          {
+            requestRef: 'request.delivery',
+            confirmationRef: 'confirmation.final-pass',
+            completionRule: {
+              id: 'rule.delivery-completed',
+              label: '终检通过后交付完成',
+              description: '终检合格单在约定的交付期限内签发。',
+              expression:
+                'confirmations.exists(c, c.confirmed_at >= request.started_at && c.confirmed_at <= request.expired_at)',
+            },
+          },
+        ],
+      },
+    });
+    const graph = createDomainGraph(document);
+    const request = resolveEntityInDraft(document, 'request.delivery');
+    const arrival = resolveEntityInDraft(document, 'confirmation.arrival');
+    const finalPass = resolveEntityInDraft(document, 'confirmation.final-pass');
+    expect(graph.fulfillmentConfirmations()).toContainEqual({
+      entity: arrival,
+      incomingRequests: [request],
+      topologyKind: 'exclusive_collection',
+    });
+    expect(graph.outgoing(arrival.id)).toContainEqual(
+      expect.objectContaining({
+        targetRef: request.id,
+        sourceCardinality: many,
+        targetCardinality: one,
+      }),
+    );
+    expect(graph.outgoing(finalPass.id)).toContainEqual(
+      expect.objectContaining({ kind: 'references', targetRef: arrival.id }),
+    );
+    expect(graph.outgoing(finalPass.id)).not.toContainEqual(
+      expect.objectContaining({ kind: 'references', targetRef: request.id }),
+    );
+    const paymentLog = resolveEntityInDraft(document, 'evidence.payment-log');
+    const paid = resolveEntityInDraft(document, 'confirmation.paid');
+    expect(graph.outgoing(paymentLog.id)).toContainEqual(
+      expect.objectContaining({ kind: 'references', targetRef: paid.id }),
+    );
+    expect(graph.fulfillmentPair(request.id)).toMatchObject({
+      confirmations: expect.arrayContaining([arrival, finalPass]),
+      completionRules: [
+        expect.objectContaining({
+          id: 'rule.delivery-completed',
+          trigger: {
+            event: 'on_emit',
+            subjectRef: finalPass.id,
+            requestRef: request.id,
+          },
+        }),
+      ],
+    });
+  });
+
   it('uses a local proof role instead of creating a local confirmation', () => {
     const before = executeOperator(sign(), {
       operator: 'trace_evidence',

@@ -34,6 +34,9 @@ export const keyDataSources = z
 export const TraceEdgeDraftSchema = z.strictObject({
   targetRef: EntityRefSchema.describe('上游凭证、本地边界角色或域内参与者。'),
   label: nonEmptyText.optional(),
+  sourceCardinality: CardinalityASTSchema.optional().describe(
+    '每个上游对象对应的下游对象基数。一笔请求对应多张分批签收单时用 { min: 1, max: "many" }。指向 domain、third_party 或 context 边界角色时省略。',
+  ),
   cardinality: CardinalityASTSchema.optional().describe(
     '上游对象的基数。一张确认核销多笔同类请求时用 { min: 1, max: "many" }。指向 domain、third_party 或 context 边界角色时省略。',
   ),
@@ -86,12 +89,13 @@ export type GrowthEdge = z.output<typeof UpsertRelationshipItemSchema>;
 export function referenceEdges(
   sourceRef: string,
   edges: z.output<typeof tracesTo>,
-): GrowthEdge[] {
-  return edges.map(({ targetRef, label, cardinality }) => ({
+): (GrowthEdge & { targetRef: string })[] {
+  return edges.map(({ targetRef, label, sourceCardinality, cardinality }) => ({
     kind: 'references',
     sourceRef,
     targetRef,
     label,
+    sourceCardinality,
     targetCardinality: cardinality,
   }));
 }

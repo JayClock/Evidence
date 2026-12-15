@@ -610,9 +610,21 @@ export function growFulfillment(
     const entity = resolveEntityInDraft(draft, evidence.key);
     if (isFulfillmentRequest(entity)) attachRootContract(draft, entity);
   }
-  const edges = evidences.flatMap(({ key, tracesTo }) =>
-    referenceEdges(key, tracesTo),
-  );
+  // Pair completion must see the confirmation chain declared in this batch.
+  const evidenceEdges: GrowthEdge[] = [];
+  const edges: GrowthEdge[] = [];
+  for (const { key, tracesTo } of evidences) {
+    for (const edge of referenceEdges(key, tracesTo)) {
+      // Embedded pairs and breach outcomes can still create targets below.
+      if (findEntityByRef(draft, edge.targetRef)) evidenceEdges.push(edge);
+      else edges.push(edge);
+    }
+  }
+  if (evidenceEdges.length)
+    createdIds.push(
+      ...upsertRelationships(draft, { relationships: evidenceEdges })
+        .createdIds,
+    );
   const sourceUpdates: SourceUpdate[] = evidences.map(
     ({ key, keyDataSources }) => ({ ref: key, keyDataSources }),
   );
