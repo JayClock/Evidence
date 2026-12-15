@@ -87,7 +87,7 @@ describe('evidence modeling instructions', () => {
       EVIDENCE_SYSTEM_PROMPT.split(STORY_SAMPLE_INSTRUCTIONS),
     ).toHaveLength(2);
     expect(STORY_SAMPLE_INSTRUCTIONS).toMatch(
-      /ISO asOf、values 和中文 narration[^\n]+前置凭证先于后续步骤[^\n]+彼此自洽/,
+      /ISO asOf、values 和中文 narration[^\n]+前置凭证先于后续步骤[^\n]+保持一致/,
     );
     expect(STORY_SAMPLE_INSTRUCTIONS).toContain(
       '模型规范有局部缺口时仍可补演练示例',
@@ -114,6 +114,9 @@ describe('evidence modeling instructions', () => {
       '主履约链未闭环前，不逐张凭证盘问时标和字段',
     );
     expect(CLARIFICATION_PROMPT).toContain('用户主动点选字段或直接问数据时');
+    expect(CLARIFICATION_PROMPT).toContain(
+      '修改目标已有明确业务键且事实齐备时，直接调用对应写算子',
+    );
     expect(STORMING_PROMPT).toContain('描述业务如何流转或导入业务材料');
     expect(WORKFLOW_PROMPT).toMatch(
       /明确修改请求直接写入[^\n]+upsert_entities[^\n]+mutate_rules[^\n]+sensorBlockers/,
@@ -160,6 +163,42 @@ describe('evidence modeling instructions', () => {
     expect(MODELING_PROMPT).toContain('trace_evidence 的 derivationRules');
     expect(EVIDENCE_SYSTEM_PROMPT).not.toMatch(
       /\b(relationships|boundaryRoles|participantRef|providerRef|contextRoleRef|respondsToRef)\b/,
+    );
+  });
+
+  it('binds contract and channel party roles before drafting API-backed stories', () => {
+    expect(STORMING_PROMPT).toMatch(
+      /合同和签约前渠道的当事方角色[^。]+roles\[\]\.playedBy[^。]+domainParticipants（kind: party）/,
+    );
+    expect(STORMING_PROMPT).toContain(
+      '没有扮演方的角色不能调用对应的 API 路由',
+    );
+    expect(STORMING_PROMPT).not.toContain('具体主体跨合同复用时再建');
+    expect(STORMING_PROMPT).toContain('actorRef 用同渠道的接受方角色');
+    expect(STORMING_PROMPT).toContain('pathParameters 用提案的路径参数名');
+    expect(STORMING_PROMPT).toContain('前期凭证不声明 fact 来源');
+    expect(STORMING_PROMPT).toContain(
+      '把完成凭证建成确认，不要建成 other_evidence',
+    );
+  });
+
+  it('keeps first-draft narration and assumptions concise without losing samples or disputes', () => {
+    expect(MODELING_PROMPT).toContain('首稿每步只用一句中文（最多 30 字）');
+    expect(STORY_SAMPLE_INSTRUCTIONS).toContain(
+      'money 用 { minorUnits: 整数, currency: "CNY" }',
+    );
+    expect(STORY_SAMPLE_INSTRUCTIONS).toContain('填齐必填输入');
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /首稿每步 narration[^。]+最多 30 字/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toContain(
+      '完整的数值和时标保留在 values 和 asOf',
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toContain(
+      '首稿 assumptions 只登记影响最大的 2～3 条假设',
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toContain(
+      '在同一批 disputePlaybacks 给出至少一个具体数字或时间的争议',
     );
   });
 

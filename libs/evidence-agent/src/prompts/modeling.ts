@@ -3,7 +3,7 @@ import {
   RULE_REJECTION_CONTRACT,
 } from '@evidence/schema';
 
-export const BUSINESS_TIME_INSTRUCTIONS = `询价、报价和履约请求用 ${EVIDENCE_TIME_ATTRIBUTES.rfp.start}（timeRole 为 start）和 ${EVIDENCE_TIME_ATTRIBUTES.rfp.deadline}（deadline）记录时段。合同、履约确认和其他凭证的 timeRole 都是 occurrence，对应字段名依次是 ${EVIDENCE_TIME_ATTRIBUTES.contract.occurrence}、${EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation.occurrence} 和 ${EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence}。这些标准时标必须随凭证声明，设为必填的关键 timestamp，并在 label 和 meaning 中写明含义。每个字段都要填写 valueType，并明确 required 是 true 还是 false。缺少期限起算、确认方式或金额来源的口径时，提出可讨论的方案，在同一轮用 record_assumptions 登记为高影响假设，绑定受影响的故事步骤并请业务方拍板。`;
+export const BUSINESS_TIME_INSTRUCTIONS = `询价、报价和履约请求用 ${EVIDENCE_TIME_ATTRIBUTES.rfp.start}（timeRole 为 start）和 ${EVIDENCE_TIME_ATTRIBUTES.rfp.deadline}（deadline）记录时段。合同、履约确认和其他凭证的 timeRole 都是 occurrence，对应字段名依次是 ${EVIDENCE_TIME_ATTRIBUTES.contract.occurrence}、${EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation.occurrence} 和 ${EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence}。生长算子默认创建必填的关键 timestamp；只在业务含义有区别时自定义 label 和 meaning。自定义字段要明确 valueType 和 required。缺少期限起算、确认方式或金额来源的口径时，提出可讨论的方案，在起草故事时把最重要的假设绑定到受影响步骤，请业务方拍板。`;
 
 export const STORY_NARRATION_INSTRUCTIONS = `创建或修改故事步骤时，为每个受影响的步骤写入或更新 \`narration\`，随步骤事实一起提交。\`activity\` 只写简短动词，如“发出”或“签署”；\`workObjectRef\` 填本上下文的具体凭证；中途委托使用本地 \`role.evidence\` 槽位，不为映射或单纯提供佐证的凭证增设步骤。发起和接收都以角色为主，可按已绑定的参与方注明“角色（参与方）”。
 
@@ -12,7 +12,7 @@ export const STORY_NARRATION_INSTRUCTIONS = `创建或修改故事步骤时，�
 2. 引用的角色凭证（\`role.evidence\`）及其扮演渠道或实际提供的凭证；有具体单据跨合同扮演时，点明它作为哪份凭据、对应哪笔请求。
 3. 参与本步调用、签发支撑单据或回调确认的第三方服务（\`role.third_party\`），写清它在本步做了什么。
 
-依据本步事实、模拟演练数据、上述直接关联和 \`basedOn\` 直接引用的前置单据，用 2–3 句中文写清谁在何时凭哪份单据、向谁做了什么，并按本步 values 交代具体金额、数量或期限。不要在旁白中提及 \`role.domain\`：不写内部实现角色名或计算动作，只写业务结果。后续动作留给实际发生的步骤，不把时间相邻写成因果，模拟金额和日期按样本展示，正式条款与规则结果遵循模型。凭证名称用中文书名号，不加标签或格式强调；正文严禁 UUID、字段名、JSON、哈希、规则 ID 等开发术语。`;
+依据本步事实、模拟演练数据、上述直接关联和 \`basedOn\` 直接引用的前置单据，写清本步的业务动作。首稿每步只用一句中文（最多 30 字），数值和时标留在演练字段；审阅补写时按需说明谁在何时凭哪份单据、向谁做了什么，并用本步 values 说明关键金额、数量或期限。不要在旁白中提及 \`role.domain\`：不写内部实现角色名或计算动作，只写业务结果。后续动作留给实际发生的步骤，不把时间相邻写成因果，模拟金额和日期按样本展示，正式条款与规则结果遵循模型。凭证名称用中文书名号，不加标签或格式强调；正文严禁 UUID、字段名、JSON、哈希、规则 ID 等开发术语。`;
 
 export const RULE_COUNTEREXAMPLE_INSTRUCTIONS = `只有能拒收写入的规则可以声明 counterexamples。每条反例只写业务样本，填 id、title、storyId、atStepId，用 inputs 改变输入或用 basedOn 改变前置依据。expect 可补充业务响应断言。禁止填写 expectedStatus 或协议错误码，禁止在 expect 中写 $.status、$.code、$.failedRuleRef。验收按 rule.kind 自动推导 HTTP 状态码（${Object.entries(
   RULE_REJECTION_CONTRACT,

@@ -6,7 +6,7 @@ import { vocabularyIds } from '../primitives/vocabulary.js';
 
 const nonEmptyText = z.string().regex(/\S/u, 'must be a non-empty string');
 export const StoryNarrationSchema = nonEmptyText.describe(
-  '用 2–3 句中文叙述本步事实与 basedOn 直接引用的前置单据，写清业务动作与关键数值。交代与本步凭证直接相连的支撑凭证、角色凭证及其扮演来源、外部上下文来源和第三方服务协作；不提内部 role.domain 实现角色或计算动作，只写业务结果。',
+  '首稿用一句中文（最多 30 字）写本步业务动作，样本数值与时标写入 values 和 asOf。审阅修订时按需补充直接相关的单据、角色或关键数值。不提内部 role.domain 实现角色或计算动作。',
 );
 const uniqueTexts = z
   .array(nonEmptyText)

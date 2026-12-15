@@ -44,7 +44,7 @@ export const tracesTo = z
 export const PartyRoleGrowthDraftSchema = NamedDraftSchema.extend({
   kind: z.literal('party').optional(),
   playedBy: EntityRefSchema.optional().describe(
-    '扮演该角色的 participant.party。',
+    '扮演该角色的 participant.party。grow_contract 必须用 roles[].playedBy 绑定合同和签约前渠道的当事方角色；新当事方在 domainParticipants 中声明 kind: party，否则对应 API 路由可能没有合法调用方。',
   ),
 });
 const CapabilityBoundaryRoleDraftSchema = NamedDraftSchema.extend({
