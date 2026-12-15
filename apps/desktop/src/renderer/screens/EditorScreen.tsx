@@ -176,6 +176,7 @@ const EditorWorkspace = ({
   );
   const modeling = useEditorModeling(state, initialDocument, surfaces);
   const { liveModel, modelActionsBlocked } = modeling;
+  const [assumptionConfirmations, setAssumptionConfirmations] = useState(0);
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
   const [preflightInitiallyExpanded, setPreflightInitiallyExpanded] =
     useState(false);
@@ -714,6 +715,7 @@ const EditorWorkspace = ({
             !externalConflict &&
             triage.inbox.length === 0
           }
+          assumptionConfirmations={assumptionConfirmations}
           saveStatus={
             <WorkbenchSaveStatus
               persistence={persistence}
@@ -740,8 +742,11 @@ const EditorWorkspace = ({
         >
           <div
             id="flow-navigator"
-            className="col-start-1 row-start-1 min-h-0 min-w-0"
-            hidden={!layout.sidebarOpen}
+            data-workbench-pane=""
+            data-state={layout.sidebarOpen ? 'open' : 'closed'}
+            inert={!layout.sidebarOpen}
+            aria-hidden={!layout.sidebarOpen || undefined}
+            className="col-start-1 row-start-1 min-h-0 min-w-0 overflow-clip"
           >
             <FlowNavigatorRail
               flowProgress={flowProgress}
@@ -968,6 +973,9 @@ const EditorWorkspace = ({
                 }
                 triageCount={storyTriage?.length ?? 0}
                 onSelectTriageItem={openTriageItem}
+                onAssumptionConfirmed={() =>
+                  setAssumptionConfirmations((count) => count + 1)
+                }
                 revealOnGraph={revealOnGraph}
                 onOpenPrerequisite={(storyId, stepId) => {
                   const step = playback.localFlows

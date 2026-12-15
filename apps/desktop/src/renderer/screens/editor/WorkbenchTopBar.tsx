@@ -22,6 +22,7 @@ export const WorkbenchTopBar = ({
   deliveryReady,
   saveStatus,
   deliveryProgress,
+  assumptionConfirmations,
   checking,
   modelActionsBlocked,
   openCommands,
@@ -32,6 +33,7 @@ export const WorkbenchTopBar = ({
   deliveryReady: boolean;
   saveStatus: ReactNode;
   deliveryProgress?: string;
+  assumptionConfirmations: number;
   checking: boolean;
   modelActionsBlocked: boolean;
   openCommands: () => void;
@@ -99,10 +101,11 @@ export const WorkbenchTopBar = ({
       </div>
       <ToggleGroup
         type="single"
+        segmented
         aria-label="工作台视角"
         aria-keyshortcuts="Shift+D"
         value={surfaces.canvasLens}
-        className="evidence-no-drag rounded-lg px-[3px]"
+        className="evidence-no-drag rounded-lg"
         onValueChange={(value) => {
           if (value === 'business' || value === 'engineering')
             surfaces.setCanvasLens(value);
@@ -147,7 +150,14 @@ export const WorkbenchTopBar = ({
               ? '交付就绪'
               : '交付'}
           {!healthBlocks && deliveryProgress && (
-            <span className="rounded bg-primary-foreground/15 px-1 tabular-nums">
+            <span
+              key={assumptionConfirmations}
+              className={
+                assumptionConfirmations
+                  ? 'rounded bg-primary-foreground/15 px-1 tabular-nums motion-safe:animate-confirmation'
+                  : 'rounded bg-primary-foreground/15 px-1 tabular-nums'
+              }
+            >
               {deliveryProgress} 步
             </span>
           )}

@@ -102,7 +102,7 @@ export function RecentProjectCard({
   return (
     <li
       className={cn(
-        'flex min-h-[62px] items-stretch rounded-lg border border-border bg-surface',
+        'flex min-h-[62px] items-stretch rounded-lg border border-border bg-surface transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-story-card',
         active && 'border-primary/40 bg-accent',
       )}
     >
@@ -118,13 +118,13 @@ export function RecentProjectCard({
           disabled={disabled}
           onClick={onOpen}
           onFocus={onFocus}
-          className="group flex min-w-0 flex-1 items-center gap-3 rounded-l-lg px-3.5 text-left hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-wait"
+          className="group flex min-w-0 flex-1 items-center gap-3 rounded-l-lg px-3.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-wait"
         >
           {details}
           <span
             aria-hidden="true"
             className={cn(
-              'flex min-w-12 items-center justify-end gap-1 text-xs text-primary opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
+              'flex min-w-12 items-center justify-end gap-1 text-xs text-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100',
               (active || opening) && 'opacity-100',
             )}
           >

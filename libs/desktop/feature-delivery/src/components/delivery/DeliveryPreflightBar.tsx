@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { ArrowUpRight, ChevronDown, RefreshCw, Sparkles } from 'lucide-react';
-import { Button, cn } from '@evidence/desktop-ui-kit';
+import { Button, DisclosureContent, cn } from '@evidence/desktop-ui-kit';
 
 export type PreflightAction = 'locate' | 'restore' | 'repair';
 
@@ -111,14 +111,17 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
               {expanded ? '收起检查清单' : '展开检查清单'}{' '}
               <ChevronDown
                 aria-hidden="true"
-                className={cn(expanded && 'rotate-180')}
+                className={cn(
+                  'motion-safe:transition-[rotate] duration-(--duration-disclosure) ease-(--ease-enter)',
+                  expanded && 'rotate-180',
+                )}
               />
             </Button>
           )}
         </div>
       </div>
       {findings.length > 0 && (
-        <div id={listId} hidden={!expanded}>
+        <DisclosureContent id={listId} open={expanded}>
           {[
             { title: '阻断交付', items: blockers },
             { title: '建议完善', items: suggestions },
@@ -186,7 +189,7 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
                 </section>
               ),
           )}
-        </div>
+        </DisclosureContent>
       )}
     </section>
   );

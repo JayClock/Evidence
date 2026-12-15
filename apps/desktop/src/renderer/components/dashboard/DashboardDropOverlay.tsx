@@ -20,7 +20,8 @@ export function DashboardDropOverlay({
       setVisible(false);
     };
     const canDrop = () =>
-      !disabled && !document.querySelector('[role="dialog"]');
+      !disabled &&
+      !document.querySelector('[role="dialog"]:not([data-state="closed"])');
     const containsFiles = (event: DragEvent) =>
       event.dataTransfer?.types.includes('Files');
     const enter = (event: DragEvent) => {
@@ -78,12 +79,23 @@ export function DashboardDropOverlay({
     };
   }, [disabled, onFolder, onFiles, onError]);
 
-  return visible && !disabled ? (
+  const open = visible && !disabled;
+  const state = open ? 'open' : 'closed';
+  return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-5"
+      aria-hidden={!open || undefined}
+      data-surface-motion="scrim"
+      data-persistent-surface=""
+      data-state={state}
+      className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-foreground/22 p-5"
     >
-      <div className="grid w-full max-w-lg justify-items-center gap-2 rounded-lg border-2 border-dashed border-primary/60 bg-surface px-8 py-7 text-center shadow-overlay">
+      <div
+        data-surface-motion="dialog"
+        data-persistent-surface=""
+        data-state={state}
+        className="grid w-full max-w-lg justify-items-center gap-2 rounded-lg border border-dashed border-primary/60 bg-surface px-8 py-7 text-center shadow-overlay"
+      >
         <Upload aria-hidden="true" className="size-8 text-primary" />
         <p className="text-lg font-semibold">放下业务文档或项目目录</p>
         <p className="text-sm text-muted-foreground">
@@ -91,5 +103,5 @@ export function DashboardDropOverlay({
         </p>
       </div>
     </div>
-  ) : null;
+  );
 }

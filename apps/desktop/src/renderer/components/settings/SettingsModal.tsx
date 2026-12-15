@@ -118,6 +118,8 @@ export const SettingsModal = ({
   onStatus,
   onWorkspaceSaved,
   onClose,
+  open,
+  onExited,
   initialTab = 'builtin',
 }: {
   api: EvidenceAiConfigApi;
@@ -128,6 +130,8 @@ export const SettingsModal = ({
   onStatus: (status: AiConfigStatus) => void;
   onWorkspaceSaved?: () => void;
   onClose: () => void;
+  open?: boolean;
+  onExited?: () => void;
   initialTab?: SettingsTab;
 }) => {
   const id = useId();
@@ -362,6 +366,8 @@ export const SettingsModal = ({
   return (
     <WorkbenchDialog
       size="settings"
+      open={open}
+      onExited={onExited}
       title="设置"
       description="管理项目交付、AI 模型服务和本机应用偏好。配置 API 密钥与默认模型，或接入本机已安装的 AI CLI。"
       busy={busy}

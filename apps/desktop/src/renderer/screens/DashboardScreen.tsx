@@ -47,7 +47,17 @@ export function DashboardScreen() {
   const [error, setError] = useState<string>();
   const [local, setLocal] = useState<AppPreferencesSnapshot>();
   const [savingPreferences, setSavingPreferences] = useState(false);
-  const [createTemplate, setCreateTemplate] = useState<ProjectTemplateId>();
+  const [createRequest, setCreateRequest] = useState<{
+    template: ProjectTemplateId;
+    open: boolean;
+  }>();
+  const createTemplate = createRequest?.open
+    ? createRequest.template
+    : undefined;
+  const setCreateTemplate = useCallback(
+    (template: ProjectTemplateId) => setCreateRequest({ template, open: true }),
+    [],
+  );
   const [composerBusy, setComposerBusy] = useState(false);
   const [ignoreAi, setIgnoreAi] = useState(false);
   const returning = projects.length > 0;
@@ -189,7 +199,7 @@ export function DashboardScreen() {
       if (
         busy ||
         createTemplate ||
-        document.querySelector('[role="dialog"]') ||
+        document.querySelector('[role="dialog"]:not([data-state="closed"])') ||
         event.defaultPrevented ||
         event.isComposing ||
         event.keyCode === 229
@@ -224,7 +234,14 @@ export function DashboardScreen() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [busy, createTemplate, openProject, returning, suggested]);
+  }, [
+    busy,
+    createTemplate,
+    openProject,
+    returning,
+    setCreateTemplate,
+    suggested,
+  ]);
 
   const dropFolder = useCallback(
     (rootPath: string) => {
@@ -385,14 +402,23 @@ export function DashboardScreen() {
         onFiles={dropFiles}
         onError={setError}
       />
-      {createTemplate && templates && (
+      {createRequest && templates && (
         <CreateProjectModal
-          initialTemplateId={createTemplate}
+          key={createRequest.template}
+          initialTemplateId={createRequest.template}
+          open={createRequest.open}
           templates={templates}
           baseDirectory={defaultProjectsDir}
           homeDirectory={local?.homeDirectory}
           onCreated={rememberProject}
-          onClose={() => setCreateTemplate(undefined)}
+          onClose={() =>
+            setCreateRequest(
+              (request) => request && { ...request, open: false },
+            )
+          }
+          onExited={() =>
+            setCreateRequest((request) => (request?.open ? request : undefined))
+          }
         />
       )}
     </>

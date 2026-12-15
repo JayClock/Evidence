@@ -135,7 +135,9 @@ describe('EditorScreen stage navigation', () => {
 
     fireEvent.click(within(reopened).getByRole('button', { name: '确认举证' }));
     await waitFor(() => {
-      expect(rail.queryByRole('region', { name: '待确认收件箱' })).toBeNull();
+      expect(
+        rail.getByRole('region', { name: '待确认收件箱' }),
+      ).toHaveTextContent('暂无待确认项');
       expect(review.queryByText(/本故事待确认/)).toBeNull();
       expect(
         review.queryByRole('navigation', { name: '争议待核对' }),

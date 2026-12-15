@@ -192,7 +192,16 @@ describe('managed AI settings', () => {
   it('offers separate clear and recovery actions', async () => {
     const { api } = setup({ ...status, error: '无法读取配置' });
     expect(screen.getByRole('alert')).toHaveTextContent('无法读取配置');
-    fireEvent.click(screen.getByRole('button', { name: '清除' }));
+    const clear = screen.getByRole('button', { name: '清除' });
+    fireEvent.click(clear);
+    const confirmation = screen.getByRole('dialog', {
+      name: '清除已保存的 API Key？',
+    });
+    expect(api.saveProviderKey).not.toHaveBeenCalled();
+    fireEvent.click(within(confirmation).getByRole('button', { name: '取消' }));
+    expect(api.saveProviderKey).not.toHaveBeenCalled();
+    fireEvent.click(clear);
+    fireEvent.click(screen.getByRole('button', { name: '确认清除' }));
     expect(await screen.findByText('已清除保存的 API Key。')).toBeVisible();
     expect(api.saveProviderKey).toHaveBeenCalledExactlyOnceWith({
       providerId: 'openai',

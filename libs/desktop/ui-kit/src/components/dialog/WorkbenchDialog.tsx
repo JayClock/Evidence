@@ -20,6 +20,8 @@ const widths = {
 /** Workbench.pen form dialogs share chrome without changing other overlays. */
 export const WorkbenchDialog = ({
   size,
+  open = true,
+  onExited,
   title,
   description,
   busy,
@@ -28,6 +30,8 @@ export const WorkbenchDialog = ({
   children,
 }: {
   size: keyof typeof widths;
+  open?: boolean;
+  onExited?: () => void;
   title: string;
   description: string;
   busy: boolean;
@@ -38,7 +42,7 @@ export const WorkbenchDialog = ({
   const invoker = useRef<HTMLElement | null>(null);
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
+    <Dialog open={open} onOpenChange={(next) => !next && !busy && onClose()}>
       <DialogContent
         data-workbench-dialog=""
         className={cn(
@@ -67,7 +71,12 @@ export const WorkbenchDialog = ({
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          if (invoker.current?.isConnected) invoker.current.focus();
+          if (
+            invoker.current?.isConnected &&
+            !document.querySelector('[role="dialog"][data-state="open"]')
+          )
+            invoker.current.focus();
+          onExited?.();
         }}
       >
         <DialogHeader

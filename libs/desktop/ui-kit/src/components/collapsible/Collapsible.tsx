@@ -49,6 +49,8 @@ type DisclosureContentProps = ComponentProps<'div'> & {
   open: boolean;
   /** Search, keyboard navigation and other direct actions skip the transition. */
   instant?: boolean;
+  /** Mount expensive content on demand and remove it after the close transition. */
+  unmount?: boolean;
   /** When supplied, use the surface-exit token and notify after the row leaves. */
   onExited?: () => void;
 };
@@ -56,6 +58,7 @@ type DisclosureContentProps = ComponentProps<'div'> & {
 export function DisclosureContent({
   open,
   instant,
+  unmount,
   onExited,
   className,
   children,
@@ -65,7 +68,9 @@ export function DisclosureContent({
   const ref = useRef<HTMLDivElement>(null);
   useImperativeHandle(forwardedRef, () => ref.current!, []);
   const onExitedRef = useRef(onExited);
-  const tracksExit = Boolean(onExited);
+  const [retained, setRetained] = useState(open);
+  if (unmount && open && !retained) setRetained(true);
+  const tracksExit = Boolean(onExited) || (unmount && retained);
   useLayoutEffect(() => {
     onExitedRef.current = onExited;
   }, [onExited]);
@@ -76,15 +81,22 @@ export function DisclosureContent({
     // actually in flight, and ignore a canceled exit if the row reopens.
     const animations = ref.current?.getAnimations?.() ?? [];
     let active = true;
-    void Promise.allSettled(
-      animations.map((animation) => animation.finished),
-    ).then(() => {
-      if (active) onExitedRef.current?.();
-    });
+    const finish = () => {
+      if (!active) return;
+      if (unmount) setRetained(false);
+      onExitedRef.current?.();
+    };
+    if (animations.length) {
+      void Promise.allSettled(
+        animations.map((animation) => animation.finished),
+      ).then(finish);
+    } else {
+      finish();
+    }
     return () => {
       active = false;
     };
-  }, [open, instant, tracksExit]);
+  }, [open, instant, tracksExit, unmount]);
 
   return (
     <div
@@ -95,11 +107,13 @@ export function DisclosureContent({
       data-motion-disclosure=""
       data-state={open ? 'open' : 'closed'}
       data-instant={instant || undefined}
-      data-exit={tracksExit || undefined}
+      data-exit={Boolean(onExited) || undefined}
       inert={!open}
       aria-hidden={!open || undefined}
     >
-      <div data-slot="disclosure-clip">{children}</div>
+      <div data-slot="disclosure-clip">
+        {!unmount || open || retained ? children : null}
+      </div>
     </div>
   );
 }

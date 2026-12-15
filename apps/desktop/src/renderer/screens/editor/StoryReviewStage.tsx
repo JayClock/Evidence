@@ -49,6 +49,7 @@ export const StoryReviewStage = ({
   checking,
   triageCount,
   onSelectTriageItem,
+  onAssumptionConfirmed,
   analysis,
   stageActions,
   quickMutate,
@@ -67,6 +68,7 @@ export const StoryReviewStage = ({
   checking: boolean;
   triageCount: number;
   onSelectTriageItem: (item: TriageItem) => void;
+  onAssumptionConfirmed: () => void;
   analysis: LiveDeliveryPreview | null;
   stageActions?: ReactNode;
   quickMutate?: CanvasQuickMutatorActions;
@@ -277,6 +279,7 @@ export const StoryReviewStage = ({
             operator: 'resolve_assumptions',
             input: { resolutions: [resolution] },
           });
+          if (resolution.action === 'confirm') onAssumptionConfirmed();
         } catch (error) {
           toast.error(
             error instanceof Error ? error.message : '未能保存业务拍板。',

@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Badge, Button, Input } from '@evidence/desktop-ui-kit';
+import { Check } from 'lucide-react';
+import {
+  Badge,
+  Button,
+  DisclosureContent,
+  Input,
+  cn,
+} from '@evidence/desktop-ui-kit';
 import type { Assumption, AssumptionResolution } from '@evidence/schema';
 
 export function AssumptionCard({
@@ -17,6 +24,7 @@ export function AssumptionCard({
 }) {
   const [override, setOverride] = useState('');
   const pending = assumption.status === 'ai_assumed';
+  const dismissed = assumption.status === 'dismissed';
   const recommended = assumption.alternatives.find(
     ({ label }) => label === assumption.currentChoice,
   );
@@ -30,46 +38,52 @@ export function AssumptionCard({
       data-assumption-card
       data-pending={pending}
       data-assumption-id={assumption.id}
-      className={`space-y-2 rounded-lg border p-3 ${pending ? 'border-warning-border bg-warning-subtle' : 'border-border bg-surface'}`}
+      className={`space-y-2 rounded-lg border p-3 transition-[background-color,border-color] duration-(--duration-state) ${pending ? 'border-warning-border bg-warning-subtle' : 'border-border bg-surface'}`}
     >
       <div className="flex flex-wrap items-baseline gap-1.5">
         <h4 className="min-w-0 flex-1 font-semibold">{assumption.summary}</h4>
-        <Badge variant={pending ? 'warning' : 'outline'}>
-          {pending
-            ? '待拍板'
-            : assumption.status === 'dismissed'
-              ? '已搁置'
-              : '已拍板'}
-        </Badge>
-        {assumption.impact === 'high' && (
+        {pending && <Badge variant="warning">待拍板</Badge>}
+        {pending && assumption.impact === 'high' && (
           <span className="text-muted-foreground">阻塞交付</span>
         )}
         {changed && !pending && <span className="text-success">本轮更新</span>}
       </div>
-      {pending ? (
-        <div
-          role="group"
-          aria-label="选择业务口径"
-          className="flex flex-wrap gap-1.5"
+      <div
+        role="group"
+        aria-label={pending ? '选择业务口径' : '当前业务口径'}
+        className="flex flex-wrap items-start gap-1.5"
+      >
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className={cn(
+            'h-auto max-w-full flex-col items-start gap-0.5 rounded-2xl px-3 py-1.5 text-start whitespace-normal',
+            pending
+              ? 'border-primary/40'
+              : 'cursor-default border-success-border bg-success-subtle text-success hover:border-success-border hover:bg-success-subtle',
+          )}
+          disabled={pending && actionsDisabled}
+          aria-disabled={!pending || undefined}
+          onClick={() => {
+            if (pending) onResolve?.({ id: assumption.id, action: 'confirm' });
+          }}
         >
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-auto max-w-full flex-col items-start gap-0.5 rounded-2xl border-primary/40 px-3 py-1.5 text-start whitespace-normal"
-            disabled={actionsDisabled}
-            onClick={() =>
-              onResolve?.({ id: assumption.id, action: 'confirm' })
-            }
-          >
-            <span>确认当前口径 · {assumption.currentChoice}</span>
-            {recommended && (
-              <span className="text-xs font-normal text-muted-foreground">
-                {recommended.businessEffect}
-              </span>
+          <span className="flex items-center gap-1">
+            {!pending && !dismissed && (
+              <Check aria-hidden="true" className="size-3" />
             )}
-          </Button>
-          {alternatives.map(({ id, label, businessEffect }) => (
+            {pending ? '确认当前口径' : dismissed ? '已搁置' : '已拍板'} ·{' '}
+            {assumption.currentChoice}
+          </span>
+          {recommended && (
+            <span className="text-xs font-normal text-muted-foreground">
+              {recommended.businessEffect}
+            </span>
+          )}
+        </Button>
+        {pending &&
+          alternatives.map(({ id, label, businessEffect }) => (
             <Button
               key={id}
               type="button"
@@ -91,10 +105,7 @@ export function AssumptionCard({
               </span>
             </Button>
           ))}
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="font-medium">当前口径 · {assumption.currentChoice}</p>
+        {!pending && (
           <Button
             type="button"
             size="xs"
@@ -104,13 +115,13 @@ export function AssumptionCard({
           >
             重新审阅
           </Button>
-        </div>
-      )}
+        )}
+      </div>
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">依据说明</summary>
         <p className="mt-1.5">{assumption.rationale}</p>
       </details>
-      {pending && canRewrite && (
+      <DisclosureContent open={pending && !!canRewrite} unmount>
         <details className="text-xs text-muted-foreground">
           <summary className="cursor-pointer">填写其他口径</summary>
           <form
@@ -140,7 +151,7 @@ export function AssumptionCard({
             </Button>
           </form>
         </details>
-      )}
+      </DisclosureContent>
     </article>
   );
 }

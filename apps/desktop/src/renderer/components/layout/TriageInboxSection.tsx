@@ -22,7 +22,11 @@ export function TriageInboxSection({
 }) {
   const contentId = useId();
   const moreId = useId();
-  const [listState, setListState] = useState({ observed: items, rows: items });
+  const [listState, setListState] = useState({
+    observed: items,
+    rows: items,
+    seen: items.length > 0,
+  });
   const [disclosure, setDisclosure] = useState({
     collapseCount,
     open: true,
@@ -38,10 +42,15 @@ export function TriageInboxSection({
     listState.rows.forEach((row, index) => {
       if (!liveById.has(keyOf(row))) rows.splice(index, 0, row);
     });
-    setListState({ observed: items, rows });
+    setListState({
+      observed: items,
+      rows,
+      seen: listState.seen || items.length > 0,
+    });
   }
 
   const { rows } = listState;
+  if (!listState.seen) return null;
   const hasMore = rows.length > 4;
   const clear = items.length === 0;
   const showEmpty = clear && rows.length === 0;

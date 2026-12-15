@@ -49,7 +49,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     viewMode,
     graph,
   } = useCanvasInteraction();
-  const { focusStep } = useLiveChain();
+  const { focusStep, focusedStep } = useLiveChain();
 
   if (data === undefined) return null;
   if (data.chain) {
@@ -70,15 +70,15 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           strokeWidth={2}
           strokeDasharray={breach || !available ? '5 4' : undefined}
         />
-        {available && (
+        {available && focusedStep === stepRef && (
           <polyline
             aria-hidden="true"
             points={points}
             fill="none"
             stroke="var(--color-surface)"
             strokeWidth={1.5}
-            strokeDasharray="3 15"
-            className="pointer-events-none motion-safe:animate-[evidence-flow-travel_1s_linear_infinite]"
+            strokeDasharray="3 17"
+            className="pointer-events-none hidden motion-safe:block motion-safe:animate-flow-travel"
           />
         )}
         <EndArrow points={data.edge.points} color={stroke} />
@@ -357,7 +357,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         }}
         data-edge-line={edge.relationshipId}
       />
-      {activeSegment && progress === 'active' && (
+      {activeSegment && activeVisit && progress === 'active' && (
         <polyline
           aria-hidden="true"
           points={points}
@@ -368,7 +368,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           strokeDasharray="3 17"
           strokeLinecap="round"
           opacity={direction?.role === 'shared' ? 0.5 : undefined}
-          className="pointer-events-none hidden motion-safe:block motion-safe:animate-[evidence-flow-travel_1s_linear_infinite]"
+          className="pointer-events-none hidden motion-safe:block motion-safe:animate-flow-travel"
           style={{
             animationIterationCount: isPlaying ? undefined : 1,
           }}

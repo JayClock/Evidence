@@ -296,8 +296,12 @@ export const EditorAiComposer = ({
         className="relative mx-auto flex w-full max-w-3xl flex-col items-center"
       >
         <div
-          hidden={!threadOpen}
-          className="pointer-events-auto absolute inset-x-0 bottom-full mb-2 flex max-h-[min(54vh,520px)] flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-overlay"
+          data-surface-motion="dock"
+          data-persistent-surface=""
+          data-state={threadOpen ? 'open' : 'closed'}
+          inert={!threadOpen}
+          aria-hidden={!threadOpen || undefined}
+          className="pointer-events-auto absolute inset-x-0 bottom-full mb-2 flex max-h-[min(54vh,520px)] origin-bottom flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-overlay"
         >
           <CanvasConversationDock
             inline

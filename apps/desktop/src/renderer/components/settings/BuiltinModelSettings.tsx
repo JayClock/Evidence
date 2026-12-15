@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Eye, EyeOff, FlaskConical, Plus } from 'lucide-react';
 import {
   Button,
@@ -9,6 +9,10 @@ import {
   CommandList,
   Input,
   Label,
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
   SelectField,
   SelectItem,
   ToggleGroup,
@@ -38,6 +42,9 @@ export const BuiltinModelSettings = ({
   onCanApplyChange,
 }: AiSettingsTabProps) => {
   const id = useId();
+  const keyField = useRef<HTMLInputElement>(null);
+  const cleared = useRef(false);
+  const focusAfterClear = useRef(false);
   const [provider, setProvider] = useState<string>();
   const [pickedModel, setPickedModel] = useState<string>();
   const [level, setLevel] = useState<AiThinkingLevel>();
@@ -58,6 +65,13 @@ export const BuiltinModelSettings = ({
     models.find(({ id }) => id === activeModelId);
   const canApply = Boolean(model) && !endpointDraft;
   useEffect(() => onCanApplyChange(canApply), [canApply, onCanApplyChange]);
+
+  useEffect(() => {
+    if (pending === null && focusAfterClear.current) {
+      focusAfterClear.current = false;
+      keyField.current?.focus();
+    }
+  }, [pending]);
 
   if (!status) return <p className="text-sm">正在读取模型服务配置…</p>;
   const providerOptions = status.providerCredentials;
@@ -175,6 +189,7 @@ export const BuiltinModelSettings = ({
           <div className="relative min-w-36 flex-1">
             <Input
               id={`${id}-key`}
+              ref={keyField}
               name="apiKey"
               className="w-full pe-8"
               type={showKey ? 'text' : 'password'}
@@ -226,14 +241,56 @@ export const BuiltinModelSettings = ({
             保存密钥
           </Button>
           {credentials?.hasStoredKey ? (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={busy}
-              onClick={() => saveKey(null)}
-            >
-              清除
-            </Button>
+            <Popover key={providerId}>
+              <PopoverTrigger asChild>
+                <Button type="button" variant="ghost" disabled={busy}>
+                  清除
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                side="top"
+                align="end"
+                onCloseAutoFocus={(event) => {
+                  if (!cleared.current) return;
+                  cleared.current = false;
+                  event.preventDefault();
+                  focusAfterClear.current = true;
+                  keyField.current?.focus();
+                }}
+                aria-labelledby={`${id}-clear-key`}
+              >
+                <p
+                  id={`${id}-clear-key`}
+                  className="px-1 text-xs font-semibold"
+                >
+                  清除已保存的 API Key？
+                </p>
+                <p className="px-1 pt-1 text-[11px] text-muted-foreground">
+                  清除后需重新填写密钥才能使用此提供商。
+                </p>
+                <div className="flex justify-end gap-1 pt-2">
+                  <PopoverClose asChild>
+                    <Button type="button" size="xs" variant="ghost">
+                      取消
+                    </Button>
+                  </PopoverClose>
+                  <PopoverClose asChild>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="destructive"
+                      disabled={busy}
+                      onClick={() => {
+                        cleared.current = true;
+                        saveKey(null);
+                      }}
+                    >
+                      确认清除
+                    </Button>
+                  </PopoverClose>
+                </div>
+              </PopoverContent>
+            </Popover>
           ) : null}
         </div>
       </div>

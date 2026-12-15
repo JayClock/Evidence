@@ -33,10 +33,21 @@
   --ease-flow: linear;
   --default-transition-duration: var(--duration-state);
   --default-transition-timing-function: var(--ease-state);
+  --animate-confirmation: evidence-confirmation var(--duration-disclosure)
+    var(--ease-state);
+  --animate-flow-travel: evidence-flow-travel var(--duration-flow)
+    var(--ease-flow) infinite;
   --animate-message-enter: evidence-message-enter var(--duration-disclosure)
     var(--ease-enter) both;
   --animate-surface-fade: evidence-surface-fade var(--duration-enter)
     var(--ease-enter) both;
+
+  @keyframes evidence-confirmation {
+    from {
+      background-color: var(--color-success-border);
+      color: var(--color-success);
+    }
+  }
 
   @keyframes evidence-message-enter {
     from {
@@ -187,7 +198,23 @@ body[data-evidence-capture='true'] [data-evidence-capture-hide] {
 }
 
 [data-surface-motion][data-state='closed'] {
+  interactivity: inert;
   pointer-events: none;
+}
+
+[data-persistent-surface][data-state='closed'],
+[data-workbench-pane][data-state='closed'] {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-region='workspace-stage']:not([data-resizing]) {
+    transition: grid-template-columns var(--duration-panel) var(--ease-enter);
+  }
+
+  [data-workbench-pane] {
+    transition: visibility var(--duration-panel) allow-discrete;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -195,6 +222,11 @@ body[data-evidence-capture='true'] [data-evidence-capture-hide] {
     transition-property: opacity, transform, scale;
     transition-duration: var(--duration-enter);
     transition-timing-function: var(--ease-enter);
+  }
+
+  [data-persistent-surface] {
+    transition-property: opacity, transform, scale, visibility;
+    transition-behavior: allow-discrete;
   }
 
   [data-surface-motion='anchor'],
@@ -240,12 +272,15 @@ body[data-evidence-capture='true'] [data-evidence-capture-hide] {
   }
 
   [data-surface-motion][data-state='closed'] {
-    animation: evidence-surface-presence var(--duration-exit);
     opacity: 0;
     scale: var(--surface-scale, 1);
     transform: var(--surface-transform, none);
     transition-duration: var(--duration-exit);
     transition-timing-function: var(--ease-exit);
+  }
+
+  [data-surface-motion]:not([data-persistent-surface])[data-state='closed'] {
+    animation: evidence-surface-presence var(--duration-exit);
   }
 
   @starting-style {
@@ -257,7 +292,8 @@ body[data-evidence-capture='true'] [data-evidence-capture-hide] {
   }
 }
 
-/* Filtering and keyboard-driven navigation update their live state immediately. */
+/* Direct manipulation and keyboard-driven navigation update immediately. */
+.react-flow__node.dragging [data-node-id],
 [data-no-motion],
 [data-no-motion] *,
 [data-no-motion] *::before,

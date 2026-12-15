@@ -28,6 +28,8 @@ export interface CreateProjectModalProps {
   baseDirectory?: string;
   onCreated: (project: EvidenceProjectSummary) => void;
   onClose: () => void;
+  open?: boolean;
+  onExited?: () => void;
 }
 
 /** Create at the suggested path unless the user explicitly changes location. */
@@ -38,6 +40,8 @@ export const CreateProjectModal = ({
   baseDirectory,
   onCreated,
   onClose,
+  open,
+  onExited,
 }: CreateProjectModalProps) => {
   const [name, setName] = useState(DEFAULT_PROJECT_NAME);
   const [templateId, setTemplateId] =
@@ -83,6 +87,8 @@ export const CreateProjectModal = ({
   return (
     <WorkbenchDialog
       size="md"
+      open={open}
+      onExited={onExited}
       title="新建履约模型"
       description="选择起点模板和保存位置。模型将写入 .evidence/model/，随后在工作台打开。"
       busy={blocked}

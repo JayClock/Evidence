@@ -36,16 +36,30 @@ export const AiConfigurationProvider = ({
   children: ReactNode;
 }) => {
   const [status, setStatus] = useState<AiConfigStatus | null>(null);
-  const [tab, setTab] = useState<SettingsTab | null>(null);
+  const [settingsRequest, setSettingsRequest] = useState<{
+    tab: SettingsTab;
+    open: boolean;
+  }>();
+  const setTab = useCallback(
+    (tab: SettingsTab) => setSettingsRequest({ tab, open: true }),
+    [],
+  );
   const [workspace, setWorkspace] = useState<SettingsWorkspace | null>(null);
   const [settingsRevision, setSettingsRevision] = useState(0);
-  const openBuiltinSettings = useCallback(() => setTab('builtin'), []);
-  const openExternalSettings = useCallback(() => setTab('external'), []);
+  const openBuiltinSettings = useCallback(() => setTab('builtin'), [setTab]);
+  const openExternalSettings = useCallback(() => setTab('external'), [setTab]);
   const active = status?.agents.find(({ id }) => id === status.activeAgentId);
   const initialTab = active?.kind === 'external' ? 'external' : 'builtin';
-  const openSettings = useCallback(() => setTab(initialTab), [initialTab]);
+  const openSettings = useCallback(
+    () => setTab(initialTab),
+    [initialTab, setTab],
+  );
   const openUnifiedSettings = useCallback(() => {
-    setTab((current) => current ?? (workspace ? 'delivery' : 'builtin'));
+    setSettingsRequest((current) =>
+      current?.open
+        ? current
+        : { tab: workspace ? 'delivery' : 'builtin', open: true },
+    );
   }, [workspace]);
   const selectAgent = useCallback(async (agentId: string) => {
     setStatus(await window.evidenceAPI.aiConfig.selectAgent({ agentId }));
@@ -79,7 +93,7 @@ export const AiConfigurationProvider = ({
         !event.repeat &&
         !event.isComposing &&
         !event.defaultPrevented &&
-        !document.querySelector('[role="dialog"]')
+        !document.querySelector('[role="dialog"]:not([data-state="closed"])')
       ) {
         event.preventDefault();
         openUnifiedSettings();
@@ -104,20 +118,30 @@ export const AiConfigurationProvider = ({
       }}
     >
       {children}
-      {tab ? (
+      {settingsRequest ? (
         <SettingsModal
-          key={`${workspace?.rootPath ?? 'dashboard'}-${tab}`}
+          key={`${workspace?.rootPath ?? 'dashboard'}-${settingsRequest.tab}`}
           settings={window.evidenceAPI.settings}
           shortcut={
             window.evidenceAPI.system.platform === 'darwin' ? '⌘,' : 'Ctrl+,'
           }
           workspace={workspace}
           onWorkspaceSaved={() => setSettingsRevision((current) => current + 1)}
-          initialTab={tab}
+          initialTab={settingsRequest.tab}
+          open={settingsRequest.open}
           api={window.evidenceAPI.aiConfig}
           status={status}
           onStatus={setStatus}
-          onClose={() => setTab(null)}
+          onClose={() =>
+            setSettingsRequest(
+              (request) => request && { ...request, open: false },
+            )
+          }
+          onExited={() =>
+            setSettingsRequest((request) =>
+              request?.open ? request : undefined,
+            )
+          }
         />
       ) : null}
     </AiConfigurationContext.Provider>

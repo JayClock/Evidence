@@ -20,6 +20,18 @@ export function WorkbenchSplitter({
   width: number;
   onResize: (width: number) => void;
 }) {
+  const resizeWithoutMotion = (element: HTMLElement, action: () => void) => {
+    const grid = element.parentElement;
+    if (!grid) return action();
+    grid.dataset.resizing = '';
+    action();
+    // Let React commit the new track size and Chromium paint it before restoring motion.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (!drag.current) delete grid.dataset.resizing;
+      }),
+    );
+  };
   const drag = useRef<{ x: number; width: number }>(null);
   const left = side === 'navigator';
   const { min, defaultWidth } = limits[side];
@@ -46,7 +58,9 @@ export function WorkbenchSplitter({
       aria-valuemin={min}
       aria-valuenow={width}
       className={`z-10 row-start-1 cursor-col-resize touch-none justify-self-end bg-border hover:bg-primary focus-visible:bg-primary data-[orientation=vertical]:w-[3px] ${left ? 'col-start-1 translate-x-1/2' : 'col-start-2 translate-x-1/2'}`}
-      onDoubleClick={() => onResize(defaultWidth)}
+      onDoubleClick={(event) =>
+        resizeWithoutMotion(event.currentTarget, () => onResize(defaultWidth))
+      }
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         const target = event.currentTarget;
@@ -54,6 +68,7 @@ export function WorkbenchSplitter({
           left ? '#flow-navigator' : '#workbench-canvas',
         );
         drag.current = { x: event.clientX, width: pane?.clientWidth || width };
+        if (target.parentElement) target.parentElement.dataset.resizing = '';
         target.setPointerCapture(event.pointerId);
       }}
       onPointerMove={(event) => {
@@ -65,22 +80,29 @@ export function WorkbenchSplitter({
           );
         }
       }}
-      onLostPointerCapture={() => {
+      onLostPointerCapture={(event) => {
         drag.current = null;
+        if (event.currentTarget.parentElement)
+          delete event.currentTarget.parentElement.dataset.resizing;
       }}
       onKeyDown={(event) => {
         if (event.key === 'Home') {
           event.preventDefault();
-          onResize(defaultWidth);
+          resizeWithoutMotion(event.currentTarget, () =>
+            onResize(defaultWidth),
+          );
         } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
           event.preventDefault();
           const direction = event.key === 'ArrowRight' ? 1 : -1;
           const pane = event.currentTarget.parentElement?.querySelector(
             left ? '#flow-navigator' : '#workbench-canvas',
           );
-          resize(
-            event.currentTarget,
-            (pane?.clientWidth || width) + direction * (left ? 12 : -12),
+          const target = event.currentTarget;
+          resizeWithoutMotion(target, () =>
+            resize(
+              target,
+              (pane?.clientWidth || width) + direction * (left ? 12 : -12),
+            ),
           );
         }
       }}

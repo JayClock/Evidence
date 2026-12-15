@@ -664,10 +664,7 @@ export function FlowNavigatorRail({
           ))}
         </SelectField>
       </div>
-      <div
-        data-no-motion={filtered || undefined}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-2 [scrollbar-gutter:stable]"
-      >
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-2 [scrollbar-gutter:stable]">
         {onSelectTriageItem && (
           <TriageInboxSection
             items={triageItems}
@@ -679,6 +676,7 @@ export function FlowNavigatorRail({
         )}
         {visibleJourneys.length > 0 && (
           <section
+            data-no-motion={filtered || undefined}
             aria-label={FLOW_SECTION_LABELS.journeys}
             className="mb-2 border-b border-border pb-2"
           >
@@ -727,7 +725,10 @@ export function FlowNavigatorRail({
           </section>
         )}
         {byContext.size > 0 && (
-          <section aria-label={`${FLOW_SECTION_LABELS.stories}导航`}>
+          <section
+            data-no-motion={filtered || undefined}
+            aria-label={`${FLOW_SECTION_LABELS.stories}导航`}
+          >
             <h3 className={headingClass}>{FLOW_SECTION_LABELS.stories}</h3>
             {[...byContext].map(([id, rows], index) => {
               const label = contextLabels?.get(id) ?? id;
@@ -797,7 +798,10 @@ export function FlowNavigatorRail({
           </section>
         )}
         {visibleStructural.length > 0 && (
-          <section aria-label={FLOW_SECTION_LABELS.structural}>
+          <section
+            data-no-motion={filtered || undefined}
+            aria-label={FLOW_SECTION_LABELS.structural}
+          >
             <h3 className={headingClass}>{FLOW_SECTION_LABELS.structural}</h3>
             {visibleStructural.map((trace) => (
               <div key={trace.flowId}>
@@ -815,7 +819,7 @@ export function FlowNavigatorRail({
           </section>
         )}
         {onOpenDomain && supportingDomains.length > 0 && (
-          <section aria-label="支撑域">
+          <section data-no-motion={filtered || undefined} aria-label="支撑域">
             <h3 className={headingClass}>支撑域</h3>
             {supportingDomains.map(({ id, label, stories }) => (
               <div key={id}>
@@ -858,7 +862,7 @@ export function FlowNavigatorRail({
           </section>
         )}
         {visibleReads.length > 0 && (
-          <section aria-label="查阅故事">
+          <section data-no-motion={filtered || undefined} aria-label="查阅故事">
             <h3 className={headingClass}>查阅故事</h3>
             {visibleReads.map(({ id, title }) => (
               <button

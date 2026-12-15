@@ -15,7 +15,7 @@ import {
   type StoryProjectionDiff,
   type StoryScene,
 } from '@evidence/model-core';
-import { Button } from '@evidence/desktop-ui-kit';
+import { Button, DisclosureContent } from '@evidence/desktop-ui-kit';
 import type { Assumption, AssumptionResolution } from '@evidence/schema';
 import { AssumptionCard } from './AssumptionCard';
 import { StorySceneSheet } from './StorySceneSheet';
@@ -109,10 +109,7 @@ export function StoryScriptView({
     if (jumpStep === undefined)
       activeSummary.current?.scrollIntoView?.({
         block: 'nearest',
-        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')
-          .matches
-          ? 'instant'
-          : 'smooth',
+        behavior: 'instant',
       });
   });
   useEffect(() => {
@@ -126,7 +123,7 @@ export function StoryScriptView({
       .get(target)
       ?.map((item) => (
         <AssumptionCard
-          key={`${item.id}:${item.status}:${item.currentChoice}`}
+          key={item.id}
           assumption={item}
           disabled={busy}
           canRewrite={canRewrite}
@@ -188,71 +185,68 @@ export function StoryScriptView({
                 }}
               />
               {renderDiagnostics?.(scene)}
-              {engineering &&
-                (renderEngineering?.(scene, open) ?? (
+              <DisclosureContent open={!!engineering} unmount>
+                {renderEngineering?.(scene, open) ?? (
                   <StepEngineeringXRay scene={scene} expanded={open} />
-                ))}
-              <div id={id} hidden={!open} className="space-y-2 px-2.5 pb-2.5">
-                {open && (
-                  <>
-                    {engineering &&
-                      frontier !== undefined &&
-                      scene.acceptanceStatus === 'waiting_upstream' &&
-                      !scene.gapSlots?.length && (
-                        <p className="text-muted-foreground">
-                          本步已就绪，等待前序第 {frontier}{' '}
-                          步补齐后即可一并交付。
-                        </p>
-                      )}
-                    <StorySceneSheet
-                      scene={scene}
-                      compact
-                      engineering={engineering}
-                      diff={diff?.modifiedSteps.get(key)}
-                      added={diff?.addedStepKeys.has(key)}
-                      onComment={onComment}
-                      onGapSlot={onGapSlot}
-                      systemFieldsExpanded={
-                        systemFields?.sceneKey === sceneKey
-                          ? systemFields.open
-                          : engineering || !!diff?.modifiedSteps.get(key)
-                      }
-                      onSystemFieldsExpandedChange={(open) =>
-                        onSystemFieldsChange({ sceneKey, open })
-                      }
-                      onDispute={
-                        onDispute &&
-                        ((fieldName) => onDispute(scene, fieldName))
-                      }
-                      actions={
-                        onComment && (
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            className="self-start"
-                            onClick={() => onComment(scene)}
-                          >
-                            添加修改意见
-                          </Button>
-                        )
-                      }
-                    />
-                    {zoom && onZoomDomain && (
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        onClick={() => onZoomDomain(zoom.contextRef)}
-                      >
-                        查看「{zoom.label}」内部流程 ({zoom.stepCount} 步) →
-                      </Button>
-                    )}
-                    {cards(scene)}
-                    {renderDisputes?.(scene)}
-                    {renderWhatIf?.(scene)}
-                  </>
                 )}
-              </div>
+              </DisclosureContent>
+              <DisclosureContent id={id} open={open} unmount>
+                <div className="space-y-2 px-2.5 pb-2.5">
+                  {engineering &&
+                    frontier !== undefined &&
+                    scene.acceptanceStatus === 'waiting_upstream' &&
+                    !scene.gapSlots?.length && (
+                      <p className="text-muted-foreground">
+                        本步已就绪，等待前序第 {frontier} 步补齐后即可一并交付。
+                      </p>
+                    )}
+                  <StorySceneSheet
+                    scene={scene}
+                    compact
+                    engineering={engineering}
+                    diff={diff?.modifiedSteps.get(key)}
+                    added={diff?.addedStepKeys.has(key)}
+                    onComment={onComment}
+                    onGapSlot={onGapSlot}
+                    systemFieldsExpanded={
+                      systemFields?.sceneKey === sceneKey
+                        ? systemFields.open
+                        : engineering || !!diff?.modifiedSteps.get(key)
+                    }
+                    onSystemFieldsExpandedChange={(open) =>
+                      onSystemFieldsChange({ sceneKey, open })
+                    }
+                    onDispute={
+                      onDispute && ((fieldName) => onDispute(scene, fieldName))
+                    }
+                    actions={
+                      onComment && (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          className="self-start"
+                          onClick={() => onComment(scene)}
+                        >
+                          添加修改意见
+                        </Button>
+                      )
+                    }
+                  />
+                  {zoom && onZoomDomain && (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => onZoomDomain(zoom.contextRef)}
+                    >
+                      查看「{zoom.label}」内部流程 ({zoom.stepCount} 步) →
+                    </Button>
+                  )}
+                  {cards(scene)}
+                  {renderDisputes?.(scene)}
+                  {renderWhatIf?.(scene)}
+                </div>
+              </DisclosureContent>
             </section>
           </Fragment>
         );

@@ -16,7 +16,10 @@ export function CompanionGraphPane({
     <aside
       id="workbench-canvas"
       aria-label="伴随四色图"
-      hidden={!open}
+      data-workbench-pane=""
+      data-state={open ? 'open' : 'closed'}
+      inert={!open}
+      aria-hidden={!open || undefined}
       className="relative col-start-3 row-start-1 min-h-0 min-w-0 overflow-hidden border-l border-border bg-background"
     >
       <div className="flex h-full min-h-0 flex-col">

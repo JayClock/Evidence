@@ -230,7 +230,7 @@ export function EntityNodeShell({
       data-node-shape={descriptor.shape === 'pill' ? 'card' : descriptor.shape}
       data-pill={pill || undefined}
       className={[
-        'relative col-start-1 row-span-full row-start-1 flex cursor-pointer flex-col border text-left transition-[background-color,border-color,border-radius,box-shadow,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none',
+        'relative col-start-1 row-span-full row-start-1 flex cursor-pointer flex-col border text-left transition-[background-color,border-color,box-shadow,opacity] duration-(--duration-state) ease-(--ease-state) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none',
         standard
           ? 'shadow-card-engineering'
           : 'text-center shadow-card-business',

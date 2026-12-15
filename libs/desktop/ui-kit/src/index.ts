@@ -38,6 +38,7 @@ export {
 export {
   Popover,
   PopoverAnchor,
+  PopoverClose,
   PopoverContent,
   PopoverTrigger,
 } from './components/popover/Popover.js';
