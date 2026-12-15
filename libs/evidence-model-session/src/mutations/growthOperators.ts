@@ -15,7 +15,6 @@ import {
   TERMINAL_REMEDY_LABELS,
   assertValidDomainModel,
   isFulfillmentRequest,
-  isFulfillmentConfirmation,
   type DomainModelDocument,
 } from '@evidence/schema';
 import {
@@ -39,12 +38,11 @@ import {
   recordBreachOutcomeMutator,
 } from './evidenceGrowth.js';
 import {
-  completionRuleOf,
-  linkFulfillmentConfirmationMutator,
+  CompletionDraftSchema,
   oppositeContractRole,
-  pairFulfillmentMutator,
+  writeFulfillmentPair,
 } from './fulfillmentPairMutations.js';
-import { fail, requireContractContext, requirePartyRole } from './guards.js';
+import { fail, requireContractContext } from './guards.js';
 import {
   UpdateModelManifestInputSchema,
   updateModelManifest,
@@ -213,15 +211,6 @@ const ProofRolePairDraftSchema = z.strictObject({
   }),
   request: RequestDraftSchema.required({ responsibleRoleRef: true }),
 });
-const CompletionDraftSchema = RuleDraftSchema.pick({
-  id: true,
-  description: true,
-  label: true,
-  expression: true,
-  bindings: true,
-  counterexamples: true,
-  notes: true,
-}).partial({ bindings: true });
 const FulfillmentPairDraftSchema = z.union([
   z.strictObject({
     requestRef: EntityRefSchema,
@@ -565,74 +554,6 @@ export function growContract(
   return { createdIds };
 }
 
-function pair(
-  draft: DomainModelDocument,
-  contextRef: string,
-  requestRef: string,
-  confirmationRef: string,
-  completionRule?: z.output<typeof CompletionDraftSchema>,
-) {
-  const request = resolveEntityInDraft(draft, requestRef);
-  const confirmation = resolveEntityInDraft(draft, confirmationRef);
-  if (
-    !isFulfillmentRequest(request) ||
-    !isFulfillmentConfirmation(confirmation) ||
-    request.contextRef !== contextRef ||
-    confirmation.contextRef !== contextRef
-  )
-    fail(
-      'context.responsibility',
-      `履约对 ${requestRef} / ${confirmationRef} 必须属于同一合同。`,
-    );
-  if (
-    !request.responsibleRoleRef ||
-    !confirmation.responsibleRoleRef ||
-    request.responsibleRoleRef === confirmation.responsibleRoleRef
-  )
-    fail(
-      'relationship.fulfillment.sameResponsibleRole',
-      `履约请求 ${requestRef} 和确认 ${confirmationRef} 必须由合同双方分别负责。`,
-    );
-  requirePartyRole(draft, request.responsibleRoleRef);
-  requirePartyRole(draft, confirmation.responsibleRoleRef);
-  if (completionRule) {
-    linkFulfillmentConfirmationMutator(draft, request, confirmation);
-    const { bindings, ...rule } = completionRule;
-    return mutateRules(draft, {
-      upsert: [
-        {
-          rule: {
-            ...rule,
-            type: 'rule',
-            kind: 'completion',
-            contextRef,
-            resultType: 'bool',
-            trigger: {
-              event: 'on_emit',
-              subjectRef: confirmation.id,
-              requestRef: request.id,
-            },
-            bindings: bindings ?? {
-              request: { ref: request.id },
-              confirmations: { ref: confirmation.id, cardinality: 'many' },
-            },
-          },
-        },
-      ],
-    }).createdIds;
-  }
-  if (completionRuleOf(draft, request.id)) {
-    linkFulfillmentConfirmationMutator(draft, request, confirmation);
-    return [];
-  }
-  return [
-    pairFulfillmentMutator(draft, {
-      requestRef: request.id,
-      confirmationRef: confirmation.id,
-    }).rule.id,
-  ];
-}
-
 export function growFulfillment(
   draft: DomainModelDocument,
   input: z.output<typeof GrowFulfillmentInputSchema>,
@@ -697,15 +618,7 @@ export function growFulfillment(
   );
   for (const item of fulfillmentPairs) {
     if ('requestRef' in item) {
-      createdIds.push(
-        ...pair(
-          draft,
-          contextRef,
-          item.requestRef,
-          item.confirmationRef,
-          item.completionRule,
-        ),
-      );
+      createdIds.push(...writeFulfillmentPair(draft, { contextRef, ...item }));
       continue;
     }
     const { request, result } = item;
@@ -794,13 +707,13 @@ export function growFulfillment(
       if (isFulfillmentRequest(obligation))
         attachRootContract(draft, obligation);
       createdIds.push(
-        ...pair(
-          draft,
+        ...writeFulfillmentPair(draft, {
           contextRef,
-          request.key,
-          result.key,
-          'completionRule' in item ? item.completionRule : undefined,
-        ),
+          requestRef: request.key,
+          confirmationRef: result.key,
+          completionRule:
+            'completionRule' in item ? item.completionRule : undefined,
+        }),
       );
     }
     if (attributes?.length && !confirmationKey)
@@ -962,13 +875,12 @@ function growBreach(
     });
     if (completionRule)
       createdIds.push(
-        ...pair(
-          draft,
+        ...writeFulfillmentPair(draft, {
           contextRef,
-          result.outcomeRef,
-          result.confirmationRef,
+          requestRef: result.outcomeRef,
+          confirmationRef: result.confirmationRef,
           completionRule,
-        ),
+        }),
       );
   }
   return createdIds;

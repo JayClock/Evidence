@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyDomainModel } from '@evidence/schema';
+import { createDomainGraph } from '@evidence/model-core';
+import {
+  createEmptyDomainModel,
+  strictValidateDomainModel,
+} from '@evidence/schema';
 import { executeOperator } from '../operators/execute.js';
 import { createModelSession } from '../session/createModelSession.js';
 import { resolveEntityInDraft } from './resolveRef.js';
@@ -21,6 +25,41 @@ function signContracts() {
     },
   }).document;
 }
+
+function confirm(key: string) {
+  return executeOperator(signContracts(), {
+    operator: 'grow_fulfillment',
+    input: {
+      contractContextRef: 'context.service',
+      fulfillmentPairs: [
+        {
+          result: {
+            kind: 'confirmation',
+            key,
+            label: '终检确认',
+            responsibleRoleRef: 'service.buyer',
+          },
+          request: {
+            key: 'request.existing',
+            label: '现有请求',
+            deadlineMeaning: '合同约定的期限',
+          },
+        },
+      ],
+    },
+  }).document;
+}
+
+const completion = {
+  id: 'rule.delivery-completed',
+  label: '交付完成',
+  description: '交付确认应在请求有效期内。',
+  expression:
+    'confirmations.exists(c, c.confirmed_at >= request.started_at && c.confirmed_at <= request.expired_at)',
+  requestRef: 'request.delivery',
+};
+
+const one = { min: 1, max: 1 } as const;
 
 const amount = {
   name: 'amount',
@@ -244,12 +283,11 @@ describe('trace_evidence', () => {
     ).toEqual([
       [id('evidence.screenshot'), id('evidence.receipt')],
       [id('evidence.receipt'), id(bank.key)],
-      [id('evidence.service'), id('evidence.screenshot')],
       [id('evidence.screenshot'), id(bank.key)],
       [id('evidence.service'), id(bank.key)],
     ]);
     expect(edges[1]).toMatchObject({ label: '由银行核对' });
-    expect(edges[4]).not.toHaveProperty('targetCardinality');
+    expect(edges[3]).not.toHaveProperty('targetCardinality');
     expect(
       resolveEntityInDraft(document, 'evidence.service').attributes,
     ).toEqual(
@@ -270,6 +308,218 @@ describe('trace_evidence', () => {
       },
     });
     expect(replay.document.relationships).toEqual(document.relationships);
+  });
+
+  it('traces confirmation to request and writes a completion rule in one undo step', () => {
+    const before = confirm('confirmation.final');
+    const session = createModelSession({ document: before });
+    const { document } = session.dispatch({
+      operator: 'trace_evidence',
+      input: {
+        anchorEvidenceRef: 'confirmation.final',
+        supportingEvidences: [
+          {
+            key: 'request.delivery',
+            kind: 'fulfillment_request',
+            label: '交付请求',
+            deadlineMeaning: '必须在月底前交付',
+            fulfillmentAction: 'Deliver',
+            asyncAcceptance: true,
+          },
+        ],
+        completionRules: [completion],
+      },
+    });
+    const id = (key: string) => resolveEntityInDraft(document, key).id;
+    const request = resolveEntityInDraft(document, 'request.delivery');
+    expect(request).toMatchObject({
+      responsibleRoleRef: id('service.vendor'),
+      stage: 'fulfillment',
+      fulfillmentAction: 'Deliver',
+      asyncAcceptance: true,
+    });
+    expect(request.attributes).toContainEqual(
+      expect.objectContaining({
+        name: 'expired_at',
+        meaning: '必须在月底前交付',
+      }),
+    );
+    const pair = createDomainGraph(document).fulfillmentPair(request.id);
+    expect(pair?.completionRules).toMatchObject([
+      {
+        id: completion.id,
+        trigger: {
+          requestRef: request.id,
+          subjectRef: id('confirmation.final'),
+        },
+      },
+    ]);
+    const edge = document.relationships.find(
+      ({ targetRef }) => targetRef === request.id,
+    );
+    expect(edge).toMatchObject({
+      sourceRef: id('confirmation.final'),
+      targetCardinality: one,
+    });
+    expect(edge).not.toHaveProperty('sourceCardinality');
+    expect(document.relationships).toContainEqual(
+      expect.objectContaining({
+        sourceRef: request.id,
+        targetRef: id('evidence.service'),
+      }),
+    );
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+    expect(session.undo()).toBe(true);
+    expect(session.getDocument()).toBe(before);
+  });
+
+  it('traces an earlier confirmation and its request without adding a direct shortcut for completion', () => {
+    const { document } = executeOperator(confirm('confirmation.final'), {
+      operator: 'trace_evidence',
+      input: {
+        anchorEvidenceRef: 'confirmation.final',
+        supportingEvidences: [
+          {
+            key: 'request.delivery',
+            kind: 'fulfillment_request',
+            label: '交付请求',
+            anchorRef: 'confirmation.arrival',
+          },
+          {
+            key: 'confirmation.arrival',
+            kind: 'fulfillment_confirmation',
+            label: '到货签收',
+            targetCardinality: one,
+          },
+        ],
+        completionRules: [completion],
+      },
+    });
+    const id = (key: string) => resolveEntityInDraft(document, key).id;
+    expect(
+      resolveEntityInDraft(document, 'confirmation.arrival'),
+    ).toMatchObject({
+      responsibleRoleRef: id('service.buyer'),
+      stage: 'fulfillment',
+    });
+    const edges = document.relationships.map(({ sourceRef, targetRef }) => [
+      sourceRef,
+      targetRef,
+    ]);
+    expect(edges).toEqual(
+      expect.arrayContaining([
+        [id('confirmation.final'), id('confirmation.arrival')],
+        [id('confirmation.arrival'), id('request.delivery')],
+      ]),
+    );
+    expect(edges).not.toContainEqual([
+      id('confirmation.final'),
+      id('request.delivery'),
+    ]);
+    const pair = createDomainGraph(document).fulfillmentPair(
+      id('request.delivery'),
+    );
+    expect(pair?.completionRules[0]?.trigger?.subjectRef).toBe(
+      id('confirmation.final'),
+    );
+    expect(pair?.confirmations.map(({ id }) => id)).toEqual([
+      id('confirmation.arrival'),
+      id('confirmation.final'),
+    ]);
+  });
+
+  it.each([false, true])(
+    'preserves shared confirmation cardinality (multiple request types: %s)',
+    (multiple) => {
+      const { document } = executeOperator(confirm('confirmation.final'), {
+        operator: 'trace_evidence',
+        input: {
+          anchorEvidenceRef: 'confirmation.final',
+          supportingEvidences: [
+            {
+              key: 'request.delivery',
+              kind: 'fulfillment_request',
+              label: '交付请求',
+              sourceCardinality: one,
+              targetCardinality: multiple ? one : { min: 1, max: 'many' },
+            },
+            ...(multiple
+              ? [
+                  {
+                    key: 'request.replacement',
+                    kind: 'fulfillment_request' as const,
+                    label: '换货请求',
+                  },
+                ]
+              : []),
+          ],
+          completionRules: [completion],
+        },
+      });
+      const graph = createDomainGraph(document);
+      const id = (key: string) => resolveEntityInDraft(document, key).id;
+      const classified = graph
+        .fulfillmentConfirmations()
+        .find(({ entity }) => entity.id === id('confirmation.final'));
+      expect(classified?.topologyKind).toBe('shared');
+      expect(classified?.incomingRequests).toHaveLength(multiple ? 3 : 2);
+      expect(
+        graph
+          .outgoing(id('confirmation.final'))
+          .find(({ targetRef }) => targetRef === id('request.delivery')),
+      ).toMatchObject({
+        sourceCardinality: one,
+        targetCardinality: multiple ? one : { min: 1, max: 'many' },
+      });
+    },
+  );
+
+  it('uses per-item contexts and anchors in one batch without extra inferred links', () => {
+    const { document } = executeOperator(signContracts(), {
+      operator: 'trace_evidence',
+      input: {
+        anchorEvidenceRef: 'evidence.service',
+        supportingEvidences: [
+          {
+            key: 'evidence.checklist',
+            label: '质检清单',
+            responsibleRoleRef: 'service.vendor',
+          },
+          {
+            key: 'evidence.ledger',
+            label: '付款台账',
+            anchorRef: 'evidence.payment',
+            responsibleRoleRef: 'payment.vendor',
+          },
+          {
+            key: 'evidence.invoice',
+            label: '付款发票',
+            anchorRef: 'evidence.payment',
+            responsibleRoleRef: 'payment.vendor',
+          },
+          {
+            key: 'evidence.audit',
+            label: '审计记录',
+            responsibleRoleRef: 'service.vendor',
+            tracesTo: [{ targetRef: 'evidence.invoice' }],
+          },
+        ],
+      },
+    });
+    const id = (key: string) => resolveEntityInDraft(document, key).id;
+    expect(resolveEntityInDraft(document, 'evidence.invoice')).toMatchObject({
+      contextRef: id('context.payment'),
+    });
+    expect(
+      document.relationships.map(({ sourceRef, targetRef }) => [
+        sourceRef,
+        targetRef,
+      ]),
+    ).toEqual([
+      [id('evidence.audit'), id('evidence.invoice')],
+      [id('evidence.service'), id('evidence.checklist')],
+      [id('evidence.payment'), id('evidence.ledger')],
+    ]);
   });
 
   it.each(['domain', 'third_party'] as const)(

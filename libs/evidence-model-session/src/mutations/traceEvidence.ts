@@ -1,14 +1,19 @@
 import { z } from 'zod';
 import { analyzeTraceability } from '@evidence/model-core';
 import {
+  CardinalityASTSchema,
   EvidenceStageSchema,
+  FulfillmentActionSchema,
   assertValidDomainModel,
   findAttribute,
   isChannelEvidence,
   isContextEntity,
   isEvidenceEntity,
+  isFulfillmentConfirmation,
+  isFulfillmentRequest,
   referenceConstraintIssues,
   type DomainModelDocument,
+  type EvidenceEntityAST,
 } from '@evidence/schema';
 import { addAttributeMutator } from './attributeMutations.js';
 import { fieldFromCapabilityOutput } from './fieldSource.js';
@@ -16,6 +21,14 @@ import { upsertEntities } from './batchEntities.js';
 import { upsertRelationships } from './batchRelationships.js';
 import { RuleDraftSchema, mutateRules } from './batchRules.js';
 import { fail, requireAttribute } from './guards.js';
+import { attachRootContract } from './evidenceGrowth.js';
+import {
+  CompletionDraftSchema,
+  linkFulfillmentConfirmationMutator,
+  oppositeContractRole,
+  writeFulfillmentPair,
+} from './fulfillmentPairMutations.js';
+import { nonEmptyText } from '../operators/inputSchemas.js';
 import {
   NamedDraftSchema,
   ParticipantGrowthDraftSchema,
@@ -33,16 +46,34 @@ import {
 } from './growthDrafts.js';
 import {
   EntityRefSchema,
+  entityIdOf,
   findEntityByRef,
   resolveEntityInDraft,
 } from './resolveRef.js';
 
 const SupportingEvidenceDraftSchema = NamedDraftSchema.extend({
-  kind: z.enum(['other_evidence', 'rfp', 'proposal']).default('other_evidence'),
+  kind: z
+    .enum([
+      'other_evidence',
+      'rfp',
+      'proposal',
+      'fulfillment_request',
+      'fulfillment_confirmation',
+    ])
+    .default('other_evidence'),
+  anchorRef:
+    EntityRefSchema.optional().describe('覆盖批次锚点，可引用同批的新凭证。'),
   stage: EvidenceStageSchema.optional(),
   responsibleRoleRef: EntityRefSchema.optional().describe(
-    '出具支撑凭证的本地当事方角色。缺省继承锚点凭证的责任角色。',
+    '本地当事方角色。缺省沿用锚点角色；从本合同的确认追溯请求时，改取合同对端角色。',
   ),
+  deadlineMeaning: nonEmptyText.optional(),
+  fulfillmentAction: FulfillmentActionSchema.optional(),
+  asyncAcceptance: z.literal(true).optional(),
+  sourceCardinality:
+    CardinalityASTSchema.optional().describe('默认锚点引用的来源基数。'),
+  targetCardinality:
+    CardinalityASTSchema.optional().describe('默认锚点引用的目标基数。'),
   attributes,
   keyDataSources,
   tracesTo,
@@ -81,6 +112,17 @@ export const TraceEvidenceInputSchema = z
     keyDataSources: keyDataSources.describe(
       '锚点凭证的关键数据来源。绑定能力输出时自动补齐凭证到边界角色的引用。',
     ),
+    completionRules: z
+      .array(
+        CompletionDraftSchema.extend({
+          requestRef: EntityRefSchema,
+          confirmationRef:
+            EntityRefSchema.optional().describe(
+              '触发完成判断的确认。缺省为批次锚点。',
+            ),
+        }),
+      )
+      .default([]),
     derivationRules: z
       .array(DerivationRuleDraftSchema)
       .default([])
@@ -97,18 +139,74 @@ export const TraceEvidenceInputSchema = z
           input.tracesTo.length ||
           input.attributes?.length ||
           Object.keys(input.keyDataSources ?? {}).length ||
-          input.derivationRules.length,
+          input.derivationRules.length ||
+          input.completionRules.length,
       ),
-    '请至少声明一项追溯目标、边界角色、支撑凭证、字段、数据来源或派生规则。',
+    '请至少声明一项追溯目标、边界角色、支撑凭证、字段、数据来源、完成规则或派生规则。',
   );
+
+type SupportingEvidenceDraft = z.output<typeof SupportingEvidenceDraftSchema>;
+type SupportingPlacement = Pick<
+  EvidenceEntityAST,
+  'kind' | 'contextRef' | 'responsibleRoleRef'
+>;
+
+function requireEvidenceAnchor(draft: DomainModelDocument, ref: string) {
+  const entity = resolveEntityInDraft(draft, ref);
+  if (!isEvidenceEntity(entity)) fail('entity.shape', `${ref} 必须是凭证。`);
+  return entity;
+}
+
+function supportingPlacements(
+  draft: DomainModelDocument,
+  input: z.output<typeof TraceEvidenceInputSchema>,
+  contextId: string,
+) {
+  const pending = new Map(
+    input.supportingEvidences.map((item) => [item.key, item]),
+  );
+  const resolved = new Map<string, SupportingPlacement>();
+  const visiting = new Set<string>();
+  const placementOf = (item: SupportingEvidenceDraft): SupportingPlacement => {
+    const previous = resolved.get(item.key);
+    if (previous) return previous;
+    if (visiting.has(item.key))
+      fail('relationship.endpoint', `支撑凭证的锚点不能成环：${item.key}。`);
+    visiting.add(item.key);
+    const anchorRef = item.anchorRef ?? input.anchorEvidenceRef;
+    const newAnchor = pending.get(anchorRef);
+    const anchor = newAnchor
+      ? placementOf(newAnchor)
+      : requireEvidenceAnchor(draft, anchorRef);
+    const contextRef = input.contextRef
+      ? contextId
+      : (anchor.contextRef ?? contextId);
+    const anchorRole = anchor.responsibleRoleRef;
+    const roleRef =
+      item.responsibleRoleRef ??
+      (item.kind === 'fulfillment_request' &&
+      anchor.kind === 'fulfillment_confirmation' &&
+      anchor.contextRef === contextRef &&
+      anchorRole
+        ? oppositeContractRole(draft, contextRef, entityIdOf(draft, anchorRole))
+        : anchorRole);
+    const placement = {
+      kind: item.kind,
+      contextRef,
+      responsibleRoleRef: roleRef,
+    };
+    resolved.set(item.key, placement);
+    visiting.delete(item.key);
+    return placement;
+  };
+  return placementOf;
+}
 
 export function traceEvidence(
   draft: DomainModelDocument,
   input: z.output<typeof TraceEvidenceInputSchema>,
 ) {
-  const anchor = resolveEntityInDraft(draft, input.anchorEvidenceRef);
-  if (!isEvidenceEntity(anchor))
-    fail('entity.shape', `${input.anchorEvidenceRef} 必须是凭证。`);
+  const anchor = requireEvidenceAnchor(draft, input.anchorEvidenceRef);
   const context = resolveEntityInDraft(
     draft,
     input.contextRef ?? anchor.contextRef,
@@ -176,25 +274,35 @@ export function traceEvidence(
     });
   }
   createdIds.push(...writeRoles(draft, context.id, input.boundaryRoles));
-  const supportingIds = upsertEntities(draft, {
-    entities: input.supportingEvidences.map((evidence) => ({
-      key: evidence.key,
-      name: evidence.name,
-      label: evidence.label,
-      category: 'evidence',
-      kind: evidence.kind,
-      contextRef: context.id,
-      stage:
-        evidence.stage ??
-        (evidence.kind === 'other_evidence' ? undefined : evidence.kind),
-      responsibleRoleRef:
-        evidence.responsibleRoleRef ?? anchor.responsibleRoleRef,
-      attributes: {
-        upsert: evidenceAttributes(evidence.kind, evidence.attributes),
-      },
-    })),
-  }).createdIds;
-  createdIds.push(...supportingIds);
+  const placementOf = supportingPlacements(draft, input, context.id);
+  createdIds.push(
+    ...upsertEntities(draft, {
+      entities: input.supportingEvidences.map((evidence) => ({
+        key: evidence.key,
+        name: evidence.name,
+        label: evidence.label,
+        category: 'evidence',
+        ...placementOf(evidence),
+        stage:
+          evidence.stage ??
+          (evidence.kind === 'fulfillment_request' ||
+          evidence.kind === 'fulfillment_confirmation'
+            ? 'fulfillment'
+            : evidence.kind === 'other_evidence'
+              ? undefined
+              : evidence.kind),
+        fulfillmentAction: evidence.fulfillmentAction,
+        asyncAcceptance: evidence.asyncAcceptance,
+        attributes: {
+          upsert: evidenceAttributes(
+            evidence.kind,
+            evidence.attributes,
+            evidence.deadlineMeaning,
+          ),
+        },
+      })),
+    }).createdIds,
+  );
   if (input.attributes?.length)
     upsertEntities(draft, {
       entities: [{ ref: anchor.id, attributes: { upsert: input.attributes } }],
@@ -226,34 +334,55 @@ export function traceEvidence(
   );
   const resolveId = (id: string) =>
     draft.entities.find((entity) => entity.id === id);
-  for (const id of supportingIds) {
-    if (
-      references.some(
-        ({ sourceRef, targetRef }) =>
-          targetRef === id || (sourceRef === id && targetRef === anchor.id),
-      )
-    )
-      continue;
-    const evidence = resolveEntityInDraft(draft, id);
-    // Negotiation rounds need an explicit direction; never invent a round or a cycle.
-    if (isChannelEvidence(anchor) && isChannelEvidence(evidence)) continue;
-    const edge = {
-      type: 'relationship',
-      kind: 'references',
-      sourceRef: anchor.id,
-      targetRef: id,
-    } as const;
-    if (
-      [
-        ...referenceConstraintIssues(
-          { ...edge, id, label: '支撑凭证' },
-          anchor,
+  const explicitlyLinked = new Set(
+    references.flatMap(({ sourceRef, targetRef }) => [sourceRef, targetRef]),
+  );
+  for (const item of input.supportingEvidences) {
+    const evidence = resolveEntityInDraft(draft, item.key);
+    const upstreamAnchor = item.anchorRef
+      ? resolveEntityInDraft(draft, item.anchorRef)
+      : anchor;
+    const cardinalities = {
+      sourceCardinality: item.sourceCardinality,
+      targetCardinality: item.targetCardinality,
+    };
+    if (!explicitlyLinked.has(evidence.id)) {
+      if (
+        isFulfillmentConfirmation(upstreamAnchor) &&
+        isFulfillmentRequest(evidence)
+      ) {
+        const edge = linkFulfillmentConfirmationMutator(
+          draft,
           evidence,
-          resolveId,
-        ),
-      ].length === 0
-    )
-      inferredEdges.push(edge);
+          upstreamAnchor,
+          cardinalities,
+        );
+        if (edge) createdIds.push(edge.id);
+      } else if (
+        !(isChannelEvidence(upstreamAnchor) && isChannelEvidence(evidence))
+      ) {
+        // Negotiation rounds need an explicit direction; never invent a round or a cycle.
+        const edge = {
+          type: 'relationship',
+          kind: 'references',
+          sourceRef: upstreamAnchor.id,
+          targetRef: evidence.id,
+          ...cardinalities,
+        } as const;
+        if (
+          [
+            ...referenceConstraintIssues(
+              { ...edge, id: evidence.id, label: '支撑凭证' },
+              upstreamAnchor,
+              evidence,
+              resolveId,
+            ),
+          ].length === 0
+        )
+          inferredEdges.push(edge);
+      }
+    }
+    if (isFulfillmentRequest(evidence)) attachRootContract(draft, evidence);
   }
   for (const { key, attributes, keyDataSources = {} } of sourceUpdates) {
     const evidence = resolveEntityInDraft(draft, key);
@@ -333,6 +462,18 @@ export function traceEvidence(
     if (errors.length)
       fail('derivation.lineage', '派生公式未通过字段来源校验。', errors);
   }
+  for (const {
+    requestRef,
+    confirmationRef,
+    ...completionRule
+  } of input.completionRules)
+    createdIds.push(
+      ...writeFulfillmentPair(draft, {
+        requestRef,
+        confirmationRef: confirmationRef ?? anchor.id,
+        completionRule,
+      }),
+    );
   assertValidDomainModel(draft);
   return { createdIds };
 }

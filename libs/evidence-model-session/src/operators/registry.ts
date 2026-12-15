@@ -123,7 +123,7 @@ const definitions = [
     name: 'grow_fulfillment',
     label: '履约生长',
     description:
-      '在既有合同下长出履约请求、确认和违约救济。用 rules 同批声明前置守卫（precondition / eligibility）、不变量（invariant）和派生规则（derivation）；完成与违约规则分别通过 fulfillmentPairs[].completionRule 和 breachOutcomes[].breachRule 声明。使用 tracesTo 指向上游凭证。',
+      '在既有合同下先定 result（确认签发方），再写 request；双边合同的请求角色可反推。用 breachOutcomes 从正常 requestRef 衍生违约救济。用 rules 同批声明守卫、不变量和派生规则；完成与违约规则分别用 fulfillmentPairs[].completionRule 和 breachOutcomes[].breachRule。',
     inputSchema: GrowFulfillmentInputSchema,
     apply: growFulfillment,
     summarize: ({ fulfillmentPairs, breachOutcomes }) =>
@@ -133,7 +133,7 @@ const definitions = [
     name: 'trace_evidence',
     label: '凭证追溯',
     description:
-      '围绕现有凭证，在一个事务中补齐上游资料、边界角色、支撑凭证、关键数据来源和派生规则。',
+      '从现有确认向上追溯履约请求或前序确认，并可写 completionRules。用 supportingEvidences[].anchorRef 同批覆盖多个锚点，一次补齐上游资料、边界角色、凭证、字段来源和派生规则。',
     inputSchema: TraceEvidenceInputSchema,
     apply: traceEvidence,
     summarize: ({ anchorEvidenceRef }) => `凭证追溯「${anchorEvidenceRef}」`,

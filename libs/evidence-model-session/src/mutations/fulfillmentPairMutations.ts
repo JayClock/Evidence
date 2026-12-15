@@ -1,4 +1,6 @@
+import { z } from 'zod';
 import {
+  type CardinalityAST,
   type DomainModelDocument,
   type EvidenceEntityAST,
   type RelationshipAST,
@@ -11,7 +13,14 @@ import {
 import { completionExpressionFor } from '@evidence/cel';
 import { createDomainGraph } from '@evidence/model-core';
 
-import { fail, requireContractContext, requireEntity } from './guards.js';
+import {
+  fail,
+  requireContractContext,
+  requireEntity,
+  requirePartyRole,
+} from './guards.js';
+import { RuleDraftSchema, mutateRules } from './batchRules.js';
+import { entityIdOf } from './resolveRef.js';
 import { assertMandatoryTime } from './derivationMutations.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
 import { assertRelationshipValid } from './relationshipGuards.js';
@@ -32,7 +41,13 @@ export function oppositeContractRole(
   return other;
 }
 
-export interface PairFulfillmentInput {
+type PairCardinalities = {
+  sourceCardinality?: CardinalityAST;
+  targetCardinality?: CardinalityAST;
+};
+const one = { min: 1, max: 1 } as const;
+
+export interface PairFulfillmentInput extends PairCardinalities {
   /** Request whose result side is being paired. */
   requestRef: string;
   /** Confirmation that decides the request; it must belong to the same Context. */
@@ -99,7 +114,7 @@ export const linkFulfillmentConfirmationMutator = (
   draft: DomainModelDocument,
   request: EvidenceEntityAST,
   confirmation: EvidenceEntityAST,
-  options?: { referenceId?: string; singleton?: boolean },
+  options?: PairCardinalities & { referenceId?: string; singleton?: boolean },
 ): RelationshipAST | null => {
   if (
     !isFulfillmentRequest(request) ||
@@ -123,6 +138,8 @@ export const linkFulfillmentConfirmationMutator = (
     assertRelationshipValid(draft, existing);
     return null;
   }
+  const sourceCardinality =
+    options?.sourceCardinality ?? (options?.singleton ? one : undefined);
   return createRelationshipMutator(draft, {
     type: 'relationship',
     id:
@@ -132,8 +149,8 @@ export const linkFulfillmentConfirmationMutator = (
     sourceRef: confirmation.id,
     targetRef: request.id,
     label: '确认引用所属请求',
-    ...(options?.singleton ? { sourceCardinality: { min: 1, max: 1 } } : {}),
-    targetCardinality: { min: 1, max: 1 },
+    ...(sourceCardinality && { sourceCardinality }),
+    targetCardinality: options?.targetCardinality ?? one,
   });
 };
 
@@ -203,6 +220,8 @@ export const pairFulfillmentMutator = (
     confirmation,
     {
       singleton: true,
+      sourceCardinality: input.sourceCardinality,
+      targetCardinality: input.targetCardinality,
       ...(input.referenceId === undefined
         ? {}
         : { referenceId: input.referenceId }),
@@ -211,6 +230,94 @@ export const pairFulfillmentMutator = (
   createRuleMutator(draft, rule);
   return { request, confirmation, rule, reference };
 };
+export const CompletionDraftSchema = RuleDraftSchema.pick({
+  id: true,
+  description: true,
+  label: true,
+  expression: true,
+  bindings: true,
+  counterexamples: true,
+  notes: true,
+}).partial({ bindings: true });
+
+/** Write a fulfillment pair (or a completion rule on an existing chain). */
+export function writeFulfillmentPair(
+  draft: DomainModelDocument,
+  input: Pick<PairFulfillmentInput, 'requestRef' | 'confirmationRef'> & {
+    contextRef?: string;
+    completionRule?: z.output<typeof CompletionDraftSchema>;
+  },
+): string[] {
+  const { requestRef, confirmationRef, completionRule } = input;
+  const ids = {
+    requestRef: entityIdOf(draft, requestRef),
+    confirmationRef: entityIdOf(draft, confirmationRef),
+  };
+  const { request, confirmation, contextRef } = requirePairMembers(draft, ids);
+  if (input.contextRef !== undefined && contextRef !== input.contextRef)
+    fail(
+      'context.responsibility',
+      `履约对 ${requestRef} / ${confirmationRef} 必须属于指定合同。`,
+    );
+  if (
+    !request.responsibleRoleRef ||
+    !confirmation.responsibleRoleRef ||
+    request.responsibleRoleRef === confirmation.responsibleRoleRef
+  )
+    fail(
+      'relationship.fulfillment.sameResponsibleRole',
+      `履约请求 ${requestRef} 和确认 ${confirmationRef} 必须由合同双方分别负责。`,
+    );
+  requirePartyRole(draft, request.responsibleRoleRef);
+  requirePartyRole(draft, confirmation.responsibleRoleRef);
+  if (completionRule) {
+    // A downstream confirmation can decide completion through an earlier
+    // confirmation. A shortcut edge would change its topology and write route.
+    const connected = createDomainGraph(draft)
+      .fulfillmentPair(request.id)
+      ?.confirmations.some(({ id }) => id === confirmation.id);
+    const reference = connected
+      ? null
+      : linkFulfillmentConfirmationMutator(draft, request, confirmation);
+    const { bindings, ...rule } = completionRule;
+    return [
+      ...(reference ? [reference.id] : []),
+      ...mutateRules(draft, {
+        upsert: [
+          {
+            rule: {
+              ...rule,
+              type: 'rule',
+              kind: 'completion',
+              contextRef,
+              resultType: 'bool',
+              trigger: {
+                event: 'on_emit',
+                subjectRef: confirmation.id,
+                requestRef: request.id,
+              },
+              bindings: bindings ?? {
+                request: { ref: request.id },
+                confirmations: { ref: confirmation.id, cardinality: 'many' },
+              },
+            },
+          },
+        ],
+      }).createdIds,
+    ];
+  }
+  if (completionRuleOf(draft, request.id)) {
+    const reference = linkFulfillmentConfirmationMutator(
+      draft,
+      request,
+      confirmation,
+    );
+    return reference ? [reference.id] : [];
+  }
+  const { reference, rule } = pairFulfillmentMutator(draft, ids);
+  return reference ? [reference.id, rule.id] : [rule.id];
+}
+
 export interface BindBreachRuleInput {
   requestRef: string;
   rule: Omit<RuleAST, 'type' | 'kind' | 'contextRef' | 'target'> & {
