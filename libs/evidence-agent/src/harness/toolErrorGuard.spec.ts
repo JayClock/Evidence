@@ -84,3 +84,25 @@ it('distinguishes targets and field paths in batch validation failures', async (
   );
   expect(call).toHaveBeenCalledTimes(4);
 });
+
+it('blocks duplicate retries for one evidence trace and still accepts another anchor', async () => {
+  const guard = new ToolErrorGuard();
+  const invalid = vi.fn(async () => {
+    throw new McpError(ErrorCode.InvalidParams, 'Invalid arguments');
+  });
+  const run = (anchorEvidenceRef: string) =>
+    guard.run(
+      'trace_evidence',
+      { anchorEvidenceRef, tracesTo: [{ targetRef: 'evidence.receipt' }] },
+      undefined,
+      invalid,
+    );
+  await expect(run('evidence.payment')).rejects.toThrow('Invalid arguments');
+  await expect(run('evidence.payment')).rejects.toThrow('[HARNESS_GUARD]');
+  await expect(run('evidence.payment')).resolves.toMatchObject({
+    isError: true,
+    content: [{ text: expect.stringContaining('[HARNESS_CIRCUIT_OPEN]') }],
+  });
+  await expect(run('evidence.delivery')).rejects.toThrow('Invalid arguments');
+  expect(invalid).toHaveBeenCalledTimes(3);
+});

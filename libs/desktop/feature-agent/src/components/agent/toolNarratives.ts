@@ -187,6 +187,7 @@ const mutationLabels: Partial<Record<ModelOperatorName, string>> = {
   grow_domain: '领域生长',
   grow_contract: '合同生长',
   grow_fulfillment: '履约生长',
+  trace_evidence: '凭证追溯',
   upsert_entities: '保存业务对象',
   delete_entities: '移除业务对象',
   upsert_relationships: '保存业务关系',

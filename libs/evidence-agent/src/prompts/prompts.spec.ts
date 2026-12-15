@@ -145,7 +145,21 @@ describe('evidence modeling instructions', () => {
     expect(CLARIFICATION_PROMPT).toContain('金额、费率或数量按哪里的约定核对');
     expect(CLARIFICATION_PROMPT).toContain('期限以什么记录的什么时刻起算');
     expect(CLARIFICATION_PROMPT).toContain(
-      '用 upsert_entities 的 keyDataSources',
+      '用 trace_evidence 的 keyDataSources',
+    );
+  });
+
+  it('grows the main flow before tracing evidence and drafting stories', () => {
+    expect(WORKFLOW_PROMPT).toMatch(
+      /grow_contract → grow_fulfillment[^\n]+trace_evidence[^\n]+upsert_stories/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /grow_fulfillment[^\n]+trace_evidence[^\n]+支撑凭证/,
+    );
+    expect(MODELING_PROMPT).toMatch(/playedBy[^\n]+tracesTo[^\n]+上游/);
+    expect(MODELING_PROMPT).toContain('trace_evidence 的 derivationRules');
+    expect(EVIDENCE_SYSTEM_PROMPT).not.toMatch(
+      /\b(relationships|boundaryRoles|participantRef|providerRef|contextRoleRef|respondsToRef)\b/,
     );
   });
 

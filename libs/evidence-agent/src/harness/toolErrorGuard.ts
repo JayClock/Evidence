@@ -21,6 +21,7 @@ const batchTools = new Set([
   'upsert_relationships',
   'upsert_stories',
   'grow_fulfillment',
+  'trace_evidence',
   'grow_contract',
   'grow_domain',
   'mutate_rules',
