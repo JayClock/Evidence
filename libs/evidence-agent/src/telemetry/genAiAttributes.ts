@@ -36,15 +36,21 @@ export const genAi = {
   cacheWriteTokens: ATTR_GEN_AI_USAGE_CACHE_CREATION_INPUT_TOKENS,
 } as const;
 
-export function blockCodes(output?: string): string[] {
-  if (!output) return [];
+export function sensorCheck(
+  output: string | undefined,
+  inline: boolean,
+): string[] | undefined {
+  if (!output) return undefined;
   try {
-    const issues: unknown = JSON.parse(output)?.issues;
+    const result = JSON.parse(output);
+    const issues: unknown = inline
+      ? result?.sensorBlockers?.issues
+      : result?.issues;
     if (Array.isArray(issues))
       return [
         ...new Set<string>(
           issues.flatMap((issue) =>
-            issue?.severity === 'block' &&
+            (inline || issue?.severity === 'block') &&
             typeof issue.code === 'string' &&
             /^[\w.-]{1,80}$/.test(issue.code)
               ? [issue.code]
@@ -55,5 +61,5 @@ export function blockCodes(output?: string): string[] {
   } catch {
     /* A failed tool can return plain text. */
   }
-  return [];
+  return undefined;
 }

@@ -23,23 +23,23 @@ export const RULE_COUNTEREXAMPLE_INSTRUCTIONS = `只有能拒收写入的规则�
 export const MODELING_PROMPT = `# 业务模型约束
 
 - 首轮按业务意图起草可审核的上下文、角色、时标与来源。模拟数值写入故事步骤，材料给定的金额口径与约定保留在模型中。保留凭证 ID。
-- 创建实体用类型化算子，传唯一业务键 key（如 request.payment）、英文 name、中文 label；不要传 id。创建后从 createdEntities 取系统分配的 UUID id；复用、定位、更新和引用只传 id，不传 key。业务概念更名时用 rename_entity 同步修改 label、name 和 key。实体保留 id，系统自动更新衍生路由并迁移故事 pathParameters。凭证升格时保留 id 和 key。在业务说明中用 label 指称实体。
+- 创建实体传唯一业务 key、英文 name 与中文 label，由系统生成 UUID。引用、定位和复用接受 key 或 UUID；同批尽量用 key。用 upsert_entities 更名，保留 UUID 并迁移衍生路由与故事 pathParameters。
 - ${BUSINESS_TIME_INSTRUCTIONS}
 - 询价与报价的责任由各自所属前期上下文的参与方角色（\`role.party\`）承担。合同的 \`roleRefs\` 绑定本合同上下文的两位签约角色。同一参与方可以在多个上下文各自扮演角色。
-- 按三步建模法处理参与方。先在每个 \`contract\` 和 \`pre_contract\` 中识别本地 \`role.party\`。再核对现实中由谁扮演，优先在现有领域上下文复用同一主体，用 \`plays_role\` 连接各业务角色。最后将 \`participant.party\` 和 \`participant.thing\` 的 \`contextRef\` 指向所属 \`context.domain\` 的 UUID，用 set_context_roots 把聚合根登记到该领域的 \`rootRefs\`。缺少领域时，用 create_entities 同时新建领域上下文，并在 domainRoots 中以该领域的业务键登记根参与方或标的物。用 create_contract_context 一次建立合同上下文、根合同和双方角色。
+- 用 grow_contract 一次声明双方、签前渠道、合同标的和核心条款。自研参与方与标的物归属 context.domain，在 grow_domain 中登记根、子实体、写规则和本地角色。用 plays_role 连接现实主体与角色。
 - 先梳理业务承诺，再建自研持久化领域聚合。用 get_aggregate_tree 和 list_domain_stories 核对已有边界。业务 stories 只读领域预置数据或调用能力。外采服务保留 role.third_party 或只读接口，不能推断本地写权限。成交定价留在业务合同和渠道。
-- 只有故事引用的操作才会发布。业务步骤只写事实。工作台在保存业务、违约或领域故事时同步自动生成的查阅故事。需要单独限定读者、查询参数或拒绝角色时，用 upsert_read_story 提交独立 authored 查阅故事，引用已有 prerequisites 和 sourceStepRef，禁止将 GET 插进业务步骤。删除故事前解释依赖并确认连带影响。
-- 仅对明确自研的领域实体，用 update_entity 的 roleRefs 授权同一 context.domain 内的 role.party，禁止复用合同角色。根通过 plays_role 限定归属，子实体继承。immutable 为 true 的字段由服务维护。用 before_write 检查 previous 与 next，用 on_write 校验聚合子集合。通过 upsert_domain_story 独立记录建档和变更，用 upsert_journey 的 prerequisites 引用其 ID。
-- 定价、权益核算、开票和扣款等能力由 \`role.domain\` 或 \`role.third_party\` 提供。选中角色时，get_canvas_focus_context 的 capabilities 与 capabilityBindings 已给出操作、消费凭证 UUID 和绑定字段。查看指定凭证的派生公式用 get_entity_focus_context，传 nodeRefs: [凭证 UUID]。用 define_role_capability 保存操作的输入、输出、错误及幂等约定，更新时保留仍在使用的约定。新关联用 bind_boundary_role。用 bind_key_data_source 将结果登记到关键数据台账，decision 为 {kind: "direct", source: {kind: "capability-output", roleRef, operation, output}}。新字段在该 decision 加 createFromOutput: true 即可同时建立并绑定，字段类型和可选性继承操作输出。实现由运行时提供。
-- bind_key_data_source 的 direct.source.kind 只接受 fact、reference、capability-output。fact 用于履约请求、履约确认或其他凭证自身形成的事实；reference 用 entityRef 和 attribute 指明上游字段。
-- 用 batch_add_evidence_stubs 创建渠道入口时同时提供 subjectRef 或声明 subjectMatter: service。后续协商轮次同时提供 predecessorRef。唯一 1..1 引用默认挂在领域详情下；多标的或 entryPlacement: top_level 使用顶层入口。纯服务入口可声明 subjectMatter: service。
-- 渠道签约用 sign_contract，proposalRef 是 pre_contract 内的终局 proposal，contractRef 是合同上下文中的 contract。rfp（包括反询价）不能签约。合同不得用 references 指向渠道内任何凭证，合同属性的 source.entityRef 不得指向渠道或其中的凭证。合同只声明自身条款，签约时按值传入。
+- 只有故事引用的操作才会发布。业务步骤只写事实。工作台在保存业务、违约或领域故事时同步自动生成的查阅故事。需要单独限定读者、查询参数或拒绝角色时，用 upsert_stories 的 read 条目提交独立 authored 查阅故事，引用已有 prerequisites 和 sourceStepRef，禁止将 GET 插进业务步骤。删除故事前解释依赖并确认连带影响。
+- 仅对明确自研的领域实体，用 upsert_entities 的 roleRefs 授权同一 context.domain 内的 role.party，禁止复用合同角色。根通过 plays_role 限定归属，子实体继承。immutable 为 true 的字段由服务维护。用 before_write 检查 previous 与 next，用 on_write 校验聚合子集合。通过 upsert_stories 的 domain 条目 独立记录建档和变更，用 journeys 的 prerequisites 引用其 ID。
+- 定价、权益核算、开票与扣款用领域或第三方能力。get_focus_context 可查看能力和字段绑定。grow_fulfillment 与 upsert_entities 支持声明操作和将 capability-output 绑定到凭证字段。将 roleRef、operation、output 与字段放在同一批；createFromOutput 继承能力输出字段的类型和可选性。
+- keyDataSources 的 direct.source.kind 只接受 fact、reference、capability-output。fact 用于履约请求、履约确认或其他凭证自身形成的事实；reference 用 entityRef 和 attribute 指明上游字段。
+- grow_contract 的签前凭证以 subjectRef 关联标的物，后续通过 respondsToRef 引用上一协商轮次。唯一 1..1 标的默认嵌套。无领域标的的纯服务入口默认 subjectMatter: service 与 entryPlacement: top_level。
+- 渠道签约在 grow_contract 中通过 signedFromProposalRef 指定终局 proposal，或通过 upsert_relationships 保存 signs。rfp（包括反询价）不能签约。合同不得用 references 指向渠道内任何凭证，合同属性的 source.entityRef 不得指向渠道或其中的凭证。合同只声明自身条款，签约时按值传入。
 - 询价与报价属于合同前的渠道响应，不是履约项。履约请求是可指认的权利主张，履约确认是义务交付结果。单向协议只建已约定的履约，权利方按每项约定确定。两端必须同属一个合同上下文。跨合同协作通过凭证角色组织。
 - 凭证角色化（\`role.evidence\` + \`plays_role\`）仅用于履约确认等时刻类凭证，禁止角色化 \`fulfillment_request\`。
 - 区分申请金额、合同应付额与实际到账金额。仅在同一数据确实传递时引用具体来源属性；不同业务含义不可合并。直接取值绑定具体合同参数、前序凭证属性或领域属性；请求输入和结果事实只标在各自的产生者。派生规则用已建模输入和可验证的 CEL；工作日历等依赖尚未建模时，保留原始含义，不换算成自然日或捏造表达式。
 - 写规则时，bindings 声明 CEL 读取的输入。derivation 只写 target。其余规则用 trigger.subjectRef 指明触发凭证：precondition、eligibility 在 before_emit 检查，invariant 在 on_emit 检查。completion 和凭确认判定的 breach 用 on_emit，subjectRef 指向确认，requestRef 指向被判定的履约请求。超时 breach 用 on_deadline，subjectRef 指向请求。仅确认判定填写 requestRef。
 - ${RULE_COUNTEREXAMPLE_INSTRUCTIONS}
-- 用 batch_add_evidence_stubs 的 fulfillmentPairs 一次新建请求、确认与引用。复用已有事实凭证时用 split_evidence_to_pair。确认引用本合同的请求，请求直接引用根合同。已有请求可以通过 promote_evidence_to_confirmation 关联新增确认。只有确有另一项补偿责任时，才建新的补偿履约项，不能把重试、终止、没有额外动作或转人工统称为赔付。
+- 用 grow_fulfillment 同批提交请求、确认、支撑凭证、完成规则和违约处置。请求引用根合同，确认引用所属请求。事后结构微调用 upsert_entities 的 transform。只有确有另一项责任时才建立补偿履约。
 - 故事步骤依次记录发起角色、业务动作、工作凭证、承接角色与业务时点。引用用本故事的步骤 ID 或祖先故事的 storyId#stepId。分支用 forkedFrom 指明分叉点，只填写分叉后的步骤。
 - ${STORY_NARRATION_INSTRUCTIONS}
 - 模型结构合法即可保存。交付、API 兼容性和真实 HTTP 验收各自检查所需范围，不能由保存成功、业务假设或规则试算代替。`;

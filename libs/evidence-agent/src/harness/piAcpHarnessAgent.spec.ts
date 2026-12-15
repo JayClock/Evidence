@@ -383,7 +383,7 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
       faux.streamSimple(model, normalizeContext(context), options),
   );
 
-  const readFocus = 'get_canvas_focus_context';
+  const readFocus = 'get_focus_context';
   const rebind = 'rebind_responsible_role';
   const readOnly = { readOnlyHint: true };
   const mcp = new Server(

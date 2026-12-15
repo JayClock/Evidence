@@ -16,8 +16,36 @@ const correction =
 const validationError =
   /\b(?:input validation error|validation failed|invalid arguments|unrecognized keys?)\b|"code"\s*:\s*"(?:unrecognized_keys|invalid_type|invalid_value|invalid_format)"|请选择凭证所属上下文中可承担责任的参与方角色|履约请求与履约确认必须由不同参与方角色负责|plays_role 关系不支持基数约束|关系仅支持正常履约流向|关系不允许填写 terminalRemedyKind/iu;
 
-const shapeOf = (input: ToolInput) =>
-  JSON.stringify(Object.keys(input ?? {}).sort());
+const batchTools = new Set([
+  'upsert_entities',
+  'upsert_relationships',
+  'upsert_stories',
+  'grow_fulfillment',
+  'grow_contract',
+  'grow_domain',
+  'mutate_rules',
+]);
+const targetField =
+  /^(?:id|key|ref|kind|name|attribute|attributeName|\w+(?:Id|Ref))$/u;
+
+function shapeOf(tool: string, input: ToolInput) {
+  if (!batchTools.has(tool))
+    return JSON.stringify(Object.keys(input ?? {}).sort());
+  function shape(value: unknown, field = ''): unknown {
+    if (Array.isArray(value)) return value.map((item) => shape(item, field));
+    if (value && typeof value === 'object') {
+      return Object.entries(value)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, item]) => [key, shape(item, key)]);
+    }
+    return typeof value === 'string' && targetField.test(field)
+      ? value
+      : value === null
+        ? null
+        : typeof value;
+  }
+  return JSON.stringify(shape(input));
+}
 
 function normalizeErrorSignature(text: string) {
   // Pi includes the full arguments after its validation issues.
@@ -76,7 +104,7 @@ export class ToolErrorGuard {
     } catch (error) {
       if (!(error instanceof Error)) throw error;
       const state = this.stateFor(toolName);
-      const shape = `schema:${shapeOf(input)}:${normalizeErrorSignature(error.message)}`;
+      const shape = `schema:${shapeOf(toolName, input)}:${normalizeErrorSignature(error.message)}`;
       const blocked = block(state, toolName, shape);
       if (blocked) throw new Error(blocked, { cause: error });
       if (recordFailure(state, shape, error.message))
@@ -92,7 +120,7 @@ export class ToolErrorGuard {
     call: () => Promise<ToolResult>,
   ): Promise<ToolResult> {
     const state = this.stateFor(toolName);
-    const shape = `mcp:${shapeOf(input)}`;
+    const shape = `mcp:${shapeOf(toolName, input)}`;
     // Buffer parallel retries of one read-only tool so later calls see earlier failures.
     const pending = state.pending.then(async () => {
       signal?.throwIfAborted();

@@ -20,7 +20,7 @@ import {
   TracerProvider,
   type SpanProcessor,
 } from '@opentelemetry/sdk-trace';
-import { blockCodes, genAi } from './genAiAttributes.js';
+import { sensorCheck, genAi } from './genAiAttributes.js';
 import { redactTraceText } from './redactTraceText.js';
 import { traceJson, traceMessage } from './piTraceContent.js';
 import {
@@ -369,7 +369,11 @@ export function otlpTelemetry(
             if (!span) return;
             tools.delete(callId);
             if (isError) failures.add('turn_error');
-            if (pendingWrites.delete(callId)) writes++;
+            const wasWrite = pendingWrites.delete(callId);
+            if (wasWrite) writes++;
+            const inlineCodes =
+              !isError && wasWrite ? sensorCheck(output, true) : undefined;
+            if (inlineCodes) checkedWrites = writes;
             if (name === 'run_sensors' && !isError)
               checkedWrites = Math.max(
                 checkedWrites,
@@ -384,8 +388,10 @@ export function otlpTelemetry(
               span.setAttribute(genAi.result, content);
               span.setAttributes(observation('tool', { output: content }));
             }
-            if (name === 'run_sensors') {
-              const codes = blockCodes(output);
+            if (inlineCodes?.length)
+              span.setAttribute('evidence.sensor.block_codes', inlineCodes);
+            if (name === 'run_sensors' && !isError) {
+              const codes = sensorCheck(output, false) ?? [];
               if (codes.length)
                 span.setAttribute('evidence.sensor.block_codes', codes);
               if (codes.some((code) => previousBlocks.includes(code))) {

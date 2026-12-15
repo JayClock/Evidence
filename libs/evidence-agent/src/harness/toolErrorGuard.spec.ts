@@ -49,3 +49,38 @@ it('passes through repeated transient failures and business gate results', async
   expect(timedOut).toHaveBeenCalledTimes(3);
   expect(report).toHaveBeenCalledTimes(3);
 });
+
+it('distinguishes targets and field paths in batch validation failures', async () => {
+  const guard = new ToolErrorGuard();
+  const call = vi.fn(async () => {
+    throw new McpError(ErrorCode.InvalidParams, 'Invalid arguments');
+  });
+  const run = (ref: string, name: string) =>
+    guard.run(
+      'upsert_entities',
+      {
+        entities: [
+          {
+            ref,
+            attributes: {
+              upsert: [{ attributeName: name, patch: { required: true } }],
+            },
+          },
+        ],
+      },
+      undefined,
+      call,
+    );
+  await expect(run('evidence.a', 'amount')).rejects.toThrow(
+    'Invalid arguments',
+  );
+  await expect(run('evidence.a', 'amount')).rejects.toThrow('[HARNESS_GUARD]');
+  await expect(run('evidence.a', 'amount')).resolves.toMatchObject({
+    isError: true,
+  });
+  await expect(run('evidence.a', 'date')).rejects.toThrow('Invalid arguments');
+  await expect(run('evidence.b', 'amount')).rejects.toThrow(
+    'Invalid arguments',
+  );
+  expect(call).toHaveBeenCalledTimes(4);
+});

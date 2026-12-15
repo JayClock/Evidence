@@ -260,7 +260,7 @@ it('projects sparse tool notifications without losing earlier call metadata', ()
 it('keeps a title-only tool identity when ACP updates its progress title', () => {
   const publish = vi.fn();
   const projector = createAcpEventProjector(publish);
-  const title = 'Tool: evidence-mcp/get_canvas_focus_context (selection)';
+  const title = 'Tool: evidence-mcp/get_focus_context (selection)';
   projector.update({
     sessionId: 'test',
     update: {

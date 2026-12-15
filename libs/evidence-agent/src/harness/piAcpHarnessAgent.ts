@@ -321,14 +321,25 @@ export const createPiAcpHarnessAgent = ({
             })
             .catch(() => undefined);
         }
-        const unsubscribe = session.subscribe(
-          projectPiUpdates((update) => {
-            publishQueue = publishQueue.then(() =>
-              client.notify('session/update', { sessionId, update }),
-            );
-            void publishQueue.catch(cancelTurn);
-          }, span),
-        );
+        let llmTurns = 0;
+        let firstInputTokens: number | undefined;
+        const publishUpdate = projectPiUpdates((update) => {
+          publishQueue = publishQueue.then(() =>
+            client.notify('session/update', { sessionId, update }),
+          );
+          void publishQueue.catch(cancelTurn);
+        }, span);
+        const unsubscribe = session.subscribe((event) => {
+          if (
+            event.type === 'message_end' &&
+            event.message.role === 'assistant'
+          ) {
+            llmTurns++;
+            const { input, cacheRead, cacheWrite } = event.message.usage;
+            firstInputTokens ??= input + cacheRead + cacheWrite;
+          }
+          publishUpdate(event);
+        });
         const stream = session.agent.streamFunction;
         if (span) {
           session.agent.streamFunction = async (model, context, options) => {
@@ -401,7 +412,11 @@ export const createPiAcpHarnessAgent = ({
                 used: contextUsage.tokens,
                 size: contextUsage.contextWindow,
                 cost: { amount: cost, currency: 'USD' },
-                _meta: { 'evidence/tokens': tokens },
+                _meta: {
+                  'evidence/tokens': tokens,
+                  'evidence/llmTurns': llmTurns,
+                  'evidence/firstInputTokens': firstInputTokens ?? null,
+                },
               },
             });
           }
