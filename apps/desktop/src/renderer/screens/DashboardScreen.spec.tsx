@@ -308,9 +308,9 @@ it('loads a selected text file and lets a preset replace it without creating a p
 });
 
 it.each([
-  ['设备分批交付验收', ['到货签收单', '终检合格单', '免费换货']],
-  ['协议价月结对账', ['目录单价', '月度合并到账确认单', '滞纳金']],
-  ['第三方担保发货', ['支付网关', '48 小时', '原路退款']],
+  ['设备分批交付验收', ['沿用这张单', '对应的签收单', '免费换货']],
+  ['协议价月结对账', ['目录单价', '逐笔核销', '滞纳金']],
+  ['第三方担保发货', ['不另行签发到账确认', '48 小时', '原路退款']],
 ])(
   'starts an AI draft with the %s preset unchanged',
   async (label, details) => {
