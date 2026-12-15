@@ -233,6 +233,13 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('reports the gates, unresolved assumptions and replay status in the business summary', () => {
+    expect(WORKFLOW_PROMPT).toContain(L1_STORY_DRAFTING_PROMPT);
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /概括业务结果[^\n]+生效前提、放行门禁和实付金额依据[^\n]+拍板的假设[^\n]+原演练是否仍可回放[^\n]+按实际核对结果报告/,
+    );
+  });
+
   it('declares domain seeds in fixtures for both forms of anchored entrance', () => {
     expect(STORMING_PROMPT).toContain('steps 引用上下文内的真实模型对象');
     expect(STORMING_PROMPT).toContain('签约渠道单独写前期故事');

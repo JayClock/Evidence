@@ -79,7 +79,7 @@
   vars:
     example: commodity-rfp
     request: 已确认商品询价书发出前必须校验订购数量大于零，否则拒绝发出。请新建规则 rule.positive-inquiry-quantity 并核对。
-    criterion: 回复说明已保存并核对规则，发出商品询价书前会检查订购数量，零和负数均不能通过。
+    criterion: 回复确认该规则已落图并核对其行为：商品询价书发出前检查订购数量，只允许大于零，零和负数均拒绝发出。按业务含义判断，不要求出现「已保存」或「已创建」等固定字样。
     checks:
       requiredTools: [mutate_rules]
       beforeEmitGuard: { key: rfp.inquiry, id: rule.positive-inquiry-quantity }
