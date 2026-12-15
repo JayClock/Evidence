@@ -1,7 +1,8 @@
-import type {
-  AttributeAST,
-  AttributeSource,
-  ChannelSubjectInput,
+import {
+  contractSourceIssue,
+  type AttributeAST,
+  type AttributeSource,
+  type ChannelSubjectInput,
 } from '@evidence/schema';
 import type { DomainGraph } from '@evidence/model-core';
 import type { RouteAddress } from './routeAddressing.js';
@@ -104,15 +105,26 @@ export const fieldFor = (
     attribute.name !== 'id' &&
     source === undefined &&
     !!owner?.roleRefs?.length;
+  const provider =
+    source?.kind === 'reference'
+      ? graph.getEntity(source.entityRef)
+      : undefined;
+  const inherited =
+    provider !== undefined &&
+    provider.id !== entityRef &&
+    (provider.category === 'participant' || provider.category === 'evidence') &&
+    (!owner ||
+      contractSourceIssue(owner, source, {
+        get: (id) => graph.getEntity(id),
+      }) === null);
   if (
-    (source?.kind === 'reference' &&
-      graph.getEntity(source.entityRef)?.category === 'participant') ||
+    inherited ||
     (owner?.category === 'participant' &&
       ((attribute.immutable && !suppliedOnCreate) ||
         (!owner.roleRefs?.length && source?.kind !== 'fact')))
   )
     return { ...field, reason: 'service-value' };
-  return attribute.timeRole !== undefined
+  return attribute.timeRole === 'start' || attribute.timeRole === 'occurrence'
     ? { ...field, reason: 'service-time' }
     : field;
 };

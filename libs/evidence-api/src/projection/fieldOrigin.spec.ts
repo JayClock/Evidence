@@ -3,6 +3,7 @@ import { createDomainGraph } from '@evidence/model-core';
 import { fieldFor } from '../delivery.js';
 import type { DomainModelDocument } from '@evidence/schema';
 import { createProcurementModel } from '@evidence/model-core/testing';
+import { createAcceptanceModel } from '../testing/acceptance.js';
 
 it('classifies fields without needing a projection or filesystem', () => {
   const graph = createDomainGraph({
@@ -51,6 +52,21 @@ it('classifies fields without needing a projection or filesystem', () => {
       'c9cfedf7-fbe5-5670-a2c7-5055f660708e',
     ).reason,
   ).toBe('service-time');
+  const time = { ...field, valueType: 'timestamp' } as const;
+  const ref = 'c9cfedf7-fbe5-5670-a2c7-5055f660708e';
+  expect(fieldFor({ ...time, timeRole: 'start' }, graph, ref).reason).toBe(
+    'service-time',
+  );
+  const deadline = {
+    ...time,
+    name: 'expired_at',
+    timeRole: 'deadline',
+  } as const;
+  expect(fieldFor(deadline, graph, ref).reason).toBe('caller');
+  expect(
+    fieldFor({ ...deadline, derivedByRuleRef: 'rule.deadline' }, graph, ref)
+      .reason,
+  ).toBe('derived');
   // A dangling derivation never accidentally becomes caller input.
   expect(
     fieldFor(
@@ -100,5 +116,51 @@ it('distinguishes an entity identity from caller-owned and derived business refe
   expect(
     fieldFor({ ...reference, source: { kind: 'fact' } }, graph, product.id)
       .reason,
+  ).toBe('caller');
+});
+
+it('inherits evidence fields without crossing the contract signing boundary', () => {
+  const graph = createDomainGraph(createAcceptanceModel());
+  const contract = graph
+    .entities()
+    .find(({ key }) => key === 'contract.agreement')!;
+  const proposal = graph.entities().find(({ kind }) => kind === 'proposal')!;
+  const field = {
+    name: 'origin_time',
+    label: '来源时间',
+    meaning: '上游凭证形成时间',
+    required: true,
+    valueType: 'timestamp' as const,
+  };
+  for (const kind of ['fulfillment_request', 'fulfillment_confirmation']) {
+    const target = graph.entities().find((entity) => entity.kind === kind)!;
+    expect(
+      fieldFor(
+        {
+          ...field,
+          source: {
+            kind: 'reference',
+            entityRef: contract.id,
+            attribute: 'signed_at',
+          },
+        },
+        graph,
+        target.id,
+      ).reason,
+    ).toBe('service-value');
+  }
+  expect(
+    fieldFor(
+      {
+        ...field,
+        source: {
+          kind: 'reference',
+          entityRef: proposal.id,
+          attribute: 'started_at',
+        },
+      },
+      graph,
+      contract.id,
+    ).reason,
   ).toBe('caller');
 });

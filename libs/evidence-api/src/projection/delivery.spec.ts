@@ -333,6 +333,49 @@ describe('buildDelivery', () => {
     ]);
   });
 
+  it('requires an explicit deadline but excludes inherited fields and stamps from the POST body', () => {
+    const document = openEndedModel();
+    const request = document.entities.find(
+      ({ kind }) => kind === 'fulfillment_request',
+    )!;
+    const contract = document.entities.find(
+      ({ key }) => key === 'contract.procurement',
+    )!;
+    request.attributes!.push({
+      name: 'quantity',
+      label: '数量',
+      meaning: '继承合同约定数量。',
+      valueType: 'int',
+      required: true,
+      source: {
+        kind: 'reference',
+        entityRef: contract.id,
+        attribute: 'quantity',
+      },
+    });
+    const routes = buildDeliveryRoutes(document);
+    const route = routes.find(({ purpose }) => purpose === 'request')!;
+    expect(route.serviceValues).toMatchObject([
+      { name: 'quantity', reason: 'service-value' },
+    ]);
+    const operation = operationAt(
+      buildDeliveryContract(document, routes),
+      route.path,
+      'post',
+    );
+    expect(operation.requestBody).toMatchObject({
+      content: { 'application/json': { schema: { required: ['expired_at'] } } },
+    });
+    const body = operation.requestBody as {
+      content: {
+        'application/json': { schema: { properties: Record<string, unknown> } };
+      };
+    };
+    expect(
+      Object.keys(body.content['application/json'].schema.properties),
+    ).toEqual(['expired_at']);
+  });
+
   it('has nothing to report when every pair is closed and nothing is derived', async () => {
     expect(fixtureContract(await model()).limitations).toEqual([]);
   });

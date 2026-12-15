@@ -510,7 +510,10 @@ export function prepareFulfillmentRuntime(
           if (field.required)
             return failFixed(
               'input.invalid',
-              `尚未输入【${entity.label}.${field.label}】。`,
+              field.reason === 'service-value' &&
+                isAttributeSourceReference(source)
+                ? `缺少上游引用【${source.entityRef}.${source.attribute}】以填充【${entity.label}.${field.label}】。`
+                : `尚未输入【${entity.label}.${field.label}】。`,
             );
           continue;
         }

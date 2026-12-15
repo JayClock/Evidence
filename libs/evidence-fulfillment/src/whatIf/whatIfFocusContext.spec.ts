@@ -143,7 +143,7 @@ describe('What-If focus context', () => {
               : [],
           structuralBreach: {
             kind: category,
-            deadline: step.asOf,
+            deadline: document.stories[0]!.steps[1]!.values.expired_at,
             expectedItems: [
               { id: receipt.id, label: receipt.label, kind: 'confirmation' },
               { label: '银行回单', kind: 'proof' },

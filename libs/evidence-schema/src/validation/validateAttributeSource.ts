@@ -22,7 +22,7 @@ export interface AttributeSourceIssue {
 export function contractSourceIssue(
   entity: EntityAST,
   source: AttributeAST['source'],
-  entities: ReadonlyMap<string, EntityAST>,
+  entities: Pick<ReadonlyMap<string, EntityAST>, 'get'>,
 ): AttributeSourceIssue | null {
   if (!isContractEntity(entity) || source?.kind !== 'reference') return null;
   const provider = entities.get(source.entityRef);

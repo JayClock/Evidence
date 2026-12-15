@@ -21,6 +21,11 @@ import { fixtureProjection } from '../../testing/contract.js';
 import { weaveHypermedia } from '../weaver.js';
 import { createHttpDispatcher } from './dispatcher.js';
 
+const paymentInputs = {
+  requested_minor_units: 200,
+  expired_at: createPaymentStory().steps[1]!.values.expired_at,
+};
+
 it.each([
   [403, 'role.forbidden'],
   [404, 'resource.missing'],
@@ -572,7 +577,7 @@ it.each([false, true])(
     });
     const requested = post(
       path(byPurpose('request').path),
-      { requested_minor_units: 200 },
+      paymentInputs,
       request!.actorRef,
       'req',
     );
@@ -591,7 +596,7 @@ it.each([false, true])(
     expect(
       post(
         path(byPurpose('request').path),
-        { requested_minor_units: 200 },
+        paymentInputs,
         request!.actorRef,
         'duplicate',
       ),
@@ -717,26 +722,30 @@ it.each([false, true])(
     });
     const get = (path: string, role: string) =>
       handle({ method: 'GET', path, headers: { 'x-evidence-role': role } });
-    const post = (path: string, role: string, id: string) =>
+    const post = (path: string, role: string, id: string, body?: object) =>
       handle({
         method: 'POST',
         path,
         headers: { 'x-evidence-role': role },
         injectedInstanceId: id,
+        body,
       });
     const entrance = '/ads/ad/promotion';
-    expect(post(entrance, promoter, 'promotion').headers.Location).toBe(
-      '/promotions/promotion',
-    );
-    expect(post(entrance, promoter, 'duplicate')).toMatchObject({
+    const deadline = { expired_at: '2026-01-02T00:00:00Z' };
+    expect(
+      post(entrance, promoter, 'promotion', deadline).headers.Location,
+    ).toBe('/promotions/promotion');
+    expect(post(entrance, promoter, 'duplicate', deadline)).toMatchObject({
       status: 409,
       body: { code: 'state.conflict' },
     });
     expect(
-      post('/ads/other-ad/promotion', promoter, 'other-promotion').status,
+      post('/ads/other-ad/promotion', promoter, 'other-promotion', deadline)
+        .status,
     ).toBe(201);
     expect(
-      post(entrance + '/proposal', author, 'proposal').headers.Location,
+      post(entrance + '/proposal', author, 'proposal', deadline).headers
+        .Location,
     ).toBe('/proposals/proposal');
     const signPath = entrance + '/proposal/order';
     expect(get('/proposals/proposal', signer)).toMatchObject({
@@ -843,7 +852,7 @@ it.each([0, 2, 6])(
     });
     expect(
       post('/procurements/contract/payments', request!.actorRef, 'request', {
-        requested_minor_units: 200,
+        ...paymentInputs,
       }).headers.Location,
     ).toBe('/payment-requests/request');
     const requests = follow('/procurements/contract/payments').body
@@ -894,7 +903,7 @@ it.each([0, 2, 6])(
           `/procurements/other-${i}/payments`,
           request!.actorRef,
           `other-request-${i}`,
-          { requested_minor_units: 200 },
+          paymentInputs,
         ).status,
       ).toBe(201);
     }
@@ -994,7 +1003,7 @@ it('discovers breached-request remedies in both directions and keeps branch ledg
         `/procurements/${name}/payment`,
         `${name}-request`,
         request!.actorRef,
-        { requested_minor_units: 200 },
+        paymentInputs,
       ).status,
     ).toBe(201);
   }
@@ -1019,7 +1028,9 @@ it('discovers breached-request remedies in both directions and keeps branch ledg
     expect(links, route.id).toHaveProperty(rel);
     const href = links[rel]!.href;
     const body =
-      route.purpose === 'escalate' ? {} : { requested_minor_units: 200 };
+      route.purpose === 'escalate'
+        ? {}
+        : { ...paymentInputs, expired_at: '2026-01-09T00:00:00Z' };
     const result = post(href, route.purpose, role, body);
     expect(result).toMatchObject({
       status: 201,
@@ -1085,7 +1096,7 @@ it('binds chained confirmations to their own predecessor, not another receipt of
       runtime.dispatch({
         entityRef: request!.workObjectRef,
         actingRoleRef: request!.actorRef,
-        callerInputs: { requested_minor_units: 200 },
+        callerInputs: paymentInputs,
         parentInstanceIds: [`contract-${id}`],
         injectedInstanceId: `request-${id}`,
       }).ok,

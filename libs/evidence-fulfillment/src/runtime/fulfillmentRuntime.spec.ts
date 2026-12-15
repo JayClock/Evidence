@@ -9,6 +9,9 @@ import type { CapabilityProvider } from './types.js';
 import { createFulfillmentRuntime } from './fulfillmentRuntime.js';
 const model = createProcurementModel();
 const [sign, request, receipt] = createPaymentStory().steps;
+const expiredAt = request!.values.expired_at as string;
+const requestInputs = { requested_minor_units: 200, expired_at: expiredAt };
+const afterDeadline = new Date(Date.parse(expiredAt) + 1).toISOString();
 const ports = {
   clock: () => sign!.asOf!,
   idGenerator: (key: string, n: number) => `${key}-${n}`,
@@ -122,7 +125,7 @@ it.each([1, 2, 4])(
     const requestCommand = {
       entityRef: request!.workObjectRef,
       actingRoleRef: request!.actorRef,
-      callerInputs: { requested_minor_units: 200 },
+      callerInputs: requestInputs,
     };
     expect(
       runtime.dispatch({ ...requestCommand, parentInstanceIds: [] }),
@@ -175,19 +178,25 @@ it('isolates forks, processes deadline and receipt events, and exports replayabl
     runtime.dispatch({
       entityRef: request!.workObjectRef,
       actingRoleRef: request!.actorRef,
-      callerInputs: { requested_minor_units: 200 },
+      callerInputs: requestInputs,
       parentInstanceIds: ['contract'],
       injectedInstanceId: 'request',
     }),
   ).toMatchObject({ ok: true });
   const fork = runtime.fork();
-  expect(fork.advanceClock(receipt!.asOf!)).toMatchObject([
-    { nextState: 'breached' },
+  expect(runtime.get('request')?.values).toMatchObject({
+    started_at: sign!.asOf,
+    expired_at: expiredAt,
+  });
+  expect(fork.advanceClock(receipt!.asOf!)).toEqual([]);
+  expect(fork.get('request')?.requestState).toBe('open');
+  expect(fork.advanceClock(expiredAt)).toEqual([]);
+  expect(fork.advanceClock(afterDeadline)).toMatchObject([
+    { nextState: 'breached', ruleRef: deadline.id },
   ]);
   expect(runtime.get('request')?.requestState).toBe('open');
-  const due = runtime.get('request')!.values.expired_at as string;
   for (const offset of [-1, 0, 1]) {
-    const asOf = new Date(Date.parse(due) + offset).toISOString();
+    const asOf = new Date(Date.parse(expiredAt) + offset).toISOString();
     const trial = runtime.fork();
     trial.advanceClock(asOf);
     expect(runtime.affordancesOf('request', receipt!.actorRef, asOf)).toEqual(
@@ -215,7 +224,7 @@ it('isolates forks, processes deadline and receipt events, and exports replayabl
   const repeat = {
     entityRef: request!.workObjectRef,
     actingRoleRef: request!.actorRef,
-    callerInputs: { requested_minor_units: 200 },
+    callerInputs: requestInputs,
     parentInstanceIds: ['contract'],
   };
   expect(runtime.dispatch(repeat)).toMatchObject({
@@ -252,7 +261,7 @@ it.each([1, 3, 7])(
         runtime.dispatch({
           entityRef: request!.workObjectRef,
           actingRoleRef: request!.actorRef,
-          callerInputs: { requested_minor_units: 200 },
+          callerInputs: requestInputs,
           parentInstanceIds: [`contract-${i}`],
           injectedInstanceId: `request-${i}`,
         }).ok,
@@ -338,7 +347,7 @@ it.each([2, 3, 5])(
         original.dispatch({
           entityRef: request!.workObjectRef,
           actingRoleRef: request!.actorRef,
-          callerInputs: { requested_minor_units: 200 },
+          callerInputs: requestInputs,
           parentInstanceIds: [contractId],
           injectedInstanceId: requestId,
         }).ok,
@@ -386,7 +395,7 @@ it.each([false, true])(
       runtime.dispatch({
         entityRef: request!.workObjectRef,
         actingRoleRef: request!.actorRef,
-        callerInputs: { requested_minor_units: 200 },
+        callerInputs: requestInputs,
         parentInstanceIds: ['renewed-contract'],
         injectedInstanceId: 'renewed-request',
       }).ok,
@@ -428,6 +437,73 @@ it.each([false, true])(
     ).toEqual(['contract', 'renewed-contract', 'renewed-request']);
   },
 );
+
+it('inherits and chains evidence fields from the nearest contract without accepting overrides', () => {
+  const document = createProcurementModel();
+  const contractRef = sign!.workObjectRef;
+  const requestRef = request!.workObjectRef;
+  const confirmationRef = receipt!.workObjectRef;
+  const inherited = (name: string, entityRef: string, attribute: string) => ({
+    name,
+    label: name,
+    meaning: name,
+    valueType: 'int' as const,
+    required: true,
+    source: { kind: 'reference' as const, entityRef, attribute },
+  });
+  document.entities
+    .find(({ id }) => id === requestRef)!
+    .attributes!.push(
+      inherited('agreed_amount', contractRef, 'total_minor_units'),
+    );
+  document.entities
+    .find(({ id }) => id === confirmationRef)!
+    .attributes!.push(inherited('agreed_amount', requestRef, 'agreed_amount'));
+  const runtime = createFulfillmentRuntime(document, ports);
+  const requested = {
+    entityRef: requestRef,
+    actingRoleRef: request!.actorRef,
+    callerInputs: requestInputs,
+    parentInstanceIds: ['renewal'],
+    injectedInstanceId: 'request',
+  };
+  expect(
+    runtime.dispatch({ ...requested, parentInstanceIds: [] }),
+  ).toMatchObject({
+    status: 422,
+    code: 'input.invalid',
+    message: expect.stringContaining(
+      `缺少上游引用【${contractRef}.total_minor_units】`,
+    ),
+  });
+  expect(runtime.dispatch(command).ok).toBe(true);
+  expect(
+    runtime.dispatch({
+      ...command,
+      callerInputs: { quantity: 3 },
+      parentInstanceIds: ['contract'],
+      injectedInstanceId: 'renewal',
+    }).ok,
+  ).toBe(true);
+  expect(
+    runtime.dispatch({
+      ...requested,
+      callerInputs: { ...requestInputs, agreed_amount: 200 },
+    }),
+  ).toMatchObject({ status: 422, code: 'input.forbiddenField' });
+  expect(runtime.dispatch(requested)).toMatchObject({
+    ok: true,
+    instance: { values: { agreed_amount: 300 } },
+  });
+  expect(
+    runtime.dispatch({
+      entityRef: confirmationRef,
+      actingRoleRef: receipt!.actorRef,
+      callerInputs: { paid_minor_units: 200 },
+      parentInstanceIds: ['request'],
+    }),
+  ).toMatchObject({ ok: true, instance: { values: { agreed_amount: 300 } } });
+});
 
 it('seeds domain facts outside the clock and reads their attributes in business dispatch', () => {
   const document = createProcurementModel();
@@ -562,7 +638,7 @@ it('opens the modeled remedy only at breach and closes a request through a forei
       entityRef: original.id,
       actingRoleRef: request!.actorRef,
       parentInstanceIds: ['contract'],
-      callerInputs: { requested_minor_units: 200 },
+      callerInputs: requestInputs,
       injectedInstanceId: 'req',
     }).ok,
   ).toBe(true);
@@ -572,7 +648,7 @@ it('opens the modeled remedy only at breach and closes a request through a forei
       .affordancesOf('req', request!.actorRef)
       .find((a) => a.purpose === 'compensate');
   expect(remedyOf()?.status).toBe('blocked');
-  fork.advanceClock(receipt!.asOf!);
+  fork.advanceClock(afterDeadline);
   expect(remedyOf()?.status).toBe('ready');
   expect(
     runtime.dispatch({

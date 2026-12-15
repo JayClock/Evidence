@@ -228,7 +228,10 @@ export {
   isAllowedRoleContext,
   type EntityPlacementIssue,
 } from './validation/validateEntity.js';
-export { validateAttributeSource } from './validation/validateAttributeSource.js';
+export {
+  contractSourceIssue,
+  validateAttributeSource,
+} from './validation/validateAttributeSource.js';
 export {
   isAllowedPlaysRoleEndpoints,
   isAllowedReferenceEndpoints,
