@@ -124,17 +124,23 @@ it('keeps the renderer authorization ticket and rejects another window’s reply
   });
   const client = await connect(runtime.endpoint, runtime.token);
   try {
-    const input = { name: 'new' };
+    const input = {
+      anchorEvidenceRef: 'evidence.receipt',
+      tracesTo: [{ targetRef: 'evidence.request' }],
+    };
     const pending = client.callTool({
-      name: 'update_model_manifest',
+      name: TOOL_NAMES.trace_evidence,
       arguments: input,
     });
     await vi.waitFor(() => expect(owner.sent).toHaveLength(1));
     expect(writer).toHaveBeenCalledWith(
       owner.contents,
       expect.objectContaining({
-        operator: 'update_model_manifest',
-        command: { operator: 'update_model_manifest', input },
+        operator: 'trace_evidence',
+        command: {
+          operator: 'trace_evidence',
+          input: expect.objectContaining(input),
+        },
         baseline: expect.objectContaining({ manifest: expect.any(Object) }),
       }),
       expect.any(Function),

@@ -365,6 +365,14 @@ describe('EvidenceAgentThread', () => {
         title: '保存故事演练《采购分批收货》 · 已完成',
       },
       {
+        toolName: 'mcp__evidence_mcp__trace_evidence',
+        input: { anchorEvidenceRef: 'evidence.receipt' },
+        output: {
+          createdEntities: [{ id: 'bank-log', key: 'evidence.bank-log' }],
+        },
+        title: '凭证追溯 · 新增 1',
+      },
+      {
         toolName: 'get_api_network_next_hops',
         input: {},
         output: {},
@@ -394,7 +402,7 @@ describe('EvidenceAgentThread', () => {
     );
     fireEvent.click(
       screen.getByRole('button', {
-        name: '完成 1 项建模调整，查阅 5 项上下文，完成交付核验',
+        name: '完成 2 项建模调整，查阅 5 项上下文，完成交付核验',
       }),
     );
     expect(container.querySelectorAll('[data-status="ok"]')).toHaveLength(

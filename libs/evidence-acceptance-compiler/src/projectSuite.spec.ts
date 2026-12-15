@@ -208,27 +208,28 @@ describe('native story acceptance projection', () => {
     expect(projectAcceptanceTests(model)).toEqual(projection);
   });
   it('projects a delegated callback without giving it the request action', () => {
-    const model = createAcceptanceModel();
-    const confirmation = model.entities.find(
-      ({ id }) => id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
-    );
-    if (
-      confirmation?.category !== 'evidence' ||
-      confirmation.contextRef === undefined
-    )
-      throw new Error('Missing confirmation or context');
-    const roleRef = '91bd5913-eb02-59f1-a771-53f2e45951c4';
-    model.entities.push({
-      type: 'entity',
-      category: 'role',
-      kind: 'third_party',
-      id: roleRef,
-      key: 'role.gateway',
-      name: 'Payment notifier',
-      label: '支付通知方',
-      contextRef: confirmation.contextRef,
+    const before = createAcceptanceModel();
+    const confirmationRef = getStep(before).workObjectRef;
+    const traced = executeOperator(before, {
+      operator: 'trace_evidence',
+      input: {
+        anchorEvidenceRef: confirmationRef,
+        boundaryRoles: [
+          { key: 'role.gateway', label: '支付通知方', kind: 'third_party' },
+        ],
+      },
     });
-    confirmation.callbackRoleRefs = [roleRef];
+    const roleRef = traced.createdEntities[0]!.id;
+    const model = structuredClone(
+      executeOperator(traced.document, {
+        operator: 'upsert_entities',
+        input: {
+          entities: [
+            { ref: confirmationRef, callbackRoleRefs: ['role.gateway'] },
+          ],
+        },
+      }).document,
+    );
     getStep(model).actorRef = roleRef;
 
     const projection = projectAcceptanceTests(model);

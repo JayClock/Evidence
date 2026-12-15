@@ -1148,43 +1148,33 @@ describe('CanvasViewport', () => {
     }
   });
   it('shows explicit subjects, compensation and only the typed handoff as a remedy endpoint', () => {
-    let model = createDesktopFixture();
-    for (const [key, name, label] of [
-      ['thing.goods', 'Purchased Goods', '采购商品'],
-      ['thing.parts', 'Spare Parts', '备件'],
-    ] as const) {
-      model = structuredClone(
-        executeOperator(model, {
-          operator: 'upsert_entities',
-          input: {
-            entities: [
-              {
-                key,
-                name,
-                label,
-                kind: 'thing',
-                category: 'participant',
-                contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
-              },
-              {
-                ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
-                references: [{ targetRef: key, label: '标的物' }],
-              },
-            ],
+    const subjectDrafts = [
+      { key: 'thing.goods', name: 'Purchased Goods', label: '采购商品' },
+      { key: 'thing.parts', name: 'Spare Parts', label: '备件' },
+    ];
+    const traced = executeOperator(createDesktopFixture(), {
+      operator: 'trace_evidence',
+      input: {
+        anchorEvidenceRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+        domainParticipants: subjectDrafts.map((subject) => ({
+          ...subject,
+          kind: 'thing',
+          contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+        })),
+        tracesTo: subjectDrafts.map(({ key }) => ({
+          label: '标的物',
+          targetRef: key,
+        })),
+        boundaryRoles: [
+          {
+            key: 'role.delivery-socket',
+            label: '到货凭证能力',
+            kind: 'evidence',
           },
-        }).document,
-      );
-    }
-    model.entities.push({
-      type: 'entity',
-      category: 'role',
-      kind: 'evidence',
-      id: '07244739-3135-5902-a45e-8469104982b4',
-      key: 'role.delivery-socket',
-      name: 'Delivery Verification',
-      label: '到货凭证能力',
-      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        ],
+      },
     });
+    let model = traced.document;
     model = structuredClone(
       executeOperator(model, {
         operator: 'grow_fulfillment',
@@ -1250,9 +1240,7 @@ describe('CanvasViewport', () => {
         '[data-subject-matter]',
       ),
     ).toHaveAttribute('title', '采购商品、备件');
-    expect(card('07244739-3135-5902-a45e-8469104982b4')).toHaveAccessibleName(
-      /凭证角色/,
-    );
+    expect(card(idOf('role.delivery-socket'))).toHaveAccessibleName(/凭证角色/);
     expect(card(idOf('request.refund'))).toHaveTextContent('违约补偿');
     expect(card(idOf('evidence.refund'))).toHaveTextContent('违约补偿');
     expect(
