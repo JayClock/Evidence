@@ -23,6 +23,7 @@ import {
   entityReferences,
 } from './entityMutations.js';
 import { createModelSession, ModelMutationError } from '../index.js';
+import { createRuleMutator } from './ruleMutations.js';
 
 const base = () => createProcurementModel();
 
@@ -683,6 +684,65 @@ describe('deleteEntitiesMutator', () => {
       ),
     ).toBe(false);
     expect(outcome.undo()).toEqual(document);
+  });
+
+  it('cascades rules bound to deleted evidence even when their subject or target survives', () => {
+    const document = base();
+    const slip = document.entities.find(
+      ({ key }) => key === 'evidence.bank-slip',
+    )!;
+    const confirmation = document.entities.find(
+      ({ id }) => id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+    )!;
+    const rules = {
+      type: 'rule',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      bindings: { slip: { ref: slip.id } },
+    } as const;
+    createRuleMutator(document, {
+      ...rules,
+      id: 'rule.bank-slip-required',
+      kind: 'precondition',
+      label: '检查银行回单',
+      description: '付款确认前检查银行回单。',
+      expression: 'has(slip.created_at)',
+      trigger: { event: 'before_emit', subjectRef: confirmation.id },
+      resultType: 'bool',
+    });
+    confirmation.attributes!.push({
+      name: 'posted_at',
+      label: '银行入账时间',
+      meaning: '取自银行回单的形成时间。',
+      valueType: 'timestamp',
+      required: false,
+    });
+    createRuleMutator(document, {
+      ...rules,
+      id: 'rule.bank-slip-time',
+      kind: 'derivation',
+      label: '取银行入账时间',
+      description: '从银行回单读取入账时间。',
+      expression: 'slip.created_at',
+      target: { entityRef: confirmation.id, attribute: 'posted_at' },
+      resultType: 'timestamp',
+    });
+    expect(confirmation.attributes?.at(-1)?.derivedByRuleRef).toBe(
+      'rule.bank-slip-time',
+    );
+    const session = createModelSession({ document });
+    const outcome = session.dispatch({
+      operator: 'delete_entities',
+      input: { entityRefs: [slip.key], cascade: true },
+    });
+    expect(outcome.document.rules).toEqual(document.rules.slice(0, -2));
+    expect(
+      outcome.document.entities
+        .find(({ id }) => id === confirmation.id)
+        ?.attributes?.at(-1),
+    ).not.toHaveProperty('derivedByRuleRef');
+    expect(strictValidateDomainModel(outcome.document).issues).toEqual([]);
+    session.undo();
+    expect(session.getDocument()).toBe(document);
   });
 
   it('still refuses cascade when responsibility depends on the object', () => {

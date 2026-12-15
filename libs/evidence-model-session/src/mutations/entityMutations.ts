@@ -344,16 +344,9 @@ export const entityReferences = (
       references.push({
         id: rule.id,
         description: `rule '${rule.id}'`,
-        removable:
-          !document.entities.some(
-            (e) =>
-              e.id !== entityId &&
-              (e.id === rule.trigger?.subjectRef ||
-                e.id === rule.target?.entityRef),
-          ) &&
-          !document.stories.some(
-            (story) => story.forkedFrom?.triggerRuleRef === rule.id,
-          ),
+        removable: !document.stories.some(
+          (story) => story.forkedFrom?.triggerRuleRef === rule.id,
+        ),
       });
     }
   }
@@ -435,7 +428,18 @@ export const deleteEntitiesMutator = (
           delete attribute.derivedByRuleRef;
       }
     }
-    draft.rules = draft.rules.filter((rule) => !removedIds.has(rule.id));
+    const removedRules = new Set(
+      draft.rules.filter(({ id }) => removedIds.has(id)).map(({ id }) => id),
+    );
+    draft.rules = draft.rules.filter(({ id }) => !removedRules.has(id));
+    for (const assumption of draft.assumptions ?? []) {
+      for (const target of assumption.targetRefs) {
+        if (!target.ruleIds?.some((id) => removedRules.has(id))) continue;
+        const ruleIds = target.ruleIds.filter((id) => !removedRules.has(id));
+        if (ruleIds.length) target.ruleIds = ruleIds;
+        else delete target.ruleIds;
+      }
+    }
   }
   return true;
 };
