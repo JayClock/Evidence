@@ -810,6 +810,42 @@ describe('createEvidenceTools', () => {
     }
   });
 
+  it.each(['get_aggregate_tree', 'list_domain_stories'])(
+    '%s guides unknown and non-domain references to valid contexts',
+    async (name) => {
+      const document = createProcurementModel();
+      const domains = document.entities.filter(
+        ({ category, kind }) => category === 'context' && kind === 'domain',
+      );
+      const domain = domains[0]!;
+      const contract = document.entities.find(
+        ({ category, kind }) => category === 'context' && kind === 'contract',
+      )!;
+      const tool = createModelTools({
+        loadDocument: async () => document,
+        commitOperator: async () => {
+          throw new Error('not invoked');
+        },
+      }).find((tool) => tool.name === name)!;
+      for (const contextRef of ['context.missing', contract.key]) {
+        const result = await tool.run({ contextRef });
+        expect(result.isError).toBe(true);
+        expect(result.text).toContain('inspect_context_map');
+        expect(result.value).toMatchObject({
+          availableDomainContexts: domains.map(({ id, key, label }) => ({
+            id,
+            key,
+            label,
+          })),
+        });
+      }
+      const byKey = await tool.run({ contextRef: domain.key });
+      expect(byKey.isError).toBeUndefined();
+      expect(byKey).toEqual(await tool.run({ contextRef: domain.id }));
+      expect((await tool.run({})).isError).toBeUndefined();
+    },
+  );
+
   it('bootstraps the current focus and resolves explicit business keys', async () => {
     const document = createProcurementModel();
     const entity = document.entities[0]!;

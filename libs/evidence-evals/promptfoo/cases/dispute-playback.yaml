@@ -1,4 +1,4 @@
-- description: D01 用原始单据核对实际支付争议
+- description: DP01 用原始单据核对实际支付争议
   vars:
     example: commodity-rfp
     request: 请给直接下单的故事增加一条模拟争议考题。采购方声称已经支付 45 元，请用实际演练里的付款回执和字段举证，保存到审核台。

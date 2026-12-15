@@ -7,7 +7,6 @@ import {
 import {
   EntityRefSchema,
   findEntityByRef,
-  resolveEntityInDraft,
   MODEL_OPERATORS,
   ModelMutationError,
   type ModelOperatorName,
@@ -118,6 +117,33 @@ const define = <Schema extends z.ZodObject>(
     run: async (input) => definition.run(definition.parameters.parse(input)),
   };
 };
+
+const domainContextGuidance =
+  '先用 inspect_context_map 获取领域上下文的 key/id 作为 contextRef；查看全部时省略 contextRef，不要猜测 key。';
+
+function queryDomainContexts(
+  document: DomainModelDocument,
+  ref: string | undefined,
+  select: (id?: string) => unknown,
+): ModelToolResult {
+  const context =
+    ref === undefined ? undefined : findEntityByRef(document, ref);
+  if (
+    ref !== undefined &&
+    !(context?.category === 'context' && context.kind === 'domain')
+  ) {
+    const error = `未找到领域上下文「${ref}」。请先调用 inspect_context_map 定位，或从 availableDomainContexts 选取 key/id 重试；查看全部时请省略 contextRef。`;
+    const availableDomainContexts = document.entities
+      .filter(
+        (entity) => entity.category === 'context' && entity.kind === 'domain',
+      )
+      .map(({ id, key, label }) => ({ id, key, label }));
+    const value = { error, availableDomainContexts };
+    return { text: JSON.stringify(value, null, 2), value, isError: true };
+  }
+  const value = select(context?.id);
+  return { text: JSON.stringify(value, null, 2), value };
+}
 
 /** Internal registry for MCP model tools; independent of the transport and SDK. */
 export const createModelTools = (
@@ -320,30 +346,25 @@ export const createModelTools = (
     define({
       name: MODEL_TOOL_NAMES.getAggregateTree,
       label: '查看领域聚合树',
-      description:
-        '读取领域根、父子路径、归属角色、全局角色与写权限。可按 contextRef 筛选。',
+      description: `读取领域根、父子路径、归属角色、全局角色与写权限。${domainContextGuidance}`,
       parameters: z.strictObject({ contextRef: EntityRefSchema.optional() }),
       readOnly: true,
       run: async ({ contextRef }) => {
         const document = await ports.loadDocument();
-        return json([
-          ...aggregateTree(
-            document,
-            contextRef && resolveEntityInDraft(document, contextRef).id,
-          ).values(),
+        return queryDomainContexts(document, contextRef, (id) => [
+          ...aggregateTree(document, id).values(),
         ]);
       },
     }),
     define({
       name: MODEL_TOOL_NAMES.listDomainStories,
       label: '列出领域生命周期',
-      description: '查看领域故事及其操作步骤，可按领域上下文过滤。',
+      description: `查看领域故事及其操作步骤。${domainContextGuidance}`,
       parameters: z.strictObject({ contextRef: EntityRefSchema.optional() }),
       readOnly: true,
       run: async ({ contextRef }) => {
         const document = await ports.loadDocument();
-        const id = contextRef && resolveEntityInDraft(document, contextRef).id;
-        return json(
+        return queryDomainContexts(document, contextRef, (id) =>
           (document.domainStories ?? []).filter(
             (story) => !id || story.contextRef === id,
           ),
