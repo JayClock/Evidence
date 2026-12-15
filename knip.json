@@ -42,7 +42,7 @@
     },
     "libs/evidence-evals": {
       "entry": [
-        "src/promptfoo/{evidenceProvider,langfuseReporter,matrixReport,sensorAssert}.ts!"
+        "src/promptfoo/{evidenceProvider,langfuseReporter,sensorAssert}.ts!"
       ],
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!"]
     },

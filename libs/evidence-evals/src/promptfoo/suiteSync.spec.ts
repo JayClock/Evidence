@@ -128,8 +128,14 @@ it.each([
   'models',
   'hardening',
   'grader-calibration',
-])('loads every case referenced by %s', (name) => {
-  for (const ref of yaml(name).tests) {
+])('loads every case and wires the Langfuse hook for %s', (name) => {
+  const suite = yaml(name);
+  expect(suite.extensions).toEqual([
+    'file://../dist/promptfoo/langfuseReporter.js:afterAll',
+  ]);
+  for (const provider of suite.providers)
+    expect(provider.config.suite).toBe(suite.tags.suite);
+  for (const ref of suite.tests) {
     expect(ref).toMatch(/^file:\/\/cases\/.*\.yaml$/);
     expect(yaml(ref.slice(7, -5))).toBeInstanceOf(Array);
   }

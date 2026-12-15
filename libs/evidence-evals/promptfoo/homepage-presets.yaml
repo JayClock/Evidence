@@ -1,13 +1,12 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
-tags: { suite: homepage-presets }
+tags: { suite: &suite homepage-presets }
 description: Evidence desktop homepage drafts
 prompts: [file://request.txt]
 providers:
   - id: file://../dist/promptfoo/evidenceProvider.js
-    config:
-      captureTrace: true
+    config: { suite: *suite }
 sharing: false
-extensions: [file://../dist/promptfoo/matrixReport.js:afterAll]
+extensions: [file://../dist/promptfoo/langfuseReporter.js:afterAll]
 evaluateOptions:
   repeat: 3
   maxConcurrency: 2

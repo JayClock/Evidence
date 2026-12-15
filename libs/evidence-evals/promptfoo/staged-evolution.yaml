@@ -1,10 +1,12 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
-tags: { suite: staged-evolution }
+tags: { suite: &suite staged-evolution }
 description: Evidence staged modeling and multi-turn evolution
 prompts: [file://request.txt]
-providers: [file://../dist/promptfoo/evidenceProvider.js]
+providers:
+  - id: file://../dist/promptfoo/evidenceProvider.js
+    config: { suite: *suite }
 sharing: false
-extensions: [file://../dist/promptfoo/matrixReport.js:afterAll]
+extensions: [file://../dist/promptfoo/langfuseReporter.js:afterAll]
 evaluateOptions:
   maxConcurrency: 2
 defaultTest:

@@ -1,30 +1,31 @@
-tags: { suite: ablation }
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+tags: { suite: &suite ablation }
 description: Evidence instruction ablation
 prompts: [file://request.txt]
 providers:
   - id: &provider file://../dist/promptfoo/evidenceProvider.js
     label: baseline-full
-    config: { omitPromptSections: [] }
+    config: { suite: *suite, omitPromptSections: [] }
   - id: *provider
     label: omit-modeling
-    config: { omitPromptSections: [modeling] }
+    config: { suite: *suite, omitPromptSections: [modeling] }
   - id: *provider
     label: omit-storming
-    config: { omitPromptSections: [storming] }
+    config: { suite: *suite, omitPromptSections: [storming] }
   - id: *provider
     label: omit-clarification
-    config: { omitPromptSections: [clarification] }
+    config: { suite: *suite, omitPromptSections: [clarification] }
   - id: *provider
     label: omit-whatIf
-    config: { omitPromptSections: [whatIf] }
+    config: { suite: *suite, omitPromptSections: [whatIf] }
   - id: *provider
     label: omit-workflow
-    config: { omitPromptSections: [workflow] }
+    config: { suite: *suite, omitPromptSections: [workflow] }
   - id: *provider
     label: omit-rehearsal
-    config: { omitPromptSections: [rehearsal] }
+    config: { suite: *suite, omitPromptSections: [rehearsal] }
 sharing: false
-extensions: [file://../dist/promptfoo/matrixReport.js:afterAll]
+extensions: [file://../dist/promptfoo/langfuseReporter.js:afterAll]
 evaluateOptions:
   repeat: 3
   maxConcurrency: 2

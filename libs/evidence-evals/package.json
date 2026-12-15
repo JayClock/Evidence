@@ -32,49 +32,49 @@
         ]
       },
       "eval-regression": {
-        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/regression.yaml -o dist/evals/regression.json dist/evals/regression.html dist/evals/regression.csv",
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/regression.yaml -o dist/evals/regression.json",
         "dependsOn": [
           "build"
         ]
       },
       "eval-homepage": {
-        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/homepage-presets.yaml --no-cache -o dist/evals/homepage-presets.json dist/evals/homepage-presets.html dist/evals/homepage-presets.csv",
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/homepage-presets.yaml --no-cache -o dist/evals/homepage-presets.json",
         "dependsOn": [
           "build"
         ]
       },
       "eval-staged": {
-        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/staged-evolution.yaml --no-cache -o dist/evals/staged-evolution.json dist/evals/staged-evolution.html dist/evals/staged-evolution.csv",
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/staged-evolution.yaml --no-cache -o dist/evals/staged-evolution.json",
         "dependsOn": [
           "build"
         ]
       },
       "eval-capability": {
-        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/capability.yaml -o dist/evals/capability.json dist/evals/capability.html dist/evals/capability.csv",
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/capability.yaml -o dist/evals/capability.json",
         "dependsOn": [
           "build"
         ]
       },
       "eval-ablation": {
-        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/ablation.yaml --no-cache -o dist/evals/ablation.json dist/evals/ablation.html dist/evals/ablation.csv",
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/ablation.yaml --no-cache -o dist/evals/ablation.json",
         "dependsOn": [
           "build"
         ]
       },
       "eval-matrix": {
-        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/models.yaml --no-cache -o dist/evals/models.json dist/evals/models.html dist/evals/models.csv",
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/models.yaml --no-cache -o dist/evals/models.json",
         "dependsOn": [
           "build"
         ]
       },
       "eval-hardening": {
-        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/hardening.yaml --no-cache -o dist/evals/hardening.json dist/evals/hardening.html dist/evals/hardening.csv",
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/hardening.yaml --no-cache -o dist/evals/hardening.json",
         "dependsOn": [
           "build"
         ]
       },
       "eval-grader-calibration": {
-        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/grader-calibration.yaml --no-cache -o dist/evals/grader-calibration.json dist/evals/grader-calibration.html dist/evals/grader-calibration.csv",
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/grader-calibration.yaml --no-cache -o dist/evals/grader-calibration.json",
         "dependsOn": [
           "build"
         ]

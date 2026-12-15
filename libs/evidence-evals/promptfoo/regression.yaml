@@ -1,9 +1,12 @@
-tags: { suite: regression }
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+tags: { suite: &suite regression }
 description: Evidence modeling regression
 prompts: [file://request.txt]
-providers: [file://../dist/promptfoo/evidenceProvider.js]
+providers:
+  - id: file://../dist/promptfoo/evidenceProvider.js
+    config: { suite: *suite }
 sharing: false
-extensions: [file://../dist/promptfoo/matrixReport.js:afterAll]
+extensions: [file://../dist/promptfoo/langfuseReporter.js:afterAll]
 evaluateOptions:
   repeat: 3
   maxConcurrency: 2

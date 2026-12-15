@@ -84,7 +84,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -97,59 +96,51 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: test -n "$OPENAI_API_KEY" || { echo 'Set the OPENAI_API_KEY repository secret.' >&2; exit 1; }
-      - name: Evaluate base regression
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PROMPTFOO_FAILED_TEST_EXIT_CODE: '0'
-        run: |
-          if git cat-file -e "$BASE_SHA:libs/evidence-evals/promptfoo/regression.yaml"; then
-            git worktree add --detach "$RUNNER_TEMP/evals-base" "$BASE_SHA"
-            cd "$RUNNER_TEMP/evals-base"
-            pnpm install --frozen-lockfile
-            pnpm api:setup
-            pnpm evals:regression --no-table --no-cache
-          fi
-      - name: Run selected suite
+      - name: Run Promptfoo suites
+        shell: bash
         env:
           SUITE: ${{ inputs.suite || 'regression' }}
+          CALIBRATE: ${{ needs.select.outputs.calibrate }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
           PROMPTFOO_PASS_RATE_THRESHOLD: '100'
+          FORCE_COLOR: '0'
         run: |
-          if [[ "$SUITE" =~ ^(capability|ablation|matrix)$ ]]; then
-            export PROMPTFOO_FAILED_TEST_EXIT_CODE=0
-          fi
-          pnpm "evals:$SUITE" --no-table --no-cache
-          if [[ "$SUITE" =~ ^(capability|ablation|matrix)$ ]]; then
-            node -e 'const {columns}=require(`./dist/evals/${process.env.SUITE}-summary.json`); if(columns.some(c=>c.errors || c.graderErrors)) throw Error("Incomplete evaluation")'
-          fi
-      - name: Compare base and head
-        if: "!cancelled() && github.event_name == 'pull_request' && hashFiles('dist/evals/regression.json') != ''"
-        run: node libs/evidence-evals/dist/promptfoo/prComparison.js "$RUNNER_TEMP/evals-base/dist/evals" dist/evals > "$RUNNER_TEMP/comparison.md"
-      - name: Comment with the comparison
-        if: "!cancelled() && github.event_name == 'pull_request' && hashFiles('dist/evals/regression.json') != ''"
+          suites=("$SUITE")
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then suites+=(hardening); fi
+          if [[ "$CALIBRATE" == true ]]; then suites+=(grader-calibration); fi
+          summary="$RUNNER_TEMP/agent-evals.md"
+          printf '## Agent evaluations\n' > "$summary"
+          failed=0
+          for suite in "${suites[@]}"; do
+            log="$RUNNER_TEMP/agent-eval-$suite.log"
+            status=0
+            pnpm "evals:$suite" --no-table --no-cache 2>&1 | tee "$log" || status=$?
+            if (( status != 0 )); then failed=1; fi
+            {
+              printf '\n### %s (exit %s)\n\n' "$suite" "$status"
+              printf '```text\n'
+              awk '/^Results:$/ { n=3; print; next } n > 0 { print; n-- }' "$log"
+              printf '```\n\n'
+              grep -E '^Langfuse Experiment: https?://[^[:space:]]+$' "$log" || true
+            } >> "$summary"
+          done
+          tee -a "$GITHUB_STEP_SUMMARY" < "$summary"
+          exit "$failed"
+      - name: Comment with Promptfoo results
+        if: "!cancelled() && github.event_name == 'pull_request'"
         uses: actions/github-script@v7
         with:
           script: |
-            const body = require('node:fs').readFileSync(process.env.RUNNER_TEMP + '/comparison.md', 'utf8');
+            const fs = require('node:fs');
+            const summary = process.env.RUNNER_TEMP + '/agent-evals.md';
+            if (!fs.existsSync(summary)) return;
+            const body = fs.readFileSync(summary, 'utf8');
             await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
-      - name: Check L2 hardening
-        if: github.event_name == 'pull_request'
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PROMPTFOO_PASS_RATE_THRESHOLD: '100'
-        run: pnpm evals:hardening --no-table
-      - name: Calibrate the changed grader
-        if: needs.select.outputs.calibrate == 'true'
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PROMPTFOO_PASS_RATE_THRESHOLD: '100'
-        run: pnpm evals:grader-calibration --no-table
       - uses: actions/upload-artifact@v4
         if: "!cancelled() && hashFiles('dist/evals/*.json') != ''"
         with:
           name: agent-evals
-          path: |
-            dist/evals/*.json
-            dist/evals/*.html
+          path: dist/evals/*.json

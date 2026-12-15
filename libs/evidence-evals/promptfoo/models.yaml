@@ -1,14 +1,19 @@
-tags: { suite: matrix }
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+tags: { suite: &suite matrix }
 description: Evidence model upgrade matrix
 prompts: [file://request.txt]
 providers:
   - id: &provider file://../dist/promptfoo/evidenceProvider.js
+    label: reference
+    config: { suite: *suite }
   - id: *provider
+    label: candidate
     config:
+      suite: *suite
       providerId: "{{ env.EVIDENCE_EVAL_CANDIDATE_PROVIDER | default(env.EVIDENCE_EVAL_PROVIDER) | default('openai') }}"
       modelId: "{{ env.EVIDENCE_EVAL_CANDIDATE_MODEL | default('gpt-4.1') }}"
 sharing: false
-extensions: [file://../dist/promptfoo/matrixReport.js:afterAll]
+extensions: [file://../dist/promptfoo/langfuseReporter.js:afterAll]
 evaluateOptions:
   repeat: 3
   maxConcurrency: 2
