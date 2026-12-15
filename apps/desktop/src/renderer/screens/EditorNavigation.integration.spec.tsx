@@ -93,9 +93,8 @@ describe('EditorScreen stage navigation', () => {
     const rail = within(screen.getByRole('complementary', { name: '业务流' }));
     const inbox = within(rail.getByRole('region', { name: '待确认收件箱' }));
     const review = within(screen.getByRole('region', { name: '业务故事' }));
-    expect(top.queryByRole('button', { name: /待确认/ })).toBeNull();
     await review.findByText('本故事待确认 1 项');
-    fireEvent.click(review.getByRole('button', { name: /下一项（第 1 步）/ }));
+    fireEvent.click(top.getByRole('button', { name: '待确认 1' }));
     const assumption = (
       await review.findByRole('heading', { name: '签署即生效' })
     ).closest('article');
@@ -103,6 +102,7 @@ describe('EditorScreen stage navigation', () => {
     expect(review.queryByRole('navigation', { name: '争议待核对' })).toBeNull();
     fireEvent.click(review.getByRole('button', { name: /^确认当前口径/ }));
     expect(review.queryByText(/本故事待确认/)).toBeNull();
+    expect(top.queryByRole('button', { name: /^待确认/ })).toBeNull();
     expect(inbox.queryByRole('button', { name: /签署即生效/ })).toBeNull();
 
     fireEvent.click(top.getByRole('radio', { name: '工程视角' }));

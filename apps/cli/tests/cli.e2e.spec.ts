@@ -87,7 +87,7 @@ it('watches saved model and settings changes, preserving the last valid release 
   const timeout = 8_000;
   const waitFor = (message: string) =>
     expect.poll(() => output, { timeout }).toContain(message);
-  const sync = 'OpenAPI release and acceptance synchronized';
+  const sync = 'OpenAPI and acceptance synchronized';
   try {
     await waitFor(sync);
     const bruno = path.join(
@@ -127,7 +127,7 @@ it('watches saved model and settings changes, preserving the last valid release 
         resultType: 'bool',
       }),
     );
-    await waitFor('Acceptance blocked:');
+    await waitFor('Delivery blocked:');
     expect(snapshot()).toEqual(previous);
 
     output = '';
@@ -166,7 +166,7 @@ it('watches saved model and settings changes, preserving the last valid release 
         acceptance: { clockHeader: 'x-next-clock' },
       }),
     );
-    await waitFor('Acceptance failed:');
+    await waitFor('Delivery failed:');
     expect(snapshot()).toEqual(beforeConflict);
   } catch (error) {
     throw new Error(`Delivery watcher failed: ${output}`, { cause: error });

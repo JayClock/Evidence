@@ -396,7 +396,9 @@ it.each([
     const document = await topologyFixture();
     const key = 'rfp.inquiry';
     const id = 'rule.positive-inquiry-quantity';
-    const inquiry = document.entities.find((entity) => entity.key === key)!;
+    const inquiry = document.entities.find((entity) => entity.key === key);
+    if (inquiry?.category !== 'evidence' || !inquiry.contextRef)
+      throw new Error('Missing inquiry evidence or context in fixture');
     const finalDocument: DomainModelDocument = {
       ...document,
       rules: [
@@ -405,6 +407,8 @@ it.each([
           type: 'rule',
           id,
           label: '询价数量必须大于零',
+          description: '没有有效的采购数量时不接受询价。',
+          contextRef: inquiry.contextRef,
           kind,
           trigger: {
             event,
