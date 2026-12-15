@@ -18,11 +18,8 @@ const lensTabClass =
 export const WorkbenchTopBar = ({
   state,
   surfaces,
-  pendingAssumptionCount,
   healthBlocks,
   healthSuggestions,
-  unresolvedDisputeCount,
-  reviewPending,
   saveStatus,
   deliveryProgress,
   checking,
@@ -32,11 +29,8 @@ export const WorkbenchTopBar = ({
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
-  pendingAssumptionCount: number;
   healthBlocks: number;
   healthSuggestions: number;
-  unresolvedDisputeCount: number;
-  reviewPending: () => void;
   saveStatus: ReactNode;
   deliveryProgress?: string;
   checking: boolean;
@@ -45,7 +39,6 @@ export const WorkbenchTopBar = ({
   openCommands: () => void;
 }) => {
   const [saving, setSaving] = useState(false);
-  const pendingCount = pendingAssumptionCount + unresolvedDisputeCount;
   const saveDraft = async () => {
     if (!state.persistenceId || saving || state.session.isDocumentLocked())
       return;
@@ -128,22 +121,6 @@ export const WorkbenchTopBar = ({
         </ToggleGroupItem>
       </ToggleGroup>
       <div className="evidence-no-drag flex items-center justify-end gap-1.5">
-        {pendingCount > 0 && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="rounded-full border-warning-border bg-warning-subtle px-2.5 text-warning hover:border-warning hover:bg-warning-subtle"
-            title={`${pendingAssumptionCount} 条口径待拍板 · ${unresolvedDisputeCount} 条争议待核对`}
-            onClick={reviewPending}
-          >
-            <span
-              aria-hidden="true"
-              className="size-1.5 rounded-full bg-warning"
-            />
-            待确认 <span className="tabular-nums">{pendingCount}</span>
-          </Button>
-        )}
         <Button
           type="button"
           size="sm"

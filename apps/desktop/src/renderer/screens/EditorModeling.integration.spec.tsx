@@ -73,12 +73,8 @@ it('locks a derived request field from the central contract and supports undo', 
   );
   render(<EditorScreen rootPath="/models/procurement" />);
   await readyCanvas();
-  const navigator = await selectCanvasFlow();
-  fireEvent.click(
-    within(
-      navigator.getByRole('list', { name: '采购履约流的步骤' }),
-    ).getAllByRole('button')[1]!,
-  );
+  await selectCanvasFlow();
+  fireEvent.click(screen.getByRole('button', { name: '步骤 2' }));
   fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
   const contract = within(
     await screen.findByRole('region', { name: '字段契约与来源锁' }),
@@ -460,8 +456,10 @@ describe('Editor modeling and patch review', () => {
     }));
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    const top = within(screen.getByRole('banner', { name: '工作台顶栏' }));
-    fireEvent.click(await top.findByRole('button', { name: '待确认 1' }));
+    const inbox = within(
+      await screen.findByRole('region', { name: '待确认收件箱' }),
+    );
+    fireEvent.click(inbox.getByRole('button', { name: /签署即生效/ }));
     const drawer = within(
       await screen.findByRole('region', { name: '业务故事' }),
     );
@@ -607,8 +605,10 @@ describe('Editor modeling and patch review', () => {
     );
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    const top = within(screen.getByRole('banner', { name: '工作台顶栏' }));
-    fireEvent.click(top.getByRole('button', { name: '待确认 1' }));
+    const inbox = within(
+      await screen.findByRole('region', { name: '待确认收件箱' }),
+    );
+    fireEvent.click(inbox.getByRole('button', { name: /约定周五交付/ }));
     const review = within(screen.getByRole('region', { name: '业务故事' }));
     const card = (
       await review.findByRole('heading', { name: '约定周五交付' })

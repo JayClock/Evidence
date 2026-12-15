@@ -1,3 +1,4 @@
+import { chooseOption } from '@evidence/desktop-testing/select';
 import {
   act,
   fireEvent,
@@ -277,22 +278,18 @@ describe('Editor playback', () => {
     )!;
     const canvas = within(viewport);
     const drawer = await selectCanvasFlow();
-    expect(drawer.getByRole('heading', { name: '前置条件' })).toBeVisible();
-    expect(drawer.getByText('已有库存《设备库存》')).toBeVisible();
+    expect(drawer.queryByText('流程步骤')).toBeNull();
     expect(drawer.queryByRole('button', { name: '播放模拟' })).toBeNull();
     expect(
       await screen.findByRole('article', { name: '业务单据' }),
     ).toHaveTextContent('采购协议');
     expect(canvas.queryByRole('region', { name: '当前步叙事' })).toBeNull();
-    const steps = within(
-      drawer.getByRole('list', { name: '采购履约流的步骤' }),
-    );
-    expect(steps.getAllByRole('button')).toHaveLength(3);
-    expect(steps.getAllByRole('button')[0]).toHaveTextContent('采购协议');
+    const review = screen.getByRole('region', { name: '业务故事' });
+    expect(review.querySelectorAll('[data-story-step]')).toHaveLength(3);
     fireEvent.click(canvas.getByRole('button', { name: /^交付请求（/ }));
-    expect(steps.getAllByRole('button')[1]).toHaveAttribute(
-      'aria-current',
-      'step',
+    expect(review.querySelector('[aria-current="step"]')).toHaveAttribute(
+      'data-story-step',
+      '2',
     );
     expect(canvas.queryByRole('region', { name: '当前步叙事' })).toBeNull();
     expect(canvas.queryByRole('button', { name: '推演此步' })).toBeNull();
@@ -395,19 +392,14 @@ describe('Editor playback', () => {
     ).toEqual(['端到端旅程', '业务故事导航', '支撑域']);
     const journey = left.getByRole('button', { name: /采购结算旅程.*3 幕/ });
     fireEvent.click(journey);
-    fireEvent.click(await left.findByText('流程步骤'));
     const acts = within(await left.findByRole('list', { name: '旅程分幕' }));
     const first = acts.getByRole('button', { name: /^1\..*sub1/ });
     const second = acts.getByRole('button', { name: /^2\..*sub2/ });
     const last = acts.getByRole('button', { name: /^3\..*结算/ });
-    expect(first).toHaveAttribute('aria-expanded', 'true');
-    expect(second).toHaveAttribute('aria-expanded', 'false');
-    expect(last).toHaveAttribute('aria-expanded', 'false');
-    expect(
-      acts
-        .getByRole('list', { name: /\[sub1\]的步骤/ })
-        .querySelector('[aria-current="step"]'),
-    ).toBeVisible();
+    expect(first).toHaveAttribute('aria-current', 'true');
+    expect(second).not.toHaveAttribute('aria-current');
+    expect(last).not.toHaveAttribute('aria-current');
+    expect(acts.queryByRole('list')).toBeNull();
     expect(
       within(screen.getByRole('group', { name: '当前业务流' })).getByText(
         '1/7',
@@ -415,13 +407,8 @@ describe('Editor playback', () => {
     ).toBeVisible();
 
     fireEvent.click(second);
-    expect(second).toHaveAttribute('aria-expanded', 'true');
-    expect(last).toHaveAttribute('aria-expanded', 'false');
-    const sub2Steps = acts.getByRole('list', { name: /\[sub2\]的步骤/ });
-    expect(within(sub2Steps).getAllByRole('button')[0]).toHaveAttribute(
-      'aria-current',
-      'step',
-    );
+    expect(second).toHaveAttribute('aria-current', 'true');
+    expect(last).not.toHaveAttribute('aria-current');
     const banner = within(screen.getByRole('group', { name: '当前业务流' }));
     expect(banner.getByText('幕 2 · sub2')).toBeVisible();
     expect(banner.getByText('4/7')).toBeVisible();
@@ -429,11 +416,10 @@ describe('Editor playback', () => {
     expect(right.getByRole('heading', { name: /sub2/ })).toBeVisible();
     expect(right.getByRole('article', { name: '业务单据' })).toBeVisible();
 
-    fireEvent.click(left.getByRole('button', { name: '筛选流程' }));
     fireEvent.click(screen.getByRole('button', { name: '折叠全部' }));
-    expect(second).toHaveAttribute('aria-expanded', 'true');
+    expect(second).toHaveAttribute('aria-current', 'true');
     expect(left.queryByRole('treeitem')).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: '业务故事' }));
+    chooseOption(left.getByRole('combobox', { name: '流程类型' }), '业务故事');
     expect(left.queryByRole('region', { name: '端到端旅程' })).toBeNull();
     expect(left.getByRole('region', { name: '业务故事导航' })).toBeVisible();
     expect(banner.getByText('4/7')).toBeVisible();
@@ -508,12 +494,17 @@ describe('Editor playback', () => {
     );
     fireEvent.click(left.getByRole('treeitem', { name: /采购履约流/ }));
     expect(select).toHaveTextContent(primary.title);
-    const steps = within(left.getByRole('list', { name: '采购履约流的步骤' }));
-    fireEvent.click(steps.getAllByRole('button')[2]!);
+    const stepToggle = (sequence: number) =>
+      screen
+        .getByRole('region', { name: '业务故事' })
+        .querySelector<HTMLElement>(
+          `[data-story-step="${sequence}"] [data-story-step-toggle]`,
+        )!;
+    fireEvent.click(stepToggle(3));
     expect(await right.findByLabelText('请求 URL')).toHaveTextContent(
       `/${primary.steps[2]!.id}`,
     );
-    fireEvent.click(steps.getAllByRole('button')[1]!);
+    fireEvent.click(stepToggle(2));
     expect(right.getByLabelText('请求 URL')).toHaveTextContent(
       `/${primary.steps[1]!.id}`,
     );
@@ -784,8 +775,6 @@ describe('Editor playback', () => {
     expect(
       sandbox.getByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('第 3 步 · 交付确认');
-    const rows = within(screen.getByRole('list', { name: '采购履约流的步骤' }));
-    expect(rows.getAllByRole('button')[2]).toBeDisabled();
     expect(screen.getByRole('button', { name: '步骤 3' })).toBeDisabled();
     expect(
       screen.getByRole('button', { name: /^交付请求（/ }),
@@ -806,8 +795,10 @@ describe('Editor playback', () => {
       ).toHaveTextContent('仲裁移交'),
     );
     expect(
-      screen.getByRole('list', { name: '仲裁移交的步骤' }),
-    ).toHaveTextContent('1供应方 · 提交《仲裁移交》');
+      screen
+        .getByRole('region', { name: '业务故事' })
+        .querySelector('[aria-current="step"]'),
+    ).toHaveTextContent('仲裁移交');
     fireEvent.click(parent);
     await waitFor(() =>
       expect(
@@ -815,10 +806,10 @@ describe('Editor playback', () => {
       ).toHaveTextContent('交付请求'),
     );
     expect(
-      within(
-        screen.getByRole('list', { name: '采购履约流的步骤' }),
-      ).getAllByRole('button')[1],
-    ).toHaveAttribute('aria-current', 'step');
+      screen
+        .getByRole('region', { name: '业务故事' })
+        .querySelector('[aria-current="step"]'),
+    ).toHaveAttribute('data-story-step', '2');
   });
 
   it('sends an open-ended exception with the current request and no deterministic trigger', async () => {

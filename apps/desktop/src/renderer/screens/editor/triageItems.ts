@@ -1,0 +1,84 @@
+import type { FlowScenarioTrace } from '@evidence/model-core';
+import type { DomainModelDocument } from '@evidence/schema';
+import { disputeStepIn } from '@evidence/desktop-feature-story';
+
+export interface TriageItem {
+  id: string;
+  kind: 'assumption' | 'dispute';
+  title: string;
+  flowId: string;
+  flowTitle: string;
+  sequence: number;
+}
+
+export function buildTriage(
+  document: Pick<DomainModelDocument, 'assumptions' | 'disputes'>,
+  flows: readonly FlowScenarioTrace[],
+) {
+  const reviewable = flows.map((flow) => ({
+    ...flow,
+    steps: flow.steps.filter(
+      ({ origin }) => flow.journey || origin === 'local',
+    ),
+  }));
+  const inbox: TriageItem[] = [];
+  const byFlow = new Map<string, TriageItem[]>();
+  function add(
+    item: Pick<TriageItem, 'id' | 'kind' | 'title'>,
+    owner: string | undefined,
+    findStep: (
+      steps: FlowScenarioTrace['steps'],
+    ) => { sequence: number } | undefined,
+  ) {
+    const targets = reviewable.flatMap(({ flowId, flowTitle, steps }) => {
+      const step = findStep(steps);
+      if (!step) return [];
+      const target = { ...item, flowId, flowTitle, sequence: step.sequence };
+      const storyItems = byFlow.get(flowId) ?? [];
+      storyItems.push(target);
+      byFlow.set(flowId, storyItems);
+      return [target];
+    });
+    const target = targets.find(({ flowId }) => flowId === owner) ?? targets[0];
+    if (target) inbox.push(target);
+  }
+  for (const assumption of document.assumptions ?? []) {
+    if (assumption.status !== 'ai_assumed' || assumption.impact !== 'high')
+      continue;
+    add(
+      { id: assumption.id, kind: 'assumption', title: assumption.summary },
+      assumption.targetRefs[0]?.storyId,
+      (steps) =>
+        steps.find((step) =>
+          assumption.targetRefs.some(
+            ({ storyId, stepId }) =>
+              step.storyId === storyId && step.stepId === stepId,
+          ),
+        ),
+    );
+  }
+  for (const dispute of document.disputes ?? []) {
+    if (dispute.status === 'accepted') continue;
+    add(
+      { id: dispute.id, kind: 'dispute', title: dispute.title },
+      (dispute.fieldTarget?.targetStepRef ?? dispute.evidenceChain[0]?.stepRef)
+        ?.storyId,
+      (steps) => disputeStepIn(steps, dispute),
+    );
+  }
+  for (const items of byFlow.values())
+    items.sort((a, b) => a.sequence - b.sequence);
+  return { inbox, byFlow };
+}
+
+export function nextTriageItem(
+  items: readonly TriageItem[],
+  current?: { assumptionId?: string; disputeId?: string },
+) {
+  const index = items.findIndex(
+    ({ kind, id }) =>
+      id ===
+      (kind === 'assumption' ? current?.assumptionId : current?.disputeId),
+  );
+  return items[index + 1] ?? items[0];
+}

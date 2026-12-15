@@ -81,6 +81,7 @@ interface StoryDrawerProps {
   busy?: boolean;
   engineering?: boolean;
   renderEngineering?: (scene: StoryScene, expanded: boolean) => ReactNode;
+  reviewStrip?: ReactNode;
   stageActions?: ReactNode;
   onZoomDomain?: (contextRef: string) => void;
   onGapSlot?: (slot: FlowGapSlot) => void;
@@ -125,6 +126,7 @@ export const StoryDrawer = ({
   engineering = false,
   renderEngineering,
   stageActions,
+  reviewStrip,
   onZoomDomain,
   onGapSlot,
   onRehearsalPrefix,
@@ -426,6 +428,7 @@ export const StoryDrawer = ({
           )}
         </header>
       )}
+      {reviewStrip}
       <div
         ref={restoreScroll}
         onScroll={(event) => {

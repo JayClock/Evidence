@@ -91,25 +91,22 @@ describe('EditorScreen stage navigation', () => {
     await readyCanvas();
     const top = within(screen.getByRole('banner', { name: '工作台顶栏' }));
     const rail = within(screen.getByRole('complementary', { name: '业务流' }));
-    const pending = (count: number) => ({ name: `待确认 ${count}` });
-    expect(top.getByRole('button', pending(2))).toHaveAttribute(
-      'title',
-      '1 条口径待拍板 · 1 条争议待核对',
-    );
-    expect(rail.queryByRole('button', pending(2))).toBeNull();
-    fireEvent.click(top.getByRole('button', pending(2)));
-
+    const inbox = within(rail.getByRole('region', { name: '待确认收件箱' }));
     const review = within(screen.getByRole('region', { name: '业务故事' }));
+    expect(top.queryByRole('button', { name: /待确认/ })).toBeNull();
+    await review.findByText('本故事待确认 1 项');
+    fireEvent.click(review.getByRole('button', { name: /下一项（第 1 步）/ }));
     const assumption = (
       await review.findByRole('heading', { name: '签署即生效' })
     ).closest('article');
     await waitFor(() => expect(assumption).toHaveFocus());
     expect(review.queryByRole('navigation', { name: '争议待核对' })).toBeNull();
     fireEvent.click(review.getByRole('button', { name: /^确认当前口径/ }));
-    expect(await top.findByRole('button', pending(1))).toBeVisible();
+    expect(review.queryByText(/本故事待确认/)).toBeNull();
+    expect(inbox.queryByRole('button', { name: /签署即生效/ })).toBeNull();
 
     fireEvent.click(top.getByRole('radio', { name: '工程视角' }));
-    fireEvent.click(top.getByRole('button', pending(1)));
+    fireEvent.click(inbox.getByRole('button', { name: /核对另一条采购流/ }));
     expect(
       top.getByRole('radio', { name: '业务视角', checked: true }),
     ).toBeVisible();
@@ -138,8 +135,8 @@ describe('EditorScreen stage navigation', () => {
 
     fireEvent.click(within(reopened).getByRole('button', { name: '确认举证' }));
     await waitFor(() => {
-      expect(top.queryByRole('button', pending(1))).toBeNull();
-      expect(rail.queryByRole('button', pending(1))).toBeNull();
+      expect(rail.queryByRole('region', { name: '待确认收件箱' })).toBeNull();
+      expect(review.queryByText(/本故事待确认/)).toBeNull();
       expect(
         review.queryByRole('navigation', { name: '争议待核对' }),
       ).toBeNull();

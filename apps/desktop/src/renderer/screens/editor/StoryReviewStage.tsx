@@ -13,7 +13,9 @@ import {
   type StoryPlaybackController,
   type StoryReviewJump,
 } from '@evidence/desktop-feature-story';
+import { ArrowDown } from 'lucide-react';
 import { Button, toast } from '@evidence/desktop-ui-kit';
+import type { TriageItem } from './triageItems';
 import type {
   AssumptionResolution,
   StoryReviewRequest,
@@ -39,6 +41,9 @@ export const StoryReviewStage = ({
   revealOnGraph,
   onOpenPrerequisite,
   reviewJump,
+  nextTriage,
+  triageCount,
+  onSelectTriageItem,
   analysis,
   stageActions,
   quickMutate,
@@ -51,6 +56,9 @@ export const StoryReviewStage = ({
   revealOnGraph: (id: string) => void;
   onOpenPrerequisite: (storyId: string, stepId: string) => void;
   reviewJump?: StoryReviewJump;
+  nextTriage?: TriageItem;
+  triageCount: number;
+  onSelectTriageItem: (item: TriageItem) => void;
   analysis: LiveDeliveryPreview | null;
   stageActions?: ReactNode;
   quickMutate?: CanvasQuickMutatorActions;
@@ -222,6 +230,21 @@ export const StoryReviewStage = ({
         )
       }
       reviewJump={reviewJump}
+      reviewStrip={
+        nextTriage && (
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-warning-border bg-warning-subtle px-3.5 py-1 text-xs text-warning">
+            <strong>本故事待确认 {triageCount} 项</strong>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => onSelectTriageItem(nextTriage)}
+            >
+              下一项（第 {nextTriage.sequence} 步）
+              <ArrowDown aria-hidden="true" />
+            </Button>
+          </div>
+        )
+      }
       onResolveAssumption={(resolution: AssumptionResolution) => {
         if (
           resolution.action === 'select_alternative' ||

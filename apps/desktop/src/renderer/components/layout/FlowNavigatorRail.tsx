@@ -2,15 +2,10 @@ import type { AggregateStory } from '@evidence/schema';
 import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import type { HardeningJob } from '@evidence/model-session';
 import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
-import {
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useId, useLayoutEffect, useMemo, useState } from 'react';
 import type { ContextKind, DomainStoryAST } from '@evidence/schema';
-import type { FlowHighlightResult } from '@evidence/canvas-interaction';
+import { TriageInboxSection } from './TriageInboxSection';
+import type { TriageItem } from '../../screens/editor/triageItems';
 import {
   buildStoryFlowGroups,
   storyActKeyOf,
@@ -25,21 +20,15 @@ import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
 import { useTree } from '@headless-tree/react';
 import { ChevronRight, ChevronsUp, ListFilter } from 'lucide-react';
 import {
-  ACCEPTANCE_STATUS_LABELS,
   Badge,
   Button,
   cn,
-  FLOW_HIGHLIGHT_STYLES,
   FLOW_SECTION_LABELS,
-  FlowDot,
   Input,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
+  SelectField,
+  SelectItem,
   STORY_ROLE_BADGES,
   storyRoleOf,
-  ToggleGroup,
-  ToggleGroupItem,
 } from '@evidence/desktop-ui-kit';
 
 const filters = {
@@ -70,9 +59,9 @@ type FlowNavigatorRailProps = {
   activeDomainStoryId?: string;
   onOpenDomain?: (contextRef: string, domainStoryId?: string) => void;
   terminalWorkObjectRefs?: ReadonlySet<string>;
-  flow: FlowHighlightResult | null;
+  triageItems?: readonly TriageItem[];
+  onSelectTriageItem?: (item: TriageItem) => void;
   selectedStoryId: string | null;
-  activeStep: number | null;
   onSelectFlow: (storyId: string | null) => void;
   onSelectStep: (sequence: number) => void;
   onPreviewStep: (sequence: number | null) => void;
@@ -80,16 +69,12 @@ type FlowNavigatorRailProps = {
 
 type FlowControls = Pick<
   FlowNavigatorRailProps,
-  | 'flow'
-  | 'reviewScenes'
-  | 'hardening'
   | 'selectedStoryId'
-  | 'activeStep'
   | 'onSelectFlow'
   | 'onSelectStep'
-  | 'onPreviewStep'
+  | 'reviewScenes'
+  | 'hardening'
 >;
-type Steps = FlowHighlightResult['orderedSteps'];
 type Coverage = { bound: number; total: number };
 
 const rowClass =
@@ -99,160 +84,17 @@ const selectionClass =
 const headingClass =
   'px-1.5 pt-2 pb-0.5 text-[11px] font-semibold text-muted-foreground';
 
-function NavigatorSteps({ children }: { children: ReactNode }) {
-  return (
-    <details className="my-1 text-xs">
-      <summary className="cursor-pointer rounded px-2 py-1 text-muted-foreground hover:bg-background focus-visible:outline-primary">
-        流程步骤
-      </summary>
-      {children}
-    </details>
-  );
-}
-
-function FlowPreconditions({ flow }: { flow: FlowHighlightResult }) {
-  if (!flow.preconditions.length) return null;
-  return (
-    <section className="mx-2 my-2 border-l border-border pl-2 text-xs text-muted-foreground">
-      <h3 className="font-semibold">前置条件</h3>
-      <ul className="list-disc space-y-0.5 pl-4">
-        {flow.preconditions.map(({ ref, label, detail }) => (
-          <li key={ref} className="break-words">
-            已有{label}
-            {detail ? `《${detail}》` : ''}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function FlowSteps({
-  flow,
-  steps,
-  activeStep,
-  onSelectStep,
-  onPreviewStep,
-  reviewScenes,
-  hardening,
-  title,
-  journey,
-}: Pick<
-  FlowControls,
-  'activeStep' | 'onSelectStep' | 'onPreviewStep' | 'reviewScenes' | 'hardening'
-> & {
-  flow: FlowHighlightResult;
-  steps: Steps;
-  title: string;
-  journey?: boolean;
-}) {
-  const scenesByIndex = new Map(
-    reviewScenes?.map((scene) => [scene.stepIndex, scene]),
-  );
-  return (
-    <ol aria-label={`${title}的步骤`} className="my-1">
-      {steps.map((step, index) => {
-        const acceptance = step.acceptanceStatus
-          ? ACCEPTANCE_STATUS_LABELS[step.acceptanceStatus]
-          : undefined;
-        const scene = scenesByIndex.get(step.sequence);
-        const stage =
-          scene &&
-          hardening?.storyId === scene.storyId &&
-          hardening?.stepId === scene.stepId
-            ? 'working'
-            : scene?.hardeningStatus;
-        return (
-          <li key={step.sequence}>
-            <button
-              type="button"
-              aria-current={activeStep === step.sequence ? 'step' : undefined}
-              disabled={step.progressState === 'blocked'}
-              title={step.summary}
-              onMouseEnter={() => onPreviewStep(step.sequence)}
-              onMouseLeave={() => onPreviewStep(null)}
-              onFocus={() => onPreviewStep(step.sequence)}
-              onBlur={() => onPreviewStep(null)}
-              onClick={() => onSelectStep(step.sequence)}
-              className={cn(
-                rowClass,
-                'flex gap-2 text-secondary-foreground aria-[current=step]:bg-accent',
-              )}
-            >
-              <span
-                className="inline-flex shrink-0 items-baseline gap-1 self-start rounded bg-surface px-1 font-semibold tabular-nums"
-                style={{ color: FLOW_HIGHLIGHT_STYLES[step.role] }}
-              >
-                <FlowDot role={step.role} />
-                {journey ? step.sequence : index + 1}
-              </span>
-              <span className="min-w-0">
-                <span className="line-clamp-2 wrap-anywhere">
-                  {step.summary}
-                </span>
-                <span className="flex flex-wrap items-center gap-1 empty:hidden">
-                  {flow.stepParticipants.get(step.sequence)?.roleifyEdgeIds
-                    .length ? (
-                    <Badge variant="outline">跨流程衔接</Badge>
-                  ) : null}
-                  {stage ? (
-                    <IncrementalHardeningBadge status={stage} />
-                  ) : (
-                    acceptance && (
-                      <Badge variant={acceptance.variant}>
-                        {acceptance.label}
-                      </Badge>
-                    )
-                  )}
-                  {step.breached && (
-                    <Badge variant="destructive">触发违约</Badge>
-                  )}
-                  {step.progressState === 'blocked' && (
-                    <Badge variant="outline">已冻结</Badge>
-                  )}
-                </span>
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function ShortFlowSteps({
-  flow,
-  title,
-  ...controls
-}: FlowControls & { flow: FlowHighlightResult; title: string }) {
-  return (
-    <>
-      <FlowPreconditions flow={flow} />
-      <FlowSteps
-        {...controls}
-        flow={flow}
-        title={title}
-        steps={flow.orderedSteps.filter(({ inherited }) => !inherited)}
-      />
-    </>
-  );
-}
-
 function JourneyActs({
   acts,
   activeActKey,
-  flow,
   ...controls
 }: FlowControls & {
-  flow: FlowHighlightResult;
   acts: readonly StoryActSummary[];
   activeActKey?: string;
 }) {
-  const stepsId = useId();
   const openActKey = activeActKey ?? acts.at(-1)?.actKey;
   return (
     <>
-      <FlowPreconditions flow={flow} />
       <ol aria-label="旅程分幕" className="mt-1 grid gap-0.5">
         {acts.map(
           (
@@ -260,7 +102,6 @@ function JourneyActs({
             index,
           ) => {
             const open = openActKey === actKey;
-            const id = `${stepsId}-${index}`;
             const title = alias ? `${storyTitle} [${alias}]` : storyTitle;
             const firstStep = stepIndexes[0];
             const scenes =
@@ -288,9 +129,7 @@ function JourneyActs({
               <li key={actKey} className="min-w-0">
                 <button
                   type="button"
-                  aria-expanded={open}
                   aria-current={activeActKey === actKey ? 'true' : undefined}
-                  aria-controls={id}
                   title={[title, instanceLabel].filter(Boolean).join(' · ')}
                   disabled={firstStep === undefined}
                   onClick={() =>
@@ -298,16 +137,10 @@ function JourneyActs({
                   }
                   className={cn(
                     rowClass,
-                    'flex min-h-6 items-center gap-1 border border-transparent aria-expanded:bg-accent/60',
+                    'flex min-h-6 items-center gap-1 border border-transparent',
+                    open && 'bg-accent/60',
                   )}
                 >
-                  <ChevronRight
-                    aria-hidden="true"
-                    className={cn(
-                      'size-3 shrink-0 text-muted-foreground',
-                      open && 'rotate-90',
-                    )}
-                  />
                   <span className="shrink-0 tabular-nums text-muted-foreground">
                     {index + 1}.
                   </span>
@@ -329,23 +162,6 @@ function JourneyActs({
                     {stepIndexes.length}
                   </span>
                 </button>
-                <div
-                  id={id}
-                  hidden={!open}
-                  className="ms-2 border-s border-border ps-1"
-                >
-                  {open && (
-                    <FlowSteps
-                      {...controls}
-                      flow={flow}
-                      title={title}
-                      journey
-                      steps={flow.orderedSteps.filter(({ sequence }) =>
-                        stepIndexes.includes(sequence),
-                      )}
-                    />
-                  )}
-                </div>
               </li>
             );
           },
@@ -425,7 +241,6 @@ function StoryTree({
   terminalWorkObjectRefs?: ReadonlySet<string>;
   collapseToSelection: boolean;
 }) {
-  const stepsId = useId();
   const { byId, children } = useMemo(() => {
     const byId = new Map(rows.map((row) => [row.story.id, row]));
     const children = new Map<string, string[]>();
@@ -438,7 +253,7 @@ function StoryTree({
     }
     return { byId, children };
   }, [rows]);
-  const { flow, selectedStoryId } = controls;
+  const { selectedStoryId } = controls;
   const rootId = selectedStoryId
     ? byId.get(selectedStoryId)?.branch?.rootStoryId
     : undefined;
@@ -493,105 +308,69 @@ function StoryTree({
   const selectedIndex = items.findIndex(
     (item) => item.getId() === selectedStoryId,
   );
-  const stepsIndex = flow?.storyId === selectedStoryId ? selectedIndex : -1;
-  const selectedItem = items[stepsIndex];
-  const selectedSummary =
-    selectedItem && branchSummary(selectedItem.getItemData());
   return (
-    <div className="grid min-w-0 gap-0.5">
-      {/* Put step controls on their own grid row outside the ARIA tree. */}
-      <div
-        {...tree.getContainerProps(`${FLOW_SECTION_LABELS.stories}列表`)}
-        className="col-start-1 row-start-1 grid min-w-0 grid-rows-subgrid"
-        style={{ gridRowEnd: items.length + (stepsIndex < 0 ? 1 : 2) }}
-      >
-        {items.map((item, index) => {
-          const id = item.getId();
-          const row = item.getItemData();
-          const { story } = row;
-          const summary = branchSummary(row);
-          const counts = coverage.get(id);
-          const badge =
-            STORY_ROLE_BADGES[
-              storyRoleOf(story, contextKind, terminalWorkObjectRefs)
-            ];
-          return (
-            <button
-              {...item.getProps()}
-              key={id}
-              type="button"
-              aria-label={`${badge.label} · ${story.title}${counts ? ` · 验收覆盖 ${counts.bound}/${counts.total}` : ''}${flowProgress?.get(id) ? ` · 已就绪 ${flowProgress.get(id)?.compiledCount}/${flowProgress.get(id)?.totalCount}` : ''}`}
-              aria-selected={index === selectedIndex}
-              aria-controls={index === stepsIndex ? stepsId : undefined}
-              title={[story.title, summary].filter(Boolean).join(' · ')}
-              onFocus={() => item.setFocused()}
-              onClick={(event) => {
-                item.setFocused();
-                if (
-                  item.isFolder() &&
-                  event.target instanceof Element &&
-                  event.target.closest('[data-branch-toggle]')
-                ) {
-                  if (item.isExpanded()) item.collapse();
-                  else item.expand();
-                } else item.primaryAction();
-              }}
-              className={cn(
-                rowClass,
-                'flex min-h-6 w-auto min-w-0 items-center gap-1 border border-transparent',
-                item.getItemMeta().level === 1 && 'ms-1.5',
-                index === selectedIndex && selectionClass,
-              )}
-              style={{
-                gridRow:
-                  index + (stepsIndex >= 0 && index > stepsIndex ? 2 : 1),
-              }}
-            >
-              <FlowStatusDot progress={flowProgress?.get(id)} />
-              <span className="min-w-0 flex-1 truncate">{story.title}</span>
-              {!item.isFolder() && (
-                <Badge variant={badge.variant} className="shrink-0 px-1.5">
-                  {badge.label}
-                </Badge>
-              )}
-              {item.isFolder() && (
-                <span
-                  data-branch-toggle=""
-                  aria-hidden="true"
-                  className="-my-1 -me-1.5 self-stretch px-1 py-1.5 text-muted-foreground"
-                >
-                  <ChevronRight
-                    className={cn('size-3', item.isExpanded() && 'rotate-90')}
-                  />
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      {selectedItem && flow && (
-        <div
-          id={stepsId}
-          className="relative col-start-1 ms-1.5 min-w-0"
-          style={{ gridRow: stepsIndex + 2 }}
-        >
-          <NavigatorSteps>
-            {selectedSummary && (
-              <p
-                title={selectedSummary}
-                className="truncate px-1.5 py-1 text-[10px] text-muted-foreground"
-              >
-                {selectedSummary}
-              </p>
+    <div
+      {...tree.getContainerProps(`${FLOW_SECTION_LABELS.stories}列表`)}
+      className="grid min-w-0 gap-0.5"
+    >
+      {items.map((item, index) => {
+        const id = item.getId();
+        const row = item.getItemData();
+        const { story } = row;
+        const summary = branchSummary(row);
+        const counts = coverage.get(id);
+        const badge =
+          STORY_ROLE_BADGES[
+            storyRoleOf(story, contextKind, terminalWorkObjectRefs)
+          ];
+        return (
+          <button
+            {...item.getProps()}
+            key={id}
+            type="button"
+            aria-label={`${badge.label} · ${story.title}${counts ? ` · 验收覆盖 ${counts.bound}/${counts.total}` : ''}${flowProgress?.get(id) ? ` · 已就绪 ${flowProgress.get(id)?.compiledCount}/${flowProgress.get(id)?.totalCount}` : ''}`}
+            aria-selected={index === selectedIndex}
+            title={[story.title, summary].filter(Boolean).join(' · ')}
+            onFocus={() => item.setFocused()}
+            onClick={(event) => {
+              item.setFocused();
+              if (
+                item.isFolder() &&
+                event.target instanceof Element &&
+                event.target.closest('[data-branch-toggle]')
+              ) {
+                if (item.isExpanded()) item.collapse();
+                else item.expand();
+              } else item.primaryAction();
+            }}
+            className={cn(
+              rowClass,
+              'flex min-h-6 w-auto min-w-0 items-center gap-1 border border-transparent',
+              item.getItemMeta().level === 1 && 'ms-1.5',
+              index === selectedIndex && selectionClass,
             )}
-            <ShortFlowSteps
-              {...controls}
-              flow={flow}
-              title={selectedItem.getItemName()}
-            />
-          </NavigatorSteps>
-        </div>
-      )}
+          >
+            <FlowStatusDot progress={flowProgress?.get(id)} />
+            <span className="min-w-0 flex-1 truncate">{story.title}</span>
+            {!item.isFolder() && (
+              <Badge variant={badge.variant} className="shrink-0 px-1.5">
+                {badge.label}
+              </Badge>
+            )}
+            {item.isFolder() && (
+              <span
+                data-branch-toggle=""
+                aria-hidden="true"
+                className="-my-1 -me-1.5 self-stretch px-1 py-1.5 text-muted-foreground"
+              >
+                <ChevronRight
+                  className={cn('size-3', item.isExpanded() && 'rotate-90')}
+                />
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -614,6 +393,8 @@ export function FlowNavigatorRail({
   activeDomainStoryId,
   onOpenDomain,
   terminalWorkObjectRefs,
+  triageItems = [],
+  onSelectTriageItem,
   ...controls
 }: FlowNavigatorRailProps) {
   const [query, setQuery] = useState('');
@@ -752,93 +533,71 @@ export function FlowNavigatorRail({
         <h2 className="min-w-0 truncate text-xs font-semibold text-muted-foreground">
           流程导航
         </h2>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label="筛选流程"
-              title="筛选流程"
-              className={cn(
-                (search || filter !== 'all' || onlyUnready) &&
-                  'bg-accent text-primary',
-              )}
-            >
-              <ListFilter aria-hidden="true" className="size-3.5" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            aria-label="流程筛选"
-            className="flex w-60 flex-col gap-2.5 rounded-[10px] p-3"
-          >
-            <Input
-              type="search"
-              aria-label="搜索流程或步骤"
-              placeholder="搜索流程或步骤…"
-              className="h-7 text-xs"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                resetDisclosure();
-              }}
-            />
-            <div className="flex items-center gap-1">
-              <ToggleGroup
-                type="single"
-                aria-label="流程类型"
-                value={filter}
-                onValueChange={(value: Filter | '') => {
-                  if (value) {
-                    setFilter(value);
-                    resetDisclosure();
-                  }
-                }}
-                className="grid w-auto min-w-0 flex-1 grid-cols-4"
-              >
-                {(Object.keys(filters) as Filter[]).map((key) => (
-                  <ToggleGroupItem
-                    key={key}
-                    value={key}
-                    className="min-w-0 px-0 text-[11px] whitespace-nowrap"
-                  >
-                    {filters[key]}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                className="size-6 p-0 aria-pressed:bg-accent aria-pressed:text-primary"
-                aria-label="仅未就绪"
-                title="仅未就绪"
-                aria-pressed={onlyUnready}
-                onClick={() => {
-                  setOnlyUnready((value) => !value);
-                  resetDisclosure();
-                }}
-              >
-                <ListFilter aria-hidden="true" className="size-3.5" />
-              </Button>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              className="self-start"
-              onClick={() => {
-                setCollapseCount((count) => count + 1);
-                setContextOverrides(new Map());
-                controls.onPreviewStep(null);
-              }}
-            >
-              <ChevronsUp aria-hidden="true" /> 折叠全部
-            </Button>
-          </PopoverContent>
-        </Popover>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          aria-label="折叠全部"
+          title="折叠全部"
+          onClick={() => {
+            setCollapseCount((count) => count + 1);
+            setContextOverrides(new Map());
+            controls.onPreviewStep(null);
+          }}
+        >
+          <ChevronsUp aria-hidden="true" />
+        </Button>
+      </div>
+      <div className="flex shrink-0 items-center gap-1 px-2 pb-1">
+        <Input
+          type="search"
+          aria-label="搜索流程或步骤"
+          placeholder="搜索流程…"
+          className="h-7 min-w-0 flex-1 text-xs"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            resetDisclosure();
+          }}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          className="shrink-0 aria-pressed:bg-accent aria-pressed:text-primary"
+          aria-pressed={onlyUnready}
+          onClick={() => {
+            setOnlyUnready((value) => !value);
+            resetDisclosure();
+          }}
+        >
+          <ListFilter aria-hidden="true" />
+          仅未就绪
+        </Button>
+        <SelectField
+          aria-label="流程类型"
+          value={filter}
+          size="sm"
+          className="max-w-20 shrink-0 px-1 text-xs"
+          onValueChange={(value) => {
+            setFilter(value as Filter);
+            resetDisclosure();
+          }}
+        >
+          {(Object.keys(filters) as Filter[]).map((key) => (
+            <SelectItem key={key} value={key}>
+              {filters[key]}
+            </SelectItem>
+          ))}
+        </SelectField>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-2">
+        {onSelectTriageItem && (
+          <TriageInboxSection
+            items={triageItems}
+            onSelect={onSelectTriageItem}
+          />
+        )}
         {visibleJourneys.length > 0 && (
           <section
             aria-label={FLOW_SECTION_LABELS.journeys}
@@ -847,10 +606,6 @@ export function FlowNavigatorRail({
             <h3 className={headingClass}>{FLOW_SECTION_LABELS.journeys}</h3>
             {visibleJourneys.map((trace) => {
               const selected = controls.selectedStoryId === trace.flowId;
-              const flow =
-                selected && controls.flow?.storyId === trace.flowId
-                  ? controls.flow
-                  : null;
               const actCount =
                 (selected ? activeJourneyActs?.length : undefined) ??
                 new Set(trace.steps.map(storyActKeyOf)).size;
@@ -875,15 +630,12 @@ export function FlowNavigatorRail({
                       {actCount} 幕
                     </span>
                   </button>
-                  {flow && activeJourneyActs?.length ? (
-                    <NavigatorSteps>
-                      <JourneyActs
-                        {...controls}
-                        flow={flow}
-                        acts={activeJourneyActs}
-                        activeActKey={activeActKey}
-                      />
-                    </NavigatorSteps>
+                  {selected && activeJourneyActs?.length ? (
+                    <JourneyActs
+                      {...controls}
+                      acts={activeJourneyActs}
+                      activeActKey={activeActKey}
+                    />
                   ) : null}
                 </div>
               );
@@ -971,15 +723,6 @@ export function FlowNavigatorRail({
                 >
                   {trace.flowTitle}
                 </button>
-                {controls.flow?.storyId === trace.flowId && (
-                  <NavigatorSteps>
-                    <ShortFlowSteps
-                      {...controls}
-                      flow={controls.flow}
-                      title={trace.flowTitle}
-                    />
-                  </NavigatorSteps>
-                )}
               </div>
             ))}
           </section>
@@ -998,7 +741,7 @@ export function FlowNavigatorRail({
                   {label}
                 </button>
                 {stories.length > 0 && (activeDomainRef === id || search) && (
-                  <NavigatorSteps>
+                  <div className="ms-2 border-s border-border ps-1">
                     {stories.map((story) => (
                       <button
                         key={story.id}
@@ -1010,7 +753,7 @@ export function FlowNavigatorRail({
                         {story.title}
                       </button>
                     ))}
-                  </NavigatorSteps>
+                  </div>
                 )}
               </div>
             ))}

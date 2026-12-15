@@ -34,7 +34,6 @@ import {
   DomainBoundaryZoomView,
   VariationComparisonView,
   StepEngineeringXRay,
-  disputeStepIn,
   type StoryReviewJump,
 } from '@evidence/desktop-feature-story';
 import {
@@ -58,6 +57,11 @@ import { ChainStepDrawer } from './editor/ChainStepDrawer';
 import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
 import { StoryReviewStage } from './editor/StoryReviewStage';
 import { WorkbenchTopBar } from './editor/WorkbenchTopBar';
+import {
+  buildTriage,
+  nextTriageItem,
+  type TriageItem,
+} from './editor/triageItems';
 import {
   ModelHealthDrawer,
   type HealthAction,
@@ -224,13 +228,6 @@ const EditorWorkspace = ({
     if (!workspaceRef.current?.contains(document.activeElement))
       surfaces.returnToCanvas();
   };
-  const pendingAssumptions = useMemo(
-    () =>
-      (state.document.assumptions ?? []).filter(
-        ({ status, impact }) => status === 'ai_assumed' && impact === 'high',
-      ),
-    [state.document.assumptions],
-  );
   const openAssumption = (assumption: Assumption) => {
     const target = assumption.targetRefs[0];
     if (target)
@@ -243,60 +240,22 @@ const EditorWorkspace = ({
         target.stepId,
       );
   };
-  const unresolvedDisputes = useMemo(
-    () =>
-      (state.document.disputes ?? []).filter(
-        ({ status }) => status !== 'accepted',
-      ),
-    [state.document.disputes],
+  const triage = useMemo(
+    () => buildTriage(state.document, playback.localFlows),
+    [state.document, playback.localFlows],
   );
-  const pendingCount = pendingAssumptions.length + unresolvedDisputes.length;
-  const [lastReviewedAssumption, setLastReviewedAssumption] =
-    useState<string>();
-  const [lastReviewedDispute, setLastReviewedDispute] = useState<string>();
-  const reviewPending = () => {
-    const targets = pendingAssumptions.filter(
-      ({ targetRefs }) => targetRefs.length > 0,
-    );
-    const previous = targets.findIndex(
-      ({ id }) => id === lastReviewedAssumption,
-    );
-    const next = targets[(previous + 1) % targets.length];
-    if (next) {
-      setLastReviewedAssumption(next.id);
-      openAssumption(next);
-      return;
-    }
-    const previousDispute = unresolvedDisputes.findIndex(
-      ({ id }) => id === lastReviewedDispute,
-    );
-    const dispute =
-      unresolvedDisputes[(previousDispute + 1) % unresolvedDisputes.length];
-    if (!dispute) return;
-    const candidates = playback.localFlows.flatMap(
-      ({ flowId, steps, journey }) => {
-        const step = disputeStepIn(
-          steps.filter(({ origin }) => journey || origin === 'local'),
-          dispute,
-        );
-        return step ? [{ flowId, step }] : [];
-      },
-    );
-    const owner =
-      dispute.fieldTarget?.targetStepRef ?? dispute.evidenceChain[0]?.stepRef;
-    const target =
-      candidates.find(({ flowId }) => flowId === selectedFlowId) ??
-      candidates.find(({ flowId }) => flowId === owner?.storyId) ??
-      candidates[0];
-    setLastReviewedDispute(dispute.id);
-    if (target)
-      openReview({
-        target: 'dispute',
-        flowId: target.flowId,
-        disputeId: dispute.id,
-        sequence: target.step.sequence,
-      });
-  };
+  const openTriageItem = ({ kind, id, flowId, sequence }: TriageItem) =>
+    openReview({
+      target: kind,
+      flowId,
+      sequence,
+      ...(kind === 'assumption' ? { assumptionId: id } : { disputeId: id }),
+    });
+  const storyTriage = selectedFlowId
+    ? triage.byFlow.get(selectedFlowId)
+    : undefined;
+  const nextInStory = storyTriage && nextTriageItem(storyTriage, reviewJump);
+  const nextInInbox = nextTriageItem(triage.inbox, reviewJump);
   const navigatorWidth = layout.sidebarOpen
     ? `clamp(190px, ${layout.navigatorWidth}px, calc(100% - ${layout.companionGraphOpen ? 620 : 360}px))`
     : '0px';
@@ -341,7 +300,7 @@ const EditorWorkspace = ({
       playback,
       navigation.requestZoom,
       sensors,
-      pendingCount > 0 ? reviewPending : undefined,
+      nextInInbox ? () => openTriageItem(nextInInbox) : undefined,
     );
   const { persistence } = state;
   const pendingPersistence = persistence.kind !== 'persisted';
@@ -713,11 +672,8 @@ const EditorWorkspace = ({
         <WorkbenchTopBar
           state={state}
           surfaces={surfaces}
-          pendingAssumptionCount={pendingAssumptions.length}
           healthBlocks={blockers.length}
           healthSuggestions={findings.length - blockers.length}
-          unresolvedDisputeCount={unresolvedDisputes.length}
-          reviewPending={reviewPending}
           saveStatus={
             <WorkbenchSaveStatus
               persistence={persistence}
@@ -783,9 +739,9 @@ const EditorWorkspace = ({
                   : undefined
               }
               hardening={modeling.hardening.active}
-              flow={navigation.flowHighlight}
+              triageItems={triage.inbox}
+              onSelectTriageItem={openTriageItem}
               selectedStoryId={selectedFlowId}
-              activeStep={surfaces.activeFlowStep}
               onSelectFlow={playback.selectFlow}
               onSelectStep={playback.chooseStep}
               onPreviewStep={surfaces.setPreviewFlowStep}
@@ -961,6 +917,9 @@ const EditorWorkspace = ({
                   </>
                 }
                 reviewJump={reviewJump}
+                nextTriage={nextInStory}
+                triageCount={storyTriage?.length ?? 0}
+                onSelectTriageItem={openTriageItem}
                 revealOnGraph={revealOnGraph}
                 onOpenPrerequisite={(storyId, stepId) => {
                   const step = playback.localFlows

@@ -1,3 +1,4 @@
+import { chooseOption } from '@evidence/desktop-testing/select';
 import {
   act,
   fireEvent,
@@ -9,12 +10,6 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 import { flowReviewPreview } from '@evidence/desktop-testing/liveDelivery';
-import { FLOW_HIGHLIGHT_STYLES } from '@evidence/desktop-ui-kit';
-import {
-  computeFlowHighlight,
-  computeFulfillmentLayout,
-} from '@evidence/canvas-interaction';
-import { createDomainGraph, resolveStorySteps } from '@evidence/model-core';
 import type { DomainStoryAST } from '@evidence/schema';
 import { FlowNavigatorRail } from './FlowNavigatorRail';
 
@@ -31,21 +26,12 @@ describe('FlowNavigatorRail', () => {
       steps: [{ ...main.steps[2]!, activity: '赔付' }],
     };
     doc.stories = [branch, main];
-    const graph = createDomainGraph(doc);
-    const flow = computeFlowHighlight({
-      graph,
-      layout: computeFulfillmentLayout(graph),
-      story: branch,
-      resolvedSteps: resolveStorySteps(doc, branch.id),
-    });
     const onSelectFlow = vi.fn(),
       onSelectStep = vi.fn(),
       onPreviewStep = vi.fn();
     const props = {
       stories: doc.stories,
-      flow: null,
       selectedStoryId: null,
-      activeStep: null,
       onSelectFlow,
       onSelectStep,
       onPreviewStep,
@@ -82,28 +68,8 @@ describe('FlowNavigatorRail', () => {
     expect(branchButton).not.toHaveTextContent('自第 2 步转入');
     fireEvent.click(branchButton);
     expect(onSelectFlow).toHaveBeenCalledWith('late');
-    rerender(
-      <FlowNavigatorRail
-        {...props}
-        flow={flow}
-        selectedStoryId={branch.id}
-        activeStep={3}
-      />,
-    );
-    fireEvent.click(screen.getByText('流程步骤'));
-    expect(screen.getByText(/自第 2 步转入 · L1/)).toBeVisible();
-    const rows = within(
-      screen.getByRole('list', { name: '逾期交货的步骤' }),
-    ).getAllByRole('button');
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toHaveAttribute('aria-current', 'step');
-    const number = within(rows[0]!).getByText('1');
-    expect(number).toHaveStyle({ color: FLOW_HIGHLIGHT_STYLES.breach });
-    fireEvent.mouseEnter(rows[0]!);
-    fireEvent.mouseLeave(rows[0]!);
-    expect(onPreviewStep.mock.calls).toEqual([[3], [null]]);
-    fireEvent.click(rows[0]!);
-    expect(onSelectStep).toHaveBeenCalledWith(3);
+    rerender(<FlowNavigatorRail {...props} selectedStoryId={branch.id} />);
+    expect(screen.queryByText('流程步骤')).toBeNull();
     fireEvent.click(branchButton);
     expect(onSelectFlow).toHaveBeenLastCalledWith('late');
   });
@@ -140,9 +106,7 @@ describe('FlowNavigatorRail', () => {
       <FlowNavigatorRail
         stories={[last, retry, main!, late, refund, escalation, orphan]}
         terminalWorkObjectRefs={new Set(['仲裁'])}
-        flow={null}
         selectedStoryId={orphan.id}
-        activeStep={null}
         onSelectFlow={onSelectFlow}
         onSelectStep={vi.fn()}
         onPreviewStep={vi.fn()}
@@ -171,9 +135,7 @@ describe('FlowNavigatorRail', () => {
       'title',
       expect.stringContaining('dangling_parent'),
     );
-    fireEvent.click(screen.getByRole('button', { name: '筛选流程' }));
     fireEvent.click(screen.getByRole('button', { name: '折叠全部' }));
-    fireEvent.click(screen.getByRole('button', { name: '筛选流程' }));
     expect(other).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('treeitem', { name: /待修草稿/ })).toHaveAttribute(
       'aria-selected',
@@ -205,15 +167,14 @@ describe('FlowNavigatorRail', () => {
     fireEvent.click(firstBranch);
     expect(onSelectFlow).toHaveBeenLastCalledWith(late.id);
 
-    fireEvent.click(screen.getByRole('button', { name: '筛选流程' }));
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: '办理重试' },
     });
     expect(screen.getAllByRole('treeitem')).toHaveLength(1);
     expect(screen.getByRole('treeitem', { name: /重试/ })).toBeVisible();
-    fireEvent.click(screen.getByRole('radio', { name: '旅程' }));
+    chooseOption(screen.getByRole('combobox', { name: '流程类型' }), '旅程');
     expect(screen.getByRole('status')).toHaveTextContent('没有匹配的业务流');
-    fireEvent.click(screen.getByRole('radio', { name: '违约' }));
+    chooseOption(screen.getByRole('combobox', { name: '流程类型' }), '违约');
     expect(screen.getAllByRole('treeitem')).toHaveLength(1);
     expect(
       screen.getByRole('treeitem', { name: /违约 · 重试/ }),
@@ -259,9 +220,7 @@ describe('FlowNavigatorRail', () => {
         coverage={coverage}
         frontierFlowIds={new Set([fragment.id])}
         contextKinds={new Map([['pre-context', 'pre_contract']])}
-        flow={null}
         selectedStoryId={null}
-        activeStep={null}
         onSelectFlow={vi.fn()}
         onSelectStep={vi.fn()}
         onPreviewStep={vi.fn()}
@@ -277,8 +236,7 @@ describe('FlowNavigatorRail', () => {
     expect(
       screen.getByRole('treeitem', { name: /片段 · 支撑故事/ }),
     ).toBeVisible();
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '筛选流程' }));
+    expect(screen.getByRole('searchbox')).toBeVisible();
     const unready = screen.getByRole('button', { name: '仅未就绪' });
     fireEvent.click(unready);
     expect(unready).toHaveAttribute('aria-pressed', 'true');
@@ -286,7 +244,7 @@ describe('FlowNavigatorRail', () => {
     expect(
       screen.getByRole('treeitem', { name: /支撑故事 · 验收覆盖 1\/1/ }),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole('radio', { name: '违约' }));
+    chooseOption(screen.getByRole('combobox', { name: '流程类型' }), '违约');
     expect(screen.getAllByRole('treeitem')).toHaveLength(1);
     expect(
       screen.getByRole('treeitem', { name: /违约故事 · 验收覆盖 0\/1/ }),
@@ -297,9 +255,7 @@ describe('FlowNavigatorRail', () => {
     render(
       <FlowNavigatorRail
         stories={[]}
-        flow={null}
         selectedStoryId={null}
-        activeStep={null}
         onSelectFlow={vi.fn()}
         onSelectStep={vi.fn()}
         onPreviewStep={vi.fn()}

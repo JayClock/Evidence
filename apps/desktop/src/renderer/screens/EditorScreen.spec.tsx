@@ -179,13 +179,7 @@ describe('EditorScreen', () => {
         '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
       ),
     ).toHaveTextContent('从第 2 步转入');
-    fireEvent.click(drawer.getByText('流程步骤'));
-    const row = drawer.getByRole('button', { name: /1.*记录逾期/ });
-    fireEvent.focus(row);
-    expect(
-      within(canvas).getByRole('group', { name: '当前业务流' }),
-    ).toHaveTextContent('1/1');
-    fireEvent.click(row);
+    expect(drawer.queryByText('流程步骤')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '收起流程导航' }));
     expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
     const banner = within(canvas).getByRole('group', { name: '当前业务流' });
