@@ -357,6 +357,21 @@ const cases = {
   grow_fulfillment: {
     valid: {
       contractContextRef: story.primaryContextRef,
+      fulfillmentPairs: [
+        {
+          result: {
+            kind: 'confirmation',
+            key: 'confirmation.parity',
+            label: '交付确认',
+            responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+          },
+          request: {
+            key: 'request.parity',
+            label: '交付请求',
+            deadlineMeaning: '交付合同约定的期限',
+          },
+        },
+      ],
       evidences: [
         {
           key: 'evidence.parity',
@@ -389,6 +404,23 @@ const cases = {
       anchorEvidenceRef: safeReference.sourceRef,
       supportingEvidences: [
         { key: 'evidence.parity-trace', label: '支撑凭证' },
+        {
+          key: 'request.parity-trace',
+          label: '补充付款请求',
+          kind: 'fulfillment_request',
+          anchorRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+        },
+      ],
+      completionRules: [
+        {
+          id: 'rule.parity-payment',
+          label: '补充付款完成',
+          description: '在期限内形成付款确认。',
+          requestRef: 'request.parity-trace',
+          confirmationRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+          expression:
+            'confirmations.exists(c, c.confirmed_at <= request.expired_at)',
+        },
       ],
       tracesTo: [{ targetRef: 'evidence.parity-trace' }],
     },

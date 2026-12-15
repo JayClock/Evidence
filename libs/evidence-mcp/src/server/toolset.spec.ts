@@ -1019,6 +1019,15 @@ describe('createEvidenceTools', () => {
     expect(SERVER_INSTRUCTIONS).toMatch(
       /grow_fulfillment\.rules[^\n]+do not call mutate_rules separately/,
     );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /result[^\n]+before request[^\n]+omit request\.responsibleRoleRef[^\n]+breachOutcomes/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /grow_fulfillment\.evidences[^\n]+trace_evidence once[^\n]+supportingEvidences\[\]\.anchorRef/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /Thing as subjectMatter[^\n]+first story's fixtures[^\n]+fixture ID[^\n]+basedOn/,
+    );
     expect(SERVER_INSTRUCTIONS).toContain(
       'Review all supplied comments together',
     );
