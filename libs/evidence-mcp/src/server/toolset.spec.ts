@@ -1127,6 +1127,7 @@ describe('createEvidenceTools', () => {
       'other_evidence',
       'plays_role',
       'pre_contract',
+      'proof_role', // A fulfillment result kind, not an MCP tool.
       'propose_rehearsal_example',
       'signed_at',
       'story_review',
