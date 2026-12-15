@@ -438,7 +438,11 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
         expect(await response.json()).toMatchObject({ code: 'input.invalid' });
       }
       const entrance = routes.find((r) => r.purpose === 'request')!.path;
-      const input = { quantity: 2, unit_price: 7 };
+      const input = {
+        quantity: 2,
+        unit_price: 7,
+        expired_at: request!.values.expired_at,
+      };
       expect(
         (
           await call(
