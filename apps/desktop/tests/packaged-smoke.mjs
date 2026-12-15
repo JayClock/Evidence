@@ -463,7 +463,11 @@ async function run() {
     assert(index.total > 0);
     const [context] = index.items;
     assert.equal(
-      (await read('get_focus_context', { nodeRefs: [context.id] })).entity.id,
+      (
+        await read('get_focus_context', {
+          target: { kind: 'entities', nodeRefs: [context.id] },
+        })
+      ).entity.id,
       context.id,
     );
     assert(

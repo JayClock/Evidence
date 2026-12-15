@@ -228,10 +228,7 @@ it('replays channel signing without clearing the four business review decisions'
 
   await expect(
     run('get_focus_context', {
-      nodeRefs: [],
-      edgeRef: null,
-      gapSlotFocus: {},
-      storyReviewFocus: {},
+      target: { kind: 'entities', nodeRefs: [] },
     }),
   ).rejects.toThrow();
   expect((await run('get_focus_context', {})).isError).toBeFalsy();

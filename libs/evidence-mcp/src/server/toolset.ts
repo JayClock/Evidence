@@ -81,61 +81,72 @@ const gapSlotSchema = z.strictObject({
   entityId: EntityRefSchema,
   kind: z.enum(gapSlotKinds),
 });
-const focusSchema = z
-  .strictObject({
-    mode: z
-      .enum(['current', 'entities', 'relationship', 'gap_slot', 'story_review'])
-      .optional(),
-    nodeRefs: EntityRefSchema.array().min(1).optional(),
-    edgeRef: DomainIdSchema.optional(),
-    gapSlotFocus: gapSlotSchema.optional(),
-    storyReviewFocus: StoryReviewFocusSchema.optional(),
-  })
-  .refine(({ mode, nodeRefs, edgeRef, gapSlotFocus, storyReviewFocus }) => {
-    const supplied = [
-      nodeRefs && 'entities',
-      edgeRef && 'relationship',
-      gapSlotFocus && 'gap_slot',
-      storyReviewFocus && 'story_review',
-    ].filter(Boolean);
-    return (
-      supplied.length <= 1 && (!mode || mode === (supplied[0] ?? 'current'))
-    );
-  }, 'Select one focus target and, if supplied, its matching mode.');
+const focusSchema = z.strictObject({
+  target: z
+    .discriminatedUnion('kind', [
+      z.strictObject({
+        kind: z.literal('entities'),
+        nodeRefs: EntityRefSchema.array().min(1),
+      }),
+      z.strictObject({
+        kind: z.literal('relationship'),
+        edgeRef: DomainIdSchema,
+      }),
+      z.strictObject({
+        kind: z.literal('gap_slot'),
+        gapSlotFocus: gapSlotSchema,
+      }),
+      z.strictObject({
+        kind: z.literal('story_review'),
+        storyReviewFocus: StoryReviewFocusSchema,
+      }),
+    ])
+    .nullish()
+    .describe('省略或传 null 读取当前选区、推演或审阅。'),
+});
 
 async function readFocus(
   client: EvidenceMcpAppClient,
-  input: z.output<typeof focusSchema>,
+  { target }: z.output<typeof focusSchema>,
 ) {
   const [state, { document }] = await Promise.all([
     client.getAppState(),
     client.getDomainModel({ includeRules: true }),
   ]);
   const resolve = (ref: string) => resolveEntityInDraft(document, ref).id;
-  const { nodeRefs, edgeRef, gapSlotFocus, storyReviewFocus } = input;
-  if (nodeRefs)
-    return canvasFocus(
-      document,
-      { mode: 'entities', nodeRefs: nodeRefs.map(resolve) },
-      state.whatIf,
-    );
-  if (edgeRef) return canvasFocus(document, { mode: 'relationship', edgeRef });
-  if (gapSlotFocus)
-    return canvasFocus(
-      document,
-      {
-        mode: 'gap_slot',
-        gapSlotFocus: {
-          ...gapSlotFocus,
-          entityId: resolve(gapSlotFocus.entityId),
+  switch (target?.kind) {
+    case 'entities':
+      return canvasFocus(
+        document,
+        { mode: 'entities', nodeRefs: target.nodeRefs.map(resolve) },
+        state.whatIf,
+      );
+    case 'relationship':
+      return canvasFocus(document, {
+        mode: 'relationship',
+        edgeRef: target.edgeRef,
+      });
+    case 'gap_slot':
+      return canvasFocus(
+        document,
+        {
+          mode: 'gap_slot',
+          gapSlotFocus: {
+            ...target.gapSlotFocus,
+            entityId: resolve(target.gapSlotFocus.entityId),
+          },
         },
-      },
-      state.whatIf,
-      state.storyReadiness,
-    );
-  if (storyReviewFocus)
-    return canvasFocus(document, { mode: 'story_review', storyReviewFocus });
-  return currentFocus(document, state);
+        state.whatIf,
+        state.storyReadiness,
+      );
+    case 'story_review':
+      return canvasFocus(document, {
+        mode: 'story_review',
+        storyReviewFocus: target.storyReviewFocus,
+      });
+    default:
+      return currentFocus(document, state);
+  }
 }
 
 function currentFocus(
@@ -206,7 +217,7 @@ export const createEvidenceTools = (
     description:
       '一次读取当前画布与审阅上下文、模型对象和故事摘要，以及可选业务材料匹配。',
     inputSchema: z.strictObject({
-      businessBrief: z.string().trim().min(1).optional(),
+      businessBrief: z.string().trim().min(1).nullish(),
     }),
     annotations: READ_ONLY,
     run: async ({ businessBrief }) => {
@@ -243,7 +254,7 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.focusContext,
     title: '读取建模焦点',
     description:
-      '无参读取当前选区、推演或审阅。可指定 nodeRefs、edgeRef、gapSlotFocus 或 storyReviewFocus 中的一项。',
+      '省略 target 或传 null 读取当前选区、推演或审阅。指定焦点时只传一种 target，按 kind 提供对应参数。',
     inputSchema: focusSchema,
     annotations: READ_ONLY,
     run: (input) => readFocus(client, input),
@@ -261,11 +272,12 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.domainModel,
     title: '读取领域模型 AST',
     description:
-      '返回当前领域模型（实体、关系、规则、故事），可按上下文过滤。仅查找实体 UUID 时优先用 search_model_entities。',
+      '返回当前领域模型（实体、关系、规则、故事）。查全图时省略 contextRef 或传 null；若 get_modeling_bootstrap_context 已返回空模型，直接开始建模，不要重复读取。仅查找实体 UUID 时优先用 search_model_entities。',
     inputSchema: z
       .object({
-        contextRef:
-          EntityRefSchema.optional().describe('可选：只返回该上下文内的对象。'),
+        contextRef: EntityRefSchema.nullish().describe(
+          '只返回该上下文内的对象；省略或传 null 读取全图。',
+        ),
         includeRules: z
           .boolean()
           .optional()
@@ -306,8 +318,8 @@ export const createEvidenceTools = (
       '按 1:1 渲染当前画布或指定对象并返回 PNG，用于视觉审查模型拓扑与排版。截图不含编辑器辅助线。',
     inputSchema: z
       .object({
-        targetNodeId: EntityRefSchema.optional().describe(
-          '可选：目标对象 ID，缺省为当前选区或整个画布。',
+        targetNodeId: EntityRefSchema.nullish().describe(
+          '目标对象 ID；省略或传 null 使用当前选区或整个画布。',
         ),
       })
       .strict(),
@@ -419,15 +431,19 @@ export const createEvidenceTools = (
       '按业务角色读取已选 API 的入口，或查询指定 routeId 的读取链接与动作元数据。返回路径参数、请求字段和已建模的违约条件，运行时根据实例状态决定动作是否可用。',
     inputSchema: z
       .object({
-        routeId: z.string().min(1).optional(),
+        routeId: z
+          .string()
+          .min(1)
+          .nullish()
+          .describe('省略或传 null 查询角色入口。'),
         roleRef: EntityRefSchema,
       })
       .strict(),
     annotations: READ_ONLY,
-    run: async ({ roleRef, ...input }) =>
+    run: async ({ roleRef, routeId }) =>
       json(
         await client.getApiNetworkNextHops({
-          ...input,
+          ...(routeId == null ? {} : { routeId }),
           roleRef: await resolveReadRef(client, roleRef),
         }),
       ),

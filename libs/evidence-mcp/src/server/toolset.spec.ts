@@ -396,7 +396,8 @@ describe('createEvidenceTools', () => {
       ...(await client.getDomainModel({ includeRules: true })),
       document,
     });
-    expect((await tool.run({ gapSlotFocus })).value).toMatchObject({
+    const target = { kind: 'gap_slot', gapSlotFocus };
+    expect((await tool.run({ target })).value).toMatchObject({
       entity: { id: gapSlotFocus.entityId },
       gapSlotFocus: {
         category: 'example',
@@ -412,14 +413,19 @@ describe('createEvidenceTools', () => {
     receipt.attributes = receipt.attributes?.filter(
       ({ timeRole }) => !timeRole,
     );
-    expect((await tool.run({ gapSlotFocus })).value).toMatchObject({
+    expect((await tool.run({ target })).value).toMatchObject({
       gapSlotFocus: {
         category: 'example',
         suggestedOperators: ['upsert_stories'],
       },
     });
     expect(
-      await tool.run({ gapSlotFocus: { ...gapSlotFocus, stepSequence: 99 } }),
+      await tool.run({
+        target: {
+          ...target,
+          gapSlotFocus: { ...gapSlotFocus, stepSequence: 99 },
+        },
+      }),
     ).toMatchObject({ isError: true });
   });
 
@@ -488,11 +494,14 @@ describe('createEvidenceTools', () => {
       expect(
         (
           await tool.run({
-            gapSlotFocus: {
-              flowId: story.id,
-              stepSequence: step.sequence,
-              entityId: step.workObjectRef,
-              kind,
+            target: {
+              kind: 'gap_slot',
+              gapSlotFocus: {
+                flowId: story.id,
+                stepSequence: step.sequence,
+                entityId: step.workObjectRef,
+                kind,
+              },
             },
           })
         ).value,
@@ -611,7 +620,9 @@ describe('createEvidenceTools', () => {
       summary: { contracts: 0, fulfillments: 0, entities: 5, rules: 0 },
     });
     const focus = async (id: string) =>
-      JSON.parse((await tool.run({ nodeRefs: [id] })).text);
+      JSON.parse(
+        (await tool.run({ target: { kind: 'entities', nodeRefs: [id] } })).text,
+      );
     const unresolved = await focus(draft.id);
     expect(unresolved.evidences).toEqual(
       expect.arrayContaining([
@@ -673,7 +684,11 @@ describe('createEvidenceTools', () => {
         },
       });
       const focus = async () =>
-        (await tool.run({ nodeRefs: [confirmation.id] })).value;
+        (
+          await tool.run({
+            target: { kind: 'entities', nodeRefs: [confirmation.id] },
+          })
+        ).value;
       expect(await focus()).toMatchObject({
         flowReadiness: {
           stage: 'fulfillment',
@@ -826,12 +841,35 @@ describe('createEvidenceTools', () => {
       matches: expect.anything(),
     });
     expect(client.getDomainModel).toHaveBeenCalledOnce();
-    expect(await focus.run({ nodeRefs: [entity.key] })).toEqual(
-      await focus.run({ nodeRefs: [entity.id] }),
+    expect(
+      await focus.run({ target: { kind: 'entities', nodeRefs: [entity.key] } }),
+    ).toEqual(
+      await focus.run({ target: { kind: 'entities', nodeRefs: [entity.id] } }),
     );
-    await expect(
-      focus.run({ nodeRefs: [entity.key], edgeRef: 'relation.invalid' }),
-    ).rejects.toThrow();
+    const relation = document.relationships[0]!;
+    expect(
+      await focus.run({
+        target: { kind: 'relationship', edgeRef: relation.id },
+      }),
+    ).toEqual(
+      canvasFocus(document, { mode: 'relationship', edgeRef: relation.id }),
+    );
+    expect(await focus.run({ target: null })).toEqual(await focus.run({}));
+    vi.mocked(client.getDomainModel).mockClear();
+    for (const input of [
+      { nodeRefs: [entity.key] },
+      { target: 'current' },
+      { target: { kind: 'entities', nodeRefs: [] } },
+      {
+        target: {
+          kind: 'entities',
+          nodeRefs: [entity.key],
+          edgeRef: relation.id,
+        },
+      },
+    ])
+      await expect(focus.run(input)).rejects.toThrow();
+    expect(client.getDomainModel).not.toHaveBeenCalled();
   });
 
   it('registers the read and operator tools', () => {
@@ -893,15 +931,14 @@ describe('createEvidenceTools', () => {
     await expect(tool.run({ roleRef })).resolves.toMatchObject({
       value: { entrypoints: [] },
     });
+    await tool.run({ roleRef, routeId: null });
     const routeId = 'route.read.example';
     await tool.run({ roleRef, routeId });
-    expect(client.getApiNetworkNextHops).toHaveBeenNthCalledWith(1, {
-      roleRef,
-    });
-    expect(client.getApiNetworkNextHops).toHaveBeenNthCalledWith(2, {
-      roleRef,
-      routeId,
-    });
+    expect(vi.mocked(client.getApiNetworkNextHops).mock.calls).toEqual([
+      [{ roleRef }],
+      [{ roleRef }],
+      [{ roleRef, routeId }],
+    ]);
     await expect(tool.run({ routeId })).rejects.toThrow();
     expect(tool.annotations.readOnlyHint).toBe(true);
   });
@@ -1006,16 +1043,11 @@ describe('createEvidenceTools', () => {
       ...(await client.getDomainModel({ includeRules: true })),
       document,
     });
-    await expect(
-      tool.run({ gapSlotFocus: {}, storyReviewFocus }),
-    ).rejects.toThrow();
     const { value } = await tool.run({});
-    const explicitReview = createEvidenceTools(client).find(
-      ({ name }) => name === TOOL_NAMES.focusContext,
-    )!;
-    expect((await explicitReview.run({ storyReviewFocus })).value).toEqual(
-      value,
-    );
+    expect(
+      (await tool.run({ target: { kind: 'story_review', storyReviewFocus } }))
+        .value,
+    ).toEqual(value);
     expect(value).toMatchObject({
       storyReviewFocus: {
         comments: [
@@ -1077,6 +1109,7 @@ describe('createEvidenceTools', () => {
       'expired_at',
       'fulfillment_confirmation',
       'fulfillment_request',
+      'gap_slot',
       'on_deadline',
       'on_emit',
       'other_evidence',
@@ -1084,6 +1117,7 @@ describe('createEvidenceTools', () => {
       'pre_contract',
       'propose_rehearsal_example',
       'signed_at',
+      'story_review',
       'third_party',
       'top_level',
       'harden_subgraph_to_l2', // Private background-provider tool.
@@ -1174,6 +1208,9 @@ describe('createEvidenceTools', () => {
       includeRules: false,
       includeStories: false,
     });
+    vi.mocked(client.getDomainModel).mockClear();
+    expect(await tool.run({ contextRef: null })).toEqual(await tool.run({}));
+    expect(vi.mocked(client.getDomainModel).mock.calls).toEqual([[{}], [{}]]);
   });
 
   it('passes read-only diagnostic options through without requiring a rationale', async () => {
@@ -1210,8 +1247,10 @@ describe('createEvidenceTools', () => {
   );
 
   it('returns the screenshot as text metadata plus a PNG image', async () => {
-    const { tool } = toolOf(TOOL_NAMES.screenshot);
+    const { client, tool } = toolOf(TOOL_NAMES.screenshot);
     const result = await tool.run({});
+    expect(await tool.run({ targetNodeId: null })).toEqual(result);
+    expect(vi.mocked(client.getScreenshot).mock.calls).toEqual([[{}], [{}]]);
 
     expect(result.image).toEqual({ data: 'ZmFrZQ==', mimeType: 'image/png' });
     expect(JSON.parse(result.text)).toMatchObject({

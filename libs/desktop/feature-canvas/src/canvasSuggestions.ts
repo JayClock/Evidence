@@ -370,7 +370,12 @@ export function gapSlotPrompt(
     suggestedPrompt,
   }: BusinessStoryProjection['gapSlots'][number],
 ) {
-  const focus = { flowId, stepSequence, entityId, kind };
+  const focus = {
+    target: {
+      kind: 'gap_slot',
+      gapSlotFocus: { flowId, stepSequence, entityId, kind },
+    },
+  };
   return `请先调用 get_focus_context，传入 ${JSON.stringify(focus)}，读取目标步骤和当前缺口。${suggestedPrompt}`;
 }
 
