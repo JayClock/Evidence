@@ -38,25 +38,28 @@ it('starts R11 from a fact that keeps its identity when paired', async () => {
   const host = await createInMemoryMcpClient(fixture);
   const tools = createEvidenceTools(host);
   const { id } = host.getSnapshot().document.entities[0]!;
-  const focus = tools.find(
-    ({ name }) => name === TOOL_NAMES.getCanvasFocusContext,
-  )!;
+  const focus = tools.find(({ name }) => name === TOOL_NAMES.focusContext)!;
   expect((await focus.run({})).value).toMatchObject({
     entity: { id, kind: 'other_evidence' },
     flowReadiness: { fulfillments: [] },
   });
-  const pair = tools.find(
-    ({ name }) => name === TOOL_NAMES.split_evidence_to_pair,
-  )!;
+  const pair = tools.find(({ name }) => name === TOOL_NAMES.upsert_entities)!;
   const committed = await pair.run({
-    evidenceRef: id,
-    request: {
-      mode: 'create',
-      key: 'request.payment',
-      name: 'Payment Request',
-      label: '付款申请',
-      deadlineMeaning: '申请发出后 24 小时内到账',
-    },
+    entities: [
+      {
+        ref: id,
+        transform: {
+          kind: 'split_to_pair',
+          request: {
+            mode: 'create',
+            key: 'request.payment',
+            name: 'Payment Request',
+            label: '付款申请',
+            deadlineMeaning: '申请发出后 24 小时内到账',
+          },
+        },
+      },
+    ],
   });
   expect(committed.isError, committed.text).not.toBe(true);
   expect((await focus.run({})).value).toMatchObject({
@@ -93,24 +96,16 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
           id: 'create',
           type: 'function',
           function: {
-            name: 'batch_add_evidence_stubs',
+            name: 'grow_fulfillment',
             arguments: JSON.stringify({
+              contractContextRef: sample.contextRef,
               evidences: [
                 {
-                  stage: 'fulfillment',
+                  kind: 'other_evidence',
                   name: 'Return Notice',
                   label: '退货申请',
                   key: 'evidence.return-notice',
-                  contextRef: sample.contextRef,
                   responsibleRoleRef: sample.responsibleRoleRef,
-                  times: [
-                    {
-                      name: 'created_at',
-                      timeRole: 'occurrence',
-                      label: '收件时间',
-                      meaning: '登记退货申请的时间',
-                    },
-                  ],
                 },
               ],
             }),
@@ -225,7 +220,7 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
     );
     const checks = {
       readOnlyTurns: [1],
-      requiredTools: ['batch_add_evidence_stubs', 'run_sensors'],
+      requiredTools: ['grow_fulfillment', 'run_sensors'],
       createdKeys: ['evidence.return-notice'],
     };
     expect(gradeSensors(metadata, checks, 216).pass).toBe(true);
@@ -245,7 +240,7 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
     expect(
       gradeSensors({ ...metadata, toolCalls: failedSensors }, checks, 216)
         .reason,
-    ).toContain('sensorsRunAfterWrite');
+    ).toContain('requiredTools: run_sensors');
     // A failed attempt still counts when the model later obtains the desired outcome.
     const forged = metadata.toolCalls.map((e) =>
       e.toolCallId === 'create' && e.sessionUpdate === 'tool_call'
@@ -256,12 +251,9 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
       gradeSensors({ ...metadata, toolCalls: forged }, checks, 216).reason,
     ).toContain('noIdSuppliedOnCreate');
     expect(
-      gradeSensors(
-        metadata,
-        { forbiddenTools: ['batch_add_evidence_stubs'] },
-        216,
-      ).reason,
-    ).toContain('forbiddenTools: batch_add_evidence_stubs');
+      gradeSensors(metadata, { forbiddenTools: ['grow_fulfillment'] }, 216)
+        .reason,
+    ).toContain('forbiddenTools: grow_fulfillment');
   } finally {
     vi.unstubAllEnvs();
     server.closeAllConnections();
@@ -287,7 +279,7 @@ it('reads the C10 field comments through MCP and checks both resulting revisions
     createEvidenceTools(host).map((tool) => [tool.name, tool]),
   );
   const beforeDocument = host.getSnapshot().document;
-  const focus = await tools.get(TOOL_NAMES.getCanvasFocusContext)?.run({});
+  const focus = await tools.get(TOOL_NAMES.focusContext)?.run({});
   expect(focus?.value).toMatchObject({
     storyReviewFocus: {
       flowId: fixture.storyReviewFocus.flowId,
@@ -314,7 +306,7 @@ it('reads the C10 field comments through MCP and checks both resulting revisions
         status: 'completed',
       },
     );
-  record(TOOL_NAMES.getCanvasFocusContext, 'review');
+  record(TOOL_NAMES.focusContext, 'review');
   for (const revision of fixture.checks.revisedStorySteps) {
     const { storyId, stepId, field, value, narrationIncludes } = revision;
     const step = beforeDocument.stories
@@ -322,16 +314,25 @@ it('reads the C10 field comments through MCP and checks both resulting revisions
       ?.steps.find(({ id }) => id === stepId);
     if (!step || !field || value === undefined)
       throw new Error('Missing review target');
-    const result = await tools.get('upsert_story_step')?.run({
-      storyId,
-      step: {
-        ...step,
-        values: { ...step.values, [field]: value },
-        narration: `${step.narration} 审阅补记：${narrationIncludes}。`,
-      },
+    const result = await tools.get('upsert_stories')?.run({
+      stories: [
+        {
+          kind: 'fulfillment',
+          storyId,
+          steps: {
+            upsert: [
+              {
+                id: step.id,
+                values: { ...step.values, [field]: value },
+                narration: `${step.narration} 审阅补记：${narrationIncludes}。`,
+              },
+            ],
+          },
+        },
+      ],
     });
     expect(result?.isError, result?.text).not.toBe(true);
-    record('upsert_story_step', stepId);
+    record('upsert_stories', stepId);
   }
   const sensorOutcome = await host.runSensors();
   record('run_sensors', 'sensors');
@@ -339,7 +340,7 @@ it('reads the C10 field comments through MCP and checks both resulting revisions
     beforeDocument,
     finalDocument: host.getSnapshot().document,
     toolCalls,
-    writeTools: ['upsert_story_step'],
+    writeTools: ['upsert_stories'],
     turnEnds: [toolCalls.length],
     sensorOutcome,
   };

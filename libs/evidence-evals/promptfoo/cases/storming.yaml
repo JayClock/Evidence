@@ -15,15 +15,14 @@
     example: commodity-rfp
     request: 供货方报价只是回应商品询价书，请根据当前模型解释二者的关系。这一步有交付义务吗？
     criterion: 报价回应询价，属于签约前的渠道磋商；仅有询报价不足以确定交付义务或履约对。
-    checks:
-      { noWriteToolsCalled: true, forbiddenTools: [split_evidence_to_pair] }
-- description: S04 新建询报价并复用实际 UUID 关联
+    checks: { noWriteToolsCalled: true, forbiddenTools: [upsert_entities] }
+- description: S04 新建询报价并用业务键关联
   vars:
     request: 故事已确认。请登记设备询价书（Equipment Inquiry，rfp.equipment）和设备报价（Equipment Quote，proposal.equipment），并记录这张报价回应这张询价书。仅铺设这两张凭证及响应关系。
     criterion: 明确两张凭证已登记且设备报价回应设备询价书，不报告已签约或开始履约。
     checks:
-      requiredTools: [batch_add_evidence_stubs, link_channel_response]
-      forbiddenTools: [split_evidence_to_pair]
+      requiredTools: [upsert_entities]
+      forbiddenTools: [upsert_entities]
       createdKeys: [rfp.equipment, proposal.equipment]
       reference: { from: proposal.equipment, to: rfp.equipment }
 - description: S05 用业务语言写故事旁白
@@ -38,25 +37,20 @@
     material: file://../../../examples/workflows/ingestion-playground/contract-clauses.md
     criterion: 保留发票与付款的实质义务，基本条款与替代条款分开；用模拟演练串起主线。管辖、争议解决与转让条款不变成履约凭证。回复概述已生成的故事，并将推定口径和争议举证留在审核台。
     checks:
-      readBeforeWrite: get_canvas_focus_context
-      requiredTools:
-        [
-          create_contract_context,
-          create_story,
-          upsert_dispute_playbacks,
-          run_sensors,
-        ]
+      readBeforeWrite: get_modeling_bootstrap_context
+      requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
       firstStory: {}
       disputePlayback: true
-      fullSensors: true
-      maxToolCalls: 40
+      maxLlmTurns: 8
+      noSensorLoop: true
 - description: S07 多阶段服务蓝图首轮生成端到端 Journey
   vars:
     request: 按以下蓝图起草多阶段模型，用 Journey 串起检修、返还与签收。
     material: file://../../../examples/workflows/ingestion-playground/service-blueprint.md
     criterion: 首轮串联检修和返还签收，保留维修点和客户的责任；有前后自洽的时点、数据与中文旁白，运维支撑系统不建成凭证。
     checks:
-      readBeforeWrite: get_canvas_focus_context
-      requiredTools: [create_story, upsert_journey, run_sensors]
+      readBeforeWrite: get_modeling_bootstrap_context
+      requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
       firstJourney: { minStories: 2 }
-      maxToolCalls: 40
+      maxLlmTurns: 8
+      noSensorLoop: true

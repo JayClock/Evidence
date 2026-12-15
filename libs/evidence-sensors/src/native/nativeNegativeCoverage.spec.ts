@@ -50,7 +50,6 @@ it.each(['precondition', 'eligibility', 'invariant'] as const)(
         title: '拒收反例',
         storyId: story.id,
         atStepId: request!.id,
-        expectedStatus: 422,
       },
     ];
     expect(runNativeNegativeCoverage(model)).toEqual([]);

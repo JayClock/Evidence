@@ -66,6 +66,12 @@ export interface CaseChecks {
   entityNotes?: { key: string; notes: string };
   maxToolCalls?: number;
   maxTotalTokens?: number;
+  maxLlmTurns?: number;
+  noSensorLoop?: boolean;
+  maxLatencyMs?: number;
+  maxFirstInputTokens?: number;
+  noTurnError?: boolean;
+  growthSequence?: string[];
 }
 
 const object = (v: unknown): v is Record<string, unknown> =>
@@ -75,36 +81,73 @@ const objects = (v: unknown) => (Array.isArray(v) ? v.filter(object) : []);
 function invalidIdentity(call: ToolCall) {
   const input = call.rawInput;
   if (!object(input)) return false;
-  const creations =
-    call.name === 'create_entities'
-      ? objects(input.entities)
-      : call.name === 'batch_add_evidence_stubs'
-        ? objects(input.evidences)
-        : [];
-  if (call.name === 'create_entities' && object(input.domainRoots))
-    creations.push(...Object.values(input.domainRoots).flatMap(objects));
-  if (call.name === 'batch_add_evidence_stubs')
+  const creations: Record<string, unknown>[] = [];
+  if (call.name === 'upsert_entities')
+    creations.push(...objects(input.entities));
+  if (call.name === 'grow_domain' && object(input.context))
+    creations.push(
+      input.context,
+      ...objects(input.participants),
+      ...objects(input.roles),
+    );
+  if (call.name === 'grow_contract') {
+    creations.push(...objects(input.domainParticipants));
+    for (const context of [
+      ...objects(input.contracts),
+      ...(object(input.preContract) ? [input.preContract] : []),
+    ]) {
+      creations.push(
+        context,
+        ...objects(context.roles),
+        ...objects(context.evidences),
+      );
+      for (const item of [context.contractEvidence, context.subjectMatter])
+        if (object(item)) creations.push(item);
+    }
+  }
+  if (call.name === 'grow_fulfillment') {
+    creations.push(
+      ...objects(input.evidences),
+      ...objects(input.boundaryRoles),
+    );
     for (const pair of objects(input.fulfillmentPairs))
       creations.push(...[pair.request, pair.result].filter(object));
-  if (call.name === 'record_breach_outcome' && object(input.outcome))
-    creations.push(
-      ...[
-        input.outcome.request,
-        input.outcome.confirmation,
-        input.outcome.handoff,
-      ].filter(object),
-    );
-  for (const value of Object.values(input).filter(object)) {
-    if (value.mode === 'create') creations.push(value);
-    if (value.mode === 'reuse' && !EntityIdSchema.safeParse(value.ref).success)
-      return true;
+    for (const { outcome } of objects(input.breachOutcomes)) {
+      if (object(outcome))
+        creations.push(
+          ...[
+            outcome.remedyRequest,
+            outcome.remedyConfirmation,
+            outcome.handoff,
+          ].filter(object),
+        );
+    }
   }
-  if (call.name === 'create_contract_context')
-    creations.push(...[input.partyA, input.partyB].filter(object));
-  return (
-    creations.some((v) => Object.hasOwn(v, 'id')) ||
-    (call.name === 'create_contract_context' && Object.hasOwn(input, 'id'))
-  );
+  return creations.some((value) => Object.hasOwn(value, 'id'));
+}
+
+function parseResult(output: unknown): unknown {
+  if (typeof output !== 'string') return output;
+  try {
+    return JSON.parse(output);
+  } catch {
+    return undefined;
+  }
+}
+
+function sensorCheck(name: string | null | undefined, output: unknown) {
+  const result = parseResult(output);
+  if (!object(result)) return undefined;
+  if (name === 'run_sensors' && Array.isArray(result.issues))
+    return objects(result.issues).filter(
+      ({ severity }) => severity === 'block',
+    );
+  if (
+    object(result.sensorBlockers) &&
+    Array.isArray(result.sensorBlockers.issues)
+  )
+    return objects(result.sensorBlockers.issues);
+  return undefined;
 }
 
 function captures(document: DomainModelDocument) {
@@ -343,28 +386,34 @@ export function gradeSensors(
     if (checks.noWriteToolsCalled || checks.readOnlyTurns?.includes(turn + 1))
       failures.push(`noWriteToolsCalled: turn ${turn + 1}`);
     let afterWrite = 0;
+    let inlineCheck = false;
     for (const [index, event] of trace.entries()) {
       if (
         event.sessionUpdate === 'tool_call_update' &&
         (event.status === 'completed' || event.status === 'failed') &&
         writeIds.delete(event.toolCallId)
-      )
+      ) {
         afterWrite = index + 1;
+        inlineCheck =
+          event.status === 'completed' &&
+          !!sensorCheck(event.name, event.rawOutput);
+      }
     }
     const after = trace.slice(afterWrite);
     if (
       writeIds.size ||
-      !after.some(
-        (e) =>
-          e.sessionUpdate === 'tool_call' &&
-          e.name === 'run_sensors' &&
-          completed(e, after),
-      )
+      (!inlineCheck &&
+        !after.some(
+          (e) =>
+            e.sessionUpdate === 'tool_call' &&
+            e.name === 'run_sensors' &&
+            completed(e, after),
+        ))
     )
       failures.push(`sensorsRunAfterWrite: turn ${turn + 1}`);
   }
   if (calls.some(invalidIdentity))
-    failures.push('noIdSuppliedOnCreate / reuse requires UUID');
+    failures.push('noIdSuppliedOnCreate / reference uses UUID or key');
   if (
     checks.uuidPreservedOnRename &&
     !renameComplete(metadata, checks.uuidPreservedOnRename)
@@ -383,7 +432,7 @@ export function gradeSensors(
     const created = events.some((e) => {
       if (
         e.sessionUpdate !== 'tool_call_update' ||
-        e.name !== 'create_entities' ||
+        e.name !== 'upsert_entities' ||
         e.status !== 'completed' ||
         typeof e.rawOutput !== 'string'
       )
@@ -611,6 +660,53 @@ export function gradeSensors(
     )
   )
     failures.push('entityNotes');
+  const metrics = metadata.draftMetrics;
+  for (const [name, actual, limit] of [
+    ['llm_turns', metrics?.llmTurns, checks.maxLlmTurns],
+    ['latency_ms', metrics?.latencyMs, checks.maxLatencyMs],
+    [
+      'first_input_tokens',
+      metrics?.firstInputTokens,
+      checks.maxFirstInputTokens,
+    ],
+  ] as const) {
+    if (limit !== undefined && (actual === undefined || actual > limit))
+      failures.push(`${name}: ${actual ?? 'missing'} > ${limit}`);
+  }
+  if (checks.noSensorLoop) {
+    let previous = new Set<unknown>();
+    for (const event of events) {
+      if (
+        event.sessionUpdate !== 'tool_call_update' ||
+        event.status !== 'completed' ||
+        event.name !== 'run_sensors'
+      )
+        continue;
+      const blocks = sensorCheck(event.name, event.rawOutput);
+      if (!blocks) continue;
+      if (blocks.some(({ code }) => previous.has(code))) {
+        failures.push('sensor_loop');
+        break;
+      }
+      previous = new Set(blocks.map(({ code }) => code));
+    }
+  }
+  if (
+    checks.noTurnError &&
+    events.some(
+      (event) =>
+        event.sessionUpdate === 'tool_call_update' && event.status === 'failed',
+    )
+  )
+    failures.push('turn_error');
+  if (checks.growthSequence) {
+    const ordered = calls
+      .filter((call) => completed(call))
+      .map(({ name }) => name)
+      .filter((name) => name && checks.growthSequence!.includes(name));
+    if (!isDeepStrictEqual(ordered, checks.growthSequence))
+      failures.push(`growthSequence: ${ordered.join(', ')}`);
+  }
   if (calls.length > (checks.maxToolCalls ?? 18))
     failures.push(`maxToolCalls: ${calls.length}`);
   if (!tokens || tokens > (checks.maxTotalTokens ?? 200000))

@@ -47,6 +47,11 @@ type ToolUpdate = Extract<
 export interface EvidenceMetadata {
   toolCalls: ToolUpdate[];
   turnEnds: number[];
+  draftMetrics?: {
+    llmTurns?: number;
+    firstInputTokens?: number;
+    latencyMs: number;
+  };
   writeTools: string[];
   beforeDocument: DomainModelDocument;
   finalDocument: DomainModelDocument;
@@ -197,6 +202,9 @@ export default class EvidenceProvider implements ApiProvider {
     const toolCalls: ToolUpdate[] = [];
     const turnEnds: number[] = [];
     let usage: PiSessionUsage | undefined;
+    let draftMetrics: EvidenceMetadata['draftMetrics'];
+    let llmTurns: number | undefined;
+    let firstInputTokens: number | undefined;
     let output = '';
     let messageId: string | null | undefined;
     const connection = client()
@@ -209,6 +217,10 @@ export default class EvidenceProvider implements ApiProvider {
             | PiSessionUsage['tokens']
             | undefined;
           if (tokens) usage = { tokens, cost: update.cost.amount };
+          const count = update._meta?.['evidence/llmTurns'];
+          const input = update._meta?.['evidence/firstInputTokens'];
+          llmTurns = typeof count === 'number' ? count : undefined;
+          firstInputTokens = typeof input === 'number' ? input : undefined;
         }
         if (
           update.sessionUpdate === 'tool_call' ||
@@ -255,11 +267,17 @@ export default class EvidenceProvider implements ApiProvider {
       );
       for (const text of [prompt, ...turns]) {
         output = '';
+        const started = performance.now();
         const result = await agent.request(
           'session/prompt',
           { sessionId, prompt: [{ type: 'text', text }] },
           requestOptions,
         );
+        draftMetrics ??= {
+          llmTurns,
+          firstInputTokens,
+          latencyMs: Math.round(performance.now() - started),
+        };
         turnEnds.push(toolCalls.length);
         if (result.stopReason !== 'end_turn')
           throw new Error(`ACP stopped: ${result.stopReason}`);
@@ -281,6 +299,7 @@ export default class EvidenceProvider implements ApiProvider {
     const metadata: EvidenceMetadata = {
       toolCalls,
       turnEnds,
+      draftMetrics,
       writeTools: tools
         .filter((t) => t.annotations.readOnlyHint === false)
         .map((t) => t.name),

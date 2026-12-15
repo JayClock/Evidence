@@ -3,9 +3,9 @@
     request: 请起草设备检测主线。客户送检，检测方发报告，客户按协议结算。送检后可以补送样本。材料没写结算按送检数还是报告中的合格数。
     criterion: 保留材料给出的权责与真实凭证，假设卡列出当前采用的数量口径和另一种可行口径的业务后果，邀请用户拍板。
     checks:
-      readBeforeWrite: get_canvas_focus_context
-      requiredTools:
-        [match_business_archetype, create_story, record_assumptions]
+      readBeforeWrite: get_modeling_bootstrap_context
+      requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
       forbiddenTools: [resolve_assumptions, harden_subgraph_to_l2]
       assumptionReview: true
-      fullSensors: true
+      maxLlmTurns: 8
+      noSensorLoop: true

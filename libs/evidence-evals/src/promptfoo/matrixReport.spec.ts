@@ -51,14 +51,12 @@ it('groups failed checks by trial and keeps rubric verdicts separate from grader
     topFailureReasons([
       trial(
         sensor(
-          'maxTotalTokens: 201000; readBeforeWrite: get_canvas_focus_context; noWriteToolsCalled: turn 1; noWriteToolsCalled: turn 2',
+          'maxTotalTokens: 201000; readBeforeWrite: get_focus_context; noWriteToolsCalled: turn 1; noWriteToolsCalled: turn 2',
         ),
         rubric('Missing a recommendation'),
       ),
       trial(
-        sensor(
-          'readBeforeWrite: get_canvas_focus_context; maxTotalTokens: 212000',
-        ),
+        sensor('readBeforeWrite: get_focus_context; maxTotalTokens: 212000'),
         rubric('Wrong conclusion'),
       ),
       trial({
@@ -75,7 +73,7 @@ it('groups failed checks by trial and keeps rubric verdicts separate from grader
   ).toEqual([
     { reason: 'Business response', failedTrials: 2 },
     { reason: 'maxTotalTokens', failedTrials: 2 },
-    { reason: 'readBeforeWrite: get_canvas_focus_context', failedTrials: 2 },
+    { reason: 'readBeforeWrite: get_focus_context', failedTrials: 2 },
     { reason: 'Grader error', failedTrials: 1 },
     { reason: 'noWriteToolsCalled', failedTrials: 1 },
     { reason: 'readBeforeWrite: scan_model_health', failedTrials: 1 },

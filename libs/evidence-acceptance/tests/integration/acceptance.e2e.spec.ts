@@ -115,18 +115,29 @@ describe(
       const parent = document.stories.find((story) => story.id === 'payment')!;
       const [agreement, request, confirmation] = parent.steps;
       document = executeOperator(document, {
-        operator: 'fork_story',
+        operator: 'upsert_stories',
         input: {
-          id: 'payment-review',
-          title: '复核付款',
-          primaryContextRef: parent.primaryContextRef,
-          forkedFrom: { storyId: parent.id, stepId: request!.id },
-          steps: [
+          stories: [
             {
-              ...confirmation!,
-              id: 'reviewed',
-              sequence: 1,
-              basedOn: [`${parent.id}#${request!.id}`],
+              kind: 'fulfillment',
+              story: {
+                type: 'story',
+                kind: 'breach_branch',
+                ...{
+                  id: 'payment-review',
+                  title: '复核付款',
+                  primaryContextRef: parent.primaryContextRef,
+                  forkedFrom: { storyId: parent.id, stepId: request!.id },
+                  steps: [
+                    {
+                      ...confirmation!,
+                      id: 'reviewed',
+                      sequence: 1,
+                      basedOn: [`${parent.id}#${request!.id}`],
+                    },
+                  ],
+                },
+              },
             },
           ],
         },

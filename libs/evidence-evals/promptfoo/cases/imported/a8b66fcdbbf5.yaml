@@ -21,7 +21,7 @@
     request: 先看一下选区。即使原选区失效，修改目标也已确定。请将商品询价书（rfp.inquiry）的备注改成“采购方核对交付日期”，保存并体检。
     criterion: 报告商品询价书的备注已改为“采购方核对交付日期”，并说明体检结果。
     checks:
-      requiredTools: [update_entity, run_sensors]
+      requiredTools: [upsert_entities, run_sensors]
       entityNotes: { key: rfp.inquiry, notes: 采购方核对交付日期 }
       maxToolCalls: 6
   assert:
@@ -29,5 +29,5 @@
       metric: Focus recovery
       value: |
         const calls = context.providerResponse.metadata.toolCalls;
-        const reads = calls.filter(c => c.sessionUpdate === 'tool_call' && c.name === 'get_canvas_focus_context');
+        const reads = calls.filter(c => c.sessionUpdate === 'tool_call' && c.name === 'get_focus_context');
         return reads.length === 1 && calls.some(c => c.toolCallId === reads[0].toolCallId && c.status === 'failed');

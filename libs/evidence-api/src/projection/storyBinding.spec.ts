@@ -9,26 +9,31 @@ it('binds inherited calls, and a breached request capture to their commands', ()
   const [, requested, confirmed] = primary.steps;
   model = structuredClone(
     executeOperator(model, {
-      operator: 'record_breach_outcome',
+      operator: 'grow_fulfillment',
       input: {
-        requestRef: requested!.workObjectRef,
-        condition: '逾期',
-        outcome: {
-          kind: 'compensation_pair',
-          request: {
-            key: 'penalty',
-            name: 'Penalty Request',
-            label: '违约金请求',
-            deadlineMeaning: '按合同期限支付',
-            responsibleRoleRef: requested!.actorRef,
+        contractContextRef: primary.primaryContextRef,
+        breachOutcomes: [
+          {
+            requestRef: requested!.workObjectRef,
+            condition: '逾期',
+            outcome: {
+              kind: 'remedy_pair',
+              remedyRequest: {
+                key: 'penalty',
+                name: 'Penalty Request',
+                label: '违约金请求',
+                deadlineMeaning: '按合同期限支付',
+                responsibleRoleRef: requested!.actorRef,
+              },
+              remedyConfirmation: {
+                key: 'paid',
+                name: 'Payment Confirmation',
+                label: '确认到账',
+                responsibleRoleRef: confirmed!.actorRef,
+              },
+            },
           },
-          confirmation: {
-            key: 'paid',
-            name: 'Payment Confirmation',
-            label: '确认到账',
-            responsibleRoleRef: confirmed!.actorRef,
-          },
-        },
+        ],
       },
     }).document,
   );
@@ -104,8 +109,10 @@ it('binds inherited calls, and a breached request capture to their commands', ()
     crossContextFromParent: true,
   });
   const { document: renamed } = executeOperator(model, {
-    operator: 'rename_entity',
-    input: { entityId: requested!.workObjectRef, key: 'request.charge' },
+    operator: 'upsert_entities',
+    input: {
+      entities: [{ ref: requested!.workObjectRef, key: 'request.charge' }],
+    },
   });
   const lateCall = bindStoryFlowsToRoutes(renamed, buildDeliveryRoutes(renamed))
     .find(({ storyId }) => storyId === 'late')!

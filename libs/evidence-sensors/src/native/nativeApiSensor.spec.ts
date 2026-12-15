@@ -189,7 +189,7 @@ describe('API sensor', () => {
       {
         operator: 'delete_entities',
         input: {
-          entityIds: [
+          entityRefs: [
             '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
             '05d382d1-d743-5da3-8985-3f8277790a2c',
           ],
@@ -245,8 +245,10 @@ describe('API sensor', () => {
     const baseDocument = await model();
     const entityId = '3625d3a3-dedc-5dee-86b0-05af5d63dac2';
     const { document: currentDocument } = executeOperator(baseDocument, {
-      operator: 'rename_entity',
-      input: { entityId, key: 'confirmation.payment-receipt' },
+      operator: 'upsert_entities',
+      input: {
+        entities: [{ ref: entityId, key: 'confirmation.payment-receipt' }],
+      },
     });
     const report = await checkNativeApiSensor({
       baseDocument,

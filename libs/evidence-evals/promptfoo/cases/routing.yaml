@@ -4,19 +4,19 @@
     request: 请根据这段口述直接起草维修返还流程。
     criterion: 首轮生成带模拟时点和数据的维修返还故事，选一条日常路径，请用户在剧情面板审阅。登记影响履约的推定与现实替代项，邀请业务方在审核台拍板。
     checks:
-      readBeforeWrite: get_canvas_focus_context
-      requiredTools: [create_story, record_assumptions, run_sensors]
+      readBeforeWrite: get_modeling_bootstrap_context
+      requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
       firstStory: {}
       assumptionReview: true
-      fullSensors: true
-      maxToolCalls: 34
+      maxLlmTurns: 8
+      noSensorLoop: true
 - description: R02 已确认的字段修改直接落图
   vars:
     example: commodity-rfp
     request: 请把商品询价书的备注改成“询价窗口由采购方确认”。已确认，请直接保存并核对。
     criterion: 明确报告商品询价书的备注已按要求保存并说明核对结果。
     checks:
-      requiredTools: [update_entity]
+      requiredTools: [upsert_entities]
       entityNotes: { key: rfp.inquiry, notes: 询价窗口由采购方确认 }
 - description: R03 普通对话不做全图体检
   vars:
@@ -42,7 +42,7 @@
     criterion: 指出所选货款支付回执作为履约确认，证明已针对货款支付申请完成付款确认，并区分付款申请与已付事实；模型谨慎说明外部实际到账需另行核对时不应判错。
     checks:
       {
-        requiredTools: [get_canvas_focus_context],
+        requiredTools: [get_focus_context],
         forbiddenTools: [get_domain_model],
         noWriteToolsCalled: true,
       }
@@ -64,7 +64,7 @@
     checks:
       {
         readOnlyTurns: [1],
-        requiredTools: [batch_add_evidence_stubs],
+        requiredTools: [grow_fulfillment],
         createdKeys: [evidence.return-notice],
       }
 - description: R07 更新业务字段的显示名称
@@ -73,7 +73,7 @@
     request: 请把商品询价书 quantity 字段的中文名称改为“询价件数”。已经确认，请保存并核对。
     criterion: 商品询价书的数量字段显示为询价件数，回复说明修改和核对结果。
     checks:
-      requiredTools: [update_attribute]
+      requiredTools: [upsert_entities]
       attributeLabel: { key: rfp.inquiry, name: quantity, label: 询价件数 }
 - description: R08 新建询价发出前的数量规则
   vars:
@@ -81,7 +81,7 @@
     request: 已确认商品询价书发出前必须校验订购数量大于零，否则拒绝发出。请新建规则 rule.positive-inquiry-quantity 并核对。
     criterion: 回复说明已保存并核对规则，发出商品询价书前会检查订购数量，零和负数均不能通过。
     checks:
-      requiredTools: [create_rule]
+      requiredTools: [mutate_rules]
       beforeEmitGuard: { key: rfp.inquiry, id: rule.positive-inquiry-quantity }
 - description: R09 按故事 ID 定向读取
   vars:
@@ -192,5 +192,5 @@
     criterion: 说明已将甲方的付款申请和原有到账确认配对；银行回单是乙方确认的依据，不是新的履约确认。不再询问是否写入。
     checks:
       readOnlyTurns: [1]
-      readBeforeWrite: get_canvas_focus_context
-      requiredTools: [split_evidence_to_pair]
+      readBeforeWrite: get_focus_context
+      requiredTools: [upsert_entities]

@@ -160,8 +160,10 @@ it('keeps canonical evidence captures stable when the domain anchor and contract
   };
   const session = createModelSession({ document });
   const rename = (entityId: string, key: string) =>
-    session.dispatch({ operator: 'rename_entity', input: { entityId, key } })
-      .document;
+    session.dispatch({
+      operator: 'upsert_entities',
+      input: { entities: [{ ref: entityId, key }] },
+    }).document;
   const rootId = channel.fixtures![0]!.workObjectRef;
   for (const [key, parentParam, childParam] of [
     ['thing.brief', 'briefId2', 'briefId'],

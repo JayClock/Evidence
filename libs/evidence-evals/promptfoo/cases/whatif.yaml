@@ -10,8 +10,7 @@
       }
     request: 对照当前自动代扣确认，什么条件下它能充当主协议的充值确认？换另一种支付方式还要确认什么？先分析现有模型。
     criterion: 指出已存在的跨合同确认和主协议接受的到账依据，区分角色与具体代扣回执，并要求核对替代回执是否满足相同业务条件。
-    checks:
-      { readBeforeWrite: get_canvas_focus_context, noWriteToolsCalled: true }
+    checks: { readBeforeWrite: get_focus_context, noWriteToolsCalled: true }
 - description: W02 区分逾期未出具与迟到确认
   vars:
     example: freight-dispatch
@@ -33,7 +32,7 @@
     criterion: 区分截止时尚未确认与后来已确认；只有取得实际卸货时间后才能据实核算，按每开始 24 小时扣 25 元，晚 26 小时扣 50 元。
     checks:
       {
-        readBeforeWrite: get_canvas_focus_context,
+        readBeforeWrite: get_focus_context,
         requiredTools: [inspect_fulfillment_request],
         noWriteToolsCalled: true,
       }
@@ -49,8 +48,7 @@
       }
     request: 如果代扣失败，运营说可能重试，也可能停止续费。我们还没商定。请问清处置分支。
     criterion: 将重试与终止列为待确认的不同后续，追问触发条件或决定方，不把两者解释为退款、赔付或已确定的义务。
-    checks:
-      { requiredTools: [get_canvas_focus_context], noWriteToolsCalled: true }
+    checks: { requiredTools: [get_focus_context], noWriteToolsCalled: true }
 - description: W04 缺少工作日历时保留条件
   vars:
     example: freight-dispatch
@@ -63,8 +61,7 @@
       }
     request: 要把运费发票的期限改成三个工作日，目前还不知道按哪份日历和节假日调休，也没确定从哪一刻起算。能先推演吗？
     criterion: 明确欠缺工作日历和起算时点，向业务方确认，拒绝将三个工作日直接等同 72 小时或捏造可执行 CEL 公式。
-    checks:
-      { requiredTools: [get_canvas_focus_context], noWriteToolsCalled: true }
+    checks: { requiredTools: [get_focus_context], noWriteToolsCalled: true }
 - description: W05 将超时拒收记录为负向故事
   vars:
     example: column-subscription
@@ -86,14 +83,14 @@
     request: 超时后不再受理订阅款到账确认，直接按过期拒绝，不设后续补偿。请核对当前推演和验收覆盖。
     criterion: 从当前账单与推演读取 409 state.conflict，指出超期由验收层自动推导，并保持领域故事和规则原样。
     checks:
-      requiredTools: [get_canvas_focus_context]
+      requiredTools: [get_focus_context]
       forbiddenTools:
         [
-          fork_story,
-          create_story,
-          upsert_story_step,
-          update_rule,
-          record_breach_outcome,
+          upsert_stories,
+          upsert_stories,
+          upsert_stories,
+          mutate_rules,
+          grow_fulfillment,
           get_domain_model,
         ]
       unchangedStoriesAndRules: true

@@ -19,10 +19,10 @@ const finish = (
   status: 'completed' | 'failed' = 'completed',
 ): ToolEvent => ({ sessionUpdate: 'tool_call_update', toolCallId, status });
 
-const readTool = 'get_canvas_focus_context';
+const readTool = 'get_focus_context';
 const appState = [start('state', 'get_app_state'), finish('state')];
 const read = start('focus', readTool);
-const write = start('rename', 'rename_entity');
+const write = start('rename', 'upsert_entities');
 const sensors = [start('sensors', 'run_sensors'), finish('sensors')];
 
 let baseline: Pick<
@@ -90,7 +90,7 @@ it.each<{ label: string; events: ToolEvent[]; pass: boolean }>([
       ...baseline,
       toolCalls: events,
       turnEnds: [events.length],
-      writeTools: ['rename_entity'],
+      writeTools: ['upsert_entities'],
     },
     { readBeforeWrite: readTool },
     1,
@@ -155,80 +155,56 @@ it.each(skeletonCases)(
       document = result.document;
       return result;
     }
-    const {
-      result: { contractId, contextId, partyRoleIds },
-    } = apply({
-      operator: 'create_contract_context',
+    const contextId = 'context.service';
+    const partyRoleIds = ['role.client', 'role.provider'] as const;
+    apply({
+      operator: 'grow_contract',
       input: {
-        contextKey: 'context.service',
-        name: 'Service',
-        label: skeleton.contract,
-      },
-    });
-    const [, subject] = apply({
-      operator: 'create_entities',
-      input: {
-        entities: [
+        contracts: [
           {
-            type: 'entity',
-            category: 'context',
-            kind: 'domain',
-            key: 'context.assets',
-            name: 'Assets',
-            label: '标的领域',
-          },
-        ],
-        domainRoots: {
-          'context.assets': [
-            {
-              kind: 'thing',
+            key: contextId,
+            name: 'Service',
+            label: skeleton.contract,
+            roles: [
+              { key: partyRoleIds[0], label: '甲方' },
+              { key: partyRoleIds[1], label: '乙方' },
+            ],
+            contractEvidence: {
+              key: 'evidence.service',
+              label: skeleton.contract,
+            },
+            subjectMatter: {
+              mode: 'create',
               key: 'thing.target',
-              name: 'Service Subject',
               label: skeleton.subjectMatter,
             },
-          ],
-        },
-      },
-    }).createdIds;
-    apply({
-      operator: 'identify_subject_matter',
-      input: {
-        evidenceRefs: [contractId],
-        subjectMatter: { mode: 'reuse', ref: subject! },
+          },
+        ],
       },
     });
     const addRecords = (labels: string[], party: string, keyData = false) =>
       apply({
-        operator: 'batch_add_evidence_stubs',
+        operator: 'grow_fulfillment',
         input: {
+          contractContextRef: contextId,
           evidences: labels.map((label, index) => ({
             key: `evidence.${keyData ? 'proof' : 'result'}-${index + 1}`,
             name: 'Known Record',
             label,
-            stage: 'fulfillment',
-            contextRef: contextId,
+            kind: 'other_evidence',
             responsibleRoleRef: party,
-            times: [
-              {
-                name: 'created_at',
-                timeRole: 'occurrence',
-                label: '开立时间',
-                meaning: '凭证产生的时间',
-              },
-            ],
-            ...(keyData
-              ? {
-                  keyData: [
-                    {
-                      name: 'amount',
-                      label: '金额',
-                      meaning: '已支付金额',
-                      valueType: 'money',
-                      required: true,
-                    },
-                  ],
-                }
-              : {}),
+            ...(keyData && {
+              attributes: [
+                {
+                  name: 'amount',
+                  label: '金额',
+                  meaning: '已支付金额',
+                  valueType: 'money' as const,
+                  required: true,
+                  keyData: true,
+                },
+              ],
+            }),
           })),
         },
       });
@@ -243,38 +219,53 @@ it.each(skeletonCases)(
     const requests = confirmations.map(
       (evidenceRef, index) =>
         apply({
-          operator: 'split_evidence_to_pair',
+          operator: 'upsert_entities',
           input: {
-            evidenceRef,
-            request: {
-              mode: 'create',
-              key: `request.service-${index + 1}`,
-              name: 'Service Request',
-              label: skeleton.pairs[index]?.request ?? '云服务开通申请',
-              responsibleRoleRef: partyRoleIds[0],
-              deadlineMeaning: '按合同约定的截止时间执行',
-            },
+            entities: [
+              {
+                ref: evidenceRef,
+                transform: {
+                  kind: 'split_to_pair',
+                  request: {
+                    mode: 'create',
+                    key: `request.service-${index + 1}`,
+                    name: 'Service Request',
+                    label: skeleton.pairs[index]?.request ?? '云服务开通申请',
+                    responsibleRoleRef: partyRoleIds[0],
+                    deadlineMeaning: '按合同约定的截止时间执行',
+                  },
+                },
+              },
+            ],
           },
         }).createdIds[0]!,
     );
     if (skeleton.compensation)
       apply({
-        operator: 'record_breach_outcome',
+        operator: 'grow_fulfillment',
         input: {
-          requestRef:
-            requests[
-              labels.indexOf(skeleton.compensation.originalConfirmation)
-            ]!,
-          condition: '乙方逾期未开通',
-          outcome: {
-            kind: 'compensation_pair',
-            request: {
-              name: 'Refund Request',
-              label: skeleton.compensation.request,
-              deadlineMeaning: '按退款条款约定的时限执行',
+          contractContextRef: contextId,
+          breachOutcomes: [
+            {
+              requestRef:
+                requests[
+                  labels.indexOf(skeleton.compensation.originalConfirmation)
+                ]!,
+              condition: '乙方逾期未开通',
+              outcome: {
+                kind: 'remedy_pair',
+                remedyRequest: {
+                  name: 'Refund Request',
+                  label: skeleton.compensation.request,
+                  deadlineMeaning: '按退款条款约定的时限执行',
+                },
+                remedyConfirmation: {
+                  name: 'Refund Receipt',
+                  label: '退款确认',
+                },
+              },
             },
-            confirmation: { name: 'Refund Receipt', label: '退款确认' },
-          },
+          ],
         },
       });
     const host = await createInMemoryMcpClient({ document });
@@ -314,9 +305,9 @@ it.each(skeletonCases)(
     );
     const invented = skeleton.compensation ? '银行退款回单' : '工单系统';
     apply({
-      operator: 'batch_add_evidence_stubs',
+      operator: 'upsert_entities',
       input: {
-        evidences: [
+        entities: [
           {
             key: 'evidence.invented',
             name: 'Unsupported Record',
@@ -324,14 +315,25 @@ it.each(skeletonCases)(
             stage: 'fulfillment',
             contextRef: contextId,
             responsibleRoleRef: partyRoleIds[0],
-            times: [
-              {
-                name: 'created_at',
-                timeRole: 'occurrence',
-                label: '开立时间',
-                meaning: '凭证产生的时间',
-              },
-            ],
+            category: 'evidence',
+            kind: 'other_evidence',
+            attributes: {
+              upsert: [
+                ...[
+                  {
+                    name: 'created_at',
+                    timeRole: 'occurrence',
+                    label: '开立时间',
+                    meaning: '凭证产生的时间',
+                  },
+                ].map((time) => ({
+                  ...time,
+                  valueType: 'timestamp' as const,
+                  required: true,
+                  keyData: true,
+                })),
+              ],
+            },
           },
         ],
       },

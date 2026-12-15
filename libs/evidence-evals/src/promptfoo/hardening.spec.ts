@@ -22,7 +22,7 @@ it('grades only a single schema-valid patch from the background prompt', async (
   };
   for (const [content, valid] of [
     [[patch], true],
-    [[patch, { ...patch, name: 'create_entities' }], false],
+    [[patch, { ...patch, name: 'upsert_entities' }], false],
     [[{ ...patch, arguments: { entities: [] } }], false],
   ] as const) {
     completeSimple.mockResolvedValueOnce({

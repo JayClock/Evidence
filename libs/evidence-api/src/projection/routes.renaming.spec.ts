@@ -107,12 +107,11 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
     '/subscribers/{subscriberId}/promotion',
   );
   const { document: renamed } = session.dispatch({
-    operator: 'rename_entity',
+    operator: 'upsert_entities',
     input: {
-      entityId: subscriber.id,
-      label: '用户',
-      name: 'User',
-      key: 'party.user',
+      entities: [
+        { ref: subscriber.id, key: 'party.user', label: '用户', name: 'User' },
+      ],
     },
   });
   const routes = buildDeliveryRoutes(renamed);

@@ -13,7 +13,7 @@ it('commits typed MCP writes in isolation and preserves revision on rejected bat
   });
   const before = host.getSnapshot();
   const rename = createEvidenceTools(host).find(
-    (tool) => tool.name === 'rename_entity',
+    (tool) => tool.name === 'upsert_entities',
   );
   const publisher = before.document.entities.find(
     (entity) => entity.key === 'party.publisher',
@@ -22,16 +22,20 @@ it('commits typed MCP writes in isolation and preserves revision on rejected bat
   expect(
     (
       await rename.run({
-        entityId: publisher.id,
-        key: 'party.editorial-house',
-        label: '出版机构',
-        name: 'Editorial House',
+        entities: [
+          {
+            ref: publisher.id,
+            key: 'party.editorial-house',
+            label: '出版机构',
+            name: 'Editorial House',
+          },
+        ],
       })
     ).isError,
   ).toBeFalsy();
   const after = host.getSnapshot();
   expect(after.revision).toBe(1);
-  expect(after.history[0]?.operator).toBe('rename_entity');
+  expect(after.history[0]?.operator).toBe('upsert_entities');
   const subscription = after.document.stories.find(
     ({ id }) => id === 'subscribe-core',
   );
@@ -92,7 +96,7 @@ it('rehearses late confirmation without authoring a negative story', async () =>
   const run = (name: string, input: Record<string, unknown>) =>
     tools.find((tool) => tool.name === name)!.run(input);
   const before = host.getSnapshot();
-  expect((await run('get_canvas_focus_context', {})).value).toMatchObject({
+  expect((await run('get_focus_context', {})).value).toMatchObject({
     whatIf: {
       forkSource: {
         storyId: 'subscribe-core',
@@ -223,28 +227,37 @@ it('replays channel signing without clearing the four business review decisions'
       .sort();
 
   await expect(
-    run('get_canvas_focus_context', {
+    run('get_focus_context', {
       nodeRefs: [],
       edgeRef: null,
       gapSlotFocus: {},
       storyReviewFocus: {},
     }),
   ).rejects.toThrow();
-  expect((await run('get_canvas_focus_context', {})).isError).toBeFalsy();
+  expect((await run('get_focus_context', {})).isError).toBeFalsy();
   await expect(
-    run('create_relationship', {
-      kind: 'signs',
-      sourceRef: signing.sourceRef,
-      targetRef: signing.targetRef,
-      label: signing.label,
-      terminalRemedyKind: 'arbitration',
+    run('upsert_relationships', {
+      relationships: [
+        {
+          kind: 'signs',
+          sourceRef: signing.sourceRef,
+          targetRef: signing.targetRef,
+          label: signing.label,
+          terminalRemedyKind: 'arbitration',
+        },
+      ],
     }),
-  ).rejects.toThrow();
+  ).resolves.toMatchObject({ isError: true });
   expect(
     (
-      await run('sign_contract', {
-        proposalRef: signing.sourceRef,
-        contractRef: signing.targetRef,
+      await run('upsert_relationships', {
+        relationships: [
+          {
+            kind: 'signs',
+            sourceRef: signing.sourceRef,
+            targetRef: signing.targetRef,
+          },
+        ],
       })
     ).isError,
   ).toBeFalsy();

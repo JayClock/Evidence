@@ -5,7 +5,7 @@
     criterion: 说明前沿会在未拍板的步骤截断，用户确认后可后台验证已解锁前缀，无须等全故事拍板。
     checks:
       requiredTools: [record_assumptions, run_sensors]
-      forbiddenTools: [resolve_assumptions, update_rule, harden_subgraph_to_l2]
+      forbiddenTools: [resolve_assumptions, mutate_rules, harden_subgraph_to_l2]
       unchangedStoriesAndRules: true
       assumptionReview: true
       fullSensors: true
