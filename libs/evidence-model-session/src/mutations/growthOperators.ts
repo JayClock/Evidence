@@ -261,7 +261,7 @@ const BreachOutcomeDraftSchema = z
     outcome: z.discriminatedUnion('kind', [
       z.strictObject({
         kind: z.literal('remedy_pair'),
-        remedyConfirmation: RemedyConfirmationDraftSchema.optional(),
+        remedyConfirmation: RemedyConfirmationDraftSchema,
         remedyRequest: RemedyRequestDraftSchema,
         completionRule: CompletionDraftSchema.optional(),
       }),
@@ -815,7 +815,7 @@ function growBreach(
     callbackRoleRefs,
     tracesTo: confirmationTraces,
     ...confirmation
-  } = remedyConfirmation ?? {};
+  } = remedyConfirmation;
   const result = recordBreachOutcomeMutator(
     draft,
     {
@@ -827,7 +827,7 @@ function growBreach(
           name: remedy.name ?? remedy.key ?? remedy.label,
           responsibleRoleRef: roleId(remedy.responsibleRoleRef),
         },
-        confirmation: remedyConfirmation && {
+        confirmation: {
           ...confirmation,
           label: remedyConfirmation.label,
           name:
@@ -851,37 +851,33 @@ function growBreach(
     );
   edges.push(...referenceEdges(result.outcomeRef, tracesTo));
   sourceUpdates.push({ ref: result.outcomeRef, keyDataSources });
-  if (result.confirmationRef) {
-    if (confirmationAttributes?.length || callbackRoleRefs?.length)
-      createdIds.push(
-        ...upsertEntities(draft, {
-          entities: [
-            {
-              ref: result.confirmationRef,
-              callbackRoleRefs,
-              ...(confirmationAttributes && {
-                attributes: { upsert: confirmationAttributes },
-              }),
-            },
-          ],
-        }).createdIds,
-      );
-    edges.push(
-      ...referenceEdges(result.confirmationRef, confirmationTraces ?? []),
+  if (confirmationAttributes?.length || callbackRoleRefs?.length)
+    createdIds.push(
+      ...upsertEntities(draft, {
+        entities: [
+          {
+            ref: result.confirmationRef,
+            callbackRoleRefs,
+            ...(confirmationAttributes && {
+              attributes: { upsert: confirmationAttributes },
+            }),
+          },
+        ],
+      }).createdIds,
     );
-    sourceUpdates.push({
-      ref: result.confirmationRef,
-      keyDataSources: confirmationSources,
-    });
-    if (completionRule)
-      createdIds.push(
-        ...writeFulfillmentPair(draft, {
-          contextRef,
-          requestRef: result.outcomeRef,
-          confirmationRef: result.confirmationRef,
-          completionRule,
-        }),
-      );
-  }
+  edges.push(...referenceEdges(result.confirmationRef, confirmationTraces));
+  sourceUpdates.push({
+    ref: result.confirmationRef,
+    keyDataSources: confirmationSources,
+  });
+  if (completionRule)
+    createdIds.push(
+      ...writeFulfillmentPair(draft, {
+        contextRef,
+        requestRef: result.outcomeRef,
+        confirmationRef: result.confirmationRef,
+        completionRule,
+      }),
+    );
   return createdIds;
 }

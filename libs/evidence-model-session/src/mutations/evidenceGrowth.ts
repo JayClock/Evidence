@@ -100,7 +100,17 @@ type ConfirmationFields = NamedEvidence & {
   keyData?: KeyDataFields;
 };
 
-type BreachOutcome = {
+type CompensationPair = {
+  kind: 'compensation_pair';
+  request: Omit<RequestFields, 'key'> & { key?: string };
+  confirmation: ConfirmationFields;
+};
+type TerminalEscalation = {
+  kind: 'terminal_escalation';
+  remedyKind: TerminalRemedyKind;
+  handoff: NamedEvidence & { keyData?: KeyDataFields };
+};
+type BreachOutcome<Outcome = CompensationPair | TerminalEscalation> = {
   requestRef: string;
   condition: string;
   forkSource?: Pick<
@@ -114,17 +124,7 @@ type BreachOutcome = {
   > & {
     trigger: NonNullable<RuleAST['trigger']>;
   };
-  outcome:
-    | {
-        kind: 'compensation_pair';
-        request: Omit<RequestFields, 'key'> & { key?: string };
-        confirmation?: ConfirmationFields;
-      }
-    | {
-        kind: 'terminal_escalation';
-        remedyKind: TerminalRemedyKind;
-        handoff: NamedEvidence & { keyData?: KeyDataFields };
-      };
+  outcome: Outcome;
 };
 
 export function addRequestWithProofRole(
@@ -439,11 +439,24 @@ export const splitEvidenceToPairMutator = (
   return { createdIds: input.request.mode === 'create' ? [request.id] : [] };
 };
 
-export const recordBreachOutcomeMutator = (
+type BreachOutcomeOptions = { completion?: boolean };
+type BreachOutcomeResult = OperatorResult & { outcomeRef: string };
+
+export function recordBreachOutcomeMutator(
+  draft: DomainModelDocument,
+  input: BreachOutcome<CompensationPair>,
+  options?: BreachOutcomeOptions,
+): BreachOutcomeResult & { confirmationRef: string };
+export function recordBreachOutcomeMutator(
+  draft: DomainModelDocument,
+  input: BreachOutcome<TerminalEscalation>,
+  options?: BreachOutcomeOptions,
+): BreachOutcomeResult;
+export function recordBreachOutcomeMutator(
   draft: DomainModelDocument,
   { requestRef, condition, outcome, breachRule, forkSource }: BreachOutcome,
-  { completion = true }: { completion?: boolean } = {},
-): OperatorResult & { outcomeRef: string; confirmationRef?: string } => {
+  { completion = true }: BreachOutcomeOptions = {},
+): BreachOutcomeResult & { confirmationRef?: string } {
   const original = requireEntity(draft, requestRef);
   if (!isFulfillmentRequest(original)) throw new Error('请选择原履约请求。');
   const { contextRef } = original;
@@ -593,22 +606,20 @@ export const recordBreachOutcomeMutator = (
   }
   const { confirmation: confirmedOutcome } = outcome;
   const taken = modelEntityKeys(draft);
-  if (confirmedOutcome?.key !== undefined) taken.add(confirmedOutcome.key);
+  if (confirmedOutcome.key !== undefined) taken.add(confirmedOutcome.key);
   const requestKey =
     outcome.request.key ??
     uniqueEntityKey('request.compensation', original.key, taken);
   taken.add(requestKey);
-  const keys = [requestKey];
-  if (confirmedOutcome)
-    keys.push(
-      confirmedOutcome.key ??
-        uniqueEntityKey('confirmation.compensation', requestKey, taken),
-    );
   const [requestIdentity, confirmationIdentity] = allocateEntityIdentities(
     draft,
-    keys,
+    [
+      requestKey,
+      confirmedOutcome.key ??
+        uniqueEntityKey('confirmation.compensation', requestKey, taken),
+    ],
   );
-  const explicitConfirmationRole = confirmedOutcome?.responsibleRoleRef;
+  const explicitConfirmationRole = confirmedOutcome.responsibleRoleRef;
   const requestRole =
     outcome.request.responsibleRoleRef ??
     (explicitConfirmationRole === undefined
@@ -616,7 +627,7 @@ export const recordBreachOutcomeMutator = (
       : oppositeContractRole(draft, contextRef, explicitConfirmationRole));
   const confirmationRole =
     explicitConfirmationRole ??
-    (confirmedOutcome && requestRole !== undefined
+    (requestRole !== undefined
       ? oppositeContractRole(draft, contextRef, requestRole)
       : undefined);
   const request = addRequest(
@@ -625,21 +636,14 @@ export const recordBreachOutcomeMutator = (
     requestIdentity!,
     contextRef,
   );
-  const confirmation =
-    confirmedOutcome && confirmationIdentity
-      ? addConfirmation(
-          draft,
-          request,
-          { ...confirmedOutcome, responsibleRoleRef: confirmationRole },
-          confirmationIdentity,
-          completion,
-        )
-      : undefined;
-  const createdIds = [
-    ...ruleIds,
-    request.id,
-    ...(confirmation ? [confirmation.id] : []),
-  ];
+  const confirmation = addConfirmation(
+    draft,
+    request,
+    { ...confirmedOutcome, responsibleRoleRef: confirmationRole },
+    confirmationIdentity!,
+    completion,
+  );
+  const createdIds = [...ruleIds, request.id, confirmation.id];
   const edge = createRelationshipMutator(draft, {
     type: 'relationship',
     id: `relation.${request.key}-compensates-${original.key}`,
@@ -652,10 +656,10 @@ export const recordBreachOutcomeMutator = (
   });
   return {
     outcomeRef: request.id,
-    confirmationRef: confirmation?.id,
+    confirmationRef: confirmation.id,
     createdIds: [...createdIds, edge.id, ...createBranch(request)],
   };
-};
+}
 
 export const assignFulfillmentContextMutator = (
   draft: DomainModelDocument,

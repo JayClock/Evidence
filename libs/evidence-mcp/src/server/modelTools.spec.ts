@@ -529,6 +529,7 @@ describe('shared model tool registry', () => {
           condition: '未按期开放服务',
           outcome: {
             kind: 'remedy_pair',
+            remedyConfirmation: { label: '退款到账确认' },
             remedyRequest: {
               key: 'request.refund',
               label: '退款要求',

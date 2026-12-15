@@ -119,6 +119,27 @@ describe('model growth', () => {
       'remedyRequest',
     ]);
   });
+  it('rejects a remedy pair without a confirmation draft', () => {
+    const result = GrowFulfillmentInputSchema.safeParse({
+      contractContextRef: 'context.software',
+      breachOutcomes: [
+        {
+          requestRef: 'request.activation',
+          condition: '未按期开通',
+          outcome: {
+            kind: 'remedy_pair',
+            remedyRequest: { label: '退款请求', deadlineMeaning: '次日退款' },
+          },
+        },
+      ],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ['breachOutcomes', 0, 'outcome', 'remedyConfirmation'],
+      }),
+    ]);
+  });
+
   it('uses a local proof role instead of creating a local confirmation', () => {
     const before = executeOperator(sign(), {
       operator: 'trace_evidence',

@@ -1484,6 +1484,7 @@ describe('createEvidenceTools', () => {
           condition: '根本不存在',
           outcome: {
             kind: 'remedy_pair',
+            remedyConfirmation: { label: '违约金到账确认' },
             remedyRequest: {
               key: 'request.penalty',
               label: '违约金申请',
