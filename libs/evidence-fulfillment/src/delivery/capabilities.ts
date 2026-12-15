@@ -51,8 +51,11 @@ export function capabilityRequirements(
       entry = {
         ...contract,
         idempotency:
-          contract.idempotency ??
-          (role.kind === 'third_party' ? 'idempotency-key' : 'none'),
+          role.kind === 'third_party' &&
+          (contract.idempotency === undefined ||
+            contract.idempotency === 'none')
+            ? 'idempotency-key'
+            : (contract.idempotency ?? 'none'),
         errors:
           role.kind === 'third_party'
             ? [

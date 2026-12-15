@@ -61,10 +61,13 @@ it('fills upstream failure and idempotency defaults without changing the authore
   expect(operation.errors).toHaveLength(1);
   operation.idempotency = 'none';
   operation.errors = [];
-  const explicit = project();
-  expect(explicit.idempotency).toBe('none');
-  expect(explicit.errors).toEqual([
+  const explicitNone = project();
+  expect(explicitNone.idempotency).toBe('idempotency-key');
+  expect(explicitNone.errors).toEqual([
     expect.objectContaining({ httpStatus: 502, retryable: true }),
     expect.objectContaining({ httpStatus: 503, retryable: true }),
   ]);
+  expect(operation.idempotency).toBe('none');
+  operation.idempotency = 'natural-key';
+  expect(project().idempotency).toBe('natural-key');
 });
