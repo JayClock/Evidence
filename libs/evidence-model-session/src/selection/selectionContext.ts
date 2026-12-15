@@ -132,12 +132,7 @@ export function describeSelectionContext(
 }
 
 export type SelectionOperator = OperatorCommand<
-  | 'sign_contract'
-  | 'link_channel_response'
-  | 'identify_subject_matter'
-  | 'bind_boundary_role'
-  | 'link_cross_context_evidence'
-  | 'roleify_and_invert_dependency'
+  'upsert_relationships' | 'upsert_entities' | 'roleify_and_invert_dependency'
 >;
 
 /** Operations whose endpoints are fully identified by this ordered selection. */
@@ -165,11 +160,16 @@ export function selectionOperators(
   )
     return [
       {
-        operator: 'sign_contract',
+        operator: 'upsert_relationships',
         input: {
-          proposalRef: proposal.id,
-          contractRef: contract.id,
-          label: '签约创建',
+          relationships: [
+            {
+              kind: 'signs',
+              sourceRef: proposal.id,
+              targetRef: contract.id,
+              label: '签约创建',
+            },
+          ],
         },
       },
     ];
@@ -184,8 +184,17 @@ export function selectionOperators(
   )
     return [
       {
-        operator: 'link_channel_response',
-        input: { responseRef: first.id, predecessorRef: second.id },
+        operator: 'upsert_relationships',
+        input: {
+          relationships: [
+            {
+              kind: 'references',
+              sourceRef: first.id,
+              targetRef: second.id,
+              label: '回应前序协商',
+            },
+          ],
+        },
       },
     ];
   const evidence = entities.find(isEvidenceEntity);
@@ -194,10 +203,14 @@ export function selectionOperators(
   if (other.category === 'participant' && other.kind === 'thing')
     return [
       {
-        operator: 'identify_subject_matter',
+        operator: 'upsert_entities',
         input: {
-          evidenceRefs: [evidence.id],
-          subjectMatter: { mode: 'reuse', ref: other.id },
+          entities: [
+            {
+              ref: evidence.id,
+              references: [{ targetRef: other.id, label: '标的物' }],
+            },
+          ],
         },
       },
     ];
@@ -208,8 +221,15 @@ export function selectionOperators(
   )
     return [
       {
-        operator: 'bind_boundary_role',
-        input: { evidenceRef: evidence.id, boundaryRoleRef: other.id },
+        operator: 'upsert_entities',
+        input: {
+          entities: [
+            {
+              ref: evidence.id,
+              references: [{ targetRef: other.id, label: '边界角色' }],
+            },
+          ],
+        },
       },
     ];
   if (
@@ -250,8 +270,17 @@ export function selectionOperators(
       )
   )
     candidates.push({
-      operator: 'link_cross_context_evidence',
-      input: { sourceRef: first.id, targetRef: second.id },
+      operator: 'upsert_relationships',
+      input: {
+        relationships: [
+          {
+            kind: 'references',
+            sourceRef: first.id,
+            targetRef: second.id,
+            label: '跨合同凭证引用',
+          },
+        ],
+      },
     });
   return candidates;
 }

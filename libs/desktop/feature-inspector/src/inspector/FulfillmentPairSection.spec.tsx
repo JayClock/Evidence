@@ -60,31 +60,41 @@ describe('FulfillmentPairSection', () => {
   it('lists the modeled compensation request and terminal handoff for this request', () => {
     const requestRef = '9f790b4d-f91f-59f1-afa0-5408679f49dd';
     const compensation = executeOperator(createDesktopFixture(), {
-      operator: 'record_breach_outcome',
+      operator: 'grow_fulfillment',
       input: {
-        requestRef,
-        condition: '未按期交付',
-        outcome: {
-          kind: 'compensation_pair',
-          request: {
-            name: 'Refund Request',
-            label: '请求退款',
-            deadlineMeaning: '退款应在申请后三日内完成',
+        contractContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        breachOutcomes: [
+          {
+            requestRef,
+            condition: '未按期交付',
+            outcome: {
+              kind: 'remedy_pair',
+              remedyRequest: {
+                name: 'Refund Request',
+                label: '请求退款',
+                deadlineMeaning: '退款应在申请后三日内完成',
+              },
+              remedyConfirmation: { name: 'Refund Receipt', label: '退款确认' },
+            },
           },
-          confirmation: { name: 'Refund Receipt', label: '退款确认' },
-        },
+        ],
       },
     });
     const { document } = executeOperator(compensation.document, {
-      operator: 'record_breach_outcome',
+      operator: 'grow_fulfillment',
       input: {
-        requestRef,
-        condition: '对交付有争议',
-        outcome: {
-          kind: 'terminal_escalation',
-          remedyKind: 'arbitration',
-          handoff: { name: 'Arbitration Referral', label: '争议移交凭证' },
-        },
+        contractContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        breachOutcomes: [
+          {
+            requestRef,
+            condition: '对交付有争议',
+            outcome: {
+              kind: 'terminal',
+              terminalRemedyKind: 'arbitration',
+              handoff: { name: 'Arbitration Referral', label: '争议移交凭证' },
+            },
+          },
+        ],
       },
     });
     const outcomes = setup(document).getByRole('list', { name: '处置约定' });

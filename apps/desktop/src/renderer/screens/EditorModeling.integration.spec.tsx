@@ -204,12 +204,24 @@ describe('Editor modeling and patch review', () => {
       const source =
         '双方签署云服务采购协议。甲方提交银行转账凭证；乙方确认到账后开通服务并出具开通确认函。';
       const patch = commandPatch(document, {
-        operator: 'create_contract_context',
+        operator: 'grow_contract',
         input: {
-          contextKey: 'context.cloud-service',
-          name: 'Cloud Service Agreement',
-          label: '云服务采购协议',
-          contractLabel: '云服务合同凭证',
+          contracts: [
+            {
+              key: 'context.cloud-service',
+              name: 'Cloud Service Agreement',
+              label: '云服务采购协议',
+              roles: [
+                { key: 'context.cloud-service' + '.party-a', label: '甲方' },
+                { key: 'context.cloud-service' + '.party-b', label: '乙方' },
+              ],
+              contractEvidence: {
+                key: 'context.cloud-service' + '.agreement',
+                label: '云服务合同凭证',
+                name: 'Cloud Service Agreement',
+              },
+            },
+          ],
         },
       });
       const api = installDesktopApi({
@@ -576,16 +588,21 @@ describe('Editor modeling and patch review', () => {
       narration: `在本次付款场景中，经办方按流程${step.activity}单据。`,
     }));
     const patch = commandPatch(document, {
-      operator: 'create_story',
+      operator: 'upsert_stories',
       input: {
-        story: {
-          type: 'story',
-          kind: 'primary',
-          id: storyId,
-          title: storyTitle,
-          primaryContextRef: createPaymentStory().primaryContextRef,
-          steps,
-        },
+        stories: [
+          {
+            kind: 'fulfillment',
+            story: {
+              type: 'story',
+              kind: 'primary',
+              id: storyId,
+              title: storyTitle,
+              primaryContextRef: createPaymentStory().primaryContextRef,
+              steps,
+            },
+          },
+        ],
       },
     });
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
@@ -607,19 +624,28 @@ describe('Editor modeling and patch review', () => {
           if (!step) throw new Error('Unexpected review target');
           api.agentMock.commitPatch(
             commandPatch(api.agentMock.liveModel()!.document, {
-              operator: 'upsert_story_step',
+              operator: 'upsert_stories',
               input: {
-                storyId,
-                step: {
-                  ...step,
-                  narration: comment.comment,
-                  values: {
-                    ...step.values,
-                    ...(comment.fieldName === 'paid_minor_units' && {
-                      paid_minor_units: 190,
-                    }),
+                stories: [
+                  {
+                    kind: 'fulfillment',
+                    storyId: storyId,
+                    steps: {
+                      upsert: [
+                        {
+                          ...step,
+                          narration: comment.comment,
+                          values: {
+                            ...step.values,
+                            ...(comment.fieldName === 'paid_minor_units' && {
+                              paid_minor_units: 190,
+                            }),
+                          },
+                        },
+                      ],
+                    },
                   },
-                },
+                ],
               },
             }),
             undefined,
@@ -659,7 +685,7 @@ describe('Editor modeling and patch review', () => {
     expect(await script.findAllByText('本轮新增')).toHaveLength(1);
     expect(api.calls.prompt[0]).toMatchObject({
       focus: { kind: 'canvas' },
-      text: expect.stringContaining('create_story'),
+      text: expect.stringContaining('upsert_stories'),
     });
     expect(api.calls.persistence.at(-1)?.document.stories).toContainEqual(
       expect.objectContaining({
@@ -747,24 +773,26 @@ describe('Editor modeling and patch review', () => {
       const result = await submit(input);
       api.agentMock.commitPatch(
         commandPatch(document, {
-          operator: 'create_story',
-          input: { story: root },
+          operator: 'upsert_stories',
+          input: { stories: [{ kind: 'fulfillment', story: root }] },
         }),
         undefined,
         input.turnId,
       );
       api.agentMock.commitPatch(
         commandPatch(api.agentMock.liveModel()!.document, {
-          operator: 'upsert_journey',
+          operator: 'upsert_stories',
           input: {
-            journey: {
-              type: 'journey',
-              id: 'procurement-journey',
-              title: '采购付款旅程',
-              rootStoryId: root.id,
-              prerequisiteBindings: [],
-              roleBindings: [],
-            },
+            journeys: [
+              {
+                type: 'journey',
+                id: 'procurement-journey',
+                title: '采购付款旅程',
+                rootStoryId: root.id,
+                prerequisiteBindings: [],
+                roleBindings: [],
+              },
+            ],
           },
         }),
         undefined,
@@ -1391,18 +1419,26 @@ describe('Editor modeling and patch review', () => {
           ? []
           : input.text === '修订两个对象'
             ? nodeIds.map((entityId) => ({
-                operator: 'rename_entity',
+                operator: 'upsert_entities',
                 input: {
-                  entityId,
-                  label:
-                    '已修订' +
-                    model.entities.find(({ id }) => id === entityId)!.label,
+                  entities: [
+                    {
+                      ref: entityId,
+                      label:
+                        '已修订' +
+                        model.entities.find(({ id }) => id === entityId)!.label,
+                    },
+                  ],
                 },
               }))
             : [
                 {
-                  operator: 'rename_relationship',
-                  input: { relationshipId: edgeId, label: '交付复核关系' },
+                  operator: 'upsert_relationships',
+                  input: {
+                    relationships: [
+                      { relationshipId: edgeId, label: '交付复核关系' },
+                    ],
+                  },
                 },
               ];
       for (const command of commands) {
@@ -1526,7 +1562,7 @@ describe('Editor modeling and patch review', () => {
       rules: [],
     };
     let document: typeof initial = baseline;
-    const entry = {
+    const { times: channelTimes, ...entry } = {
       contextRef: channel,
       responsibleRoleRef: channelRole,
       subjectMatter: 'service' as const,
@@ -1602,30 +1638,35 @@ describe('Editor modeling and patch review', () => {
         apply(
           '记录已确认的退款处置',
           {
-            operator: 'record_breach_outcome',
+            operator: 'grow_fulfillment',
             input: {
-              requestRef: input.focus.entityId,
-              forkSource: {
-                storyId: input.focus.storyId,
-                stepId: input.focus.stepId,
-                asOf: breachAsOf,
-                values: { expired_at: refundDeadline },
-              },
-              condition: '逾期未到账',
-              outcome: {
-                kind: 'compensation_pair',
-                request: {
-                  name: 'Refund Request',
-                  label: '退款请求',
-                  responsibleRoleRef: idOf('role.seller'),
-                  deadlineMeaning: '两天内退回货款',
-                  fulfillmentAction: '退回货款',
+              contractContextRef: contextId,
+              breachOutcomes: [
+                {
+                  requestRef: input.focus.entityId,
+                  condition: '逾期未到账',
+                  forkSource: {
+                    storyId: input.focus.storyId,
+                    stepId: input.focus.stepId,
+                    asOf: breachAsOf,
+                    values: { expired_at: refundDeadline },
+                  },
+                  outcome: {
+                    kind: 'remedy_pair',
+                    remedyRequest: {
+                      name: 'Refund Request',
+                      label: '退款请求',
+                      responsibleRoleRef: idOf('role.seller'),
+                      deadlineMeaning: '两天内退回货款',
+                      fulfillmentAction: '退回货款',
+                    },
+                    remedyConfirmation: {
+                      name: 'Refund Confirmation',
+                      label: '退款确认',
+                    },
+                  },
                 },
-                confirmation: {
-                  name: 'Refund Confirmation',
-                  label: '退款确认',
-                },
-              },
+              ],
             },
           },
           input.focus.entityId,
@@ -1643,24 +1684,46 @@ describe('Editor modeling and patch review', () => {
         }
         expect(input.text).toBe(confirmation);
         apply('头脑风暴', {
-          operator: 'batch_add_evidence_stubs',
+          operator: 'upsert_entities',
           input: {
-            evidences: [
+            entities: [
               {
                 ...entry,
-                times: [...entry.times],
                 key: 'evidence.enquiry',
                 name: 'Inquiry',
                 label: '询价',
                 stage: 'rfp',
+                category: 'evidence',
+                kind: 'rfp',
+                attributes: {
+                  upsert: [
+                    ...channelTimes.map((time) => ({
+                      ...time,
+                      valueType: 'timestamp' as const,
+                      required: true,
+                      keyData: true,
+                    })),
+                  ],
+                },
               },
               {
                 ...entry,
-                times: [...entry.times],
                 key: 'evidence.quotation',
                 name: 'Quotation',
                 label: '报价',
                 stage: 'proposal',
+                category: 'evidence',
+                kind: 'proposal',
+                attributes: {
+                  upsert: [
+                    ...channelTimes.map((time) => ({
+                      ...time,
+                      valueType: 'timestamp' as const,
+                      required: true,
+                      keyData: true,
+                    })),
+                  ],
+                },
               },
               {
                 key: 'evidence.payment',
@@ -1669,23 +1732,36 @@ describe('Editor modeling and patch review', () => {
                 stage: 'fulfillment',
                 contextRef: contextId,
                 responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-                times: [
-                  {
-                    name: 'created_at',
-                    label: '付款时间',
-                    meaning: '到账时刻',
-                    timeRole: 'occurrence',
-                  },
-                ],
-                keyData: [
-                  {
-                    name: 'amount',
-                    label: '实付金额',
-                    meaning: '实际付款金额',
-                    valueType: 'decimal',
-                    required: false,
-                  },
-                ],
+                category: 'evidence',
+                kind: 'other_evidence',
+                attributes: {
+                  upsert: [
+                    ...[
+                      {
+                        name: 'created_at',
+                        label: '付款时间',
+                        meaning: '到账时刻',
+                        timeRole: 'occurrence' as const,
+                      },
+                    ].map((time) => ({
+                      ...time,
+                      valueType: 'timestamp' as const,
+                      required: true,
+                      keyData: true,
+                    })),
+                    ...(
+                      [
+                        {
+                          name: 'amount',
+                          label: '实付金额',
+                          meaning: '实际付款金额',
+                          valueType: 'decimal',
+                          required: false,
+                        },
+                      ] as const
+                    ).map((field) => ({ ...field, keyData: true })),
+                  ],
+                },
               },
             ],
           },
@@ -1693,67 +1769,76 @@ describe('Editor modeling and patch review', () => {
       } else if (input.text === scenarioFacts) {
         const saleRef = idOf('evidence.sale');
         apply('记录付款违约条件', {
-          operator: 'create_rule',
+          operator: 'mutate_rules',
           input: {
-            rule: {
-              type: 'rule',
-              kind: 'breach',
-              trigger: {
-                event: 'on_deadline',
-                subjectRef: idOf('request.payment'),
-              },
-              contextRef: idOf('context.sale'),
-              id: 'rule.payment-late',
-              label: '逾期未到账',
-              description: '截止后仍未收到付款凭证。',
-              resultType: 'bool',
-              bindings: {
-                now: { type: 'timestamp' },
-                request: { ref: idOf('request.payment') },
-                confirmations: {
-                  ref: idOf('evidence.payment'),
-                  cardinality: 'many',
+            upsert: [
+              {
+                rule: {
+                  type: 'rule',
+                  kind: 'breach',
+                  trigger: {
+                    event: 'on_deadline',
+                    subjectRef: idOf('request.payment'),
+                  },
+                  contextRef: idOf('context.sale'),
+                  id: 'rule.payment-late',
+                  label: '逾期未到账',
+                  description: '截止后仍未收到付款凭证。',
+                  resultType: 'bool',
+                  bindings: {
+                    now: { type: 'timestamp' },
+                    request: { ref: idOf('request.payment') },
+                    confirmations: {
+                      ref: idOf('evidence.payment'),
+                      cardinality: 'many',
+                    },
+                  },
+                  expression:
+                    'now > request.expired_at && size(confirmations) == 0',
                 },
               },
-              expression:
-                'now > request.expired_at && size(confirmations) == 0',
-            },
+            ],
           },
         });
         apply(
           '记录已确认的付款示例',
           {
-            operator: 'create_story',
+            operator: 'upsert_stories',
             input: {
-              story: {
-                type: 'story',
-                id: flowId,
-                title: '买卖付款',
-                kind: 'primary',
-                primaryContextRef: idOf('context.sale'),
-                steps: [
-                  {
-                    id: 'sign',
-                    sequence: 1,
-                    actorRef: idOf('role.seller'),
-                    activity: '签署',
-                    workObjectRef: saleRef,
-                    asOf: '2026-04-01T09:00:00Z',
-                    values: {},
-                    basedOn: [],
+              stories: [
+                {
+                  kind: 'fulfillment',
+                  story: {
+                    type: 'story',
+                    id: flowId,
+                    title: '买卖付款',
+                    kind: 'primary',
+                    primaryContextRef: idOf('context.sale'),
+                    steps: [
+                      {
+                        id: 'sign',
+                        sequence: 1,
+                        actorRef: idOf('role.seller'),
+                        activity: '签署',
+                        workObjectRef: saleRef,
+                        asOf: '2026-04-01T09:00:00Z',
+                        values: {},
+                        basedOn: [],
+                      },
+                      {
+                        id: 'request',
+                        sequence: 2,
+                        actorRef: idOf('role.seller'),
+                        activity: '请款',
+                        workObjectRef: idOf('request.payment'),
+                        asOf,
+                        values: { started_at: asOf, expired_at: deadline },
+                        basedOn: ['sign'],
+                      },
+                    ],
                   },
-                  {
-                    id: 'request',
-                    sequence: 2,
-                    actorRef: idOf('role.seller'),
-                    activity: '请款',
-                    workObjectRef: idOf('request.payment'),
-                    asOf,
-                    values: { started_at: asOf, expired_at: deadline },
-                    basedOn: ['sign'],
-                  },
-                ],
-              },
+                },
+              ],
             },
           },
           input.focus?.kind === 'entities' ? input.focus.nodeIds[0] : undefined,
@@ -1763,7 +1848,7 @@ describe('Editor modeling and patch review', () => {
         input.focus.inquiry === 'trace' &&
         input.text !== confirmedPayment
       ) {
-        expect(input.text).toContain('split_evidence_to_pair');
+        expect(input.text).toContain('split_to_pair');
         api.agentMock.emitEvent({
           type: 'assistant-message',
           parts: [{ type: 'text', text: '**谁向谁主张付款**？' }],
@@ -1773,20 +1858,27 @@ describe('Editor modeling and patch review', () => {
         apply(
           '已确认业务事实',
           {
-            operator: 'split_evidence_to_pair',
+            operator: 'upsert_entities',
             input: {
-              evidenceRef: idOf('evidence.payment'),
-              request: {
-                mode: 'create',
-                key: 'request.payment',
-                name: 'Payment Request',
-                label: '付款申请',
-                deadlineMeaning: '应当到账的最后时刻。',
-              },
-              inputAttributes: [
+              entities: [
                 {
-                  confirmationAttribute: 'amount',
-                  requestAttribute: 'requested_amount',
+                  ref: idOf('evidence.payment'),
+                  transform: {
+                    kind: 'split_to_pair',
+                    request: {
+                      mode: 'create',
+                      key: 'request.payment',
+                      name: 'Payment Request',
+                      label: '付款申请',
+                      deadlineMeaning: '应当到账的最后时刻。',
+                    },
+                    inputAttributes: [
+                      {
+                        confirmationAttribute: 'amount',
+                        requestAttribute: 'requested_amount',
+                      },
+                    ],
+                  },
                 },
               ],
             },

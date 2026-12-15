@@ -1,5 +1,5 @@
 import type { CardinalityAST } from '@evidence/schema';
-import type { OperatorCommand, ModelSelection } from '@evidence/model-session';
+import type { ModelSelection } from '@evidence/model-session';
 import type { AgentTurnFocus, RehearsalScope } from './agentIpc.js';
 
 export interface CanvasAiIntent {
@@ -18,11 +18,18 @@ export const roleificationIntent = {
 };
 
 export interface CanvasQuickMutatorActions {
-  renameEntity(input: OperatorCommand<'rename_entity'>['input']): boolean;
+  renameEntity(input: {
+    entityId: string;
+    label?: string;
+    name?: string;
+    key?: string;
+  }): boolean;
   renameRelationship(id: string, label: string): boolean;
-  updateCardinality(
-    input: OperatorCommand<'update_relationship_cardinality'>['input'],
-  ): boolean;
+  updateCardinality(input: {
+    relationshipId: string;
+    end: 'source' | 'target';
+    cardinality?: CardinalityAST;
+  }): boolean;
   rebindResponsibleRole(evidenceRef: string, roleRef?: string): boolean;
   deleteSelection(selection: ModelSelection): void;
   lockRequestInput(evidenceRef: string, attribute: string): boolean;

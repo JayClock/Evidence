@@ -32,8 +32,8 @@ function renameRemotely(
   if (!live) throw new Error('Expected a live model');
   return api.agentMock.commitPatch(
     commandPatch(live.document, {
-      operator: 'rename_entity',
-      input: { entityId: live.document.entities[0].id, label },
+      operator: 'upsert_entities',
+      input: { entities: [{ ref: live.document.entities[0].id, label }] },
     }),
     undefined,
     turnId,
@@ -55,10 +55,11 @@ it('publishes each document transition immediately, not selection changes, and k
   act(() =>
     session.dispatch(
       {
-        operator: 'rename_entity',
+        operator: 'upsert_entities',
         input: {
-          entityId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
-          label: 'new',
+          entities: [
+            { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', label: 'new' },
+          ],
         },
       },
       { rationale: 'update-entity' },
@@ -95,10 +96,11 @@ it('replays missed commits once and keeps agent history as one auto-applied turn
   );
   const edit = (value: string) =>
     session.dispatch({
-      operator: 'rename_entity',
+      operator: 'upsert_entities',
       input: {
-        entityId: 'e0d0675e-06b3-5915-af89-0107287723fe',
-        label: value,
+        entities: [
+          { ref: 'e0d0675e-06b3-5915-af89-0107287723fe', label: value },
+        ],
       },
     });
   act(() => edit('local'));
@@ -111,8 +113,8 @@ it('replays missed commits once and keeps agent history as one auto-applied turn
     api.agentMock.emitPatch = () => undefined;
     const first = api.agentMock.commitPatch(
       commandPatch(api.agentMock.liveModel()!.document, {
-        operator: 'rename_entity',
-        input: { entityId: base.entities[0].id, label: 'agent 1' },
+        operator: 'upsert_entities',
+        input: { entities: [{ ref: base.entities[0].id, label: 'agent 1' }] },
       }),
       undefined,
       input.turnId,
@@ -120,8 +122,8 @@ it('replays missed commits once and keeps agent history as one auto-applied turn
     api.agentMock.emitPatch = publish;
     const second = api.agentMock.commitPatch(
       commandPatch(api.agentMock.liveModel()!.document, {
-        operator: 'rename_entity',
-        input: { entityId: base.entities[0].id, label: 'agent 2' },
+        operator: 'upsert_entities',
+        input: { entities: [{ ref: base.entities[0].id, label: 'agent 2' }] },
       }),
       undefined,
       input.turnId,
@@ -316,8 +318,8 @@ it('reports checkpoint rollback and an immediate overwrite of an applied agent f
   const stage = (turnId: string) =>
     api.agentMock.commitPatch(
       commandPatch(api.agentMock.liveModel()!.document, {
-        operator: 'rename_entity',
-        input: { entityId: base.entities[0].id, label: 'agent' },
+        operator: 'upsert_entities',
+        input: { entities: [{ ref: base.entities[0].id, label: 'agent' }] },
       }),
       undefined,
       turnId,
@@ -337,8 +339,8 @@ it('reports checkpoint rollback and an immediate overwrite of an applied agent f
   });
   await act(async () => {
     session.dispatch({
-      operator: 'rename_entity',
-      input: { entityId: entity.id, label: 'user' },
+      operator: 'upsert_entities',
+      input: { entities: [{ ref: entity.id, label: 'user' }] },
     });
   });
   expect(notify.mock.lastCall?.[0].feedback).toEqual({

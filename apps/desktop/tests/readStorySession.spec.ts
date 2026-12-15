@@ -18,7 +18,10 @@ it('maintains companion reads in one undo step and respects an authored role res
     document,
     maintainReads: createReadStorySynthesizer(synthesizeReadStories),
   });
-  session.dispatch({ operator: 'create_story', input: { story } });
+  session.dispatch({
+    operator: 'upsert_stories',
+    input: { stories: [{ kind: 'fulfillment', story: story }] },
+  });
   const added = session.getDocument();
   const read = added.readStories[0]!;
   expect(read.origin).toBe('ai_derived');
@@ -32,12 +35,16 @@ it('maintains companion reads in one undo step and respects an authored role res
     steps: [{ ...step, sequence: 1 }],
   };
   session.dispatch({
-    operator: 'upsert_read_story',
-    input: { story: authored },
+    operator: 'upsert_stories',
+    input: { stories: [{ kind: 'read', story: authored }] },
   });
   session.dispatch({
-    operator: 'replace_story',
-    input: { story: { ...story, title: '修订付款流程' } },
+    operator: 'upsert_stories',
+    input: {
+      stories: [
+        { kind: 'fulfillment', story: { ...story, title: '修订付款流程' } },
+      ],
+    },
   });
   const edited = session.getDocument();
   expect(edited.readStories).toContainEqual(authored);
@@ -54,7 +61,10 @@ it('maintains companion reads in one undo step and respects an authored role res
     allowedPartyRoleRefs: [step.actorRef],
     activatedByStories: [read.id],
   });
-  session.dispatch({ operator: 'delete_story', input: { storyId: read.id } });
+  session.dispatch({
+    operator: 'delete_stories',
+    input: { storyIds: [read.id] },
+  });
   expect(session.getDocument().readStories.some((s) => s.id === read.id)).toBe(
     false,
   );

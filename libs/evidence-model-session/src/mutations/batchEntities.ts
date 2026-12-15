@@ -1,9 +1,11 @@
+import { upsertRelationships } from './batchRelationships.js';
 import { z } from 'zod';
 import {
   AttributeASTSchema,
   AttributeNameSchema,
   BindKeyDataSourceInputSchema,
   CapabilityOperationSchema,
+  CardinalityASTSchema,
   ContextKindSchema,
   EntityKeySchema,
   EvidenceKindSchema,
@@ -141,6 +143,15 @@ export const UpsertEntityItemSchema = z.strictObject({
     })
     .optional(),
   rootRefs: z.array(EntityRefSchema).optional(),
+  references: z
+    .array(
+      z.strictObject({
+        targetRef: EntityRefSchema,
+        label: nonEmptyText.optional(),
+        targetCardinality: CardinalityASTSchema.optional(),
+      }),
+    )
+    .optional(),
   transform: TransformSchema.optional(),
 });
 export const UpsertEntitiesInputSchema = z.strictObject({
@@ -338,6 +349,16 @@ export function upsertEntities(
       removeAttributeMutator(draft, id, attribute, {
         cascade: item.attributes?.cascade,
       });
+    if (item.references?.length)
+      createdIds.push(
+        ...upsertRelationships(draft, {
+          relationships: item.references.map((reference) => ({
+            ...reference,
+            kind: 'references',
+            sourceRef: id,
+          })),
+        }).createdIds,
+      );
     for (const { attribute, decision } of item.keyDataSources ?? [])
       createdIds.push(
         ...bindFieldSource(draft, id, attribute, decision).createdIds,
@@ -397,6 +418,9 @@ export function summarizeEntities({
   const [item] = entities;
   if (item!.ref && item!.label) return `重命名「${item!.label}」`;
   if (item!.responsibleRoleRef !== undefined) return '切换责任角色';
+  if (item!.transform?.kind === 'split_to_pair') return '从凭证形成履约对';
+  if (item!.transform?.kind === 'promote_to_confirmation')
+    return '升格为履约确认';
   if (item!.attributes) return '修改字段';
   return '保存业务对象';
 }

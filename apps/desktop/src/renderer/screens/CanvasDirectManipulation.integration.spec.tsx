@@ -232,11 +232,19 @@ describe('direct manipulation in the desktop editor', () => {
       keyData: true,
     });
     const derivedModel = executeOperator(fixture, {
-      operator: 'bind_key_data_source',
+      operator: 'upsert_entities',
       input: {
-        evidenceRef: request.id,
-        attribute: 'due_at',
-        decision: { kind: 'expression', expression: 'self.expired_at' },
+        entities: [
+          {
+            ref: request.id,
+            keyDataSources: [
+              {
+                attribute: 'due_at',
+                decision: { kind: 'expression', expression: 'self.expired_at' },
+              },
+            ],
+          },
+        ],
       },
     }).document;
     const api = readyProject(derivedModel);
@@ -326,7 +334,7 @@ describe('direct manipulation in the desktop editor', () => {
         label: '经办角色',
       },
     );
-    const entry = {
+    const { times: channelTimes, ...entry } = {
       contextRef: channel,
       responsibleRoleRef: contact,
       subjectMatter: 'service' as const,
@@ -346,24 +354,46 @@ describe('direct manipulation in the desktop editor', () => {
       ] as const,
     };
     const initial = executeOperator(document, {
-      operator: 'batch_add_evidence_stubs',
+      operator: 'upsert_entities',
       input: {
-        evidences: [
+        entities: [
           {
             ...entry,
-            times: [...entry.times],
             key: 'evidence.quotation',
             name: 'Quotation',
             label: '商品报价',
             stage: 'proposal',
+            category: 'evidence',
+            kind: 'proposal',
+            attributes: {
+              upsert: [
+                ...channelTimes.map((time) => ({
+                  ...time,
+                  valueType: 'timestamp' as const,
+                  required: true,
+                  keyData: true,
+                })),
+              ],
+            },
           },
           {
             ...entry,
-            times: [...entry.times],
             key: 'evidence.enquiry',
             name: 'Inquiry',
             label: '商品询价',
             stage: 'rfp',
+            category: 'evidence',
+            kind: 'rfp',
+            attributes: {
+              upsert: [
+                ...channelTimes.map((time) => ({
+                  ...time,
+                  valueType: 'timestamp' as const,
+                  required: true,
+                  keyData: true,
+                })),
+              ],
+            },
           },
         ],
       },
@@ -422,8 +452,17 @@ describe('direct manipulation in the desktop editor', () => {
     expect(intentBar().queryByRole('button', { name: '批量删除' })).toBeNull();
     expect(api.calls.persistence).toHaveLength(0);
     const linkProposal = commandPatch(document, {
-      operator: 'link_channel_response',
-      input: { responseRef: proposalRef, predecessorRef: rfpRef },
+      operator: 'upsert_relationships',
+      input: {
+        relationships: [
+          {
+            kind: 'references',
+            sourceRef: proposalRef,
+            targetRef: rfpRef,
+            label: '回应前序协商',
+          },
+        ],
+      },
     });
     act(() => {
       api.agentMock.commitPatch(linkProposal);
@@ -436,17 +475,16 @@ describe('direct manipulation in the desktop editor', () => {
     act(() => {
       api.agentMock.commitPatch(
         commandPatch(linked, {
-          operator: 'rename_relationship',
-          input: { relationshipId: edge.id, label: '报价承诺' },
+          operator: 'upsert_relationships',
+          input: {
+            relationships: [{ relationshipId: edge.id, label: '报价承诺' }],
+          },
         }),
       );
       api.agentMock.commitPatch(
         commandPatch(api.agentMock.liveModel()!.document, {
-          operator: 'rename_entity',
-          input: {
-            entityId: proposalRef,
-            label: '已核对报价',
-          },
+          operator: 'upsert_entities',
+          input: { entities: [{ ref: proposalRef, label: '已核对报价' }] },
         }),
       );
     });

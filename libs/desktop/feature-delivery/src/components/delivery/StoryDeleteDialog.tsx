@@ -55,12 +55,12 @@ export function StoryDeleteDialog({
     if (session.getDocument() !== document || disabled) return;
     try {
       session.dispatch({
-        operator: 'delete_story',
+        operator: 'delete_stories',
         input: {
-          storyId,
+          storyIds: [storyId],
           cascade: confirmed,
-          deleteJourneys,
           recycleDomainRefs,
+          deleteJourneys,
         },
       });
       onClose();

@@ -227,8 +227,8 @@ describe('EditorScreen', () => {
     await act(async () => {
       api.mcpMock.requestWrite(
         commandPatch(doc, {
-          operator: 'delete_story',
-          input: { storyId: doc.stories[0]!.id, cascade: true },
+          operator: 'delete_stories',
+          input: { storyIds: [doc.stories[0]!.id], cascade: true },
         }),
       );
     });
@@ -644,7 +644,7 @@ describe('EditorScreen', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'AI 生成验收场景' }));
     await waitFor(() =>
-      expect(api.calls.prompt[0]?.text).toContain('create_story'),
+      expect(api.calls.prompt[0]?.text).toContain('upsert_stories'),
     );
     expect(screen.queryByRole('button', { name: '重置会话' })).toBeNull();
     expect(start).not.toHaveBeenCalled();
@@ -1904,11 +1904,10 @@ describe('EditorScreen sensors', () => {
         commandPatch(
           createDesktopFixture(),
           {
-            operator: 'create_entities',
+            operator: 'upsert_entities',
             input: {
               entities: [
                 {
-                  type: 'entity',
                   category: 'participant',
                   kind: 'party',
                   key: 'party.auditor',
@@ -1950,11 +1949,10 @@ describe('EditorScreen sensors', () => {
         commandPatch(
           createDesktopFixture(),
           {
-            operator: 'create_entities',
+            operator: 'upsert_entities',
             input: {
               entities: [
                 {
-                  type: 'entity',
                   category: 'participant',
                   kind: 'party',
                   key: 'party.auditor',

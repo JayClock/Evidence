@@ -49,8 +49,15 @@ function searchSummary(_args: Args, result: unknown): string | undefined {
   return typeof total === 'number' ? `命中 ${total} 项` : undefined;
 }
 
+function firstItem(value: unknown, key: string): unknown {
+  const items = field(value, key);
+  return Array.isArray(items) && items.length === 1 ? items[0] : undefined;
+}
+
 function storyTitle(value: unknown) {
   return (
+    text(field(field(firstItem(value, 'stories'), 'story'), 'title')) ??
+    text(field(firstItem(value, 'journeys'), 'title')) ??
     text(field(field(value, 'story'), 'title')) ??
     text(field(field(value, 'journey'), 'title'))
   );
@@ -83,24 +90,18 @@ const delivery = (
 
 const narratives = {
   get_app_state: read('核对工作区状态', '正在核对工作区状态…', '已就绪'),
-  get_canvas_focus_context: read(
-    '查阅画布上下文',
-    '正在了解当前选区与上下文…',
+  get_modeling_bootstrap_context: read(
+    '读取建模起点',
+    '正在了解画布、业务模型与业务范式…',
+    '已读取',
+    matchSummary,
+  ),
+  get_focus_context: read(
+    '查阅建模焦点',
+    '正在查阅选区、单据缺口或故事批注…',
     '已读取',
     focusSummary,
   ),
-  get_entity_focus_context: read(
-    '查阅指定业务对象',
-    '正在了解对象与关联上下文…',
-    '已读取',
-    focusSummary,
-  ),
-  get_relationship_focus_context: read(
-    '查阅指定关系',
-    '正在核对关系及两端对象…',
-  ),
-  get_gap_slot_context: read('查阅单据缺口', '正在查阅缺口及原始步骤…'),
-  get_story_review_context: read('查阅指定故事批注', '正在核对批注及相关步骤…'),
   get_domain_model: read('通读业务模型', '正在通读当前业务模型…'),
   get_model_history: read('回看建模变更记录', '正在回看本轮建模记录…'),
   get_canvas_screenshot: read(
@@ -183,13 +184,16 @@ const narratives = {
 } satisfies Record<string, ToolNarrative>;
 
 const mutationLabels: Partial<Record<ModelOperatorName, string>> = {
-  create_entities: '补充业务概念',
-  update_entity: '调整业务概念',
-  rename_entity: '统一业务术语',
-  delete_entities: '移除业务概念',
-  set_context_roots: '指定核心根单据',
-  update_relationship_cardinality: '调整单据数量关系',
-  batch_add_evidence_stubs: '铺设业务凭证',
+  grow_domain: '领域生长',
+  grow_contract: '合同生长',
+  grow_fulfillment: '履约生长',
+  upsert_entities: '保存业务对象',
+  delete_entities: '移除业务对象',
+  upsert_relationships: '保存业务关系',
+  delete_relationships: '移除业务关系',
+  upsert_stories: '保存故事演练',
+  delete_stories: '移除故事演练',
+  mutate_rules: '更新业务规则',
   harden_subgraph_to_l2: '同步工程契约',
 };
 
@@ -243,6 +247,10 @@ export function mutationTitle(
   const story = storyTitle(args) ?? storyTitle(result);
   if (story) return `${title}《${story}》`;
   const target =
+    text(field(firstItem(args, 'entities'), 'label')) ??
+    text(field(firstItem(args, 'relationships'), 'label')) ??
+    text(field(firstItem(args, 'contracts'), 'label')) ??
+    text(field(args.context, 'label')) ??
     text(args.title) ??
     text(args.contractLabel) ??
     text(args.label) ??

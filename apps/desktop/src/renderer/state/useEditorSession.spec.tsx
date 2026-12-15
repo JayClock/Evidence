@@ -25,10 +25,9 @@ const setup = () => {
     act(() =>
       hook.result.current.state.session.dispatch(
         {
-          operator: 'rename_entity',
+          operator: 'upsert_entities',
           input: {
-            entityId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
-            label,
+            entities: [{ ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', label }],
           },
         },
         { rationale: 'update-entity' },
@@ -45,11 +44,13 @@ describe('editor live persistence', () => {
       document,
       {
         baseline: document,
-        operator: 'rename_entity',
+        operator: 'upsert_entities',
         rationale: '修订名称',
         command: {
-          operator: 'rename_entity',
-          input: { entityId: document.entities[0].id, label: '本轮新名称' },
+          operator: 'upsert_entities',
+          input: {
+            entities: [{ ref: document.entities[0].id, label: '本轮新名称' }],
+          },
         },
       },
       'agent',

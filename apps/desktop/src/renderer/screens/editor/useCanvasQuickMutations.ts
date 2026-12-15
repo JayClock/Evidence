@@ -16,13 +16,10 @@ export function useCanvasQuickMutations(
     if (!enabled) return undefined;
     const run = <
       Name extends
-        | 'rename_entity'
-        | 'rename_relationship'
-        | 'update_relationship_cardinality'
-        | 'rebind_responsible_role'
-        | 'delete_relationship'
-        | 'delete_entities'
-        | 'bind_key_data_source',
+        | 'upsert_entities'
+        | 'upsert_relationships'
+        | 'delete_relationships'
+        | 'delete_entities',
     >(
       command: OperatorCommand<Name>,
     ) => {
@@ -46,38 +43,68 @@ export function useCanvasQuickMutations(
       }
     };
     return {
-      renameEntity: (input) => !!run({ operator: 'rename_entity', input }),
+      renameEntity: ({ entityId, ...fields }) =>
+        !!run({
+          operator: 'upsert_entities',
+          input: { entities: [{ ref: entityId, ...fields }] },
+        }),
       renameRelationship: (relationshipId, label) =>
         !!run({
-          operator: 'rename_relationship',
-          input: { relationshipId, label },
+          operator: 'upsert_relationships',
+          input: { relationships: [{ relationshipId, label }] },
         }),
-      updateCardinality: (input) =>
-        !!run({ operator: 'update_relationship_cardinality', input }),
+      updateCardinality: ({ relationshipId, end, cardinality }) =>
+        !!run({
+          operator: 'upsert_relationships',
+          input: {
+            relationships: [
+              {
+                relationshipId,
+                [end === 'source' ? 'sourceCardinality' : 'targetCardinality']:
+                  cardinality ?? null,
+              },
+            ],
+          },
+        }),
       rebindResponsibleRole: (evidenceRef, responsibleRoleRef) =>
         !!run({
-          operator: 'rebind_responsible_role',
-          input: { evidenceRef, responsibleRoleRef },
+          operator: 'upsert_entities',
+          input: {
+            entities: [
+              {
+                ref: evidenceRef,
+                responsibleRoleRef: responsibleRoleRef ?? null,
+              },
+            ],
+          },
         }),
       deleteSelection: (selection) => {
         if (selection.kind === 'relationship')
           run({
-            operator: 'delete_relationship',
-            input: { relationshipId: selection.edgeId },
+            operator: 'delete_relationships',
+            input: { relationshipIds: [selection.edgeId] },
           });
         if (selection.kind === 'entities')
           run({
             operator: 'delete_entities',
-            input: { entityIds: [...selection.nodeIds], cascade: true },
+            input: { entityRefs: [...selection.nodeIds], cascade: true },
           });
       },
       lockRequestInput: (evidenceRef, attribute) =>
         !!run({
-          operator: 'bind_key_data_source',
+          operator: 'upsert_entities',
           input: {
-            evidenceRef,
-            attribute,
-            decision: { kind: 'direct', source: { kind: 'fact' } },
+            entities: [
+              {
+                ref: evidenceRef,
+                keyDataSources: [
+                  {
+                    attribute,
+                    decision: { kind: 'direct', source: { kind: 'fact' } },
+                  },
+                ],
+              },
+            ],
           },
         }),
     };

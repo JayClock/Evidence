@@ -310,15 +310,20 @@ describe('story playback', () => {
   it('offers agreed remedies on the request before selecting a trial', async () => {
     const { hook, tick } = setup();
     const { document } = executeOperator(createDesktopStoryFixture(), {
-      operator: 'record_breach_outcome',
+      operator: 'grow_fulfillment',
       input: {
-        requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-        condition: '验收失败',
-        outcome: {
-          kind: 'terminal_escalation',
-          remedyKind: 'arbitration',
-          handoff: { name: 'Arbitration Referral', label: '仲裁移交单' },
-        },
+        contractContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        breachOutcomes: [
+          {
+            requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+            condition: '验收失败',
+            outcome: {
+              kind: 'terminal',
+              terminalRemedyKind: 'arbitration',
+              handoff: { name: 'Arbitration Referral', label: '仲裁移交单' },
+            },
+          },
+        ],
       },
     });
     hook.rerender({ document, enabled: true });

@@ -74,15 +74,24 @@ describe('Editor playback', () => {
         const result = await prompt(input);
         api.agentMock.commitPatch(
           commandPatch(model, {
-            operator: 'upsert_story_step',
+            operator: 'upsert_stories',
             input: {
-              storyId: story.id,
-              step: {
-                ...step,
-                asOf,
-                values: { signed_at: asOf },
-                narration: '模拟演练样本，仅用于规则试算与验收测试',
-              },
+              stories: [
+                {
+                  kind: 'fulfillment',
+                  storyId: story.id,
+                  steps: {
+                    upsert: [
+                      {
+                        ...step,
+                        asOf,
+                        values: { signed_at: asOf },
+                        narration: '模拟演练样本，仅用于规则试算与验收测试',
+                      },
+                    ],
+                  },
+                },
+              ],
             },
           }),
           step.workObjectRef,
@@ -672,43 +681,48 @@ describe('Editor playback', () => {
     confirmationStep.asOf = '2026-11-11T10:00:00Z';
     confirmationStep.values = { confirmed_at: confirmationStep.asOf };
     document = executeOperator(document, {
-      operator: 'record_breach_outcome',
+      operator: 'grow_fulfillment',
       input: {
-        requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-        forkSource: {
-          storyId: 'procurement',
-          stepId: requestStep.id,
-          asOf: '2026-11-12T09:00:00.000Z',
-        },
-        condition: '请求过期且未交付',
-        breachRule: {
-          id: 'rule.delivery-timeout',
-          trigger: {
-            event: 'on_deadline',
-            subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-          },
-          label: '未按期交付',
-          description: '未在期限内取得交付确认。',
-          bindings: {
-            request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
-            confirmations: {
-              ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
-              cardinality: 'many',
+        contractContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        breachOutcomes: [
+          {
+            requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+            condition: '请求过期且未交付',
+            breachRule: {
+              id: 'rule.delivery-timeout',
+              trigger: {
+                event: 'on_deadline',
+                subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+              },
+              label: '未按期交付',
+              description: '未在期限内取得交付确认。',
+              bindings: {
+                request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
+                confirmations: {
+                  ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+                  cardinality: 'many',
+                },
+                now: { type: 'timestamp' },
+              },
+              expression:
+                'now > request.expired_at && !confirmations.exists(c, c.confirmed_at <= request.expired_at)',
             },
-            now: { type: 'timestamp' },
+            forkSource: {
+              storyId: 'procurement',
+              stepId: requestStep.id,
+              asOf: '2026-11-12T09:00:00.000Z',
+            },
+            outcome: {
+              kind: 'terminal',
+              terminalRemedyKind: 'arbitration',
+              handoff: {
+                key: 'evidence.arbitration',
+                name: 'Arbitration Referral',
+                label: '仲裁移交',
+              },
+            },
           },
-          expression:
-            'now > request.expired_at && !confirmations.exists(c, c.confirmed_at <= request.expired_at)',
-        },
-        outcome: {
-          kind: 'terminal_escalation',
-          remedyKind: 'arbitration',
-          handoff: {
-            key: 'evidence.arbitration',
-            name: 'Arbitration Referral',
-            label: '仲裁移交',
-          },
-        },
+        ],
       },
     }).document;
     const api = readyProject(document);
@@ -899,30 +913,35 @@ describe('Editor playback', () => {
       } else {
         expect(input.text).toBe(confirmedStory);
         const patch = commandPatch(document, {
-          operator: 'record_breach_outcome',
+          operator: 'grow_fulfillment',
           input: {
-            requestRef: request.workObjectRef,
-            condition,
-            forkSource: {
-              storyId: 'procurement',
-              stepId: request.id,
-              asOf: breachAsOf,
-              values: { expired_at: breachAsOf },
-            },
-            outcome: {
-              kind: 'compensation_pair',
-              request: {
-                name: 'Reinspection Request',
-                label: '补验申请',
-                deadlineMeaning: '按约定时限完成补验',
-                responsibleRoleRef: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+            contractContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+            breachOutcomes: [
+              {
+                requestRef: request.workObjectRef,
+                condition,
+                forkSource: {
+                  storyId: 'procurement',
+                  stepId: request.id,
+                  asOf: breachAsOf,
+                  values: { expired_at: breachAsOf },
+                },
+                outcome: {
+                  kind: 'remedy_pair',
+                  remedyRequest: {
+                    name: 'Reinspection Request',
+                    label: '补验申请',
+                    deadlineMeaning: '按约定时限完成补验',
+                    responsibleRoleRef: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+                  },
+                  remedyConfirmation: {
+                    name: 'Reinspection Receipt',
+                    label: '补验回执',
+                    responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+                  },
+                },
               },
-              confirmation: {
-                name: 'Reinspection Receipt',
-                label: '补验回执',
-                responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-              },
-            },
+            ],
           },
         });
         api.agentMock.commitPatch(patch, request.workObjectRef);
@@ -1074,8 +1093,8 @@ describe('Editor playback', () => {
           commandPatch(
             document,
             {
-              operator: 'update_rule',
-              input: { ruleId: rule.id, patch: { expression } },
+              operator: 'mutate_rules',
+              input: { upsert: [{ ruleId: rule.id, patch: { expression } }] },
             },
             '双方确认展期条件',
           ),

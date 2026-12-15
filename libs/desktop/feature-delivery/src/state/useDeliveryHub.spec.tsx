@@ -28,10 +28,9 @@ const setup = () => {
   const edit = (label: string) =>
     session.dispatch(
       {
-        operator: 'rename_entity',
+        operator: 'upsert_entities',
         input: {
-          entityId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
-          label,
+          entities: [{ ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', label }],
         },
       },
       { rationale: 'update-entity' },

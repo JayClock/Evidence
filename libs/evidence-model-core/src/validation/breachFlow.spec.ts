@@ -58,7 +58,7 @@ describe('explicit breach paths', () => {
     expect(breachIssues(model)).toEqual([]);
     expect(strictValidateDomainModel(model).issues).toContainEqual(
       expect.objectContaining({
-        code: 'entity.fulfillmentPair.required',
+        code: 'entity.fulfillmentContract.required',
         objectId: '03f0f473-b8f8-5527-a109-5596eb59911d',
       }),
     );

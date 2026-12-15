@@ -54,7 +54,7 @@ describe('EvidenceAgentThread', () => {
         }),
       },
       {
-        toolName: 'update_entity',
+        toolName: 'upsert_entities',
         args: { label: '采购单' },
         result: {
           content: [
@@ -81,7 +81,7 @@ describe('EvidenceAgentThread', () => {
         },
       },
       {
-        toolName: 'create_entities',
+        toolName: 'upsert_entities',
         result: { createdEntities: [{ id: 'invoice', key: 'invoice' }] },
       },
     ];
@@ -125,18 +125,16 @@ describe('EvidenceAgentThread', () => {
     ]);
     fireEvent.click(
       tools.getByRole('button', {
-        name: '调整业务概念「采购单」 · 修改 1 · 删除 1',
+        name: '保存业务对象「采购单」 · 修改 1 · 删除 1',
       }),
     );
     expect(screen.getByText('修改概念 · 采购单')).toBeVisible();
     expect(screen.getByText('删除关系 · 确认收货')).toBeVisible();
     fireEvent.click(
-      tools.getByRole('button', { name: '补充业务概念 · 新增 1' }),
+      tools.getByRole('button', { name: '保存业务对象 · 新增 1' }),
     );
     expect(screen.getByText('新增概念 · invoice')).toBeVisible();
-    expect(panel).not.toHaveTextContent(
-      /run_sensors|update_entity|create_entities/,
-    );
+    expect(panel).not.toHaveTextContent(/run_sensors|upsert_entities/);
     fireEvent.click(group);
     expect(group).toHaveAttribute('aria-expanded', 'false');
   });
@@ -189,7 +187,7 @@ describe('EvidenceAgentThread', () => {
   it('keeps a running tool visible and lets the user collapse its failure', async () => {
     const tool = {
       type: 'tool-call',
-      toolName: 'update_entity',
+      toolName: 'upsert_entities',
       toolCallId: 'patch',
       args: { rationale: '补全收货' },
     } as const;
@@ -209,11 +207,11 @@ describe('EvidenceAgentThread', () => {
       />,
     );
     const group = await screen.findByRole('button', {
-      name: '正在调整业务概念…',
+      name: '正在保存业务对象…',
       expanded: true,
     });
     expect(document.querySelector('[data-status="running"]')).toHaveTextContent(
-      '正在调整业务概念…',
+      '正在保存业务对象…',
     );
     fireEvent.click(group);
     rerender(
@@ -234,7 +232,7 @@ describe('EvidenceAgentThread', () => {
     );
     fireEvent.click(
       await screen.findByRole('button', {
-        name: '调整业务概念 · 失败',
+        name: '保存业务对象 · 失败',
         expanded: false,
       }),
     );
@@ -265,7 +263,7 @@ describe('EvidenceAgentThread', () => {
                 {
                   type: 'tool-call',
                   toolCallId: 'second',
-                  toolName: 'update_entity',
+                  toolName: 'upsert_entities',
                   args: {},
                 },
               ],
@@ -284,7 +282,7 @@ describe('EvidenceAgentThread', () => {
       screen.getByText('业务一致性检查 · 通过').closest('[data-status]'),
     ).toHaveAttribute('data-status', 'ok');
     expect(
-      screen.getByText('调整业务概念 · 已取消').closest('[data-status]'),
+      screen.getByText('保存业务对象 · 已取消').closest('[data-status]'),
     ).toHaveAttribute('data-status', 'cancelled');
   });
 
@@ -302,7 +300,7 @@ describe('EvidenceAgentThread', () => {
                 {
                   type: 'tool-call',
                   toolCallId: 'focus',
-                  toolName: 'get_canvas_focus_context',
+                  toolName: 'get_focus_context',
                   args: {},
                   result: {},
                 },
@@ -315,7 +313,7 @@ describe('EvidenceAgentThread', () => {
                 {
                   type: 'tool-call',
                   toolCallId: 'story',
-                  toolName: 'create_story',
+                  toolName: 'upsert_stories',
                   args: {},
                 },
               ],
@@ -326,7 +324,7 @@ describe('EvidenceAgentThread', () => {
     );
     expect(
       screen.getByRole('button', {
-        name: '正在创建领域故事…（第 3 步）',
+        name: '正在保存故事演练…（第 3 步）',
         expanded: true,
       }),
     ).toBeVisible();
@@ -335,10 +333,10 @@ describe('EvidenceAgentThread', () => {
   it('renders read, delivery, mutation and external tools in the same box with business summaries', () => {
     const calls = [
       {
-        toolName: 'Tool: evidence-mcp/get_canvas_focus_context (selection)',
+        toolName: 'Tool: evidence-mcp/get_focus_context (selection)',
         input: {},
         output: { storyReviewFocus: { comments: [] } },
-        title: '查阅画布上下文 · 故事审阅批注',
+        title: '查阅建模焦点 · 故事审阅批注',
       },
       {
         toolName: 'match_business_archetype',
@@ -359,10 +357,12 @@ describe('EvidenceAgentThread', () => {
         title: '检索业务概念 · 命中 1 项',
       },
       {
-        toolName: 'evidence-mcp: create_story',
-        input: { story: { title: '采购分批收货' } },
+        toolName: 'evidence-mcp: upsert_stories',
+        input: {
+          stories: [{ kind: 'fulfillment', story: { title: '采购分批收货' } }],
+        },
         output: {},
-        title: '创建领域故事《采购分批收货》 · 已完成',
+        title: '保存故事演练《采购分批收货》 · 已完成',
       },
       {
         toolName: 'get_api_network_next_hops',
@@ -407,7 +407,7 @@ describe('EvidenceAgentThread', () => {
       );
       expect(container).not.toHaveTextContent(toolName);
     }
-    expect(container).not.toHaveTextContent('get_canvas_focus_context');
+    expect(container).not.toHaveTextContent('get_focus_context');
   });
 
   it('exposes health findings in business view and folds raw tool data into the engineering disclosure', () => {

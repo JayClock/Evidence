@@ -156,10 +156,9 @@ describe('product-procurement end to end', () => {
 
     for (let index = 0; index < 50; index += 1) {
       session.dispatch({
-        operator: 'rename_entity',
+        operator: 'upsert_entities',
         input: {
-          entityId: contractId,
-          label: `采购协议第 ${index} 版`,
+          entities: [{ ref: contractId, label: `采购协议第 ${index} 版` }],
         },
       });
     }
@@ -186,11 +185,15 @@ describe('product-procurement end to end', () => {
 
       session.dispatch(
         {
-          operator: 'rename_entity',
+          operator: 'upsert_entities',
           input: {
-            entityId: contract.id,
-            label: '采购协议第二版',
-            key: 'contract.purchase',
+            entities: [
+              {
+                ref: contract.id,
+                key: 'contract.purchase',
+                label: '采购协议第二版',
+              },
+            ],
           },
         },
         { rationale: 'update-entity' },

@@ -33,37 +33,44 @@ type IntentSuggestion = {
   readOnly?: true;
   rehearsal?: RehearsalScope;
 };
-const multiSelectionIntents: Record<
-  SelectionOperator['operator'],
-  IntentSuggestion
-> = {
-  sign_contract: {
-    title: '签约创建合同',
-    prompt:
-      '请用 sign_contract 将选中的终局提案指向合同。签约条款按值写入合同，保留渠道内的协商记录。',
-  },
-  link_channel_response: {
+const roleificationSuggestion = {
+  title: roleificationIntent.label,
+  prompt: roleificationIntent.prompt,
+};
+
+function selectionSuggestion(
+  command: SelectionOperator,
+  graph: DomainGraph,
+): IntentSuggestion {
+  if (command.operator === 'roleify_and_invert_dependency')
+    return roleificationSuggestion;
+  if (command.operator === 'upsert_entities') {
+    const target = command.input.entities[0]?.references?.[0]?.targetRef;
+    return target && graph.getEntity(target)?.category === 'role'
+      ? { title: '澄清边界职责', prompt: '请澄清所选凭证与边界角色间的职责。' }
+      : { title: '澄清标的物属性', prompt: '请核对所选凭证涉及的标的物属性。' };
+  }
+  const edge = command.input.relationships[0];
+  if (edge?.kind === 'signs')
+    return {
+      title: '签约创建合同',
+      prompt:
+        '请用 upsert_relationships 将选中的终局提案指向合同。签约条款按值写入合同，保留渠道内的协商记录。',
+    };
+  if (
+    edge?.sourceRef &&
+    graph.getEntity(edge.sourceRef)?.kind === 'fulfillment_confirmation'
+  )
+    return {
+      title: '澄清跨合同履约关系',
+      prompt:
+        '请核对所选履约确认间的业务依赖、提供方和引用方向，确认双方约定后再补齐跨合同履约关系。',
+    };
+  return {
     title: '澄清本轮协商条款',
     prompt: '请核对选中的报价或反要约回应了上一轮的哪些条款。',
-  },
-  identify_subject_matter: {
-    title: '澄清标的物属性',
-    prompt: '请核对所选凭证涉及的标的物属性。',
-  },
-  bind_boundary_role: {
-    title: '澄清边界职责',
-    prompt: '请澄清所选凭证与边界角色间的职责。',
-  },
-  link_cross_context_evidence: {
-    title: '澄清跨合同履约关系',
-    prompt:
-      '请核对所选履约确认间的业务依赖、提供方和引用方向，确认双方约定后再补齐跨合同履约关系。',
-  },
-  roleify_and_invert_dependency: {
-    title: roleificationIntent.label,
-    prompt: roleificationIntent.prompt,
-  },
-};
+  };
+}
 const multiSelectionSuggestion: IntentSuggestion = {
   title: '检查关系一致性',
   prompt: '请核对所选对象之间的业务关系与约束，并指出需要澄清的地方。',
@@ -132,7 +139,7 @@ function businessSuggestion(
     return {
       title: '拆分为履约对',
       prompt:
-        '请确认这张凭证对应的业务请求和交付事实，再用 split_evidence_to_pair 形成履约对。',
+        '请确认这张凭证对应的业务请求和交付事实，再用 upsert_entities 的 split_to_pair 形成履约对。',
     };
   return {
     title: '澄清权责与时限',
@@ -150,7 +157,7 @@ function suggestionsFor(
     const edge = graph.getRelationship(focus.edgeId);
     if (!edge) return [];
     return engineeringLens && relationshipCapabilities(graph, edge).canRoleify
-      ? [multiSelectionIntents.roleify_and_invert_dependency]
+      ? [roleificationSuggestion]
       : [
           {
             title: '澄清关系约束',
@@ -160,8 +167,8 @@ function suggestionsFor(
   }
   const entities = focus.nodeIds.flatMap((id) => graph.getEntity(id) ?? []);
   if (entities.length > 1) {
-    const suggestions = selectionOperators(graph, entities).map(
-      ({ operator }) => multiSelectionIntents[operator],
+    const suggestions = selectionOperators(graph, entities).map((command) =>
+      selectionSuggestion(command, graph),
     );
     if (suggestions.length) return suggestions;
     return entities.length === 2 &&
@@ -262,7 +269,7 @@ function followupSuggestionsFor(
       {
         title: '把当前骨架固化为首条业务流',
         prompt:
-          '请按现有主线凭证及已知角色顺序调用 create_story，为故事步骤补齐自洽的模拟时点、实例值和旁白。',
+          '请按现有主线凭证及已知角色顺序调用 upsert_stories，为故事步骤补齐自洽的模拟时点、实例值和旁白。',
       },
       {
         title: '按自动推导流程逐项填平缺口',
@@ -364,7 +371,7 @@ export function gapSlotPrompt(
   }: BusinessStoryProjection['gapSlots'][number],
 ) {
   const focus = { flowId, stepSequence, entityId, kind };
-  return `请先调用 get_gap_slot_context，传入 ${JSON.stringify(focus)}，读取目标步骤和当前缺口。${suggestedPrompt}`;
+  return `请先调用 get_focus_context，传入 ${JSON.stringify(focus)}，读取目标步骤和当前缺口。${suggestedPrompt}`;
 }
 
 export function canvasFocusLabel(graph: DomainGraph, focus: AgentTurnFocus) {

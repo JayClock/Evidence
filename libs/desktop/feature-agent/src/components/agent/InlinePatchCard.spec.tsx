@@ -14,11 +14,13 @@ it('shows applied changes and exposes rollback without an approval action', () =
     document,
     {
       baseline: document,
-      operator: 'rename_entity',
+      operator: 'upsert_entities',
       rationale: '修订名称',
       command: {
-        operator: 'rename_entity',
-        input: { entityId: document.entities[0].id, label: '新名称' },
+        operator: 'upsert_entities',
+        input: {
+          entities: [{ ref: document.entities[0].id, label: '新名称' }],
+        },
       },
     },
     'agent',

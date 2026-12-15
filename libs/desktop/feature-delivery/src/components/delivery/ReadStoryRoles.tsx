@@ -96,8 +96,8 @@ export function ReadStoryRoles({
       )
         throw new Error('该角色还受其他故事或生命周期约束，请先核对接口溯源。');
       session.dispatch({
-        operator: 'upsert_read_story',
-        input: { story: updated },
+        operator: 'upsert_stories',
+        input: { stories: [{ kind: 'read', story: updated }] },
       });
       setError('');
     } catch (cause) {

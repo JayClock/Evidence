@@ -1155,16 +1155,22 @@ describe('CanvasViewport', () => {
     ] as const) {
       model = structuredClone(
         executeOperator(model, {
-          operator: 'identify_subject_matter',
+          operator: 'upsert_entities',
           input: {
-            evidenceRefs: ['6f95bdde-3c9e-530c-a110-0eb3b699638a'],
-            subjectMatter: {
-              mode: 'create',
-              key,
-              name,
-              label,
-              domainContextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
-            },
+            entities: [
+              {
+                key,
+                name,
+                label,
+                kind: 'thing',
+                category: 'participant',
+                contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+              },
+              {
+                ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+                references: [{ targetRef: key, label: '标的物' }],
+              },
+            ],
           },
         }).document,
       );
@@ -1181,43 +1187,53 @@ describe('CanvasViewport', () => {
     });
     model = structuredClone(
       executeOperator(model, {
-        operator: 'record_breach_outcome',
+        operator: 'grow_fulfillment',
         input: {
-          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-          condition: '逾期未交付',
-          outcome: {
-            kind: 'compensation_pair',
-            request: {
-              key: 'request.refund',
-              name: 'Refund Request',
-              label: '退款要求',
-              deadlineMeaning: '退款应在申请后三日内完成',
+          contractContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+          breachOutcomes: [
+            {
+              requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+              condition: '逾期未交付',
+              outcome: {
+                kind: 'remedy_pair',
+                remedyRequest: {
+                  key: 'request.refund',
+                  name: 'Refund Request',
+                  label: '退款要求',
+                  deadlineMeaning: '退款应在申请后三日内完成',
+                },
+                remedyConfirmation: {
+                  key: 'evidence.refund',
+                  name: 'Refund Confirmation',
+                  label: '退款确认',
+                },
+              },
             },
-            confirmation: {
-              key: 'evidence.refund',
-              name: 'Refund Confirmation',
-              label: '退款确认',
-            },
-          },
+          ],
         },
       }).document,
     );
     const idOf = (key: string) => model.entities.find((e) => e.key === key)!.id;
     model = structuredClone(
       executeOperator(model, {
-        operator: 'record_breach_outcome',
+        operator: 'grow_fulfillment',
         input: {
-          requestRef: idOf('request.refund'),
-          condition: '逾期未退款',
-          outcome: {
-            kind: 'terminal_escalation',
-            remedyKind: 'arbitration',
-            handoff: {
-              key: 'evidence.dispute',
-              name: 'Arbitration Referral',
-              label: '移交仲裁',
+          contractContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+          breachOutcomes: [
+            {
+              requestRef: idOf('request.refund'),
+              condition: '逾期未退款',
+              outcome: {
+                kind: 'terminal',
+                terminalRemedyKind: 'arbitration',
+                handoff: {
+                  key: 'evidence.dispute',
+                  name: 'Arbitration Referral',
+                  label: '移交仲裁',
+                },
+              },
             },
-          },
+          ],
         },
       }).document,
     );

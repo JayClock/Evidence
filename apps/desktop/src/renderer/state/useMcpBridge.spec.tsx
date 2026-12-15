@@ -67,22 +67,32 @@ describe('useMcpBridge', () => {
     render(<BridgeHarness session={session} />);
 
     const response = await answerFor(api, {
-      operator: 'update_attribute',
+      operator: 'upsert_entities',
       rationale: '标注请求开始时间',
       baseline: before,
       command: {
-        operator: 'update_attribute',
+        operator: 'upsert_entities',
         input: {
-          entityId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-          attributeName: 'started_at',
-          patch: { label: '申请开始时间' },
+          entities: [
+            {
+              ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+              attributes: {
+                upsert: [
+                  {
+                    attributeName: 'started_at',
+                    patch: { label: '申请开始时间' },
+                  },
+                ],
+              },
+            },
+          ],
         },
       },
     });
 
     expect(response).toMatchObject({
       success: true,
-      result: { success: true, appliedCommands: ['update_attribute'] },
+      result: { success: true, appliedCommands: ['upsert_entities'] },
     });
     expect(
       session
@@ -106,7 +116,7 @@ describe('useMcpBridge', () => {
       api,
       commandPatch(session.getDocument(), {
         operator: 'delete_entities',
-        input: { entityIds: ['00000000-0000-5000-8000-000000000000'] },
+        input: { entityRefs: ['00000000-0000-5000-8000-000000000000'] },
       }),
     );
 
@@ -114,7 +124,7 @@ describe('useMcpBridge', () => {
       success: true,
       result: { success: false },
     });
-    expect(JSON.stringify(response)).toContain('unknown entity');
+    expect(JSON.stringify(response)).toContain('找不到业务对象');
   });
 
   it('applies consecutive MCP writes as independent checkpoints', async () => {
@@ -127,8 +137,8 @@ describe('useMcpBridge', () => {
       answerFor(
         api,
         commandPatch(baseline, {
-          operator: 'rename_entity',
-          input: { entityId: before.entities[0].id, label },
+          operator: 'upsert_entities',
+          input: { entities: [{ ref: before.entities[0].id, label }] },
         }),
       );
     expect(await rename('first')).toMatchObject({
@@ -155,8 +165,8 @@ describe('useMcpBridge', () => {
     render(<BridgeHarness session={session} />);
     const response = await answerFor(api, {
       ...commandPatch(before, {
-        operator: 'rename_entity',
-        input: { entityId: before.entities[0].id, label: 'Draft' },
+        operator: 'upsert_entities',
+        input: { entities: [{ ref: before.entities[0].id, label: 'Draft' }] },
       }),
       extra: true,
     } as ModelPatchRequest);
@@ -176,8 +186,12 @@ describe('useMcpBridge', () => {
       const response = await answerFor(
         api,
         commandPatch(baseline, {
-          operator: 'rename_entity',
-          input: { entityId: baseline.entities[0].id, label: 'never applied' },
+          operator: 'upsert_entities',
+          input: {
+            entities: [
+              { ref: baseline.entities[0].id, label: 'never applied' },
+            ],
+          },
         }),
       );
       expect(response).toMatchObject({

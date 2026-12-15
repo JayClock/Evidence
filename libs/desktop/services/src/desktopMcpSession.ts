@@ -26,6 +26,7 @@ import {
   describeSelectionContext,
   matchesCanvasFocus,
   primaryNodeIdOf,
+  findEntityByRef,
   MODEL_OPERATORS,
   type ModelSelection,
   type StoryReviewFocus,
@@ -48,8 +49,6 @@ import {
 import {
   canonicalStepRef,
   equalJsonData,
-  StoryStepASTSchema,
-  type StoryStepAST,
   type StoryReviewRequest,
 } from '@evidence/schema';
 import { parseLiveDeliveryInput } from './liveDeliveryPreview.js';
@@ -147,15 +146,6 @@ function rehearsalStepsOf(
       .filter(({ sequence }) => sequences.has(sequence))
       .map(({ storyId, stepId }) => canonicalStepRef(storyId, stepId)),
   );
-}
-
-function stepSpecification({
-  asOf: _asOf,
-  values: _values,
-  narration: _narration,
-  ...spec
-}: StoryStepAST) {
-  return spec;
 }
 
 type ActiveTurn = {
@@ -308,55 +298,84 @@ export function createDesktopMcpSession({
         }
       }
       if (turn?.rehearsalSteps) {
-        if (command.operator !== 'upsert_story_step')
+        if (command.operator !== 'upsert_stories')
           return reject('拟样轮次只能修改已有步骤的演练数据。');
-        const { storyId, step: input } = command.input;
-        const step = StoryStepASTSchema.parse(input);
-        const original = session
-          .snapshot()
-          ?.document.stories.find(({ id }) => id === storyId)
-          ?.steps.find(({ id }) => id === step.id);
+        const { stories, journeys, assumptions, disputePlaybacks } =
+          command.input;
+        const document = session.snapshot()?.document;
         if (
-          !original ||
-          !turn.rehearsalSteps.has(canonicalStepRef(storyId, step.id))
+          !stories?.length ||
+          journeys?.length ||
+          assumptions?.length ||
+          disputePlaybacks?.length
         )
-          return reject('步骤不在本轮选定的演练缺口范围内。');
-        if (
-          !equalJsonData(stepSpecification(original), stepSpecification(step))
-        )
-          return reject('拟样轮次只能修改 asOf、values 或必要旁白。');
+          return reject('拟样轮次只能修改已有步骤的演练数据。');
+        for (const item of stories) {
+          if (
+            item.kind !== 'fulfillment' ||
+            item.story ||
+            item.forkFrom ||
+            !item.storyId ||
+            !item.steps?.upsert?.length ||
+            item.steps.remove?.length ||
+            item.steps.order
+          )
+            return reject('拟样轮次只能修改已有步骤的演练数据。');
+          const { storyId } = item;
+          const original = document?.stories.find(({ id }) => id === storyId);
+          for (const patch of item.steps.upsert) {
+            if (
+              !original?.steps.some(({ id }) => id === patch.id) ||
+              !turn.rehearsalSteps.has(canonicalStepRef(storyId, patch.id))
+            )
+              return reject('步骤不在本轮选定的演练缺口范围内。');
+            if (
+              Object.keys(patch).some(
+                (field) =>
+                  !['id', 'asOf', 'values', 'narration'].includes(field),
+              )
+            )
+              return reject('拟样轮次只能修改 asOf、values 或必要旁白。');
+          }
+        }
       }
       const whatIf = turn?.whatIf;
       if (
-        command?.operator === 'record_breach_outcome' &&
+        command.operator === 'grow_fulfillment' &&
+        command.input.breachOutcomes?.length &&
         whatIf &&
-        whatIf.source !== 'structural' &&
-        command.input?.requestRef === whatIf.request.id
+        whatIf.source !== 'structural'
       ) {
-        const { forkSource } = command.input;
-        if (
-          forkSource &&
-          (forkSource.storyId !== whatIf.forkSource.storyId ||
-            forkSource.stepId !== whatIf.forkSource.stepId)
-        )
-          throw new Error('违约分支的起点与当前推演步骤不一致。');
-        const triggerAsOf = whatIf.forkSource.asOf;
-        const asOf = forkSource?.asOf ?? triggerAsOf;
-        if (asOf && triggerAsOf && Date.parse(asOf) < Date.parse(triggerAsOf))
-          throw new Error('违约分支首步的业务时点不能早于当前推演的触发时点。');
+        const document = session.snapshot()?.document;
+        const breachOutcomes = command.input.breachOutcomes.map((breach) => {
+          const ref =
+            document && findEntityByRef(document, breach.requestRef)?.id;
+          if ((ref ?? breach.requestRef) !== whatIf.request.id) return breach;
+          const { forkSource } = breach;
+          if (
+            forkSource &&
+            (forkSource.storyId !== whatIf.forkSource.storyId ||
+              forkSource.stepId !== whatIf.forkSource.stepId)
+          )
+            throw new Error('违约分支的起点与当前推演步骤不一致。');
+          const triggerAsOf = whatIf.forkSource.asOf;
+          const asOf = forkSource?.asOf ?? triggerAsOf;
+          if (asOf && triggerAsOf && Date.parse(asOf) < Date.parse(triggerAsOf))
+            throw new Error(
+              '违约分支首步的业务时点不能早于当前推演的触发时点。',
+            );
+          return {
+            ...breach,
+            forkSource: {
+              ...forkSource,
+              ...whatIf.forkSource,
+              ...(asOf !== undefined && { asOf }),
+            },
+          };
+        });
         request = {
           ...request,
-          command: {
-            ...command,
-            input: {
-              ...command.input,
-              forkSource: {
-                ...forkSource,
-                ...whatIf.forkSource,
-                ...(asOf !== undefined && { asOf }),
-              },
-            },
-          },
+          command: { ...command, input: { ...command.input, breachOutcomes } },
         };
       }
       const { result, transaction } = session.commitPatch(
@@ -374,21 +393,10 @@ export function createDesktopMcpSession({
         turn.reviewWriteApplied = true;
       if (
         turn?.reviewRequest?.kind === 'variation' &&
-        command.operator === 'upsert_journey'
+        command.operator === 'upsert_stories' &&
+        command.input.journeys?.length
       ) {
         const decision = turn.reviewRequest;
-        const journey = command.input.journey;
-        const providers =
-          decision.variationKind === 'pre_contract'
-            ? [
-                ...(journey.prerequisites ?? []),
-                ...(journey.prerequisiteBindings ?? []).map(
-                  ({ providerStoryId }) => providerStoryId,
-                ),
-              ]
-            : (journey.roleBindings ?? []).map(
-                ({ providerStoryId }) => providerStoryId,
-              );
         const document = session.snapshot()?.document;
         const comparison = document?.journeys.find(
           ({ id }) => id === decision.comparisonFlowId,
@@ -401,11 +409,24 @@ export function createDesktopMcpSession({
             : [decision.comparisonFlowId];
         if (
           decision.comparisonFlowId &&
-          journey.rootStoryId === decision.storyId &&
-          providers.some(
-            (id) =>
-              id && comparedStories?.includes(id) && id !== decision.storyId,
-          )
+          command.input.journeys.some((journey) => {
+            if (journey.rootStoryId !== decision.storyId) return false;
+            const providers =
+              decision.variationKind === 'pre_contract'
+                ? [
+                    ...(journey.prerequisites ?? []),
+                    ...(journey.prerequisiteBindings ?? []).map(
+                      ({ providerStoryId }) => providerStoryId,
+                    ),
+                  ]
+                : (journey.roleBindings ?? []).map(
+                    ({ providerStoryId }) => providerStoryId,
+                  );
+            return providers.some(
+              (id) =>
+                id && id !== decision.storyId && comparedStories?.includes(id),
+            );
+          })
         )
           turn.reviewWriteApplied = true;
       }

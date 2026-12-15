@@ -242,7 +242,19 @@ describe('business bindings', () => {
     const input = { proposalRef: link.responseRef, contractRef: contract };
     const command = { operator: 'sign_contract' as const, input };
     expect(selection()).toEqual([
-      { ...command, input: { ...input, label: '签约创建' } },
+      {
+        operator: 'upsert_relationships',
+        input: {
+          relationships: [
+            {
+              kind: 'signs',
+              sourceRef: input.proposalRef,
+              targetRef: input.contractRef,
+              label: '签约创建',
+            },
+          ],
+        },
+      },
     ]);
     expect(() =>
       session.dispatch({

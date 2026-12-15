@@ -650,20 +650,25 @@ describe('StoryDrawer', () => {
     const model = createDesktopStoryFixture();
     model.stories[0]!.steps[1]!.values.expired_at = '2026-11-11T18:00:00+08:00';
     const { document } = executeOperator(model, {
-      operator: 'record_breach_outcome',
+      operator: 'grow_fulfillment',
       input: {
-        requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-        condition: '未按期交付',
-        outcome: {
-          kind: 'terminal_escalation',
-          remedyKind: 'arbitration',
-          handoff: { name: 'Arbitration Referral', label: '仲裁移交凭证' },
-        },
-        forkSource: {
-          storyId: 'procurement',
-          stepId: 'step-2',
-          asOf: '2026-11-12T18:00:00+08:00',
-        },
+        contractContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        breachOutcomes: [
+          {
+            requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+            condition: '未按期交付',
+            forkSource: {
+              storyId: 'procurement',
+              stepId: 'step-2',
+              asOf: '2026-11-12T18:00:00+08:00',
+            },
+            outcome: {
+              kind: 'terminal',
+              terminalRemedyKind: 'arbitration',
+              handoff: { name: 'Arbitration Referral', label: '仲裁移交凭证' },
+            },
+          },
+        ],
       },
     });
     await setup({

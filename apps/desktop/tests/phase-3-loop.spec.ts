@@ -169,11 +169,22 @@ describe('phase 3 control loop', () => {
     agentSession.prompt = async () => {
       const appliedResult = await runtime.requestSessionPatch(
         {
-          operator: 'create_entities',
+          operator: 'upsert_entities',
           rationale: '补一个审计员参与方',
           command: {
-            operator: 'create_entities',
-            input: { entities: [auditor] },
+            operator: 'upsert_entities',
+            input: {
+              entities: [
+                {
+                  key: auditor.key,
+                  name: auditor.name,
+                  label: auditor.label,
+                  category: 'participant',
+                  kind: auditor.kind,
+                  contextRef: auditor.contextRef,
+                },
+              ],
+            },
           },
           baseline: before,
         },

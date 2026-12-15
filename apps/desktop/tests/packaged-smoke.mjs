@@ -430,12 +430,9 @@ async function run() {
     for (const name of [
       'get_app_state',
       'get_domain_model',
-      'get_canvas_focus_context',
-      'get_entity_focus_context',
-      'get_relationship_focus_context',
-      'get_gap_slot_context',
-      'get_story_review_context',
-      'sign_contract',
+      'get_modeling_bootstrap_context',
+      'get_focus_context',
+      'upsert_relationships',
       'run_sensors',
       'search_model_entities',
       'inspect_story',
@@ -458,7 +455,7 @@ async function run() {
       return JSON.parse(result.content[0].text);
     };
     assert.equal((await read('get_app_state')).isRunning, true);
-    assert.ok((await read('get_canvas_focus_context')).selection);
+    assert.ok((await read('get_focus_context')).selection);
     const index = await read('search_model_entities', {
       category: 'context',
       limit: 1,
@@ -466,8 +463,7 @@ async function run() {
     assert(index.total > 0);
     const [context] = index.items;
     assert.equal(
-      (await read('get_entity_focus_context', { nodeRefs: [context.id] }))
-        .entity.id,
+      (await read('get_focus_context', { nodeRefs: [context.id] })).entity.id,
       context.id,
     );
     assert(

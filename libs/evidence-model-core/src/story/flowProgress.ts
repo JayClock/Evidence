@@ -128,7 +128,7 @@ export function flowGapSlot(
       category === 'assumption' || category === 'hardening'
         ? ''
         : category === 'example'
-          ? `请基于当前模型规范，为第 ${step.sequence} 步《${step.entityLabel}》拟定模拟演练数据（${subject}：${detail}），通过 upsert_story_step 暂存供我审阅。标注为模拟演练样本，不得修改模型规范或新增规则。`
+          ? `请基于当前模型规范，为第 ${step.sequence} 步《${step.entityLabel}》拟定模拟演练数据（${subject}：${detail}），通过 upsert_stories 暂存供我审阅。标注为模拟演练样本，不得修改模型规范或新增规则。`
           : `请围绕第 ${step.sequence} 步《${step.entityLabel}》${subject}：${detail}。只读澄清缺失的模型规范，请业务方确认，不要猜测或擅自补写。`,
   };
 }
@@ -161,5 +161,5 @@ export function rehearsalPrefixPrompt(
 ): string {
   const range =
     fromStep === toStep ? `${fromStep}` : `${fromStep} 至 ${toStep}`;
-  return `请读取业务流 ${JSON.stringify(flowId)}，为第 ${range} 步补齐自洽的模拟演练数据。核对前置凭证与现有规则，按故事顺序补齐 ISO 演练时点（asOf）、必填 values 和相应旁白，保留已有有效数据。使用 upsert_story_step 更新原始故事步骤，标注为模拟演练样本。`;
+  return `请读取业务流 ${JSON.stringify(flowId)}，为第 ${range} 步补齐自洽的模拟演练数据。核对前置凭证与现有规则，按故事顺序补齐 ISO 演练时点（asOf）、必填 values 和相应旁白，保留已有有效数据。使用 upsert_stories 更新原始故事步骤，标注为模拟演练样本。`;
 }

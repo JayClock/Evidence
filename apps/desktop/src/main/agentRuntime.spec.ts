@@ -187,8 +187,8 @@ describe('ACP editor runtime', () => {
       expect(
         await runtime.requestSessionPatch(
           commandPatch(document, {
-            operator: 'rename_entity',
-            input: { entityId, label: '采购方' },
+            operator: 'upsert_entities',
+            input: { entities: [{ ref: entityId, label: '采购方' }] },
           }),
           token(),
         ),
@@ -202,8 +202,8 @@ describe('ACP editor runtime', () => {
       expect(
         await runtime.requestSessionPatch(
           commandPatch(afterRename, {
-            operator: 'rename_relationship',
-            input: { relationshipId, label: '核对交付' },
+            operator: 'upsert_relationships',
+            input: { relationships: [{ relationshipId, label: '核对交付' }] },
           }),
           token(),
         ),
@@ -404,7 +404,7 @@ describe('ACP editor runtime', () => {
         phase: 'ready',
         configOptions: [modelOption()],
       });
-      expect(sessions[1].canUseTool?.('update_entity')).toBe(false);
+      expect(sessions[1].canUseTool?.('upsert_entities')).toBe(false);
       emitOptions([modelOption('smart')]);
       expect(states.at(-1)?.configOptions).toEqual([modelOption('smart')]);
       await expect(
@@ -625,14 +625,22 @@ describe('ACP editor runtime', () => {
     const propose = (changes: Partial<typeof step>) =>
       runtime.requestSessionPatch(
         commandPatch(model, {
-          operator: 'upsert_story_step',
-          input: { storyId: story.id, step: { ...step!, ...changes } },
+          operator: 'upsert_stories',
+          input: {
+            stories: [
+              {
+                kind: 'fulfillment',
+                storyId: story.id,
+                steps: { upsert: [{ id: step!.id, ...changes }] },
+              },
+            ],
+          },
         }),
         token(),
       );
     fake.prompt.mockImplementationOnce(async () => {
-      expect(sessions[0].canUseTool?.('update_entity')).toBe(false);
-      expect(sessions[0].canUseTool?.('upsert_story_step')).toBe(true);
+      expect(sessions[0].canUseTool?.('upsert_entities')).toBe(false);
+      expect(sessions[0].canUseTool?.('upsert_stories')).toBe(true);
       expect(
         await runtime.requestSessionPatch(
           commandPatch(model, {
@@ -688,7 +696,7 @@ describe('ACP editor runtime', () => {
         error: expect.stringContaining('只读'),
       });
       expect(sessions[0].canUseTool?.('get_domain_model')).toBe(true);
-      expect(sessions[0].canUseTool?.('update_entity')).toBe(false);
+      expect(sessions[0].canUseTool?.('upsert_entities')).toBe(false);
     });
     await runtime.prompt(
       '体检',
@@ -699,7 +707,7 @@ describe('ACP editor runtime', () => {
     fake.prompt.mockImplementationOnce(async () => {
       const current = token();
       await runtime.abort();
-      expect(sessions[0].canUseTool?.('update_entity')).toBe(false);
+      expect(sessions[0].canUseTool?.('upsert_entities')).toBe(false);
       expect(await runtime.requestSessionPatch(patch, current)).toMatchObject({
         success: false,
       });
@@ -828,7 +836,7 @@ describe('ACP editor runtime', () => {
       fake.prompt.mockImplementation(async (text) => {
         expect(text).toContain('假设推演和争议举证只读');
         expect(text).toContain(
-          '仅在确认触发条件及真实的补偿义务或救济移交后，用 record_breach_outcome 暂存',
+          '仅在确认触发条件及真实的补偿义务或救济移交后，用 grow_fulfillment 的 breachOutcomes 暂存',
         );
         expect(
           await runtime.handleMcpRead(
@@ -850,38 +858,43 @@ describe('ACP editor runtime', () => {
         const record = (clock?: string) =>
           runtime.requestSessionPatch(
             {
-              operator: 'record_breach_outcome',
+              operator: 'grow_fulfillment',
               rationale: '按约定记录交付逾期的仲裁移交',
               command: {
-                operator: 'record_breach_outcome',
+                operator: 'grow_fulfillment',
                 input: {
-                  requestRef: focus.entityId,
-                  condition: '未按期收到交付确认',
-                  forkSource: {
-                    storyId: focus.storyId,
-                    stepId: focus.stepId,
-                    narration,
-                    values,
-                    ...(clock !== undefined && { asOf: clock }),
-                  },
-                  outcome: {
-                    kind: 'terminal_escalation',
-                    remedyKind: 'arbitration',
-                    handoff: {
-                      key: 'evidence.handoff',
-                      name: 'Arbitration Referral',
-                      label: '仲裁移交',
-                      keyData: [
-                        {
-                          name: 'case_number',
-                          label: '案号',
-                          meaning: '仲裁移交登记编号',
-                          valueType: 'string',
-                          required: true,
+                  contractContextRef: document.stories[0]!.primaryContextRef,
+                  breachOutcomes: [
+                    {
+                      requestRef: focus.entityId,
+                      condition: '未按期收到交付确认',
+                      forkSource: {
+                        storyId: focus.storyId,
+                        stepId: focus.stepId,
+                        narration,
+                        values,
+                        ...(clock !== undefined && { asOf: clock }),
+                      },
+                      outcome: {
+                        kind: 'terminal',
+                        terminalRemedyKind: 'arbitration',
+                        handoff: {
+                          key: 'evidence.handoff',
+                          name: 'Arbitration Referral',
+                          label: '仲裁移交',
+                          keyData: [
+                            {
+                              name: 'case_number',
+                              label: '案号',
+                              meaning: '仲裁移交登记编号',
+                              valueType: 'string',
+                              required: true,
+                            },
+                          ],
                         },
-                      ],
+                      },
                     },
-                  },
+                  ],
                 },
               },
               baseline: document,
