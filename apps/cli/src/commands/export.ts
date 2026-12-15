@@ -4,6 +4,7 @@ import {
   verifyWorkspaceDeliverables,
 } from '@evidence/delivery-pipeline';
 import { watchDelivery } from './watchDelivery.js';
+import { reportPendingAssumptions } from './pendingAssumptions.js';
 import {
   stringOption,
   type CommandContext,
@@ -18,6 +19,8 @@ export async function exportCommand(
   const workspace = getWorkspace(context, values);
   const watch = values.watch === true;
   const verify = values.verify === true;
+  const strict = values.strict === true;
+  if (strict && !verify) throw new Error('--strict requires --verify');
   const githubOnly = values.githubOnly === true;
   if (
     githubOnly &&
@@ -68,6 +71,11 @@ export async function exportCommand(
   });
   for (const warning of plan.warnings)
     context.stderr(`${warning.code}: ${warning.message}`);
+  const pendingGateFailed = reportPendingAssumptions(
+    context,
+    plan.pendingAssumptions,
+    strict,
+  );
   if (verify) {
     const differences = verifyWorkspaceDeliverables(workspace, plan);
     if (differences.length) {
@@ -81,6 +89,7 @@ export async function exportCommand(
       );
       return 1;
     }
+    if (pendingGateFailed) return 1;
     context.stdout(
       'Deliverables synchronized (exact byte comparison; no files written).',
     );

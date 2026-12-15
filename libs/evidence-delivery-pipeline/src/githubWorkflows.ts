@@ -220,13 +220,13 @@ export function renderGithubWorkflows({
           {
             name: 'Check the model and generated deliverables',
             run: lines(
-              'evidence check',
+              'evidence check --strict',
               ...(verifySettings.length
                 ? [
                     `# ${WORKSPACE_RELATIVE_PATHS.configFile}: ${verifySettings.join(', ')}`,
                   ]
                 : []),
-              ['evidence export --verify', ...exportFlags].join(' '),
+              ['evidence export --verify --strict', ...exportFlags].join(' '),
             ),
           },
         ],

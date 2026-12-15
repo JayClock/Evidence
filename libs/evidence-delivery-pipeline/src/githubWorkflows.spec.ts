@@ -32,7 +32,7 @@ describe('generated GitHub workflows', () => {
   });
 
   it.each([
-    ['evidence-contract-gate.yml', 'model-and-sync', 'evidence check'],
+    ['evidence-contract-gate.yml', 'model-and-sync', 'evidence check --strict'],
     ['evidence-acceptance.yml', 'acceptance', 'evidence test'],
   ])(
     'pins the npm CLI in %s and honors an explicit source ref',

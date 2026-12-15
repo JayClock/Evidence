@@ -42,6 +42,7 @@ function createCli(context: CommandContext): CAC {
       type: [],
     })
     .option('--json', 'Machine-readable report')
+    .option('--strict', 'Fail if any business assumptions are pending')
     .action((options: CommandOptions) => checkCommand(options, context));
   cli
     .command(
@@ -129,6 +130,10 @@ function createCli(context: CommandContext): CAC {
     )
     .option('--github-only', 'Export or verify only generated GitHub workflows')
     .option('--verify', 'Read-only exact byte verification')
+    .option(
+      '--strict',
+      'With --verify, fail if any business assumptions are pending',
+    )
     .option(
       '--watch',
       'Continuously sync OpenAPI and acceptance from the saved model',

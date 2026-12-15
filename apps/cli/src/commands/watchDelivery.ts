@@ -11,6 +11,7 @@ import {
 import { equalJsonData } from '@evidence/schema';
 import type { CommandContext } from '../context.js';
 import { rulePathsOf } from '../model.js';
+import { reportPendingAssumptions } from './pendingAssumptions.js';
 
 /** Watch stable saved inputs and publish with the same guards as desktop autosync. */
 export async function watchDelivery(
@@ -65,6 +66,7 @@ export async function watchDelivery(
       const result = await syncWorkspacePipeline({ ...job, guard });
       if (!result || !(await guard())) return;
       if (result.kind === 'synced') {
+        reportPendingAssumptions(context, result.plan.pendingAssumptions);
         for (const { code, message } of result.plan.warnings)
           context.stderr(`${code}: ${message}`);
         context.stdout(

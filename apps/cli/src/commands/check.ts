@@ -1,11 +1,12 @@
 import { EntityIdSchema } from '@evidence/schema';
-import { buildFmCheckReport } from '@evidence/model-core';
+import { buildFmCheckReport, pendingAssumptionsOf } from '@evidence/model-core';
 import {
   stringOption,
   type CommandContext,
   type CommandOptions,
 } from '../context.js';
 import { getWorkspace, loadModel } from '../model.js';
+import { reportPendingAssumptions } from './pendingAssumptions.js';
 
 export async function checkCommand(
   values: CommandOptions,
@@ -18,16 +19,25 @@ export async function checkCommand(
     model,
     ...(scopeRefs ? { scopeRefs } : {}),
   });
+  const pendingAssumptions = pendingAssumptionsOf(model);
+  const pendingGateFailed = reportPendingAssumptions(
+    context,
+    pendingAssumptions,
+    values.strict === true,
+  );
+  const valid = report.valid && !pendingGateFailed;
   context.stdout(
     values.json
-      ? JSON.stringify(report, null, 2)
+      ? JSON.stringify({ ...report, valid, pendingAssumptions }, null, 2)
       : [
           `Model: ${model.manifest.id}`,
-          report.valid
+          valid
             ? 'PASSED: static model checks (not HTTP acceptance)'
-            : 'FAILED: static model checks',
+            : report.valid
+              ? 'FAILED: unresolved business assumptions'
+              : 'FAILED: static model checks',
           ...report.errors,
         ].join('\n'),
   );
-  return report.valid ? 0 : 1;
+  return valid ? 0 : 1;
 }

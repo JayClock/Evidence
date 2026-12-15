@@ -90,6 +90,7 @@ it('selects individual artifacts without stale mixed generations', async () => {
   expect(await dispatch(['export', '--openapi'], context())).toBe(0);
   expect(readdirSync(paths.release).sort()).toEqual([
     'components',
+    'delivery-status.json',
     'interaction-map.json',
     'openapi.json',
     'paths',
@@ -286,7 +287,7 @@ it('respects configured agent opt-out and carries explicit overrides into the co
   const args = ['export', '--no-agents-md'];
   expect(await dispatch(args, context())).toBe(0);
   expect(readFileSync(gate, 'utf8')).toContain(
-    'export --verify --no-agents-md',
+    'export --verify --strict --no-agents-md',
   );
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
   await writeWorkspaceConfig(root, {
@@ -297,7 +298,9 @@ it('respects configured agent opt-out and carries explicit overrides into the co
   expect(existsSync(agents)).toBe(false);
   expect(await dispatch(['export', '--agents-md'], context())).toBe(0);
   expect(readFileSync(agents, 'utf8')).toContain('<!-- EVIDENCE:START -->');
-  expect(readFileSync(gate, 'utf8')).toContain('export --verify --agents-md');
+  expect(readFileSync(gate, 'utf8')).toContain(
+    'export --verify --strict --agents-md',
+  );
   expect(await dispatch(['export', '--agents-md', '--verify'], context())).toBe(
     0,
   );
