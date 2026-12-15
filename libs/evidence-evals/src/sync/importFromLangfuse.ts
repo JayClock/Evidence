@@ -264,6 +264,7 @@ function describeTrace(observations: Observation[]) {
         typeof root.latency === 'number'
           ? Math.round(root.latency * 1000)
           : null,
+      llmTurns: generations.length,
       toolCount,
       feedback: [...feedback],
       blockCodes: [...blockCodes],

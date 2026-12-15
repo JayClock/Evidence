@@ -116,7 +116,10 @@ const ChannelEvidenceDraftSchema = EvidenceDraftSchema.extend({
   subjectRef: EntityRefSchema.optional(),
   subjectCardinality: CardinalityASTSchema.optional(),
   subjectMatter: z.literal('service').optional(),
-  entryPlacement: z.enum(['anchored', 'top_level']).optional(),
+  entryPlacement: z
+    .enum(['anchored', 'top_level'])
+    .optional()
+    .describe('仅为此渠道入口凭证覆盖落位默认值。'),
   respondsToRef: EntityRefSchema.optional(),
 });
 export const GrowContractInputSchema = z.strictObject({
@@ -153,6 +156,7 @@ export const GrowContractInputSchema = z.strictObject({
 });
 
 const FulfillmentEvidenceDraftSchema = EvidenceDraftSchema.extend({
+  stage: z.literal('fulfillment').optional(),
   kind: z.enum([
     'fulfillment_request',
     'fulfillment_confirmation',

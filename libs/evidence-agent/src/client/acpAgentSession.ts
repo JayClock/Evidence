@@ -63,7 +63,11 @@ export interface AcpAgentSession {
   ): () => void;
   prompt(
     text: string,
-    correlation?: { turnId: string; userTextOffset: number },
+    correlation?: {
+      turnId: string;
+      userTextOffset: number;
+      emptyModel?: boolean;
+    },
   ): Promise<void>;
   abort(): Promise<void>;
   subscribe(listener: (event: AgentStreamEvent) => void): () => void;
@@ -395,6 +399,9 @@ export function createAcpAgentSession(
                 _meta: {
                   'evidence/turnId': correlation.turnId,
                   'evidence/userTextOffset': correlation.userTextOffset,
+                  ...(correlation.emptyModel && {
+                    'evidence/emptyModel': true,
+                  }),
                 },
               }),
             },

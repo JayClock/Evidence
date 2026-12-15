@@ -307,6 +307,7 @@ export const createPiAcpHarnessAgent = ({
           ? meta['evidence/turnId']
           : undefined;
       const offset = meta?.['evidence/userTextOffset'];
+      const emptyModel = meta?.['evidence/emptyModel'] === true;
       const run = async (
         span?: TurnSpan,
       ): Promise<{ stopReason: StopReason }> => {
@@ -323,6 +324,26 @@ export const createPiAcpHarnessAgent = ({
         }
         let llmTurns = 0;
         let firstInputTokens: number | undefined;
+        let previousTools = emptyModel
+          ? session.getActiveToolNames()
+          : undefined;
+        if (previousTools)
+          session.setActiveToolsByName(
+            previousTools.filter(
+              (name) =>
+                !entry.writeTools.has(name) ||
+                [
+                  'grow_domain',
+                  'grow_contract',
+                  'update_model_manifest',
+                ].includes(name),
+            ),
+          );
+        const restoreTools = () => {
+          if (!previousTools) return;
+          session.setActiveToolsByName(previousTools);
+          previousTools = undefined;
+        };
         const publishUpdate = projectPiUpdates((update) => {
           publishQueue = publishQueue.then(() =>
             client.notify('session/update', { sessionId, update }),
@@ -337,6 +358,7 @@ export const createPiAcpHarnessAgent = ({
             llmTurns++;
             const { input, cacheRead, cacheWrite } = event.message.usage;
             firstInputTokens ??= input + cacheRead + cacheWrite;
+            restoreTools();
           }
           publishUpdate(event);
         });
@@ -428,6 +450,7 @@ export const createPiAcpHarnessAgent = ({
         } finally {
           if (span) session.agent.streamFunction = stream;
           unsubscribe();
+          restoreTools();
         }
       };
       try {

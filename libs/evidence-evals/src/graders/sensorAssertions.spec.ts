@@ -343,3 +343,53 @@ it.each(skeletonCases)(
     );
   },
 );
+
+it('grades the draft budgets and recognizes an inline check as checking the growth write', () => {
+  const event = (name: string): ToolEvent[] => [
+    start(name, name),
+    {
+      ...finish(name),
+      name,
+      rawOutput: JSON.stringify({
+        sensorBlockers: { blockCount: 0, issues: [] },
+      }),
+    } as ToolEvent,
+  ];
+  const growthSequence = [
+    'grow_contract',
+    'grow_fulfillment',
+    'upsert_stories',
+  ];
+  const toolCalls = growthSequence.flatMap(event);
+  const meta = {
+    ...baseline,
+    toolCalls,
+    turnEnds: [toolCalls.length],
+    writeTools: growthSequence,
+    draftMetrics: { llmTurns: 5, latencyMs: 85_000, firstInputTokens: 22_000 },
+  };
+  const checks = {
+    growthSequence,
+    maxLlmTurns: 6,
+    maxLatencyMs: 95_000,
+    maxFirstInputTokens: 24_000,
+    noSensorLoop: true,
+    noTurnError: true,
+  };
+  expect(gradeSensors(meta, checks, 120_000).pass).toBe(true);
+  const failure = gradeSensors(
+    {
+      ...meta,
+      draftMetrics: {
+        llmTurns: 7,
+        latencyMs: 120_000,
+        firstInputTokens: 25_000,
+      },
+    },
+    checks,
+    120_000,
+  );
+  expect(failure.reason).toContain('llm_turns');
+  expect(failure.reason).toContain('latency_ms');
+  expect(failure.reason).toContain('first_input_tokens');
+});

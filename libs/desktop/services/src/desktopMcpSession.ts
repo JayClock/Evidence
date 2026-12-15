@@ -483,6 +483,7 @@ export function createDesktopMcpSession({
       whatIf?: WhatIfFocusContext;
       rehearsalSteps?: ReadonlySet<string>;
       canvas: CanvasContext;
+      emptyModel: boolean;
     } {
       const live = session.snapshot();
       if (expectedRevision !== undefined && live?.revision !== expectedRevision)
@@ -501,6 +502,7 @@ export function createDesktopMcpSession({
         : publishedSelection;
       return {
         selection,
+        emptyModel: live?.document.entities.length === 0,
         focusNodeId: focus ? primaryNodeIdOf(selection) : null,
         rehearsalSteps:
           graph && rehearsal

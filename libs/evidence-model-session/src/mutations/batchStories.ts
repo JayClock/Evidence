@@ -48,7 +48,10 @@ const FullStoryDraftSchema = DomainStoryASTSyntaxSchema.extend({
     .optional(),
   fixtures: z
     .array(StoryFixtureASTSchema.extend({ workObjectRef: EntityRefSchema }))
-    .optional(),
+    .optional()
+    .describe(
+      '仅用于领域上下文中的参与方或标的物数据种子。已有合同、报价和履约凭证通过 prerequisites 与 basedOn 引用。',
+    ),
   steps: z.array(StepDraftSchema).min(1),
 });
 const StepPatchSchema = StepDraftSchema.partial()

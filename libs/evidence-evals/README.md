@@ -54,11 +54,33 @@ In `pnpm evals:view`, press **Cmd+K** (**Ctrl+K** on Windows/Linux) to switch ru
 
 Each suite writes `dist/evals/<suite>-summary.json` (`matrix-summary.json` for the model matrix). Each provider column includes mean model tokens, mean latency in milliseconds, total and mean model cost in USD. Missing measurements are `null`. **Pass rate** counts successful trials. **pass@3** counts the fraction of cases that passed at least once, and **pass^3** counts the fraction that passed all three times. Both three-trial metrics are `null` unless each case ran three distinct trials. Check both `errors` (Promptfoo execution errors) and `graderErrors` (trials where the rubric grader failed to return a judgment). Either failure counts as an unsuccessful trial in the pass rates.
 
-The summary also ranks the top 10 assertion failure reasons across all columns. It counts each reason at most once per failed trial: token overruns are grouped as `maxTotalTokens`, tool checks keep the tool name (for example, `readBeforeWrite: get_canvas_focus_context`), and business rubric failures are grouped under **Business response**, separately from **Grader error**. Open the full report for the original messages.
+The summary also ranks the top 10 assertion failure reasons across all columns. It counts each reason at most once per failed trial: token overruns are grouped as `maxTotalTokens`, tool checks keep the tool name (for example, `readBeforeWrite: get_focus_context`), and business rubric failures are grouped under **Business response**, separately from **Grader error**. Open the full report for the original messages.
 
 Add cases under `promptfoo/cases/`. The `request` and optional `material` form the first message. `turns` contains subsequent messages in the same session. Put expected tool names and model changes under `checks` and describe the business answer in `criterion`. The `bilateralSkeleton` check is for single-contract drafts from an empty canvas: it verifies the root and two party roles, subject, specified pairs and stubs, and an optional request-only compensation branch. Extra evidence fails the check. All cases check native blockers, identity and patch safety, post-write sensors, and budgets of 18 calls and 200,000 model tokens unless overridden. Required calls must succeed. Set `readBeforeWrite` to the tool that must complete successfully before the first write attempt across the session. Other reads may come first. In a read-only session, the expected tool must still complete successfully. Use `pnpm evals:regression --filter-pattern '^C02' --repeat 1` to replay a single case.
 
 The PR workflow compares base and head regression runs, including pass rate, pass^3, mean model tokens, mean latency and total cost. An increase above 20% in mean model tokens flags the comment. The base can predate the summary hook. Its raw trials supply the available metrics. A missing baseline or zero denominator leaves the percentage change unavailable. The workflow retains JSON and HTML artifacts. A lockfile-only change skips model calls unless it changes Pi or Promptfoo. On manual dispatch, select the suite to run.
+
+## Software subscription growth regression
+
+Use the reference Pi model with a tool-capable profile. `EVIDENCE_PI_AGENT_DIR`, `EVIDENCE_EVAL_PROVIDER`, and `EVIDENCE_EVAL_MODEL` select the model. Supply its credentials through the Pi profile or `EVIDENCE_EVAL_API_KEY`. When the optional Langfuse credentials are present, the report includes the trace ID for the recorded turn.
+
+```sh
+pnpm nx build evidence-evals
+pnpm exec promptfoo eval -c libs/evidence-evals/promptfoo/operator-consolidation.yaml \
+  --env-file .env --no-cache --no-share -o dist/evals/operator-consolidation.json
+```
+
+The case uses the business material from trace `aa84dd36660af7fc2fd389c6ef8f934c`. It checks the ordered contract, fulfillment and story writes, up to six model generations, 95 seconds end to end, at most 24,000 first-generation input tokens, and zero sensor loops or tool errors. The original trace used 37 generations, 284.8 seconds and 42,364 first-generation input tokens.
+
+Observed with the `krill/gpt-6.2-sol` Pi profile on the same business material.
+
+| Run                                                | Model generations | Elapsed | First input tokens | Sensor loop | Rejected tools |
+| -------------------------------------------------- | ----------------: | ------: | -----------------: | ----------- | -------------: |
+| Original baseline                                  |                37 | 284.8 s |             42,364 | Yes         |     At least 1 |
+| Consolidated operators                             |                 6 | 176.2 s |             38,146 | No          |              0 |
+| Consolidated operators with initial tool selection |                 8 | 185.8 s |             16,725 | No          |              1 |
+
+The last run passed the initial input and sensor-loop checks. The model first referenced an undeclared field in the fulfillment write, then corrected the arguments. It completed the three growth stages and still reported story acceptance gaps. The full performance gate remains unmet. The last trace ID is `162d500894ed5a884a50fae9c13b0237`.
 
 ## Measuring the contribution of an instruction
 

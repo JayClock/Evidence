@@ -531,8 +531,14 @@ export const createAgentRuntime = ({
       if (disposed) throw new Error('当前项目已关闭。');
       if (activeTurn) throw new Error('本轮访谈尚未结束。');
       if (configuring) throw new Error(configuringMessage);
-      const { selection, whatIf, canvas, focusNodeId, rehearsalSteps } =
-        model.prepareTurn(focus, expectedRevision);
+      const {
+        selection,
+        whatIf,
+        canvas,
+        focusNodeId,
+        rehearsalSteps,
+        emptyModel,
+      } = model.prepareTurn(focus, expectedRevision);
       const inquiryFocus =
         focus?.kind === 'entities' || focus?.kind === 'relationship'
           ? focus
@@ -595,7 +601,11 @@ export const createAgentRuntime = ({
           await active.client.prompt(
             preamble + text,
             active.agentId === BUILTIN_AGENT_ID
-              ? { turnId, userTextOffset: preamble.length }
+              ? {
+                  turnId,
+                  userTextOffset: preamble.length,
+                  emptyModel: emptyModel && !turn.readOnly,
+                }
               : undefined,
           );
           if (turn.reviewRequest) turn.controller.signal.throwIfAborted();

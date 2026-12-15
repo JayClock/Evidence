@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -13,6 +14,9 @@ import {
 import {
   composeEvidenceSystemPrompt,
   createIsolatedPiModelRuntime,
+  createHarnessTelemetry,
+  parseTurnTrace,
+  TURN_TRACE_NOTIFICATION,
   createPiAcpHarnessAgent,
   EVIDENCE_PROMPT_SECTIONS,
   L2_SUBGRAPH_HARDENING_PROMPT,
@@ -51,6 +55,7 @@ export interface EvidenceMetadata {
     llmTurns?: number;
     firstInputTokens?: number;
     latencyMs: number;
+    traceId?: string;
   };
   writeTools: string[];
   beforeDocument: DomainModelDocument;
@@ -60,6 +65,7 @@ export interface EvidenceMetadata {
 
 interface ProviderConfig {
   mode?: 'l2-hardening';
+  captureTrace?: boolean;
   providerId?: string;
   modelId?: string;
   thinkingLevel?: ModelThinkingLevel;
@@ -70,6 +76,7 @@ interface ProviderConfig {
 export default class EvidenceProvider implements ApiProvider {
   private readonly mode?: ProviderConfig['mode'];
   private readonly provider: string;
+  private readonly captureTrace: boolean;
   private readonly modelId: string;
   private readonly thinkingLevel?: ModelThinkingLevel;
   private readonly omit?: readonly PromptSectionKey[];
@@ -80,6 +87,7 @@ export default class EvidenceProvider implements ApiProvider {
     this.modelId =
       config.modelId ?? process.env.EVIDENCE_EVAL_MODEL ?? 'gpt-4.1-mini';
     this.mode = config.mode;
+    this.captureTrace = config.captureTrace ?? false;
     this.thinkingLevel = config.thinkingLevel;
     const omit = config.omitPromptSections;
     if (
@@ -190,7 +198,11 @@ export default class EvidenceProvider implements ApiProvider {
     const tools = createEvidenceTools(host);
     const server = createEvidenceMcpServer({ tools });
     const directory = await mkdtemp(path.join(tmpdir(), 'evidence-eval-'));
+    const telemetry = this.captureTrace
+      ? await createHarnessTelemetry()
+      : undefined;
     const harness = createPiAcpHarnessAgent({
+      telemetry,
       sessionDirectory: path.join(directory, 'sessions'),
       async localMcp() {
         const [local, remote] = InMemoryTransport.createLinkedPair();
@@ -207,7 +219,11 @@ export default class EvidenceProvider implements ApiProvider {
     let firstInputTokens: number | undefined;
     let output = '';
     let messageId: string | null | undefined;
+    const traces = new Map<string, string>();
     const connection = client()
+      .onNotification(TURN_TRACE_NOTIFICATION, parseTurnTrace, ({ params }) => {
+        if (params?.turnId) traces.set(params.turnId, params.parent.traceId);
+      })
       .onNotification('session/update', ({ params: { update } }) => {
         if (
           update.sessionUpdate === 'usage_update' &&
@@ -268,15 +284,27 @@ export default class EvidenceProvider implements ApiProvider {
       for (const text of [prompt, ...turns]) {
         output = '';
         const started = performance.now();
+        const turnId = randomUUID();
         const result = await agent.request(
           'session/prompt',
-          { sessionId, prompt: [{ type: 'text', text }] },
+          {
+            sessionId,
+            prompt: [{ type: 'text', text }],
+            _meta: {
+              'evidence/turnId': turnId,
+              ...(turnEnds.length === 0 &&
+                beforeDocument.entities.length === 0 && {
+                  'evidence/emptyModel': true,
+                }),
+            },
+          },
           requestOptions,
         );
         draftMetrics ??= {
           llmTurns,
           firstInputTokens,
           latencyMs: Math.round(performance.now() - started),
+          traceId: traces.get(turnId),
         };
         turnEnds.push(toolCalls.length);
         if (result.stopReason !== 'end_turn')
@@ -292,7 +320,10 @@ export default class EvidenceProvider implements ApiProvider {
         await harness.close();
         await server.close();
       } finally {
-        await rm(directory, { recursive: true, force: true });
+        await Promise.all([
+          telemetry?.shutdown(),
+          rm(directory, { recursive: true, force: true }),
+        ]);
       }
     }
     const tokens = usage?.tokens;

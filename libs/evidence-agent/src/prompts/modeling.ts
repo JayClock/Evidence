@@ -32,7 +32,7 @@ export const MODELING_PROMPT = `# 业务模型约束
 - 仅对明确自研的领域实体，用 upsert_entities 的 roleRefs 授权同一 context.domain 内的 role.party，禁止复用合同角色。根通过 plays_role 限定归属，子实体继承。immutable 为 true 的字段由服务维护。用 before_write 检查 previous 与 next，用 on_write 校验聚合子集合。通过 upsert_stories 的 domain 条目 独立记录建档和变更，用 journeys 的 prerequisites 引用其 ID。
 - 定价、权益核算、开票与扣款用领域或第三方能力。get_focus_context 可查看能力和字段绑定。grow_fulfillment 与 upsert_entities 支持声明操作和将 capability-output 绑定到凭证字段。将 roleRef、operation、output 与字段放在同一批；createFromOutput 继承能力输出字段的类型和可选性。
 - keyDataSources 的 direct.source.kind 只接受 fact、reference、capability-output。fact 用于履约请求、履约确认或其他凭证自身形成的事实；reference 用 entityRef 和 attribute 指明上游字段。
-- grow_contract 的签前凭证以 subjectRef 关联标的物，后续通过 respondsToRef 引用上一协商轮次。唯一 1..1 标的默认嵌套。无领域标的的纯服务入口默认 subjectMatter: service 与 entryPlacement: top_level。
+- grow_contract 的签前凭证以 subjectRef 关联标的物，后续通过 respondsToRef 引用上一协商轮次。唯一 1..1 标的默认嵌套。无领域标的的纯服务入口自动设为顶层。只有覆盖默认值时才在对应的 evidences 条目指定 subjectMatter 或 entryPlacement。
 - 渠道签约在 grow_contract 中通过 signedFromProposalRef 指定终局 proposal，或通过 upsert_relationships 保存 signs。rfp（包括反询价）不能签约。合同不得用 references 指向渠道内任何凭证，合同属性的 source.entityRef 不得指向渠道或其中的凭证。合同只声明自身条款，签约时按值传入。
 - 询价与报价属于合同前的渠道响应，不是履约项。履约请求是可指认的权利主张，履约确认是义务交付结果。单向协议只建已约定的履约，权利方按每项约定确定。两个责任角色必须分别属于同一合同的不同当事方。默认由主张方发出请求，由实际决定或交付一方负责确认；同一方提交的转账截图、材料等为支撑凭证。跨合同协作通过凭证角色组织。
 - 凭证角色化（\`role.evidence\` + \`plays_role\`）仅用于履约确认等时刻类凭证，禁止角色化 \`fulfillment_request\`。

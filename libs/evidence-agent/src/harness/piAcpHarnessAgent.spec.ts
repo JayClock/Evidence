@@ -536,6 +536,25 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
     expect(output('rebind_4')).toBe(
       '履约请求与履约确认必须由不同参与方角色负责。',
     );
+
+    const beforeDraft = onCall.mock.calls.length;
+    faux.setResponses([
+      fauxAssistantMessage(fauxToolCall(readFocus, {}, { id: 'initial-read' })),
+      fauxAssistantMessage(callRebind(5)),
+      fauxAssistantMessage('Done.'),
+    ]);
+    await expect(
+      connection.agent.request('session/prompt', {
+        sessionId,
+        prompt: [{ type: 'text', text: 'Review the empty canvas.' }],
+        _meta: { 'evidence/emptyModel': true },
+      }),
+    ).resolves.toMatchObject({ stopReason: 'end_turn' });
+    expect(
+      onCall.mock.calls
+        .slice(beforeDraft)
+        .map(([request]) => request.params.name),
+    ).toEqual([readFocus, rebind]);
   } finally {
     connection.close();
     await harness.close();

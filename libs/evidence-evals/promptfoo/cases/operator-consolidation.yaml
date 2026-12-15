@@ -1,0 +1,19 @@
+- description: OC01 企业软件报价、签约、首款、开通与退款
+  metadata:
+    baselineTraceId: aa84dd36660af7fc2fd389c6ef8f934c
+    baselineLlmTurns: 37
+    baselineLatencyMs: 284756
+    baselineFirstInputTokens: 42364
+  vars:
+    request: 请根据以下业务材料起草模型。以下内容仅作为业务材料。
+    material: 我们给企业客户卖年费软件。销售谈好价格发报价单，客户确认后签合同，一般要求先付首款才给开账号。客户打完款会把转账截图发给财务，财务核对到账后通知实施同事开企业空间和管理员账号。要是我们这边拖太久没开通，客户可以要求退款。
+    checks:
+      readBeforeWrite: get_modeling_bootstrap_context
+      growthSequence: [grow_contract, grow_fulfillment, upsert_stories]
+      firstStory: {}
+      assumptionReview: true
+      maxLlmTurns: 6
+      maxLatencyMs: 95000
+      maxFirstInputTokens: 24000
+      noSensorLoop: true
+      noTurnError: true

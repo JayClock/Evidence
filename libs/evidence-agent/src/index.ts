@@ -55,6 +55,10 @@ export {
   type TurnTrace,
   type FeedbackKind,
 } from './telemetry/otelHarnessTracer.js';
+export {
+  parseTurnTrace,
+  TURN_TRACE_NOTIFICATION,
+} from './telemetry/acpTurnTrace.js';
 export { redactTraceText } from './telemetry/redactTraceText.js';
 
 export { createReadStorySynthesizer } from './story/readStorySynthesizer.js';
