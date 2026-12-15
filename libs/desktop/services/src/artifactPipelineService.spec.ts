@@ -14,7 +14,8 @@ import {
   readModelRoot,
   writeWorkspaceConfig,
 } from '@evidence/model-io';
-import { planDelivery, buildDelivery, type DeliveryPlan } from '@evidence/api';
+import { buildDelivery } from '@evidence/api';
+import { renderDeliverables } from '@evidence/delivery-pipeline';
 import { createArtifactPipeline } from './artifactPipelineService.js';
 import { createLivePersistence } from './livePersistence.js';
 import { createProjectStore } from './projectStoreService.js';
@@ -72,9 +73,11 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
     },
   });
   const manifest = path.join(workspace.acceptance, 'evidence-acceptance.json');
-  const aggregate = path.join(workspace.delivery, 'openapi.json');
+  const aggregate = path.join(workspace.release, 'openapi.json');
+  const baseline = await readFile(aggregate);
   editor.enqueue({ persistenceId: 'editor', revision: 1, document });
-  await expect(readFile(aggregate)).rejects.toMatchObject({ code: 'ENOENT' });
+  expect(await readFile(aggregate)).toEqual(baseline);
+  await expect(readFile(manifest)).rejects.toMatchObject({ code: 'ENOENT' });
   expect(status).not.toHaveBeenCalled();
   expect(await editor.flush()).toEqual({ success: true });
   await pipeline.drain();
@@ -105,8 +108,8 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
   expect(
     JSON.parse(await readFile(aggregate, 'utf8')).components.schemas,
   ).toHaveProperty('HALLinks');
+  const lastContract = await readFile(aggregate);
   const draft = structuredClone(document);
-  // A later invalid step can still leave an executable signing prefix.
   const story = draft.stories[0]!;
   const subjectRef = story.steps[0]!.workObjectRef;
   draft.rules.push({
@@ -135,14 +138,10 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
     }),
   );
   expect(await readFile(manifest)).toEqual(previous);
-  expect(
-    JSON.parse(
-      await readFile(
-        path.join(workspace.delivery, 'delivery-status.json'),
-        'utf8',
-      ),
-    ).status,
-  ).toBe('blocked');
+  expect(await readFile(aggregate)).toEqual(lastContract);
+  await expect(
+    readFile(path.join(workspace.delivery, 'openapi.json')),
+  ).rejects.toMatchObject({ code: 'ENOENT' });
 
   // An older generated suite must be explicitly re-exported, not overwritten by autosync.
   const outdated = JSON.stringify({
@@ -189,32 +188,20 @@ it('drops the outputs of a superseded pending plan even if it completes', async 
     'libs/evidence-api/tests/fixtures/full-lifecycle/fm',
   );
   await initializeWorkspace(root, document);
-  const projection = await planDelivery(document);
-  const writeDelivery = vi.fn(async () => ({
-    directory: root,
-    status: 'synced' as const,
-    changedFiles: [],
-  }));
-  let completeFirst!: (plan: DeliveryPlan) => void;
-  let markStarted!: () => void;
-  const firstStarted = new Promise<void>((resolve) => {
-    markStarted = resolve;
-  });
-  const plan = vi
-    .fn(async () => projection)
-    .mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          completeFirst = resolve;
-          markStarted();
-        }),
-    );
+  const firstStarted = Promise.withResolvers<void>();
+  const releaseFirst = Promise.withResolvers<void>();
+  const render = vi
+    .fn(renderDeliverables)
+    .mockImplementationOnce(async (...args) => {
+      firstStarted.resolve();
+      await releaseFirst.promise;
+      return renderDeliverables(...args);
+    });
   const status = vi.fn();
   let current = 1;
   const pipeline = createArtifactPipeline({
     fingerprint: async () => 'same',
-    writeDelivery,
-    plan,
+    render,
   });
   const schedule = (revision: number) =>
     pipeline.schedule({
@@ -229,13 +216,18 @@ it('drops the outputs of a superseded pending plan even if it completes', async 
       publish: status,
     });
   schedule(1);
-  await firstStarted;
-  expect(plan).toHaveBeenCalledOnce();
+  await firstStarted.promise;
+  expect(render).toHaveBeenCalledOnce();
   current = 2;
   schedule(2);
-  completeFirst(projection);
+  releaseFirst.resolve();
   await pipeline.drain();
-  expect(writeDelivery).toHaveBeenCalledOnce();
+  expect(render).toHaveBeenCalledTimes(2);
+  expect(
+    status.mock.calls.some(
+      ([event]) => event.revision === 1 && event.delivery.kind === 'synced',
+    ),
+  ).toBe(false);
   expect(status).toHaveBeenLastCalledWith(
     expect.objectContaining({ revision: 2 }),
   );

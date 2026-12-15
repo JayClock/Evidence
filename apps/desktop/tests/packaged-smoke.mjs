@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { once } from 'node:events';
 import {
@@ -797,7 +796,7 @@ async function run() {
     );
   });
 
-  const delivery = path.join(workspace, '.evidence', 'delivery');
+  const delivery = path.join(workspace, '.evidence', 'delivery', 'release');
   const deadline = AbortSignal.timeout(30000);
   let status;
   for (;;) {
@@ -813,19 +812,12 @@ async function run() {
     await delay(100);
   }
   assert.equal(status.status, 'synced', JSON.stringify(status.issues));
-  const manifest = JSON.parse(
-    await readFile(path.join(delivery, 'manifest.json'), 'utf8'),
+  assert.equal(status.modelId, document.manifest.id);
+  assert(Array.isArray(status.pendingAssumptions));
+  const openapi = JSON.parse(
+    await readFile(path.join(delivery, 'openapi.json'), 'utf8'),
   );
-  assert.equal(manifest.mode, 'draft');
-  assert.equal(manifest.modelId, document.manifest.id);
-  const openapi = await readFile(path.join(delivery, 'openapi.json'));
-  const output = manifest.outputs['openapi.json'];
-  assert(openapi.length > 0, 'Persisted OpenAPI contract is empty');
-  assert.equal(output?.bytes, openapi.length);
-  assert.equal(
-    output?.sha256,
-    createHash('sha256').update(openapi).digest('hex'),
-  );
+  assert.equal(openapi.openapi, '3.1.0');
   assert.deepEqual(errors, []);
   console.log('Live delivery, bundled oasdiff and persisted manifests passed');
   // Quit Electron explicitly instead of relying on the last window closing.

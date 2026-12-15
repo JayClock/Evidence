@@ -7,7 +7,7 @@ import {
   type WorkspaceDeliveryConfig,
 } from '@evidence/model-io';
 
-/** Pin the inputs shared by draft planning and release/acceptance planning. */
+/** Pin the inputs shared by API and acceptance planning. */
 export function readWorkspaceDeliverableInputs(
   workspace: ReturnType<typeof openWorkspace>,
   options?: ResolveEffectiveConfigOptions,

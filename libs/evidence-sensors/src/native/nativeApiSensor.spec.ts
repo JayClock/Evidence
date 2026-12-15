@@ -107,7 +107,7 @@ describe('API sensor', () => {
       }),
     ]);
   });
-  it('carries derived-to-input drift from unsaved models through draft and release diagnostics', async () => {
+  it('carries derived-to-input drift from unsaved models through compatibility diagnostics', async () => {
     const baseDocument = await model();
     baseDocument.entities
       .find((entity) => entity.id === '3625d3a3-dedc-5dee-86b0-05af5d63dac2')!
@@ -144,30 +144,25 @@ describe('API sensor', () => {
       .attributes!.find((field) => field.name === 'total_amount')!
       .derivedByRuleRef;
     const original = JSON.stringify([baseDocument, currentDocument]);
-    const draft = await checkNativeApiSensor({
+    const projection = await checkNativeApiSensor({
       baseDocument,
       currentDocument,
-    });
-    const release = await checkNativeApiSensor({
-      baseDocument,
-      currentDocument,
-      mode: 'release',
     });
     expect(
-      draft.snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
+      projection.snapshot.diagnostics.filter(
+        ({ severity }) => severity === 'error',
+      ),
     ).toEqual([]);
-    expect(draft.diff?.hasBreakingChanges).toBe(true);
-    const breaking = (outcome: typeof draft) =>
+    expect(projection.diff?.hasBreakingChanges).toBe(true);
+    const breaking = (outcome: typeof projection) =>
       outcome.issues.filter((issue) => issue.code === 'API_BREAKING_CHANGE');
-    expect(breaking(draft).length).toBeGreaterThan(0);
-    expect(breaking(draft).every((issue) => issue.severity === 'warn')).toBe(
-      true,
+    expect(breaking(projection).length).toBeGreaterThan(0);
+    expect(
+      breaking(projection).every((issue) => issue.severity === 'warn'),
+    ).toBe(true);
+    expect(projection.summary.breakingChangeCount).toBe(
+      breaking(projection).length,
     );
-    expect(breaking(release).every((issue) => issue.severity === 'block')).toBe(
-      true,
-    );
-    expect(release.diff).toEqual(draft.diff);
-    expect(release.summary.breakingChangeCount).toBe(breaking(release).length);
     expect(JSON.stringify([baseDocument, currentDocument])).toBe(original);
   });
   it('analyses an unsaved document without reading modelRoot or inventing a baseline', async () => {
@@ -182,7 +177,7 @@ describe('API sensor', () => {
     expect(result.report.isStageGateReady).toBe(false);
   });
 
-  it('keeps a stable baseline and escalates breaking changes only for release analysis', async () => {
+  it('keeps a stable baseline when reporting breaking changes', async () => {
     const before = await model();
     const { document: after } = executeOperator(
       { ...before, readStories: [], stories: [] },
@@ -197,16 +192,11 @@ describe('API sensor', () => {
         },
       },
     );
-    const draft = await checkNativeApiSensor({
+    const projection = await checkNativeApiSensor({
       currentDocument: after,
       baseDocument: before,
     });
-    const release = await checkNativeApiSensor({
-      currentDocument: after,
-      baseDocument: before,
-      mode: 'release',
-    });
-    expect(draft.issues).toContainEqual(
+    expect(projection.issues).toContainEqual(
       expect.objectContaining({
         code: 'API_BREAKING_CHANGE',
         severity: 'warn',
@@ -217,12 +207,6 @@ describe('API sensor', () => {
         },
       }),
     );
-    expect(release.issues).toContainEqual(
-      expect.objectContaining({
-        code: 'API_BREAKING_CHANGE',
-        severity: 'block',
-      }),
-    );
     expect(
       (
         await checkNativeApiSensor({
@@ -230,7 +214,7 @@ describe('API sensor', () => {
           baseDocument: before,
         })
       ).diff,
-    ).toEqual(draft.diff);
+    ).toEqual(projection.diff);
     expect(
       (
         await checkNativeApiSensor({
@@ -253,12 +237,11 @@ describe('API sensor', () => {
     const report = await checkNativeApiSensor({
       baseDocument,
       currentDocument,
-      mode: 'release',
     });
     expect(report.issues).toContainEqual(
       expect.objectContaining({
         code: 'API_BREAKING_CHANGE',
-        severity: 'block',
+        severity: 'warn',
         apiOperation: {
           method: 'GET',
           path: '/payment-confirmations/{paymentConfirmationId}',

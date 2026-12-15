@@ -25,7 +25,6 @@ export interface SensorsEngineOptions {
 export interface RunSensorsInput {
   document?: DomainModelDocument;
   baseDocument?: DomainModelDocument;
-  apiMode?: 'draft' | 'release';
   /** Absolute path of `.evidence/model`. */
   modelRoot: string;
   /** Context IDs to completeness-check; omitted means consistency only. */
@@ -69,15 +68,13 @@ export const createSensorsEngine = ({
 
   /**
    * FM authorization still comes from a scope check. API hand-off additionally
-   * rechecks the saved model and compares any supplied baseline in release mode;
-   * a permissive authoring preview never opens this gate.
+   * rechecks the saved model and compares any supplied baseline.
    */
   const checkStageGate = async (
     input: StageGateInput,
   ): Promise<StageGateSummary> => {
     const fresh = await runFullSensors({
       modelRoot: input.modelRoot,
-      apiMode: 'release',
       document: input.document,
       ...(input.baseDocument === undefined
         ? {}

@@ -28,7 +28,6 @@ export interface ApiSensorInput {
   publishedContract?: Record<string, unknown>;
   policy?: DeliveryProjectionPolicy;
   baseDocument?: DomainModelDocument;
-  mode?: 'draft' | 'release';
   includeExample?: Parameters<typeof buildDelivery>[2];
 }
 
@@ -47,7 +46,6 @@ export const checkNativeApiSensor = async ({
   baseDocument,
   publishedContract,
   policy,
-  mode = 'draft',
   includeExample,
 }: ApiSensorInput): Promise<ApiSensorOutcome> => {
   const index = loadModelFromDocument(currentDocument).index!;
@@ -129,7 +127,7 @@ export const checkNativeApiSensor = async ({
     issues.push({
       issueId: 'audit_api:API_BASELINE_INVALID',
       source: 'audit_api',
-      severity: mode === 'release' ? 'block' : 'warn',
+      severity: 'warn',
       code: 'API_BASELINE_INVALID',
       message: '会话基线未通过校验，无法计算契约兼容性。',
     });
@@ -144,7 +142,7 @@ export const checkNativeApiSensor = async ({
     issues.push({
       issueId: `audit_api:API_BREAKING_CHANGE:${change.id}:${index}`,
       source: 'audit_api',
-      severity: mode === 'release' ? 'block' : 'warn',
+      severity: 'warn',
       code: 'API_BREAKING_CHANGE',
       message: `${change.operation ?? ''} ${change.path ?? ''}: ${change.text}`,
       ...(change.operation && change.path

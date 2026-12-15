@@ -2,7 +2,6 @@ import {
   createWorkspaceRevisionGuard,
   readWorkspaceDeliverableInputs,
   syncWorkspacePipeline,
-  type WorkspaceAcceptanceSync,
 } from '@evidence/delivery-pipeline';
 import {
   openWorkspace,
@@ -63,36 +62,18 @@ export async function watchDelivery(
         sourceDigest,
         isCurrent: () => !stopping,
       });
-      let acceptance: WorkspaceAcceptanceSync | undefined;
-      let draftError: string | undefined;
-      const draft = await syncWorkspacePipeline({
-        ...job,
-        guard,
-        onDraft: (status) => {
-          if ('error' in status) draftError = status.error;
-        },
-        onAcceptance: (status) => {
-          acceptance = status;
-        },
-      });
-      if (!(await guard())) return;
-      if (draft) {
-        for (const { code, message } of draft.plan.issues)
+      const result = await syncWorkspacePipeline({ ...job, guard });
+      if (!result || !(await guard())) return;
+      if (result.kind === 'synced') {
+        for (const { code, message } of result.plan.warnings)
           context.stderr(`${code}: ${message}`);
         context.stdout(
-          `OpenAPI draft: ${draft.result.status} (${draft.result.changedFiles.length} files updated).`,
+          `OpenAPI and acceptance synchronized (${result.plan.stats?.flowCount ?? 0} flows).`,
         );
+      } else {
+        context.stderr(`Delivery ${result.kind}: ${result.error}`);
       }
-      if (draft && acceptance) synced = key;
-      if (acceptance && !('error' in acceptance))
-        context.stdout(
-          acceptance.kind === 'synced'
-            ? `OpenAPI release and acceptance synchronized (${acceptance.flows} flows).`
-            : 'OpenAPI release synchronized; no acceptance flows.',
-        );
-      if (acceptance && 'error' in acceptance)
-        context.stderr(`Acceptance ${acceptance.kind}: ${acceptance.error}`);
-      if (draftError) context.stderr(`OpenAPI draft failed: ${draftError}`);
+      if (result.kind !== 'failed') synced = key;
       lastError = undefined;
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);

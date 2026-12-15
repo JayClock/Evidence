@@ -3,7 +3,7 @@ export { scaffoldWorkspace } from './scaffoldWorkspace.js';
 export {
   createWorkspaceRevisionGuard,
   syncWorkspacePipeline,
-  type WorkspaceAcceptanceSync,
+  type WorkspaceDeliverySync,
   type WorkspaceModelFingerprint,
   type WorkspacePipelineTools,
 } from './syncWorkspacePipeline.js';

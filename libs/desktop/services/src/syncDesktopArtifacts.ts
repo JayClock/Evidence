@@ -9,7 +9,6 @@ import {
   type WorkspaceModelFingerprint,
   type WorkspacePipelineTools,
 } from '@evidence/delivery-pipeline';
-import { savedDeliveryStatus } from './liveDeliveryPreview.js';
 
 export type DesktopArtifactOptions = WorkspacePipelineTools & {
   fingerprint?: WorkspaceModelFingerprint;
@@ -46,14 +45,21 @@ export async function syncDesktopArtifacts({
     guard,
     tools,
     onStart: () => update({}),
-    onDraft: (draft) =>
+    onDelivery: (status) => {
+      if (status.kind !== 'synced') {
+        update({ delivery: status, acceptance: status });
+        return;
+      }
+      const flows = status.plan.stats?.flowCount ?? 0;
       update({
-        delivery:
-          'error' in draft
-            ? { kind: 'failed', error: draft.error }
-            : savedDeliveryStatus(draft.plan, draft.result),
-      }),
-    onAcceptance: (acceptance) => update({ acceptance }),
+        delivery: {
+          kind: 'synced',
+          directory: workspace.release,
+          issues: status.plan.warnings.map(({ message }) => message),
+        },
+        acceptance: flows ? { kind: 'synced', flows } : { kind: 'empty' },
+      });
+    },
     sensors:
       runSensors &&
       (async (current) => {
@@ -64,6 +70,7 @@ export async function syncDesktopArtifacts({
           });
           if (await current()) update({ sensors: { kind: 'checked', report } });
         } catch (error) {
+          if (!(await current())) return;
           update({
             sensors: {
               kind: 'failed',

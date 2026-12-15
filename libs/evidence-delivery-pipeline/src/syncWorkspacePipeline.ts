@@ -6,22 +6,11 @@ import {
   type workspacePaths,
 } from '@evidence/model-io';
 import {
-  buildDelivery,
-  planDelivery,
-  syncWorkspaceDraft,
-  writeDelivery,
-  type DeliveryPlan,
-  type DeliverySyncResult,
-} from '@evidence/api';
-import {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,
+  type WorkspaceDeliverablesPlan,
 } from './syncDeliverables.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
-import {
-  projectAcceptanceTests,
-  projectCompiledExample,
-} from '@evidence/acceptance-compiler';
 import type { renderDeliverables } from './renderDeliverables.js';
 
 type Workspace = ReturnType<typeof workspacePaths>;
@@ -59,31 +48,27 @@ export function createWorkspaceRevisionGuard(
     equalJsonData(readWorkspaceConfig(workspace.root), inputs.config);
 }
 
-export type WorkspaceAcceptanceSync =
-  | { kind: 'synced'; flows: number }
-  | { kind: 'empty' }
+export type WorkspaceDeliverySync =
+  | { kind: 'synced'; plan: WorkspaceDeliverablesPlan }
   | { kind: 'blocked' | 'failed'; error: string };
 
 export type WorkspacePipelineTools = {
-  plan?: typeof planDelivery;
-  writeDelivery?: typeof writeDelivery;
-  renderAcceptance?: typeof renderDeliverables;
+  render?: typeof renderDeliverables;
 };
 
 const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-/** Draft-only jobs never authorize a release; autosync callers can opt into both. */
+/** Preflight both outputs together. A failed plan leaves the last valid outputs intact. */
 export async function syncWorkspacePipeline({
   workspace,
   document,
   inputs,
   guard,
   rulePaths,
-  onDraft,
-  onAcceptance,
-  sensors,
   onStart,
+  onDelivery,
+  sensors,
   tools = {},
 }: {
   workspace: Workspace;
@@ -92,123 +77,69 @@ export async function syncWorkspacePipeline({
   guard: () => Promise<boolean>;
   rulePaths?: ReadonlyMap<string, string>;
   onStart?: () => void;
-  onDraft?: (
-    result:
-      | { plan: DeliveryPlan; result: DeliverySyncResult }
-      | { error: string },
-  ) => void;
-  /** Providing this callback opts into guarded release/acceptance sync. */
-  onAcceptance?: (status: WorkspaceAcceptanceSync) => void;
-  /** Optional observation alongside delivery; callers own the report type. */
+  onDelivery?: (status: WorkspaceDeliverySync) => void;
   sensors?: (isStillCurrent: () => Promise<boolean>) => Promise<void>;
   tools?: WorkspacePipelineTools;
 }) {
   if (!(await guard())) return;
   onStart?.();
-  const { delivery, acceptance } = inputs.effectiveConfig;
-  const hasStories =
-    document.stories.length > 0 ||
-    document.readStories.length > 0 ||
-    Boolean(document.domainStories?.length);
-  let hasReadyPrefix = false;
-  const planned = Promise.resolve().then(() => {
-    let includeExample: Parameters<typeof buildDelivery>[2] = () => false;
-    if (hasStories) {
-      const snapshot = buildDelivery(document, delivery, () => false);
-      const result = projectAcceptanceTests(
-        document,
-        snapshot.routes,
-        undefined,
-        snapshot.openapi,
-        {
-          delivery: snapshot,
-          execution: { auth: delivery.auth, acceptance },
-          readinessOnly: true,
-          isolatePrefixes: true,
-        },
-      );
-      hasReadyPrefix = result.flows.length > 0;
-      includeExample = projectCompiledExample(result);
-    }
-    return (tools.plan ?? planDelivery)(document, delivery, includeExample);
-  });
-  async function draft() {
+  async function sync(): Promise<WorkspaceDeliverySync | undefined> {
+    let plan: WorkspaceDeliverablesPlan;
     try {
-      const synced = await syncWorkspaceDraft(
-        {
-          workspace,
-          document,
-          planned,
-          isStillCurrent: guard,
-        },
-        tools.writeDelivery,
-      );
-      if (synced) onDraft?.(synced);
-      return synced;
+      plan = await planWorkspaceDeliverables(workspace, document, {
+        inputs,
+        openapi: true,
+        tests: !!(
+          document.stories.length ||
+          document.readStories.length ||
+          document.domainStories?.length
+        ),
+        clearAcceptance: true,
+        workspaceMetadata: false,
+        rulePaths,
+        render: tools.render,
+      });
     } catch (error) {
-      if (!onDraft) throw error;
-      onDraft({ error: message(error) });
-      return undefined;
-    }
-  }
-  async function release(publish: NonNullable<typeof onAcceptance>) {
-    let deliverables: Awaited<ReturnType<typeof planWorkspaceDeliverables>>;
-    try {
-      const projection = await planned;
-      if (!(await guard())) return;
-      const partial = projection.status === 'blocked';
-      if (partial && !hasReadyPrefix) {
+      // A structurally invalid model must not replace either generated tree.
+      try {
         const workflows = await planWorkspaceDeliverables(workspace, document, {
           inputs,
           openapi: false,
           tests: false,
           workflows: 'missing-only',
         });
-        if (
-          workflows.workflows &&
-          !(await commitWorkspaceDeliverables(workspace, workflows, {
+        if (workflows.workflows)
+          await commitWorkspaceDeliverables(workspace, workflows, {
             beforeCommit: guard,
-          }))
-        )
-          return;
-        publish({
-          kind: 'blocked',
-          error: 'API 草稿存在阻断，保留上一次发布契约与验收产物。',
-        });
-        return;
+          });
+      } catch (workflowError) {
+        return {
+          kind: 'failed',
+          error: `${message(error)}；${message(workflowError)}`,
+        };
       }
-      deliverables = await planWorkspaceDeliverables(workspace, document, {
-        inputs,
-        openapi: !partial,
-        tests: hasStories,
-        isolatePrefixes: partial,
-        clearAcceptance: true,
-        workspaceMetadata: false,
-        rulePaths,
-        render: tools.renderAcceptance,
-      });
-    } catch (error) {
-      publish({ kind: 'blocked', error: message(error) });
-      return;
+      return { kind: 'blocked', error: message(error) };
     }
     try {
       if (
-        !(await commitWorkspaceDeliverables(workspace, deliverables, {
+        !(await commitWorkspaceDeliverables(workspace, plan, {
           beforeCommit: guard,
           guardExternalEdits: true,
         }))
       )
         return;
-      const flows = deliverables.stats?.flowCount ?? 0;
-      publish(flows ? { kind: 'synced', flows } : { kind: 'empty' });
+      return { kind: 'synced', plan };
     } catch (error) {
-      publish({ kind: 'failed', error: message(error) });
+      return { kind: 'failed', error: message(error) };
     }
   }
-  const [synced] = await Promise.all([
-    draft(),
-    onAcceptance && release(onAcceptance),
+  const [result] = await Promise.all([
+    sync().then(async (status) => {
+      if (!status || !(await guard())) return;
+      onDelivery?.(status);
+      return status;
+    }),
     sensors?.(guard),
   ]);
-  return synced;
+  return result;
 }

@@ -5,7 +5,6 @@ export {
 export { resolveEffectiveRoutes } from './projection/storyRouteActivation.js';
 export { HAL_MEDIA_TYPE } from './hypermedia/format.js';
 
-export { syncWorkspaceDraft } from './publish/workspaceDraft.js';
 export { projectCandidateReviewRoutes } from './projection/reviewRoutes.js';
 export { planDelivery, type DeliveryPlan } from './publish/deliveryPlan.js';
 export {

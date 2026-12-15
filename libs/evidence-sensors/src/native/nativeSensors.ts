@@ -35,7 +35,6 @@ import { runNativeNegativeCoverage } from './nativeNegativeCoverage.js';
 export interface NativeSensorsInput {
   document?: DomainModelDocument;
   baseDocument?: DomainModelDocument;
-  apiMode?: 'draft' | 'release';
   /** Absolute path of `.evidence/model`. */
   modelRoot: string;
   /** Context IDs to completeness-check; omitted means consistency only. */
@@ -130,7 +129,6 @@ export const runNativeSensors = async (
       ...(input.baseDocument === undefined
         ? {}
         : { baseDocument: input.baseDocument }),
-      ...(input.apiMode === undefined ? {} : { mode: input.apiMode }),
     });
     report = finalizeSensorReport({
       ...baseReport,

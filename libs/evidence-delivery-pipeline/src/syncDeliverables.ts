@@ -59,7 +59,7 @@ interface PlanOptions extends ResolveEffectiveConfigOptions {
   clearAcceptance?: boolean;
   /** Automatic saves do not change repository instructions or the index. */
   workspaceMetadata?: boolean;
-  /** A blocked draft may bootstrap missing workflows, but never replace them. */
+  /** A blocked delivery may bootstrap missing workflows, but never replace them. */
   workflows?: 'configured' | 'missing-only';
   inputs?: Inputs;
   rulePaths?: ReadonlyMap<string, string>;

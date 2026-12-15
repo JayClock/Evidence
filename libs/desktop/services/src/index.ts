@@ -38,7 +38,6 @@ export { createMcpRequestHandler } from './mcpRequestHandler.js';
 export {
   livePreviewOf,
   parseLiveDeliveryInput,
-  savedDeliveryStatus,
 } from './liveDeliveryPreview.js';
 
 export {

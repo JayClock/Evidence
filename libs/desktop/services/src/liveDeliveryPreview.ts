@@ -9,7 +9,6 @@ import {
   LiveDeliveryInputSchema,
   type LiveDeliveryInput,
   type LiveDeliveryPreview,
-  type DeliverySyncStatus,
 } from '@evidence/desktop-contracts/delivery';
 import path from 'node:path';
 
@@ -26,26 +25,14 @@ import {
   projectDeliveryTopologySummary,
   readPublishedContract,
   projectCandidateReviewRoutes,
-  type DeliveryPlan,
-  type DeliverySyncResult,
 } from '@evidence/api';
 
 /**
  * Turning a project's model into the documents a delivery hand-off consists of.
  *
  * Live previews show the authoring revision; saved MCP hand-offs read disk.
- * Automatic draft delivery writes a single validated contract.
+ * Automatic delivery writes a single validated contract.
  */
-
-export function savedDeliveryStatus(
-  plan: DeliveryPlan,
-  result: DeliverySyncResult,
-): DeliverySyncStatus {
-  const issues = plan.issues.map(({ message }) => message);
-  return result.status === 'blocked'
-    ? { kind: 'blocked', error: issues.join('；') }
-    : { kind: 'synced', directory: result.directory, issues };
-}
 
 export function parseLiveDeliveryInput(input: unknown): LiveDeliveryInput {
   const parsed = LiveDeliveryInputSchema.safeParse(input);
