@@ -22,7 +22,9 @@ export const UpsertRelationshipItemSchema = z
   })
   .partial()
   .extend({
-    relationshipId: DomainIdSchema.optional(),
+    relationshipId: DomainIdSchema.optional().describe(
+      '仅更新既有关系时传入其 ID；新建关系必须省略。',
+    ),
     sourceRef: EntityRefSchema.optional(),
     targetRef: EntityRefSchema.optional(),
     sourceCardinality: CardinalityASTSchema.nullish(),

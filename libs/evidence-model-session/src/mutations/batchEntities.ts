@@ -56,7 +56,9 @@ const SourceDraftSchema = z.discriminatedUnion('kind', [
 ]);
 export const AttributeDraftSchema = AttributeASTSchema.extend({
   source: SourceDraftSchema.optional(),
-});
+}).describe(
+  '生长算子会为新建凭证的标准时标自动补齐 timeRole。只传声明的字段，不传 immutable 等额外键。',
+);
 const AttributePatchSchema = AttributeDraftSchema.partial().extend({
   keyData: z.boolean().optional(),
   immutable: z.literal(true).nullish(),

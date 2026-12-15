@@ -176,6 +176,102 @@ describe('trace_evidence', () => {
     expect(session.getDocument()).toEqual(before);
   });
 
+  it('links new supporting evidence and capability outputs without duplicating explicit references', () => {
+    const before = signContracts();
+    const bank = {
+      key: 'role.bank',
+      kind: 'third_party' as const,
+      label: '收款银行',
+      capabilities: [
+        {
+          name: 'read_receipt',
+          label: '读取回执',
+          description: '查询已入账款项。',
+          inputs: [],
+          outputs: [
+            {
+              name: amount.name,
+              label: amount.label,
+              meaning: amount.meaning,
+              valueType: amount.valueType,
+              required: amount.required,
+            },
+          ],
+        },
+      ],
+    };
+    // Use the same role for inferred fields and an explicitly linked receipt.
+    const decision = {
+      kind: 'direct',
+      createFromOutput: true,
+      source: {
+        kind: 'capability-output',
+        roleRef: bank.key,
+        operation: 'read_receipt',
+        output: amount.name,
+      },
+    } as const;
+    const { document } = executeOperator(before, {
+      operator: 'trace_evidence',
+      input: {
+        anchorEvidenceRef: 'evidence.service',
+        boundaryRoles: [bank],
+        supportingEvidences: [
+          {
+            key: 'evidence.screenshot',
+            label: '转账截图',
+            responsibleRoleRef: 'service.vendor',
+            attributes: [{ ...amount, source: decision.source }],
+            tracesTo: [{ targetRef: 'evidence.receipt' }],
+          },
+          {
+            key: 'evidence.receipt',
+            label: '支付回执',
+            responsibleRoleRef: 'service.vendor',
+            keyDataSources: { amount: decision },
+            tracesTo: [{ targetRef: bank.key, label: '由银行核对' }],
+          },
+        ],
+        keyDataSources: { amount: decision, alternate_amount: decision },
+      },
+    });
+    const id = (key: string) => resolveEntityInDraft(document, key).id;
+    const edges = document.relationships.filter(
+      ({ kind }) => kind === 'references',
+    );
+    expect(
+      edges.map(({ sourceRef, targetRef }) => [sourceRef, targetRef]),
+    ).toEqual([
+      [id('evidence.screenshot'), id('evidence.receipt')],
+      [id('evidence.receipt'), id(bank.key)],
+      [id('evidence.service'), id('evidence.screenshot')],
+      [id('evidence.screenshot'), id(bank.key)],
+      [id('evidence.service'), id(bank.key)],
+    ]);
+    expect(edges[1]).toMatchObject({ label: '由银行核对' });
+    expect(edges[4]).not.toHaveProperty('targetCardinality');
+    expect(
+      resolveEntityInDraft(document, 'evidence.service').attributes,
+    ).toEqual(
+      expect.arrayContaining(
+        ['amount', 'alternate_amount'].map((name) =>
+          expect.objectContaining({
+            name,
+            source: { ...decision.source, roleRef: id(bank.key) },
+          }),
+        ),
+      ),
+    );
+    const replay = executeOperator(document, {
+      operator: 'trace_evidence',
+      input: {
+        anchorEvidenceRef: 'evidence.service',
+        keyDataSources: { amount: decision },
+      },
+    });
+    expect(replay.document.relationships).toEqual(document.relationships);
+  });
+
   it.each(['domain', 'third_party'] as const)(
     'rejects playedBy on a %s boundary role at the schema',
     (kind) => {

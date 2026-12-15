@@ -5,6 +5,7 @@ import {
   CardinalityASTSchema,
   EVIDENCE_TIME_ATTRIBUTES,
   NamedEntitySchema,
+  canonicalTimeRoleForName,
   type AttributeAST,
   type DomainModelDocument,
   type EvidenceKind,
@@ -168,7 +169,16 @@ export function evidenceAttributes(
   deadlineMeaning?: string,
   ownFacts = false,
 ) {
-  const attributes = new Map(fields?.map((field) => [field.name, field]));
+  const attributes = new Map(
+    fields?.map((field) => {
+      const timeRole =
+        field.timeRole ?? canonicalTimeRoleForName(kind, field.name);
+      return [
+        field.name,
+        timeRole === field.timeRole ? field : { ...field, timeRole },
+      ];
+    }),
+  );
   for (const [timeRole, name] of Object.entries(
     EVIDENCE_TIME_ATTRIBUTES[kind],
   )) {

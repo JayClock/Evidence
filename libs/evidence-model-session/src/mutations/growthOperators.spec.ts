@@ -142,6 +142,53 @@ describe('model growth', () => {
       expect.objectContaining({ name: 'price', source: { kind: 'fact' } }),
     );
   });
+  it('infers canonical time roles for custom fields on newly grown evidence', () => {
+    const timestamp = (name: string, label: string) => ({
+      name,
+      label,
+      meaning: label,
+      valueType: 'timestamp' as const,
+      required: true,
+      keyData: true,
+    });
+    const { document } = executeOperator(createEmptyDomainModel(), {
+      operator: 'grow_contract',
+      input: {
+        preContract: {
+          ...preContract,
+          evidences: [
+            {
+              ...preContract.evidences[0]!,
+              attributes: [
+                timestamp('started_at', '报价时间'),
+                timestamp('expired_at', '报价截止时间'),
+              ],
+            },
+          ],
+        },
+        contracts: [
+          {
+            ...contract,
+            contractEvidence: {
+              ...contract.contractEvidence,
+              attributes: [timestamp('signed_at', '约定签署时间')],
+            },
+          },
+        ],
+      },
+    });
+    expect(
+      resolveEntityInDraft(document, 'evidence.quote').attributes,
+    ).toMatchObject([
+      { name: 'started_at', label: '报价时间', timeRole: 'start' },
+      { name: 'expired_at', label: '报价截止时间', timeRole: 'deadline' },
+    ]);
+    expect(
+      resolveEntityInDraft(document, 'evidence.agreement').attributes,
+    ).toMatchObject([
+      { name: 'signed_at', label: '约定签署时间', timeRole: 'occurrence' },
+    ]);
+  });
   it('uses the downstream negotiation draft to link a proposal to a later-listed RFP', () => {
     const { document } = executeOperator(createEmptyDomainModel(), {
       operator: 'grow_contract',

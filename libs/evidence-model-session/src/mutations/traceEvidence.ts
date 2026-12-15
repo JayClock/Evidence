@@ -4,8 +4,10 @@ import {
   EvidenceStageSchema,
   assertValidDomainModel,
   findAttribute,
+  isChannelEvidence,
   isContextEntity,
   isEvidenceEntity,
+  referenceConstraintIssues,
   type DomainModelDocument,
 } from '@evidence/schema';
 import { addAttributeMutator } from './attributeMutations.js';
@@ -27,6 +29,7 @@ import {
   referenceEdges,
   tracesTo,
   writeRoles,
+  type GrowthEdge,
 } from './growthDrafts.js';
 import {
   EntityRefSchema,
@@ -69,10 +72,17 @@ export const TraceEvidenceInputSchema = z
     ),
     domainParticipants: z.array(ParticipantGrowthDraftSchema).default([]),
     boundaryRoles: z.array(TraceBoundaryRoleDraftSchema).default([]),
-    supportingEvidences: z.array(SupportingEvidenceDraftSchema).default([]),
+    supportingEvidences: z
+      .array(SupportingEvidenceDraftSchema)
+      .default([])
+      .describe(
+        '新建支撑凭证默认挂到锚点；已有明确连接或属于协商轮次时保留显式关系。',
+      ),
     tracesTo,
     attributes: attributes.describe('在锚点凭证上补充或更新的字段。'),
-    keyDataSources: keyDataSources.describe('锚点凭证的关键数据来源。'),
+    keyDataSources: keyDataSources.describe(
+      '锚点凭证的关键数据来源。绑定能力输出时自动补齐凭证到边界角色的引用。',
+    ),
     derivationRules: z
       .array(DerivationRuleDraftSchema)
       .default([])
@@ -168,26 +178,25 @@ export function traceEvidence(
     });
   }
   createdIds.push(...writeRoles(draft, context.id, input.boundaryRoles));
-  createdIds.push(
-    ...upsertEntities(draft, {
-      entities: input.supportingEvidences.map((evidence) => ({
-        key: evidence.key,
-        name: evidence.name,
-        label: evidence.label,
-        category: 'evidence',
-        kind: evidence.kind,
-        contextRef: context.id,
-        stage:
-          evidence.stage ??
-          (evidence.kind === 'other_evidence' ? undefined : evidence.kind),
-        responsibleRoleRef:
-          evidence.responsibleRoleRef ?? anchor.responsibleRoleRef,
-        attributes: {
-          upsert: evidenceAttributes(evidence.kind, evidence.attributes),
-        },
-      })),
-    }).createdIds,
-  );
+  const supportingIds = upsertEntities(draft, {
+    entities: input.supportingEvidences.map((evidence) => ({
+      key: evidence.key,
+      name: evidence.name,
+      label: evidence.label,
+      category: 'evidence',
+      kind: evidence.kind,
+      contextRef: context.id,
+      stage:
+        evidence.stage ??
+        (evidence.kind === 'other_evidence' ? undefined : evidence.kind),
+      responsibleRoleRef:
+        evidence.responsibleRoleRef ?? anchor.responsibleRoleRef,
+      attributes: {
+        upsert: evidenceAttributes(evidence.kind, evidence.attributes),
+      },
+    })),
+  }).createdIds;
+  createdIds.push(...supportingIds);
   if (input.attributes?.length)
     upsertEntities(draft, {
       entities: [{ ref: anchor.id, attributes: { upsert: input.attributes } }],
@@ -207,8 +216,78 @@ export function traceEvidence(
 
   const sourceUpdates = [
     ...input.supportingEvidences,
-    { key: anchor.key, keyDataSources: input.keyDataSources },
+    {
+      key: anchor.key,
+      attributes: input.attributes,
+      keyDataSources: input.keyDataSources,
+    },
   ];
+  const inferredEdges: GrowthEdge[] = [];
+  const references = draft.relationships.filter(
+    ({ kind }) => kind === 'references',
+  );
+  const resolveId = (id: string) =>
+    draft.entities.find((entity) => entity.id === id);
+  for (const id of supportingIds) {
+    if (
+      references.some(
+        ({ sourceRef, targetRef }) =>
+          targetRef === id || (sourceRef === id && targetRef === anchor.id),
+      )
+    )
+      continue;
+    const evidence = resolveEntityInDraft(draft, id);
+    // Negotiation rounds need an explicit direction; never invent a round or a cycle.
+    if (isChannelEvidence(anchor) && isChannelEvidence(evidence)) continue;
+    const edge = {
+      type: 'relationship',
+      kind: 'references',
+      sourceRef: anchor.id,
+      targetRef: id,
+    } as const;
+    if (
+      [
+        ...referenceConstraintIssues(
+          { ...edge, id, label: '支撑凭证' },
+          anchor,
+          evidence,
+          resolveId,
+        ),
+      ].length === 0
+    )
+      inferredEdges.push(edge);
+  }
+  for (const { key, attributes, keyDataSources = {} } of sourceUpdates) {
+    const evidence = resolveEntityInDraft(draft, key);
+    const targets = new Set(
+      references
+        .filter(({ sourceRef }) => sourceRef === evidence.id)
+        .map(({ targetRef }) => targetRef),
+    );
+    const sources = [
+      ...(attributes
+        ?.filter(({ name }) => !Object.hasOwn(keyDataSources, name))
+        .map(({ source }) => source) ?? []),
+      ...Object.values(keyDataSources).map((decision) =>
+        decision.kind === 'direct' ? decision.source : undefined,
+      ),
+    ];
+    for (const source of sources) {
+      if (source?.kind !== 'capability-output') continue;
+      const targetRef = resolveEntityInDraft(draft, source.roleRef).id;
+      if (targets.has(targetRef)) continue;
+      targets.add(targetRef);
+      inferredEdges.push({
+        kind: 'references',
+        sourceRef: evidence.id,
+        targetRef,
+      });
+    }
+  }
+  createdIds.push(
+    ...upsertRelationships(draft, { relationships: inferredEdges }).createdIds,
+  );
+
   if (input.derivationRules.length) {
     // CEL needs the shape of capability outputs before sources are bound.
     for (const { key, keyDataSources } of sourceUpdates) {
