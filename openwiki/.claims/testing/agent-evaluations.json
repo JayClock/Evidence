@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:20e03a2c0ea224ffc8ea874c0bd030050a867ff8f74620c54aace3950d538c1f",
+  "pageVersion": "sha256:c1091644dca0c714d1a81e52546418a2396b2e98c958a7e471841e0763fbbfc4",
   "claims": [
     {
       "id": "claim_8f09d2f9e00849f7b31f776628bec281",
@@ -8,71 +8,83 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-evals/promptfoo/defaults.yaml",
-          "version": "repo-file-v1:sha256:c5e15b816e4d442cb444892cdd8216f8bb6b5bc437942e0e36bdc1683334aaed"
+          "version": "repo-file-v1:sha256:cdcffdb8b39cee83bc47182782daa37692774d58e694e92d9e19004148dd18a2"
         },
         {
           "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts",
-          "version": "repo-file-v1:sha256:c8ff683c3a3f9fc7c3f49829c70baba5a25fbf9e77b25efbc2a38d513c94c950"
+          "version": "repo-file-v1:sha256:978cdae5e759a16d5ccea457e1b0a06366c8e4f4036591940ac43ecb3fbf3dae"
         },
         {
           "resource": "repo://libs/evidence-evals/src/promptfoo/evidenceProvider.ts",
-          "version": "repo-file-v1:sha256:66d7b28f5fd66d08b1c68759ccb947b9b58a4337b5fe10c68a9704709a26c164"
+          "version": "repo-file-v1:sha256:064c92252e76952e3ec302a3d773730c87c1232347a635cce587d887a3936e5b"
         }
       ]
     },
     {
       "id": "claim_ade4666f75a14e3c93d01901dee23aaf",
-      "statement": "Regression repeats eight case groups three times; capability isolates What-If, ablation removes prompt sections and the model matrix includes injection controls.",
+      "statement": "Regression repeats eight case groups three times; capability runs What-If and staged evolution, ablation removes prompt sections, and the model matrix includes material-injection controls.",
       "evidence": [
         {
           "resource": "repo://libs/evidence-evals/promptfoo/ablation.yaml",
-          "version": "repo-file-v1:sha256:e2b51282de97690433effdd37d6d3b1fd3afbde889391027c9ae0ec40282787b"
+          "version": "repo-file-v1:sha256:150b0742b29008316b46b0680b2268c03958fdab515fc3837c5c5ee0a414d5b4"
         },
         {
           "resource": "repo://libs/evidence-evals/promptfoo/capability.yaml",
-          "version": "repo-file-v1:sha256:4964ad226011abde9eb9a08369bccdf33438341ac46d1743ca62f69aeb2cb243"
+          "version": "repo-file-v1:sha256:956e734a378b11afb4044b79b1e1ff05ada9e906014691fcf385a18f19801abc"
         },
         {
           "resource": "repo://libs/evidence-evals/promptfoo/models.yaml",
-          "version": "repo-file-v1:sha256:e95e4d51fe6375efc96f67c3d591b396eea8f7689ee16041291969289e0e698b"
+          "version": "repo-file-v1:sha256:12adfd8106986b488ffebd6d0bcf95e7ca3bcac6cf9816a29e0c8241aba91674"
         },
         {
           "resource": "repo://libs/evidence-evals/promptfoo/regression.yaml",
-          "version": "repo-file-v1:sha256:aad38f09b176f5855ede3f269efe09b48dab46571d7a1f6beacae54aed612f9c"
+          "version": "repo-file-v1:sha256:481eb3412e06297f2eaf4e73fbc8c8d304565ae95f95ac22173a17e163e3c564"
         }
       ]
     },
     {
       "id": "claim_e1d7f0bd58a1484d98a764b8af940bd8",
-      "statement": "pass@3 和 pass^3 分别统计至少通过一次及三次全过的案例比例，错误另行计数。",
+      "statement": "CI uses Promptfoo exit codes and posts its native results plus available Langfuse run links; the native JSON remains available for local inspection.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-evals/src/promptfoo/matrixReport.ts",
-          "version": "repo-file-v1:sha256:6c36e7b4468cc29ce6940650f511fe579d2f7f7b13bf613559a2041ce3415f81"
+          "resource": "repo://.github/workflows/agent-evals.yml#L99-L146",
+          "version": "repo-lines-v1:sha256:542c244cbaa8ca6a2564ce7a109543a4ceafad5cf83bb497f122207de6a03982:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxYTFiNjVlZmZhZGU0YzAxODU3YzYzMDNmYTBlYTQwYmQxOWFiNzNhY2EyNTk5ZjI1MDlkNTdmYmFjYmVjYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjM2Q3MjQ0ODJkNGFmMTViMmUwYjk1MDdjOTI5MDY0N2UxZmFjNWM5MDFiOGRhZGRjYjA5Y2Q5NzA2MzkwMTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwZWViODMzNDAyNDY2N2VlMmNkOGMwZjMyYWEwZDY5ZjIyODQ4ZjU5YmMyYzNjMjE1NGRkODhiYzY0MzEzYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/README.md#L47-L59",
+          "version": "repo-lines-v1:sha256:3b3aa227a10cede5bfb422b3168c8fe03964e79f70e397ec86abedb9756c981c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1NmVjZjBjZDkwNjAwYmM5M2E0OTg1MmZhM2ZhODAzNWZhYWVjMDg2MTM1NGI1YmQzZDhmODQ3MTc0ZmQ0N2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzNGZjMzRhYWE0Mzg2ODM5M2YyZmIyNmIxOWViYWMyZmEyZTRiY2Q0ZTkyNmZjMzE5ODk0OGFlZGJkNDMzYTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjNmZlMzVhMzlmNGNhYzYyYWYzYmY0YTAwNWEzNzFjYjJhYzEwNDAwODRmNjJlYzFjMmJhMTIzN2I2MzY2NjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4NGE2YmRjMWFhMWZkMzE3N2NiN2U0ZDc2MWM2MzUxYzMwZjE3MTAwYzc4MTQzNDRiNDkxNDUyZTUzMDI3MjYifQ"
         }
       ]
     },
     {
       "id": "claim_ea87c9d7ff5a4dbeba9ee89ff74a54c8",
-      "statement": "轨迹导入只生成待审草稿，不自动将历史工具序列变为正确断言。",
+      "statement": "Langfuse Datasets hold candidates for manual review; a repository eval still requires authored YAML with an independent criterion and checks.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-evals/src/sync/importFromLangfuse.ts",
-          "version": "repo-file-v1:sha256:fe5e8f9e0fdccd87d4e5bfe34e3c5df58ffda66565f17d3d74f9fe098a92ec69"
+          "resource": "repo://docs/observability-langfuse.md#L52-L61",
+          "version": "repo-lines-v1:sha256:05115ec3cc1ae9c944d2f16430121b21ecbf2a9ae73e8bd8cc8656a4de5b0e25:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNzJkZjA4MjFkYTJjNzNkZjlhYmI4NGRkMzBkMjBjODQ1ZjViYzllZjJkZTkyYmM2OGMyMjQ4MDQxYmQwODYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxNjZmMTNjNTY0M2Q3YjAxMzVlZjg3NDA3NGU0MTZjZDEwZGE2NWMwMzBjNDNiOTM1ODYwNTdiOGIzMTE0YjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmNTM5YWJjNTBiNjk4N2M3MjgzOWY2YzZkYjk2NThiZWI0NTFkY2M4NzdiNGZmZjk4YjkzNTk3ZDgwY2RiZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2NmExNTk2ODMzN2EzYWJmZWI5N2MzODU5M2RlMjdjMTg1OGU0ZTMwMDViMDkyNWZiMDZiYmEzNjU0NDg1MmUifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/promptfoo/capability.yaml",
+          "version": "repo-file-v1:sha256:956e734a378b11afb4044b79b1e1ff05ada9e906014691fcf385a18f19801abc"
         }
       ]
     },
     {
       "id": "claim_984dd736265a4e99918e5c7031098857",
-      "statement": "Evaluations use a shared in-process host; trace import redacts captured material and creates private no-clobber drafts.",
+      "statement": "With Langfuse credentials, one experiment trace represents a fresh Promptfoo trial, with model and tool spans grouped under it; the afterAll hook sends assertion scores and reasons on the root and prints the Experiment link.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts",
-          "version": "repo-file-v1:sha256:c8ff683c3a3f9fc7c3f49829c70baba5a25fbf9e77b25efbc2a38d513c94c950"
+          "resource": "repo://libs/evidence-agent/src/telemetry/otlpTelemetry.ts#L287-L345",
+          "version": "repo-lines-v1:sha256:c0bb6b60151b2248774e3b97ac85db9da0e4562b5972798af46e675c019de5dd:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4ZWQ0YmNkMzA0M2MzZjdhMmUzYjIyNTJlNzY1NzYzN2ZlNmU0ZjZhNzAyZWY3NjcxMzkxZDE2ODgyN2UwNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkNGFiM2FiMjYxNGFkYjg3Mzg2NTFiMWMwMmQ0ZjdkOTIxZmI2YjllMTk5NWU4ZjY5YzY5ODMyOWMxM2NlODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlMTMyNzQ1ZTNlN2IyZGU2NTI1NTM5NTc1Y2NlNDE3ZmQwZjJhNTVkMjRkZDA1ODNlZjczYjE1NDA3ZDAyOTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjczOGNjMzQ5ZThhNTMzYWUwMTlkNDFmM2E3YjViNDI5ZWNjNTY3NjU2NThhZTNmNmI2NTNhYjA0ZmU2MWUwN2QifQ"
         },
         {
-          "resource": "repo://libs/evidence-evals/src/sync/importFromLangfuse.ts#L175-L228",
-          "version": "repo-lines-v1:sha256:bf64c91098717bb49606cd81094893890a6fccf59cf2c792a00f2a7ebceb7a92:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5Mzk1MzhhZTQ3NjBjN2FhY2M0NzdlNzczMWFhYmNmN2NhNzAxNWFhZTkxOGU4ODc4Y2QyMmU4ZGZiMTQ1YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjODgxOGEyZGVlMTc5ODM4YThlNmJhYzhkNmU1ZjBmNzlkMmI2NmQzZWM3ZjMwZDE3NDM1NjFjODhiYWY4YWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhNGI0ODk1OWRjMDUzMTQ5ZWNlNDEyZGUyODU2ZWMxNzVmZTg4N2RjZjU3YWE2MTIzZjBmY2IyMmIyNzM2N2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwNmQwMDgzOTVlZWFhODg3YjVmNmJhZTg2YzFmZjQyOWYyNGE1NzcyYmUyOGIzMmQ4MDM4MzdjZGM3Njg0N2IifQ"
+          "resource": "repo://libs/evidence-evals/src/promptfoo/evidenceProvider.ts#L215-L252",
+          "version": "repo-lines-v1:sha256:868016c4af8d084a1bc1805f22f21a2f938f25b1e9e526c33fe120e079965416:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmODQ4Y2JkNDNhNTRhZWE4MGZkMzFjMjMzNzQyYjI3MzliODQyYjhjMWU3MDViMWZmMDRhMDlkZjhmYWI2ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2OTY5NDFkMjY4ZjFiNGFjOWJjODg5MDgxNGRmNTRlYTk4NWZlMDcyZWFmMDZlNTYxNmIwMDhiMTU1Yzc3YWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2M2Q1YjYwNjVhM2I1ODRiMTE0YzFiM2EwNjAyZGY2NGI4ZmY2NzJjNDdjNDNjNjRhYzBkZDAwNDJlOWI1OWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYWRiY2QwNGIyYjI1MWY3ODc3ZTE4YjcwY2QxMGRhYzg3YmEyMWQ2YTExM2RiY2Q0ZTZhM2Q2NWJiODhiYWYifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/src/promptfoo/langfuseReporter.ts",
+          "version": "repo-file-v1:sha256:84a97542835b23d6d41bb9af9b8df292224fa683bcb646fdb540ff56766a9cd1"
         }
       ]
     },
@@ -81,26 +93,26 @@
       "statement": "The provider grades final fixed-clock sensors; expected frontier and assumption-review exceptions do not exempt unrelated blockers, and required reads must complete before writing.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-evals/src/graders/sensorAssertions.ts#L293-L328",
-          "version": "repo-lines-v1:sha256:52d79a3f379fea5825c8d63700aedf2110681c79d2f4b96afdc6426167d72658:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ZmFjYjUwZjM3YzZlNjhkYzRhYjAyNjU3MThmMWQzZDUxZDZkYzZiMWVkMjRkY2JmNTI3NmFlMGVmYTk3NGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0MjFkMzBkMWY3NjliYmQ1NjVhZjJiMzU5MzE0Njg3NjYzOGIyNmM5MTA3YzgyOTQyODgxZDJiOTFkMTQ1MGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmM2IyM2U5MjZlYTlmNGZiYjNhZDQ1N2IzZDM2MTc4YjUwMWQ4ZmFmZjY4YzE0NjJiMWVhMjFiZTU3ZjI4OTgifQ"
+          "resource": "repo://libs/evidence-evals/src/graders/sensorAssertions.ts#L825-L862",
+          "version": "repo-lines-v1:sha256:e0278deaebcf72a6caf493c72da2c799bb5595e72cca3b4bc6281db383762946:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYjkzMTI4MDljNTQ5N2Y3MzE1NjBkZGZjN2ZiYjhjODMzMzVkM2VlMDRlYThlYzgyZDQ4YmQwYWRmZTFmNWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0NGIzNGRjMzA2ZjIwNzRlMzNiNjRhNDEyMzkzNTkxNWRlNDQ5MTJiOWM3ZjA3YmUzN2NlZmUyZDU3NDdjNDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2YzVjN2FjNTY3OTI4N2QzN2ZhOWUzNDNlZDViNDcwNDAzODY3MTAzN2E3MThlYThlMzhiMDg0ZWIzM2YzMmQifQ"
         },
         {
-          "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts#L20-L23",
-          "version": "repo-lines-v1:sha256:6cbbd9859898c65f39552a9fc45521000a9aeb461377e9b486c00b116898df5d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2VhMDg3ZThlMGFkZjE4MWEwN2E5YzdlMDZhOTJkMWI4YzgzN2I1MDQyZDRkNzEyMmFkNjg4MjdhOWU0Y2RlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZmNWI0MGIxNTg0NTdkMTc4NjRmMjE3OTA3ODZkZDVhMmVjZGI2NGI2NmE2NTFmNzg4ZDRlMjVjZDMzMDNkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmMzYTJkZmI3MmMxMWY2NGU2YTYyNjBkMzNjZTYzZDA3NDQzZmNkNzFhN2UxYTI1MTkzNmQzMmY1MzQ4OTQ0YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGU3ZWRjNDgyODc1NGI4OTVhNjBlYWE4NmU0YWVlMDlkNWViODVjNzQ5MmIzNDUxY2RjMTMzY2Q2MjI2ZTcwNiJ9"
+          "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts#L15-L24",
+          "version": "repo-lines-v1:sha256:dba9887de051b73c427c00fa95d826a47e885ca5739b862a6d94228ca95b0eaf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMzVlMjExNDhjMWE5NGZiN2NlODUwMWRiN2ZkNDMyNTY4Mzg3NDIyMWUwOGYzZTNmNmVmYzg4NDdmMjIwZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNzY2N2Q2NDdjMWRhY2VmNTdjNGQwODM2YmNjODI1YmFkZGQyNGU0N2I3MzU2MzA1OWY2Mzk1YmU4YTcxODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczNDJmNGJlZDVhNzhkNWQwNTUyMTc1MGMyOWM3NzA0ZjE1MzBjN2VlOTI0MmQ3YmVhYjdlNjc2OTI2NzZjZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0ZjU2M2RmMzYxMjk1ZGFjYzdlOTNjMGJhOGQzNGQ4MGYwOTk4OGIyZWY3OGE2MjZlZGI4N2MzMTkwMDdkZTQifQ"
         },
         {
-          "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts#L62-L82",
-          "version": "repo-lines-v1:sha256:b1dae212e5599e8796073354b78a298ebb17478c20a93dfd826001020f21018c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0MWZkMzAyOTM1M2M1ODhiYjk0ZmM4Mjg1MGExMWNhMTNiYmMzMjNjMjQ2MjdmMGY3YWYzZGZiZjAzYjViMmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhZDkzY2FlODU2ZDEzZmMzZDVjMWUwMWQ5YjVjMDMwMWFhZjRlN2ZhM2E0NTc4MzFjOTIyNjZhNzliZDIyOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyNTdiNTQ0YTBhMjU2NGU1OWFmODdiNmNlYTkxMDdjZWJhMmVkYmY0MjUyODNmY2U0N2M2NGIwMjQ4MDMwYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5ZTE1NjgzNjEzMjE3ZWNjZDA4YTU4ZTkzM2JkNDI0YWI4ZjY3YTYyZjk3YjJmNDA3OTZmNzJlZGJiZTM0MzYifQ"
+          "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts#L68-L91",
+          "version": "repo-lines-v1:sha256:1aad2b52f1ffb192fd1a6c758e087dfc9c54c51735125926103f7ce6141b8b0a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5NTgzNDViNjMwNzBiNzUzNGNjOTljMzgxOGZhZTIxOTg0NWVmNTMyZDg1NmY1NzQ1NTYyYWY4YjA4YzA4NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjMGFmNzI0ZjExNGZiYTM4NTMwMTljYWJiY2FjOTIyZmIzNGUzMTNmYmYwZGNhYjIzMmVmNWJlNDk4ZDU1ZDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwMWJmMmE1NjhkYmY2MmM0ZTQ4MGNiMTliOGZjM2QxNTNjMzIzMmRjYjc1ZWQ1ZDE5MWIwZGMxODE4YzY3MzIifQ"
         },
         {
-          "resource": "repo://libs/evidence-evals/src/promptfoo/evidenceProvider.ts#L230-L238",
-          "version": "repo-lines-v1:sha256:2d3ce976dd31cacd8c5a69ac95e47e4917953456ef8165aae6a1793b94e22b3e:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjA5NDIyMGYzNzg4ZDY0NWU5M2UwZDk3ZWY3ZDYyYjQzNWYxOTY2OTg0NGEzNTljZjdhODc2Y2Y4YmUyNWIyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY3N2ZlMWYxY2QxYmEyY2ZjYzcwYTY2MWVlYjFhYjhhOWMyZjRlMmQxMmE5ZWYyNGQ1MTk4NjY0MmMwMTc5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDM2NmMxYjFiNDg0MTkxYmY2ODhjOTI0ZTA3Y2ViMTY3MDAyOWQxNmZiZmU3NzQ1ZGI0OWE5MGRlZTdlMDJkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODYzYTI4ZDcxOTc4M2E4ZTExMjRiODcyNDk3Mzc3OWZkZDZiNmQ5Zjg2NmMwM2M3OGQwZTU0NzkyZDc3MDBhMiJ9"
+          "resource": "repo://libs/evidence-evals/src/promptfoo/evidenceProvider.ts#L421-L433",
+          "version": "repo-lines-v1:sha256:157f403af12684d98cf22b69f7d50cf77e9fe2039baefa31a8a702ad7e36c940:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjZWYzNTFmMTAwYzQ4NTRiZjllNmNjNjU0ZTM5NjUwZTQ3MmZjOWNiODE4NWJkYzY4M2JhYjBhODMwNDZiZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOWUxMjU0NjQyNTU3NmQzZGVhZThjOWI5ZGJmMTI4ZDVkNmRkYWY1ZDdmZTg1NzkzNDkyN2RlZmZhM2I5ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwNmZiY2U4ZWU4YTg0MTk3YjhkZjgyZGE4Y2JiNDlmYjY2MDY4NGE0OWNiMzVjNWM2ZTg1MTMzMDc0N2ZlMzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzMTBhNDQ1NDQ4ZWI4MTBhN2M2OWVmMzY4NzdlZDA5ZTlmZDNmMGYzMWI5ZDZmYTA1MjAyNjBlMWQ5MzZiZGYifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T00:42:48.498Z"
+    "at": "2026-12-15T12:03:42.663Z"
   }
 }

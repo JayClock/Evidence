@@ -81,7 +81,7 @@ pnpm evals:capability
 pnpm evals:regression
 ```
 
-> 若从桌面 Langfuse 轨迹回流案例，请运行 `pnpm evals:import-traces --tag eval-candidate`，人工脱敏并补写 `vars.criterion` 与 `vars.checks` 后再放入 `capability` 验证。
+> 若从桌面 Langfuse 轨迹回流案例，用 **Add to Dataset** 收集候选，人工脱敏并补写 `vars.criterion` 与 `vars.checks` 后再放入 `capability` 验证。
 
 ## 4. 提交前必过门禁清单
 

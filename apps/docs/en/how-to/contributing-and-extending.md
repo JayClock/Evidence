@@ -81,7 +81,7 @@ pnpm evals:capability
 pnpm evals:regression
 ```
 
-> To turn real desktop Langfuse traces into eval drafts, run `pnpm evals:import-traces --tag eval-candidate`, sanitize business inputs, and author explicit `vars.criterion` and `vars.checks` before promoting from `capability` to `regression`.
+> To turn desktop traces into eval cases, collect candidates with **Add to Dataset** in Langfuse, sanitize inputs, and author explicit `vars.criterion` and `vars.checks` before running them in `capability`. Promote stable cases to `regression`.
 
 ## 4. Mandatory Pre-PR Verification Gates
 

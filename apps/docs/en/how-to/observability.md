@@ -1,6 +1,6 @@
 ---
 title: Trace Modeling Turns with OTLP & Langfuse
-description: Enable OTLP or Langfuse tracing, inspect individual model requests and MCP tool calls, and import feedback traces into Promptfoo evals.
+description: Enable OTLP or Langfuse tracing, inspect individual model requests and MCP tool calls, and review feedback in Langfuse Datasets and Promptfoo.
 docType: how-to
 nxProjects:
   - evidence-agent
@@ -9,7 +9,8 @@ nxTargets:
   - evidence-agent:test
   - evidence-evals:test
 covers:
-  - libs/evidence-evals/src/sync/importFromLangfuse.ts
+  - libs/evidence-agent/src/telemetry/otlpTelemetry.ts
+  - libs/evidence-evals/src/promptfoo/langfuseReporter.ts
 ---
 
 # Trace Modeling Turns with OTLP & Langfuse
@@ -61,7 +62,7 @@ export EVIDENCE_OTEL_CAPTURE_CONTENT=1
 Content capture adds user messages, visible replies, recent model context, visible reasoning, and tool data. Snippets are limited to `2,048` characters each. Common credentials, email addresses, and long numeric identifiers are masked. Free-form contract text can still contain business terms and names.
 :::
 
-## Step 4: Feedback Attribution & Promptfoo Trace Import
+## Step 4: Feedback Attribution & Evaluation
 
 The desktop main process tracks the W3C trace contexts of the most recent **100 traced turns** per editor window. The actions below record an `evidence.feedback` event on the original turn. The direct Langfuse integration also writes a numeric trace score of `0` named for the signal. Each signal is recorded once per turn.
 
@@ -72,12 +73,10 @@ The desktop main process tracks the W3C trace contexts of the most recent **100 
 | Overwrite the same field manually | `overwrite_ai_write` | Editing the exact same attribute within **60 seconds** after keeping a turn. |
 | Re-submit a historical message    | `retry_turn`         | Retrying an earlier user turn attributes feedback to that retried turn.      |
 
-### Import Candidate Traces into Promptfoo
+### Review candidates in Langfuse
 
-Maintainers can turn zero-score or `eval-candidate` traces into reviewable draft cases:
+Filter for zero scores or `eval-candidate`. Open the relevant observation in Langfuse and choose **Add to → Dataset**, for example `eval-candidates`. Review and sanitize inputs and write independent expectations; the observed answer and tools are evidence, not ground truth. For a repository check, author a Promptfoo case with `vars.criterion` and `vars.checks`, run `pnpm evals:capability`, and promote repeatedly passing cases to `regression`.
 
-```sh
-pnpm evals:import-traces --tag eval-candidate
-```
+### Inspect evaluations
 
-Draft YAML files land in `libs/evidence-evals/promptfoo/cases/imported/` with `metadata.observed` preserving the observed tool sequence for investigation (never treated automatically as ground truth). Sanitize inputs, author explicit `vars.criterion` and `vars.checks`, evaluate under `pnpm evals:capability`, and promote only after repeated stability. See [docs/observability-langfuse.md](https://github.com/JayClock/Evidence/blob/main/docs/observability-langfuse.md) and [libs/evidence-evals/README.md](https://github.com/JayClock/Evidence/blob/main/libs/evidence-evals/README.md).
+Set both Langfuse keys in the eval shell and run with `--no-cache`. Promptfoo prints an Experiment link where each trial opens a trace with turns, model calls, and tool spans. Set `EVIDENCE_OTEL_CAPTURE_CONTENT=0` to omit trace content; assertion scores and redacted reasons are still sent. Without keys, use `pnpm evals:view` locally. See the [evaluation guide](https://github.com/JayClock/Evidence/blob/main/libs/evidence-evals/README.md).

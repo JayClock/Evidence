@@ -9,7 +9,8 @@ nxTargets:
   - evidence-agent:test
   - evidence-evals:test
 covers:
-  - libs/evidence-evals/src/sync/importFromLangfuse.ts
+  - libs/evidence-agent/src/telemetry/otlpTelemetry.ts
+  - libs/evidence-evals/src/promptfoo/langfuseReporter.ts
 ---
 
 # 采集 OTLP / Langfuse 建模轨迹与评测回流
@@ -61,7 +62,7 @@ export EVIDENCE_OTEL_CAPTURE_CONTENT=1
 开启后会记录截断并脱敏的用户输入、助手回复、最近的模型上下文、可见推理和工具数据。每段原文最多 `2,048` 个字符，自动屏蔽常见密钥、邮箱与长数字串。合同正文仍可能保留业务术语、单据名称或人名。
 :::
 
-## 第四步：隐式反馈归属与回流 Promptfoo
+## 第四步：反馈归属与评测回流
 
 桌面主进程为每个编辑器窗口缓存最近 **100 个已采集轮次** 的 W3C Trace Context。以下操作会在原轮次下记录 `evidence.feedback` 子节点。直连 Langfuse 时，还会按信号名写入数值 `0` 的 trace score。同轮每类仅记一次。
 
@@ -72,12 +73,10 @@ export EVIDENCE_OTEL_CAPTURE_CONTENT=1
 | 手动覆盖同一字段     | `overwrite_ai_write` | 保留修改后 **60 秒内** 手动改写了 AI 刚写入的同一个字段。      |
 | 重试历史轮次         | `retry_turn`         | 重新提交某条历史提问时，反馈记在被重试的原轮次上。             |
 
-### 将候选轨迹导入 Promptfoo 草稿
+### 在 Langfuse 收集并评审候选
 
-维护者可在仓库根目录筛选零分或带 `eval-candidate` 标签的 trace 转为待审测试用例：
+在 Langfuse 按零分或 `eval-candidate` 筛选轨迹，打开相关 observation，选择 **Add to → Dataset**，例如加入 `eval-candidates`。复核并脱敏输入，独立编写预期结果；历史输出和工具顺序只是排查线索。要纳入仓库门禁，手写 Promptfoo 用例，写明 `vars.criterion` 与 `vars.checks`，先跑 `pnpm evals:capability`，稳定后再纳入 `regression`。
 
-```sh
-pnpm evals:import-traces --tag eval-candidate
-```
+### 查看评测运行
 
-导出的 YAML 草稿保存在 `libs/evidence-evals/promptfoo/cases/imported/`（保留历史工具顺序作为参考线索，不自动当作标准答案）。维护者需人工脱敏、补写业务期待（`vars.criterion`）与断言后，再先跑 `pnpm evals:capability` 验证，稳定后再纳入 `regression`。完整规范见 [docs/observability-langfuse.md](https://github.com/JayClock/Evidence/blob/main/docs/observability-langfuse.md) 与 [libs/evidence-evals/README.md](https://github.com/JayClock/Evidence/blob/main/libs/evidence-evals/README.md)。
+在评测终端配置两项 Langfuse 密钥并使用 `--no-cache`。Promptfoo 会打印 Experiment 链接，展开单条 trial 可查看各轮、模型调用和工具节点。只上报评测轨迹元数据时设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=0`；断言分数和脱敏后的原因仍会发送。没有密钥时，用 `pnpm evals:view` 在本地查看。详见 [评测说明](https://github.com/JayClock/Evidence/blob/main/libs/evidence-evals/README.md)。

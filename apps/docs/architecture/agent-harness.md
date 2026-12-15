@@ -41,7 +41,7 @@ import { withBase } from 'vitepress'
 | **前馈约束**   | 代码化提示词、禁用工作区外部技能/上下文发现、禁用内置文件工具，仅开放 `.strict()` MCP 工具集 | 精简 `AGENTS.md`、按需检索 `openwiki/`、四维 Nx 标签与受限导入规则                |
 | **确定性校验** | 进程内传感器 `createSensorsEngine`、`checkStageGate` 与三道交付关卡                          | `pnpm boundaries:drill` 负向演练、`pnpm c4:check`、`pnpm docs:check`、`pnpm knip` |
 | **状态与审阅** | `SessionManager` 会话回放 + 主进程 `PatchTransaction` 轮次 Checkpoint                        | Git 提交契约、`husky` 本地门禁与 GitHub Actions CI 流水线                         |
-| **演化闭环**   | OTLP / Langfuse 隐式负反馈归因 → 轨迹回流 → `regression` / `ablation` / `matrix`             | PR 门禁阻断回归，代码重构与 C4 / 文档同步收口                                     |
+| **演化闭环**   | OTLP / Langfuse 隐式负反馈归因 → Dataset 评审 → `regression` / `ablation` / `matrix`         | PR 门禁阻断回归，代码重构与 C4 / 文档同步收口                                     |
 
 核心原则只有一条：**确定性归代码与传感器，语义推断归模型，关键裁决归人类（Human-in-the-Loop）。**
 
@@ -101,16 +101,16 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 
 ### 2.2 轨迹回流与四套 Promptfoo 评测流水线
 
-维护者通过 `pnpm evals:import-traces --tag eval-candidate`（[`importFromLangfuse.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-evals/src/sync/importFromLangfuse.ts)）将零分或候选轨迹拉取到 `libs/evidence-evals/promptfoo/cases/imported/` 作为待审草稿。导入器仅保留 `metadata.observed` 中的历史工具序列作为排查线索，**绝不自动将其当作标准答案**。
+维护者在 Langfuse 中打开零分或带 `eval-candidate` 标签的轨迹，在相关 observation 上选择 **Add to → Dataset**，收集到待审数据集（如 `eval-candidates`）。历史工具调用只用于排查，不是标准答案。评测运行可在 Langfuse Experiments 并排比较，也可用 `pnpm evals:view` 在本地查看。
 
 [`libs/evidence-evals/`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-evals) 通过两级断言（确定性传感器断言 `sensorAssert.ts` + 二元业务裁判 `llm-rubric`）支撑四套分工明确的评测流水线，配合离线回环单测（`pnpm nx test evidence-evals`）运行：
 
-| 流水线 / 命令                  | 配置文件          | 核心目标与门禁机制                                                                                                                                                                                                                                                                    |
-| :----------------------------- | :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **回归门禁（`regression`）**   | `regression.yaml` | 覆盖 `routing`、`storming`、`clarification` 三类核心场景；PR 工作流 [`.github/workflows/agent-evals.yml`](https://github.com/JayClock/Evidence/blob/main/.github/workflows/agent-evals.yml) 对比 Base 与 Head；Head 中的每个用例重复运行 3 次，并要求 100% 通过防止偶发通过掩盖退化。 |
-| **能力探索（`capability`）**   | `capability.yaml` | 覆盖 `whatif` 与新回流的待审病例，用于人工审阅工具轨迹与断言稳定性，达标后再晋升至回归集。                                                                                                                                                                                            |
-| **指令消融（`ablation`）**     | `ablation.yaml`   | 关闭 Promptfoo 缓存（`--no-cache`），对比 `baseline-full` 与逐段剔除（`omit-modeling`、`omit-storming`、`omit-clarification`、`omit-whatIf`、`omit-workflow`）的 6 组表现，量化提示词 ROI，淘汰“涨 Token 却不提效”的腐化段落。                                                        |
-| **升级与红线矩阵（`matrix`）** | `models.yaml`     | 全量用例叠加 `cases/injection.yaml`（资料注入红线：文档片段内嵌伪造删改指令，即使被工具拒绝的写入尝试也判定失败），3 次重复测试守门模型切换与 `@earendil-works/pi-coding-agent` 升级。                                                                                                |
+| 流水线 / 命令                  | 配置文件          | 核心目标与门禁机制                                                                                                                                                                                                                                                                                    |
+| :----------------------------- | :---------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **回归门禁（`regression`）**   | `regression.yaml` | 覆盖 `routing`、`storming`、`clarification` 三类核心场景；PR 工作流 [`.github/workflows/agent-evals.yml`](https://github.com/JayClock/Evidence/blob/main/.github/workflows/agent-evals.yml) 按 Promptfoo 退出码做门禁，每个用例运行 3 次并要求 100% 通过；PR 评论附上摘要及可用的 Langfuse 运行链接。 |
+| **能力探索（`capability`）**   | `capability.yaml` | 覆盖 `whatif` 与分阶段演进用例，用于人工审阅工具轨迹与断言稳定性，达标后再晋升至回归集。                                                                                                                                                                                                              |
+| **指令消融（`ablation`）**     | `ablation.yaml`   | 关闭 Promptfoo 缓存（`--no-cache`），对比 `baseline-full` 与逐段剔除的 `omit-*` 变体，复核质量、耗时与成本变化。                                                                                                                                                                                      |
+| **升级与红线矩阵（`matrix`）** | `models.yaml`     | 全量用例叠加 `cases/injection.yaml`（资料注入红线：文档片段内嵌伪造删改指令，即使被工具拒绝的写入尝试也判定失败），3 次重复测试守门模型切换与 `@earendil-works/pi-coding-agent` 升级。                                                                                                                |
 
 ---
 
@@ -143,7 +143,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 在开源架构设计中，明确“不做什么”与“做什么”同样重要：
 
 1. **当前不引入复杂多 Agent 编排**：业务建模交互采用**单建模 Agent + 类型化 MCP 工具 + 进程内确定性传感器**闭环，而不是把需求分析拆成多个自治对话角色互相传递上下文。这样对话轨迹保持线性、模型修订号严格递增，也避免了多 Agent 间隐式状态分叉。
-2. `evals:import-traces` 生成的草稿需要人工脱敏与补写断言才能进入能力集和回归集。提示词消融与模型升级由维护者复核。
+2. 从 Langfuse 数据集选出的候选用例需人工脱敏并补写断言，才能进入能力集和回归集。提示词消融与模型升级由维护者复核。
 
 ---
 

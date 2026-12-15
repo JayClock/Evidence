@@ -41,7 +41,7 @@ Large language models are probabilistic. Stacking more natural-language instruct
 | **Feedforward Controls** | Versioned prompts in code, disabled external skill/context discovery, `.strict()` MCP tool registry | Minimal `AGENTS.md`, on-demand `openwiki/`, 4D Nx tags, and restricted-import rules      |
 | **Deterministic Checks** | In-process `createSensorsEngine`, `checkStageGate`, and three independent delivery gates            | `pnpm boundaries:drill` negative probes, `pnpm c4:check`, `pnpm docs:check`, `pnpm knip` |
 | **State & Review**       | `SessionManager` transcript replay + main-process `PatchTransaction` checkpoint history             | Commit conventions, `.husky` hooks, and GitHub Actions CI pipelines                      |
-| **Evolution Loop**       | OTLP / Langfuse implicit feedback → trace import → `regression` / `ablation` / `matrix`             | PR regression blocking + coordinated C4 and documentation sync before merge              |
+| **Evolution Loop**       | OTLP / Langfuse implicit feedback → Dataset review → `regression` / `ablation` / `matrix`           | PR regression blocking + coordinated C4 and documentation sync before merge              |
 
 The guiding rule is simple: **determinism belongs to code and sensors, semantic inference belongs to the model, and final judgment belongs to humans (Human-in-the-Loop).**
 
@@ -101,16 +101,16 @@ See [Trace Modeling Turns with OTLP & Langfuse](/en/how-to/observability) for se
 
 ### 2.2 Trace Import & Four Promptfoo Evaluation Suites
 
-Maintainers export flagged traces with `pnpm evals:import-traces --tag eval-candidate` ([`importFromLangfuse.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-evals/src/sync/importFromLangfuse.ts)) into draft YAML files under `libs/evidence-evals/promptfoo/cases/imported/`. The observed tool trajectory stays under `metadata.observed` strictly as an investigation clue—never auto-promoted as ground truth.
+Maintain a review dataset such as `eval-candidates`: open a zero-score or `eval-candidate` trace in Langfuse and use **Add to → Dataset** on the relevant observation. Treat observed tool calls as diagnostic evidence, not ground truth. Compare eval runs in Langfuse Experiments or inspect them locally with `pnpm evals:view`.
 
 [`libs/evidence-evals/`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-evals) combines deterministic sensor/trajectory assertions (`sensorAssert.ts`) with binary `llm-rubric` business grading across four Promptfoo suites, backed by offline loopback unit tests (`pnpm nx test evidence-evals`; see also [Contributing & Extending](/en/how-to/contributing-and-extending)):
 
-| Suite / Command               | Config File       | Purpose & Gate Behavior                                                                                                                                                                                                                                                                                  |
-| :---------------------------- | :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Regression (`regression`)** | `regression.yaml` | Covers `routing`, `storming`, and `clarification`. [`.github/workflows/agent-evals.yml`](https://github.com/JayClock/Evidence/blob/main/.github/workflows/agent-evals.yml) compares base and PR head. Every head case runs three times at a 100% pass threshold so flaky passes cannot hide regressions. |
-| **Capability (`capability`)** | `capability.yaml` | Runs exploratory cases (`whatif` and reviewed imported drafts) locally or via manual dispatch before promoting stable cases into `regression`.                                                                                                                                                           |
-| **Ablation (`ablation`)**     | `ablation.yaml`   | Disables cache (`--no-cache`) and compares `baseline-full` against five single-section omissions (`omit-modeling`, `omit-storming`, `omit-clarification`, `omit-whatIf`, `omit-workflow`) via `composeEvidenceSystemPrompt({ omit })` to prune bloated or ineffective prompt sections.                   |
-| **Matrix (`matrix`)**         | `models.yaml`     | Runs all case families plus `cases/injection.yaml` (embedded write-instruction prompt injections where even a _rejected_ write attempt fails) for 3 trials per model before switching models or upgrading `@earendil-works/pi-coding-agent`.                                                             |
+| Suite / Command               | Config File       | Purpose & Gate Behavior                                                                                                                                                                                                                                                                         |
+| :---------------------------- | :---------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Regression (`regression`)** | `regression.yaml` | Covers `routing`, `storming`, and `clarification`. [`.github/workflows/agent-evals.yml`](https://github.com/JayClock/Evidence/blob/main/.github/workflows/agent-evals.yml) gates PRs on Promptfoo’s 100% threshold across three runs per case and posts the summary and any Langfuse run links. |
+| **Capability (`capability`)** | `capability.yaml` | Runs exploratory cases (`whatif` and staged evolution) locally or via manual dispatch before promoting stable cases into `regression`.                                                                                                                                                          |
+| **Ablation (`ablation`)**     | `ablation.yaml`   | Disables cache (`--no-cache`) and compares `baseline-full` against the single-section `omit-*` variants via `composeEvidenceSystemPrompt({ omit })` to prune bloated or ineffective prompt sections.                                                                                            |
+| **Matrix (`matrix`)**         | `models.yaml`     | Runs all case families plus `cases/injection.yaml` (embedded write-instruction prompt injections where even a _rejected_ write attempt fails) for 3 trials per model before switching models or upgrading `@earendil-works/pi-coding-agent`.                                                    |
 
 ---
 
@@ -141,7 +141,7 @@ Passing lint rules alone is weak evidence—if an Nx tag is renamed or a path gl
 ## 4. Design Boundaries & Explicit Non-Goals
 
 1. **No Complex Multi-Agent Modeling Orchestration**: Modeling runs as a single conversational assistant (built-in Pi or external ACP CLI) constrained by typed MCP tools and deterministic in-process sensors rather than multi-agent role-play choreography. Keeping one linear session makes revision checks, undo stacks, and prompt debugging tractable.
-2. Imported Langfuse traces require manual sanitization and assertions before promotion. Prompt pruning (`ablation`) and model upgrades (`matrix`) remain maintainer-reviewed changes.
+2. Cases from Langfuse datasets require manual sanitization and independently authored assertions before promotion. Prompt pruning (`ablation`) and model upgrades (`matrix`) remain maintainer-reviewed changes.
 
 ---
 

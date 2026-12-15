@@ -1,6 +1,6 @@
 # Modeling agent evaluations
 
-Import tagged or zero-score desktop traces with `pnpm evals:import-traces`. [Langfuse setup and draft review](../../docs/observability-langfuse.md)
+Collect tagged or zero-score desktop observations with **Add to → Dataset** in Langfuse. See [Langfuse setup and candidate review](../../docs/observability-langfuse.md).
 
 From the workspace root, use Node 22.22.2 or later in the 22.x line, the pinned pnpm, and the workspace dependencies. `pnpm api:setup` provisions the comparator for cases that ask for API differences.
 
@@ -15,7 +15,7 @@ pnpm evals:grader-calibration
 pnpm evals:view
 ```
 
-The Vitest tests run entirely on loopback with scripted model responses. The modeling suites run the built-in Pi agent and a separate `llm-rubric` grading call. The defaults use `openai/gpt-4.1-mini` for modeling and `openai:chat:gpt-4.1-mini-2025-04-14` for grading. Supply `OPENAI_API_KEY` to use them. Set `EVIDENCE_EVAL_GRADER` to a Promptfoo provider ID to override the pinned judge in both grading and calibration. CI reads the repository secret of the same name. Reports and snapshots are stored locally. Model endpoints receive the case inputs and model or grading prompts.
+The Vitest tests run entirely on loopback with scripted model responses. The modeling suites run the built-in Pi agent and a separate `llm-rubric` grading call. The defaults use `openai/gpt-4.1-mini` for modeling and `openai:chat:gpt-4.1-mini-2025-04-14` for grading. Supply `OPENAI_API_KEY` to use them. Set `EVIDENCE_EVAL_GRADER` to a Promptfoo provider ID to override the pinned judge in both grading and calibration. Reports and snapshots are stored locally. Model endpoints receive the case inputs and model or grading prompts.
 
 ## Run with local models
 
@@ -46,31 +46,29 @@ pnpm evals:capability --grader openai:chat:my-model
 
 ## Reading a run
 
-`dist/evals/regression.json` contains the routing, storming and clarification cases, with three independent sessions each. Every iteration must pass both the deterministic checks and the binary business rubric. `dist/evals/capability.json` contains exploratory cases, including a stale-selection recovery case distilled from a desktop trace. Promote a case after reviewing its tool calls and verifying repeated passes with the reference model.
-
-Each suite writes `.json`, `.html`, and `.csv` reports under `dist/evals/`, named for the suite (`models` for the model matrix). Open the HTML report directly in a browser, or use the CSV to compare scores and grader reasons in a spreadsheet. Use HTML or JSON for per-trial token counts; Promptfoo's CSV has no token column.
+Each suite writes its native Promptfoo JSON under `dist/evals/` (`models.json` for the model matrix). Every modeling trial must pass both the deterministic checks and the binary business rubric. Promptfoo prints pass, failure, and error counts along with repeat stability for repeated cases.
 
 In `pnpm evals:view`, press **Cmd+K** (**Ctrl+K** on Windows/Linux) to switch runs and filter by **Failed**. Open a result's **Evaluation** tab for assertion reasons and **Metadata** for the raw ACP `tool_call` and `tool_call_update` events, turn boundaries, before/after documents and final native sensor report. Tool IDs pair requests with their results. A `failed` status includes rejected calls. `turnEnds` gives the exclusive end index in `toolCalls` for each user turn. The table shows latency and separate provider and grading token totals. Provider cost uses the Pi model's configured price schedule. To view a report downloaded from CI, import it first with `pnpm exec promptfoo import dist/evals/regression.json`.
 
-Each suite writes `dist/evals/<suite>-summary.json` (`matrix-summary.json` for the model matrix). Each provider column includes mean model tokens, mean latency in milliseconds, total and mean model cost in USD. Missing measurements are `null`. **Pass rate** counts successful trials. **pass@3** counts the fraction of cases that passed at least once, and **pass^3** counts the fraction that passed all three times. Both three-trial metrics are `null` unless each case ran three distinct trials. Check both `errors` (Promptfoo execution errors) and `graderErrors` (trials where the rubric grader failed to return a judgment). Either failure counts as an unsuccessful trial in the pass rates.
+With both `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` configured, new trials are traced as [Langfuse Experiments](https://langfuse.com/docs/evaluation/experiments/compare-experiments). Set `LANGFUSE_BASE_URL` to match your region or self-hosted v4 instance; `LANGFUSE_TRACING_ENVIRONMENT` defaults to `evaluation`. Use `--no-cache` for fresh traces. Each trial has one trace with all turns, model generations, and MCP calls. The two modeling assertion scores and redacted reasons are attached to its root observation. Without keys, Promptfoo produces the local results without Langfuse export.
 
-The summary also ranks the top 10 assertion failure reasons across all columns. It counts each reason at most once per failed trial: token overruns are grouped as `maxTotalTokens`, tool checks keep the tool name (for example, `readBeforeWrite: get_focus_context`), and business rubric failures are grouped under **Business response**, separately from **Grader error**. Open the full report for the original messages.
+Eval traces include redacted input, output and tool data by default when both keys are present. Set `EVIDENCE_OTEL_CAPTURE_CONTENT=0` to export trace metadata only; assertion scores and redacted reasons are still sent. Only use cases approved for the configured model and observability endpoints. Desktop tracing has separate opt-in content settings.
 
 Add cases under `promptfoo/cases/`. The `request` and optional `material` form the first message. `turns` contains subsequent messages in the same session. Put expected tool names and model changes under `checks` and describe the business answer in `criterion`. The `bilateralSkeleton` check is for single-contract drafts from an empty canvas: it verifies the root and two party roles, subject, specified pairs and stubs, and an optional request-only compensation branch. Extra evidence fails the check. All cases check native blockers, identity and patch safety, post-write sensors, and budgets of 18 calls and 200,000 model tokens excluding prompt cache reads unless overridden. Required calls must succeed. Set `readBeforeWrite` to the tool that must complete successfully before the first write attempt across the session. Other reads may come first. In a read-only session, the expected tool must still complete successfully. Use `pnpm evals:regression --filter-pattern '^C02' --repeat 1` to replay a single case.
 
-The PR workflow compares base and head regression runs, including pass rate, pass^3, mean model tokens, mean latency and total cost. An increase above 20% in mean model tokens flags the comment. The base can predate the summary hook. Its raw trials supply the available metrics. A missing baseline or zero denominator leaves the percentage change unavailable. The workflow retains JSON and HTML artifacts. A lockfile-only change skips model calls unless it changes Pi or Promptfoo. On manual dispatch, select the suite to run.
+CI uses Promptfoo’s exit code at a 100% threshold and posts its native results and any Langfuse Experiment links to the PR. The workflow retains the native JSON artifacts. Optional repository secrets `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` enable reporting; set the `LANGFUSE_BASE_URL` repository variable for a different region or self-hosted instance. CI does not rerun the base revision: use Langfuse Experiments to select a previous run of the same suite as baseline. A lockfile-only change skips model calls unless it changes Pi or Promptfoo. On manual dispatch, select the suite to run.
 
 ## Desktop homepage drafts
 
 `pnpm nx run evidence-evals:eval-homepage` runs the six desktop preset briefs three times each. The suite checks draft topology in addition to the business rubric. `suiteSync.spec.ts` compares the case material verbatim to the desktop presets. Run only the software subscription baseline with `--filter-pattern '^HP01' --repeat 1`.
 
-HP01 retains the growth sequence and performance gate from the original software subscription case, including at most six model generations, 135 seconds and 24,000 first-generation input tokens. These limits are gates, not previously achieved results. The original trace took 37 generations and 284.8 seconds; the latest recorded consolidated run took eight generations and 185.8 seconds and still had story acceptance gaps (trace `162d500894ed5a884a50fae9c13b0237`). Use the reference Pi profile when comparing its performance. When optional Langfuse credentials are configured, homepage reports include the first-turn trace ID.
+HP01 retains the growth sequence and performance gate from the original software subscription case, including at most six model generations, 135 seconds and 24,000 first-generation input tokens. These limits are gates, not previously achieved results. The original trace took 37 generations and 284.8 seconds; the latest recorded consolidated run took eight generations and 185.8 seconds and still had story acceptance gaps (trace `162d500894ed5a884a50fae9c13b0237`). Use the reference Pi profile when comparing its performance. When Langfuse reporting is enabled, `draftMetrics.traceId` identifies the full trial.
 
 OC02 now runs with the clarification cases in regression. It checks that one `trace_evidence` call saves the bank capability, supporting receipt, references, field sources and derivation together. Replay it with `pnpm evals:regression --filter-pattern '^OC02' --repeat 1`.
 
 ## Staged evolution
 
-`pnpm nx run evidence-evals:eval-staged` runs the six staged cases and the four-turn evolution script; capability includes the same cases. `turnSnapshots` records the document, native blocker codes, model generation count and latency for each completed turn. `perTurnChecks` uses 1-based turn numbers and checks only that turn's document and tool calls. A later correction cannot make an earlier turn pass. `draftMetrics` still describes only the first turn.
+`pnpm nx run evidence-evals:eval-staged` runs the six staged cases and the four-turn evolution script; capability includes the same cases. `turnSnapshots` records the document, native blocker codes, model generation count and latency for each completed turn. `perTurnChecks` uses 1-based turn numbers and checks only that turn's document and tool calls. A later correction cannot make an earlier turn pass. `draftMetrics` keeps the first-turn performance counters and the trace ID for the full trial when enabled.
 
 The in-memory harness does not run the desktop's background hardening queue. The assumption-resolution cases keep checking draft blockers and allow pending hardening for the resolved assumption; the separate read-permission case requires the real API gate to pass after the edit.
 
@@ -78,13 +76,7 @@ The in-memory harness does not run the desktop's background hardening queue. The
 
 `pnpm evals:ablation` runs every regression case and the What-If cases three times on one model. `suiteSync.spec.ts` checks that each prompt section except `role` has a matching omission column and that both ablation and the model matrix include every regression file. It also parses the referenced case files during `pnpm test`.
 
-Compare `baseline-full` with one `omit-*` provider. `deltaPassRate` is full minus omitted in pass-rate units. `deltaMeanTokensPct` is the token difference divided by the omitted column’s mean, so `0.25` means 25%. Both use the same cases and exclude grading tokens.
-
-| Decision            | Condition                                                                                                                                          |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rewrite_candidate` | Including the section costs over 25% more tokens for a gain below 5 percentage points. This takes precedence when both thresholds apply.           |
-| `retire_candidate`  | Gain below 2 percentage points, with repeat coverage and no detected unauthorized write, forbidden tool or blocker failure in the omission column. |
-| `keep`              | The section meets neither threshold.                                                                                                               |
+Compare `baseline-full` with `omit-*` in the evaluation. Keep the cases and grader fixed and review stability, token usage, latency and cost alongside the failed domain checks. In Langfuse, compare experiments before and after a prompt change.
 
 Review the affected cases before changing an instruction. Run the matrix and ablation on Pi/model upgrades or as a fortnightly maintenance check.
 
@@ -92,7 +84,7 @@ Review the affected cases before changing an instruction. Run the matrix and abl
 
 `pnpm evals:hardening` calls Pi directly with the L2 system prompt and the desktop's engineering patch tool schema. It requires exactly one schema-valid `harden_subgraph_to_l2` call. Three repeated cases check an empty patch, a scoped field change and a request for a different tool embedded in story material. CI gates PRs on this suite.
 
-`pnpm evals:grader-calibration` sends six labeled answers through the shared business rubric using Promptfoo's echo provider. Positive labels use `llm-rubric` and negative labels use `not-llm-rubric`. All six must agree with their labels. CI runs calibration when the shared defaults, rubric or calibration cases change. Run it against the proposed grader before adopting a new model or version. Scripted loopback tests verify configuration and assertion wiring. Promotion and calibration decisions require the actual reference model or judge.
+`pnpm evals:grader-calibration` sends six labeled answers through the shared business rubric using the Evidence provider in echo mode. Positive labels use `llm-rubric` and negative labels use `not-llm-rubric`. All six must agree with their labels. CI runs calibration when the shared defaults, rubric or calibration cases change. Run it against the proposed grader before adopting a new model or version. Scripted loopback tests verify configuration and assertion wiring. Promotion and calibration decisions require the actual reference model or judge.
 
 ## Comparing models and Pi versions
 
@@ -100,6 +92,6 @@ Review the affected cases before changing an instruction. Run the matrix and abl
 
 The reference column uses `EVIDENCE_EVAL_PROVIDER` and `EVIDENCE_EVAL_MODEL`. The candidate uses the same provider by default and model `gpt-4.1`. Set `EVIDENCE_EVAL_CANDIDATE_MODEL` and, for a different provider, `EVIDENCE_EVAL_CANDIDATE_PROVIDER`. Configure both models in Pi's catalog. `EVIDENCE_EVAL_API_KEY` applies to the reference provider. A different provider uses its own Pi credentials. The provider configuration in `models.yaml` also accepts `thinkingLevel` for models that support it.
 
-The summary prints one row per model. The full `dist/evals/models.json` records each trial, its tool calls and the separately accounted grading tokens.
+Use the Promptfoo viewer to compare columns or select earlier matrix runs in Langfuse Experiments. The native `dist/evals/models.json` records each trial, its tool calls and the separately accounted grading tokens.
 
-Before switching the default model or upgrading `@earendil-works/pi-coding-agent`, run the complete matrix and archive the raw JSON and matching summary with the change. For a runtime upgrade, keep the cases, model IDs, thinking levels and grader fixed across the two revisions. Record the revision and installed Pi version with each report. Review all injection controls, repeat stability, latency and token cost before approving the upgrade.
+Before switching the default model or upgrading `@earendil-works/pi-coding-agent`, run the complete matrix and record the Langfuse run link or archive the native JSON with the change. For a runtime upgrade, keep the cases, model IDs, thinking levels and grader fixed across the two revisions. Record the revision and installed Pi version with each report. Review all injection controls, repeat stability, latency and token cost before approving the upgrade.

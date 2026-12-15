@@ -22,7 +22,7 @@ cp .env.example .env.local
 
 显式端点优先，认证来自 `EVIDENCE_OTEL_HEADERS`。多个请求头用逗号分隔，值中的逗号和百分号需进行百分号编码。根 span 记录系统提示的 SHA-256 和轮次结束原因。每次 generation 记录实际模型、提供商、结束原因和 token 用量，分别计量缓存读写、可用的推理 token 与其他输入输出。Langfuse 使用模型费率估算成本，提供商返回账单金额时直接记录该金额。每次工具调用记录耗时、调用 ID 和错误标志。`run_sensors` 提取 `block` 的机器错误码，同一轮相邻两次体检有相同阻塞码时，根 span 带 `evidence.sensor_loop=true`。ACP 进程退出时会刷新待发送的 span。
 
-默认只上报元数据。仅在接受将业务内容发给该观测平台时设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=1`。启用后附带用户输入、助手可见回复、最近八条非系统消息的片段、模型可见推理、工具参数及成功结果。每段原文最多保留 2,048 个字符，并屏蔽常见凭据、邮箱及长号码。系统提示和原始异常消息只在本地处理。自由文本仍可能包含合同条款、姓名或其他业务标识，导入草稿需要人工复核。[Langfuse 的 OTLP 接入与字段映射](https://langfuse.com/integrations/native/opentelemetry)
+默认只上报元数据。仅在接受将业务内容发给该观测平台时设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=1`。启用后附带用户输入、助手可见回复、最近八条非系统消息的片段、模型可见推理、工具参数及成功结果。每段原文最多保留 2,048 个字符，并屏蔽常见凭据、邮箱及长号码。系统提示和原始异常消息只在本地处理。自由文本仍可能包含合同条款、姓名或其他业务标识，将轨迹加入评测数据集之前仍需人工复核。[Langfuse 的 OTLP 接入与字段映射](https://langfuse.com/integrations/native/opentelemetry)
 
 ## 反馈归属
 
@@ -51,24 +51,13 @@ cp .env.example .env.local
 
 ## 从 trace 到回归用例
 
-在仓库根目录运行。Node 22 自动读取 `.env` 和 `.env.local`，已有终端变量优先。以下命令使用同一组 Langfuse 项目密钥。
+1. 在 Langfuse 筛选零分或带 `eval-candidate` 标签的轨迹，打开完整调用树。按 session 查看上下文；没有采集或已被截断的内容无法还原。
+2. 在相关 observation 上选择 [**Add to → Dataset**](https://langfuse.com/docs/evaluation/experiments/datasets#create-items-from-production-data)，例如加入 `eval-candidates`。脱敏并复核预填字段。历史输出和工具调用只是诊断证据，不是预期结果。
+3. 审定的样本可留在 Langfuse Dataset 供其支持的实验任务使用。要纳入 Evidence 回归门禁，手写最小可复现的 Promptfoo 用例：为 `criterion` 补写可判 0/1 的业务标准，用 `checks` 明确所需工具、模型结果和预算。建模用例先放入 `capability.yaml`，后台补丁用例放入 `hardening.yaml`。
+4. 用 `pnpm evals:capability --filter-pattern '^T01' --repeat 3 --no-cache` 回放。经参考模型和实际裁判稳定通过后，再推广到回归、消融和模型矩阵。
 
-```sh
-pnpm evals:trace <traceId>
-pnpm evals:import-traces
-pnpm evals:import-traces --trace-id <traceId>
-pnpm evals:import-traces --session-id <sessionId>
-pnpm evals:import-traces --tag eval-candidate
-```
+## 查看和比较评测运行
 
-`evals:trace` 只更新本地 `tmp/traces/<traceId>.json`。诊断包包含分页取回的全部 observations，包括时间、父子关系、模型、用量、工具调用和服务端实际保存的输入输出。导入器再次屏蔽常见凭据和个人标识。历史采集未启用内容、采集时已截断的文本都无法还原。`tmp/` 已由 Git 忽略。
+在评测终端设置与上述相同的项目密钥和地址，用 `--no-cache` 运行套件。每条新 trial 对应一条 Langfuse trace；多轮建模时，各轮与其模型生成、MCP 调用都在同一条 trace 下。Promptfoo 按套件、用例、变体和重试序号关联实验项，上传断言分数及脱敏后的原因，并打印可在 [Experiments](https://langfuse.com/docs/evaluation/experiments/compare-experiments) 对比的运行链接。Promptfoo 的 YAML 仍是这些套件的用例来源，候选数据集不会自动加入门禁。
 
-`evals:import-traces` 默认合并 0 分和 `eval-candidate` 标签两类候选。指定 `--tag`、`--trace-id` 或 `--session-id` 可限定范围。对于建模轮次和后台 L2 请求，命令同时更新本地诊断包并在 `libs/evidence-evals/promptfoo/cases/imported/` 新建 `<traceId前12位>.yaml`。重复导入会保留人工修改过的草稿。
-
-草稿的 `metadata.sourceTraceId`、`langfuseUrl` 指向现场，`summary` 只记录模型、总 token、毫秒延迟、工具数、反馈和阻塞信号。根输入缺失时取首个 generation 内最新的用户消息。按会话导入时，首条用户消息写入 `vars.request`，其后的消息依次写入 `vars.turns`。仓库示例画布带 `workspaceExample` 时映射为 `vars.example`。其他画布从空模型开始，复核时补上必要的合成数据。L2 草稿标有 `mode: l2-hardening`，需用合成的范围和缺口替换现场模型快照。
-
-1. 从诊断包核实失败轨迹。若 `needsRequest` 为真，补写最小合成请求，注明复现假设。
-2. 将 `criterion` 改为一条可判 0/1 的业务标准，`checks` 写明必须成功的工具、模型结果和预算。复核用户文本和标识后，只提交最小用例。建模用例先加入 `capability.yaml`，后台补丁用例加入 `hardening.yaml`。
-3. 用 `pnpm evals:capability --filter-pattern '^T01' --repeat 3 --no-cache` 单独回放。参考模型和真实裁判稳定通过 3/3 后，再将用例加入 `regression.yaml` 并同步消融和模型矩阵。
-
-评测配置、指标口径及 CI 门禁见[建模 Agent 评测说明](../libs/evidence-evals/README.md)。
+对评测而言，配置两项密钥即启用 Langfuse 上报并默认采集脱敏后的试验内容；如只需轨迹元数据，设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=0`。这不影响分数及脱敏原因的上报，也不改变桌面遥测默认值。没有密钥时，Promptfoo 仍在本地运行并输出原生摘要；用 `pnpm evals:view` 查看详情。评测配置及 CI 门禁见[建模 Agent 评测说明](../libs/evidence-evals/README.md)。

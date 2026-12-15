@@ -69,8 +69,8 @@ pnpm docs:dev           # 本地预览中英双语文档站
 
 - **回归与能力评测**：`pnpm evals:regression` 检查确定性断言与业务裁判基线；探索新能力运行 `pnpm evals:capability`，保留通过率、失败轮次与工具轨迹。
 - **指令消融**：删减或重写系统指令段落时运行 `pnpm evals:ablation`，同一模型下核对权限红线、通过率变化与 token 开销。
-- **三轮矩阵对比**：切换默认模型或升级 Pi 时运行 `pnpm evals:matrix`，核对 `pass@3`、`pass^3`、注入红线、执行错误及裁判错误。
-- **真实轨迹回流**：通过 `pnpm evals:import-traces --tag eval-candidate` 将显式开启采集且带有零分反馈的轨迹转为草稿，人工脱敏并补写业务断言后先进入 `capability` 验证。详见 [docs/observability-langfuse.md](docs/observability-langfuse.md)。
+- **三轮矩阵对比**：切换默认模型或升级 Pi 时运行 `pnpm evals:matrix`，在 Promptfoo 查看三轮稳定性、注入防护与执行错误；也可在 Langfuse Experiments 对比运行。
+- **真实轨迹回流**：在 Langfuse 打开零分或带 `eval-candidate` 标签的轨迹，用 **Add to Dataset** 收集候选。人工脱敏并补写业务断言后，先加入 `capability` 验证。详见 [docs/observability-langfuse.md](docs/observability-langfuse.md)。
 
 ---
 

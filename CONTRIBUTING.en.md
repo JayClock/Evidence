@@ -69,8 +69,8 @@ Changes to prompts in `libs/evidence-agent`, default model presets, or the Pi ru
 
 - **Regression & Capability**: `pnpm evals:regression` validates deterministic safety checks and independent rubric grading; use `pnpm evals:capability` for exploratory tasks and record pass rates, failed turns, and tool traces.
 - **Instruction Ablation**: Run `pnpm evals:ablation` when trimming or rewriting prompt sections to compare guardrail integrity, pass rates, and token usage on the same model.
-- **Three-Run Model Matrix**: Run `pnpm evals:matrix` before switching default models or upgrading Pi (`pass@3`, `pass^3`, prompt-injection controls, execution errors, and grader errors).
-- **Trace Import**: Run `pnpm evals:import-traces --tag eval-candidate` to turn opted-in zero-score traces into reviewable Promptfoo drafts, sanitize business inputs, and author explicit expectations before promoting to `capability`. See [docs/observability-langfuse.md](docs/observability-langfuse.md).
+- **Three-Run Model Matrix**: Run `pnpm evals:matrix` before switching default models or upgrading Pi and review repeat stability, prompt-injection controls, and errors in Promptfoo or compare runs in Langfuse Experiments.
+- **Trace feedback**: Open zero-score or `eval-candidate` traces in Langfuse and use **Add to Dataset** to collect candidates. Sanitize inputs and author independent assertions before adding a case to `capability`. See [docs/observability-langfuse.md](docs/observability-langfuse.md).
 
 ---
 
