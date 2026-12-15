@@ -19,7 +19,7 @@
   "model": {
     "id": "insurance-claim",
     "name": "保险理赔与复议",
-    "digest": "sha256:23b880e949c62046163d612d3a1f36c22aaf8faf56e4a27059de287826020189",
+    "digest": "sha256:56ebcc1fb9a9b2e4183f61bc7e0056c03ac4417e67ee410c4478c74d25fa1d4c",
     "mediaType": "application/hal+json"
   },
   "env": {

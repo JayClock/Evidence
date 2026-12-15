@@ -29,7 +29,7 @@
   "model": {
     "id": "model-mxmv1uy9",
     "name": "官网改版设计与源文件交付",
-    "digest": "sha256:560a0324dd138b385e26987e76f9022f2576495fdeaec926672509cb5c54624a",
+    "digest": "sha256:c17d5ad93b8308d602c47143313a8af6b34949491481f8f6950a1088a7d9a4db",
     "mediaType": "application/hal+json"
   },
   "env": {

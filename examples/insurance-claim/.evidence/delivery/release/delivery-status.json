@@ -71,7 +71,7 @@
       "targetRef": "e0463168-5919-5868-a701-a66432517da4"
     }
   ],
-  "modelDigest": "sha256:23b880e949c62046163d612d3a1f36c22aaf8faf56e4a27059de287826020189",
+  "modelDigest": "sha256:56ebcc1fb9a9b2e4183f61bc7e0056c03ac4417e67ee410c4478c74d25fa1d4c",
   "modelId": "insurance-claim",
   "pendingAssumptions": [],
   "status": "synced"

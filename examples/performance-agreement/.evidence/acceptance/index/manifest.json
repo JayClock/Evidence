@@ -18,7 +18,7 @@
   "model": {
     "id": "performance-agreement",
     "name": "销售绩效协议",
-    "digest": "sha256:7920597c4bf56e5fedca24a9df37957d916c80f9d9fa81c42c0b7448a1ec998a",
+    "digest": "sha256:601db8ce122125bebbccdb9e74a6af15e5e9161e6669bd93749f904aef604843",
     "mediaType": "application/hal+json"
   },
   "env": {

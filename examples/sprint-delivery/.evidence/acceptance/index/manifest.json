@@ -18,7 +18,7 @@
   "model": {
     "id": "sprint-delivery",
     "name": "研发敏捷迭代交付",
-    "digest": "sha256:6923e8895f796864ce21cd4877448188eefc326c2ce69622c309ad4b2b4e8c90",
+    "digest": "sha256:82e15fcbe555819c43c9e7c7af786e34d2d23e59a8399d2190cd24f5cbf11aa8",
     "mediaType": "application/hal+json"
   },
   "env": {

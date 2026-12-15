@@ -106,7 +106,7 @@
       "targetRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
     }
   ],
-  "modelDigest": "sha256:b23a78eb8c94f802693a2b229cb78d0b2d027487bffe5891e0319b830fe925bf",
+  "modelDigest": "sha256:95adcfb712fdbf0ed281b7f1f93a9e74ed85cd5490b77d6a93050313928af2eb",
   "modelId": "freight-dispatch",
   "pendingAssumptions": [],
   "status": "synced"
