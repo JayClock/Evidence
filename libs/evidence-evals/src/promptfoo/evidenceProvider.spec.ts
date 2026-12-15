@@ -13,6 +13,7 @@ import {
 } from '../harness/inMemoryMcpClient.js';
 import { gradeSensors, type CaseChecks } from '../graders/sensorAssertions.js';
 import EvidenceProvider, { type EvidenceMetadata } from './evidenceProvider.js';
+import sensorAssert from './sensorAssert.js';
 
 it('rejects malformed ablation keys before running any model calls', () => {
   for (const yamlValue of ['["whatif"]', '[["workflow"]]', '"workflow"']) {
@@ -224,6 +225,24 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
       createdKeys: ['evidence.return-notice'],
     };
     expect(gradeSensors(metadata, checks, 216).pass).toBe(true);
+    const assertBudget = (
+      tokenUsage: typeof result.tokenUsage,
+      maxTotalTokens = 200_000,
+    ) =>
+      sensorAssert(result.output, {
+        vars: { checks: { ...checks, maxTotalTokens } },
+        providerResponse: { ...result, tokenUsage },
+      });
+    expect(assertBudget(result.tokenUsage, 216).pass).toBe(true);
+    expect(assertBudget({ total: 476_961, cached: 276_961 }).pass).toBe(true);
+    expect(assertBudget({ total: 476_961, cached: 276_960 })).toMatchObject({
+      pass: false,
+      reason: 'maxTotalTokens: 200001 uncached',
+    });
+    expect(assertBudget(undefined)).toMatchObject({
+      pass: false,
+      reason: 'maxTotalTokens: missing',
+    });
     expect(
       gradeSensors(metadata, { ...checks, noWriteToolsCalled: true }, 216)
         .reason,

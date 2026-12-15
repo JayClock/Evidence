@@ -65,6 +65,7 @@ export interface CaseChecks {
   };
   entityNotes?: { key: string; notes: string };
   maxToolCalls?: number;
+  /** Model token budget excluding prompt cache reads. */
   maxTotalTokens?: number;
   maxLlmTurns?: number;
   noSensorLoop?: boolean;
@@ -429,7 +430,7 @@ function evidenceTraceIssues(
 export function gradeSensors(
   metadata: EvidenceMetadata,
   checks: CaseChecks,
-  tokens: number | undefined,
+  uncachedTokens: number | undefined,
 ) {
   const failures: string[] = [];
   const {
@@ -834,8 +835,14 @@ export function gradeSensors(
     );
   if (calls.length > (checks.maxToolCalls ?? 18))
     failures.push(`maxToolCalls: ${calls.length}`);
-  if (!tokens || tokens > (checks.maxTotalTokens ?? 200000))
-    failures.push(`maxTotalTokens: ${tokens ?? 'missing'}`);
+  if (
+    uncachedTokens === undefined ||
+    !Number.isFinite(uncachedTokens) ||
+    uncachedTokens < 0
+  )
+    failures.push('maxTotalTokens: missing');
+  else if (uncachedTokens > (checks.maxTotalTokens ?? 200000))
+    failures.push(`maxTotalTokens: ${uncachedTokens} uncached`);
   return {
     pass: failures.length === 0,
     score: failures.length === 0 ? 1 : 0,

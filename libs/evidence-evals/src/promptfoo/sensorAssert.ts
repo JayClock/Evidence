@@ -5,7 +5,10 @@ import type { EvidenceMetadata } from './evidenceProvider.js';
 /** @public JavaScript assertion entry point loaded by Promptfoo. */
 export default function sensorAssert(
   _output: unknown,
-  { vars, providerResponse }: AssertionValueFunctionContext,
+  {
+    vars,
+    providerResponse,
+  }: Pick<AssertionValueFunctionContext, 'vars' | 'providerResponse'>,
 ) {
   const metadata = providerResponse?.metadata;
   if (!metadata?.sensorOutcome || !Array.isArray(metadata.toolCalls))
@@ -14,9 +17,12 @@ export default function sensorAssert(
       score: 0,
       reason: 'Missing Evidence provider results',
     };
+  const { total, cached = 0 } = providerResponse?.tokenUsage ?? {};
+  const uncachedTokens =
+    total !== undefined && total > 0 ? total - cached : undefined;
   return gradeSensors(
     metadata as EvidenceMetadata,
     (vars.checks ?? {}) as CaseChecks,
-    providerResponse?.tokenUsage?.total,
+    uncachedTokens,
   );
 }

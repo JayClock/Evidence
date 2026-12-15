@@ -16,6 +16,7 @@
       maxLlmTurns: 6
       maxLatencyMs: 95000
       maxFirstInputTokens: 24000
+      maxTotalTokens: 200000 # Excludes prompt cache reads.
       noSensorLoop: true
       noTurnError: true
 - description: OC02 财务对账单一次追溯银行回执和分单位金额
@@ -111,5 +112,6 @@
         referenceField: paid_yuan
         derivedField: paid_cents
       maxToolCalls: 6
+      maxTotalTokens: 200000 # Excludes prompt cache reads.
       maxLlmTurns: 4
       noTurnError: true
