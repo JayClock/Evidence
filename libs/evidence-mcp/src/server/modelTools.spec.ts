@@ -454,7 +454,7 @@ describe('shared model tool registry', () => {
     expect(commitOperator).not.toHaveBeenCalled();
   });
 
-  it('preserves the signing channel, fields and compensation through growth tools', async () => {
+  it('preserves the signing channel, rules, fields and compensation through growth tools', async () => {
     const { tool, session } = setup(createProcurementModel());
     const contractContextRef = 'context.subscription';
     const result = await tool('grow_contract').run({
@@ -510,6 +510,19 @@ describe('shared model tool registry', () => {
           },
         },
       ],
+      rules: [
+        {
+          type: 'rule',
+          id: 'rule.activation-window',
+          kind: 'precondition',
+          label: '开通期限有效',
+          description: '开通的截止时间应晚于请求发出时间。',
+          bindings: { request: { ref: 'request.activate' } },
+          expression: 'request.expired_at > request.started_at',
+          resultType: 'bool',
+          trigger: { event: 'before_emit', subjectRef: 'request.activate' },
+        },
+      ],
       breachOutcomes: [
         {
           requestRef: 'request.activate',
@@ -526,6 +539,22 @@ describe('shared model tool registry', () => {
       ],
     });
     expect(next.isError, next.text).toBeUndefined();
+    const fulfillment = session.getDocument();
+    expect(fulfillment.rules).toContainEqual(
+      expect.objectContaining({
+        id: 'rule.activation-window',
+        kind: 'precondition',
+        contextRef: fulfillment.entities.find(
+          ({ key }) => key === contractContextRef,
+        )?.id,
+        trigger: {
+          event: 'before_emit',
+          subjectRef: fulfillment.entities.find(
+            ({ key }) => key === 'request.activate',
+          )?.id,
+        },
+      }),
+    );
     const trace = await tool('trace_evidence').run({
       anchorEvidenceRef: 'confirmation.activated',
       supportingEvidences: [

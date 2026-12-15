@@ -36,7 +36,7 @@ export const MODELING_PROMPT = `# 业务模型约束
 - 渠道签约在 grow_contract 中通过 signedFromProposalRef 指定终局 proposal，或通过 upsert_relationships 保存 signs。rfp（包括反询价）不能签约。合同不得用 references 指向渠道内任何凭证，合同属性的 source.entityRef 不得指向渠道或其中的凭证。合同只声明自身条款，签约时按值传入。
 - 询价与报价属于合同前的渠道响应，不是履约项。履约请求是可指认的权利主张，履约确认是义务交付结果。单向协议只建已约定的履约，权利方按每项约定确定。两个责任角色必须分别属于同一合同的不同当事方。默认由主张方发出请求，由实际决定或交付一方负责确认；同一方提交的转账截图、材料等为支撑凭证。跨合同协作通过凭证角色组织。
 - 用 trace_evidence 建本地凭证角色（\`role.evidence\`），其 playedBy 可填跨上下文的时点凭证，或同上下文的 role.context。role.context 的 playedBy 填另一上下文的合同；role.domain 和 role.third_party 声明能力操作。禁止角色化 \`fulfillment_request\`。
-- 区分申请金额、合同应付额与实际到账金额。仅在同一数据确实传递时引用具体来源属性；不同业务含义不可合并。直接取值绑定具体合同参数、前序凭证属性或领域属性；请求输入和结果事实只标在各自的产生者。用 trace_evidence 的 derivationRules 同批保存派生规则，target 指定目标字段，CEL 读取已建模输入；工作日历等依赖尚未建模时，保留原始含义，不换算成自然日或捏造表达式。
+- 区分申请金额、合同应付额与实际到账金额。仅在同一数据确实传递时引用具体来源属性；不同业务含义不可合并。直接取值绑定具体合同参数、前序凭证属性或领域属性；请求输入和结果事实只标在各自的产生者。首次生长时用 grow_fulfillment.rules 保存同批可解析的履约派生规则；依赖本次追溯补齐的上游输入时，用 trace_evidence 的 derivationRules 同批保存。target 指定目标字段，CEL 读取已建模输入；工作日历等依赖尚未建模时，保留原始含义，不换算成自然日或捏造表达式。
 - 写规则时，bindings 声明 CEL 读取的输入。derivation 只写 target。其余规则用 trigger.subjectRef 指明触发凭证：precondition、eligibility 在 before_emit 检查，invariant 在 on_emit 检查。completion 和凭确认判定的 breach 用 on_emit，subjectRef 指向确认，requestRef 指向被判定的履约请求。超时 breach 用 on_deadline，subjectRef 指向请求。仅确认判定填写 requestRef。
 - ${RULE_COUNTEREXAMPLE_INSTRUCTIONS}
 - 用 grow_fulfillment 同批提交请求、确认、完成规则和违约处置。请求引用根合同，确认引用所属请求。事后结构微调用 upsert_entities 的 transform。只有确有另一项责任时才建立补偿履约。

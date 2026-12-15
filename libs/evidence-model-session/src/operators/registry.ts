@@ -123,7 +123,7 @@ const definitions = [
     name: 'grow_fulfillment',
     label: '履约生长',
     description:
-      '在既有合同下长出履约请求、确认、完成规则与违约救济。使用 tracesTo 从当前凭证指向上游凭证。',
+      '在既有合同下长出履约请求、确认和违约救济。用 rules 同批声明前置守卫（precondition / eligibility）、不变量（invariant）和派生规则（derivation）；完成与违约规则分别通过 fulfillmentPairs[].completionRule 和 breachOutcomes[].breachRule 声明。使用 tracesTo 指向上游凭证。',
     inputSchema: GrowFulfillmentInputSchema,
     apply: growFulfillment,
     summarize: ({ fulfillmentPairs, breachOutcomes }) =>

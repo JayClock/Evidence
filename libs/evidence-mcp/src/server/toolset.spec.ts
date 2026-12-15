@@ -1016,6 +1016,9 @@ describe('createEvidenceTools', () => {
     expect(SERVER_INSTRUCTIONS).toMatch(
       /get_modeling_bootstrap_context[^\n]+grow_contract[^\n]+grow_fulfillment[^\n]+trace_evidence[^\n]+upsert_stories/,
     );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /grow_fulfillment\.rules[^\n]+do not call mutate_rules separately/,
+    );
     expect(SERVER_INSTRUCTIONS).toContain(
       'Review all supplied comments together',
     );

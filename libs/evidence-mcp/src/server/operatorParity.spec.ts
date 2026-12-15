@@ -365,6 +365,19 @@ const cases = {
           responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
         },
       ],
+      rules: [
+        {
+          type: 'rule',
+          id: 'rule.record-timestamp',
+          kind: 'invariant',
+          label: '记录须有时间',
+          description: '内部记录发出时应有创建时间。',
+          bindings: { record: { ref: 'evidence.parity' } },
+          expression: 'has(record.created_at)',
+          resultType: 'bool',
+          trigger: { event: 'on_emit', subjectRef: 'evidence.parity' },
+        },
+      ],
     },
     invalid: {
       contractContextRef: missing,

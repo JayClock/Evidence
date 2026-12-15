@@ -160,7 +160,12 @@ describe('evidence modeling instructions', () => {
       /grow_fulfillment[^\n]+trace_evidence[^\n]+支撑凭证/,
     );
     expect(MODELING_PROMPT).toMatch(/playedBy[^\n]+tracesTo[^\n]+上游/);
-    expect(MODELING_PROMPT).toContain('trace_evidence 的 derivationRules');
+    expect(STORMING_PROMPT).toMatch(
+      /grow_fulfillment\.rules[^。]+首稿不另调 mutate_rules/,
+    );
+    expect(MODELING_PROMPT).toMatch(
+      /grow_fulfillment\.rules[^。]+trace_evidence 的 derivationRules/,
+    );
     expect(EVIDENCE_SYSTEM_PROMPT).not.toMatch(
       /\b(relationships|boundaryRoles|participantRef|providerRef|contextRoleRef|respondsToRef)\b/,
     );

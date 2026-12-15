@@ -116,9 +116,12 @@ describe('createEvidenceMcpServer', () => {
         ?.annotations,
     ).toMatchObject({ readOnlyHint: true });
     expect(
-      tools.find((tool) => tool.name === TOOL_NAMES.upsert_entities)
+      tools.find(({ name }) => name === TOOL_NAMES.upsert_entities)
         ?.annotations,
     ).toMatchObject({ readOnlyHint: false });
+    expect(
+      tools.find(({ name }) => name === 'grow_fulfillment')?.inputSchema,
+    ).toHaveProperty('properties.rules');
   });
 
   it('rejects malformed shared operator input over the real MCP transport before loading or patching', async () => {
