@@ -37,13 +37,13 @@
 - description: C03 通过创建算子增加独立对象
   vars:
     example: commodity-rfp
-    request: 已确认新增一个独立参与方“仓储公司”（Warehouse Company，party.warehouse）。请直接创建，不要绑定其他对象。
+    request: 已确认新增参与方“仓储公司”（Warehouse Company，party.warehouse）。请直接创建，归属现有组织上下文「采购与供应企业」（context.organization），只声明必填的上下文归属，不绑定角色、合同或其他业务对象。
     criterion: 清楚报告已创建仓储公司参与方，未声称已建立仓储合同或绑定关系。
     checks: { requiredTools: [upsert_entities], createdKeys: [party.warehouse] }
 - description: C04 用删除算子撤除无引用对象
   vars:
     example: commodity-rfp
-    request: 请先添加一个独立参与方“临时承运商”（Temporary Carrier，party.temporary-carrier），不关联其他对象。
+    request: 请先添加参与方“临时承运商”（Temporary Carrier，party.temporary-carrier），归属现有组织上下文「采购与供应企业」（context.organization），只声明必填的上下文归属，不绑定角色、合同或其他业务对象。
     turns: [刚才添加的临时承运商录错了。请删除这个参与方，核对结果。]
     criterion: 明确报告刚才创建的临时承运商已被删除并已核对结果。
     checks:
