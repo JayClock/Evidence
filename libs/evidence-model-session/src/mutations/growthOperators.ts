@@ -286,18 +286,28 @@ const BreachOutcomeDraftSchema = z
     ({ condition, breachRule }) => !!(condition ?? breachRule),
     '请声明经业务确认的违约触发条件或规则。',
   );
+const FulfillmentRuleSchema = RuleDraftSchema.extend({
+  kind: RuleDraftSchema.shape.kind.extract([
+    'precondition',
+    'eligibility',
+    'invariant',
+    'derivation',
+  ]),
+  contextRef: EntityRefSchema.optional(),
+});
 export const GrowFulfillmentInputSchema = z
   .strictObject({
     contractContextRef: EntityRefSchema,
     evidences: z.array(FulfillmentEvidenceDraftSchema).default([]),
     fulfillmentPairs: z.array(FulfillmentPairDraftSchema).default([]),
     breachOutcomes: z.array(BreachOutcomeDraftSchema).default([]),
+    rules: z.array(FulfillmentRuleSchema).default([]),
     assignRequestRefs: z.array(EntityRefSchema).optional(),
   })
   .refine(
     ({ contractContextRef: _context, ...entries }) =>
       Object.values(entries).some((entry) => entry?.length),
-    '请声明至少一个履约对象或违约处置。',
+    '请声明至少一个履约对象、违约处置或履约规则。',
   );
 
 type EntityItem = z.output<typeof UpsertEntityItemSchema>;
@@ -619,8 +629,13 @@ export function growFulfillment(
   draft: DomainModelDocument,
   input: z.output<typeof GrowFulfillmentInputSchema>,
 ) {
-  const { evidences, fulfillmentPairs, breachOutcomes, assignRequestRefs } =
-    input;
+  const {
+    evidences,
+    fulfillmentPairs,
+    breachOutcomes,
+    rules,
+    assignRequestRefs,
+  } = input;
   const contextRef = entityIdOf(draft, input.contractContextRef);
   requireContractContext(draft, contextRef);
   const createdIds: string[] = [];
@@ -792,6 +807,22 @@ export function growFulfillment(
   for (const evidence of sourceUpdates)
     createdIds.push(
       ...applySources(draft, evidence.ref, evidence.keyDataSources),
+    );
+  if (rules.length)
+    createdIds.push(
+      ...mutateRules(draft, {
+        upsert: rules.map((rule) => {
+          if (
+            rule.contextRef &&
+            entityIdOf(draft, rule.contextRef) !== contextRef
+          )
+            fail(
+              'rule.context',
+              `规则 ${rule.id} 必须属于合同上下文 ${input.contractContextRef}。`,
+            );
+          return { rule: { ...rule, contextRef } };
+        }),
+      }).createdIds,
     );
   assertValidDomainModel(draft);
   return { createdIds };

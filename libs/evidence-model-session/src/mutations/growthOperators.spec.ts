@@ -360,6 +360,169 @@ describe('model growth', () => {
     ).toBe(false);
   });
 
+  it('writes a fulfillment pair with an inline guard and a derivation', () => {
+    const { document, result } = executeOperator(sign(), {
+      operator: 'grow_fulfillment',
+      input: {
+        contractContextRef: 'context.software',
+        fulfillmentPairs: [
+          {
+            request: {
+              key: 'request.payment',
+              label: '付款请求',
+              responsibleRoleRef: 'role.client',
+              deadlineMeaning: '付款请求发出后一周内付款。',
+            },
+            result: {
+              kind: 'confirmation',
+              key: 'confirmation.receipt',
+              label: '收款确认',
+              responsibleRoleRef: 'role.vendor',
+              keyData: [
+                {
+                  name: 'amount_yuan',
+                  label: '实收金额（元）',
+                  meaning: '财务核实的到账金额。',
+                  valueType: 'int',
+                  required: true,
+                },
+                {
+                  name: 'amount_cents',
+                  label: '实收金额（分）',
+                  meaning: '实收金额按分计。',
+                  valueType: 'int',
+                  required: true,
+                },
+              ],
+            },
+          },
+        ],
+        rules: [
+          {
+            type: 'rule',
+            id: 'rule.receipt-after-request',
+            kind: 'precondition',
+            label: '付款后方可确认',
+            description: '收款确认时间不得早于付款请求。',
+            bindings: {
+              request: { ref: 'request.payment' },
+              receipt: { ref: 'confirmation.receipt' },
+            },
+            expression: 'receipt.confirmed_at >= request.started_at',
+            resultType: 'bool',
+            trigger: {
+              event: 'before_emit',
+              subjectRef: 'confirmation.receipt',
+            },
+          },
+          {
+            type: 'rule',
+            id: 'rule.amount-cents',
+            kind: 'derivation',
+            label: '换算为分',
+            description: '实收金额乘以一百。',
+            contextRef: 'context.software',
+            bindings: { receipt: { ref: 'confirmation.receipt' } },
+            expression: 'receipt.amount_yuan * 100',
+            resultType: 'int',
+            target: {
+              entityRef: 'confirmation.receipt',
+              attribute: 'amount_cents',
+            },
+          },
+        ],
+      },
+    });
+    const context = resolveEntityInDraft(document, 'context.software');
+    const request = resolveEntityInDraft(document, 'request.payment');
+    const receipt = resolveEntityInDraft(document, 'confirmation.receipt');
+    expect(result.createdIds).toEqual(
+      expect.arrayContaining([
+        'rule.receipt-after-request',
+        'rule.amount-cents',
+      ]),
+    );
+    expect(document.rules).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: 'completion' }),
+        expect.objectContaining({
+          id: 'rule.receipt-after-request',
+          kind: 'precondition',
+          contextRef: context.id,
+          bindings: {
+            request: { ref: request.id },
+            receipt: { ref: receipt.id },
+          },
+          trigger: { event: 'before_emit', subjectRef: receipt.id },
+        }),
+        expect.objectContaining({
+          id: 'rule.amount-cents',
+          contextRef: context.id,
+          target: { entityRef: receipt.id, attribute: 'amount_cents' },
+        }),
+      ]),
+    );
+    const amount = receipt.attributes!.find(
+      ({ name }) => name === 'amount_cents',
+    );
+    expect(amount?.derivedByRuleRef).toBe('rule.amount-cents');
+    expect(amount?.source).toBeUndefined();
+  });
+
+  it.each(['completion', 'breach'])(
+    'rejects %s in the standalone fulfillment rules array',
+    (kind) => {
+      const parsed = GrowFulfillmentInputSchema.safeParse({
+        contractContextRef: 'context.software',
+        rules: [
+          {
+            type: 'rule',
+            id: 'rule.decision',
+            kind,
+            label: '履约判定',
+            description: '履约判定。',
+            bindings: {},
+            expression: 'true',
+            resultType: 'bool',
+          },
+        ],
+      });
+      expect(parsed.error?.issues).toEqual([
+        expect.objectContaining({ path: ['rules', 0, 'kind'] }),
+      ]);
+    },
+  );
+
+  it('accepts a rules-only write but rejects a rule assigned to another context', () => {
+    const baseline = sign();
+    const rule = {
+      type: 'rule',
+      id: 'rule.signing-time',
+      kind: 'invariant',
+      label: '签约时间必须存在',
+      description: '签约凭证须记录生效时间。',
+      bindings: { agreement: { ref: 'evidence.agreement' } },
+      expression: 'has(agreement.signed_at)',
+      resultType: 'bool',
+      trigger: { event: 'on_emit', subjectRef: 'evidence.agreement' },
+    } as const;
+    const contractContextRef = 'context.software';
+    const { result } = executeOperator(baseline, {
+      operator: 'grow_fulfillment',
+      input: { contractContextRef, rules: [rule] },
+    });
+    expect(result.createdIds).toEqual(['rule.signing-time']);
+    expect(() =>
+      executeOperator(baseline, {
+        operator: 'grow_fulfillment',
+        input: {
+          contractContextRef,
+          rules: [{ ...rule, contextRef: 'context.quote' }],
+        },
+      }),
+    ).toThrow(expect.objectContaining({ code: 'rule.context' }));
+  });
+
   it('writes the fulfillment pair and breach with inline upstream references', () => {
     const { document: withBank } = executeOperator(sign(), {
       operator: 'trace_evidence',
