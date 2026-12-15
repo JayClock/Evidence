@@ -46,7 +46,6 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     onSelectEdge,
     onQuickMutate,
     onDispatchIntent,
-    onInspect,
     viewMode,
     graph,
   } = useCanvasInteraction();
@@ -196,11 +195,6 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         )
       : null;
   const select = () => onSelectEdge(edge.relationshipId);
-  const inspect = () => {
-    select();
-    onInspect?.();
-  };
-  const activate = flowActive ? inspect : select;
   const cycle = (end: 'source' | 'target') =>
     quick?.updateCardinality({
       relationshipId: edge.relationshipId,
@@ -240,7 +234,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           ? (event) => {
               event.stopPropagation();
               event.currentTarget.focus();
-              activate();
+              select();
             }
           : undefined
       }
@@ -252,7 +246,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
                 (event.key === 'Enter' || event.key === ' ')
               ) {
                 event.preventDefault();
-                activate();
+                select();
               }
             }
           : undefined
@@ -472,7 +466,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         data-evidence-capture-hide=""
       >
         <ContextMenuGroup>
-          <ContextMenuItem onSelect={inspect}>查看关系详情</ContextMenuItem>
+          <ContextMenuItem onSelect={select}>选择关系</ContextMenuItem>
           {viewMode !== 'simplified' &&
             data.canSetCardinality &&
             (['source', 'target'] as const).map((end) => (

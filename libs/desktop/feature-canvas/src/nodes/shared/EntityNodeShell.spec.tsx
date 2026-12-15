@@ -48,11 +48,10 @@ const fallbackSteps: FlowHighlightResult['orderedSteps'] = [
 
 afterEach(() => vi.restoreAllMocks());
 
-it('composes primary selection, Flow decoration, separate badge controls and inspection', async () => {
+it('composes primary selection, Flow decoration, separate badge controls and context selection', async () => {
   const onSelect = vi.fn(),
     onSelectFlowStep = vi.fn(),
-    onSelectFork = vi.fn(),
-    onInspect = vi.fn();
+    onSelectFork = vi.fn();
   render(
     <TestLeafNode
       node={node}
@@ -68,7 +67,6 @@ it('composes primary selection, Flow decoration, separate badge controls and ins
         flowActive: true,
         onSelectFlowStep,
         onSelectFork,
-        onInspect,
       }}
     />,
   );
@@ -89,10 +87,11 @@ it('composes primary selection, Flow decoration, separate badge controls and ins
   expect(onSelectFlowStep).toHaveBeenLastCalledWith(1);
   expect(onSelect).toHaveBeenLastCalledWith(id, false);
   fireEvent.contextMenu(card);
-  fireEvent.click(
-    await screen.findByRole('menuitem', { name: '查看对象详情' }),
-  );
-  expect(onInspect).toHaveBeenCalledTimes(2);
+  fireEvent.click(await screen.findByRole('menuitem', { name: '选择对象' }));
+  expect(onSelect.mock.calls).toEqual([
+    [id, false],
+    [id, false],
+  ]);
 });
 
 it('renders the live step state and runs the selected step without selecting the card', () => {

@@ -25,12 +25,19 @@ const intentBar = () => {
   fireEvent.keyDown(window, { key: 'l', metaKey: true });
   return within(screen.getByRole('region', { name: 'AI 指令' }));
 };
-const details = () => {
-  const rail = document.querySelector<HTMLElement>(
-    '[data-region="right-inspector"]',
+const relationActions = () =>
+  within(screen.getByRole('group', { name: '关系操作' }));
+const entityActions = () =>
+  within(screen.getByRole('group', { name: '对象操作' }));
+const rename = (label: string, value: string) => {
+  fireEvent.click(screen.getByRole('button', { name: '重命名' + label }));
+  const popover = within(
+    screen.getByRole('dialog', { name: '重命名' + label }),
   );
-  if (!rail) throw new Error('Inspector is missing from the editor');
-  return within(rail);
+  const input = popover.getByRole('textbox', { name: label });
+  fireEvent.keyDown(input, { key: 'Delete' });
+  fireEvent.change(input, { target: { value } });
+  fireEvent.click(popover.getByRole('button', { name: '保存' }));
 };
 
 describe('direct manipulation in the desktop editor', () => {
@@ -44,10 +51,10 @@ describe('direct manipulation in the desktop editor', () => {
       container.querySelector('[data-edge-id="relation.carrier-2"]')!,
     );
     expect(api.calls.persistence).toHaveLength(0);
-    const alert = within(
-      details().getByRole('region', { name: '未隔离跨合同直连' }),
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(
+      relationActions().getByRole('button', { name: 'AI 角色化隔离' }),
     );
-    fireEvent.click(alert.getByRole('button', { name: 'AI 角色化并反转依赖' }));
     await screen.findByRole('region', { name: '画布 AI 对话' });
     await waitFor(() =>
       expect(api.calls.prompt).toEqual([
@@ -114,43 +121,22 @@ describe('direct manipulation in the desktop editor', () => {
     ).toBe(false);
   });
 
-  it('inspects an endpoint without offering manual object deletion or role rebinding', async () => {
-    const doc = createDesktopFixture();
-    const edge = doc.relationships.find((edge) => edge.kind === 'references');
-    if (!edge)
-      throw new Error('Expected a reference in the procurement fixture');
-    edge.notes = '核对交付回执后办理验收。';
-    const api = readyProject(doc);
-    const { container } = render(editor);
+  it('selects a node from its context menu without opening a drawer or deleting it by keyboard', async () => {
+    const api = readyProject();
+    render(editor);
     await readyCanvas();
-    const hit = container.querySelector(`[data-edge-hit="${edge.id}"]`);
-    if (!hit) throw new Error('Reference is missing from the canvas');
-    fireEvent.click(hit);
-    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
-    const relation = screen.getByRole('region', { name: '关系详情' });
-    expect(relation).toHaveTextContent(edge.notes);
-    expect(relation).toHaveTextContent(edge.id);
-    expect(relation).toHaveTextContent('正常履约 (primary)');
-    fireEvent.click(
-      within(relation).getByRole('button', { name: '交付确认（商品采购）' }),
-    );
-    const inspector = within(screen.getByRole('region', { name: '交付确认' }));
-    expect(inspector.getByRole('textbox', { name: '业务名称' })).toHaveValue(
-      '交付确认',
-    );
-    expect(inspector.queryByRole('button', { name: '更多操作' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
     const node = screen.getByRole('button', { name: '交付确认（履约确认）' });
-    for (const key of ['Delete', 'Backspace']) fireEvent.keyDown(node, { key });
-    expect(node).toHaveAttribute('aria-pressed', 'true');
-    expect(api.calls.persistence).toHaveLength(0);
     fireEvent.contextMenu(node);
     const menu = within(
       await screen.findByRole('menu', { name: '交付确认的操作' }),
     );
-    expect(menu.getAllByRole('menuitem')).toEqual([
-      menu.getByRole('menuitem', { name: '查看对象详情' }),
-    ]);
+    fireEvent.click(menu.getByRole('menuitem', { name: '选择对象' }));
+    expect(entityActions().getByText('交付确认')).toBeVisible();
+    for (const key of ['Delete', 'Backspace']) fireEvent.keyDown(node, { key });
+    expect(node).toHaveAttribute('aria-pressed', 'true');
+    expect(api.calls.persistence).toHaveLength(0);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('routes edge labels, cardinality and deletion through the same undo stack and restores the route', async () => {
@@ -181,30 +167,31 @@ describe('direct manipulation in the desktop editor', () => {
     const route = hit().getAttribute('points');
     fireEvent.click(hit());
     expect(edge()).toHaveAttribute('aria-pressed', 'true');
-    const inspector = within(screen.getByRole('region', { name: '关系详情' }));
-    const label = inspector.getByRole('textbox', { name: '关系名称' });
-    act(() => label.focus());
-    fireEvent.keyDown(label, { key: 'Delete' });
-    fireEvent.change(label, { target: { value: '交付验收依据' } });
-    fireEvent.keyDown(label, { key: 'Enter' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rename('关系名称', '交付验收依据');
     expect(saved()?.label).toBe('交付验收依据');
-    chooseOption(inspector.getByLabelText('起点基数'), '1..1');
-    chooseOption(inspector.getByLabelText('起点基数'), '1..N');
-    expect(inspector.getByLabelText('起点基数')).toHaveTextContent('1..N');
-    chooseOption(inspector.getByLabelText('终点基数'), '0..1');
+    const source = relationActions().getByRole('combobox', {
+      name: '起点基数',
+    });
+    const target = relationActions().getByRole('combobox', {
+      name: '终点基数',
+    });
+    chooseOption(source, '1');
+    chooseOption(source, '1..*');
+    chooseOption(target, '0..1');
+    expect(source).toHaveTextContent('1..*');
+    expect(target).toHaveTextContent('0..1');
     expect(saved()).toMatchObject({
       sourceCardinality: { min: 1, max: 'many' },
       targetCardinality: { min: 0, max: 1 },
     });
-    expect(inspector.getByLabelText('终点基数')).toHaveTextContent('0..1');
     expect(api.calls.persistence).toHaveLength(4);
-    fireEvent.keyDown(inspector.getByRole('button', { name: '更多操作' }), {
-      key: 'ArrowDown',
-    });
-    fireEvent.click(screen.getByRole('menuitem', { name: '删除关系' }));
+    fireEvent.click(
+      relationActions().getByRole('button', { name: '删除关系' }),
+    );
     expect(saved()).toBeUndefined();
     expect(edge()).toBeNull();
-    expect(screen.queryByRole('region', { name: '关系详情' })).toBeNull();
+    expect(screen.queryByRole('group', { name: '关系操作' })).toBeNull();
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     expect(saved()?.label).toBe('交付验收依据');
     expect(hit()).toHaveAttribute('points', route);
@@ -218,58 +205,29 @@ describe('direct manipulation in the desktop editor', () => {
     expect(api.calls.persistence).toHaveLength(9);
   });
 
-  it('edits names and field sources in the inspector and shows the assigned role read-only', async () => {
+  it('renames the selected entity and keeps the assigned role read-only', async () => {
     const fixture = createDesktopFixture();
     const request = fixture.entities.find(
       (e) => e.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     )!;
-    request.attributes!.push({
-      name: 'due_at',
-      label: '应交时间',
-      meaning: '本次要求交付的时间',
-      valueType: 'timestamp',
-      required: false,
-      keyData: true,
-    });
-    const derivedModel = executeOperator(fixture, {
-      operator: 'upsert_entities',
-      input: {
-        entities: [
-          {
-            ref: request.id,
-            keyDataSources: [
-              {
-                attribute: 'due_at',
-                decision: { kind: 'expression', expression: 'self.expired_at' },
-              },
-            ],
-          },
-        ],
-      },
-    }).document;
-    const api = readyProject(derivedModel);
+    const api = readyProject(fixture);
     render(editor);
     await readyCanvas();
     const canvas = within(screen.getByLabelText('履约模型画布'));
-    const requestNode = () =>
-      canvas.getByRole('button', { name: '交付请求（履约请求）' });
-    fireEvent.click(requestNode());
-    const lens = screen.getByRole('radio', { name: '工程视角' });
-    fireEvent.click(lens);
-    expect(screen.getByRole('button', { name: '工程检查' })).toBeVisible();
-    const badge = within(requestNode()).getByLabelText('责任角色：供应方');
+    const requestNode = canvas.getByRole('button', {
+      name: '交付请求（履约请求）',
+    });
+    fireEvent.click(requestNode);
+    fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
+    const badge = within(requestNode).getByLabelText('责任角色：供应方');
     expect(badge).toHaveTextContent('供应方');
     expect(badge).not.toHaveAttribute('tabindex');
     expect(canvas.queryByRole('button', { name: /切换责任角色/ })).toBeNull();
-    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
-    const name = details().getByRole('textbox', { name: '业务名称' });
-    fireEvent.change(name, { target: { value: '设备交付请求' } });
-    fireEvent.blur(name);
-    const saved = () => api.calls.persistence.at(-1)!.document;
+    rename('对象名称', '设备交付请求');
     const savedRequest = () =>
-      saved().entities.find((e) => e.id === request.id)!;
+      api.calls.persistence
+        .at(-1)!
+        .document.entities.find((e) => e.id === request.id)!;
     expect(savedRequest()).toMatchObject({
       label: '设备交付请求',
       name: request.name,
@@ -277,36 +235,10 @@ describe('direct manipulation in the desktop editor', () => {
     });
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     expect(savedRequest().label).toBe(request.label);
-    expect(name).toHaveValue(request.label);
+    expect(entityActions().getByText(request.label)).toBeVisible();
     fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
     expect(savedRequest().label).toBe('设备交付请求');
-    expect(name).toHaveValue('设备交付请求');
-    expect(details().queryByRole('combobox', { name: /经办角色/ })).toBeNull();
-    fireEvent.click(details().getByRole('button', { name: 'due_at 字段详情' }));
-    const derived = saved();
-    const id = savedRequest().attributes!.find(
-      (a) => a.name === 'due_at',
-    )!.derivedByRuleRef;
-    const writes = api.calls.persistence.length;
-    fireEvent.click(details().getByRole('button', { name: 'AI 编辑派生公式' }));
-    await waitFor(() =>
-      expect(api.calls.prompt[0]).toMatchObject({
-        focus: { kind: 'entities', nodeIds: [request.id], inquiry: 'trace' },
-        text: expect.stringMatching(/due_at.*self\.expired_at/),
-      }),
-    );
-    expect(api.calls.persistence).toHaveLength(writes);
-    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
-    fireEvent.click(details().getByRole('button', { name: 'due_at 字段详情' }));
-    const lock = await details().findByRole('button', { name: '设为入参' });
-    await waitFor(() => expect(lock).toBeEnabled());
-    fireEvent.click(lock);
-    expect(
-      savedRequest().attributes!.find((a) => a.name === 'due_at'),
-    ).toMatchObject({ source: { kind: 'fact' } });
-    expect(saved().rules.some((r) => r.id === id)).toBe(false);
-    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
-    expect(saved()).toEqual(derived);
+    expect(entityActions().getByText('设备交付请求')).toBeVisible();
   });
 
   it('pins a multi-selection while three operators apply in one reversible turn', async () => {
@@ -420,16 +352,8 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.click(screen.getByRole('button', { name: /^商品询价（/ }), {
       ctrlKey: true,
     });
-    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
-    expect(screen.getByRole('region', { name: '已选 2 个对象' })).toBeVisible();
-    expect(
-      screen.queryByRole('region', { name: '链式联调' }),
-    ).not.toBeInTheDocument();
-    const summary = within(details().getByRole('region', { name: '多选摘要' }));
-    expect(
-      summary.getAllByRole('listitem').map((li) => li.textContent),
-    ).toEqual(['商品报价', '商品询价']);
-    expect(summary.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('group', { name: '对象操作' })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(
       intentBar().getByRole('button', { name: '澄清本轮协商条款' }),
     );

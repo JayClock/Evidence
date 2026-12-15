@@ -105,7 +105,6 @@ interface CanvasViewportProps {
   domainFocus?: ReactNode;
   onOpenDomain?: (id: string) => void;
   onFoldContext?: (id: string, collapsed: boolean) => void;
-  onInspect?: (explicit?: true) => void;
   layout: DomainGraphLayout;
   document: DomainModelDocument;
   viewMode: CanvasViewMode;
@@ -266,7 +265,6 @@ const CanvasSurface = ({
   onQuickMutate,
   routeLabels,
   onDispatchIntent,
-  onInspect,
   layout,
   document,
   viewMode,
@@ -884,7 +882,6 @@ const CanvasSurface = ({
       onFoldContext: onFoldContext && foldAtButton,
       onQuickMutate,
       onDispatchIntent,
-      onInspect,
       onSelectNode,
       onSelectEdge,
     }),
@@ -910,7 +907,6 @@ const CanvasSurface = ({
       foldAtButton,
       onQuickMutate,
       onDispatchIntent,
-      onInspect,
     ],
   );
 

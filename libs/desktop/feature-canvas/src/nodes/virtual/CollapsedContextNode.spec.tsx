@@ -33,13 +33,11 @@ it('renders an opaque placeholder id as an expandable Flow target, never an insp
   const summary = summarizeCards(doc).get(entity.id)!;
   const onSelectFlowStep = vi.fn(),
     onSelectNode = vi.fn(),
-    onInspect = vi.fn(),
     onFoldContext = vi.fn();
   const interaction = {
     placeholders,
     onSelectFlowStep,
     onSelectNode,
-    onInspect,
     onFoldContext,
   };
   const { rerender } = render(
@@ -59,7 +57,6 @@ it('renders an opaque placeholder id as an expandable Flow target, never an insp
   fireEvent.contextMenu(card);
   fireEvent.doubleClick(card);
   expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-  expect(onInspect).not.toHaveBeenCalled();
   const expand = screen.getByRole('button', { name: /展开上下文：托管合同/ });
   expect(expand).toHaveAttribute('aria-expanded', 'false');
   fireEvent.click(expand);
@@ -89,5 +86,4 @@ it('renders an opaque placeholder id as an expandable Flow target, never an insp
   fireEvent.click(activeCard);
   expect(onSelectFlowStep).toHaveBeenCalledExactlyOnceWith(2);
   expect(onSelectNode).not.toHaveBeenCalled();
-  expect(onInspect).not.toHaveBeenCalled();
 });

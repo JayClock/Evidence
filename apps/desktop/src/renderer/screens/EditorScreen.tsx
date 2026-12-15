@@ -740,7 +740,6 @@ const EditorWorkspace = ({
                   modeling={modeling}
                   navigation={navigation}
                   playback={playback}
-                  quickMutate={quickMutate}
                   initialPrompt={initialPrompt}
                   startAiDraft={startAiDraft}
                 />

@@ -304,7 +304,6 @@ describe('CanvasViewport', () => {
       focusRequest: null,
       zoomCommand: null,
       onSelectNode: vi.fn(),
-      onInspect: vi.fn(),
       onSelectEdge: vi.fn(),
       onClearSelection: vi.fn(),
     };
@@ -363,8 +362,6 @@ describe('CanvasViewport', () => {
     );
     expect(preview()).toHaveClass('pointer-events-auto');
     expect(preview()).toHaveAttribute('tabindex', '0');
-    fireEvent.doubleClick(card);
-    expect(props.onInspect).toHaveBeenCalledOnce();
     const scope = computeContextScope(
       modelLayout,
       'c972e527-0f1b-5bbd-a650-05566aeecf0b',
@@ -474,7 +471,6 @@ describe('CanvasViewport', () => {
     const onSelectFlowStep = vi.fn();
     const onSelectNode = vi.fn();
     const onSelectEdge = vi.fn();
-    const onInspect = vi.fn();
     const edgeId = 'relation.confirmation-references-request';
     const renderCanvas = (viewMode: 'simplified' | 'standard') => {
       const layout = computeFulfillmentLayout(graph);
@@ -498,7 +494,6 @@ describe('CanvasViewport', () => {
           onSelectFlowStep={onSelectFlowStep}
           onSelectNode={onSelectNode}
           onSelectEdge={onSelectEdge}
-          onInspect={onInspect}
           onClearSelection={vi.fn()}
         />
       );
@@ -516,7 +511,6 @@ describe('CanvasViewport', () => {
     fireEvent.keyDown(request, { key: 'Enter', altKey: true });
     expect(onSelectFlowStep.mock.calls).toEqual([[2], [2], [2]]);
     expect(onSelectNode.mock.calls).toEqual(Array(3).fill([requestId, false]));
-    expect(onInspect).toHaveBeenCalledTimes(3);
 
     fireEvent.click(screen.getByRole('button', { name: '步骤 3' }));
     expect(onSelectFlowStep).toHaveBeenLastCalledWith(3);
@@ -536,7 +530,6 @@ describe('CanvasViewport', () => {
     expect(
       edge.querySelector('polyline[stroke="var(--color-primary)"]'),
     ).toBeInTheDocument();
-    expect(onInspect).toHaveBeenCalledTimes(5);
     expect(onSelectFlowStep).toHaveBeenCalledTimes(4);
 
     rerender(renderCanvas('standard'));
@@ -1631,16 +1624,14 @@ describe('CanvasViewport', () => {
     ).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('opens a node’s context menu and inspects the targeted entity', async () => {
+  it('opens a node’s context menu and selects the targeted entity', async () => {
     const { container, onSelect } = setup();
     const target = container.querySelector(
       '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
     )!;
     fireEvent.contextMenu(target);
     expect(onSelect).not.toHaveBeenCalled();
-    fireEvent.click(
-      await screen.findByRole('menuitem', { name: '查看对象详情' }),
-    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: '选择对象' }));
     expect(onSelect).toHaveBeenCalledWith(
       '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     );

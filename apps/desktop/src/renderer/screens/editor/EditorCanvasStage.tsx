@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import { FloatingCanvasDock } from './FloatingCanvasDock';
-import { CanvasViewport } from '@evidence/desktop-feature-canvas';
+import {
+  CanvasSelectionActions,
+  CanvasViewport,
+} from '@evidence/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
@@ -41,14 +44,7 @@ export const EditorCanvasStage = ({
     focusedContractId,
   } = navigation;
   const { dock, clearFrame, dispatchIntent, modelActionsBlocked } = modeling;
-  const inspectSelection = (explicit?: true) => {
-    if (
-      explicit &&
-      canvasLens === 'engineering' &&
-      (!surfaces.chainDebugOpen || surfaces.engineeringTab !== 'chain')
-    )
-      surfaces.inspectEngineering('contract');
-  };
+  const engineering = canvasLens === 'engineering';
   return (
     <div
       ref={canvasStageRef}
@@ -102,9 +98,6 @@ export const EditorCanvasStage = ({
           onOpenDomain={surfaces.openDomain}
           onFoldContext={foldContext}
           onQuickMutate={quickMutate}
-          onInspect={
-            canvasLens === 'engineering' ? inspectSelection : undefined
-          }
           onDispatchIntent={modelActionsBlocked ? undefined : dispatchIntent}
           document={state.document}
           viewMode="simplified"
@@ -127,14 +120,31 @@ export const EditorCanvasStage = ({
           onFrameComplete={clearFrame}
           routeLabels={canvasLens === 'engineering' ? routeLabels : undefined}
           hud={(controls) => (
-            <FloatingCanvasDock
-              controls={controls}
-              onClearWhatIf={
-                playback.story.activeEvaluation
-                  ? playback.story.resetSceneTrial
-                  : undefined
-              }
-            />
+            <div className="flex min-w-0 flex-col items-center gap-2">
+              <CanvasSelectionActions
+                graph={state.graph}
+                selection={state.selection}
+                engineeringLens={engineering}
+                onQuickMutate={quickMutate}
+                onDispatchIntent={
+                  modelActionsBlocked || modeling.ai?.aiConfigured === false
+                    ? undefined
+                    : dispatchIntent
+                }
+                onViewLedger={surfaces.openLedger}
+                onOpenDomain={domainFocus ? undefined : surfaces.openDomain}
+                onNavigateStory={playback.navigateStory}
+                entityToStories={playback.entityToStories}
+              />
+              <FloatingCanvasDock
+                controls={controls}
+                onClearWhatIf={
+                  playback.story.activeEvaluation
+                    ? playback.story.resetSceneTrial
+                    : undefined
+                }
+              />
+            </div>
           )}
           diagnostics={canvasLens === 'engineering' ? diagnostics : undefined}
           onOpenIssues={(issues) => {
@@ -149,10 +159,7 @@ export const EditorCanvasStage = ({
             if (additive) state.session.toggleSelectNode(id);
             else state.session.select(id);
           }}
-          onSelectEdge={(id) => {
-            state.session.selectEdge(id);
-            inspectSelection(true);
-          }}
+          onSelectEdge={state.session.selectEdge}
           onClearSelection={() => state.session.clearSelection()}
         />
       </div>

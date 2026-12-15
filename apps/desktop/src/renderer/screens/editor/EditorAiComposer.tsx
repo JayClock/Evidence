@@ -1,6 +1,5 @@
 import { MessageSquare, Sparkles, X } from 'lucide-react';
 import { Button, cn } from '@evidence/desktop-ui-kit';
-import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import {
   type AgentTurnFocus,
   type InquiryFocus,
@@ -23,7 +22,6 @@ import {
   stripStorySuggestions,
 } from '@evidence/desktop-feature-agent';
 import {
-  CanvasSelectionActions,
   CanvasConversationDock,
   canvasFocusLabel,
   focusOfSelection,
@@ -91,7 +89,6 @@ export const EditorAiComposer = ({
   modeling,
   navigation,
   playback,
-  quickMutate,
   initialPrompt,
   startAiDraft = true,
 }: {
@@ -100,7 +97,6 @@ export const EditorAiComposer = ({
   modeling: EditorModeling;
   navigation: CanvasNavigation;
   playback: EditorPlayback;
-  quickMutate?: CanvasQuickMutatorActions;
   initialPrompt?: string;
   startAiDraft?: boolean;
 }) => {
@@ -339,13 +335,6 @@ export const EditorAiComposer = ({
                   <AgentSwitch />
                 </>
               )}
-              <CanvasSelectionActions
-                graph={state.graph}
-                selection={state.selection}
-                engineeringLens={canvasLens === 'engineering'}
-                onQuickMutate={quickMutate}
-                onViewLedger={surfaces.openLedger}
-              />
             </div>
             {submissionError && (
               <p role="alert" className="text-xs text-destructive">

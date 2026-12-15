@@ -55,7 +55,6 @@ export function EntityNodeShell({
     viewMode,
     routeLabels,
     onSelectNode,
-    onInspect,
     placeholders,
     onFoldContext,
     flowActive,
@@ -161,7 +160,6 @@ export function EntityNodeShell({
       )
         return;
       if (capabilities.selectable) onSelectNode(id, false);
-      if (capabilities.inspectable) onInspect?.();
       return;
     }
     if (canJump && !additive) {
@@ -170,16 +168,7 @@ export function EntityNodeShell({
     }
     if (!capabilities.selectable) return;
     onSelectNode(id, additive);
-    if (flowActive && capabilities.inspectable) onInspect?.();
   };
-  // Outside a flow retain the ordinary engineering inspection shortcut.
-  const onDoubleClick =
-    !flowActive && capabilities.inspectable && onInspect
-      ? () => {
-          onSelectNode(entity.id, false);
-          onInspect(true);
-        }
-      : undefined;
   const interactiveRole = capabilities.selectable || !!flowOverlay || canJump;
   const interactive = !outOfScope && interactiveRole;
   const flowColor = flowOverlay?.sequences.length
@@ -283,7 +272,6 @@ export function EntityNodeShell({
           : (presentation.radius ?? token.radius),
       }}
       onClick={(event) => interactive && activate(event)}
-      onDoubleClick={onDoubleClick}
       onKeyDown={(event) => {
         if (!interactive) return;
         if (event.key === 'Enter' || event.key === ' ') {
@@ -456,10 +444,9 @@ export function EntityNodeShell({
               onClick={() => {
                 setJumpOpen(false);
                 onSelectNode(entity.id, false);
-                onInspect?.(true);
               }}
             >
-              查看对象详情
+              选择对象
             </Button>
           </PopoverContent>
         </Popover>
@@ -589,10 +576,9 @@ export function EntityNodeShell({
           <ContextMenuItem
             onSelect={() => {
               onSelectNode(entity.id, false);
-              onInspect?.(true);
             }}
           >
-            查看对象详情
+            选择对象
           </ContextMenuItem>
         </ContextMenuGroup>
         {storyRefs.length > 0 && (
