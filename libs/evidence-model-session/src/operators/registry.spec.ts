@@ -22,6 +22,7 @@ describe('atomic model operator registry', () => {
     expect(Object.keys(MODEL_OPERATORS)).toEqual(
       Object.values(MODEL_OPERATORS).map(({ name }) => name),
     );
+    expect(MODEL_OPERATOR_NAMES).toHaveLength(19);
     expect(MODEL_OPERATOR_NAMES).toEqual(Object.keys(MODEL_OPERATORS));
     for (const def of Object.values(MODEL_OPERATORS)) {
       expect(def.label).not.toBe('');
@@ -47,11 +48,14 @@ describe('atomic model operator registry', () => {
     } as const;
     const execute = (value: string, entityId: string = input.entityId) =>
       executeOperator(document, {
-        operator: 'rename_entity',
-        input: { entityId, label: value },
+        operator: 'upsert_entities',
+        input: { entities: [{ ref: entityId, label: value }] },
       });
     expect(() =>
-      executeOperator(document, { operator: 'rename_entity', input }),
+      executeOperator(document, {
+        operator: 'upsert_entities',
+        input: { entities: [{ ref: input.entityId, category: 'participant' }] },
+      }),
     ).toThrow(expect.objectContaining({ code: 'entity.shape' }));
     expect(() => execute('   ')).toThrow(ZodError);
     expect(() =>
@@ -59,7 +63,7 @@ describe('atomic model operator registry', () => {
     ).toThrow(expect.objectContaining({ code: 'entity.notFound' }));
     const result = execute('  请付款  ');
     expect(result).toMatchObject({
-      operator: 'rename_entity',
+      operator: 'upsert_entities',
       affectedIds: ['186b3e07-8be8-5cea-ad93-f899c416d066'],
       createdIds: [],
     });
@@ -77,47 +81,6 @@ describe('atomic model operator registry', () => {
       document,
     );
   });
-
-  it('allocates stable context keys and avoids keys reserved by generated components', () => {
-    const document = createProcurementModel();
-    document.entities.push(
-      {
-        type: 'entity',
-        category: 'role',
-        kind: 'context',
-        id: '61f19fc7-93fd-5f3f-a798-970e803cfc60',
-        key: 'role.transport',
-        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
-        name: 'Transport',
-        label: '运输',
-      },
-      {
-        type: 'entity',
-        category: 'participant',
-        kind: 'party',
-        id: '29e1e428-6f27-528b-aae3-1a265da04a74',
-        key: 'context.role-transport.party-a',
-        contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
-        name: 'Existing object',
-        label: '既有对象',
-      },
-    );
-    const command = {
-      operator: 'expand_context_role',
-      input: { contextRoleId: '61f19fc7-93fd-5f3f-a798-970e803cfc60' },
-    } as const;
-    const first = executeOperator(document, command);
-    const second = executeOperator(document, command);
-    expect(
-      first.createdEntities.find(({ id }) => id === first.result.contextId)
-        ?.key,
-    ).toBe('context.role-transport-2');
-    expect(first.result.contextId).not.toBe(second.result.contextId);
-    expect(first.createdEntities.map(({ key }) => key)).toEqual(
-      second.createdEntities.map(({ key }) => key),
-    );
-    expect(first.createdIds).toHaveLength(5);
-  });
 });
 
 it.each([
@@ -131,21 +94,21 @@ it.each([
   const rule = model.rules[0]!;
   for (const command of [
     {
-      operator: 'create_rule',
-      input: { rule: { ...rule, id: 'rule.new', expression } },
+      operator: 'mutate_rules',
+      input: { upsert: [{ rule: { ...rule, id: 'rule.new', expression } }] },
     },
     {
-      operator: 'update_rule',
-      input: { ruleId: rule.id, patch: { expression } },
+      operator: 'mutate_rules',
+      input: { upsert: [{ ruleId: rule.id, patch: { expression } }] },
     },
-  ] as const) {
+  ] satisfies OperatorCommand[]) {
     expect(() => executeOperator(model, command)).toThrow(
       expect.objectContaining({ code: 'rule.celInvalid' }),
     );
   }
 });
 
-it('accepts a domain write counterexample through update_rule', () => {
+it('accepts a domain write counterexample through the batch operator', () => {
   const model = createCatalogModel();
   const example = {
     id: 'early',
@@ -155,8 +118,12 @@ it('accepts a domain write counterexample through update_rule', () => {
     inputs: { status: 'published' },
   };
   const result = executeOperator(model, {
-    operator: 'update_rule',
-    input: { ruleId: 'has-content', patch: { counterexamples: [example] } },
+    operator: 'mutate_rules',
+    input: {
+      upsert: [
+        { ruleId: 'has-content', patch: { counterexamples: [example] } },
+      ],
+    },
   });
   expect(
     result.document.rules.find(({ id }) => id === 'has-content')
@@ -170,9 +137,13 @@ it('creates a derivation and its target binding in one reversible transaction', 
   const rule = model.rules.find((r) => r.kind === 'derivation')!;
   const target = { ...rule.target!, attribute: 'quantity' };
   const result = executeOperator(model, {
-    operator: 'create_rule',
+    operator: 'mutate_rules',
     input: {
-      rule: { ...rule, id: 'rule.quantity', expression: '1', target },
+      upsert: [
+        {
+          rule: { ...rule, id: 'rule.quantity', expression: '1', target },
+        },
+      ],
     },
   });
   const entity = result.document.entities.find(
@@ -193,13 +164,21 @@ it('rolls back field changes that would invalidate an existing expression', () =
     entityId: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
     attributeName: 'quantity',
   };
-  for (const command of [
-    { operator: 'remove_attribute', input },
+  for (const attributes of [
+    { remove: [input.attributeName] },
     {
-      operator: 'update_attribute',
-      input: { ...input, patch: { valueType: 'bool' } },
+      upsert: [
+        {
+          attributeName: input.attributeName,
+          patch: { valueType: 'bool' as const },
+        },
+      ],
     },
-  ] as const) {
+  ]) {
+    const command = {
+      operator: 'upsert_entities',
+      input: { entities: [{ ref: input.entityId, attributes }] },
+    } satisfies OperatorCommand;
     expect(() => executeOperator(model, command)).toThrow(
       expect.objectContaining({ code: 'rule.celInvalid' }),
     );
@@ -226,13 +205,17 @@ const slipId = 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a';
 it('updates entity metadata, clears optional fields, and rechecks placement on stage edits', () => {
   const model = createProcurementModel();
   const edit = executeOperator(model, {
-    operator: 'update_entity',
+    operator: 'upsert_entities',
     input: {
-      entityId: slipId,
-      patch: {
-        notes: 'Reviewed',
-        aliases: ['Slip'],
-      },
+      entities: [
+        {
+          ref: slipId,
+          ...{
+            notes: 'Reviewed',
+            aliases: ['Slip'],
+          },
+        },
+      ],
     },
   });
   expect(edit.document.entities.find(({ id }) => id === slipId)).toMatchObject({
@@ -240,10 +223,11 @@ it('updates entity metadata, clears optional fields, and rechecks placement on s
     aliases: ['Slip'],
   });
   const clear = executeOperator(edit.document, {
-    operator: 'update_entity',
+    operator: 'upsert_entities',
     input: {
-      entityId: slipId,
-      patch: { notes: null, aliases: null, stage: null },
+      entities: [
+        { ref: slipId, ...{ notes: null, aliases: null, stage: null } },
+      ],
     },
   });
   const entity = clear.document.entities.find(({ id }) => id === slipId);
@@ -253,16 +237,20 @@ it('updates entity metadata, clears optional fields, and rechecks placement on s
   expectReplay(edit.document, clear);
   expect(() =>
     executeOperator(model, {
-      operator: 'update_entity',
-      input: { entityId: slipId, patch: { stage: 'rfp' } },
+      operator: 'upsert_entities',
+      input: { entities: [{ ref: slipId, ...{ stage: 'rfp' } }] },
     }),
   ).toThrow(expect.objectContaining({ code: 'entity.shape' }));
   expect(() =>
     executeOperator(model, {
-      operator: 'update_entity',
+      operator: 'upsert_entities',
       input: {
-        entityId: model.manifest.entryContextRefs[0]!,
-        patch: { entryPlacement: null },
+        entities: [
+          {
+            ref: model.manifest.entryContextRefs[0]!,
+            ...{ entryPlacement: null },
+          },
+        ],
       },
     }),
   ).toThrow(expect.objectContaining({ code: 'entity.shape' }));
@@ -277,16 +265,18 @@ it.each([
   'attributes',
   'capabilities',
   'rootRefs',
-])('does not accept %s in update_entity', (field) => {
+])('does not accept %s in upsert_entities', (field) => {
   expect(() =>
     executeOperator(createProcurementModel(), {
-      operator: 'update_entity',
-      input: { entityId: slipId, patch: { notes: 'Allowed', [field]: null } },
+      operator: 'upsert_entities',
+      input: {
+        entities: [{ ref: slipId, ...{ notes: 'Allowed', [field]: null } }],
+      },
     }),
   ).toThrow(ZodError);
 });
 
-it('allocates unique relationship IDs and checks endpoint constraints', () => {
+it('upserts by endpoints and checks endpoint constraints', () => {
   const model = createProcurementModel();
   const source = model.relationships.find(
     ({ id }) => id === 'relation.slip-references-request',
@@ -298,21 +288,24 @@ it('allocates unique relationship IDs and checks endpoint constraints', () => {
     label: 'Supporting record',
   };
   const first = executeOperator(model, {
-    operator: 'create_relationship',
-    input,
+    operator: 'upsert_relationships',
+    input: { relationships: [input] },
   });
   const second = executeOperator(first.document, {
-    operator: 'create_relationship',
-    input,
+    operator: 'upsert_relationships',
+    input: { relationships: [input] },
   });
-  expect(second.createdIds).toEqual([first.createdIds[0] + '-2']);
-  expect(first.document.relationships.at(-1)).toMatchObject(input);
+  expect(first.createdIds).toEqual([]);
+  expect(second.document).toBe(first.document);
+  expect(
+    first.document.relationships.find(({ id }) => id === source.id),
+  ).toMatchObject(input);
   expectReplay(model, first);
   expectReplay(first.document, second);
   expect(() =>
     executeOperator(model, {
-      operator: 'create_relationship',
-      input: { ...input, targetRef: input.sourceRef },
+      operator: 'upsert_relationships',
+      input: { relationships: [{ ...input, targetRef: input.sourceRef }] },
     }),
   ).toThrow(expect.objectContaining({ code: 'relationship.self' }));
 });
@@ -327,8 +320,8 @@ it('changes relationship flow, remedy and notes together and clears them on retu
     notes: 'Hand off to arbitration',
   } as const;
   const change = executeOperator(model, {
-    operator: 'set_relationship_flow',
-    input: escalation,
+    operator: 'upsert_relationships',
+    input: { relationships: [escalation] },
   });
   expect(
     change.document.relationships.find(({ id }) => id === relationshipId),
@@ -338,8 +331,12 @@ it('changes relationship flow, remedy and notes together and clears them on retu
     notes: escalation.notes,
   });
   const clearedRemedy = executeOperator(change.document, {
-    operator: 'set_relationship_flow',
-    input: { relationshipId, flowKind: 'escalation', terminalRemedyKind: null },
+    operator: 'upsert_relationships',
+    input: {
+      relationships: [
+        { relationshipId, flowKind: 'escalation', terminalRemedyKind: null },
+      ],
+    },
   });
   const retained = clearedRemedy.document.relationships.find(
     ({ id }) => id === relationshipId,
@@ -347,16 +344,18 @@ it('changes relationship flow, remedy and notes together and clears them on retu
   expect(retained).toMatchObject({ notes: escalation.notes });
   expect(retained).not.toHaveProperty('terminalRemedyKind');
   const reverted = executeOperator(change.document, {
-    operator: 'set_relationship_flow',
-    input: { relationshipId, flowKind: 'primary', notes: null },
+    operator: 'upsert_relationships',
+    input: {
+      relationships: [{ relationshipId, flowKind: 'primary', notes: null }],
+    },
   });
   expect(reverted.document).toEqual(model);
   expectReplay(model, change);
   expectReplay(change.document, reverted);
   expect(() =>
     executeOperator(model, {
-      operator: 'set_relationship_flow',
-      input: { ...escalation, flowKind: 'primary' },
+      operator: 'upsert_relationships',
+      input: { relationships: [{ ...escalation, flowKind: 'primary' }] },
     }),
   ).toThrow(expect.objectContaining({ code: 'relationship.shape' }));
 });
@@ -374,8 +373,8 @@ it('requires domain roots and accepts only roots in their owning context', () =>
     rootRefs: string[],
   ) =>
     executeOperator(document, {
-      operator: 'set_context_roots',
-      input: { contextRef, rootRefs },
+      operator: 'upsert_entities',
+      input: { entities: [{ ref: contextRef, rootRefs }] },
     });
   expect(() => setRoots(model, root.contextRef, [])).toThrow('根对象');
   const roots = ['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337', root.id];
@@ -391,17 +390,24 @@ it('requires domain roots and accepts only roots in their owning context', () =>
 
 it('creates a contract, its owning context and party roles in one transaction', () => {
   const model = createEmptyDomainModel();
+  const roles = [
+    { key: 'role.seller', name: 'Seller', label: '卖方' },
+    { key: 'role.buyer', name: 'Party B', label: '乙方' },
+  ];
   const input = {
-    contextKey: 'context.sale',
-    name: 'Sale',
-    label: '销售',
-    partyA: { key: 'role.seller', name: 'Seller', label: '卖方' },
+    contracts: [
+      {
+        key: 'context.sale',
+        name: 'Sale',
+        label: '销售',
+        roles,
+        contractEvidence: { key: 'context.sale.agreement', label: '销售' },
+      },
+    ],
   };
-  const result = executeOperator(model, {
-    operator: 'create_contract_context',
-    input,
-  });
-  const { contextId, contractId, partyRoleIds } = result.result;
+  const result = executeOperator(model, { operator: 'grow_contract', input });
+  const [contextId, firstRole, secondRole, contractId] = result.createdIds;
+  const partyRoleIds = [firstRole, secondRole];
   expect(result.document.entities).toMatchObject([
     {
       id: contextId,
@@ -412,7 +418,7 @@ it('creates a contract, its owning context and party roles in one transaction', 
     },
     {
       id: partyRoleIds[0],
-      ...input.partyA,
+      ...roles[0],
       kind: 'party',
       contextRef: contextId,
     },
@@ -435,7 +441,7 @@ it('creates a contract, its owning context and party roles in one transaction', 
   expectReplay(model, result);
   expect(() =>
     executeOperator(result.document, {
-      operator: 'create_contract_context',
+      operator: 'grow_contract',
       input,
     }),
   ).toThrow(expect.objectContaining({ code: 'key.duplicate' }));
@@ -448,27 +454,32 @@ it('records compensation with a confirmation and can attach additional proof', (
   const contextRef = ref('context.procurement');
   const original = ref('request.payment');
   const branch = executeOperator(model, {
-    operator: 'record_breach_outcome',
+    operator: 'grow_fulfillment',
     input: {
-      requestRef: original,
-      condition: '未按期支付',
-      outcome: {
-        kind: 'compensation_pair',
-        request: {
-          name: 'Refund Request',
-          label: '退款申请',
-          responsibleRoleRef: ref('role.buyer'),
-          deadlineMeaning: '次日此时前退款',
+      contractContextRef: contextRef,
+      breachOutcomes: [
+        {
+          requestRef: original,
+          condition: '未按期支付',
+          outcome: {
+            kind: 'remedy_pair',
+            remedyRequest: {
+              name: 'Refund Request',
+              label: '退款申请',
+              responsibleRoleRef: ref('role.buyer'),
+              deadlineMeaning: '次日此时前退款',
+            },
+            remedyConfirmation: {
+              key: 'confirmation.refund',
+              name: 'Refund Confirmation',
+              label: '退款确认',
+            },
+          },
         },
-        confirmation: {
-          key: 'confirmation.refund',
-          name: 'Refund Confirmation',
-          label: '退款确认',
-        },
-      },
+      ],
     },
   });
-  const requestId = branch.result.outcomeRef;
+  const requestId = branch.createdEntities[0]!.id;
   const edge = branch.document.relationships.find(
     ({ flowKind, sourceRef }) =>
       flowKind === 'breach_compensation' && sourceRef === requestId,
@@ -495,9 +506,9 @@ it('records compensation with a confirmation and can attach additional proof', (
   expectReplay(model, branch);
 
   const receipt = executeOperator(branch.document, {
-    operator: 'batch_add_evidence_stubs',
+    operator: 'upsert_entities',
     input: {
-      evidences: [
+      entities: [
         {
           key: 'evidence.refund-receipt',
           name: 'Refund Receipt',
@@ -505,24 +516,42 @@ it('records compensation with a confirmation and can attach additional proof', (
           stage: 'fulfillment',
           contextRef,
           responsibleRoleRef: ref('role.seller'),
-          times: [
-            {
-              name: 'created_at',
-              timeRole: 'occurrence',
-              label: '退清时间',
-              meaning: '回执记载的退清时间',
-            },
-          ],
+          category: 'evidence',
+          kind: 'other_evidence',
+          attributes: {
+            upsert: [
+              ...[
+                {
+                  name: 'created_at',
+                  timeRole: 'occurrence' as const,
+                  label: '退清时间',
+                  meaning: '回执记载的退清时间',
+                },
+              ].map((time) => ({
+                ...time,
+                valueType: 'timestamp' as const,
+                required: true,
+                keyData: true,
+              })),
+            ],
+          },
         },
       ],
     },
   });
   const [receiptId] = receipt.createdIds;
   const closed = executeOperator(receipt.document, {
-    operator: 'split_evidence_to_pair',
+    operator: 'upsert_entities',
     input: {
-      evidenceRef: receiptId!,
-      request: { mode: 'reuse', ref: requestId },
+      entities: [
+        {
+          ref: receiptId!,
+          transform: {
+            kind: 'split_to_pair',
+            request: { mode: 'reuse', ref: requestId },
+          },
+        },
+      ],
     },
   });
   expect(closed.createdEntities).toEqual([]);
@@ -581,10 +610,17 @@ it('promotes a fact against an existing request and rejects other stages and kin
   const model = createProcurementModel();
   const promote = (document: DomainModelDocument, evidenceRef: string) =>
     executeOperator(document, {
-      operator: 'promote_evidence_to_confirmation',
+      operator: 'upsert_entities',
       input: {
-        evidenceRef,
-        requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+        entities: [
+          {
+            ref: evidenceRef,
+            transform: {
+              kind: 'promote_to_confirmation',
+              requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+            },
+          },
+        ],
       },
     });
   const result = promote(model, slipId);

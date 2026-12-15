@@ -19,13 +19,13 @@ const rename = (
   entityId = 'e0d0675e-06b3-5915-af89-0107287723fe',
 ) =>
   subject.dispatch({
-    operator: 'rename_entity',
-    input: { entityId, label: value },
+    operator: 'upsert_entities',
+    input: { entities: [{ ref: entityId, label: value }] },
   });
 const remove = (subject: ModelSession, ...entityIds: string[]) =>
   subject.dispatch({
     operator: 'delete_entities',
-    input: { entityIds, cascade: true },
+    input: { entityRefs: entityIds, cascade: true },
   });
 
 describe('operator dispatch', () => {
@@ -44,9 +44,9 @@ describe('operator dispatch', () => {
     expect(subject.getDocument()).toBe(document);
     expect(document.entities[0]).toBe(before.entities[0]);
     expect(transaction).toMatchObject({
-      operator: 'rename_entity',
+      operator: 'upsert_entities',
       source: 'ui',
-      rationale: '重命名 · 付款申请',
+      rationale: '重命名「付款申请」',
       affectedIds: ['186b3e07-8be8-5cea-ad93-f899c416d066'],
       createdIds: [],
     });
@@ -68,13 +68,13 @@ describe('operator dispatch', () => {
     const before = subject.getDocument();
     const story = createPaymentStory();
     const { document, transaction } = subject.dispatch({
-      operator: 'create_story',
-      input: { story },
+      operator: 'upsert_stories',
+      input: { stories: [{ kind: 'fulfillment', story: story }] },
     });
 
     expect(document.stories).toEqual([...before.stories, story]);
     expect(transaction).toMatchObject({
-      operator: 'create_story',
+      operator: 'upsert_stories',
       source: 'ui',
       createdIds: [story.id],
     });
@@ -229,13 +229,20 @@ describe('turn checkpoints', () => {
     subject.subscribe(listener);
 
     for (const command of [
-      { operator: 'create_story', input: { story } },
       {
-        operator: 'replace_story',
-        input: { story: { ...story, title: '付款流程' } },
+        operator: 'upsert_stories',
+        input: { stories: [{ kind: 'fulfillment', story: story }] },
+      },
+      {
+        operator: 'upsert_stories',
+        input: {
+          stories: [
+            { kind: 'fulfillment', story: { ...story, title: '付款流程' } },
+          ],
+        },
       },
       { operator: 'update_model_manifest', input: { name: '采购业务' } },
-    ] as const) {
+    ] satisfies import('../operators/registry.js').OperatorCommand[]) {
       const baseline = subject.getDocument();
       const { transaction, document } = prepareCommittedTransaction(
         baseline,
@@ -250,7 +257,9 @@ describe('turn checkpoints', () => {
       if (!transaction) throw new Error('Expected a transaction');
       subject.applyCommittedTurn([transaction], {
         turnId,
-        ...(command.operator === 'create_story' && { focusNodeId: 'payment' }),
+        ...(command.operator === 'upsert_stories' && {
+          focusNodeId: 'payment',
+        }),
       });
       expect(subject.getDocument()).toEqual(document);
     }
@@ -284,10 +293,13 @@ describe('turn checkpoints', () => {
     const create = prepareCommittedTransaction(
       original,
       {
-        operator: 'create_story',
+        operator: 'upsert_stories',
         rationale: '起草付款故事',
         baseline: original,
-        command: { operator: 'create_story', input: { story: firstStory } },
+        command: {
+          operator: 'upsert_stories',
+          input: { stories: [{ kind: 'fulfillment', story: firstStory }] },
+        },
       },
       'agent',
     );
@@ -295,10 +307,13 @@ describe('turn checkpoints', () => {
     const update = prepareCommittedTransaction(
       create.document,
       {
-        operator: 'replace_story',
+        operator: 'upsert_stories',
         rationale: '修订付款故事',
         baseline: create.document,
-        command: { operator: 'replace_story', input: { story } },
+        command: {
+          operator: 'upsert_stories',
+          input: { stories: [{ kind: 'fulfillment', story: story }] },
+        },
       },
       'agent',
     );
@@ -374,8 +389,8 @@ describe('selection and reload', () => {
       edgeId: relationshipId,
     });
     subject.dispatch({
-      operator: 'delete_relationship',
-      input: { relationshipId },
+      operator: 'delete_relationships',
+      input: { relationshipIds: [relationshipId] },
     });
     expect(subject.getSelection()).toEqual({ kind: 'none' });
   });

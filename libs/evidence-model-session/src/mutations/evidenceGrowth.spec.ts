@@ -132,6 +132,23 @@ const seed = () => {
   return model;
 };
 
+function splitCommand({
+  evidenceRef,
+  ...transform
+}: ReturnType<typeof pairIntent>) {
+  return {
+    operator: 'upsert_entities' as const,
+    input: {
+      entities: [
+        {
+          ref: evidenceRef,
+          transform: { kind: 'split_to_pair' as const, ...transform },
+        },
+      ],
+    },
+  };
+}
+
 describe('evidence growth', () => {
   it('rejects pairing a quotation with a fulfillment request', () => {
     const model = seed();
@@ -142,8 +159,10 @@ describe('evidence growth', () => {
     const session = createModelSession({ document: model });
     expect(() =>
       session.dispatch({
-        operator: 'split_evidence_to_pair',
-        input: { ...pairIntent(model), evidenceRef: ref(model, quote.key) },
+        ...splitCommand({
+          ...pairIntent(model),
+          evidenceRef: ref(model, quote.key),
+        }),
       }),
     ).toThrow('履约阶段');
     expect(session.getDocument()).toBe(model);
@@ -153,27 +172,44 @@ describe('evidence growth', () => {
     const model = seed();
     model.entities.push(channel, channelRole);
     const session = createModelSession({ document: model });
-    const good = { ...quote, times: [...quote.times] };
+    const { times, ...entry } = quote;
+    const good = {
+      ...entry,
+      category: 'evidence' as const,
+      kind: 'proposal' as const,
+      attributes: {
+        upsert: times.map((time) => ({
+          ...time,
+          valueType: 'timestamp' as const,
+          required: true,
+          keyData: true,
+        })),
+      },
+    };
     for (const bad of [
       {
         ...good,
         key: 'evidence.no-owner',
         responsibleRoleRef: payment.responsibleRoleRef,
       },
-      { ...good, key: 'evidence.no-deadline', times: [good.times[0]!] },
+      {
+        ...good,
+        key: 'evidence.no-deadline',
+        attributes: { upsert: [good.attributes.upsert[0]!] },
+      },
       { ...good, key: 'evidence.no-subject', subjectMatter: undefined },
     ]) {
       expect(() =>
         session.dispatch({
-          operator: 'batch_add_evidence_stubs',
-          input: { evidences: [good, bad] },
+          operator: 'upsert_entities',
+          input: { entities: [good, bad] },
         }),
       ).toThrow();
       expect(session.getDocument()).toBe(model);
     }
     const { document } = session.dispatch({
-      operator: 'batch_add_evidence_stubs',
-      input: { evidences: [good] },
+      operator: 'upsert_entities',
+      input: { entities: [good] },
     });
     expect(DomainModelDocumentSchema.safeParse(document).success).toBe(true);
   });
@@ -182,10 +218,7 @@ describe('evidence growth', () => {
     const model = seed();
     const session = createModelSession({ document: model });
     const before = session.getDocument();
-    session.dispatch(
-      { operator: 'split_evidence_to_pair', input: pairIntent(model) },
-      { rationale: 'split' },
-    );
+    session.dispatch(splitCommand(pairIntent(model)), { rationale: 'split' });
     const after = session.getDocument();
     const graph = createDomainGraph(after);
     expect(
@@ -222,10 +255,7 @@ describe('evidence growth', () => {
     expect(session.getDocument()).toEqual(before);
   });
 
-  it.each([
-    'split_evidence_to_pair',
-    'promote_evidence_to_confirmation',
-  ] as const)(
+  it.each(['split_to_pair', 'promote_to_confirmation'] as const)(
     '%s keeps story values, field sources and scoped CEL reads attached to a promoted fact',
     (operator) => {
       const model = createProcurementModel();
@@ -267,26 +297,24 @@ describe('evidence growth', () => {
       const session = createModelSession({
         document: model,
       });
-      session.dispatch(
-        operator === 'split_evidence_to_pair'
-          ? {
-              operator,
-              input: {
-                evidenceRef: id,
-                request: {
-                  mode: 'reuse',
-                  ref: '186b3e07-8be8-5cea-ad93-f899c416d066',
-                },
-              },
-            }
-          : {
-              operator,
-              input: {
-                evidenceRef: id,
-                requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
-              },
+      const requestRef = '186b3e07-8be8-5cea-ad93-f899c416d066';
+      session.dispatch({
+        operator: 'upsert_entities',
+        input: {
+          entities: [
+            {
+              ref: id,
+              transform:
+                operator === 'split_to_pair'
+                  ? {
+                      kind: operator,
+                      request: { mode: 'reuse', ref: requestRef },
+                    }
+                  : { kind: operator, requestRef },
             },
-      );
+          ],
+        },
+      });
       const promoted = session.getDocument();
       expect(promoted.stories[0]!.steps.at(-1)!.values).toEqual({
         confirmed_at: step.asOf,
@@ -319,8 +347,7 @@ describe('evidence growth', () => {
     });
     expect(() =>
       session.dispatch({
-        operator: 'split_evidence_to_pair',
-        input: pairIntent(model),
+        ...splitCommand(pairIntent(model)),
       }),
     ).toThrow('confirmed_at');
     expect(session.getDocument()).toBe(model);
@@ -331,25 +358,35 @@ describe('evidence growth', () => {
     const model = seed();
     splitEvidenceToPairMutator(model, pairIntent(model));
     const session = createModelSession({ document: model });
-    const { result } = session.dispatch({
-      operator: 'create_contract_context',
+    session.dispatch({
+      operator: 'grow_contract',
       input: {
-        contextKey: 'context.foreign',
-        name: 'Other',
-        label: '另一个合同',
+        contracts: [
+          {
+            key: 'context.foreign',
+            label: '另一个合同',
+            roles: [
+              { key: 'role.foreign-a', label: '甲方' },
+              { key: 'role.foreign-b', label: '乙方' },
+            ],
+            contractEvidence: {
+              key: 'evidence.foreign-contract',
+              label: '另一个合同',
+            },
+          },
+        ],
       },
     });
     session.dispatch({
-      operator: 'batch_add_evidence_stubs',
+      operator: 'grow_fulfillment',
       input: {
+        contractContextRef: 'context.foreign',
         evidences: [
           {
-            ...payment,
             key: 'evidence.foreign',
-            contextRef: result.contextId,
-            responsibleRoleRef: result.partyRoleIds[1],
-            times: [occurrence],
-            keyData: [field],
+            label: payment.label,
+            kind: 'other_evidence',
+            responsibleRoleRef: 'role.foreign-b',
           },
         ],
       },
@@ -357,10 +394,17 @@ describe('evidence growth', () => {
     const before = session.getDocument();
     expect(() =>
       session.dispatch({
-        operator: 'split_evidence_to_pair',
+        operator: 'upsert_entities',
         input: {
-          evidenceRef: ref(before, 'evidence.foreign'),
-          request: { mode: 'reuse', ref: ref(before, split.request.key) },
+          entities: [
+            {
+              ref: ref(before, 'evidence.foreign'),
+              transform: {
+                kind: 'split_to_pair',
+                request: { mode: 'reuse', ref: ref(before, split.request.key) },
+              },
+            },
+          ],
         },
       }),
     ).toThrow('不能跨合同');
@@ -432,24 +476,29 @@ describe('evidence growth', () => {
     });
     session.dispatch(
       {
-        operator: 'record_breach_outcome',
+        operator: 'grow_fulfillment',
         input: {
-          requestRef: ref(model, split.request.key),
-          condition: '未按期到账',
-          outcome: {
-            kind: 'compensation_pair',
-            request: {
-              key: 'request.refund',
-              name: 'Refund Request',
-              label: '请求退款',
-              deadlineMeaning: '按退款约定期限支付',
+          contractContextRef: contractContext.id,
+          breachOutcomes: [
+            {
+              requestRef: ref(model, split.request.key),
+              condition: '未按期到账',
+              outcome: {
+                kind: 'remedy_pair',
+                remedyRequest: {
+                  key: 'request.refund',
+                  name: 'Refund Request',
+                  label: '请求退款',
+                  deadlineMeaning: '按退款约定期限支付',
+                },
+                remedyConfirmation: {
+                  key: 'evidence.refund',
+                  name: 'Refund Confirmation',
+                  label: '退款确认',
+                },
+              },
             },
-            confirmation: {
-              key: 'evidence.refund',
-              name: 'Refund Confirmation',
-              label: '退款确认',
-            },
-          },
+          ],
         },
       },
       { rationale: 'refund' },
@@ -458,8 +507,8 @@ describe('evidence growth', () => {
       requestRef: ref(session.getDocument(), 'request.refund'),
       condition: '退款逾期',
       outcome: {
-        kind: 'terminal_escalation' as const,
-        remedyKind: 'arbitration' as const,
+        kind: 'terminal' as const,
+        terminalRemedyKind: 'arbitration' as const,
         handoff: {
           key: 'evidence.dispute',
           name: 'Arbitration Referral',
@@ -469,7 +518,13 @@ describe('evidence growth', () => {
     };
     const beforeEscalation = session.getDocument();
     session.dispatch(
-      { operator: 'record_breach_outcome', input: escalation },
+      {
+        operator: 'grow_fulfillment',
+        input: {
+          contractContextRef: contractContext.id,
+          breachOutcomes: [escalation],
+        },
+      },
       { rationale: 'escalate' },
     );
     const afterEscalation = session.getDocument();
@@ -487,10 +542,10 @@ describe('evidence growth', () => {
     expect(() =>
       session.dispatch(
         {
-          operator: 'record_breach_outcome',
+          operator: 'grow_fulfillment',
           input: {
-            ...escalation,
-            condition: ' 退款逾期 ',
+            contractContextRef: contractContext.id,
+            breachOutcomes: [{ ...escalation, condition: ' 退款逾期 ' }],
           },
         },
         { rationale: 'duplicate outcome' },
@@ -499,10 +554,17 @@ describe('evidence growth', () => {
     expect(() =>
       session.dispatch(
         {
-          operator: 'split_evidence_to_pair',
+          operator: 'upsert_entities',
           input: {
-            evidenceRef: ref(afterEscalation, escalation.outcome.handoff.key),
-            request: { mode: 'reuse', ref: escalation.requestRef },
+            entities: [
+              {
+                ref: ref(afterEscalation, escalation.outcome.handoff.key),
+                transform: {
+                  kind: 'split_to_pair',
+                  request: { mode: 'reuse', ref: escalation.requestRef },
+                },
+              },
+            ],
           },
         },
         { rationale: 'invalid hand-off promotion' },
@@ -511,10 +573,10 @@ describe('evidence growth', () => {
     expect(session.getDocument()).toBe(afterEscalation);
     session.dispatch(
       {
-        operator: 'assign_fulfillment_context',
+        operator: 'grow_fulfillment',
         input: {
-          requestRef: ref(session.getDocument(), 'request.refund'),
-          contextRef: contractContext.id,
+          contractContextRef: contractContext.id,
+          assignRequestRefs: [ref(session.getDocument(), 'request.refund')],
         },
       },
       { rationale: 'anchor branch' },
@@ -580,16 +642,19 @@ const refund = {
   requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
   condition: '付款逾期',
   outcome: {
-    kind: 'compensation_pair',
-    request: { name: 'Refund Request', label: '退款请求' },
-    confirmation: { name: 'Refund Receipt', label: '退款回执' },
+    kind: 'remedy_pair',
+    remedyRequest: { name: 'Refund Request', label: '退款请求' },
+    remedyConfirmation: { name: 'Refund Receipt', label: '退款回执' },
   },
 } as const;
 const timedRefund = {
   ...refund,
   outcome: {
     ...refund.outcome,
-    request: { ...refund.outcome.request, deadlineMeaning: '次日此时前退款' },
+    remedyRequest: {
+      ...refund.outcome.remedyRequest,
+      deadlineMeaning: '次日此时前退款',
+    },
   },
 };
 
@@ -598,17 +663,22 @@ it('evaluates the compensation branch with its confirmed clocks and undoes it in
   const before = session.getDocument();
   const expiredAt = '2026-01-03T09:00:00Z';
   session.dispatch({
-    operator: 'record_breach_outcome',
+    operator: 'grow_fulfillment',
     input: {
-      ...timedRefund,
-      forkSource: {
-        ...paymentAnchor,
-        asOf: breachAsOf,
-        values: {
-          started_at: '2026-01-02T17:00:00+08:00',
-          expired_at: expiredAt,
+      contractContextRef: 'context.procurement',
+      breachOutcomes: [
+        {
+          ...timedRefund,
+          forkSource: {
+            ...paymentAnchor,
+            asOf: breachAsOf,
+            values: {
+              started_at: '2026-01-02T17:00:00+08:00',
+              expired_at: expiredAt,
+            },
+          },
         },
-      },
+      ],
     },
   });
   const model = session.getDocument();
@@ -631,10 +701,15 @@ it('evaluates the compensation branch with its confirmed clocks and undoes it in
 it('uses the anchor clock when forking a paired compensation request', () => {
   const session = paymentSession();
   session.dispatch({
-    operator: 'record_breach_outcome',
+    operator: 'grow_fulfillment',
     input: {
-      ...timedRefund,
-      forkSource: { ...paymentAnchor, values: { expired_at: breachAsOf } },
+      contractContextRef: 'context.procurement',
+      breachOutcomes: [
+        {
+          ...timedRefund,
+          forkSource: { ...paymentAnchor, values: { expired_at: breachAsOf } },
+        },
+      ],
     },
   });
   const model = session.getDocument();
@@ -673,8 +748,13 @@ it.each([
     const before = session.getDocument();
     expect(() =>
       session.dispatch({
-        operator: 'record_breach_outcome',
-        input: { ...timedRefund, forkSource: { ...paymentAnchor, ...fork } },
+        operator: 'grow_fulfillment',
+        input: {
+          contractContextRef: 'context.procurement',
+          breachOutcomes: [
+            { ...timedRefund, forkSource: { ...paymentAnchor, ...fork } },
+          ],
+        },
       }),
     ).toThrow(error);
     expect(session.getDocument()).toBe(before);
@@ -688,29 +768,34 @@ it('commits a terminal handoff and its playable branch together', () => {
   const narration = '付款逾期后，经办方提交仲裁移交单。';
   const values = { case_number: 'A-17' };
   session.dispatch({
-    operator: 'record_breach_outcome',
+    operator: 'grow_fulfillment',
     input: {
-      requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
-      condition: '未按期支付',
-      forkSource: { ...paymentAnchor, asOf: breachAsOf, values, narration },
-      outcome: {
-        kind: 'terminal_escalation',
-        remedyKind: 'arbitration',
-        handoff: {
-          key: 'evidence.handoff',
-          name: 'Arbitration Referral',
-          label: '仲裁移交',
-          keyData: [
-            {
-              name: 'case_number',
-              label: '案号',
-              meaning: '仲裁移交登记编号',
-              valueType: 'string',
-              required: true,
+      contractContextRef: model.stories[0]!.primaryContextRef,
+      breachOutcomes: [
+        {
+          requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+          condition: '未按期支付',
+          forkSource: { ...paymentAnchor, asOf: breachAsOf, values, narration },
+          outcome: {
+            kind: 'terminal',
+            terminalRemedyKind: 'arbitration',
+            handoff: {
+              key: 'evidence.handoff',
+              name: 'Arbitration Referral',
+              label: '仲裁移交',
+              keyData: [
+                {
+                  name: 'case_number',
+                  label: '案号',
+                  meaning: '仲裁移交登记编号',
+                  valueType: 'string',
+                  required: true,
+                },
+              ],
             },
-          ],
+          },
         },
-      },
+      ],
     },
   });
   expect(session.getDocument().stories[1]).toMatchObject({

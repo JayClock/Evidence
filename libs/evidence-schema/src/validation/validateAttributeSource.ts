@@ -107,13 +107,14 @@ export function validateAttributeSource(
   }
   if (source.kind === 'fact') {
     return entity.category === 'evidence' &&
-      (entity.kind === 'fulfillment_request' ||
+      (entity.kind === 'contract' ||
+        entity.kind === 'fulfillment_request' ||
         entity.kind === 'fulfillment_confirmation' ||
         entity.kind === 'other_evidence')
       ? null
       : {
           reason:
-            "'fact' must be declared on a Fulfillment Request, Fulfillment Confirmation, or Other Evidence.",
+            "'fact' must describe a Contract term, Fulfillment Request, Fulfillment Confirmation, or Other Evidence.",
         };
   }
 

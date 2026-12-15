@@ -8,11 +8,25 @@ it('requires explicit cascading removal of field bindings and the last boundary 
   const session = createModelSession({ document: model });
   const input = { roleRef: role.id, operation: 'assess' };
   expect(() =>
-    session.dispatch({ operator: 'remove_role_capability', input }),
+    session.dispatch({
+      operator: 'upsert_entities',
+      input: {
+        entities: [
+          { ref: input.roleRef, capabilities: { remove: [input.operation] } },
+        ],
+      },
+    }),
   ).toThrow(/仍被引用/);
   session.dispatch({
-    operator: 'remove_role_capability',
-    input: { ...input, cascade: true },
+    operator: 'upsert_entities',
+    input: {
+      entities: [
+        {
+          ref: input.roleRef,
+          capabilities: { remove: [input.operation], cascade: true },
+        },
+      ],
+    },
   });
   const current = session.getDocument();
   expect(current.entities.find((e) => e.id === role.id)).not.toHaveProperty(

@@ -11,6 +11,7 @@ import {
   RecordBreachOutcomeInputSyntaxSchema,
   RuleTriggerSchema,
   TerminalRemedyKindSchema,
+  TERMINAL_REMEDY_LABELS,
   assertValidDomainModel,
   isFulfillmentRequest,
   isFulfillmentConfirmation,
@@ -103,7 +104,9 @@ export const GrowDomainInputSchema = z.strictObject({
 });
 
 const EvidenceDraftSchema = NamedDraftSchema.extend({
-  responsibleRoleRef: EntityRefSchema,
+  responsibleRoleRef: EntityRefSchema.describe(
+    '同一上下文的本地当事方角色。请求由主张方负责，确认由合同另一方负责。',
+  ),
   stage: EvidenceStageSchema.optional(),
   attributes,
   keyDataSources,
@@ -249,15 +252,21 @@ const BreachOutcomeDraftSchema = z
     ({ condition, breachRule }) => !!(condition ?? breachRule),
     '请声明经业务确认的违约触发条件或规则。',
   );
-export const GrowFulfillmentInputSchema = z.strictObject({
-  contractContextRef: EntityRefSchema,
-  boundaryRoles: z.array(BoundaryRoleDraftSchema).default([]),
-  evidences: z.array(FulfillmentEvidenceDraftSchema).default([]),
-  fulfillmentPairs: z.array(FulfillmentPairDraftSchema).default([]),
-  relationships: z.array(UpsertRelationshipItemSchema).default([]),
-  breachOutcomes: z.array(BreachOutcomeDraftSchema).default([]),
-  assignRequestRefs: z.array(EntityRefSchema).optional(),
-});
+export const GrowFulfillmentInputSchema = z
+  .strictObject({
+    contractContextRef: EntityRefSchema,
+    boundaryRoles: z.array(BoundaryRoleDraftSchema).default([]),
+    evidences: z.array(FulfillmentEvidenceDraftSchema).default([]),
+    fulfillmentPairs: z.array(FulfillmentPairDraftSchema).default([]),
+    relationships: z.array(UpsertRelationshipItemSchema).default([]),
+    breachOutcomes: z.array(BreachOutcomeDraftSchema).default([]),
+    assignRequestRefs: z.array(EntityRefSchema).optional(),
+  })
+  .refine(
+    ({ contractContextRef: _context, ...entries }) =>
+      Object.values(entries).some((entry) => entry?.length),
+    '请声明至少一个履约对象、关系或违约处置。',
+  );
 
 type EntityItem = z.output<typeof UpsertEntityItemSchema>;
 type Edge = z.output<typeof UpsertRelationshipItemSchema>;
@@ -736,6 +745,10 @@ export function growFulfillment(
     const entity = resolveEntityInDraft(draft, evidence.key);
     if (isFulfillmentRequest(entity)) attachRootContract(draft, entity);
   }
+  const sourceUpdates: {
+    key: string;
+    keyDataSources?: z.output<typeof keyDataSources>;
+  }[] = [...evidences];
   for (const item of fulfillmentPairs) {
     if ('requestRef' in item) {
       createdIds.push(
@@ -839,16 +852,13 @@ export function growFulfillment(
           entities: [{ ref: request.key, attributes: { upsert: attributes } }],
         }).createdIds,
       );
-    createdIds.push(...applySources(draft, request.key, keyDataSources));
-    if (result.kind === 'confirmation')
-      createdIds.push(
-        ...applySources(draft, result.key, result.keyDataSources),
-      );
+    sourceUpdates.push({ key: request.key, keyDataSources });
+    if (result.kind === 'confirmation') sourceUpdates.push(result);
   }
   for (const breach of breachOutcomes)
     createdIds.push(...growBreach(draft, contextRef, breach));
   createdIds.push(...upsertRelationships(draft, { relationships }).createdIds);
-  for (const evidence of evidences)
+  for (const evidence of sourceUpdates)
     createdIds.push(
       ...applySources(draft, evidence.key, evidence.keyDataSources),
     );
@@ -883,7 +893,8 @@ function growBreach(
   if (outcome.kind === 'terminal') {
     const handoff = outcome.handoff ?? {
       name: outcome.terminalRemedyKind,
-      label: outcome.label ?? '终局处置',
+      label:
+        outcome.label ?? TERMINAL_REMEDY_LABELS[outcome.terminalRemedyKind],
     };
     return recordBreachOutcomeMutator(draft, {
       ...common,

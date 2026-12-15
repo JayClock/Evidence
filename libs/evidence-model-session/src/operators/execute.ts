@@ -64,21 +64,15 @@ export function executeOperator(
     document,
     (draft) => {
       try {
-        const sync =
-          maintainReads &&
-          operator !== 'delete_story' &&
-          operator !== 'delete_stories' &&
-          operator !== 'delete_domain_story';
-        // Remove generated step references before the operator validates an edited prefix.
+        // Generated reads can refer to an edited prefix. Refresh them from the final story draft.
+        const sync = maintainReads && operator !== 'delete_stories';
         const editing =
           sync &&
-          operator !== 'upsert_read_story' &&
-          (/story|journey/.test(operator) ||
-            (command.operator === 'upsert_stories' &&
-              Boolean(
-                command.input.journeys?.length ||
-                  command.input.stories?.some(({ kind }) => kind !== 'read'),
-              )));
+          command.operator === 'upsert_stories' &&
+          Boolean(
+            command.input.journeys?.length ||
+              command.input.stories?.some(({ kind }) => kind !== 'read'),
+          );
         if (editing)
           draft.readStories = draft.readStories.filter(
             (s) => s.origin === 'authored',

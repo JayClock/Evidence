@@ -322,7 +322,7 @@ it.each(skeletonCases)(
                 ...[
                   {
                     name: 'created_at',
-                    timeRole: 'occurrence',
+                    timeRole: 'occurrence' as const,
                     label: '开立时间',
                     meaning: '凭证产生的时间',
                   },

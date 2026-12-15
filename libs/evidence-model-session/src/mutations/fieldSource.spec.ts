@@ -39,7 +39,7 @@ const publisherPrice = {
   attribute: 'price',
 } as const;
 
-describe('bind_key_data_source', () => {
+describe('field source', () => {
   it('creates an optional field from a declared output and rolls back its binding with one undo', () => {
     const model = createCapabilityModel();
     const role = model.entities.find((e) => e.key === 'role.pricing');
@@ -60,30 +60,25 @@ describe('bind_key_data_source', () => {
       output: 'fee',
     } as const;
     const session = createModelSession({ document: model });
-    expect(() =>
-      session.dispatch({
-        operator: 'add_attribute',
-        input: {
-          entityId: evidenceRef,
-          attribute: {
-            ...operation.outputs.at(-1)!,
-            name: 'fee_minor',
-            source,
-          },
-        },
-      }),
-    ).toThrow(/bind_key_data_source/);
     const bind = (output: string) =>
       session.dispatch({
-        operator: 'bind_key_data_source',
+        operator: 'upsert_entities',
         input: {
-          evidenceRef,
-          attribute: 'fee_minor',
-          decision: {
-            kind: 'direct',
-            source: { ...source, output },
-            createFromOutput: true,
-          },
+          entities: [
+            {
+              ref: evidenceRef,
+              keyDataSources: [
+                {
+                  attribute: 'fee_minor',
+                  decision: {
+                    kind: 'direct',
+                    source: { ...source, output },
+                    createFromOutput: true,
+                  },
+                },
+              ],
+            },
+          ],
         },
       });
     expect(() => bind('missing')).toThrow();
@@ -103,7 +98,6 @@ describe('bind_key_data_source', () => {
   });
 
   it.each([
-    [{ kind: 'fact' }, 'Fulfillment Request'],
     [publisherPrice, 'not a valid reference provider'],
     [
       {
@@ -146,11 +140,19 @@ describe('bind_key_data_source', () => {
     const document = withPublisher('2da449be-a588-5bae-a003-e992e75c00de');
     const session = createModelSession({ document });
     session.dispatch({
-      operator: 'bind_key_data_source',
+      operator: 'upsert_entities',
       input: {
-        evidenceRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
-        attribute: 'total_minor_units',
-        decision: { kind: 'direct', source: publisherPrice },
+        entities: [
+          {
+            ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+            keyDataSources: [
+              {
+                attribute: 'total_minor_units',
+                decision: { kind: 'direct', source: publisherPrice },
+              },
+            ],
+          },
+        ],
       },
     });
     const edited = session.getDocument();
@@ -194,11 +196,22 @@ describe('bind_key_data_source', () => {
     const session = createModelSession({ document });
     const apply = () =>
       session.dispatch({
-        operator: 'bind_key_data_source',
+        operator: 'upsert_entities',
         input: {
-          evidenceRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
-          attribute: 'requested_minor_units',
-          decision: { kind: 'expression', expression: 'procurement.quantity' },
+          entities: [
+            {
+              ref: '186b3e07-8be8-5cea-ad93-f899c416d066',
+              keyDataSources: [
+                {
+                  attribute: 'requested_minor_units',
+                  decision: {
+                    kind: 'expression',
+                    expression: 'procurement.quantity',
+                  },
+                },
+              ],
+            },
+          ],
         },
       });
     apply();
@@ -224,11 +237,19 @@ describe('bind_key_data_source', () => {
     const expression =
       'contract.quantity * size(payments.filter(p, p.paid_minor_units > 0))';
     session.dispatch({
-      operator: 'bind_key_data_source',
+      operator: 'upsert_entities',
       input: {
-        evidenceRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
-        attribute: 'total_minor_units',
-        decision: { kind: 'expression', expression },
+        entities: [
+          {
+            ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+            keyDataSources: [
+              {
+                attribute: 'total_minor_units',
+                decision: { kind: 'expression', expression },
+              },
+            ],
+          },
+        ],
       },
     });
     expect(session.getGraph().getRule(rule.id)).toEqual({
@@ -245,34 +266,50 @@ describe('bind_key_data_source', () => {
     for (const expression of ['self.missing', '42', 'self.total_minor_units']) {
       expect(() =>
         session.dispatch({
-          operator: 'bind_key_data_source',
+          operator: 'upsert_entities',
           input: {
-            evidenceRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
-            attribute: 'quantity',
-            decision: { kind: 'expression', expression },
+            entities: [
+              {
+                ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+                keyDataSources: [
+                  {
+                    attribute: 'quantity',
+                    decision: { kind: 'expression', expression },
+                  },
+                ],
+              },
+            ],
           },
         }),
       ).toThrow();
     }
     expect(() =>
       session.dispatch({
-        operator: 'bind_key_data_source',
+        operator: 'upsert_entities',
         input: {
-          evidenceRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
-          attribute: 'quantity',
-          decision: {
-            kind: 'derived',
-            rule: {
-              id: 'rule.cycle',
-              label: '循环公式',
-              description: '引用正在派生的字段',
-              expression: 'self.quantity',
-              bindings: {
-                self: { ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' },
-              },
-              resultType: 'int',
+          entities: [
+            {
+              ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+              keyDataSources: [
+                {
+                  attribute: 'quantity',
+                  decision: {
+                    kind: 'derived',
+                    rule: {
+                      id: 'rule.cycle',
+                      label: '循环公式',
+                      description: '引用正在派生的字段',
+                      expression: 'self.quantity',
+                      bindings: {
+                        self: { ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' },
+                      },
+                      resultType: 'int',
+                    },
+                  },
+                },
+              ],
             },
-          },
+          ],
         },
       }),
     ).toThrow(expect.objectContaining({ code: 'derivation.lineage' }));

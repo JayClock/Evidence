@@ -144,7 +144,7 @@ export type AttributeAST = z.infer<typeof AttributeASTSchema>;
 export const NamedEntitySchema = z
   .object({
     key: EntityKeySchema.describe(
-      'Model-wide unique business key used for derived routes and file names. Change it through rename_entity.',
+      'Model-wide unique business key used for derived routes and file names. Change it through upsert_entities.',
     ),
     name: z
       .string()

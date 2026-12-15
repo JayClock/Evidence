@@ -762,8 +762,17 @@ describe('renameEntityMutator', () => {
       key: 'context.purchasing',
     };
     const { transaction } = session.dispatch({
-      operator: 'rename_entity',
-      input,
+      operator: 'upsert_entities',
+      input: {
+        entities: [
+          {
+            ref: input.entityId,
+            label: input.label,
+            name: input.name,
+            key: input.key,
+          },
+        ],
+      },
     });
     expect(transaction?.patches).toHaveLength(3);
     expect(session.getGraph().getEntity(entity.id)).toMatchObject({
@@ -774,12 +783,16 @@ describe('renameEntityMutator', () => {
     expect(session.undo()).toBe(true);
     const graph = session.getGraph();
     const noop = session.dispatch({
-      operator: 'rename_entity',
+      operator: 'upsert_entities',
       input: {
-        entityId: entity.id,
-        name: entity.name,
-        label: entity.label,
-        key: entity.key,
+        entities: [
+          {
+            ref: entity.id,
+            key: entity.key,
+            label: entity.label,
+            name: entity.name,
+          },
+        ],
       },
     });
     expect(noop.transaction).toBeNull();

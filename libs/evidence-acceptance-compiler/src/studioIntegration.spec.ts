@@ -1,6 +1,7 @@
 import {
   createModelSession,
   prepareCommittedTransaction,
+  type OperatorCommand,
 } from '@evidence/model-session';
 import { evaluateScenario } from '@evidence/fulfillment';
 import { resolveStoryTraces } from '@evidence/model-core';
@@ -12,27 +13,36 @@ describe('scenario studio to standard acceptance', () => {
     const model = createAcceptanceModel();
     const parent = model.stories[0]!;
     const fork = {
-      operator: 'fork_story' as const,
+      operator: 'upsert_stories',
       input: {
-        id: 'branch',
-        title: '采购分支',
-        primaryContextRef: parent.primaryContextRef,
-        forkedFrom: { storyId: parent.id, stepId: 'requested' },
-        steps: [
+        stories: [
           {
-            ...parent.steps[2]!,
-            asOf: '2026-03-31T18:00:00+08:00',
-            basedOn: ['payment#requested'],
-            pathParameters: {
-              paymentRequestId: {
-                stepRef: 'payment#requested',
-                jsonpath: '$.id',
-              },
+            kind: 'fulfillment',
+            story: {
+              type: 'story',
+              kind: 'breach_branch',
+              id: 'branch',
+              title: '采购分支',
+              primaryContextRef: parent.primaryContextRef,
+              forkedFrom: { storyId: parent.id, stepId: 'requested' },
+              steps: [
+                {
+                  ...parent.steps[2]!,
+                  asOf: '2026-03-31T18:00:00+08:00',
+                  basedOn: ['payment#requested'],
+                  pathParameters: {
+                    paymentRequestId: {
+                      stepRef: 'payment#requested',
+                      jsonpath: '$.id',
+                    },
+                  },
+                },
+              ],
             },
           },
         ],
       },
-    };
+    } satisfies OperatorCommand<'upsert_stories'>;
     const { transaction } = prepareCommittedTransaction(
       model,
       {

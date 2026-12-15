@@ -20,9 +20,24 @@ describe('evidence-first authoring', () => {
     const empty = createEmptyDomainModel();
     const session = createModelSession({ document: empty });
     const command = {
-      operator: 'create_contract_context' as const,
-      input: { contextKey: 'context.trade', name: 'Trade', label: '交易合同' },
-    };
+      operator: 'grow_contract',
+      input: {
+        contracts: [
+          {
+            key: 'context.trade',
+            label: '交易合同',
+            roles: [
+              { key: 'role.buyer', label: '买方' },
+              { key: 'role.seller', label: '卖方' },
+            ],
+            contractEvidence: {
+              key: 'context.trade.agreement',
+              label: '交易合同',
+            },
+          },
+        ],
+      },
+    } satisfies import('../index.js').OperatorCommand<'grow_contract'>;
     const { transaction } = prepareCommittedTransaction(
       empty,
       {
@@ -78,12 +93,22 @@ describe('evidence-first authoring', () => {
       ]),
     );
     session.dispatch({
-      operator: 'split_evidence_to_pair',
+      operator: 'upsert_entities',
       input: {
-        evidenceRef: receipt.id,
-        request: { mode: 'reuse', ref: paymentRequest.id },
-        inputAttributes: [
-          { confirmationAttribute: amount.name, requestAttribute: amount.name },
+        entities: [
+          {
+            ref: receipt.id,
+            transform: {
+              kind: 'split_to_pair',
+              request: { mode: 'reuse', ref: paymentRequest.id },
+              inputAttributes: [
+                {
+                  confirmationAttribute: amount.name,
+                  requestAttribute: amount.name,
+                },
+              ],
+            },
+          },
         ],
       },
     });
@@ -121,18 +146,26 @@ describe('evidence-first authoring', () => {
       ),
     ).toThrow(/still referenced/);
     session.dispatch({
-      operator: 'bind_key_data_source',
+      operator: 'upsert_entities',
       input: {
-        evidenceRef: paymentRequest.id,
-        attribute: amount.name,
-        decision: {
-          kind: 'direct',
-          source: {
-            kind: 'reference',
-            entityRef: receipt.id,
-            attribute: amount.name,
+        entities: [
+          {
+            ref: paymentRequest.id,
+            keyDataSources: [
+              {
+                attribute: amount.name,
+                decision: {
+                  kind: 'direct',
+                  source: {
+                    kind: 'reference',
+                    entityRef: receipt.id,
+                    attribute: amount.name,
+                  },
+                },
+              },
+            ],
           },
-        },
+        ],
       },
     });
     const cyclic = session.getDocument();

@@ -1,3 +1,4 @@
+import { rebindResponsibleRoleMutator } from './businessBindings.js';
 import { upsertRelationships } from './batchRelationships.js';
 import { z } from 'zod';
 import {
@@ -261,6 +262,7 @@ export function upsertEntities(
   });
   const creations = entries.filter(({ entity }) => !entity);
   for (const { item, key } of creations) {
+    if (item.ref && !item.category) resolveEntityInDraft(draft, item.ref);
     if (!key || !item.category || !item.kind || !item.label)
       fail(
         'entity.shape',
@@ -309,6 +311,16 @@ export function upsertEntities(
         fail('entity.shape', `请对 ${entity.key} 使用显式结构变换。`);
       const { name, label, key: nextKey } = item;
       const patch = entityPatch(draft, item, entity.category);
+      if (
+        Object.hasOwn(patch, 'responsibleRoleRef') &&
+        !Object.hasOwn(patch, 'contextRef')
+      ) {
+        rebindResponsibleRoleMutator(draft, {
+          evidenceRef: id,
+          responsibleRoleRef: patch.responsibleRoleRef as string | undefined,
+        });
+        delete patch.responsibleRoleRef;
+      }
       if (Object.keys(patch).length) updateEntityMutator(draft, id, patch);
       if (label !== undefined || name !== undefined || nextKey !== undefined)
         renameEntityMutator(draft, { entityId: id, name, label, key: nextKey });
@@ -416,11 +428,13 @@ export function summarizeEntities({
 }: z.output<typeof UpsertEntitiesInputSchema>) {
   if (entities.length !== 1) return `保存 ${entities.length} 个业务对象`;
   const [item] = entities;
-  if (item!.ref && item!.label) return `重命名「${item!.label}」`;
-  if (item!.responsibleRoleRef !== undefined) return '切换责任角色';
-  if (item!.transform?.kind === 'split_to_pair') return '从凭证形成履约对';
-  if (item!.transform?.kind === 'promote_to_confirmation')
+  if (!item) return '保存业务对象';
+  if (item.ref && item.label) return `重命名「${item.label}」`;
+  if (item.ref && item.key) return `修改业务键「${item.key}」`;
+  if (item.responsibleRoleRef !== undefined) return '切换责任角色';
+  if (item.transform?.kind === 'split_to_pair') return '从凭证形成履约对';
+  if (item.transform?.kind === 'promote_to_confirmation')
     return '升格为履约确认';
-  if (item!.attributes) return '修改字段';
-  return '保存业务对象';
+  if (item.attributes || item.keyDataSources) return '修改字段';
+  return item.label ? `保存业务对象「${item.label}」` : '保存业务对象';
 }

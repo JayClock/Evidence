@@ -384,7 +384,7 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
   );
 
   const readFocus = 'get_focus_context';
-  const rebind = 'rebind_responsible_role';
+  const rebind = 'upsert_entities';
   const readOnly = { readOnlyHint: true };
   const mcp = new Server(
     { name: 'fixture', version: '1.0.0' },
@@ -407,10 +407,20 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
         inputSchema: {
           type: 'object',
           properties: {
-            evidenceRef: { type: 'string' },
-            responsibleRoleRef: { type: 'string' },
+            entities: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  ref: { type: 'string' },
+                  responsibleRoleRef: { type: 'string' },
+                },
+                required: ['ref'],
+                additionalProperties: false,
+              },
+            },
           },
-          required: ['evidenceRef'],
+          required: ['entities'],
           additionalProperties: false,
         },
       },
@@ -429,7 +439,7 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
             content: [
               {
                 type: 'text' as const,
-                text: `履约请求与履约确认必须由不同参与方角色负责。冲突角色 ${params.arguments?.responsibleRoleRef}。`,
+                text: `履约请求与履约确认必须由不同参与方角色负责。`,
               },
             ],
           },
@@ -465,7 +475,7 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
   const callRebind = (index: number) =>
     fauxToolCall(
       rebind,
-      { evidenceRef: 'receipt', responsibleRoleRef: String(index) },
+      { entities: [{ ref: 'receipt', responsibleRoleRef: 'role.buyer' }] },
       { id: `rebind_${index}` },
     );
   try {
@@ -506,7 +516,7 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
           update.toolCallId === id,
       )?.rawOutput;
     expect(output('rebind_1')).toBe(
-      '履约请求与履约确认必须由不同参与方角色负责。冲突角色 1。',
+      '履约请求与履约确认必须由不同参与方角色负责。',
     );
     expect(output('rebind_2')).toContain('[HARNESS_GUARD]');
     expect(output('rebind_3')).toContain('[HARNESS_CIRCUIT_OPEN]');
@@ -524,7 +534,7 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
       onCall.mock.calls.filter(([request]) => request.params.name === rebind),
     ).toHaveLength(3);
     expect(output('rebind_4')).toBe(
-      '履约请求与履约确认必须由不同参与方角色负责。冲突角色 4。',
+      '履约请求与履约确认必须由不同参与方角色负责。',
     );
   } finally {
     connection.close();

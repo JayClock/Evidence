@@ -32,12 +32,11 @@ describe('model session history', () => {
       targetRef,
     } = document.relationships[0];
     const history = tool(TOOL_NAMES.modelHistory);
-    const update = tool(TOOL_NAMES.update_entity);
-    const change = { entityId, patch: { notes: 'changed' } };
+    const update = tool(TOOL_NAMES.upsert_entities);
+    const change = { entities: [{ ref: entityId, notes: 'changed' }] };
     await update.run(change);
-    await tool(TOOL_NAMES.rename_relationship).run({
-      relationshipId,
-      label: 'new relation label',
+    await tool(TOOL_NAMES.upsert_relationships).run({
+      relationships: [{ relationshipId, label: 'new relation label' }],
     });
     await update.run(change); // no-op
     const result = await history.run({ limit: 1 });
@@ -46,7 +45,7 @@ describe('model session history', () => {
       total: 2,
       transactions: [
         {
-          operator: TOOL_NAMES.rename_relationship,
+          operator: TOOL_NAMES.upsert_relationships,
           rationale: expect.any(String),
           affectedIds: [relationshipId, sourceRef, targetRef],
           createdIds: [],
@@ -58,8 +57,8 @@ describe('model session history', () => {
       (await history.run({ includeBaselineDiff: true })).value,
     ).toMatchObject({
       transactions: [
-        { operator: TOOL_NAMES.rename_relationship },
-        { operator: TOOL_NAMES.update_entity },
+        { operator: TOOL_NAMES.upsert_relationships },
+        { operator: TOOL_NAMES.upsert_entities },
       ],
       baselineDiff: {
         entities: [{ id: entityId, changeType: 'modified', fields: ['notes'] }],

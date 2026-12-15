@@ -228,6 +228,20 @@ const link = {
   predecessorRef: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
 };
 
+const respond = (sourceRef: string, targetRef: string) => ({
+  operator: 'upsert_relationships' as const,
+  input: {
+    relationships: [
+      {
+        kind: 'references' as const,
+        sourceRef,
+        targetRef,
+        label: '回应前序协商',
+      },
+    ],
+  },
+});
+
 describe('business bindings', () => {
   it('suggests a terminal signing once, supports cardinalities and locks the signed round', () => {
     const session = setup();
@@ -240,28 +254,22 @@ describe('business bindings', () => {
       ]);
     };
     const input = { proposalRef: link.responseRef, contractRef: contract };
-    const command = { operator: 'sign_contract' as const, input };
-    expect(selection()).toEqual([
-      {
-        operator: 'upsert_relationships',
-        input: {
-          relationships: [
-            {
-              kind: 'signs',
-              sourceRef: input.proposalRef,
-              targetRef: input.contractRef,
-              label: '签约创建',
-            },
-          ],
-        },
+    const sign = (sourceRef: string) => ({
+      operator: 'upsert_relationships' as const,
+      input: {
+        relationships: [
+          {
+            kind: 'signs' as const,
+            sourceRef,
+            targetRef: contract,
+            label: '签约创建',
+          },
+        ],
       },
-    ]);
-    expect(() =>
-      session.dispatch({
-        ...command,
-        input: { ...input, proposalRef: link.predecessorRef },
-      }),
-    ).toThrowError(
+    });
+    const command = sign(link.responseRef);
+    expect(selection()).toEqual([command]);
+    expect(() => session.dispatch(sign(link.predecessorRef))).toThrowError(
       expect.objectContaining({ code: 'relationship.signs.endpoints' }),
     );
     session.dispatch(command);
@@ -283,29 +291,21 @@ describe('business bindings', () => {
         ?.signingContracts.map(({ id }) => id),
     ).toEqual([contract]);
     session.dispatch({
-      operator: 'update_relationship_cardinality',
+      operator: 'upsert_relationships',
       input: {
-        relationshipId: signing.id,
-        end: 'target',
-        cardinality: { min: 0, max: 1 },
+        relationships: [
+          { relationshipId: signing.id, targetCardinality: { min: 0, max: 1 } },
+        ],
       },
     });
-    expect(() => session.dispatch(command)).toThrowError(
-      expect.objectContaining({ code: 'relationship.signs.duplicate' }),
-    );
-    const response = {
-      operator: 'link_channel_response' as const,
-      input: {
-        responseRef: link.predecessorRef,
-        predecessorRef: link.responseRef,
-      },
-    };
+    expect(session.dispatch(command).transaction).toBeNull();
+    const response = respond(link.predecessorRef, link.responseRef);
     expect(() => session.dispatch(response)).toThrowError(
       expect.objectContaining({ code: 'relationship.signing.nonTerminal' }),
     );
     session.dispatch({
-      operator: 'delete_relationship',
-      input: { relationshipId: signing.id },
+      operator: 'delete_relationships',
+      input: { relationshipIds: [signing.id] },
     });
     session.dispatch(response);
     expect(selection()).toEqual([]);
@@ -321,10 +321,14 @@ describe('business bindings', () => {
     const seller = before.entities.find(({ id }) => id === sellerRef)!;
     expect(() =>
       session.dispatch({
-        operator: 'rebind_responsible_role',
+        operator: 'upsert_entities',
         input: {
-          evidenceRef: 'f47d193f-141d-5413-adf7-cf08099cc721',
-          responsibleRoleRef: buyerRef,
+          entities: [
+            {
+              ref: 'f47d193f-141d-5413-adf7-cf08099cc721',
+              responsibleRoleRef: buyerRef ?? null,
+            },
+          ],
         },
       }),
     ).toThrow(
@@ -336,10 +340,9 @@ describe('business bindings', () => {
   it('links a proposal to its RFP only once, without creating a fulfillment item', () => {
     const session = setup();
     const before = session.getDocument();
-    session.dispatch(
-      { operator: 'link_channel_response', input: link },
-      { rationale: 'link' },
-    );
+    session.dispatch(respond(link.responseRef, link.predecessorRef), {
+      rationale: 'link',
+    });
     const after = session.getDocument();
     expect(after.relationships.slice(before.relationships.length)).toEqual([
       expect.objectContaining({
@@ -350,23 +353,16 @@ describe('business bindings', () => {
     ]);
     expect(after.entities).toEqual(before.entities);
     expect(after.rules).toEqual([]);
-    session.dispatch(
-      { operator: 'link_channel_response', input: link },
-      { rationale: 'repeat' },
-    );
+    session.dispatch(respond(link.responseRef, link.predecessorRef), {
+      rationale: 'repeat',
+    });
     expect(session.getDocument()).toBe(after);
     expect(() =>
       session.dispatch(
-        {
-          operator: 'link_channel_response',
-          input: {
-            ...link,
-            responseRef: '4f59e126-a219-52d9-a089-8cfa5c9fbb5c',
-          },
-        },
+        respond('4f59e126-a219-52d9-a089-8cfa5c9fbb5c', link.predecessorRef),
         { rationale: 'cross channel' },
       ),
-    ).toThrow('前期上下文');
+    ).toThrow('Pre-contract Context');
     expect(session.getDocument()).toBe(after);
   });
 
@@ -378,10 +374,19 @@ describe('business bindings', () => {
     const counter = 'db42d2b2-6942-5761-8c9f-6592d2a2b44b';
     model.entities.push({ ...original, id: counter, key: 'rfp.counter' });
     const session = createModelSession({ document: model });
-    session.dispatch({ operator: 'link_channel_response', input: link });
+    session.dispatch(respond(link.responseRef, link.predecessorRef));
     session.dispatch({
-      operator: 'link_channel_response',
-      input: { responseRef: counter, predecessorRef: link.responseRef },
+      operator: 'upsert_relationships',
+      input: {
+        relationships: [
+          {
+            kind: 'references',
+            sourceRef: counter,
+            targetRef: link.responseRef,
+            label: '回应前序协商',
+          },
+        ],
+      },
     });
     expect(session.getDocument().relationships).toContainEqual(
       expect.objectContaining({
@@ -392,10 +397,16 @@ describe('business bindings', () => {
     const before = session.getDocument();
     expect(() =>
       session.dispatch({
-        operator: 'link_channel_response',
+        operator: 'upsert_relationships',
         input: {
-          responseRef: link.predecessorRef,
-          predecessorRef: link.responseRef,
+          relationships: [
+            {
+              kind: 'references',
+              sourceRef: link.predecessorRef,
+              targetRef: link.responseRef,
+              label: '回应前序协商',
+            },
+          ],
         },
       }),
     ).toThrowError(
@@ -407,15 +418,20 @@ describe('business bindings', () => {
   it('records a subject cardinality and explicit channel entry placement', () => {
     const session = setup();
     session.dispatch({
-      operator: 'identify_subject_matter',
+      operator: 'upsert_entities',
       input: {
-        evidenceRefs: [link.predecessorRef],
-        subjectMatter: {
-          mode: 'reuse',
-          ref: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
-        },
-        cardinality: { min: 1, max: 'many' },
-        entryPlacement: 'top_level',
+        entities: [
+          {
+            ref: link.predecessorRef,
+            entryPlacement: 'top_level',
+            references: [
+              {
+                targetRef: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+                targetCardinality: { min: 1, max: 'many' },
+              },
+            ],
+          },
+        ],
       },
     });
     expect(session.getDocument().relationships).toContainEqual(
@@ -434,58 +450,40 @@ describe('business bindings', () => {
   it('requires an existing domain and shares a thing across evidence from different contexts', () => {
     const session = setup();
     const create = {
-      mode: 'create' as const,
+      category: 'participant' as const,
+      kind: 'thing' as const,
       key: 'thing.goods',
       name: 'Product',
       label: '商品',
-      domainContextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+      contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
     };
     const before = session.getDocument();
     expect(() =>
-      session.dispatch(
-        {
-          operator: 'identify_subject_matter',
-          input: {
-            evidenceRefs: ['f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc'],
-            subjectMatter: {
-              ...create,
-              domainContextRef: 'ed58c726-317a-593b-a779-8271b19edba4',
-            },
-          },
+      session.dispatch({
+        operator: 'upsert_entities',
+        input: {
+          entities: [
+            { ...create, contextRef: 'ed58c726-317a-593b-a779-8271b19edba4' },
+          ],
         },
-        { rationale: 'unknown domain' },
-      ),
+      }),
     ).toThrow('ed58c726-317a-593b-a779-8271b19edba4');
     expect(session.getDocument()).toBe(before);
-    session.dispatch(
-      {
-        operator: 'identify_subject_matter',
-        input: {
-          evidenceRefs: [
+    session.dispatch({
+      operator: 'upsert_entities',
+      input: {
+        entities: [
+          create,
+          ...[
             'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
-            'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
-          ],
-          subjectMatter: create,
-        },
+            '56f272c4-3923-57fe-a3a8-63d6189daea8',
+          ].map((ref) => ({ ref, references: [{ targetRef: create.key }] })),
+        ],
       },
-      { rationale: 'identify' },
-    );
+    });
     const subjectRef = session
       .getDocument()
       .entities.find(({ key }) => key === create.key)!.id;
-    session.dispatch(
-      {
-        operator: 'identify_subject_matter',
-        input: {
-          evidenceRefs: [
-            'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
-            '56f272c4-3923-57fe-a3a8-63d6189daea8',
-          ],
-          subjectMatter: { mode: 'reuse', ref: subjectRef },
-        },
-      },
-      { rationale: 'reuse' },
-    );
     const graph = createDomainGraph(session.getDocument());
     expect(graph.getEntity(subjectRef)).toMatchObject({
       category: 'participant',
@@ -500,50 +498,27 @@ describe('business bindings', () => {
     ]);
   });
 
-  it('binds a contract party to a participant without overwriting responsibility', () => {
+  it('binds a party to a participant without overwriting responsibility', () => {
     const session = setup();
-    const contextRef = 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de';
     const before = session.getDocument();
-    const bind = {
-      contextRef,
-      partyRole: { mode: 'reuse' as const, ref: buyerRef },
-      participantRef: '6d883862-990a-5d25-a119-dd0e9f740605',
-    };
+    const participantRef = '6d883862-990a-5d25-a119-dd0e9f740605';
     session.dispatch({
-      operator: 'bind_party_role',
+      operator: 'upsert_relationships',
       input: {
-        ...bind,
-        responsibleEvidenceRefs: ['56f272c4-3923-57fe-a3a8-63d6189daea8'],
+        relationships: [
+          {
+            kind: 'plays_role',
+            sourceRef: participantRef,
+            targetRef: buyerRef,
+          },
+        ],
       },
     });
     const after = session.getDocument();
-    expect(createDomainGraph(after).outgoing(bind.participantRef)).toEqual([
+    expect(createDomainGraph(after).outgoing(participantRef)).toEqual([
       expect.objectContaining({ kind: 'plays_role', targetRef: buyerRef }),
     ]);
-    expect(() =>
-      session.dispatch({
-        operator: 'bind_party_role',
-        input: {
-          ...bind,
-          responsibleEvidenceRefs: ['f47d193f-141d-5413-adf7-cf08099cc721'],
-        },
-      }),
-    ).toThrow('已有责任角色');
-    expect(() =>
-      session.dispatch({
-        operator: 'bind_party_role',
-        input: {
-          contextRef,
-          partyRole: {
-            mode: 'create',
-            key: 'role.third',
-            name: 'Third Party',
-            label: '第三方',
-          },
-        },
-      }),
-    ).toThrow('已有双方');
-    expect(session.getDocument()).toBe(after);
+    expect(after.entities).toEqual(before.entities);
     session.undo();
     expect(session.getDocument()).toEqual(before);
   });
@@ -555,24 +530,38 @@ describe('business bindings', () => {
     const contract = createDomainGraph(session.getDocument()).rootContractOf(
       'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
     );
-    const input = {
-      contextRef,
-      partyRole: {
-        mode: 'create' as const,
-        key: 'role.inquirer',
-        name: 'Inquirer',
-        label: '询价方',
+    const key = 'role.inquirer';
+    session.dispatch({
+      operator: 'upsert_entities',
+      input: {
+        entities: [
+          { key, label: '询价方', kind: 'party', category: 'role', contextRef },
+        ],
       },
-      participantRef: '6d883862-990a-5d25-a119-dd0e9f740605',
-    };
-    session.dispatch({ operator: 'bind_party_role', input });
+    });
+    session.dispatch({
+      operator: 'upsert_relationships',
+      input: {
+        relationships: [
+          {
+            kind: 'plays_role',
+            sourceRef: '6d883862-990a-5d25-a119-dd0e9f740605',
+            targetRef: key,
+          },
+        ],
+      },
+    });
     const withNewRole = session.getDocument();
     const boundRoleId = withNewRole.entities.find(
-      ({ key }) => key === input.partyRole.key,
+      ({ key }) => key === 'role.inquirer',
     )!.id;
     session.dispatch({
-      operator: 'rebind_responsible_role',
-      input: { evidenceRef, responsibleRoleRef: boundRoleId },
+      operator: 'upsert_entities',
+      input: {
+        entities: [
+          { ref: evidenceRef, responsibleRoleRef: boundRoleId ?? null },
+        ],
+      },
     });
     const bound = session.getDocument();
     const graph = createDomainGraph(bound);
@@ -589,19 +578,14 @@ describe('business bindings', () => {
 
     expect(() =>
       session.dispatch({
-        operator: 'bind_party_role',
+        operator: 'upsert_entities',
         input: {
-          contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
-          partyRole: { mode: 'reuse', ref: boundRoleId },
-        },
-      }),
-    ).toThrow('不属于上下文');
-    expect(() =>
-      session.dispatch({
-        operator: 'rebind_responsible_role',
-        input: {
-          evidenceRef: '56f272c4-3923-57fe-a3a8-63d6189daea8',
-          responsibleRoleRef: boundRoleId,
+          entities: [
+            {
+              ref: '56f272c4-3923-57fe-a3a8-63d6189daea8',
+              responsibleRoleRef: boundRoleId ?? null,
+            },
+          ],
         },
       }),
     ).toThrow('请选择凭证所属上下文');
@@ -609,13 +593,17 @@ describe('business bindings', () => {
 
     expect(() =>
       session.dispatch({
-        operator: 'rebind_responsible_role',
-        input: { evidenceRef },
+        operator: 'upsert_entities',
+        input: { entities: [{ ref: evidenceRef, responsibleRoleRef: null }] },
       }),
     ).toThrow('责任角色');
     session.dispatch({
-      operator: 'rebind_responsible_role',
-      input: { evidenceRef, responsibleRoleRef: boundRoleId },
+      operator: 'upsert_entities',
+      input: {
+        entities: [
+          { ref: evidenceRef, responsibleRoleRef: boundRoleId ?? null },
+        ],
+      },
     });
     expect(session.getDocument()).toEqual(bound);
   });

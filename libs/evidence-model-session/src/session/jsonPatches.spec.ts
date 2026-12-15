@@ -217,9 +217,22 @@ describe('operator patch generation and preview', () => {
     });
     const snapshot = structuredClone(document);
     const command = {
-      operator: 'expand_context_role',
-      input: { contextRoleId: '61f19fc7-93fd-5f3f-a798-970e803cfc60' },
-    } as const;
+      operator: 'grow_contract',
+      input: {
+        contracts: [
+          {
+            key: 'context.transport',
+            label: '运输',
+            contextRoleRef: 'role.transport',
+            roles: [
+              { key: 'role.client', label: '客户' },
+              { key: 'role.carrier', label: '承运商' },
+            ],
+            contractEvidence: { key: 'evidence.carriage', label: '运输合同' },
+          },
+        ],
+      },
+    } satisfies import('../operators/registry.js').OperatorCommand<'grow_contract'>;
     const remote = createModelSession({ document });
     const { transaction } = prepareCommittedTransaction(
       document,

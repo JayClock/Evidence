@@ -7,15 +7,29 @@ import { createModelSession } from '../session/createModelSession.js';
 
 it('commits a request, confirmation and their references in one transaction', () => {
   const session = createModelSession({ document: createEmptyDomainModel() });
-  const { result: contract } = session.dispatch({
-    operator: 'create_contract_context',
+  session.dispatch({
+    operator: 'grow_contract',
     input: {
-      contextKey: 'context.delivery',
-      name: 'Delivery',
-      label: '交付合同',
+      contracts: [
+        {
+          key: 'context.delivery',
+          name: 'Delivery',
+          label: '交付合同',
+          roles: [
+            { key: 'context.delivery' + '.party-a', label: '甲方' },
+            { key: 'context.delivery' + '.party-b', label: '乙方' },
+          ],
+          contractEvidence: {
+            key: 'context.delivery' + '.agreement',
+            label: '交付合同',
+            name: 'Delivery',
+          },
+        },
+      ],
     },
   });
-  const [claimant, fulfiller] = contract.partyRoleIds;
+  const claimant = 'context.delivery.party-a';
+  const fulfiller = 'context.delivery.party-b';
   const request = {
     key: 'request.delivery',
     name: 'Delivery Request',
@@ -26,11 +40,11 @@ it('commits a request, confirmation and their references in one transaction', ()
   const before = session.getDocument();
   expect(() =>
     session.dispatch({
-      operator: 'batch_add_evidence_stubs',
+      operator: 'grow_fulfillment',
       input: {
+        contractContextRef: 'context.delivery',
         fulfillmentPairs: [
           {
-            contextRef: contract.contextId,
             request,
             result: { kind: 'proof_role', roleRef: fulfiller },
           },
@@ -41,11 +55,11 @@ it('commits a request, confirmation and their references in one transaction', ()
   expect(session.getDocument()).toBe(before);
 
   const { document, result } = session.dispatch({
-    operator: 'batch_add_evidence_stubs',
+    operator: 'grow_fulfillment',
     input: {
+      contractContextRef: 'context.delivery',
       fulfillmentPairs: [
         {
-          contextRef: contract.contextId,
           request,
           result: {
             kind: 'confirmation',
@@ -64,7 +78,9 @@ it('commits a request, confirmation and their references in one transaction', ()
     expect.arrayContaining([
       expect.objectContaining({
         sourceRef: requestId,
-        targetRef: contract.contractId,
+        targetRef: document.entities.find(
+          ({ key }) => key === 'context.delivery.agreement',
+        )?.id,
       }),
       expect.objectContaining({
         sourceRef: confirmationId,

@@ -18,7 +18,6 @@ const first = '12345678-0000-4000-8000-000000000000';
 const second = '23456789-0000-4000-8000-000000000000';
 const organization = '62a1309c-adf6-514f-aa2d-63d850d2eb36';
 const party = (key: string) => ({
-  type: 'entity' as const,
   category: 'participant' as const,
   kind: 'party' as const,
   key,
@@ -29,7 +28,7 @@ const party = (key: string) => ({
 const model = () => ({
   ...createEmptyDomainModel(),
   entities: [
-    { ...party('party.customer'), id: existing },
+    { ...party('party.customer'), id: existing, type: 'entity' as const },
     {
       type: 'entity' as const,
       category: 'context' as const,
@@ -44,8 +43,10 @@ const model = () => ({
 });
 
 const createCommand = {
-  operator: 'create_entities',
-  input: { entities: [party('party.a'), party('party.b')] },
+  operator: 'upsert_entities',
+  input: {
+    entities: [party('party.a'), party('party.b')],
+  },
 } satisfies OperatorCommand;
 
 describe('FM entity identities', () => {
@@ -110,13 +111,13 @@ describe('FM entity identities', () => {
       expect(session.getDocument()).toEqual(document);
       expect(random).toHaveBeenCalledTimes(4);
       session.dispatch({
-        operator: 'rename_entity',
-        input: { entityId: second, name: 'Retail Buyer' },
+        operator: 'upsert_entities',
+        input: { entities: [{ ref: second, name: 'Retail Buyer' }] },
       });
       expect(session.getGraph().getEntity(second)?.key).toBe('party.b');
       session.dispatch({
-        operator: 'rename_entity',
-        input: { entityId: second, key: 'party.buyer' },
+        operator: 'upsert_entities',
+        input: { entities: [{ ref: second, key: 'party.buyer' }] },
       });
       expect(session.getGraph().getEntity(second)?.key).toBe('party.buyer');
       expect(session.getGraph().getEntity('party.buyer')).toBeUndefined();
@@ -161,7 +162,13 @@ describe('FM entity identities', () => {
       },
       { ...request, patches: [{ op: 'test', path: '', value: baseline }] },
       { ...request, command: undefined },
-      { ...request, command: { operator: 'rename_entity', input: {} } },
+      {
+        ...request,
+        command: {
+          operator: 'upsert_entities',
+          input: { entities: [{ ref: undefined }] },
+        },
+      },
       { ...request, command: { operator: createCommand.operator } },
       { ...request, rationale: '   ' },
     ])
@@ -177,8 +184,8 @@ describe('FM entity identities', () => {
 
   it('uses a stable business key rather than UUID order to break file-name ties', () => {
     const paths = modelSourcePaths([
-      { ...party('party.a-b'), id: second },
-      { ...party('party.a.b'), id: first },
+      { ...party('party.a-b'), id: second, type: 'entity' },
+      { ...party('party.a.b'), id: first, type: 'entity' },
     ]);
     expect(paths.get(second)).toBe('entities/participant-party--a-b.json');
     expect(paths.get(first)).toBe('entities/participant-party--a-b-2.json');

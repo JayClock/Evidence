@@ -39,6 +39,10 @@ export const TERMINAL_REMEDY_DEFINITIONS = {
   lawsuit: { label: '诉讼' },
   arbitration: { label: '仲裁' },
   contract_termination: { label: '解除合同' },
+  auto_expire: { label: '自动失效' },
+  auto_terminate: { label: '自动终止' },
+  legal_remedy: { label: '法律救济' },
+  no_further_remedy: { label: '无后续救济' },
 } as const;
 export type TerminalRemedyKind = keyof typeof TERMINAL_REMEDY_DEFINITIONS;
 export const TERMINAL_REMEDY_KINDS = vocabularyIds(TERMINAL_REMEDY_DEFINITIONS);

@@ -18,7 +18,7 @@
         "key": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
-          "description": "Model-wide unique business key used for derived routes and file names. Change it through rename_entity."
+          "description": "Model-wide unique business key used for derived routes and file names. Change it through upsert_entities."
         },
         "name": {
           "type": "string",
@@ -1084,7 +1084,7 @@
         "key": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
-          "description": "Model-wide unique business key used for derived routes and file names. Change it through rename_entity."
+          "description": "Model-wide unique business key used for derived routes and file names. Change it through upsert_entities."
         },
         "name": {
           "type": "string",
@@ -1401,7 +1401,7 @@
         "key": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
-          "description": "Model-wide unique business key used for derived routes and file names. Change it through rename_entity."
+          "description": "Model-wide unique business key used for derived routes and file names. Change it through upsert_entities."
         },
         "name": {
           "type": "string",
@@ -1918,7 +1918,7 @@
         "key": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
-          "description": "Model-wide unique business key used for derived routes and file names. Change it through rename_entity."
+          "description": "Model-wide unique business key used for derived routes and file names. Change it through upsert_entities."
         },
         "name": {
           "type": "string",

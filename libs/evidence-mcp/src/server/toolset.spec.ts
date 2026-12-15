@@ -1,18 +1,17 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import {
-  MODEL_OPERATORS,
-  prepareCommittedTransaction,
-} from '@evidence/model-session';
+import type { FlowReadinessInput } from '@evidence/model-core';
 import {
   createCapabilityModel,
   createPaymentStory,
   createProcurementModel,
 } from '@evidence/model-core/testing';
-import type { FlowReadinessInput } from '@evidence/model-core';
+import {
+  MODEL_OPERATORS,
+  prepareCommittedTransaction,
+} from '@evidence/model-session';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
-  SplitEvidenceToPairInputSchema,
   createEmptyDomainModel,
   type DomainModelDocument,
 } from '@evidence/schema';
@@ -24,8 +23,8 @@ import type {
 } from '../types.js';
 import { canvasFocus } from './canvasFocus.js';
 import {
-  createModelTools,
   MCP_MODEL_OPERATOR_NAMES,
+  createModelTools,
   type McpModelOperatorName,
 } from './modelTools.js';
 import {
@@ -139,23 +138,31 @@ describe('shared Zod input contracts', () => {
   it('uses the schema object directly and rejects malformed input before any model access', async () => {
     const client = createClient();
     const tool = createEvidenceTools(client).find(
-      (tool) => tool.name === 'split_evidence_to_pair',
+      (tool) => tool.name === 'upsert_entities',
     );
     if (tool === undefined) throw new Error('expected pair tool');
-    expect(tool.inputSchema).toBe(SplitEvidenceToPairInputSchema);
-    const valid = {
-      evidenceRef: '367801a6-62a9-50b5-a9f7-104ef020d9b7',
-      request: {
-        mode: 'create',
-        key: 'request.refund',
-        name: 'Refund',
-        label: '退款申请',
-      },
-    };
+    expect(tool.inputSchema).toBe(MODEL_OPERATORS.upsert_entities.inputSchema);
     for (const input of [
-      { ...valid, request: { ...valid.request, id: 'Invalid Id' } },
-      { ...valid, request: { mode: 'reuse' } },
-      { ...valid, extra: true },
+      {
+        entities: [
+          {
+            ref: 'evidence.refund',
+            transform: {
+              kind: 'split_to_pair',
+              request: { mode: 'create', id: 'Invalid Id' },
+            },
+          },
+        ],
+      },
+      {
+        entities: [
+          {
+            ref: 'evidence.refund',
+            transform: { kind: 'split_to_pair', request: { mode: 'reuse' } },
+          },
+        ],
+      },
+      { entities: [{ ref: 'evidence.refund' }], extra: true },
     ])
       await expect(tool.run(input)).rejects.toThrow();
     expect(client.getDomainModel).not.toHaveBeenCalled();
@@ -246,10 +253,10 @@ const procurementDocument = (): DomainModelDocument => ({
 const readToolByDomain = {
   model: TOOL_NAMES.domainModel,
   entity: TOOL_NAMES.searchModelEntities,
-  relationship: TOOL_NAMES.getRelationshipFocusContext,
+  relationship: TOOL_NAMES.focusContext,
   context: TOOL_NAMES.inspectContextMap,
   fulfillment: TOOL_NAMES.inspectFulfillmentRequest,
-  capability: TOOL_NAMES.getEntityFocusContext,
+  capability: TOOL_NAMES.focusContext,
   keyData: TOOL_NAMES.runSensors,
   rule: TOOL_NAMES.evaluateRuleOrScenario,
   story: TOOL_NAMES.inspectStory,
@@ -267,52 +274,11 @@ const operatorDomain = {
   delete_stories: 'story',
   mutate_rules: 'rule',
   update_model_manifest: 'model',
-  create_entities: 'entity',
-  update_entity: 'entity',
-  rename_entity: 'entity',
+
   delete_entities: 'entity',
-  batch_add_evidence_stubs: 'entity',
-  add_attribute: 'entity',
-  update_attribute: 'entity',
-  remove_attribute: 'entity',
-  rename_relationship: 'relationship',
-  delete_relationship: 'relationship',
-  create_relationship: 'relationship',
-  sign_contract: 'relationship',
-  set_relationship_flow: 'relationship',
-  update_relationship_cardinality: 'relationship',
-  link_channel_response: 'relationship',
-  identify_subject_matter: 'relationship',
-  bind_party_role: 'relationship',
-  link_cross_context_evidence: 'context',
+
   roleify_and_invert_dependency: 'context',
-  set_context_roots: 'context',
-  create_contract_context: 'context',
-  expand_context_role: 'context',
-  assign_fulfillment_context: 'fulfillment',
-  rebind_responsible_role: 'fulfillment',
-  promote_evidence_to_confirmation: 'fulfillment',
-  split_evidence_to_pair: 'fulfillment',
-  record_breach_outcome: 'fulfillment',
-  define_role_capability: 'capability',
-  remove_role_capability: 'capability',
-  bind_boundary_role: 'capability',
-  bind_key_data_source: 'keyData',
-  create_rule: 'rule',
-  update_rule: 'rule',
-  delete_rule: 'rule',
-  create_story: 'story',
-  fork_story: 'story',
-  upsert_story_step: 'story',
-  reorder_story_steps: 'story',
-  remove_story_step: 'story',
-  replace_story: 'story',
-  delete_story: 'story',
-  upsert_read_story: 'story',
-  upsert_domain_story: 'aggregate',
-  delete_domain_story: 'aggregate',
-  upsert_journey: 'story',
-  delete_journey: 'story',
+
   record_assumptions: 'story',
   resolve_assumptions: 'story',
   upsert_dispute_playbacks: 'story',
@@ -420,7 +386,7 @@ describe('createEvidenceTools', () => {
         ],
       },
     ];
-    const { client, tool } = toolOf(TOOL_NAMES.getGapSlotContext);
+    const { client, tool } = toolOf(TOOL_NAMES.focusContext);
     vi.mocked(client.getAppState).mockResolvedValue({
       ...(await client.getAppState()),
       storyReadiness: readiness,
@@ -429,8 +395,7 @@ describe('createEvidenceTools', () => {
       ...(await client.getDomainModel({ includeRules: true })),
       document,
     });
-    await expect(tool.run({ gapSlotFocus })).rejects.toThrow();
-    expect((await tool.run(gapSlotFocus)).value).toMatchObject({
+    expect((await tool.run({ gapSlotFocus })).value).toMatchObject({
       entity: { id: gapSlotFocus.entityId },
       gapSlotFocus: {
         category: 'example',
@@ -446,15 +411,15 @@ describe('createEvidenceTools', () => {
     receipt.attributes = receipt.attributes?.filter(
       ({ timeRole }) => !timeRole,
     );
-    expect((await tool.run(gapSlotFocus)).value).toMatchObject({
+    expect((await tool.run({ gapSlotFocus })).value).toMatchObject({
       gapSlotFocus: {
         category: 'example',
         suggestedOperators: ['upsert_stories'],
       },
     });
-    expect(await tool.run({ ...gapSlotFocus, stepSequence: 99 })).toMatchObject(
-      { isError: true },
-    );
+    expect(
+      await tool.run({ gapSlotFocus: { ...gapSlotFocus, stepSequence: 99 } }),
+    ).toMatchObject({ isError: true });
   });
 
   it('clarifies structural time attributes without proposing a story edit', () => {
@@ -539,7 +504,7 @@ describe('createEvidenceTools', () => {
   });
 
   it('reports channel responses and undecided stages for supporting evidence in canvas focus', async () => {
-    const { client, tool } = toolOf(TOOL_NAMES.getEntityFocusContext);
+    const { client, tool } = toolOf(TOOL_NAMES.focusContext);
     const document = createEmptyDomainModel();
     const channel = {
       type: 'entity',
@@ -633,7 +598,7 @@ describe('createEvidenceTools', () => {
   ] as const)(
     'suggests tracing pending fulfillment data (%s) until its source is declared',
     async (name, label, valueType) => {
-      const { client, tool } = toolOf(TOOL_NAMES.getEntityFocusContext);
+      const { client, tool } = toolOf(TOOL_NAMES.focusContext);
       const document = createProcurementModel();
       const confirmation = document.entities.find(
         ({ key }) => key === 'confirmation.payment',
@@ -830,11 +795,6 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.getApiDiff,
       TOOL_NAMES.modelingBootstrapContext,
       TOOL_NAMES.focusContext,
-      TOOL_NAMES.getCanvasFocusContext,
-      TOOL_NAMES.getEntityFocusContext,
-      TOOL_NAMES.getRelationshipFocusContext,
-      TOOL_NAMES.getGapSlotContext,
-      TOOL_NAMES.getStoryReviewContext,
       TOOL_NAMES.matchBusinessArchetype,
       TOOL_NAMES.inspectContextMap,
       TOOL_NAMES.inspectFulfillmentRequest,
@@ -986,7 +946,7 @@ describe('createEvidenceTools', () => {
       comment: '调整演练金额',
     }));
     const storyReviewFocus = { flowId: story.id, comments };
-    const { client, tool } = toolOf(TOOL_NAMES.getCanvasFocusContext);
+    const { client, tool } = toolOf(TOOL_NAMES.focusContext);
     vi.mocked(client.getAppState).mockResolvedValue({
       ...(await client.getAppState()),
       storyReviewFocus,
@@ -1000,9 +960,11 @@ describe('createEvidenceTools', () => {
     ).rejects.toThrow();
     const { value } = await tool.run({});
     const explicitReview = createEvidenceTools(client).find(
-      ({ name }) => name === TOOL_NAMES.getStoryReviewContext,
+      ({ name }) => name === TOOL_NAMES.focusContext,
     )!;
-    expect((await explicitReview.run(storyReviewFocus)).value).toEqual(value);
+    expect((await explicitReview.run({ storyReviewFocus })).value).toEqual(
+      value,
+    );
     expect(value).toMatchObject({
       storyReviewFocus: {
         comments: [
@@ -1106,7 +1068,7 @@ describe('createEvidenceTools', () => {
   });
 
   it('reads the model before trying to pair a missing proof', async () => {
-    const { client, tool } = toolOf('split_evidence_to_pair');
+    const { client, tool } = toolOf('upsert_entities');
     vi.mocked(client.commitOperator).mockImplementationOnce(async (request) => {
       const { document } = await client.getDomainModel({
         includeRules: true,
@@ -1125,14 +1087,21 @@ describe('createEvidenceTools', () => {
       }
     });
     const result = await tool.run({
-      evidenceRef: '326376e9-a4e1-581a-a905-cb31080d3f47',
-      request: {
-        mode: 'create',
-        key: 'request.refund',
-        name: 'Refund Request',
-        label: '退款申请',
-        deadlineMeaning: '按合同期限退款',
-      },
+      entities: [
+        {
+          ref: '326376e9-a4e1-581a-a905-cb31080d3f47',
+          transform: {
+            kind: 'split_to_pair',
+            request: {
+              mode: 'create',
+              key: 'request.refund',
+              name: 'Refund Request',
+              label: '退款申请',
+              deadlineMeaning: '按合同期限退款',
+            },
+          },
+        },
+      ],
     });
     expect(client.getDomainModel).toHaveBeenCalledWith({ includeRules: true });
     expect(result.isError).toBe(true);
@@ -1240,10 +1209,10 @@ describe('createEvidenceTools', () => {
   });
 
   it('commits an evidence batch through the same channel as a command batch', async () => {
-    const { client, tool } = toolOf('batch_add_evidence_stubs');
+    const { client, tool } = toolOf('grow_fulfillment');
     vi.mocked(client.commitOperator).mockResolvedValueOnce({
       success: true,
-      appliedCommands: ['batch_add_evidence_stubs'],
+      appliedCommands: ['grow_fulfillment'],
       createdIds: ['01000006-0000-4000-8000-000000000000'],
       createdEntities: [
         { id: '01000006-0000-4000-8000-000000000000', key: 'evidence.refund' },
@@ -1252,40 +1221,44 @@ describe('createEvidenceTools', () => {
       undoable: true,
       diagnostics: [],
     });
+    vi.mocked(client.readModelDiagnostics).mockResolvedValueOnce({
+      value: {
+        issues: [
+          { severity: 'block', code: 'MISSING_SOURCE', message: '缺少来源' },
+          { severity: 'warn', code: 'WARN', message: '提示' },
+        ],
+      },
+    });
     const input = {
+      contractContextRef: 'context.procurement',
       evidences: [
         {
           key: 'evidence.refund',
-          stage: 'fulfillment',
+          kind: 'other_evidence' as const,
           name: 'Refund Confirmation',
           label: '退款确认',
-          times: [
-            {
-              name: 'created_at',
-              timeRole: 'occurrence',
-              label: '回执时间',
-              meaning: '退款回执开立时间',
-            },
-          ],
-          contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
-          responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+          responsibleRoleRef: 'role.seller',
         },
       ],
     };
     const result = await tool.run(input);
     expect(client.commitOperator).toHaveBeenCalledWith(
       expect.objectContaining({
-        operator: 'batch_add_evidence_stubs',
-        rationale: MODEL_OPERATORS.batch_add_evidence_stubs.label,
+        operator: 'grow_fulfillment',
+        rationale: MODEL_OPERATORS.grow_fulfillment.label,
         baseline: expect.any(Object),
         command: {
-          operator: 'batch_add_evidence_stubs',
-          input,
+          operator: 'grow_fulfillment',
+          input: expect.objectContaining(input),
         },
       }),
     );
     expect(result.isError).toBeUndefined();
     expect(JSON.parse(result.text)).toMatchObject({
+      sensorBlockers: {
+        blockCount: 1,
+        issues: [{ code: 'MISSING_SOURCE', message: '缺少来源' }],
+      },
       createdIds: ['01000006-0000-4000-8000-000000000000'],
       createdEntities: [
         { id: '01000006-0000-4000-8000-000000000000', key: 'evidence.refund' },
@@ -1301,7 +1274,7 @@ describe('createEvidenceTools', () => {
       })),
     });
     const tool = createEvidenceTools(client).find(
-      (candidate) => candidate.name === 'record_breach_outcome',
+      (candidate) => candidate.name === 'grow_fulfillment',
     )!;
     vi.mocked(client.commitOperator).mockImplementationOnce(async (request) => {
       const { document } = await client.getDomainModel({
@@ -1321,19 +1294,21 @@ describe('createEvidenceTools', () => {
       }
     });
     const result = await tool.run({
-      requestRef: '7f5fc217-c7e6-5190-a8f2-e1c297f3da5a',
-      condition: '根本不存在',
-      outcome: {
-        kind: 'compensation_pair',
-        request: {
-          key: 'request.penalty',
-          name: 'Penalty Request',
-          label: '违约金申请',
-          deadlineMeaning: '按合同期限赔付',
-          responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      contractContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      breachOutcomes: [
+        {
+          requestRef: '7f5fc217-c7e6-5190-a8f2-e1c297f3da5a',
+          condition: '根本不存在',
+          outcome: {
+            kind: 'remedy_pair',
+            remedyRequest: {
+              key: 'request.penalty',
+              label: '违约金申请',
+              deadlineMeaning: '按合同期限赔付',
+            },
+          },
         },
-        confirmation: { name: 'Penalty Receipt', label: '违约金回执' },
-      },
+      ],
     });
 
     expect(result.isError).toBe(true);

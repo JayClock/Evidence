@@ -120,7 +120,6 @@ it.each([
 );
 
 it.each([
-  [contract, { kind: 'fact' }, 'Fulfillment Request'],
   [confirmation, reference(nonDomainParty), 'not a valid reference provider'],
   [confirmation, reference(nonDomainThing), 'not a valid reference provider'],
   [confirmation, reference(confirmation), 'not a valid reference provider'],

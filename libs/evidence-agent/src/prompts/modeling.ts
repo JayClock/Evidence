@@ -34,7 +34,7 @@ export const MODELING_PROMPT = `# 业务模型约束
 - keyDataSources 的 direct.source.kind 只接受 fact、reference、capability-output。fact 用于履约请求、履约确认或其他凭证自身形成的事实；reference 用 entityRef 和 attribute 指明上游字段。
 - grow_contract 的签前凭证以 subjectRef 关联标的物，后续通过 respondsToRef 引用上一协商轮次。唯一 1..1 标的默认嵌套。无领域标的的纯服务入口默认 subjectMatter: service 与 entryPlacement: top_level。
 - 渠道签约在 grow_contract 中通过 signedFromProposalRef 指定终局 proposal，或通过 upsert_relationships 保存 signs。rfp（包括反询价）不能签约。合同不得用 references 指向渠道内任何凭证，合同属性的 source.entityRef 不得指向渠道或其中的凭证。合同只声明自身条款，签约时按值传入。
-- 询价与报价属于合同前的渠道响应，不是履约项。履约请求是可指认的权利主张，履约确认是义务交付结果。单向协议只建已约定的履约，权利方按每项约定确定。两端必须同属一个合同上下文。跨合同协作通过凭证角色组织。
+- 询价与报价属于合同前的渠道响应，不是履约项。履约请求是可指认的权利主张，履约确认是义务交付结果。单向协议只建已约定的履约，权利方按每项约定确定。两个责任角色必须分别属于同一合同的不同当事方。默认由主张方发出请求，由实际决定或交付一方负责确认；同一方提交的转账截图、材料等为支撑凭证。跨合同协作通过凭证角色组织。
 - 凭证角色化（\`role.evidence\` + \`plays_role\`）仅用于履约确认等时刻类凭证，禁止角色化 \`fulfillment_request\`。
 - 区分申请金额、合同应付额与实际到账金额。仅在同一数据确实传递时引用具体来源属性；不同业务含义不可合并。直接取值绑定具体合同参数、前序凭证属性或领域属性；请求输入和结果事实只标在各自的产生者。派生规则用已建模输入和可验证的 CEL；工作日历等依赖尚未建模时，保留原始含义，不换算成自然日或捏造表达式。
 - 写规则时，bindings 声明 CEL 读取的输入。derivation 只写 target。其余规则用 trigger.subjectRef 指明触发凭证：precondition、eligibility 在 before_emit 检查，invariant 在 on_emit 检查。completion 和凭确认判定的 breach 用 on_emit，subjectRef 指向确认，requestRef 指向被判定的履约请求。超时 breach 用 on_deadline，subjectRef 指向请求。仅确认判定填写 requestRef。

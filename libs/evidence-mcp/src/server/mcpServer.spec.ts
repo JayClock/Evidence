@@ -116,7 +116,8 @@ describe('createEvidenceMcpServer', () => {
         ?.annotations,
     ).toMatchObject({ readOnlyHint: true });
     expect(
-      tools.find((tool) => tool.name === TOOL_NAMES.update_entity)?.annotations,
+      tools.find((tool) => tool.name === TOOL_NAMES.upsert_entities)
+        ?.annotations,
     ).toMatchObject({ readOnlyHint: false });
   });
 
@@ -144,7 +145,7 @@ describe('createEvidenceMcpServer', () => {
       { ...pair, extra: true },
     ]) {
       const result = await mcp.callTool({
-        name: 'split_evidence_to_pair',
+        name: 'upsert_entities',
         arguments: input,
       });
       expect(result.isError).toBe(true);
@@ -181,32 +182,25 @@ describe('createEvidenceMcpServer', () => {
     connected = mcp;
     await mcp.connect(clientTransport);
 
-    const reference = {
-      kind: 'references',
-      sourceRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
-      targetRef: 'd97680ab-dfe6-511d-a7cf-d2b9d0b21625',
-      label: '关联',
-    };
     for (const [name, args, hint] of [
       [
-        TOOL_NAMES.getCanvasFocusContext,
+        TOOL_NAMES.focusContext,
         { gapSlotFocus: {}, storyReviewFocus: {} },
         'gapSlotFocus',
       ],
       [
-        TOOL_NAMES.create_relationship,
-        { ...reference, kind: 'signs' },
-        '签约请改用 sign_contract',
+        TOOL_NAMES.upsert_relationships,
+        {
+          relationships: [
+            { kind: 'references', proposalRef: 'proposal.quote' },
+          ],
+        },
+        'proposalRef',
       ],
       [
-        TOOL_NAMES.create_relationship,
-        { ...reference, terminalRemedyKind: 'arbitration' },
-        '请移除多余字段 terminalRemedyKind',
-      ],
-      [
-        TOOL_NAMES.create_relationship,
-        { ...reference, flowKind: 'primary' },
-        '请移除多余字段 flowKind',
+        TOOL_NAMES.upsert_entities,
+        { entities: [{ ref: 'evidence.quote', id: 'injected' }] },
+        'id',
       ],
     ] as const) {
       const result = await mcp.callTool({ name, arguments: args });
@@ -218,7 +212,7 @@ describe('createEvidenceMcpServer', () => {
     expect(appClient.commitOperator).not.toHaveBeenCalled();
 
     const current = await mcp.callTool({
-      name: TOOL_NAMES.getCanvasFocusContext,
+      name: TOOL_NAMES.focusContext,
       arguments: {},
     });
     expect(current.isError).toBeUndefined();
@@ -241,7 +235,7 @@ describe('createEvidenceMcpServer', () => {
     await mcp.connect(clientTransport);
 
     const result = await mcp.callTool({
-      name: TOOL_NAMES.getCanvasFocusContext,
+      name: TOOL_NAMES.focusContext,
       arguments: {},
     });
 

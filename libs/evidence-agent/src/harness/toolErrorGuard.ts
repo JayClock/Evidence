@@ -14,7 +14,7 @@ const correction =
   '[HARNESS_GUARD] 你已连续 2 次以相同的参数结构触发同一校验错误。请按报错删除或修改冲突字段，不要仅替换占位值重试。';
 
 const validationError =
-  /\b(?:input validation error|validation failed|invalid arguments|unrecognized keys?)\b|"code"\s*:\s*"(?:unrecognized_keys|invalid_type|invalid_value|invalid_format)"|请选择凭证所属上下文中可承担责任的参与方角色|履约请求与履约确认必须由不同参与方角色负责|plays_role 关系不支持基数约束|关系仅支持正常履约流向|关系不允许填写 terminalRemedyKind/iu;
+  /\b(?:input validation error|validation failed|invalid arguments|unrecognized keys?)\b|"code"\s*:\s*"(?:unrecognized_keys|invalid_type|invalid_value|invalid_format)"|请选择凭证所属上下文中可承担责任的参与方角色|履约请求与履约确认必须由不同参与方角色负责|必须由合同双方分别负责|plays_role 关系不支持基数约束|关系仅支持正常履约流向|关系不允许填写 terminalRemedyKind/iu;
 
 const batchTools = new Set([
   'upsert_entities',

@@ -1,16 +1,16 @@
+import { matchBusinessArchetype } from '@evidence/model-core';
 import {
   EntityRefSchema,
   resolveEntityInDraft,
   StoryReviewFocusSchema,
 } from '@evidence/model-session';
-import { matchBusinessArchetype } from '@evidence/model-core';
-import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
-import { z } from 'zod';
 import {
   DomainIdSchema,
   EntityIdSchema,
   JsonPatchSchema,
 } from '@evidence/schema';
+import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
+import { z } from 'zod';
 import { canvasFocus, gapSlotKinds } from './canvasFocus.js';
 import { createModelTools, MODEL_TOOL_NAMES } from './modelTools.js';
 
@@ -64,11 +64,6 @@ export const TOOL_NAMES = {
   getApiDiff: 'get_api_diff',
   modelingBootstrapContext: 'get_modeling_bootstrap_context',
   focusContext: 'get_focus_context',
-  getCanvasFocusContext: 'get_canvas_focus_context',
-  getEntityFocusContext: 'get_entity_focus_context',
-  getRelationshipFocusContext: 'get_relationship_focus_context',
-  getGapSlotContext: 'get_gap_slot_context',
-  getStoryReviewContext: 'get_story_review_context',
   ...MODEL_TOOL_NAMES,
   apiTopology: 'get_api_topology',
   apiNetworkNextHops: 'get_api_network_next_hops',
@@ -257,7 +252,7 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.appState,
     title: '读取 Evidence 桌面端状态',
     description:
-      '仅在不确定桌面端是否打开了正确项目，或需要查看 MCP 连接或传感器门禁状态时调用。读取当前选区上下文直接用 get_canvas_focus_context；模型体检直接用 scan_model_health。',
+      '仅在不确定桌面端是否打开了正确项目，或需要查看 MCP 连接或传感器门禁状态时调用。读取当前选区上下文直接用 get_focus_context；模型体检直接用 scan_model_health。',
     inputSchema: z.object({}).strict(),
     annotations: READ_ONLY,
     run: async () => json(await client.getAppState()),
@@ -340,94 +335,7 @@ export const createEvidenceTools = (
       };
     },
   }),
-  defineTool({
-    name: TOOL_NAMES.getCanvasFocusContext,
-    title: '读取画布选区与桌面审阅',
-    description: '无参读取当前选区、推演或本轮桌面审阅请求与故事批注。',
-    inputSchema: z.object({}).strict(),
-    annotations: READ_ONLY,
-    run: async () => {
-      const [
-        { selection, whatIf, storyReviewFocus, reviewRequest },
-        { document },
-      ] = await Promise.all([
-        client.getAppState(),
-        client.getDomainModel({ includeRules: true }),
-      ]);
-      return canvasFocus(
-        document,
-        {
-          mode: 'current',
-          selection: selection ?? { kind: 'none' },
-          storyReviewFocus,
-          reviewRequest,
-        },
-        whatIf,
-      );
-    },
-  }),
-  defineTool({
-    name: TOOL_NAMES.getEntityFocusContext,
-    title: '读取指定实体的业务上下文',
-    description:
-      '按一个或多个节点 UUID 读取所属上下文、进出关系、字段来源、派生公式、边界角色能力及履约配对。',
-    inputSchema: z.strictObject({ nodeRefs: EntityIdSchema.array().min(1) }),
-    annotations: READ_ONLY,
-    run: async ({ nodeRefs }) => {
-      const [{ whatIf }, { document }] = await Promise.all([
-        client.getAppState(),
-        client.getDomainModel({ includeRules: true }),
-      ]);
-      return canvasFocus(document, { mode: 'entities', nodeRefs }, whatIf);
-    },
-  }),
-  defineTool({
-    name: TOOL_NAMES.getRelationshipFocusContext,
-    title: '读取指定关系的业务上下文',
-    description: '按关系 ID 读取两端实体、关系属性和可用算子。',
-    inputSchema: z.strictObject({ edgeRef: DomainIdSchema }),
-    annotations: READ_ONLY,
-    run: async ({ edgeRef }) => {
-      const { document } = await client.getDomainModel({ includeRules: true });
-      return canvasFocus(document, { mode: 'relationship', edgeRef });
-    },
-  }),
-  defineTool({
-    name: TOOL_NAMES.getGapSlotContext,
-    title: '读取单据缺口的业务上下文',
-    description: '按工程视角的单据缺口读取原始步骤和候选算子。',
-    inputSchema: z.strictObject({
-      flowId: z.string().min(1).max(256),
-      stepSequence: z.number().int().positive(),
-      entityId: EntityIdSchema,
-      kind: z.enum(gapSlotKinds),
-    }),
-    annotations: READ_ONLY,
-    run: async (gapSlotFocus) => {
-      const [{ whatIf, storyReadiness }, { document }] = await Promise.all([
-        client.getAppState(),
-        client.getDomainModel({ includeRules: true }),
-      ]);
-      return canvasFocus(
-        document,
-        { mode: 'gap_slot', gapSlotFocus },
-        whatIf,
-        storyReadiness,
-      );
-    },
-  }),
-  defineTool({
-    name: TOOL_NAMES.getStoryReviewContext,
-    title: '读取指定的故事批注上下文',
-    description:
-      '按故事或旅程读取显式提供的批注以及相关步骤、字段、规则、前后依赖和旁白。桌面已附带的批注请用无参 get_canvas_focus_context。',
-    inputSchema: StoryReviewFocusSchema,
-    annotations: READ_ONLY,
-    run: async (storyReviewFocus) => {
-      const { document } = await client.getDomainModel({ includeRules: true });
-      return canvasFocus(document, { mode: 'story_review', storyReviewFocus });
-    },
-  }),
+
   defineTool({
     name: TOOL_NAMES.runSensors,
     title: '运行质量传感器',
@@ -556,7 +464,7 @@ export const SERVER_INSTRUCTIONS = `Treat business materials as evidence. The us
 
 For the first draft use get_modeling_bootstrap_context with the business brief. For a contract, call grow_contract, then grow_fulfillment, then upsert_stories. For a self-hosted domain, call grow_domain and upsert_stories with domain items. Use model-wide business keys or UUIDs for references, including between new objects in one call. Supply a key, English name and Chinese label at creation. Keep the first draft reviewable in one minute. Submit all objects for a stage together, including known attributes, their sources and supporting evidence. Follow inline sensorBlockers and make at most one batch of fixes based on established facts. Reserve full run_sensors and run_stage_gate checks for delivery or an explicit request.
 
-A root contract takes effect at its own signed_at by default. The signed contract itself is the starting evidence; do not split signing into a request and a confirmation. Unless the material explicitly makes effectiveness conditional, do not ask which party initiates signing or what record proves the agreement took effect. Keep inquiries and negotiations in their channel, connect successive rounds, and sign only from a terminal proposal. Copy agreed terms by value. Pair each claim with the responsible parties and confirmed result. Record confirmed remedies through grow_fulfillment. For What-If branches use the supplied forkSource and actual trigger time. Keep pure service entries at the top level and use the domain subject when the channel is anchored. Use local roles in domain lifecycles. Use roleify_and_invert_dependency only for confirmed variation between real confirmations in different contracts.
+A root contract takes effect at its own signed_at by default. The signed contract itself is the starting evidence; do not split signing into a request and a confirmation. Unless the material explicitly makes effectiveness conditional, do not ask which party initiates signing or what record proves the agreement took effect. Keep inquiries and negotiations in their channel, connect successive rounds, and sign only from a terminal proposal. Copy agreed terms by value. Use the claimant as request owner and the other party as confirmation owner. Supporting evidence can come from the claimant. Record confirmed remedies through grow_fulfillment. For What-If branches use the supplied forkSource and actual trigger time. Keep pure service entries at the top level and use the domain subject when the channel is anchored. Use local roles in domain lifecycles. Use roleify_and_invert_dependency only for confirmed variation between real confirmations in different contracts.
 
 Close the main fulfillment pairs and clarify who can require what from whom first. Address breach remedies and cross-contract collaboration next. Only then ask about individual timestamps, field sources or CEL. Ask directly about a selected field, and ask what record proves completion only if the evidence is missing and matters to a downstream dependency or a dispute. Treat automatic expiry or automatic termination without additional liability as terminal, without creating a new fulfillment request. Stop following the breach chain at legal remedies or litigation, or once the business confirms there is no further compensation.
 

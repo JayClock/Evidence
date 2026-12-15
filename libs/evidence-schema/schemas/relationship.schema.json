@@ -32,7 +32,11 @@
       "enum": [
         "lawsuit",
         "arbitration",
-        "contract_termination"
+        "contract_termination",
+        "auto_expire",
+        "auto_terminate",
+        "legal_remedy",
+        "no_further_remedy"
       ]
     },
     "sourceRef": {

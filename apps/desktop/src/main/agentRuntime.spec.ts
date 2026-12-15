@@ -510,9 +510,9 @@ describe('ACP editor runtime', () => {
         runtime.commitMcpPatch(patch, 1, { sessionToken: 'stale' }),
       ).toMatchObject({ success: false });
       expect(sessions[0].canUseTool?.('get_domain_model')).toBe(true);
-      expect(sessions[0].canUseTool?.('mcp__evidence-mcp__update_entity')).toBe(
-        true,
-      );
+      expect(
+        sessions[0].canUseTool?.('mcp__evidence-mcp__upsert_entities'),
+      ).toBe(true);
       expect(sessions[0].canUseTool?.('bash')).toBe(false);
       expect(sessions[0].canUseTool?.('mcp__other__update_entity')).toBe(false);
       expect(await runtime.requestSessionPatch(patch, 'stale')).toMatchObject({

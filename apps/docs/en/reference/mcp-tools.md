@@ -13,7 +13,7 @@ covers:
 
 # MCP Tools & Write Boundaries
 
-When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and external `--mcp-stdio` clients (Cursor, Claude Desktop) share the exact same MCP tool surface. Call `tools/list` to inspect live schemas, call `get_app_state` only when you need to confirm the workspace. Read the selection directly with `get_canvas_focus_context`.
+When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and external `--mcp-stdio` clients (Cursor, Claude Desktop) share the exact same MCP tool surface. Call `tools/list` to inspect live schemas, call `get_app_state` only when you need to confirm the workspace. Read the selection directly with `get_focus_context`.
 
 ## Tool Catalog
 
@@ -25,11 +25,6 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 | `get_canvas_screenshot`          | Renders a 1:1 PNG of the canvas or target node without editor chrome.                                                                                                                                                                                      |
 | `get_modeling_bootstrap_context` | Selection, model summary and optional business-pattern matches.                                                                                                                                                                                            |
 | `get_focus_context`              | Current selection or an explicit target.                                                                                                                                                                                                                   |
-| `get_canvas_focus_context`       | Reads the current canvas selection, What-If context, or desktop review request and story comments. Takes no arguments.                                                                                                                                     |
-| `get_entity_focus_context`       | Reads the entities in `nodeRefs` and their relationships, field sources, derivations, capabilities, and fulfillment pairs.                                                                                                                                 |
-| `get_relationship_focus_context` | Reads the relationship identified by `edgeRef`, its endpoints, and available operations.                                                                                                                                                                   |
-| `get_gap_slot_context`           | Reads the original step and suggested operations for the gap identified by `flowId`, `stepSequence`, `entityId`, and `kind`.                                                                                                                               |
-| `get_story_review_context`       | Takes `flowId` and `comments` and reads the associated steps, fields, rules, dependencies, and narration.                                                                                                                                                  |
 | `search_model_entities`          | Matches `query` against key, name, or label and filters by `category`, `kind` or `contextRef`. Returns compact records with UUIDs and the total before truncation; `limit` defaults to 20 and is capped at 100.                                            |
 | `get_domain_model`               | Returns entities, relationships, rules, and stories. With `contextRef`, it retains whole stories whose primary context matches or whose steps reference an entity in that context. Omit collections with `includeRules: false` or `includeStories: false`. |
 | `get_model_history`              | Returns recent operator transactions for this session, newest first (`limit` defaults to 20, max 100). Set `includeBaselineDiff: true` for a model diff; the diff is `null` if there is no session baseline. Does not read Git history.                    |
@@ -46,7 +41,7 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 | `inspect_story`               | Without a `storyId`, lists story summaries, the fork tree, and issue counts. With an ID, returns the authored story, resolved steps and fixtures, and diagnostics. Set `includeResolvedSteps: false` or `includeDrift: false` to skip those computations.                                            |
 | `evaluate_rule_or_scenario`   | Use `mode: 'rule'` and `ruleId` for the rule AST and input references. Pass `inputs` keyed by rule binding alias to evaluate it, and `asOf` if the rule binds a business clock. With `mode: 'scenario'`, pass only `storyId` to rehearse it in memory and inspect per-step rule outcomes and values. |
 | `scan_model_health`           | Checks responsibilities, breach remedies, subject matter, and cross-contract collaboration without blocking saving or delivery.                                                                                                                                                                      |
-| `run_sensors`                 | Runs consistency and key-data sensors. Omit `scope` or pass `null` to check the whole model; pass an independent context UUID to scope the run. Set `includeKeyDataDetails: true` for the same run's unresolved decisions and derivation details.                                                    |
+| `run_sensors`                 | Runs consistency and key-data sensors. Omit `scope` or pass `null` to check the whole model; pass an independent context key or UUID to scope the run. Set `includeKeyDataDetails: true` for the same run's unresolved decisions and derivation details.                                             |
 | `run_stage_gate`              | Evaluates the saved model against the `api` stage gate.                                                                                                                                                                                                                                              |
 | `get_api_diff`                | Compares live API projections against the session baseline. Pass `proposedPatches` to simulate changes, or set `refreshSensors: true` to refresh diagnostics first. Neither option edits the model or accepts a baseline.                                                                            |
 | `get_api_topology`            | Reads the context ownership, business routes, and dependencies of selected APIs, not the business context map.                                                                                                                                                                                       |
@@ -55,18 +50,23 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 
 ### 3. Guarded Model Mutation Operators (Write)
 
-| Category                             | Tools                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Model growth                         | `grow_domain`, `grow_contract`, `grow_fulfillment`                                                                                                                                                                                                                                                             |
-| Batch edits                          | `upsert_entities`, `upsert_relationships`, `delete_relationships`, `upsert_stories`, `delete_stories`, `mutate_rules`                                                                                                                                                                                          |
-| **Entities & Relationships**         | `create_entities`, `batch_add_evidence_stubs`, `update_entity`, `rename_entity`, `rename_relationship`, `delete_entities`, `create_relationship`, `sign_contract`, `delete_relationship`, `set_relationship_flow`, `update_relationship_cardinality`, `link_cross_context_evidence`, `identify_subject_matter` |
-| **Responsibilities, Roles & Pairs**  | `rebind_responsible_role`, `expand_context_role`, `split_evidence_to_pair`, `promote_evidence_to_confirmation`, `link_channel_response`, `bind_party_role`, `bind_boundary_role`, `assign_fulfillment_context`, `roleify_and_invert_dependency`                                                                |
-| **Attributes, Capabilities & Rules** | `add_attribute`, `update_attribute`, `remove_attribute`, `define_role_capability`, `remove_role_capability`, `bind_key_data_source`, `create_rule`, `update_rule`, `delete_rule`, `record_breach_outcome`                                                                                                      |
-| **Story Review**                     | `record_assumptions`, `resolve_assumptions`, `upsert_dispute_playbacks`, `spawn_variation_story`                                                                                                                                                                                                               |
-| **Stories & Scenarios**              | `create_story`, `fork_story`, `upsert_story_step`, `reorder_story_steps`, `remove_story_step`, `replace_story`, `delete_story`, `upsert_read_story`, `upsert_domain_story`, `delete_domain_story`, `upsert_journey`, `delete_journey`                                                                          |
-| **Contexts & Model Metadata**        | `create_contract_context`, `set_context_roots`, `update_model_manifest`                                                                                                                                                                                                                                        |
+| Purpose                       | Tools                                                                                                                             |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Model growth                  | `grow_domain`, `grow_contract`, `grow_fulfillment`                                                                                |
+| Objects and relationships     | `upsert_entities`, `delete_entities`, `upsert_relationships`, `delete_relationships`                                              |
+| Stories and rules             | `upsert_stories`, `delete_stories`, `mutate_rules`                                                                                |
+| Model information             | `update_model_manifest`                                                                                                           |
+| Business review and variation | `record_assumptions`, `resolve_assumptions`, `upsert_dispute_playbacks`, `spawn_variation_story`, `roleify_and_invert_dependency` |
 
-Use `sign_contract` with `proposalRef` and `contractRef` to link a terminal proposal to its contract. `create_relationship` creates references and role-playing edges. Use `record_breach_outcome` to create a remedy or `set_relationship_flow` to classify an existing relationship.
+Entity references accept a business key or a UUID. The saved model stores UUIDs. Use `get_modeling_bootstrap_context` with `businessBrief` to read the selection, a compact model index, and matching patterns. Use `get_focus_context` without arguments for the current focus, or pass one of `nodeRefs`, `edgeRef`, `gapSlotFocus`, and `storyReviewFocus`.
+
+Use `grow_contract` to establish a contract and its channel. `signedFromProposalRef` connects the final proposal to the agreement. Use `grow_fulfillment` for the fulfillment pairs, supporting records, sources, and confirmed breach remedies. Use `grow_domain` for a self-hosted aggregate. Save stories, examples, journeys, assumptions, and dispute playbacks together with `upsert_stories`. These four writes return a `sensorBlockers` summary.
+
+Pass arrays to general edits. For example, this call renames one entity and updates its notes in a single transaction.
+
+```json
+{ "entities": [{ "ref": "proposal.subscription", "label": "Annual Subscription Quote", "notes": "Price reflects annual billing." }] }
+```
 
 ## Architectural & Safety Rules
 

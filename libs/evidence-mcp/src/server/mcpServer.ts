@@ -1,5 +1,9 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import {
+  ListToolsRequestSchema,
+  type CallToolResult,
+} from '@modelcontextprotocol/sdk/types.js';
+import { z } from 'zod';
 
 import {
   MCP_SERVER_NAME,
@@ -75,5 +79,30 @@ export const createEvidenceMcpServer = (
     );
   }
 
+  // Share repeated field schemas within each published tool. The SDK still
+  // validates execution against the registered Zod object, including refinements.
+  const descriptions = tools.map(
+    ({ name, title, description, annotations, inputSchema }) => {
+      const inline = z.toJSONSchema(inputSchema, { io: 'input' });
+      const shared = z.toJSONSchema(inputSchema, {
+        io: 'input',
+        reused: 'ref',
+      });
+      const schema =
+        JSON.stringify(shared).length < JSON.stringify(inline).length
+          ? shared
+          : inline;
+      return {
+        name,
+        title,
+        description,
+        annotations,
+        inputSchema: { ...schema, type: 'object' as const },
+      };
+    },
+  );
+  server.server.setRequestHandler(ListToolsRequestSchema, () => ({
+    tools: descriptions,
+  }));
   return server;
 };

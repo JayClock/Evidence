@@ -29,8 +29,15 @@ it('checks existing relationships before applying an entity edit', () => {
   const session = createModelSession({ document: model });
   expect(() =>
     session.dispatch({
-      operator: 'rebind_responsible_role',
-      input: { evidenceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1' },
+      operator: 'upsert_entities',
+      input: {
+        entities: [
+          {
+            ref: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+            responsibleRoleRef: null,
+          },
+        ],
+      },
     }),
   ).toThrow('责任角色');
   expect(session.getDocument()).toEqual(before);
@@ -166,10 +173,20 @@ it('rechecks an existing reference when its proof becomes a confirmation', () =>
   const session = createModelSession({ document: model });
   expect(() =>
     session.dispatch({
-      operator: 'split_evidence_to_pair',
+      operator: 'upsert_entities',
       input: {
-        evidenceRef: 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
-        request: { mode: 'reuse', ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
+        entities: [
+          {
+            ref: 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
+            transform: {
+              kind: 'split_to_pair',
+              request: {
+                mode: 'reuse',
+                ref: '186b3e07-8be8-5cea-ad93-f899c416d066',
+              },
+            },
+          },
+        ],
       },
     }),
   ).toThrowError(

@@ -52,6 +52,8 @@ export const classifyKeyDataSource = (
   const source = attribute.source;
   if (source?.kind === 'capability-output') return 'capability-output';
   if (source?.kind === 'fact') {
+    if (entity.category === 'evidence' && entity.kind === 'contract')
+      return 'contract-term';
     return entity.kind === 'fulfillment_request'
       ? 'request-input'
       : 'result-fact';
