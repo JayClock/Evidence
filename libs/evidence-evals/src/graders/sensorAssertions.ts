@@ -1151,7 +1151,7 @@ export function gradeSensors(
     const rule = finalDocument.rules.find((r) => r.id === id);
     if (
       !entity ||
-      rule?.kind !== 'precondition' ||
+      (rule?.kind !== 'precondition' && rule?.kind !== 'eligibility') ||
       rule.trigger?.event !== 'before_emit' ||
       rule.trigger.subjectRef !== entity.id
     )

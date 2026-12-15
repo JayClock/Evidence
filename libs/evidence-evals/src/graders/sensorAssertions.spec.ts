@@ -382,6 +382,56 @@ it.each(skeletonCases)(
 
 const topologyFixture = async (example = 'commodity-rfp') =>
   (await createInMemoryMcpClient({ example })).getSnapshot().document;
+
+it.each([
+  ['precondition', 'before_emit', true, true],
+  ['eligibility', 'before_emit', true, true],
+  ['derivation', 'before_emit', true, false],
+  ['breach', 'before_emit', true, false],
+  ['eligibility', 'before_write', true, false],
+  ['eligibility', 'before_emit', false, false],
+] as const)(
+  'grades beforeEmitGuard for %s at %s (matching subject: %s)',
+  async (kind, event, matchingSubject, pass) => {
+    const document = await topologyFixture();
+    const key = 'rfp.inquiry';
+    const id = 'rule.positive-inquiry-quantity';
+    const inquiry = document.entities.find((entity) => entity.key === key)!;
+    const finalDocument: DomainModelDocument = {
+      ...document,
+      rules: [
+        ...document.rules,
+        {
+          type: 'rule',
+          id,
+          label: '询价数量必须大于零',
+          kind,
+          trigger: {
+            event,
+            subjectRef: matchingSubject ? inquiry.id : randomUUID(),
+          },
+          bindings: { inquiry: { ref: inquiry.id } },
+          expression: 'inquiry.quantity > 0',
+          resultType: 'bool',
+        },
+      ],
+    };
+    const result = gradeSensors(
+      {
+        ...baseline,
+        finalDocument,
+        toolCalls: [],
+        turnEnds: [0],
+        writeTools: [],
+      },
+      { beforeEmitGuard: { key, id } },
+      1,
+    );
+    expect(result.pass).toBe(pass);
+    if (!pass) expect(result.reason).toBe('beforeEmitGuard');
+  },
+);
+
 const gradeTopology = (
   finalDocument: DomainModelDocument,
   fulfillmentTopology: NonNullable<CaseChecks['fulfillmentTopology']>,
