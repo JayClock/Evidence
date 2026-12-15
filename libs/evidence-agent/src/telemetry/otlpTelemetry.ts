@@ -312,7 +312,11 @@ export function otlpTelemetry(
             finish(output, failed) {
               if (capture && output)
                 root.setAttributes(
-                  observation('span', { output: redactTraceText(output) }),
+                  observation('span', {
+                    // Keep the full trial transcript; individual spans still
+                    // use the usual excerpt limit. Content capture and redaction apply.
+                    output: redactTraceText(output, Number.POSITIVE_INFINITY),
+                  }),
                 );
               if (failed) root.setStatus({ code: SpanStatusCode.ERROR });
               root.end();

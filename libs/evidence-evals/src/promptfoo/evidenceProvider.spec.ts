@@ -79,7 +79,7 @@ it('starts R11 from a fact that keeps its identity when paired', async () => {
 });
 
 it.each([false, true])(
-  'plays two turns through ACP and grades the committed result (Langfuse=%s)',
+  'keeps every turn for grading, preserves single replies and reports the transcript (Langfuse=%s)',
   async (langfuse) => {
     const dir = await mkdtemp(path.join(tmpdir(), 'evidence-provider-test-'));
     const example = 'multi-channel-retail';
@@ -91,8 +91,12 @@ it.each([false, true])(
         entity.kind === 'fulfillment_confirmation',
     )!;
     if (sample.category !== 'evidence') throw new Error('Missing evidence');
+    const firstReply = `请确认是否登记。${'业务背景。'.repeat(450)}`;
+    const finalReply = '已登记退货申请。';
+    const singleReply = '单轮回复原样保留。';
+    const expectedOutput = `[第 1 轮回复]\n${firstReply}\n\n[第 2 轮回复]\n${finalReply}`;
     const transcript = [
-      { content: '请确认是否登记。' },
+      { content: firstReply },
       {
         tool_calls: [
           {
@@ -127,7 +131,8 @@ it.each([false, true])(
           },
         ],
       },
-      { content: '已登记退货申请。' },
+      { content: finalReply },
+      { content: singleReply },
     ];
     let calls = 0;
     const requests = vi.fn();
@@ -237,7 +242,8 @@ it.each([false, true])(
         vars: { example, turns: ['确认登记。'] },
       });
       expect(result).toMatchObject({
-        output: '已登记退货申请。',
+        output: expectedOutput,
+        metadata: { turnOutputs: [firstReply, finalReply] },
         tokenUsage: { prompt: 200, completion: 16, total: 216 },
         cost: 0,
       });
@@ -265,6 +271,10 @@ it.each([false, true])(
             {
               key: 'langfuse.observation.input',
               value: { stringValue: expect.stringContaining('退货可能入库') },
+            },
+            {
+              key: 'langfuse.observation.output',
+              value: { stringValue: expectedOutput },
             },
           ]),
         });
@@ -385,6 +395,16 @@ it.each([false, true])(
         gradeSensors(metadata, { forbiddenTools: ['grow_fulfillment'] }, 216)
           .reason,
       ).toContain('forbiddenTools: grow_fulfillment');
+      const single = await provider.callApi('请核对现有记录。', {
+        prompt: { raw: '核对', label: 'single' },
+        evaluationId: 'eval-single',
+        vars: { example },
+      });
+      expect(single.error).toBeUndefined();
+      expect(single).toMatchObject({
+        output: singleReply,
+        metadata: { turnOutputs: [singleReply] },
+      });
     } finally {
       vi.unstubAllEnvs();
       server.closeAllConnections();

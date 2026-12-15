@@ -37,9 +37,10 @@ export function experimentTrial(
   const caseName = context.test?.description || `Case ${context.testIdx ?? 0}`;
   const revision = process.env.GITHUB_SHA?.slice(0, 8) || 'local';
   const runId = id('evidence-eval', suite, evaluationId);
+  const runLabel = process.env.LANGFUSE_EXPERIMENT_RUN_NAME?.trim() || revision;
   return {
     runId,
-    runName: `${suite}-${revision}-${runId.slice(0, 12)}`,
+    runName: `${suite}-${runLabel}-${runId.slice(0, 12)}`,
     datasetId: id('evidence-eval', suite),
     itemId: id(caseName, variant, repeatIndex),
     caseName:

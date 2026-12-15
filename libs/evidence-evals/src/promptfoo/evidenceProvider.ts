@@ -57,6 +57,8 @@ type ToolUpdate = Extract<
 export interface EvidenceMetadata {
   toolCalls: ToolUpdate[];
   turnEnds: number[];
+  /** Final assistant reply from each completed user turn, in order. */
+  turnOutputs?: string[];
   turnSnapshots: {
     turn: number;
     document: DomainModelDocument;
@@ -287,13 +289,14 @@ export default class EvidenceProvider implements ApiProvider {
     });
     const toolCalls: ToolUpdate[] = [];
     const turnEnds: number[] = [];
+    const turnOutputs: string[] = [];
     const turnSnapshots: EvidenceMetadata['turnSnapshots'] = [];
     let sensorOutcome: SensorOutcome | undefined;
     let usage: PiSessionUsage | undefined;
     let draftMetrics: EvidenceMetadata['draftMetrics'];
     let llmTurns: number | undefined;
     let firstInputTokens: number | undefined;
-    let output = '';
+    let turnOutput = '';
     let messageId: string | null | undefined;
     const traces = new Map<string, string>();
     const connection = client()
@@ -323,9 +326,9 @@ export default class EvidenceProvider implements ApiProvider {
           update.sessionUpdate === 'agent_message_chunk' &&
           update.content.type === 'text'
         ) {
-          if (messageId !== update.messageId) output = '';
+          if (messageId !== update.messageId) turnOutput = '';
           messageId = update.messageId;
-          output += update.content.text;
+          turnOutput += update.content.text;
         }
       })
       .connect(harness.app);
@@ -358,7 +361,7 @@ export default class EvidenceProvider implements ApiProvider {
         requestOptions,
       );
       for (const text of [prompt, ...turns]) {
-        output = '';
+        turnOutput = '';
         llmTurns = undefined;
         firstInputTokens = undefined;
         const started = performance.now();
@@ -388,6 +391,7 @@ export default class EvidenceProvider implements ApiProvider {
         turnEnds.push(toolCalls.length);
         if (result.stopReason !== 'end_turn')
           throw new Error(`ACP stopped: ${result.stopReason}`);
+        turnOutputs.push(turnOutput);
         const { document } = host.getSnapshot();
         sensorOutcome = await host.runSensors();
         const blockerCodes = sensorOutcome.report.issues.flatMap(
@@ -420,6 +424,7 @@ export default class EvidenceProvider implements ApiProvider {
     const metadata: EvidenceMetadata = {
       toolCalls,
       turnEnds,
+      turnOutputs,
       turnSnapshots,
       draftMetrics,
       writeTools: tools
@@ -432,7 +437,11 @@ export default class EvidenceProvider implements ApiProvider {
       sensorOutcome: sensorOutcome ?? (await host.runSensors()),
     };
     return {
-      output,
+      output: turns.length
+        ? turnOutputs
+            .map((reply, index) => `[第 ${index + 1} 轮回复]\n${reply}`)
+            .join('\n\n')
+        : (turnOutputs[0] ?? turnOutput),
       error: errorMessage,
       tokenUsage: tokens && {
         prompt: tokens.input + tokens.cacheRead + tokens.cacheWrite,

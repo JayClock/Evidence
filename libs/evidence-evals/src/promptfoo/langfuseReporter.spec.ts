@@ -72,6 +72,20 @@ function configureLangfuse() {
   vi.stubEnv('LANGFUSE_SECRET_KEY', 'test-secret');
 }
 
+it('labels verification runs without changing trial identity', () => {
+  vi.stubEnv('LANGFUSE_EXPERIMENT_RUN_NAME', 'p1-verify');
+  const labeled = experimentTrial(suite, 'request', {
+    evaluationId: evalId,
+    prompt: { raw: 'request', label: 'prompt' },
+    vars: {},
+  });
+  expect(labeled).toMatchObject({
+    runId: trial?.runId,
+    itemId: trial?.itemId,
+    runName: `regression-p1-verify-${trial?.runId.slice(0, 12)}`,
+  });
+});
+
 it('does nothing without both keys', async () => {
   vi.stubEnv('LANGFUSE_PUBLIC_KEY', 'test-public');
   const log = vi.spyOn(console, 'log');
