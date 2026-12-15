@@ -27,7 +27,7 @@ export function DomainBoundaryZoomView({
   label,
   onBack,
   onSelectStep,
-  engineeringRoute,
+  renderEngineering,
   actions,
 }: {
   title: string;
@@ -38,7 +38,11 @@ export function DomainBoundaryZoomView({
   label: (ref: string) => string;
   onBack: () => void;
   onSelectStep: (story: AggregateStory, step: DomainStoryStep) => void;
-  engineeringRoute?: (step: DomainStoryStep) => string | undefined;
+  renderEngineering?: (
+    story: AggregateStory,
+    step: DomainStoryStep,
+    sequence: number,
+  ) => ReactNode;
   actions?: ReactNode;
 }) {
   return (
@@ -113,6 +117,7 @@ export function DomainBoundaryZoomView({
             {story.steps.map((step, index) => (
               <Card
                 key={step.id}
+                data-domain-step={`${story.id}#${step.id}`}
                 className={cn(
                   'gap-1 p-2',
                   activeRef === `${story.id}#${step.id}` && 'border-primary',
@@ -172,11 +177,7 @@ export function DomainBoundaryZoomView({
                     ))}
                   </dl>
                 )}
-                {engineeringRoute && (
-                  <code className="mx-1 rounded bg-muted px-2 py-1 text-xs wrap-anywhere">
-                    {engineeringRoute(step) ?? '待绑定 API 路由'}
-                  </code>
-                )}
+                {renderEngineering?.(story, step, index + 1)}
               </Card>
             ))}
           </section>

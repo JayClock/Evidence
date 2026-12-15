@@ -88,7 +88,7 @@ interface StoryDrawerProps {
 }
 
 export interface StoryReviewJump {
-  target: 'assumption' | 'dispute' | 'step';
+  target: 'assumption' | 'dispute' | 'step' | 'engineering';
   nonce: number;
   flowId: string;
   sequence?: number;
@@ -230,6 +230,10 @@ export const StoryDrawer = ({
       let target = scene;
       if (pendingStep) {
         setStepJump(undefined);
+      } else if (pendingReview?.target === 'engineering') {
+        target =
+          scene?.querySelector<HTMLElement>('[data-engineering-contract]') ??
+          scene;
       } else if (pendingReview?.target === 'assumption') {
         target =
           Array.from(

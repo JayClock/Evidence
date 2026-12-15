@@ -41,9 +41,6 @@ export const useEditorSurfaces = (
   useLayoutEffect(() => {
     if (lens.canvasLens === 'business') setChainDebugOpen(false);
   }, [lens.canvasLens]);
-  const [engineeringTab, setEngineeringTab] = useState<'contract' | 'chain'>(
-    'contract',
-  );
   const [healthDrawerOpen, setHealthDrawerOpen] = useState(false);
   const openHealth = useCallback(() => {
     closeDelivery();
@@ -57,14 +54,10 @@ export const useEditorSurfaces = (
     [],
   );
   const [ledgerOpen, setLedgerOpen] = useState(false);
-  const inspectEngineering = useCallback(
-    (tab: typeof engineeringTab) => {
-      showEngineering();
-      setEngineeringTab(tab);
-      setChainDebugOpen(true);
-    },
-    [showEngineering],
-  );
+  const openChainDebug = useCallback(() => {
+    showEngineering();
+    setChainDebugOpen(true);
+  }, [showEngineering]);
   const openLedger = useCallback(() => {
     setHealthDrawerOpen(false);
     setLedgerOpen(true);
@@ -182,22 +175,25 @@ export const useEditorSurfaces = (
     setFocusWhatIf(true);
   }, [showReview, restoreStepReceipt]);
   const enterStoryReview = useCallback(
-    (flowId: string, step: number | null = null) => {
+    (
+      flowId: string,
+      step: number | null = null,
+      lens: 'business' | 'engineering' = 'business',
+    ) => {
       closeDelivery();
-      showReview();
+      if (lens === 'engineering') showEngineering();
+      else showReview();
       setSelectedScope(null);
       selectFlow(flowId, step);
     },
-    [closeDelivery, showReview, selectFlow],
+    [closeDelivery, showEngineering, showReview, selectFlow],
   );
   useLayoutEffect(() => setPreviewFlowStep(null), [layout.sidebarOpen]);
   return {
     ...lens,
     chainDebugOpen,
     setChainDebugOpen,
-    engineeringTab,
-    setEngineeringTab,
-    inspectEngineering,
+    openChainDebug,
     healthDrawerOpen,
     setHealthDrawerOpen,
     openHealth,
@@ -217,7 +213,6 @@ export const useEditorSurfaces = (
     selectedFlowId,
     selectFlow,
     enterStoryReview,
-    restoreStepReceipt,
     escapeFlow,
     activeFlowStep,
     stepFocusVersion,

@@ -29,6 +29,8 @@ import {
   rehearsalRangeOf,
 } from '@evidence/model-core';
 
+type RouteBinding = { route: DeliveryReviewRoute; selectedForExport: boolean };
+
 export const StoryReviewStage = ({
   state,
   surfaces,
@@ -56,10 +58,7 @@ export const StoryReviewStage = ({
 }) => {
   const { selectedFlowId, selectFlowStep } = surfaces;
   const routesByStep = useMemo(() => {
-    const candidates = new Map<
-      string,
-      { route: DeliveryReviewRoute; selectedForExport: boolean }
-    >(
+    const candidates = new Map<string, RouteBinding>(
       analysis?.candidateRoutes.map((route) => [
         route.id,
         { route, selectedForExport: route.activatedByStories.length > 0 },
@@ -71,12 +70,26 @@ export const StoryReviewStage = ({
     const steps =
       analysis?.storyFlows.find(({ storyId }) => storyId === selectedFlowId)
         ?.steps ?? [];
-    return new Map(
-      steps.map((step) => [
-        step.sequence,
-        step.routeId ? candidates.get(step.routeId) : undefined,
-      ]),
-    );
+    const structural = new Map<string, RouteBinding | undefined>();
+    for (const candidate of candidates.values()) {
+      const { method, entityRef } = candidate.route;
+      if (method !== 'GET') {
+        // Structural traces do not declare an operation. Never guess between writes.
+        structural.set(
+          entityRef,
+          structural.has(entityRef) ? undefined : candidate,
+        );
+      }
+    }
+    return {
+      bound: new Map(
+        steps.map(({ ref, routeId }) => [
+          ref,
+          routeId ? candidates.get(routeId) : undefined,
+        ]),
+      ),
+      structural,
+    };
   }, [analysis, selectedFlowId]);
   const { ai, modelActionsBlocked, dispatchIntent, checkpoints, hardening } =
     modeling;
@@ -154,22 +167,34 @@ export const StoryReviewStage = ({
   return (
     <StoryDrawer
       engineering={surfaces.canvasLens === 'engineering'}
-      renderEngineering={(scene, expanded) => (
-        <StepEngineeringXRay
-          scene={scene}
-          expanded={expanded}
-          binding={routesByStep.get(scene.stepIndex)}
-          graph={state.graph}
-          quickMutate={quickMutate}
-          onDispatchIntent={
-            modelActionsBlocked || ai?.aiConfigured === false
-              ? undefined
-              : dispatchIntent
-          }
-          onOpenChainDebug={onOpenChainDebug}
-          onOpenDomain={surfaces.domainFocus ? undefined : surfaces.openDomain}
-        />
-      )}
+      renderEngineering={(scene, expanded) => {
+        const structural =
+          story.projection?.source === 'structural'
+            ? routesByStep.structural.get(scene.activity.workObject.entityId)
+            : undefined;
+        const binding =
+          routesByStep.bound.get(
+            scene.stepRef ?? `${scene.storyId}#${scene.stepId}`,
+          ) ?? structural;
+        return (
+          <StepEngineeringXRay
+            scene={scene}
+            expanded={expanded}
+            binding={binding}
+            graph={state.graph}
+            quickMutate={quickMutate}
+            onDispatchIntent={
+              modelActionsBlocked || ai?.aiConfigured === false
+                ? undefined
+                : dispatchIntent
+            }
+            onOpenChainDebug={onOpenChainDebug}
+            onOpenDomain={
+              surfaces.domainFocus ? undefined : surfaces.openDomain
+            }
+          />
+        );
+      }}
       stageActions={stageActions}
       onZoomDomain={surfaces.openDomain}
       activeReviewStep={surfaces.activeFlowStep ?? undefined}

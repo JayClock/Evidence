@@ -34,7 +34,10 @@ export function StepEngineeringXRay({
   onOpenChainDebug,
   onOpenDomain,
 }: {
-  scene: StoryScene;
+  scene: Pick<
+    StoryScene,
+    'storyId' | 'stepId' | 'stepIndex' | 'engineeringXRay'
+  > & { activity: { workObject: { entityId: string } } };
   binding?: StepRouteXRay;
   graph?: DomainGraph;
   quickMutate?: Pick<CanvasQuickMutatorActions, 'lockRequestInput'>;
@@ -111,6 +114,8 @@ export function StepEngineeringXRay({
   return (
     <section
       aria-label="工程契约 X 光"
+      data-engineering-contract=""
+      tabIndex={-1}
       className="mx-2.5 mb-2 rounded-md border border-border bg-muted/50 p-2 text-xs"
     >
       <div className="flex flex-wrap items-center gap-2">

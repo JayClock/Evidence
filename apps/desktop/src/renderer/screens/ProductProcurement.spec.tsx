@@ -107,7 +107,7 @@ describe('EditorScreen with product-procurement', () => {
     expect(screen.getByRole('button', { name: '链式联调' })).toBeVisible();
   });
 
-  it('opens the inspector for a canvas node', async () => {
+  it('shows selection actions for a canvas node without a drawer', async () => {
     installDesktopApi({
       openResult: {
         success: true,
@@ -136,17 +136,11 @@ describe('EditorScreen with product-procurement', () => {
 
     fireEvent.click(contract);
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
-    const inspector = within(
-      screen.getByRole('region', { name: '商品采购协议' }),
-    );
-    const summary = within(inspector.getByRole('region', { name: '对象摘要' }));
-    expect(summary.getByText('合同')).toBeVisible();
-    expect(summary.getByText('商品采购协议上下文')).toBeVisible();
-    expect(summary.getByRole('textbox', { name: '业务名称' })).toHaveValue(
-      '商品采购协议',
-    );
-    expect(inspector.getByRole('region', { name: '字段清单' })).toBeVisible();
-    expect(screen.getByRole('tablist', { name: '工程检查器' })).toBeVisible();
+    const actions = within(screen.getByRole('group', { name: '对象操作' }));
+    expect(actions.getByText('商品采购协议')).toBeVisible();
+    expect(
+      actions.getByRole('button', { name: '重命名对象名称' }),
+    ).toBeEnabled();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

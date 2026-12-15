@@ -4,7 +4,7 @@ import {
   type FlowPrefixProgress,
 } from '@evidence/model-core';
 import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
-import type { ResolvedEngineeringRoute } from './resolveChainRoute';
+import type { ChainReadiness } from './useActiveChainStep';
 
 export interface ChainGuidance {
   progress?: FlowPrefixProgress;
@@ -22,7 +22,7 @@ export function ChainReadinessNotice({
   hasStories,
   guidance,
 }: {
-  kind: ResolvedEngineeringRoute['readinessKind'];
+  kind: ChainReadiness;
   flowId?: string;
   hasStories: boolean;
   guidance: ChainGuidance;

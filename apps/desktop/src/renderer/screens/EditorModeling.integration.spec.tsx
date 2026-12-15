@@ -12,7 +12,7 @@ import {
   createDesktopStoryFixture,
   storySnapshot,
 } from '@evidence/desktop-testing/story';
-import type { OperatorCommand } from '@evidence/model-session';
+import { executeOperator, type OperatorCommand } from '@evidence/model-session';
 import { projectModelStories, resolveStoryTraces } from '@evidence/model-core';
 import {
   createPaymentStory,
@@ -31,12 +31,77 @@ import {
   readyCanvas,
   closeWorkbenchDialog,
   selectWorkbenchTab,
+  selectCanvasFlow,
   readyProject,
   startCanvasSimulation,
 } from '../../../tests/editorScreenFixture';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
 import { livePreviewOf } from '@evidence/desktop-services';
 import type { AgentSessionState } from '@evidence/desktop-contracts/agentIpc';
+
+it('locks a derived request field from the central contract and supports undo', async () => {
+  const fixture = createDesktopStoryFixture();
+  const id = fixture.stories[0]!.steps[1]!.workObjectRef;
+  const request = fixture.entities.find((entity) => entity.id === id)!;
+  request.attributes!.push({
+    name: 'due_at',
+    label: '应交时间',
+    meaning: '本次要求交付的时间',
+    valueType: 'timestamp',
+    required: false,
+    keyData: true,
+  });
+  const document = executeOperator(fixture, {
+    operator: 'upsert_entities',
+    input: {
+      entities: [
+        {
+          ref: id,
+          keyDataSources: [
+            {
+              attribute: 'due_at',
+              decision: { kind: 'expression', expression: 'self.expired_at' },
+            },
+          ],
+        },
+      ],
+    },
+  }).document;
+  const api = readyProject(document);
+  api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
+    storySnapshot(resolveStoryTraces(document!), preferredFlowId),
+  );
+  render(<EditorScreen rootPath="/models/procurement" />);
+  await readyCanvas();
+  const navigator = await selectCanvasFlow();
+  fireEvent.click(
+    within(
+      navigator.getByRole('list', { name: '采购履约流的步骤' }),
+    ).getAllByRole('button')[1]!,
+  );
+  fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
+  const contract = within(
+    await screen.findByRole('region', { name: '字段契约与来源锁' }),
+  );
+  const field = contract.getByText('due_at').closest('details')!;
+  expect(field).toHaveTextContent('服务端派生');
+  fireEvent.click(contract.getByText('due_at'));
+  const lock = await within(field).findByRole('button', { name: '设为入参' });
+  expect(
+    within(field).getByRole('textbox', { name: '应交时间的计算公式' }),
+  ).toHaveTextContent('self.expired_at');
+  fireEvent.click(lock);
+  const saved = () => api.calls.persistence.at(-1)!.document;
+  expect(
+    saved()
+      .entities.find((entity) => entity.id === id)
+      ?.attributes?.find(({ name }) => name === 'due_at'),
+  ).toMatchObject({ source: { kind: 'fact' } });
+  expect(field).toHaveTextContent('调用方入参');
+  expect(lock).toBeDisabled();
+  fireEvent.keyDown(window, { key: 'z', metaKey: true });
+  expect(saved()).toEqual(document);
+});
 
 const exampleCli = {
   id: 'example-acp',
@@ -1983,20 +2048,12 @@ describe('Editor modeling and patch review', () => {
     expect(screen.getByRole('region', { name: 'AI 指令' })).toBeVisible();
     expect(sourcing).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^付款凭证（/ }));
-    if (!screen.queryByRole('region', { name: '付款凭证' }))
+    if (!screen.queryByRole('group', { name: '对象操作' }))
       fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
-    const inspector = screen.getByRole('region', { name: '付款凭证' });
-    expect(
-      within(inspector).getByRole('region', { name: '对象摘要' }),
-    ).toBeVisible();
-    fireEvent.click(
-      within(inspector).getByRole('button', { name: 'confirmed_at 字段详情' }),
+    expect(screen.getByRole('group', { name: '对象操作' })).toHaveTextContent(
+      '付款凭证',
     );
-    expect(within(inspector).getByText(/发生时刻/)).toBeVisible();
-    expect(
-      within(inspector).queryByRole('textbox', { name: '业务场景' }),
-    ).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
     expect(
       screen.getByRole('region', { name: '本轮模型修改' }),

@@ -34,7 +34,7 @@ import {
   commandPatch,
   createReadyChainStoryFixture,
   readyCanvas,
-  selectWorkbenchTab,
+  openChainWorkbench,
   readyProject,
   selectCanvasFlow,
   startCanvasSimulation,
@@ -216,7 +216,14 @@ describe('Editor playback', () => {
       expect(facts).toHaveAttribute('open');
       for (let index = 0; index < roundTrips; index++) {
         fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-        expect(drawer.getByLabelText('工程契约 X 光')).toBeVisible();
+        expect(
+          drawer
+            .getAllByRole('region', { name: '工程契约 X 光' })
+            .every((region) => region.checkVisibility?.() ?? true),
+        ).toBe(true);
+        expect(
+          drawer.getByRole('region', { name: '字段契约与来源锁' }),
+        ).toBeVisible();
         fireEvent.click(screen.getByRole('radio', { name: '业务视角' }));
         const restored = within(
           screen.getByRole('region', { name: '业务故事' }),
@@ -236,26 +243,13 @@ describe('Editor playback', () => {
           expect.objectContaining({ preferredFlowId: 'late-delivery' }),
         ),
       );
-      expect(
-        document.querySelector('[data-region="right-inspector"]'),
-      ).toBeNull();
       fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-      fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
-      expect(
-        document.querySelector('[data-region="right-inspector"]'),
-      ).toHaveTextContent('交付确认');
-      expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
-      expect(
-        screen.getByRole('button', { name: '返回业务流全景' }),
-      ).toHaveTextContent('1/1');
-      fireEvent.mouseDown(screen.getByRole('tab', { name: '链式联调' }), {
-        button: 0,
-      });
-      expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
-      fireEvent.keyDown(screen.getByRole('tab', { name: '链式联调' }), {
+      const chain = openChainWorkbench();
+      expect(chain.getByRole('tab', { name: '正向联调' })).toBeVisible();
+      fireEvent.keyDown(chain.getByRole('tab', { name: '正向联调' }), {
         key: 'Escape',
       });
-      expect(screen.queryByRole('dialog', { name: '工程检查' })).toBeNull();
+      expect(screen.queryByRole('dialog', { name: '链式联调' })).toBeNull();
       expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
       fireEvent.click(screen.getByRole('radio', { name: '业务视角' }));
       expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
@@ -334,23 +328,24 @@ describe('Editor playback', () => {
       ).toHaveTextContent('交付确认');
     }
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
-    const nodeDetails = within(
-      document.querySelector<HTMLElement>('[data-region="right-inspector"]')!,
-    );
-    expect(nodeDetails.getByRole('textbox', { name: '业务名称' })).toHaveValue(
-      '交付确认',
-    );
-    expect(nodeDetails.getByRole('region', { name: '字段清单' })).toBeVisible();
-    expect(screen.getByRole('tablist', { name: '工程检查器' })).toBeVisible();
+    expect(
+      within(screen.getByRole('group', { name: '对象操作' })).getByText(
+        '交付确认',
+      ),
+    ).toBeVisible();
+    expect(
+      story.getByRole('region', { name: '字段契约与来源锁' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(container.querySelector('.react-flow__pane')!);
     fireEvent.click(screen.getByRole('radio', { name: '业务视角' }));
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付确认',
     );
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
-    expect(screen.getByRole('region', { name: '交付确认' })).toBeVisible();
+    expect(
+      story.getByRole('region', { name: '字段契约与来源锁' }),
+    ).toBeVisible();
     fireEvent.click(screen.getByRole('radio', { name: '业务视角' }));
     fireEvent.click(confirmation);
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
@@ -498,8 +493,7 @@ describe('Editor playback', () => {
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     const left = within(screen.getByRole('complementary', { name: '业务流' }));
-    selectWorkbenchTab('链式联调');
-    const right = within(screen.getByRole('region', { name: '链式联调' }));
+    const right = openChainWorkbench();
     const select = await right.findByRole('combobox', { name: '联调业务流' });
     expect(select).toHaveTextContent(`${primary.title}3/3 就绪`);
     chooseOption(select, /逾期交付.*就绪/);
@@ -525,7 +519,7 @@ describe('Editor playback', () => {
     );
   });
 
-  it('returns from properties to the pinned receipt and Escape never exits the flow', async () => {
+  it('returns from chain debug to the pinned central contract and Escape never exits the flow', async () => {
     readyProject(createDesktopStoryFixture());
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -534,11 +528,18 @@ describe('Editor playback', () => {
     const request = screen.getByRole('button', { name: /^交付请求（/ });
     fireEvent.click(request);
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
-    const inspector = within(screen.getByRole('region', { name: '交付请求' }));
-    const returnToCanvas = inspector.getByRole('button', { name: '返回画布' });
-    act(() => returnToCanvas.focus());
-    fireEvent.keyDown(returnToCanvas, { key: 'Escape' });
+    const stage = within(screen.getByRole('region', { name: '业务故事' }));
+    await stage.findByRole('region', { name: '字段契约与来源锁' });
+    const step = screen
+      .getByRole('region', { name: '业务故事' })
+      .querySelector('[data-story-step="2"]') as HTMLElement;
+    const central = within(step).getByRole('region', { name: '工程契约 X 光' });
+    fireEvent.click(within(central).getByRole('button', { name: '联调此步' }));
+    const chain = within(screen.getByRole('dialog', { name: '链式联调' }));
+    expect(chain.getAllByRole('tab')).toHaveLength(2);
+    fireEvent.click(chain.getByRole('button', { name: '查看中央契约 ↗' }));
+    await waitFor(() => expect(central).toHaveFocus());
+    expect(screen.queryByRole('dialog', { name: '链式联调' })).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: '业务视角' }));
     const story = await screen.findByRole('region', { name: '业务故事' });
     expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
@@ -553,7 +554,7 @@ describe('Editor playback', () => {
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
   });
 
-  it('keeps the pinned step and engineering lens when an external edit deletes the inspected object', async () => {
+  it('keeps the pinned step and engineering lens when an external edit deletes the selected object', async () => {
     const before = createDesktopStoryFixture();
     before.entities.push({
       type: 'entity',
@@ -576,8 +577,9 @@ describe('Editor playback', () => {
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     fireEvent.click(screen.getByRole('button', { name: /^临时资料角色（/ }));
-    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
-    expect(screen.getByRole('region', { name: '临时资料角色' })).toBeVisible();
+    expect(screen.getByRole('group', { name: '对象操作' })).toHaveTextContent(
+      '临时资料角色',
+    );
     const document = createDesktopStoryFixture();
     document.entities.find(
       (e) => e.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
@@ -611,9 +613,9 @@ describe('Editor playback', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
     fireEvent.click(screen.getByRole('button', { name: '放弃修改并重新加载' }));
-    expect(
-      await screen.findByRole('tablist', { name: '工程检查器' }),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: '对象操作' })).toBeNull(),
+    );
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(screen.getByRole('radio', { name: '工程视角' })).toHaveAttribute(
       'aria-checked',

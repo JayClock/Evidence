@@ -12,6 +12,7 @@ import {
   alignStoryVariations,
   projectModelStories,
   variationExamples,
+  rehearsalPrefixPrompt,
   type FlowPrefixProgress,
 } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
@@ -32,6 +33,7 @@ import { FlowNavigatorRail } from '../components/layout/FlowNavigatorRail';
 import {
   DomainBoundaryZoomView,
   VariationComparisonView,
+  StepEngineeringXRay,
   disputeStepIn,
   type StoryReviewJump,
 } from '@evidence/desktop-feature-story';
@@ -52,7 +54,8 @@ import { useMcpBridge } from '../state/useMcpBridge';
 import { useAiConfiguration } from '../state/AiConfiguration';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
-import { EngineeringInspectorRail } from './editor/EngineeringInspectorRail';
+import { ChainStepDrawer } from './editor/ChainStepDrawer';
+import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
 import { StoryReviewStage } from './editor/StoryReviewStage';
 import { WorkbenchTopBar } from './editor/WorkbenchTopBar';
 import {
@@ -203,8 +206,13 @@ const EditorWorkspace = ({
           )
         : flow?.steps.find(({ sequence }) => sequence === jump.sequence);
     const sequence = jump.sequence ?? step?.sequence;
-    surfaces.enterStoryReview(flowId, sequence);
-    if (step) navigation.focusNode(step.entityId);
+    surfaces.enterStoryReview(
+      flowId,
+      sequence,
+      jump.target === 'engineering' ? 'engineering' : 'business',
+    );
+    if (step && jump.target !== 'engineering')
+      navigation.focusNode(step.entityId);
     setReviewJump((current) => ({
       ...jump,
       sequence,
@@ -403,22 +411,9 @@ const EditorWorkspace = ({
     [base, variant, state.document],
   );
   const chainAction = engineering && (
-    <div className="flex shrink-0 flex-wrap gap-1">
-      <Button
-        size="xs"
-        variant="outline"
-        onClick={() => surfaces.inspectEngineering('chain')}
-      >
-        <GitBranch aria-hidden="true" className="size-3.5" /> 链式联调
-      </Button>
-      <Button
-        size="xs"
-        variant="ghost"
-        onClick={() => surfaces.inspectEngineering('contract')}
-      >
-        工程检查
-      </Button>
-    </div>
+    <Button size="xs" variant="outline" onClick={surfaces.openChainDebug}>
+      <GitBranch aria-hidden="true" className="size-3.5" /> 链式联调
+    </Button>
   );
   const domainStories = (state.document.domainStories ?? []).filter(
     (item) => item.contextRef === domain?.contextRef,
@@ -430,6 +425,32 @@ const EditorWorkspace = ({
     ? lifecycle?.id
     : storyFlows?.find(({ storyId }) => storyId === selectedFlowId)?.storyId;
   const storyReadiness = delivery.analysis?.storyReadiness;
+  const activeStory = playback.localFlows.find(
+    ({ flowId }) => flowId === selectedFlowId,
+  );
+  const activeWork =
+    activeStory?.steps.find(
+      ({ sequence }) => sequence === surfaces.activeFlowStep,
+    ) ??
+    activeStory?.steps.find(
+      ({ origin }) => activeStory.journey || origin === 'local',
+    );
+  const domainStep =
+    lifecycle?.steps.find(
+      ({ id }) => domain?.stepRef === lifecycle.id + '#' + id,
+    ) ?? lifecycle?.steps[0];
+  const domainStepRef =
+    lifecycle && domainStep ? lifecycle.id + '#' + domainStep.id : undefined;
+  const chainTarget = domain
+    ? lifecycle && domainStep && domainStepRef
+      ? {
+          ref: domainStepRef,
+          entityId: domainStep.entityRef,
+          sequence: lifecycle.steps.indexOf(domainStep) + 1,
+        }
+      : undefined
+    : activeWork;
+
   const flowProgress = useMemo(() => {
     const progress = new Map<string, FlowPrefixProgress>();
     for (const { flowId, prefixProgress } of playback.localFlows) {
@@ -467,10 +488,7 @@ const EditorWorkspace = ({
     storyReadiness === undefined ||
     (activeReadiness?.compiledPrefixLength ?? 0) > 0;
   const chainEnabled =
-    engineering &&
-    surfaces.chainDebugOpen &&
-    surfaces.engineeringTab === 'chain' &&
-    !delivery.stale;
+    engineering && surfaces.chainDebugOpen && !delivery.stale;
   const chainRequest = useMemo(
     () =>
       flowId && hasExecutablePrefix
@@ -565,6 +583,57 @@ const EditorWorkspace = ({
       ...(first.repair === 'inquiry' ? { readOnly: true } : { sketch: false }),
     });
   };
+  const focusEngineeringEntity = (entityId: string) => {
+    const target =
+      activeStory?.source === 'authored'
+        ? activeWork?.entityId === entityId
+          ? activeWork
+          : activeStory.steps.find((step) => step.entityId === entityId)
+        : undefined;
+    const related = playback.entityToStories.get(entityId)?.[0];
+    const flowId = target ? selectedFlowId : related?.flowId;
+    surfaces.setChainDebugOpen(false);
+    if (flowId) {
+      openReview({
+        target: 'engineering',
+        flowId,
+        sequence: target?.sequence ?? related?.sequence,
+      });
+    } else {
+      surfaces.exitStageView();
+      surfaces.showEngineering();
+      revealOnGraph(entityId);
+    }
+  };
+  const openCentralContract = () => {
+    surfaces.setChainDebugOpen(false);
+    if (domain) {
+      if (!lifecycle || !domainStep || !domainStepRef) return;
+      surfaces.selectDomainStep(
+        lifecycle.id,
+        domainStep.entityRef,
+        domainStepRef,
+      );
+      requestAnimationFrame(() => {
+        const card = Array.from(
+          workspaceRef.current?.querySelectorAll<HTMLElement>(
+            '[data-domain-step]',
+          ) ?? [],
+        ).find(({ dataset }) => dataset.domainStep === domainStepRef);
+        const contract = card?.querySelector<HTMLElement>(
+          '[data-engineering-contract]',
+        );
+        contract?.focus({ preventScroll: true });
+        contract?.scrollIntoView?.({ block: 'nearest' });
+      });
+    } else if (selectedFlowId && activeWork) {
+      openReview({
+        target: 'engineering',
+        flowId: selectedFlowId,
+        sequence: activeWork.sequence,
+      });
+    }
+  };
   const handleHealthAction = (action: HealthAction, item: HealthFinding) => {
     if (action === 'restore') {
       const analysis = delivery.stale ? null : delivery.analysis;
@@ -586,20 +655,25 @@ const EditorWorkspace = ({
       });
     } else if (action === 'locate') {
       surfaces.setHealthDrawerOpen(false);
+      surfaces.setChainDebugOpen(false);
       if (item.story) {
         openReview(
           {
-            target: 'step',
+            target: 'engineering',
             flowId: item.story.flowId,
             sequence: item.story.sequence,
           },
           item.story.stepId,
         );
-      } else if (item.entityId || item.sensor) {
-        surfaces.inspectEngineering('contract');
-        if (item.sensor && resolveIssueTarget(item.sensor))
+      } else {
+        const target = item.sensor && resolveIssueTarget(item.sensor);
+        if (target?.kind === 'node') focusEngineeringEntity(target.id);
+        else if (target && item.sensor) {
+          surfaces.exitStageView();
+          surfaces.showEngineering();
+          layout.openCompanionGraph();
           focusIssue(item.sensor);
-        else if (item.entityId) revealOnGraph(item.entityId);
+        } else if (item.entityId) focusEngineeringEntity(item.entityId);
       }
     } else if (item.repair === 'simulate' && item.entityId) {
       surfaces.setHealthDrawerOpen(false);
@@ -620,18 +694,14 @@ const EditorWorkspace = ({
       request={chainEnabled ? chainRequest : undefined}
       network={delivery.analysis?.preview.network}
       activeFlowStep={surfaces.activeFlowStep}
-      focusEntity={(id) => {
-        surfaces.inspectEngineering('chain');
-        if (domain) {
-          state.session.select(id);
+      focusEntity={(id, ref) => {
+        surfaces.openChainDebug();
+        if (domain && lifecycle) {
+          surfaces.selectDomainStep(lifecycle.id, id, ref);
           return;
         }
-        const step = playback.localFlows
-          .find((trace) => trace.flowId === selectedFlowId)
-          ?.steps.find(
-            ({ entityId, origin }) => entityId === id && origin === 'local',
-          );
-        if (step) playback.chooseStep(step.sequence);
+        const step = activeStory?.steps.find((step) => step.ref === ref);
+        if (step) surfaces.selectFlowStep(step.sequence);
         focusNode(id);
       }}
     >
@@ -764,9 +834,9 @@ const EditorWorkspace = ({
                     `${item.id}#${step.id}`,
                   )
                 }
-                engineeringRoute={
+                renderEngineering={
                   engineering
-                    ? (step) => {
+                    ? (item, step, sequence) => {
                         const method = {
                           create: 'POST',
                           read: 'GET',
@@ -774,15 +844,43 @@ const EditorWorkspace = ({
                           replace: 'PUT',
                           delete: 'DELETE',
                         }[step.operation];
-                        const route = delivery.analysis?.candidateRoutes.find(
-                          (route) =>
-                            route.entityRef === step.entityRef &&
-                            route.activatedByStories.length > 0 &&
-                            route.method.toUpperCase() === method &&
-                            (step.operation !== 'read' ||
-                              route.responseShape === 'item'),
+                        const route =
+                          (!delivery.stale &&
+                            delivery.analysis?.candidateRoutes.find(
+                              (route) =>
+                                route.entityRef === step.entityRef &&
+                                route.method === method &&
+                                (step.operation !== 'read' ||
+                                  route.responseShape === 'item') &&
+                                route.activatedByStories.includes(item.id),
+                            )) ||
+                          undefined;
+                        const ref = item.id + '#' + step.id;
+                        return (
+                          <StepEngineeringXRay
+                            scene={{
+                              storyId: item.id,
+                              stepId: step.id,
+                              stepIndex: sequence,
+                              activity: {
+                                workObject: { entityId: step.entityRef },
+                              },
+                            }}
+                            graph={state.graph}
+                            expanded={domainStepRef === ref}
+                            binding={
+                              route && { route, selectedForExport: true }
+                            }
+                            onOpenChainDebug={() => {
+                              surfaces.selectDomainStep(
+                                item.id,
+                                step.entityRef,
+                                ref,
+                              );
+                              surfaces.openChainDebug();
+                            }}
+                          />
                         );
-                        return route ? `${method} ${route.path}` : undefined;
                       }
                     : undefined
                 }
@@ -839,7 +937,7 @@ const EditorWorkspace = ({
                 quickMutate={quickMutate}
                 onOpenChainDebug={(sequence) => {
                   surfaces.selectFlowStep(sequence);
-                  surfaces.inspectEngineering('chain');
+                  surfaces.openChainDebug();
                 }}
                 stageActions={
                   <>
@@ -932,44 +1030,41 @@ const EditorWorkspace = ({
           }
           onOpenChange={surfaces.setChainDebugOpen}
           onCloseAutoFocus={restoreCanvasFocus}
-          onEscape={() => {
-            if (selectedFlowId && surfaces.engineeringTab === 'contract')
-              surfaces.restoreStepReceipt();
-          }}
         >
-          <EngineeringInspectorRail
-            analysis={delivery.analysis}
-            deliveryStale={delivery.stale}
-            debugFlowId={flowId}
-            activeReadiness={activeReadiness}
-            onOpenStoryDelivery={() => {
-              setDeliveryTab('openapi');
-              showDelivery();
-            }}
-            onChooseDebugFlow={playback.selectFlow}
-            onNavigateStory={playback.navigateStory}
-            entityToStories={playback.entityToStories}
+          <ChainStepDrawer
+            analysis={delivery.stale ? null : delivery.analysis}
+            flowId={flowId}
+            target={chainTarget}
+            domain={!!domain}
+            story={story}
+            entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
+            chooseFlow={playback.selectFlow}
+            onJumpToStep={surfaces.selectFlowStep}
+            onOpenCentralContract={
+              chainTarget ? openCentralContract : undefined
+            }
             onGenerateScenario={
               modelActionsBlocked
                 ? undefined
                 : () => generateScenario(selectedFlowId)
             }
-            selectionError={delivery.error}
-            onOpenStory={playback.openStory}
-            state={state}
-            surfaces={surfaces}
-            modeling={modeling}
-            story={story}
-            activeWorkObject={
-              playback.localFlows
-                .find(({ flowId }) => flowId === selectedFlowId)
-                ?.steps.find(
-                  ({ sequence }) => sequence === surfaces.activeFlowStep,
-                )?.entityId
+            onRehearsalPrefix={
+              modelActionsBlocked
+                ? undefined
+                : (scope: RehearsalScope) => {
+                    void modeling.dispatchIntent({
+                      focus: { kind: 'canvas' },
+                      prompt: rehearsalPrefixPrompt(
+                        scope.flowId,
+                        scope.fromStep,
+                        scope.toStep,
+                      ),
+                      rehearsal: scope,
+                      sketch: false,
+                    });
+                  }
             }
-            quickMutate={quickMutate}
-            revealOnGraph={revealOnGraph}
-            gateReport={diagnosticsStale ? null : sensors.report}
+            deliveryError={delivery.error}
           />
         </ChainDebugDrawer>
         <ModelHealthDrawer
@@ -1067,14 +1162,16 @@ const EditorWorkspace = ({
           }}
           onFocusEntity={(entityRef, lens) => {
             closeDelivery();
-            if (lens === 'engineering') surfaces.inspectEngineering('contract');
-            else showReview();
-            focusNode(entityRef);
+            if (lens === 'engineering') focusEngineeringEntity(entityRef);
+            else {
+              showReview();
+              focusNode(entityRef);
+            }
           }}
           onDebugFlow={(id, entityRef, sequence) => {
             closeDelivery();
             playback.selectFlow(id, sequence);
-            surfaces.inspectEngineering('chain');
+            surfaces.openChainDebug();
             focusNode(entityRef);
           }}
           renderScenarioAction={(storyId) => (

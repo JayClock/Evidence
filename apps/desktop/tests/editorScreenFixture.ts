@@ -34,20 +34,15 @@ export const readyCanvas = () =>
   screen.findByRole('group', { name: '画布工具' });
 
 export const selectWorkbenchTab = (
-  name:
-    | '契约 & CEL'
-    | '链式联调'
-    | '健康 & 台账'
-    | 'OpenAPI 3.1 契约'
-    | 'Bruno 黑盒验收',
+  name: 'OpenAPI 3.1 契约' | 'Bruno 黑盒验收',
 ) => {
-  if (!screen.queryByRole('tab', { name })) {
-    if (name === '链式联调')
-      fireEvent.click(screen.getByRole('button', { name }));
-    else if (name === '健康 & 台账' || name === '契约 & CEL')
-      fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
-  }
   fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
+};
+
+export const openChainWorkbench = () => {
+  if (!screen.queryByRole('dialog', { name: '链式联调' }))
+    fireEvent.click(screen.getByRole('button', { name: '链式联调' }));
+  return within(screen.getByRole('dialog', { name: '链式联调' }));
 };
 
 export const closeWorkbenchDialog = (

@@ -106,7 +106,7 @@ export function LiveChainProvider({
   graph: DomainGraph;
   network?: ApiNetworkProjection;
   activeFlowStep?: number | null;
-  focusEntity: (entityId: string) => void;
+  focusEntity: (entityId: string, stepRef: string) => void;
   children: ReactNode;
 }) {
   const [target, setTarget] = useState<ChainTarget>(stub);
@@ -249,7 +249,7 @@ export function LiveChainProvider({
   const focusStep = useCallback(
     (ref: string, entityId: string) => {
       setFocus({ ref, scope: focusScope });
-      focusEntity(entityId);
+      focusEntity(entityId, ref);
     },
     [focusEntity, focusScope],
   );
