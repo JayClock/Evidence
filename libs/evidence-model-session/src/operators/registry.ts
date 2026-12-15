@@ -1,3 +1,15 @@
+import {
+  GrowDomainInputSchema,
+  GrowContractInputSchema,
+  GrowFulfillmentInputSchema,
+  growDomain,
+  growContract,
+  growFulfillment,
+} from '../mutations/growthOperators.js';
+import {
+  UpdateModelManifestInputSchema,
+  updateModelManifest,
+} from '../mutations/manifest.js';
 import { EntityRefSchema, entityIdOf } from '../mutations/resolveRef.js';
 import {
   UpsertEntitiesInputSchema,
@@ -118,7 +130,7 @@ import {
   removeRoleCapabilityMutator,
 } from '../mutations/capabilityMutations.js';
 import { bindKeyDataSourceMutator } from '../mutations/fieldSource.js';
-import { fail, requireContext, requireEntity } from '../mutations/guards.js';
+import { fail, requireEntity } from '../mutations/guards.js';
 import {
   createContractContextOperator,
   expandContextRoleOperator,
@@ -210,6 +222,37 @@ const entityPatch = z
 
 const definitions = [
   defineModelOperator({
+    name: 'grow_domain',
+    label: '领域生长',
+    description:
+      '在一个事务中长出自研领域、聚合根、当地角色、聚合关系及写入规则。使用业务 key 引用同批对象。',
+    inputSchema: GrowDomainInputSchema,
+    apply: growDomain,
+    summarize: ({ context }) => `领域生长「${context.label}」`,
+  }),
+  defineModelOperator({
+    name: 'grow_contract',
+    label: '合同生长',
+    description:
+      '在一个事务中长出签前渠道、当事方、合同条款、标的与签约。服务入口默认独立，单一标的入口默认嵌套。',
+    inputSchema: GrowContractInputSchema,
+    apply: growContract,
+    summarize: ({ contracts }) =>
+      contracts.length === 1
+        ? `合同生长「${contracts[0]?.label}」`
+        : `合同生长（${contracts.length} 份合同）`,
+  }),
+  defineModelOperator({
+    name: 'grow_fulfillment',
+    label: '履约生长',
+    description:
+      '在既有合同下长出请求、确认、支撑凭证、边界角色、跨凭证流向和违约救济。一次提交同一履约阶段的真实业务决定。',
+    inputSchema: GrowFulfillmentInputSchema,
+    apply: growFulfillment,
+    summarize: ({ fulfillmentPairs, breachOutcomes }) =>
+      `履约生长（${fulfillmentPairs.length} 组履约对 + ${breachOutcomes.length} 项违约处置）`,
+  }),
+  defineModelOperator({
     name: 'upsert_entities',
     label: '保存业务对象',
     description:
@@ -270,27 +313,8 @@ const definitions = [
     label: '更新模型资料',
     description:
       '更新模型名称、简介、入口上下文或 README。description 和 readme 传 null 可清除。',
-    inputSchema: z.strictObject({
-      name: nonEmptyText.optional(),
-      description: nonEmptyText.nullish(),
-      entryContextRefs: z.array(EntityIdSchema).optional(),
-      readme: z.string().nullish(),
-    }),
-    apply: (draft, { name, description, entryContextRefs, readme }) => {
-      if (entryContextRefs !== undefined) {
-        if (new Set(entryContextRefs).size !== entryContextRefs.length)
-          fail('manifest.entryContextRefs.duplicate', '入口上下文不能重复。');
-        for (const ref of entryContextRefs) requireContext(draft, ref);
-        draft.manifest.entryContextRefs = entryContextRefs;
-      }
-      if (name !== undefined) draft.manifest.name = name;
-      if (description === null) delete draft.manifest.description;
-      else if (description !== undefined)
-        draft.manifest.description = description;
-      if (readme === null) delete draft.readme;
-      else if (readme !== undefined) draft.readme = readme;
-      return noCreatedIds;
-    },
+    inputSchema: UpdateModelManifestInputSchema,
+    apply: updateModelManifest,
   }),
   defineModelOperator({
     name: 'create_rule',
@@ -855,7 +879,7 @@ const definitions = [
       '记录已确认的违约处置。补偿确认凭证未知时省略 confirmation，只创建补偿请求及违约边；后续用 split_evidence_to_pair 复用该请求。也支持已确认的争议移交，原请求可以是补偿请求。只提交有业务依据的规则。',
     // MCP publishes an object schema. The mutator parses the refined contract.
     inputSchema: RecordBreachOutcomeInputSyntaxSchema,
-    apply: recordBreachOutcomeMutator,
+    apply: (draft, input) => recordBreachOutcomeMutator(draft, input),
     summarize: ({ outcome, condition }) =>
       `${outcome.kind === 'compensation_pair' ? '约定履约补救' : '启动终极救济'} · ${condition}`,
   }),

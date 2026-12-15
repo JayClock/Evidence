@@ -81,7 +81,7 @@ describe('business modeling inputs', () => {
     }
   });
 
-  it('requires compensation confirmation and validates the fork deadline', () => {
+  it('allows an open compensation request and validates the fork deadline', () => {
     const input = {
       requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       condition: '未按期支付',
@@ -101,7 +101,7 @@ describe('business modeling inputs', () => {
         ...input,
         outcome: { ...input.outcome, confirmation: undefined },
       }).success,
-    ).toBe(false);
+    ).toBe(true);
     const forkSource = {
       storyId: 'payment',
       stepId: 'request',

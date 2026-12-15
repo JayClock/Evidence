@@ -273,7 +273,8 @@ export const RecordBreachOutcomeInputSyntaxSchema = z
             })
             .describe(
               '原文未明确确认方式时，提出待拍板的业务假设并说明其影响。',
-            ),
+            )
+            .optional(),
         })
         .strict(),
       z

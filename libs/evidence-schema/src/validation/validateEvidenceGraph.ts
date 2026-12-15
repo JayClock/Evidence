@@ -96,6 +96,9 @@ export function validateEvidenceGraph(
       if (
         results.size === 1 &&
         !hasSlot &&
+        !references.some(
+          ({ flowKind }) => flowKind === 'breach_compensation',
+        ) &&
         !document.stories.some((story) =>
           story.steps.some((step) => step.workObjectRef === entity.id),
         )

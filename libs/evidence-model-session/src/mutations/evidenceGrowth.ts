@@ -218,7 +218,7 @@ const addRequest = (
   return entity;
 };
 
-const attachRootContract = (
+export const attachRootContract = (
   draft: DomainModelDocument,
   request: EvidenceEntityAST,
 ) => {
@@ -270,11 +270,14 @@ const addCompletionIfKnown = (
 const addConfirmation = (
   draft: DomainModelDocument,
   request: EvidenceEntityAST,
-  input: Extract<
-    RecordBreachOutcomeInput['outcome'],
-    { kind: 'compensation_pair' }
-  >['confirmation'],
+  input: NonNullable<
+    Extract<
+      RecordBreachOutcomeInput['outcome'],
+      { kind: 'compensation_pair' }
+    >['confirmation']
+  >,
   identity: EntityIdentity,
+  completion = true,
 ) => {
   const confirmation: EvidenceEntityAST = {
     type: 'entity',
@@ -306,7 +309,7 @@ const addConfirmation = (
   setRole(draft, confirmation, input.responsibleRoleRef);
   createEntityMutator(draft, confirmation);
   linkFulfillmentConfirmationMutator(draft, request, confirmation);
-  addCompletionIfKnown(draft, request);
+  if (completion) addCompletionIfKnown(draft, request);
   return confirmation;
 };
 
@@ -433,7 +436,8 @@ export const splitEvidenceToPairMutator = (
 export const recordBreachOutcomeMutator = (
   draft: DomainModelDocument,
   input: RecordBreachOutcomeInput,
-): OperatorResult & { outcomeRef: string } => {
+  { completion = true }: { completion?: boolean } = {},
+): OperatorResult & { outcomeRef: string; confirmationRef?: string } => {
   const { requestRef, condition, outcome, breachRule, forkSource } =
     RecordBreachOutcomeInputSchema.parse(input);
   const original = requireEntity(draft, requestRef);
@@ -584,16 +588,17 @@ export const recordBreachOutcomeMutator = (
     uniqueEntityKey('request.compensation', original.key, taken);
   taken.add(requestKey);
   const keys = [requestKey];
-  keys.push(
-    confirmedOutcome.key ??
-      uniqueEntityKey('confirmation.compensation', requestKey, taken),
-  );
+  if (confirmedOutcome)
+    keys.push(
+      confirmedOutcome.key ??
+        uniqueEntityKey('confirmation.compensation', requestKey, taken),
+    );
   const [requestIdentity, confirmationIdentity] = allocateEntityIdentities(
     draft,
     keys,
   );
   const confirmationRole =
-    confirmedOutcome.responsibleRoleRef ??
+    confirmedOutcome?.responsibleRoleRef ??
     createDomainGraph(draft)
       .rootContractOf(contextRef)
       ?.roleRefs?.find(
@@ -611,16 +616,21 @@ export const recordBreachOutcomeMutator = (
     requestIdentity!,
     contextRef,
   );
-  const confirmation = addConfirmation(
-    draft,
-    request,
-    {
-      ...confirmedOutcome,
-      responsibleRoleRef: confirmationRole,
-    },
-    confirmationIdentity!,
-  );
-  const createdIds = [...ruleIds, request.id, confirmation.id];
+  const confirmation =
+    confirmedOutcome && confirmationIdentity
+      ? addConfirmation(
+          draft,
+          request,
+          { ...confirmedOutcome, responsibleRoleRef: confirmationRole },
+          confirmationIdentity,
+          completion,
+        )
+      : undefined;
+  const createdIds = [
+    ...ruleIds,
+    request.id,
+    ...(confirmation ? [confirmation.id] : []),
+  ];
   const edge = createRelationshipMutator(draft, {
     type: 'relationship',
     id: `relation.${request.key}-compensates-${original.key}`,
@@ -633,6 +643,7 @@ export const recordBreachOutcomeMutator = (
   });
   return {
     outcomeRef: request.id,
+    confirmationRef: confirmation?.id,
     createdIds: [...createdIds, edge.id, ...createBranch(request)],
   };
 };
