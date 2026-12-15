@@ -23,10 +23,12 @@ covers:
 
 - `renderDeliverables(model, options)` 校验契约并返回发布文件、按选定范围生成的完整验收清单和 Bruno 产物，以及工作区导航内容，不直接落盘。
 - `planWorkspaceDeliverables` 解析生效配置并准备交付计划；`verifyWorkspaceDeliverables` 比较计划与现有文件字节；`commitWorkspaceDeliverables` 通过模型 I/O 提交产物。
-- `syncWorkspacePipeline` 使用 `createWorkspaceRevisionGuard` 防止旧修订的草稿或产物覆盖新修订；`compileWorkspaceAcceptanceBaseline(workspace, model)` 对内存基线采用相同的契约校验。
+- `syncWorkspacePipeline` 使用 `createWorkspaceRevisionGuard` 防止旧修订的 OpenAPI 或验收产物覆盖新修订；`compileWorkspaceAcceptanceBaseline(workspace, model)` 对内存基线采用相同的契约校验。
 - `scaffoldWorkspace` 初始化工作区；`renderGithubWorkflows`、`renderWorkspaceIndex` 和 `renderAgentsEntryBlock` 生成受管 CI 与导航内容。
 
 CLI 使用 `pnpm evidence export` 发布或 `pnpm evidence export --watch` 与桌面保持相同的全量自动同步行为，使用 `pnpm evidence export --verify` 检查漂移。浏览器应直接使用编译器，或通过 IPC 调用桌面服务。
+
+每次同步共用一个模型修订；`delivery/release/delivery-status.json` 单独记录 `pendingAssumptions`，不把审核内容写入 OpenAPI 或 Bruno，也不因待确认项截断演练。
 
 ```sh
 pnpm nx run-many -t lint,typecheck,test -p evidence-delivery-pipeline

@@ -42,9 +42,11 @@ evidence export --workspace "$MODEL_DIR"
 
 受管工作流在每次 `push` 与 Pull Request 上自动执行：
 
-1. `evidence check`（静态一致性检查）；
-2. `evidence export --verify`（防止改了模型却忘了重新导出）；
+1. `evidence check --strict`（静态一致性检查，并要求待确认假设清零）；
+2. `evidence export --verify --strict`（逐字节核对产物，并检查待确认假设）；
 3. PR 阶段通过原生 `oasdiff` 比较单点 OpenAPI 入口，开启相对引用解析。
+
+待确认假设不妨碍本地生成 OpenAPI 或运行 Bruno。卡口检查前，在桌面审核台确认当前口径，或通过主对话把新口径落实到模型。
 
 首次从单文件发布迁移时，可用 `evidence diff` 比较新旧入口，或先把基线重新导出为拆分结构。CLI 会归一化混合结构，避免文件名差异被误判为 Schema 变更。
 

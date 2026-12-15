@@ -34,9 +34,8 @@ my-business-project/
 │   │   ├── domain-stories/*.json       # 领域聚合的建档、读写和删除步骤
 │   │   └── journeys/*.json             # 旅程起点、前置替换与角色绑定
 │   ├── delivery/
-│   │   ├── openapi.json、paths/、components/  # 单点草稿契约
-│   │   ├── manifest.json、delivery-status.json  # 草稿摘要与诊断
-│   │   └── release/                    # 发布契约、交互地图和拓扑（Git 必提交）
+│   │   └── release/                    # 唯一的 OpenAPI 契约、交互地图和拓扑
+│   │       └── delivery-status.json    # 模型摘要、诊断与待确认假设
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # 编译后的 HTTP 黑盒验收清单（Git 必提交）
 │   │   ├── evidence-output-digests.json # 完整产物字节摘要，用于保护外部修改
@@ -79,7 +78,7 @@ CLI 显式参数优先于共享设置。配置中的未知字段会导致校验�
 
 将 `delivery.agentsMd` 设为 `false` 可关闭 CLI 对根目录 Agent 文件中 Evidence 区块的同步和校验；仍会生成工作区索引。
 
-关闭 GitHub Actions 工作流会停止该类文件的同步与校验；GitHub 会继续识别已提交的工作流。桌面端及 `evidence export --watch` 在已保存模型通过校验后刷新发布契约和全部验收产物。API 草稿阻断、验收目录存在外部修改时保留上一版发布契约与验收套件。
+关闭 GitHub Actions 工作流会停止该类文件的同步与校验；GitHub 会继续识别已提交的工作流。桌面端及 `evidence export --watch` 在已保存模型通过校验后刷新发布契约和全部验收产物。模型校验阻断或验收目录存在外部修改时保留上一版契约与验收套件。待确认假设只记入 `release/delivery-status.json`，不会截断编译；CI 可用 `--strict` 检查。升级后可清理 `.evidence/delivery/` 根部旧版生成文件，保留 `release/`。
 
 ## Git 提交与忽略边界
 
@@ -90,10 +89,9 @@ CLI 显式参数优先于共享设置。配置中的未知字段会导致校验�
 | `.evidence/delivery/release/`、`.evidence/acceptance/` | 供后端实现、CI 核对与 `oasdiff` 基线对比的正式交付物；提交前用 `export --verify` 核对一致。 |
 | `.github/workflows/evidence-*.yml`                     | `export` 托管的 CI 工作流，置于业务仓库根目录（跳过可传 `--no-github`）。                   |
 | `.evidence/stories/`                                   | `export` 生成 `story.md` 与 `journeys.md`。随发布契约提交，使用 `export --verify` 校验。    |
-| `.evidence/delivery/` 根部草稿                         | 桌面端按已保存模型实时刷新以显示阻塞原因，无需替代 `release/` 提交。                        |
 | `.evidence/cache/`、`.evidence/reports/`               | 运行时本地会话与单次测试报告，建议保留在 `.gitignore` 中。                                  |
 
 ## 持久化与冲突检测
 
-- 桌面工作台在轮次自动生效或手动编辑后会自动异步落盘（`Cmd/Ctrl+S` 可立即刷盘并触发草稿重投影），采用临时文件与单文件原子替换。
+- 桌面工作台在轮次自动生效或手动编辑后会自动异步落盘（`Cmd/Ctrl+S` 可立即刷盘并触发交付产物同步），采用临时文件与单文件原子替换。
 - 当外部（如 `git checkout` 或其他编辑器）改写磁盘上的 `.evidence/model/` 时，主进程通过摘要对比检测到外部变动并在状态栏提示。此时本地写入暂停，点击 **「重新加载」** 会以磁盘最新内容为准并放弃当前窗口尚未写出的局部改动。

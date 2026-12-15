@@ -33,11 +33,12 @@ To preserve one-way dependencies from domain modeling to API projection, this pa
 
 ## 1. Build and sync a contract
 
-The draft writer produces one contract tree. If any check blocks the model, it records diagnostics and retains the last valid tree.
+The standalone writer produces one contract tree in a dedicated directory. If validation blocks the model, it updates status and retains the last valid tree. Use `evidence export` to build the workspace OpenAPI and acceptance artifacts together.
 
 ```ts
 import { assertOpenApiContract, buildDelivery, planDelivery, splitOpenApiContract, writeDelivery } from '@evidence/api';
 import { openWorkspace, readModelRoot } from '@evidence/model-io';
+import { resolve } from 'node:path';
 
 const workspace = openWorkspace(process.cwd());
 const { document, issues } = await readModelRoot(workspace.model);
@@ -45,7 +46,7 @@ if (issues.length) throw new Error(JSON.stringify(issues));
 const snapshot = buildDelivery(document);
 await assertOpenApiContract(splitOpenApiContract(snapshot.openapi).files);
 const plan = await planDelivery(document);
-await writeDelivery(workspace.delivery, plan, workspace.model);
+await writeDelivery(resolve('contract-output'), plan, workspace.model);
 ```
 
 > **Request Tamper-Protection Guarantee**: `buildDelivery` and `buildProjection` consult `fieldFor` to automatically strip `derived` (CEL), `service-time` (`timeRole`), and `service-id`/`service-value` fields from `POST` request bodies (`additionalProperties: false`), while marking them `readOnly: true` in responses.
@@ -70,7 +71,7 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 
 - **`buildDeliveryTopology`** returns contexts, cross-context links, business `asyncSeams`, and capability/channel `variationPoints`. HTTP 202 is marked separately.
 - **`splitOpenApiContract`** returns the entry and its Path Item, Schema and Example units with lookup maps. **`assertOpenApiContract`** validates the complete graph.
-- **`planDelivery` / `writeDelivery`** stage the draft and update its digest manifest and status. **`releaseFilesOf`** adds `topology.json`; **`readPublishedContract`** bundles the release in memory when needed.
+- **`planDelivery` / `writeDelivery`** stage the contract and update its digest manifest and status. **`releaseFilesOf`** adds `topology.json`; **`readPublishedContract`** bundles the release in memory when needed.
 
 ### 3.3 Hypermedia Network & Runtime Dispatcher (`@evidence/api`)
 

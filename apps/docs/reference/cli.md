@@ -30,7 +30,7 @@ covers:
 | 命令                   | 参数概览                                                                | 用途                                                                  |
 | ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `init`                 | `--name <name>`、`--no-github`                                          | 在现有空目录初始化 `.evidence/` 工作区（若目录已初始化则报错）。      |
-| `check`                | `--scope <id>`（可重复）、`--json`                                      | 内存中运行静态模型一致性与指定上下文责任范围检查。                    |
+| `check`                | `--scope <id>`（可重复）、`--json`、`--strict`                          | 内存中运行静态模型一致性与指定上下文责任范围检查。                    |
 | `story`                | `--flow <id>`、`--format markdown\|json\|text`、`--export`、`--compact` | 离线投影故事时间线、旁白与跨合同 `plays_role` 标注。                  |
 | `test`                 | 详见 [`test`](#test)                                                    | 针对运行中的服务执行已导出的黑盒 HTTP 验收套件。                      |
 | `export`               | 详见 [`export`](#export)                                                | 生成或逐字节校验 OpenAPI 3.1、HTTP 验收清单与受管工作流。             |
@@ -48,7 +48,8 @@ pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b
 ```
 
 - `--scope <id>`：可重复传入多个 Context UUID，限定必须满足完整责任闭环的业务上下文范围。
-- `--json`：输出机器可读的 JSON 报告，包含 `modelDigest`、规则校验与阻断/警告详情。
+- `--json`：输出机器可读的 JSON 报告，包含 `modelDigest`、规则校验、阻断/警告详情及 `pendingAssumptions`。
+- `--strict`：额外要求整个工作区没有待确认的业务假设，不受 `--scope` 限制。默认只提示，不因假设待确认而失败。
 
 ---
 
@@ -81,13 +82,14 @@ pnpm evidence export --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
 
-| 参数                                         | 作用                                                                                                       |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `--verify`                                   | 只读校验模式：在内存中重新投影并与已提交交付物逐字节比对，有缺失、差异或工作流过期时退出码为 `1`。         |
-| `--openapi` / `--tests`                      | 仅导出 OpenAPI 契约，或仅导出 HTTP 验收套件（默认同时导出）。                                              |
-| `--agents-md` / `--no-agents-md`             | 启用或跳过同步与校验根目录 Agent 文件中的 Evidence 区块（默认启用）。                                      |
-| `--github` / `--no-github` / `--github-only` | 启用或跳过受管工作流。`--github-only` 仅生成或校验工作流。                                                 |
-| `--watch`                                    | 持续自动同步草稿、发布契约与完整验收产物，使用工作区设置；不可与其他导出范围、配置覆盖或 `--verify` 组合。 |
+| 参数                                         | 作用                                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `--verify`                                   | 只读校验模式：在内存中重新投影并与已提交交付物逐字节比对，有缺失、差异或工作流过期时退出码为 `1`。            |
+| `--strict`                                   | 与 `--verify` 一起使用，另要求所有业务假设已确认；有待确认项时列出编号、影响与所属故事并退出 `1`。            |
+| `--openapi` / `--tests`                      | 仅导出 OpenAPI 契约，或仅导出 HTTP 验收套件（默认同时导出）。                                                 |
+| `--agents-md` / `--no-agents-md`             | 启用或跳过同步与校验根目录 Agent 文件中的 Evidence 区块（默认启用）。                                         |
+| `--github` / `--no-github` / `--github-only` | 启用或跳过受管工作流。`--github-only` 仅生成或校验工作流。                                                    |
+| `--watch`                                    | 持续自动同步唯一一套 OpenAPI 与完整验收产物，使用工作区设置；不可与其他导出范围、配置覆盖或 `--verify` 组合。 |
 
 验收产物始终包含原生验收清单、Bruno 集合与契约索引。自动同步遇到无效模型或外部修改时保留上一版发布内容。从 `.evidence/INDEX.md` 按需查阅，通过 `.evidence/acceptance/index/manifest.json` 定位单个端点卡片，验收失败时再查看 `.evidence/acceptance/index/triage.json`。索引记录依赖和 Bruno 命令，不规定实现顺序。旧工作区请移除 `delivery.bruno` 配置并审查本地修改，再运行一次 `evidence export` 迁移全量产物；自动同步不覆盖缺少完整摘要的旧目录。
 

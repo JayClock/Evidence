@@ -30,7 +30,7 @@ After [installing the CLI from npm](../guide/installation), run `evidence --help
 | Command                | Key Options                                                             | Purpose                                                                                  |
 | ---------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `init`                 | `--name <name>`, `--no-github`                                          | Initialize `.evidence/` in an existing directory (fails if already initialized).         |
-| `check`                | `--scope <id>` (repeatable), `--json`                                   | Run in-memory static model consistency and scoped responsibility checks.                 |
+| `check`                | `--scope <id>` (repeatable), `--json`, `--strict`                       | Run in-memory static model consistency and scoped responsibility checks.                 |
 | `story`                | `--flow <id>`, `--format markdown\|json\|text`, `--export`, `--compact` | Project declared stories, narration, and `plays_role` metadata offline.                  |
 | `test`                 | See [`test`](#test)                                                     | Execute exported black-box HTTP acceptance suites against `--target`.                    |
 | `export`               | See [`export`](#export)                                                 | Generate or byte-verify OpenAPI 3.1 contracts, acceptance suites, and managed workflows. |
@@ -49,6 +49,7 @@ pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b
 
 - `--scope <id>`: Repeatable Context UUID specifying the boundary that must pass full responsibility closure checks.
 - `--json`: Print a machine-readable report including `modelDigest`, rules, and diagnostics.
+- `--strict`: Also require no pending business assumptions anywhere in the workspace, even with `--scope`. By default, pending assumptions only warn. JSON reports include `pendingAssumptions`.
 
 ---
 
@@ -81,13 +82,14 @@ pnpm evidence export --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
 
-| Flag                                         | Effect                                                                                                                                                                  |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--verify`                                   | Read-only byte comparison against committed deliverables; exits `1` on missing, stale, or modified files.                                                               |
-| `--openapi` / `--tests`                      | Export only OpenAPI contracts or only the HTTP acceptance suite (default exports both).                                                                                 |
-| `--agents-md` / `--no-agents-md`             | Enable or skip synchronizing and verifying the Evidence sections in root agent files (enabled by default).                                                              |
-| `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                                                                            |
-| `--watch`                                    | Continuously sync draft, release, and all acceptance artifacts using workspace settings; cannot combine with output selections, configuration overrides, or `--verify`. |
+| Flag                                         | Effect                                                                                                                                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--verify`                                   | Read-only byte comparison against committed deliverables; exits `1` on missing, stale, or modified files.                                                                           |
+| `--strict`                                   | Use with `--verify` to also require no pending business assumptions. Lists pending IDs, impacts and stories and exits `1`.                                                          |
+| `--openapi` / `--tests`                      | Export only OpenAPI contracts or only the HTTP acceptance suite (default exports both).                                                                                             |
+| `--agents-md` / `--no-agents-md`             | Enable or skip synchronizing and verifying the Evidence sections in root agent files (enabled by default).                                                                          |
+| `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                                                                                        |
+| `--watch`                                    | Continuously sync the single OpenAPI contract and all acceptance artifacts using workspace settings; cannot combine with output selections, configuration overrides, or `--verify`. |
 
 Acceptance always includes the native suite, Bruno collection and index. Autosync preserves the previous release when the saved model is blocked or the acceptance tree contains external edits. Start at `.evidence/INDEX.md`. Find a single endpoint card via `.evidence/acceptance/index/manifest.json` and open `.evidence/acceptance/index/triage.json` only when a check fails. The index lists dependencies and Bruno commands, not an implementation order. Remove the retired `delivery.bruno` setting, review local changes and run `evidence export` once to migrate older collections. Autosync refuses to replace old trees without complete output digests.
 

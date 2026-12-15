@@ -47,7 +47,7 @@ The Langfuse SDK sends OTLP/HTTP traces to `${LANGFUSE_BASE_URL}/api/public/otel
 Use Sessions in Langfuse or filter on `gen_ai.conversation.id` in an OTLP collector to find the conversation. Use `evidence.turn.id` to locate a turn.
 
 - `invoke_agent evidence-pi` is the agent root for one modeling turn. It records the system prompt's SHA-256 hash and the turn's stop reason.
-- `generate-model-response` is a generation for each model request. It records the model, provider, timing, stop reason, and token counts, including cache and reasoning breakdowns when available. Story hardening has a separate `generate-story-hardening-patch` generation.
+- `generate-model-response` is a generation for each model request. It records the model, provider, timing, stop reason, and token counts, including cache and reasoning breakdowns when available.
 - `execute_tool <tool_name>` is a tool observation alongside the generations. It records the MCP call ID, timing, and error status. Two successive `run_sensors` calls with a shared blocking code set `evidence.sensor_loop=true` on the turn.
 
 ## Step 3: Privacy & Content Capture Boundary

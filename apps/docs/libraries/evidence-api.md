@@ -33,11 +33,12 @@ covers:
 
 ## 1. 构建与同步契约
 
-草稿同步写入一套契约文件。任一阻断项都只更新诊断并保留上次有效文件。
+独立消费者可将一套契约写入专用目录；出现阻断时只更新状态并保留上次有效契约。生成工作区的 OpenAPI 与验收产物请使用 `evidence export`。
 
 ```ts
 import { assertOpenApiContract, buildDelivery, planDelivery, splitOpenApiContract, writeDelivery } from '@evidence/api';
 import { openWorkspace, readModelRoot } from '@evidence/model-io';
+import { resolve } from 'node:path';
 
 const workspace = openWorkspace(process.cwd());
 const { document, issues } = await readModelRoot(workspace.model);
@@ -45,7 +46,7 @@ if (issues.length) throw new Error(JSON.stringify(issues));
 const snapshot = buildDelivery(document);
 await assertOpenApiContract(splitOpenApiContract(snapshot.openapi).files);
 const plan = await planDelivery(document);
-await writeDelivery(workspace.delivery, plan, workspace.model);
+await writeDelivery(resolve('contract-output'), plan, workspace.model);
 ```
 
 > **请求体不可篡改契约**：`buildDelivery` / `buildProjection` 会依据 `fieldFor` 自动从 `POST` 请求体剥离所有 `derived`（CEL 派生）、`service-time`（业务时标）与 `service-id`/`service-value` 字段，并在请求 Schema 设置 `additionalProperties: false`；响应体中对应字段标记为 `readOnly: true`。
@@ -66,11 +67,11 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 - **索引与校验**：`loadModel(modelDirectory, checkReport?)`（读取磁盘源树并校验读取期间未发生外部变更）、`loadModelFromDocument(document, options?)`、`digestBytes`、`assertOpenApiContract`、`reviewExamplesOf`、`diagnosticToJson`、`hasErrors`、`hasContractErrors`。
 - **投影与契约构造**：`buildProjection({ index, policy })`、`buildDelivery(document, policy?)`、`buildDeliveryRoutes`、`resolveEffectiveRoutes`、`allowedCallerRoleRefs`、`bindStoryFlowsToRoutes`, `bindReadStories`、`canonicalJson`。
 
-### 3.2 拓扑、草稿同步与发布
+### 3.2 拓扑与契约同步
 
 - **`buildDeliveryTopology`** 输出上下文、跨上下文连接、异步缝隙 `asyncSeams` 和能力插槽/渠道变化点 `variationPoints`，区分业务异步与 HTTP 202。
 - **`splitOpenApiContract`** 输出单点入口、Path Item / Schema / Example 单元及路径映射；**`assertOpenApiContract`** 校验整棵引用树。
-- **`planDelivery` / `writeDelivery`** 暂存草稿并更新摘要清单及状态；**`releaseFilesOf`** 在发布入口旁加入 `topology.json`。**`readPublishedContract`** 为需要单对象的工具在内存聚合引用。
+- **`planDelivery` / `writeDelivery`** 在专用目录暂存契约并更新摘要清单及状态；**`releaseFilesOf`** 在发布入口旁加入 `topology.json`。**`readPublishedContract`** 为需要单对象的工具在内存聚合引用。
 
 ### 3.3 超媒体网络与运行时分发（`@evidence/api`）
 

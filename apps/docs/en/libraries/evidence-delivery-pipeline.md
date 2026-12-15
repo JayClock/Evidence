@@ -23,10 +23,12 @@ covers:
 
 - `renderDeliverables(model, options)` validates the contract and returns release files, complete acceptance manifest and Bruno files when acceptance is selected, and workspace navigation content without writing them.
 - `planWorkspaceDeliverables` resolves effective configuration and prepares a plan; `verifyWorkspaceDeliverables` compares planned and existing bytes and `commitWorkspaceDeliverables` publishes through model I/O.
-- `syncWorkspacePipeline` uses `createWorkspaceRevisionGuard` to prevent stale drafts or outputs from replacing newer revisions. `compileWorkspaceAcceptanceBaseline(workspace, model)` applies the same contract validation to an in-memory baseline.
+- `syncWorkspacePipeline` uses `createWorkspaceRevisionGuard` to prevent stale OpenAPI and acceptance outputs from replacing newer revisions. `compileWorkspaceAcceptanceBaseline(workspace, model)` applies the same contract validation to an in-memory baseline.
 - `scaffoldWorkspace` initializes a workspace. `renderGithubWorkflows`, `renderWorkspaceIndex`, and `renderAgentsEntryBlock` generate CI and navigation content.
 
 On the command line, use `pnpm evidence export` to publish or `pnpm evidence export --watch` for the same full autosync as desktop, and `pnpm evidence export --verify` to check for drift. Browser code must use the compiler or call desktop services over IPC.
+
+Both outputs use the same model revision. `delivery/release/delivery-status.json` records `pendingAssumptions` without putting review details in OpenAPI or Bruno or cutting off a rehearsal.
 
 ```sh
 pnpm nx run-many -t lint,typecheck,test -p evidence-delivery-pipeline

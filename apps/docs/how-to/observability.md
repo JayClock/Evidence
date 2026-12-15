@@ -47,7 +47,7 @@ pnpm desktop
 在 Langfuse 的 Sessions 中可以查看整场建模访谈。OTLP collector 可按 `gen_ai.conversation.id` 聚合会话。按 `evidence.turn.id` 定位单轮对话。
 
 - `invoke_agent evidence-pi` 是每轮的 agent 根节点，记录系统提示的 SHA-256 和轮次结束原因。
-- `generate-model-response` 是每次模型请求的 generation 节点，记录模型、提供商、耗时、结束原因和 token 用量，按可用数据区分缓存和推理。故事硬化单独记录为 `generate-story-hardening-patch`。
+- `generate-model-response` 是每次模型请求的 generation 节点，记录模型、提供商、耗时、结束原因和 token 用量，按可用数据区分缓存和推理。
 - `execute_tool <工具名>` 是与 generation 并列的工具节点，记录 MCP 调用 ID、耗时与错误状态。同一轮连续两次 `run_sensors` 返回相同的阻塞码时，根节点会标记 `evidence.sensor_loop=true`。
 
 ## 第三步：隐私与内容采集边界

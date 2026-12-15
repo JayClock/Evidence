@@ -42,9 +42,11 @@ Review and commit these paths together in your business repository:
 
 Runs automatically on pushes and pull requests:
 
-1. `evidence check` (static consistency check);
-2. `evidence export --verify` (ensures generated artifacts match the model byte-for-byte);
+1. `evidence check --strict` (static consistency and no pending assumptions);
+2. `evidence export --verify --strict` (byte-for-byte parity and no pending assumptions);
 3. One pull-request `oasdiff` compatibility check on the published OpenAPI entries, with relative references enabled.
+
+Pending assumptions warn during local development; they do not prevent OpenAPI or Bruno generation. Confirm them in the desktop review or let the main conversation apply the new business choice before running the strict gate.
 
 On the first migration from a bundled release, use `evidence diff` to review the legacy entry against the split entry, or regenerate the baseline in the split layout. The CLI normalizes mixed layouts so reference names do not look like schema changes.
 
