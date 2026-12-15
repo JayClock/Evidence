@@ -209,6 +209,30 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('routes fulfillment gates, confirmation chains and breach outcomes to the growth operators', () => {
+    expect(MODELING_PROMPT).toMatch(
+      /breachOutcomes[^\n]+remedy_pair[^\n]+先明确[^\n]+remedyConfirmation 再配 remedyRequest[^\n]+terminal 并配 breachRule/,
+    );
+    expect(MODELING_PROMPT).toMatch(
+      /核实前序确认或回执[^\n]+grow_fulfillment\.rules 同批写入 before_emit 的 precondition[^\n]+只写 tracesTo 或故事先后不构成门禁/,
+    );
+    expect(MODELING_PROMPT).toMatch(
+      /grow_fulfillment\.evidences[^\n]+fulfillment_confirmation[^\n]+tracesTo[^\n]+sourceCardinality[^\n]+fulfillmentPairs[^\n]+completionRule[^\n]+responsibleRoleRef 只用根合同绑定的两个角色/,
+    );
+  });
+
+  it('models service subjects and retains catalog snapshots and overdue windows', () => {
+    expect(MODELING_PROMPT).toMatch(
+      /服务、会员或约课合同[^\n]+grow_contract\.contracts\[\]\.subjectMatter 声明 Thing/,
+    );
+    expect(MODELING_PROMPT).toMatch(
+      /目录锁价[^\n]+reference 来源或 derivation[^\n]+Thing 的单价属性[^\n]+留存快照/,
+    );
+    expect(MODELING_PROMPT).toMatch(
+      /没给费率或宽限期[^\n]+on_deadline 的 breachRule[^\n]+待拍板假设/,
+    );
+  });
+
   it('declares domain seeds in fixtures for both forms of anchored entrance', () => {
     expect(STORMING_PROMPT).toContain('steps 引用上下文内的真实模型对象');
     expect(STORMING_PROMPT).toContain('签约渠道单独写前期故事');

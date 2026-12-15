@@ -1103,6 +1103,27 @@ describe('createEvidenceTools', () => {
     );
   });
 
+  it('describes explicit gates, confirmation chains and breach outcomes to external clients', () => {
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /breachOutcomes[^\n]+remedy_pair[^\n]+remedyConfirmation before drafting remedyRequest[^\n]+terminal with a breachRule/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /confirmation or receipt must be verified[^\n]+before_emit precondition in grow_fulfillment\.rules[^\n]+tracesTo link or story order alone does not enforce/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /fulfillment_confirmation[^\n]+grow_fulfillment\.evidences[^\n]+tracesTo[^\n]+sourceCardinality[^\n]+completionRule via fulfillmentPairs[^\n]+two roles bound to the root contract for responsibleRoleRef/,
+    );
+  });
+
+  it('describes service subjects, locked catalog prices and overdue rule skeletons', () => {
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /service package, slot, or membership benefit[^\n]+Thing in grow_contract\.contracts\[\]\.subjectMatter/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /omits a rate or grace period[^\n]+on_deadline breachRule[^\n]+assumptions for review[^\n]+reference field source or a derivation[^\n]+catalog Thing's unit price/,
+    );
+  });
+
   it('keeps the bilingual tool catalog and tool references aligned with the live registry', () => {
     const names = new Set(
       createEvidenceTools(createClient()).map(({ name }) => name),
@@ -1129,6 +1150,7 @@ describe('createEvidenceTools', () => {
       'pre_contract',
       'proof_role', // A fulfillment result kind, not an MCP tool.
       'propose_rehearsal_example',
+      'remedy_pair',
       'signed_at',
       'story_review',
       'third_party',
