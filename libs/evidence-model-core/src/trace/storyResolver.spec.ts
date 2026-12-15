@@ -139,9 +139,9 @@ it('pins the fingerprints of evidence steps', () => {
   model.stories.push(createPaymentStory());
   const [flow] = resolveStoryTraces(model);
   expect(flow.steps.map(({ stepHash }) => stepHash)).toEqual([
-    'sha256:63098248a968c79b3258a0752723f29c2835556b0655ca5b230e4554a736c6c7',
-    'sha256:2be6e78afe60f515b77a227722a0b4ea9a4ae81faee7bbdb2e349a83a64ad382',
-    'sha256:389e58011b2b66946243fd3ffa2cdf4ad28052ffefc8a64b36f24a8e498f0330',
+    'sha256:5abc6ca17b8503dd28772f84de355247d3460affd74f401aff015a4670e975bf',
+    'sha256:6f479e8fb4abc887814fc36bb3b3b8affd71615eecbb57d7c568281967150631',
+    'sha256:ebd02868dcb5c4d74b50f944755c8e38e5fdcbb10f49559214be09a552cece49',
   ]);
 });
 
@@ -309,7 +309,9 @@ it('expands nested forks through their exact anchor, including local ID reuse', 
   expect(
     computeStepHash({
       ...step,
-      values: Object.fromEntries(Object.entries(step.values).reverse()),
+      values: Object.fromEntries(
+        Object.entries(parent.steps[1]!.values).reverse(),
+      ),
     }),
   ).toBe(step.stepHash);
   expect(parent.steps[1].basedOn).toEqual(['sign']);

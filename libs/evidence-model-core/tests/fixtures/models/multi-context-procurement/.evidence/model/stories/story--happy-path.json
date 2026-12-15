@@ -19,7 +19,6 @@
           "minorUnits": 30000000,
           "currency": "CNY"
         },
-        "started_at": "2026-01-05T09:00:00Z",
         "expired_at": "2026-01-07T18:00:00Z"
       }
     },
@@ -36,8 +35,7 @@
         "confirmed_amount": {
           "minorUnits": 30000000,
           "currency": "CNY"
-        },
-        "confirmed_at": "2026-01-06T09:00:00Z"
+        }
       }
     },
     {
@@ -51,7 +49,6 @@
       "basedOn": ["step-6"],
       "values": {
         "shipped_units_count": 2,
-        "started_at": "2026-01-07T09:00:00Z",
         "expired_at": "2026-02-10T09:00:00Z"
       }
     },
@@ -65,8 +62,7 @@
       "asOf": "2026-02-09T09:00:00Z",
       "basedOn": ["step-7"],
       "values": {
-        "port_arrival_status": "已到港",
-        "confirmed_at": "2026-02-09T09:00:00Z"
+        "port_arrival_status": "已到港"
       }
     },
     {
@@ -80,7 +76,6 @@
       "basedOn": ["step-8"],
       "values": {
         "passed_safety_checks": true,
-        "confirmed_at": "2026-02-10T10:00:00Z",
         "iso_standard_code": "ISO-10218"
       }
     }

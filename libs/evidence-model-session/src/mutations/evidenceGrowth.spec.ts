@@ -348,7 +348,7 @@ describe('evidence growth', () => {
       const story = createPaymentStory();
       const step = story.steps.at(-1)!;
       step.workObjectRef = id;
-      step.values = { created_at: step.asOf };
+      step.values = {};
       model.stories.push(story);
       const session = createModelSession({
         document: model,
@@ -372,8 +372,9 @@ describe('evidence growth', () => {
         },
       });
       const promoted = session.getDocument();
-      expect(promoted.stories[0]!.steps.at(-1)!.values).toEqual({
-        confirmed_at: step.asOf,
+      expect(promoted.stories[0]!.steps.at(-1)).toMatchObject({
+        asOf: step.asOf,
+        values: {},
       });
       expect(promoted.rules.at(-1)!.target).toEqual({
         entityRef: id,
@@ -729,7 +730,6 @@ it('evaluates the compensation branch with its confirmed clocks and undoes it in
             ...paymentAnchor,
             asOf: breachAsOf,
             values: {
-              started_at: '2026-01-02T17:00:00+08:00',
               expired_at: expiredAt,
             },
           },
@@ -739,7 +739,7 @@ it('evaluates the compensation branch with its confirmed clocks and undoes it in
   });
   const model = session.getDocument();
   const branch = model.stories[1]!;
-  const values = { started_at: breachAsOf, expired_at: expiredAt };
+  const values = { expired_at: expiredAt };
   expect(branch.forkedFrom).toMatchObject({
     ...paymentAnchor,
     asOf: breachAsOf,
@@ -774,7 +774,7 @@ it('uses the anchor clock when forking a paired compensation request', () => {
   expect(branch.forkedFrom).not.toHaveProperty('asOf');
   expect(branch.steps[0]).toMatchObject({
     asOf,
-    values: { started_at: asOf, expired_at: breachAsOf },
+    values: { expired_at: breachAsOf },
   });
   expect(evaluateScenario(model, branch.id).at(-1)?.status).toBe(409);
 });

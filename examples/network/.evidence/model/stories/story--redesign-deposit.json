@@ -21,7 +21,6 @@
       "basedOn": ["story.redesign-quote#quote"],
       "values": {
         "id": "redesign-sign",
-        "signed_at": "2026-12-03T09:00:00+08:00",
         "draft_due_at": "2026-12-11T18:00:00+08:00",
         "price_fen": 2000000,
         "scope": "官网首页和产品页改版设计，交付可编辑源文件"
@@ -39,9 +38,6 @@
       "basedOn": ["sign"],
       "values": {
         "id": "redesign-deposit-request",
-        "started_at": "2026-12-03T09:30:00+08:00",
-        "deposit_due_fen": 1000000,
-        "expired_at": "2026-12-04T10:00:00Z",
         "payment_window": "32h30m"
       },
       "narration": "模拟演练中，12月3日9时30分，设计方依据《官网改版合同》向委托客户发出《定金付款通知》。定金为总价的一半，即10,000元，本次通知给出32小时30分钟的付款时间，截止到12月4日18时。"
@@ -57,7 +53,6 @@
       "basedOn": ["deposit-request"],
       "values": {
         "id": "redesign-deposit-received",
-        "confirmed_at": "2026-12-03T11:00:00+08:00",
         "received_fen": 1000000
       },
       "narration": "模拟演练中，委托客户按照《定金付款通知》向设计方支付定金，并提供《定金到账凭证》。12月3日11时，设计方核对入账记录，实收10,000元，定金已付清。"

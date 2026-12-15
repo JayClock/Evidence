@@ -191,6 +191,11 @@ export {
 } from './queries/channelNegotiation.js';
 export {
   buildStoryDependencyGraph,
+  deriveStoryStepInputs,
+  storyStepObservations,
+  validateStoryStepValues,
+  type StoryStepInput,
+  type StoryStepValueIssue,
   storyLineage,
   storyLineageFixtures,
   type StoryFactOrigin,

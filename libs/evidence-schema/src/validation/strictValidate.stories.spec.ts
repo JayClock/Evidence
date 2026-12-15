@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  deriveStoryStepInputs,
+  validateStoryStepValues,
   strictValidateDomainModel,
   storyLineageFixtures,
   storyLineageSteps,
@@ -24,7 +26,11 @@ const step: StoryStepAST = {
   targetActorRef: '22667a55-c54f-56d5-a518-5e0c4b24d730',
   asOf: '2026-03-31T10:00:00Z',
   basedOn: [],
-  values: {},
+  values: {
+    expired_at: '2026-03-31T11:00:00Z',
+    requested_minor_units: 100,
+    request_number: 'R-1',
+  },
 };
 const parent: DomainStoryAST = {
   type: 'story',
@@ -259,7 +265,7 @@ describe('domain story validation', () => {
       }).warnings,
     ).toContainEqual(expect.objectContaining({ code: 'story.dependency' }));
   });
-  it('saves undated narrative steps and warns about unfilled or invalid example values', () => {
+  it('warns about missing inputs only for empty skeletons and fragments', () => {
     const draft = StoryStepASTSchema.parse({
       ...step,
       values: undefined,
@@ -270,17 +276,81 @@ describe('domain story validation', () => {
       valid: true,
       warnings: expect.arrayContaining([
         expect.objectContaining({ path: 'stories[0].steps[0].asOf' }),
+        expect.objectContaining({
+          path: 'stories[0].steps[0].values.expired_at',
+        }),
       ]),
     });
+    const partial = { ...step, values: {} };
+    const deadlineIssue = expect.objectContaining({
+      code: 'story.value',
+      path: 'stories[0].steps[0].values.expired_at',
+      message: "missing required input 'expired_at' (timestamp)",
+    });
+    const check = (sample: StoryStepAST) =>
+      validate({ ...parent, steps: [sample] });
+    expect(check(partial).issues).toContainEqual(deadlineIssue);
     expect(
-      validate({ ...parent, steps: [{ ...step, values: { missing: true } }] })
-        .warnings,
+      check({ ...partial, asOf: undefined, values: { request_number: 'R-1' } })
+        .issues,
+    ).toContainEqual(deadlineIssue);
+    expect(
+      validate({
+        ...parent,
+        inputs: [{ id: 'upstream', entityRef: step.workObjectRef }],
+        steps: [partial],
+      }),
+    ).toMatchObject({
+      valid: true,
+      warnings: expect.arrayContaining([deadlineIssue]),
+    });
+  });
+
+  it.each([
+    ['unknown_field', true],
+    ['requested_minor_units', '100'],
+    ['expired_at', '2026-03-31T11:00:00'],
+    ['started_at', '2026-03-31T10:00:00Z'],
+  ])('rejects invalid step input %s at write time', (name, value) => {
+    const values = { ...step.values, [name]: value };
+    expect(
+      validate({ ...parent, steps: [{ ...step, values }] }).issues,
     ).toContainEqual(
       expect.objectContaining({
         code: 'story.value',
-        path: 'stories[0].steps[0].values.missing',
+        path: `stories[0].steps[0].values.${name}`,
       }),
     );
+  });
+
+  it('derives the caller contract and rejects reference and derivation overrides', () => {
+    const model = loadFixtureModel();
+    const entity = model.entities.find(({ id }) => id === step.workObjectRef)!;
+    const facts = entity.attributes!;
+    facts.find(
+      ({ name }) => name === 'requested_minor_units',
+    )!.derivedByRuleRef = 'rule.computed';
+    facts.find(({ name }) => name === 'request_number')!.source = {
+      kind: 'reference',
+      entityRef: entity.id,
+      attribute: 'request_number',
+    };
+    const inputs = deriveStoryStepInputs(entity, model.rules, [], new Map());
+    expect(inputs.filter(({ required }) => required)).toEqual([
+      {
+        name: 'expired_at',
+        valueType: 'timestamp',
+        required: true,
+        timeRole: 'deadline',
+      },
+    ]);
+    expect(validateStoryStepValues(inputs, step.values)).toEqual([
+      expect.objectContaining({
+        kind: 'invalid',
+        name: 'requested_minor_units',
+      }),
+      expect.objectContaining({ kind: 'invalid', name: 'request_number' }),
+    ]);
   });
   it('checks clocks, JSON facts and negative HTTP overrides', () => {
     const cycle: Record<string, unknown> = {};
@@ -405,7 +475,18 @@ describe('breach branch constraints', () => {
         { ...child, steps: [...child.steps, parent.steps[1]!] },
         {
           ...remedy,
-          steps: [{ ...step, workObjectRef: evidence.id, ...patch }],
+          steps: [
+            {
+              ...step,
+              workObjectRef: evidence.id,
+              values: {
+                payment_number: 'P-1',
+                request_number: 'R-1',
+                paid_minor_units: 100,
+              },
+              ...patch,
+            },
+          ],
         },
       );
     const issue = expect.objectContaining({

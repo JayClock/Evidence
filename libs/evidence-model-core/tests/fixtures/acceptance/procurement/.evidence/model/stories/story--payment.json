@@ -15,8 +15,7 @@
       "asOf": "2026-03-31T10:00:00Z",
       "basedOn": [],
       "values": {
-        "id": "agreement-001",
-        "signed_at": "2026-03-31T10:00:00Z"
+        "id": "agreement-001"
       }
     },
     {
@@ -32,7 +31,6 @@
         "id": "request-001",
         "quantity": 10,
         "unit_price": 50,
-        "started_at": "2026-03-31T10:00:00Z",
         "expired_at": "2026-04-01T10:00:00Z"
       }
     },
@@ -46,9 +44,7 @@
       "asOf": "2026-03-31T10:00:00Z",
       "basedOn": ["requested"],
       "values": {
-        "id": "confirmation-001",
-        "total_amount": 500,
-        "confirmed_at": "2026-03-31T10:00:00Z"
+        "id": "confirmation-001"
       }
     }
   ]

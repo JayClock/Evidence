@@ -15,8 +15,7 @@
       "basedOn": [],
       "values": {
         "id": "complete-sprint-stories-plan",
-        "sprint_code": "SPR-12",
-        "signed_at": "2026-05-04T09:00:00Z"
+        "sprint_code": "SPR-12"
       },
       "narration": "产品负责人（产品经理）与研发团队（工程小组）在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。"
     },
@@ -31,9 +30,7 @@
       "basedOn": ["plan"],
       "values": {
         "id": "complete-sprint-stories-backlog",
-        "required_count": 2,
-        "started_at": "2026-05-04T10:00:00Z",
-        "expired_at": "2026-05-18T10:00:00Z"
+        "required_count": 2
       },
       "narration": "产品负责人按《迭代计划》向研发团队提交《代办清单申请》。本轮要求交付两个用户故事，截止时间为5月18日 10:00（UTC）。"
     },
@@ -47,9 +44,7 @@
       "asOf": "2026-05-04T11:00:00Z",
       "basedOn": ["backlog"],
       "values": {
-        "id": "complete-sprint-stories-committed",
-        "request_id": "complete-sprint-stories-backlog",
-        "confirmed_at": "2026-05-04T11:00:00Z"
+        "id": "complete-sprint-stories-committed"
       },
       "narration": "研发团队向产品负责人签发《代办清单确认》，认领《代办清单申请》中列出的工作。团队本轮承接两个用户故事。"
     },
@@ -64,9 +59,7 @@
       "basedOn": ["committed"],
       "values": {
         "id": "complete-sprint-stories-search",
-        "story_key": "SEARCH-12",
-        "backlog_id": "complete-sprint-stories-committed",
-        "confirmed_at": "2026-05-09T12:00:00Z"
+        "story_key": "SEARCH-12"
       },
       "narration": "研发团队向产品负责人登记《用户故事确认》，确认 SEARCH-12 已完成。这条完成记录归在团队已认领的《代办清单确认》下。"
     },
@@ -81,9 +74,7 @@
       "basedOn": ["committed"],
       "values": {
         "id": "complete-sprint-stories-save",
-        "story_key": "SAVE-08",
-        "backlog_id": "complete-sprint-stories-committed",
-        "confirmed_at": "2026-05-13T12:00:00Z"
+        "story_key": "SAVE-08"
       },
       "narration": "研发团队向产品负责人登记《用户故事确认》，确认 SAVE-08 已完成。这条完成记录引用了团队认领的《代办清单确认》。"
     },
@@ -97,9 +88,7 @@
       "asOf": "2026-05-14T10:00:00Z",
       "basedOn": ["search", "save"],
       "values": {
-        "id": "complete-sprint-stories-review",
-        "started_at": "2026-05-14T10:00:00Z",
-        "expired_at": "2026-05-15T10:00:00Z"
+        "id": "complete-sprint-stories-review"
       },
       "narration": "研发团队凭 SEARCH-12 和 SAVE-08 的两份《用户故事确认》，向产品负责人提交《验收评审申请》。本次评审涵盖这两个故事，申请有效至5月15日 10:00（UTC）。"
     },
@@ -114,8 +103,7 @@
       "basedOn": ["review"],
       "values": {
         "id": "complete-sprint-stories-accepted",
-        "accepted_count": 2,
-        "confirmed_at": "2026-05-14T11:00:00Z"
+        "accepted_count": 2
       },
       "narration": "产品负责人按《验收评审申请》核对送审的用户故事，向研发团队出具《验收评审确认》。本次通过验收的故事共两个。"
     }

@@ -17,7 +17,6 @@
       "narration": "企业客户签订 API 套餐：每期含 100 单位，可按阶梯购买超额用量，硬上限为 500。",
       "values": {
         "id": "within-quota-and-overage-paid-subscribe",
-        "signed_at": "2026-09-01T09:00:00Z",
         "plan": "api-standard",
         "included": 100,
         "limit": 500,
@@ -37,8 +36,6 @@
       "narration": "申请 80 单位，仍在基础额度内。",
       "values": {
         "id": "within-quota-and-overage-paid-grant-base",
-        "started_at": "2026-09-02T09:00:00Z",
-        "expired_at": "2026-09-03T09:00:00Z",
         "cycle": "2026-09",
         "units": 80
       }
@@ -55,7 +52,6 @@
       "narration": "登记第一笔 80 单位用量凭证。",
       "values": {
         "id": "within-quota-and-overage-paid-used-base",
-        "confirmed_at": "2026-09-02T10:00:00Z",
         "cycle": "2026-09",
         "units": 80
       }
@@ -72,8 +68,6 @@
       "narration": "同账期再申请 170 单位。",
       "values": {
         "id": "within-quota-and-overage-paid-grant-extra",
-        "started_at": "2026-09-04T09:00:00Z",
-        "expired_at": "2026-09-05T09:00:00Z",
         "cycle": "2026-09",
         "units": 170
       }
@@ -90,7 +84,6 @@
       "narration": "登记第二笔用量，累计 250。",
       "values": {
         "id": "within-quota-and-overage-paid-used-extra",
-        "confirmed_at": "2026-09-04T10:00:00Z",
         "cycle": "2026-09",
         "units": 170
       }
@@ -107,8 +100,6 @@
       "narration": "归集两份同账期凭证并申请出账。",
       "values": {
         "id": "within-quota-and-overage-paid-billing",
-        "started_at": "2026-09-30T09:00:00Z",
-        "expired_at": "2026-10-01T09:00:00Z",
         "cycle": "2026-09"
       }
     },
@@ -123,11 +114,7 @@
       "basedOn": ["billing"],
       "narration": "基础抵扣 100，超额 150；前 100 单位每单位 2 分，其余 50 单位每单位 4 分。",
       "values": {
-        "id": "within-quota-and-overage-paid-statement",
-        "confirmed_at": "2026-09-30T10:00:00Z",
-        "total_units": 250,
-        "overage_units": 150,
-        "amount_minor": 400
+        "id": "within-quota-and-overage-paid-statement"
       }
     },
     {
@@ -141,9 +128,7 @@
       "basedOn": ["statement"],
       "narration": "计费服务方请求在一天内缴清 400 分。",
       "values": {
-        "id": "within-quota-and-overage-paid-charge",
-        "started_at": "2026-09-30T11:00:00Z",
-        "expired_at": "2026-10-01T11:00:00Z"
+        "id": "within-quota-and-overage-paid-charge"
       }
     },
     {
@@ -157,9 +142,7 @@
       "basedOn": ["charge"],
       "narration": "客户在期限内缴清超额费用。",
       "values": {
-        "id": "within-quota-and-overage-paid-paid",
-        "confirmed_at": "2026-09-30T12:00:00Z",
-        "paid_minor": 400
+        "id": "within-quota-and-overage-paid-paid"
       }
     }
   ]

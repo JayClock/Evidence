@@ -21,10 +21,7 @@
       "basedOn": ["waybill-fulfillment#signed", "waybill-fulfillment#arrived"],
       "values": {
         "id": "on-time-settlement-settle",
-        "signoff_id": "on-time-settlement-signed",
-        "penalty_minor": 0,
-        "payable_minor": 85000,
-        "signed_at": "2026-08-03T03:00:00Z"
+        "signoff_id": "on-time-settlement-signed"
       },
       "narration": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。"
     },
@@ -38,9 +35,7 @@
       "asOf": "2026-08-03T03:00:00Z",
       "basedOn": ["settle"],
       "values": {
-        "id": "on-time-settlement-bill",
-        "started_at": "2026-08-03T03:00:00Z",
-        "expired_at": "2026-08-04T03:00:00Z"
+        "id": "on-time-settlement-bill"
       },
       "narration": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付850元。付款申请有效至8月4日 03:00（UTC）。"
     },
@@ -54,9 +49,7 @@
       "asOf": "2026-08-03T04:00:00Z",
       "basedOn": ["bill"],
       "values": {
-        "id": "on-time-settlement-paid",
-        "paid_minor": 85000,
-        "confirmed_at": "2026-08-03T04:00:00Z"
+        "id": "on-time-settlement-paid"
       },
       "narration": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付850元。"
     },
@@ -70,9 +63,7 @@
       "asOf": "2026-08-03T05:00:00Z",
       "basedOn": ["paid"],
       "values": {
-        "id": "on-time-settlement-invoice",
-        "started_at": "2026-08-03T05:00:00Z",
-        "expired_at": "2026-08-05T05:00:00Z"
+        "id": "on-time-settlement-invoice"
       },
       "narration": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的850元开票。申请有效至8月5日 05:00（UTC）。"
     },
@@ -87,9 +78,7 @@
       "basedOn": ["invoice"],
       "values": {
         "id": "on-time-settlement-issued",
-        "invoice_number": "INV-881",
-        "invoiced_minor": 85000,
-        "confirmed_at": "2026-08-03T06:00:00Z"
+        "invoice_number": "INV-881"
       },
       "narration": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-881，票面金额为850元。"
     }

@@ -160,7 +160,10 @@ describe('parseModelSourceFiles', () => {
           workObjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
           asOf: '2026-03-31T10:00:00Z',
           basedOn: [],
-          values: {},
+          values: {
+            expired_at: '2026-04-01T10:00:00Z',
+            requested_minor_units: 100,
+          },
         },
       ],
     });

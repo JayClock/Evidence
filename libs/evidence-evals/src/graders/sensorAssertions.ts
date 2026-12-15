@@ -93,6 +93,7 @@ export interface CaseChecks {
     stepId: string;
     field?: string;
     value?: string | number;
+    assertion?: true;
     narrationIncludes: string;
   }[];
   bilateralSkeleton?: {
@@ -1186,15 +1187,29 @@ export function gradeSensors(
   )
     failures.push('fullSensors: expected a completed full sensor run');
   failures.push(...storyIssues(beforeDocument, finalDocument, checks));
-  for (const change of checks.revisedStorySteps ?? []) {
-    const step = finalDocument.stories
-      .find(({ id }) => id === change.storyId)
-      ?.steps.find(({ id }) => id === change.stepId);
-    if (
-      !step?.narration?.includes(change.narrationIncludes) ||
-      (change.field && step.values[change.field] !== change.value)
-    )
-      failures.push(`revisedStorySteps: ${change.storyId}#${change.stepId}`);
+  if (checks.revisedStorySteps?.length) {
+    const index = indexStoryReview(finalDocument);
+    for (const {
+      storyId,
+      stepId,
+      field,
+      value,
+      assertion,
+      narrationIncludes,
+    } of checks.revisedStorySteps) {
+      const step = index.steps.get(`${storyId}#${stepId}`)?.step;
+      const sample =
+        field &&
+        (assertion
+          ? (step?.expect?.[`$[${JSON.stringify(field)}]`] ??
+            step?.expect?.[`$.${field}`])
+          : index.sampleValue(storyId, stepId, field));
+      if (
+        !step?.narration?.includes(narrationIncludes) ||
+        (field && sample !== value)
+      )
+        failures.push(`revisedStorySteps: ${storyId}#${stepId}`);
+    }
   }
   if (checks.fulfillmentTopology)
     failures.push(

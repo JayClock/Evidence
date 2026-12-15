@@ -20,9 +20,7 @@
       "basedOn": ["within-quota-and-overage-paid#charge"],
       "narration": "付款窗口已过且未到账，进入欠费冻结。",
       "values": {
-        "id": "delinquent-suspend-and-restore-freeze",
-        "started_at": "2026-10-01T12:00:00Z",
-        "expired_at": "2026-10-02T12:00:00Z"
+        "id": "delinquent-suspend-and-restore-freeze"
       }
     },
     {
@@ -36,8 +34,7 @@
       "basedOn": ["freeze"],
       "narration": "登记冻结回执，此时拒绝新额度申请。",
       "values": {
-        "id": "delinquent-suspend-and-restore-suspended",
-        "confirmed_at": "2026-10-01T13:00:00Z"
+        "id": "delinquent-suspend-and-restore-suspended"
       }
     },
     {
@@ -51,9 +48,7 @@
       "basedOn": ["freeze"],
       "narration": "客户补缴原账单未付的 400 分。",
       "values": {
-        "id": "delinquent-suspend-and-restore-arrears",
-        "started_at": "2026-10-02T09:00:00Z",
-        "expired_at": "2026-10-03T09:00:00Z"
+        "id": "delinquent-suspend-and-restore-arrears"
       }
     },
     {
@@ -67,9 +62,7 @@
       "basedOn": ["arrears"],
       "narration": "计费服务确认补缴到账。",
       "values": {
-        "id": "delinquent-suspend-and-restore-collected",
-        "confirmed_at": "2026-10-02T10:00:00Z",
-        "paid_minor": 400
+        "id": "delinquent-suspend-and-restore-collected"
       }
     },
     {
@@ -83,8 +76,7 @@
       "basedOn": ["collected"],
       "narration": "计费服务签发恢复回执。",
       "values": {
-        "id": "delinquent-suspend-and-restore-restore",
-        "confirmed_at": "2026-10-02T11:00:00Z"
+        "id": "delinquent-suspend-and-restore-restore"
       }
     },
     {
@@ -99,8 +91,6 @@
       "narration": "订阅恢复后，客户可以为下一个账期申请新额度。",
       "values": {
         "id": "delinquent-suspend-and-restore-resume-use",
-        "started_at": "2026-10-03T09:00:00Z",
-        "expired_at": "2026-10-04T09:00:00Z",
         "cycle": "2026-10",
         "units": 40
       }

@@ -16,9 +16,7 @@
       "values": {
         "id": "standard-package-offer",
         "package_code": "standard-flat",
-        "work_scope": "整屋基础装修",
-        "started_at": "2026-04-01T09:00:00Z",
-        "expired_at": "2026-04-08T09:00:00Z"
+        "work_scope": "整屋基础装修"
       },
       "narration": "套餐提供方（装修工作室）向套餐意向方（委托家庭）提供《装修服务套餐》，内容为整屋基础装修。套餐有效至4月8日 09:00（UTC）。"
     }

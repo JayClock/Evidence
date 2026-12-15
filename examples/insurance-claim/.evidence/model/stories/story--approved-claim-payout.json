@@ -17,7 +17,6 @@
       "narration": "签发财产保险单：免赔 500 元，赔付比例 80%，单次赔付封顶 5000 元。",
       "values": {
         "id": "approved-claim-payout-policy",
-        "signed_at": "2026-09-01T09:00:00Z",
         "product": "property-standard",
         "deductible_minor": 50000,
         "limit_minor": 500000,
@@ -35,9 +34,7 @@
       "basedOn": ["policy"],
       "narration": "申请人提交事故报案。",
       "values": {
-        "id": "approved-claim-payout-report-request",
-        "started_at": "2026-09-02T09:00:00Z",
-        "expired_at": "2026-09-03T09:00:00Z"
+        "id": "approved-claim-payout-report-request"
       }
     },
     {
@@ -52,7 +49,6 @@
       "narration": "保险公司登记报案回执，保留原件编号与出证方。",
       "values": {
         "id": "approved-claim-payout-report",
-        "confirmed_at": "2026-09-02T10:00:00Z",
         "proof_ref": "report-050",
         "accident_code": "incident-001",
         "reporter": "现场管理员"
@@ -70,8 +66,6 @@
       "narration": "申请人为这次事故提交理赔申请。",
       "values": {
         "id": "approved-claim-payout-claim",
-        "started_at": "2026-09-02T11:00:00Z",
-        "expired_at": "2026-09-03T11:00:00Z",
         "accident_code": "incident-001"
       }
     },
@@ -86,8 +80,7 @@
       "basedOn": ["claim"],
       "narration": "保险公司确认受理，同一保单只允许受理本次事故。",
       "values": {
-        "id": "approved-claim-payout-accepted",
-        "confirmed_at": "2026-09-02T12:00:00Z"
+        "id": "approved-claim-payout-accepted"
       }
     },
     {
@@ -101,9 +94,7 @@
       "basedOn": ["policy"],
       "narration": "申请核验独立机构出具的定损单。",
       "values": {
-        "id": "approved-claim-payout-estimate-request",
-        "started_at": "2026-09-03T09:00:00Z",
-        "expired_at": "2026-09-04T09:00:00Z"
+        "id": "approved-claim-payout-estimate-request"
       }
     },
     {
@@ -118,7 +109,6 @@
       "narration": "核赔员归档定损单编号，事故编号与报案一致。",
       "values": {
         "id": "approved-claim-payout-estimate",
-        "confirmed_at": "2026-09-03T09:00:00Z",
         "proof_ref": "assessment-802",
         "accident_code": "incident-001",
         "issuer": "独立定损机构",
@@ -136,9 +126,7 @@
       "basedOn": ["policy"],
       "narration": "核赔员要求提交维修票据。",
       "values": {
-        "id": "approved-claim-payout-invoice-request",
-        "started_at": "2026-09-04T09:00:00Z",
-        "expired_at": "2026-09-05T09:00:00Z"
+        "id": "approved-claim-payout-invoice-request"
       }
     },
     {
@@ -153,7 +141,6 @@
       "narration": "申请人提交维修方出具的同事故票据。",
       "values": {
         "id": "approved-claim-payout-invoice",
-        "confirmed_at": "2026-09-04T09:00:00Z",
         "proof_ref": "invoice-392",
         "accident_code": "incident-001",
         "issuer": "设备维修商",
@@ -172,8 +159,6 @@
       "narration": "申请审查同次事故报案、定损和票据。",
       "values": {
         "id": "approved-claim-payout-review",
-        "started_at": "2026-09-04T10:00:00Z",
-        "expired_at": "2026-09-05T10:00:00Z",
         "reconsideration": false
       }
     },
@@ -189,10 +174,8 @@
       "narration": "按较低的 8000 元核定，扣 500 元免赔后按 80% 计 6000 元，最终封顶 5000 元。",
       "values": {
         "id": "approved-claim-payout-approved",
-        "confirmed_at": "2026-09-05T09:00:00Z",
         "approved": true,
-        "reason": "材料齐备，按保单限额赔付",
-        "amount_minor": 500000
+        "reason": "材料齐备，按保单限额赔付"
       }
     },
     {
@@ -206,9 +189,7 @@
       "basedOn": ["accepted", "approved"],
       "narration": "申请人凭批准决定申请打款。",
       "values": {
-        "id": "approved-claim-payout-payout",
-        "started_at": "2026-09-06T09:00:00Z",
-        "expired_at": "2026-09-07T09:00:00Z"
+        "id": "approved-claim-payout-payout"
       }
     },
     {
@@ -223,9 +204,7 @@
       "narration": "核赔员记录财务打款流水，到账金额与核准赔付相符。",
       "values": {
         "id": "approved-claim-payout-paid",
-        "confirmed_at": "2026-09-06T10:00:00Z",
-        "transfer_ref": "transfer-150",
-        "paid_minor": 500000
+        "transfer_ref": "transfer-150"
       }
     }
   ]

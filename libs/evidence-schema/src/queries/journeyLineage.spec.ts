@@ -35,7 +35,10 @@ const step = (
   actorRef,
   asOf: now,
   activity: '签发',
-  values: {},
+  values:
+    workObjectRef === quote.id
+      ? { expired_at: '2026-04-01T10:00:00Z', unit_price_minor_units: 50 }
+      : {},
 });
 const channel: DomainStoryAST = {
   type: 'story',
@@ -222,9 +225,13 @@ describe('journey lineage', () => {
       step: { asOf: '2026-03-30T14:00:00Z' },
     });
     expect(storyRehearsalValues(instance!, quote, document.rules)).toEqual({
+      expired_at: '2026-03-31T14:00:00Z',
       unit_price_minor_units: 900,
     });
-    expect(document.stories[1]?.steps[0]?.values).toEqual({});
+    expect(document.stories[1]?.steps[0]?.values).toEqual({
+      expired_at: '2026-04-01T10:00:00Z',
+      unit_price_minor_units: 50,
+    });
   });
 
   it('rejects an instance clock later than its downstream fact', () => {
@@ -253,7 +260,9 @@ describe('journey lineage', () => {
       strictValidateDomainModel(document).issues.map(({ message }) => message),
     ).toEqual(
       expect.arrayContaining([
-        expect.stringContaining("cannot override 'unit_price_minor_units'"),
+        expect.stringContaining(
+          "unknown or non-input attribute 'unit_price_minor_units'",
+        ),
       ]),
     );
     const unknown = withInstanceOverrides({

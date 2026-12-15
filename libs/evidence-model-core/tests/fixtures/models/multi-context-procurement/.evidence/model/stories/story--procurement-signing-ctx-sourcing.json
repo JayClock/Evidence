@@ -19,7 +19,6 @@
           "minorUnits": 120000000,
           "currency": "CNY"
         },
-        "started_at": "2026-01-01T09:00:00Z",
         "expired_at": "2026-01-02T18:00:00Z"
       }
     },
@@ -37,7 +36,6 @@
           "minorUnits": 100000000,
           "currency": "CNY"
         },
-        "started_at": "2026-01-02T09:00:00Z",
         "expired_at": "2026-01-04T18:00:00Z"
       }
     }

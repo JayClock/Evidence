@@ -17,7 +17,6 @@
         "id": "credit-quarter-and-year-agree",
         "fiscal_year": 2026,
         "annual_deadline": "2026-12-31T23:59:00Z",
-        "signed_at": "2026-01-01T09:00:00Z",
         "quarter_deadlines": [
           "2026-03-31T23:59:00Z",
           "2026-06-30T23:59:00Z",
@@ -38,9 +37,7 @@
       "basedOn": ["agree"],
       "values": {
         "id": "credit-quarter-and-year-annual",
-        "required_count": 1,
-        "started_at": "2026-01-01T10:00:00Z",
-        "expired_at": "2026-12-31T23:59:00Z"
+        "required_count": 1
       },
       "narration": "销售经理依据《年度销售绩效承诺书》向一线销售下达《年度指标申请》：年内至少完成并登记一笔大客户签约，截止时间为 12 月 31 日 23:59（UTC）。"
     },
@@ -56,9 +53,7 @@
       "values": {
         "id": "credit-quarter-and-year-quarter",
         "quarter": 1,
-        "required_count": 1,
-        "started_at": "2026-01-01T10:00:00Z",
-        "expired_at": "2026-03-31T23:59:00Z"
+        "required_count": 1
       },
       "narration": "销售经理向一线销售下达《季度指标申请》：首季至少完成并登记一笔大客户签约，截止时间为 3 月 31 日 23:59（UTC）。"
     },
@@ -72,9 +67,7 @@
       "asOf": "2026-01-02T09:00:00Z",
       "basedOn": ["annual"],
       "values": {
-        "id": "credit-quarter-and-year-annual-confirmed",
-        "request_id": "credit-quarter-and-year-annual",
-        "confirmed_at": "2026-01-02T09:00:00Z"
+        "id": "credit-quarter-and-year-annual-confirmed"
       },
       "narration": "一线销售签发《年度指标确认》，向销售经理确认领下全年签约目标，同时记下对应的申请编号。"
     },
@@ -88,9 +81,7 @@
       "asOf": "2026-01-02T09:00:00Z",
       "basedOn": ["quarter"],
       "values": {
-        "id": "credit-quarter-and-year-quarter-confirmed",
-        "request_id": "credit-quarter-and-year-quarter",
-        "confirmed_at": "2026-01-02T09:00:00Z"
+        "id": "credit-quarter-and-year-quarter-confirmed"
       },
       "narration": "一线销售签发《季度指标确认》，向销售经理确认领下首季签约目标，同时记下对应的申请编号。"
     },
@@ -109,10 +100,7 @@
         "request_ids": [
           "credit-quarter-and-year-quarter",
           "credit-quarter-and-year-annual"
-        ],
-        "confirmed_at": "2026-03-25T09:00:00Z",
-        "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
-        "quarter_confirmation_id": "credit-quarter-and-year-quarter-confirmed"
+        ]
       },
       "narration": "一线销售跟进客户拜访中发现的商机，促成签约后向销售经理登记《大客户签约凭证》。凭证关联首季与年度两份指标申请，并归档对应的确认编号。"
     },
@@ -128,9 +116,7 @@
       "values": {
         "id": "credit-quarter-and-year-review",
         "quarter_id": "credit-quarter-and-year-quarter",
-        "achievement_id": "credit-quarter-and-year-achieved",
-        "started_at": "2026-03-28T09:00:00Z",
-        "expired_at": "2026-03-31T23:59:00Z"
+        "achievement_id": "credit-quarter-and-year-achieved"
       },
       "narration": "一线销售向销售经理提交《季度复核申请》，附上首季《季度指标申请》和《大客户签约凭证》，请经理核对这笔签约能否计入首季。复核截止时间为 3 月 31 日 23:59（UTC）。"
     },
@@ -144,9 +130,7 @@
       "asOf": "2026-03-29T09:00:00Z",
       "basedOn": ["review"],
       "values": {
-        "id": "credit-quarter-and-year-reviewed",
-        "achievement_id": "credit-quarter-and-year-achieved",
-        "confirmed_at": "2026-03-29T09:00:00Z"
+        "id": "credit-quarter-and-year-reviewed"
       },
       "narration": "销售经理核验签约凭证的商机编号和季度归属，向一线销售签发《季度复核回执》。回执记载本次核验的签约凭证编号。"
     },
@@ -160,9 +144,7 @@
       "asOf": "2026-03-30T09:00:00Z",
       "basedOn": ["quarter", "reviewed"],
       "values": {
-        "id": "credit-quarter-and-year-lock",
-        "review_id": "credit-quarter-and-year-reviewed",
-        "confirmed_at": "2026-03-30T09:00:00Z"
+        "id": "credit-quarter-and-year-lock"
       },
       "narration": "一线销售凭首季《季度指标申请》和经理签发的《季度复核回执》确认锁账。《季度锁账回执》记载所依据的复核编号；年度指标仍可追溯这笔签约。"
     }

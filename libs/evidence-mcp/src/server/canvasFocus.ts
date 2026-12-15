@@ -110,10 +110,11 @@ export function canvasFocus(
             ? graph.getEntity(fact.step.targetActorRef)
             : undefined,
           field: entity?.attributes?.find(({ name }) => name === fieldName),
-          value:
-            fieldName === 'asOf'
-              ? fact?.step.asOf
-              : fact?.step.values[fieldName],
+          value: review.sampleValue(
+            targetStepRef.storyId,
+            targetStepRef.stepId,
+            fieldName,
+          ),
         });
       }
 

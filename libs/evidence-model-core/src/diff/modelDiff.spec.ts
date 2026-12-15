@@ -41,8 +41,8 @@ describe('diffDomainModels', () => {
       modifiedCount: 0,
       keyDataChangedCount: 0,
       hasKeyDataDrift: false,
-      decisionOwedBase: 2,
-      decisionOwedTarget: 2,
+      decisionOwedBase: 1,
+      decisionOwedTarget: 1,
     });
     expect(diff.entities.every((item) => item.changeType === 'unchanged')).toBe(
       true,
@@ -421,8 +421,8 @@ describe('diffDomainModels', () => {
     expect(diff.summary).toEqual(
       expect.objectContaining({
         hasKeyDataDrift: true,
-        decisionOwedBase: 2,
-        decisionOwedTarget: 1,
+        decisionOwedBase: 1,
+        decisionOwedTarget: 0,
       }),
     );
   });
@@ -454,8 +454,8 @@ describe('diffDomainModels', () => {
     expect(diff.summary).toEqual(
       expect.objectContaining({
         hasKeyDataDrift: true,
-        decisionOwedBase: 2,
-        decisionOwedTarget: 3,
+        decisionOwedBase: 1,
+        decisionOwedTarget: 2,
       }),
     );
   });

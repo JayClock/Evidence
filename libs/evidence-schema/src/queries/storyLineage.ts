@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { DirectedGraph } from 'graphology';
 import { hasCycle, topologicalSort, willCreateCycle } from 'graphology-dag';
 import {
@@ -8,7 +9,18 @@ import {
   type StoryPrerequisite,
   type StoryStepAST,
 } from '../model/story.js';
-import { equalJsonData, isTimestampText } from '../primitives/json.js';
+import { HTTP_VALUE_SCHEMAS } from '../primitives/httpValueSchemas.js';
+import {
+  equalJsonData,
+  isTimestampText,
+  TimestampSchema,
+} from '../primitives/json.js';
+import type { ValueType } from '../primitives/valueTypes.js';
+import type { RelationshipAST } from '../model/relationship.js';
+import {
+  channelSubjectInputs,
+  isChannelEvidence,
+} from './channelNegotiation.js';
 import {
   isEvidenceEntity,
   type AttributeAST,
@@ -138,6 +150,117 @@ export function isStoryRehearsalInput(
   );
 }
 
+export interface StoryStepInput {
+  name: string;
+  valueType: ValueType;
+  required: boolean;
+  timeRole?: AttributeAST['timeRole'];
+}
+
+/** Caller facts, not the service clock, computed outputs, or instance identity. */
+export function deriveStoryStepInputs(
+  entity: EntityAST,
+  rules: readonly RuleAST[],
+  outgoingEdges: readonly RelationshipAST[],
+  entities: Pick<ReadonlyMap<string, EntityAST>, 'get'>,
+): StoryStepInput[] {
+  if (entity.category === 'role') return [];
+  const inputs = (entity.attributes ?? [])
+    .filter(
+      (field) =>
+        isStoryRehearsalInput(entity, field, rules) &&
+        field.timeRole !== 'occurrence' &&
+        field.timeRole !== 'start',
+    )
+    .map(({ name, valueType, required, timeRole }) => ({
+      name,
+      valueType,
+      required,
+      ...(timeRole && { timeRole }),
+    }));
+  if (isChannelEvidence(entity)) {
+    for (const { name, cardinality } of channelSubjectInputs(
+      entity,
+      outgoingEdges,
+      entities,
+    )) {
+      inputs.push({
+        name,
+        valueType: cardinality.max === 1 ? 'id' : 'list',
+        required: cardinality.min > 0,
+      });
+    }
+  }
+  return inputs;
+}
+
+const storyValueSchemas = {
+  ...HTTP_VALUE_SCHEMAS,
+  date: z.iso.date(),
+  timestamp: TimestampSchema,
+};
+
+export function isStoryValueOfType(value: unknown, type: ValueType): boolean {
+  return storyValueSchemas[type].safeParse(value).success;
+}
+
+/** Observed IDs and capability results simulate the service, never the caller.
+ * Unlike derived and referenced fields, these observations cannot be recomputed.
+ */
+export function storyStepObservations(
+  entity: EntityAST,
+  rules: readonly RuleAST[],
+): StoryStepInput[] {
+  return (entity.attributes ?? [])
+    .filter(
+      (field) =>
+        ((field.name === 'id' && !field.source) ||
+          field.source?.kind === 'capability-output') &&
+        !isDerivedStoryAttribute(entity, field, rules),
+    )
+    .map(({ name, valueType }) => ({ name, valueType, required: false }));
+}
+
+export interface StoryStepValueIssue {
+  kind: 'missing' | 'invalid';
+  name: string;
+  message: string;
+}
+
+export function validateStoryStepValues(
+  inputs: readonly StoryStepInput[],
+  values: StoryStepAST['values'],
+  observations: readonly StoryStepInput[] = [],
+): StoryStepValueIssue[] {
+  const fields = new Map(
+    [...inputs, ...observations].map((input) => [input.name, input]),
+  );
+  const issues: StoryStepValueIssue[] = [];
+  for (const [name, value] of Object.entries(values)) {
+    const field = fields.get(name);
+    if (!field)
+      issues.push({
+        kind: 'invalid',
+        name,
+        message: `unknown or non-input attribute '${name}'; use asOf for the step clock and expect for computed values`,
+      });
+    else if (!isStoryValueOfType(value, field.valueType))
+      issues.push({
+        kind: 'invalid',
+        name,
+        message: `invalid input '${name}': expected ${field.valueType}`,
+      });
+  }
+  for (const { name, required, valueType } of inputs)
+    if (required && !Object.hasOwn(values, name))
+      issues.push({
+        kind: 'missing',
+        name,
+        message: `missing required input '${name}' (${valueType})`,
+      });
+  return issues;
+}
+
 export function storyRehearsalValues(
   { step, rehearsal }: Pick<OwnedStoryStep, 'step' | 'rehearsal'>,
   entity: EntityAST | undefined,
@@ -151,11 +274,6 @@ export function storyRehearsalValues(
       : rehearsal.timeShiftMs;
   if (!entity) return values;
   for (const attribute of entity.attributes ?? []) {
-    // Authored samples assert the original result. The compiler recomputes it for the replay.
-    if (isDerivedStoryAttribute(entity, attribute, rules)) {
-      delete values[attribute.name];
-      continue;
-    }
     const value = values[attribute.name];
     if (
       delta &&

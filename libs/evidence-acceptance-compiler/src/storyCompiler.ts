@@ -1,8 +1,11 @@
 import {
-  compactCanonicalJson,
   equalJsonData,
   isAttributeSourceReference,
-  isTimestampText,
+  deriveStoryStepInputs,
+  storyStepObservations,
+  validateStoryStepValues,
+  type StoryStepAST,
+  type StoryStepValueIssue,
   type RuleAST,
   type StoryCallFrame,
   type WorkspaceAcceptanceConfig,
@@ -81,6 +84,22 @@ export const compilerFail = (
 ): never => {
   throw new AcceptanceCompileError(ref, message, kind, fieldName);
 };
+
+export function storyStepValueIssues(
+  graph: DomainGraph,
+  entityRef: string,
+  values: StoryStepAST['values'],
+): StoryStepValueIssue[] {
+  const entity = graph.getEntity(entityRef);
+  if (!entity) return [];
+  return validateStoryStepValues(
+    deriveStoryStepInputs(entity, graph.rules(), graph.outgoing(entityRef), {
+      get: graph.getEntity,
+    }),
+    values,
+    storyStepObservations(entity, graph.rules()),
+  );
+}
 
 export function resolveDerivationRule(
   graph: Pick<DomainGraph, 'getRule'>,
@@ -369,15 +388,16 @@ function projectStoryInternal(
     const { ref, route, source: test, status, dependencies } = item;
     if (!route.responses.some((response) => response.status === status))
       compilerFail(ref, `status ${status} is not declared by ${route.id}`);
-    const fields = new Set(route.outputFields.map((field) => field.name));
-    for (const name of Object.keys(test.values))
-      if (!fields.has(name))
-        compilerFail(
-          ref,
-          `unknown example attribute '${name}'`,
-          'invalid_example_attribute',
-          name,
-        );
+    const issue = storyStepValueIssues(graph, route.entityRef, test.values)[0];
+    if (issue)
+      compilerFail(
+        ref,
+        issue.message,
+        issue.kind === 'missing'
+          ? 'missing_required_input'
+          : 'invalid_example_attribute',
+        issue.name,
+      );
     const values = structuredClone(test.values);
     const instanceIdForWrite = storyStepInstanceId(ref, test.values);
     const generatedId =
@@ -407,23 +427,7 @@ function projectStoryInternal(
       for (const parent of fact.parentRefs) causalIds.add(parent);
     }
     if (route.method === 'POST') {
-      for (const { name } of route.stamped) {
-        const expected = test.values[name];
-        if (
-          Object.hasOwn(test.values, name) &&
-          !(
-            isTimestampText(expected) &&
-            Date.parse(expected) === Date.parse(test.asOf)
-          )
-        )
-          compilerFail(
-            ref,
-            `expected '${name}' disagrees with asOf: ${test.asOf}`,
-            'invalid_example_attribute',
-            name,
-          );
-        values[name] = test.asOf;
-      }
+      for (const { name } of route.stamped) values[name] = test.asOf;
       for (const field of route.serviceValues) {
         if (field.capability) continue;
         const source = graph.attribute(route.entityRef, field.name)?.source;
@@ -441,33 +445,17 @@ function projectStoryInternal(
             );
           delete values[field.name];
         }
-        if (
-          Object.hasOwn(test.values, field.name) &&
-          !equalJsonData(test.values[field.name], inherited)
-        )
-          compilerFail(
-            ref,
-            `expected '${field.name}' disagrees with referenced ${source.entityRef}.${source.attribute}: ${inherited === undefined ? 'no upstream value' : compactCanonicalJson(inherited)}`,
-            'invalid_example_attribute',
-            field.name,
-          );
         if (inherited !== undefined)
           values[field.name] = structuredClone(inherited);
       }
     }
-    const rules: RuleAST[] = route.derived.map((field) => {
-      return (
-        resolveDerivationRule(graph, route, field) ??
+    for (const field of route.derived)
+      if (!resolveDerivationRule(graph, route, field))
         compilerFail(
           ref,
           `missing derivation for '${field.name}'`,
           'unresolvable_derivation',
-          field.name,
-        )
-      );
-    });
-    // Clear asserted derived values first: the oracle may not read its own expected answer.
-    for (const field of route.derived) delete values[field.name];
+        );
     const derivationFacts = causalFacts
       .filter(({ entityRef }) => entityRef !== route.entityRef)
       .sort((a, b) => a.order - b.order);
@@ -484,19 +472,6 @@ function projectStoryInternal(
         `cannot evaluate derivations: ${error.error}`,
         'unresolvable_derivation',
       );
-    for (const rule of rules) {
-      const name = rule.target!.attribute;
-      if (
-        Object.hasOwn(test.values, name) &&
-        !equalJsonData(test.values[name], values[name])
-      )
-        compilerFail(
-          ref,
-          `expected '${name}' disagrees with ${rule.id}: ${compactCanonicalJson(values[name])}`,
-          'invalid_example_attribute',
-          name,
-        );
-    }
     const inputs =
       route.method === 'GET'
         ? {}
@@ -505,14 +480,6 @@ function projectStoryInternal(
               .filter((field) => Object.hasOwn(values, field.name))
               .map((field) => [field.name, values[field.name]]),
           );
-    for (const field of route.fields)
-      if (field.required && !Object.hasOwn(inputs, field.name))
-        compilerFail(
-          ref,
-          `missing required input '${field.name}'`,
-          'missing_required_input',
-          field.name,
-        );
     const assertions: Record<string, unknown> = Object.fromEntries(
       Object.entries(values).map(([name, value]) => [fieldPath(name), value]),
     );

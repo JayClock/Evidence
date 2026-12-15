@@ -64,7 +64,13 @@ export function prefixValidation(
         dependencyRefs.add(edge.targetRef);
       }
     }
-    return issues.filter(({ path, objectId }) => {
+    return issues.filter(({ path, objectId, code }) => {
+      // Readiness reports resolved sample values separately, with field-level gaps.
+      if (
+        code === 'story.value' &&
+        /^stories\[\d+\]\.steps\[\d+\]\.values\./u.test(path)
+      )
+        return false;
       const storyPath = /^stories\[(\d+)\](?:\.steps\[(\d+)\])?/u.exec(path);
       if (storyPath) {
         const story = model.stories[Number(storyPath[1])];

@@ -37,7 +37,7 @@ export function isNegotiationReference(
 export function channelParticipantReferences(
   entry: EvidenceEntityAST,
   outgoing: readonly RelationshipAST[],
-  entities: ReadonlyMap<string, EntityAST>,
+  entities: Pick<ReadonlyMap<string, EntityAST>, 'get'>,
 ): RelationshipAST[] {
   return outgoing.filter(
     (edge) =>
@@ -52,7 +52,7 @@ export function channelParticipantReferences(
 export function channelSubjectInputs(
   entry: EvidenceEntityAST,
   outgoing: readonly RelationshipAST[],
-  entities: ReadonlyMap<string, EntityAST>,
+  entities: Pick<ReadonlyMap<string, EntityAST>, 'get'>,
 ): ChannelSubjectInput[] {
   if (
     !isChannelEvidence(entry) ||
@@ -90,7 +90,7 @@ export function channelSubjectInputs(
 export function channelEntryHost(
   entry: EvidenceEntityAST,
   outgoing: readonly RelationshipAST[],
-  entities: ReadonlyMap<string, EntityAST>,
+  entities: Pick<ReadonlyMap<string, EntityAST>, 'get'>,
 ): string | undefined {
   if (
     !isChannelEvidence(entry) ||

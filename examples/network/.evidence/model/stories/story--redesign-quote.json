@@ -16,8 +16,6 @@
       "basedOn": [],
       "values": {
         "id": "redesign-brief",
-        "started_at": "2026-12-01T09:00:00+08:00",
-        "expired_at": "2026-12-02T10:00:00Z",
         "reply_window": "33h",
         "scope": "官网首页和产品页改版设计，交付可编辑源文件"
       },
@@ -34,8 +32,6 @@
       "basedOn": ["brief"],
       "values": {
         "id": "redesign-quote",
-        "started_at": "2026-12-02T10:00:00+08:00",
-        "expired_at": "2026-12-04T10:00:00Z",
         "planned_delivery_at": "2026-12-11T18:00:00+08:00",
         "quoted_fen": 2000000,
         "valid_for": "56h"

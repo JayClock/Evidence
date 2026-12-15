@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   DomainModelValidationError,
+  deriveStoryStepInputs,
   timeAttributeOf,
   type DomainModelDocument,
 } from '@evidence/schema';
@@ -88,6 +89,52 @@ export interface ModelToolPorts {
   }>;
   commitOperator: (request: ModelPatchRequest) => Promise<ModelPatchResult>;
 }
+const closedRequestIssue = z.object({
+  code: z.literal('STORY_ACCEPTANCE_FRONTIER'),
+  message: z.string(),
+});
+const closedRequestHint =
+  '该请求已被前序确认的 completionRule 关闭，不能再追加确认或违约。先后两段独立义务请拆成独立履约对，并将违约挂到尚未关闭的后续请求；同一请求的链式确认只在终态确认保留 completionRule。';
+
+function withClosedRequestHint<T extends { issues: readonly unknown[] }>(
+  report: T,
+) {
+  return {
+    ...report,
+    issues: report.issues.map((issue) => {
+      const parsed = closedRequestIssue.safeParse(issue);
+      return parsed.success &&
+        parsed.data.message.includes(
+          '409 state.conflict: Request is already closed.',
+        )
+        ? { ...(issue as object), repairHint: closedRequestHint }
+        : issue;
+    }),
+  };
+}
+
+function requiredStepInputsFor(
+  document: DomainModelDocument,
+  createdIds: readonly string[],
+) {
+  const graph = createDomainGraph(document);
+  return Object.fromEntries(
+    createdIds.flatMap((id) => {
+      const entity = graph.getEntity(id);
+      if (entity?.category !== 'evidence') return [];
+      const fields = deriveStoryStepInputs(
+        entity,
+        graph.rules(),
+        graph.outgoing(id),
+        { get: graph.getEntity },
+      )
+        .filter(({ required }) => required)
+        .map(({ name, valueType }) => ({ name, valueType }));
+      return [[entity.key, fields]];
+    }),
+  );
+}
+
 export interface ModelToolResult {
   text: string;
   value: unknown;
@@ -173,15 +220,31 @@ export const createModelTools = (
               isError: true,
             };
           const { operatorResult, ...commit } = result;
-          const sensorBlockers = ports.readSensorBlockers
-            ? await ports.readSensorBlockers().catch(() => ({
-                unavailable: true,
-              }))
-            : undefined;
+          const growth =
+            def.name === 'grow_contract' || def.name === 'grow_fulfillment';
+          const [sensorBlockers, requiredStepInputs] = await Promise.all([
+            ports
+              .readSensorBlockers?.()
+              .then((report) =>
+                def.name === 'upsert_stories'
+                  ? withClosedRequestHint(report)
+                  : report,
+              )
+              .catch(() => ({ unavailable: true })),
+            growth && commit.createdIds.length
+              ? ports
+                  .loadDocument()
+                  .then((after) =>
+                    requiredStepInputsFor(after, commit.createdIds),
+                  )
+                  .catch(() => undefined)
+              : undefined,
+          ]);
           const value = {
             ...operatorResult,
             ...commit,
             ...(sensorBlockers && { sensorBlockers }),
+            ...(growth && { requiredStepInputs: requiredStepInputs ?? {} }),
           };
           return { text: JSON.stringify(value, null, 2), value };
         } catch (error) {

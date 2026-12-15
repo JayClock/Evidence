@@ -24,10 +24,7 @@
       ],
       "values": {
         "id": "late-settlement-settle",
-        "signoff_id": "late-settlement-signed",
-        "penalty_minor": 5000,
-        "payable_minor": 80000,
-        "signed_at": "2026-08-04T13:00:00Z"
+        "signoff_id": "late-settlement-signed"
       },
       "narration": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。"
     },
@@ -41,9 +38,7 @@
       "asOf": "2026-08-04T13:00:00Z",
       "basedOn": ["settle"],
       "values": {
-        "id": "late-settlement-bill",
-        "started_at": "2026-08-04T13:00:00Z",
-        "expired_at": "2026-08-05T13:00:00Z"
+        "id": "late-settlement-bill"
       },
       "narration": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付800元。付款申请有效至8月5日 13:00（UTC）。"
     },
@@ -57,9 +52,7 @@
       "asOf": "2026-08-04T14:00:00Z",
       "basedOn": ["bill"],
       "values": {
-        "id": "late-settlement-paid",
-        "paid_minor": 80000,
-        "confirmed_at": "2026-08-04T14:00:00Z"
+        "id": "late-settlement-paid"
       },
       "narration": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付800元。"
     },
@@ -73,9 +66,7 @@
       "asOf": "2026-08-04T15:00:00Z",
       "basedOn": ["paid"],
       "values": {
-        "id": "late-settlement-invoice",
-        "started_at": "2026-08-04T15:00:00Z",
-        "expired_at": "2026-08-06T15:00:00Z"
+        "id": "late-settlement-invoice"
       },
       "narration": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的800元开票。申请有效至8月6日 15:00（UTC）。"
     },
@@ -90,9 +81,7 @@
       "basedOn": ["invoice"],
       "values": {
         "id": "late-settlement-issued",
-        "invoice_number": "INV-882",
-        "invoiced_minor": 80000,
-        "confirmed_at": "2026-08-04T16:00:00Z"
+        "invoice_number": "INV-882"
       },
       "narration": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-882，票面金额为800元。"
     }

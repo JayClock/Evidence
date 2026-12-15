@@ -22,7 +22,6 @@ describe('atomic model operator registry', () => {
     expect(Object.keys(MODEL_OPERATORS)).toEqual(
       Object.values(MODEL_OPERATORS).map(({ name }) => name),
     );
-    expect(MODEL_OPERATOR_NAMES).toHaveLength(20);
     expect(MODEL_OPERATOR_NAMES).toEqual(Object.keys(MODEL_OPERATORS));
     for (const def of Object.values(MODEL_OPERATORS)) {
       expect(def.label).not.toBe('');

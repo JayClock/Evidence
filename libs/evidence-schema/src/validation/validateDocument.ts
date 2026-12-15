@@ -161,6 +161,6 @@ export function refineDomainModel(
   validateDomainStories(document, ctx, ids, hierarchyOf);
   validateReadStories(document, ctx, ids);
   validateStories(document, index.outgoing, ctx, warnings);
-  validateJourneys(document, ctx);
+  validateJourneys(document, index.outgoing, ctx);
   validateStoryReview(document, index, ctx, ids);
 }

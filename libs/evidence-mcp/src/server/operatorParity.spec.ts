@@ -301,7 +301,7 @@ const channelStory = {
       actorRef: channelBuyer,
       targetActorRef: channelRole,
       workObjectRef: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
-      values: {},
+      values: { expired_at: '2026-04-01T10:00:00Z' },
     },
   ],
 };

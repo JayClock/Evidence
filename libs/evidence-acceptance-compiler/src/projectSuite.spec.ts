@@ -348,9 +348,9 @@ describe('native story acceptance projection', () => {
     });
   });
 
-  it('reports an authored value that disagrees with its upstream reference', () => {
+  it('reports a conflicting assertion about an upstream reference', () => {
     const { model, story, request } = modelWithInheritedQuantity();
-    request.values.quantity = 99;
+    request.expect = { '$["quantity"]': 99 };
     expect(
       projectAcceptanceTests(model).storyReadiness.find(
         ({ storyId }) => storyId === story.id,
@@ -360,8 +360,7 @@ describe('native story acceptance projection', () => {
       ownGaps: [
         {
           kind: 'invalid_example_attribute',
-          fieldName: 'quantity',
-          message: expect.stringContaining('disagrees with referenced'),
+          message: expect.stringContaining('conflicting assertion'),
         },
       ],
     });
@@ -386,9 +385,9 @@ describe('native story acceptance projection', () => {
       });
     delete request.values.expired_at;
     expect(
-      projectAcceptanceTests(model).storyReadiness.find(
-        ({ storyId }) => storyId === story.id,
-      )?.steps[1],
+      projectAcceptanceTests(model, undefined, undefined, undefined, {
+        isolatePrefixes: true,
+      }).storyReadiness.find(({ storyId }) => storyId === story.id)?.steps[1],
     ).toMatchObject({
       status: 'frontier',
       ownGaps: expect.arrayContaining([
@@ -742,16 +741,16 @@ describe('native story acceptance projection', () => {
     [
       'oracle mismatch',
       (model: ReturnType<typeof createAcceptanceModel>) =>
-        Object.assign(getStep(model).values, { total_amount: 501 }),
-      'disagrees',
+        Object.assign(getStep(model), { expect: { '$["total_amount"]': 501 } }),
+      'conflicting assertion',
     ],
     [
-      'stamp mismatch',
+      'stamp override',
       (model: ReturnType<typeof createAcceptanceModel>) =>
         Object.assign(getStep(model).values, {
           confirmed_at: '2026-03-31T11:00:00Z',
         }),
-      'disagrees with asOf',
+      "non-input attribute 'confirmed_at'",
     ],
     [
       'time travel',
@@ -778,7 +777,15 @@ describe('native story acceptance projection', () => {
   ])('fails closed for %s', (_name, mutate, message) => {
     const model = createAcceptanceModel();
     mutate(model);
-    if (['cycle', 'obsolete status override', 'time travel'].includes(_name))
+    if (
+      [
+        'cycle',
+        'obsolete status override',
+        'time travel',
+        'stamp override',
+        'invalid raw input',
+      ].includes(_name)
+    )
       expect(() => projectAcceptanceTests(model)).toThrow(message);
     else
       expect(
@@ -887,7 +894,6 @@ it('selects proposal signing from example causality and captures business-named 
       basedOn: parent ? [parent] : [],
       values: {
         id: label,
-        started_at: EXAMPLE_AS_OF,
         expired_at: '2026-04-01T10:00:00Z',
       },
     });

@@ -460,7 +460,7 @@ export function recordBreachOutcomeMutator(
   const original = requireEntity(draft, requestRef);
   if (!isFulfillmentRequest(original)) throw new Error('请选择原履约请求。');
   const { contextRef } = original;
-  const { start, deadline } = EVIDENCE_TIME_ATTRIBUTES.fulfillment_request;
+  const { deadline } = EVIDENCE_TIME_ATTRIBUTES.fulfillment_request;
   const expiredAt =
     forkSource && outcome.kind === 'compensation_pair'
       ? TimestampSchema.safeParse(forkSource.values?.[deadline])
@@ -497,13 +497,6 @@ export function recordBreachOutcomeMutator(
       throw new Error('违约分支首步的业务时点不能早于分叉锚点步骤。');
     const values = { ...forkSource.values };
     if (outcome.kind === 'compensation_pair') {
-      if (branchTime !== undefined && Object.hasOwn(values, start)) {
-        const startedAt = TimestampSchema.safeParse(values[start]);
-        if (!startedAt.success || Date.parse(startedAt.data) !== branchTime)
-          throw new Error(
-            '补偿请求的发起时间 started_at 必须与分支首步的业务时点一致。',
-          );
-      }
       if (
         expiredAt?.success &&
         branchTime !== undefined &&
@@ -512,7 +505,6 @@ export function recordBreachOutcomeMutator(
         throw new Error(
           '履约截止时间 expired_at 不能早于违约分支首步的业务时点。',
         );
-      if (branchAsOf !== undefined) values[start] = branchAsOf;
     }
     const id = `${storyId}.${evidence.key}`;
     forkStory(draft, {

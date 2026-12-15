@@ -92,7 +92,9 @@ it('SE02 records the selected alternative and validates revised steps in the mai
           return change
             ? {
                 ...step,
-                values: { ...step.values, [change.field!]: change.value },
+                ...(step.id === 'activate' && {
+                  values: { ...step.values, [change.field!]: change.value },
+                }),
                 narration: step.narration!.replaceAll('7月1日', '7月2日'),
               }
             : step;

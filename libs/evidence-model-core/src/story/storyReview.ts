@@ -6,6 +6,8 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import { createDomainGraph } from '../model/graph.js';
+import { projectRehearsalFacts } from '../trace/rehearsalFacts.js';
+import { resolveStory } from '../trace/storyResolver.js';
 
 export function pendingAssumptionsOf(model: DomainModelDocument) {
   return (model.assumptions ?? [])
@@ -82,7 +84,30 @@ export function indexStoryReview(
       );
     });
   };
-  return { steps, ownAssumptions };
+  const rehearsals = new Map<
+    string,
+    ReturnType<typeof projectRehearsalFacts> | null
+  >();
+  const sampleValue = (storyId: string, stepId: string, field: string) => {
+    const ref = canonicalStepRef(storyId, stepId);
+    const fact = steps.get(ref);
+    if (!fact) return;
+    if (field === 'asOf') return fact.step.asOf;
+    if (Object.hasOwn(fact.step.values, field)) return fact.step.values[field];
+    if (!rehearsals.has(storyId)) {
+      try {
+        rehearsals.set(
+          storyId,
+          projectRehearsalFacts(graph, resolveStory(model, storyId)),
+        );
+      } catch {
+        // An unresolved draft cannot supply proof for a computed field.
+        rehearsals.set(storyId, null);
+      }
+    }
+    return rehearsals.get(storyId)?.get(ref)?.values[field];
+  };
+  return { steps, ownAssumptions, sampleValue };
 }
 
 type ReviewIndex = ReturnType<typeof indexStoryReview>;
@@ -93,13 +118,11 @@ export function projectDisputeEvidenceChain(
   dispute: DisputePlayback,
 ) {
   return dispute.evidenceChain.map((item) => {
-    const fact = index.steps.get(
-      canonicalStepRef(item.stepRef.storyId, item.stepRef.stepId),
+    const value = index.sampleValue(
+      item.stepRef.storyId,
+      item.stepRef.stepId,
+      item.proofField,
     );
-    const value =
-      item.proofField === 'asOf'
-        ? fact?.step.asOf
-        : fact?.step.values[item.proofField];
     return {
       ...item,
       value,

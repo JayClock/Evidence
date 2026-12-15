@@ -17,7 +17,6 @@
       "narration": "签发财产保险单：免赔 500 元，赔付比例 80%，单次赔付封顶 5000 元。",
       "values": {
         "id": "rejected-and-reconsidered-claim-policy",
-        "signed_at": "2026-09-01T09:00:00Z",
         "product": "property-standard",
         "deductible_minor": 50000,
         "limit_minor": 500000,
@@ -35,9 +34,7 @@
       "basedOn": ["policy"],
       "narration": "申请人提交事故报案。",
       "values": {
-        "id": "rejected-and-reconsidered-claim-report-request",
-        "started_at": "2026-09-02T09:00:00Z",
-        "expired_at": "2026-09-03T09:00:00Z"
+        "id": "rejected-and-reconsidered-claim-report-request"
       }
     },
     {
@@ -52,7 +49,6 @@
       "narration": "保险公司登记报案回执，保留原件编号与出证方。",
       "values": {
         "id": "rejected-and-reconsidered-claim-report",
-        "confirmed_at": "2026-09-02T10:00:00Z",
         "proof_ref": "report-050",
         "accident_code": "incident-002",
         "reporter": "现场管理员"
@@ -70,8 +66,6 @@
       "narration": "申请人为这次事故提交理赔申请。",
       "values": {
         "id": "rejected-and-reconsidered-claim-claim",
-        "started_at": "2026-09-02T11:00:00Z",
-        "expired_at": "2026-09-03T11:00:00Z",
         "accident_code": "incident-002"
       }
     },
@@ -86,8 +80,7 @@
       "basedOn": ["claim"],
       "narration": "保险公司确认受理，同一保单只允许受理本次事故。",
       "values": {
-        "id": "rejected-and-reconsidered-claim-accepted",
-        "confirmed_at": "2026-09-02T12:00:00Z"
+        "id": "rejected-and-reconsidered-claim-accepted"
       }
     },
     {
@@ -101,9 +94,7 @@
       "basedOn": ["policy"],
       "narration": "申请核验独立机构出具的定损单。",
       "values": {
-        "id": "rejected-and-reconsidered-claim-estimate-request",
-        "started_at": "2026-09-03T09:00:00Z",
-        "expired_at": "2026-09-04T09:00:00Z"
+        "id": "rejected-and-reconsidered-claim-estimate-request"
       }
     },
     {
@@ -118,7 +109,6 @@
       "narration": "核赔员归档定损单编号，事故编号与报案一致。",
       "values": {
         "id": "rejected-and-reconsidered-claim-estimate",
-        "confirmed_at": "2026-09-03T09:00:00Z",
         "proof_ref": "assessment-802",
         "accident_code": "incident-002",
         "issuer": "独立定损机构",
@@ -137,8 +127,6 @@
       "narration": "报案和定损齐备，但维修方票据尚未收到。",
       "values": {
         "id": "rejected-and-reconsidered-claim-first-review",
-        "started_at": "2026-09-03T10:00:00Z",
-        "expired_at": "2026-09-04T10:00:00Z",
         "reconsideration": false
       }
     },
@@ -154,10 +142,8 @@
       "narration": "核赔员拒赔，要求补交同事故票据。",
       "values": {
         "id": "rejected-and-reconsidered-claim-denied",
-        "confirmed_at": "2026-09-03T11:00:00Z",
         "approved": false,
-        "reason": "缺少费用票据",
-        "amount_minor": 0
+        "reason": "缺少费用票据"
       }
     },
     {
@@ -171,9 +157,7 @@
       "basedOn": ["policy"],
       "narration": "核赔员要求提交维修票据。",
       "values": {
-        "id": "rejected-and-reconsidered-claim-invoice-request",
-        "started_at": "2026-09-04T09:00:00Z",
-        "expired_at": "2026-09-05T09:00:00Z"
+        "id": "rejected-and-reconsidered-claim-invoice-request"
       }
     },
     {
@@ -188,7 +172,6 @@
       "narration": "申请人提交维修方出具的同事故票据。",
       "values": {
         "id": "rejected-and-reconsidered-claim-invoice",
-        "confirmed_at": "2026-09-04T09:00:00Z",
         "proof_ref": "invoice-392",
         "accident_code": "incident-002",
         "issuer": "设备维修商",
@@ -207,8 +190,6 @@
       "narration": "申请人引用原拒赔决定，补交同事故票据并请求复议。",
       "values": {
         "id": "rejected-and-reconsidered-claim-appeal",
-        "started_at": "2026-09-04T10:00:00Z",
-        "expired_at": "2026-09-05T10:00:00Z",
         "reconsideration": true
       }
     },
@@ -224,10 +205,8 @@
       "narration": "核赔员按 4000 元票据、500 元免赔和 80% 的比例核准赔付 2800 元。",
       "values": {
         "id": "rejected-and-reconsidered-claim-approved",
-        "confirmed_at": "2026-09-05T09:00:00Z",
         "approved": true,
-        "reason": "补件有效",
-        "amount_minor": 280000
+        "reason": "补件有效"
       }
     },
     {
@@ -241,9 +220,7 @@
       "basedOn": ["accepted", "approved"],
       "narration": "申请人凭批准决定申请打款。",
       "values": {
-        "id": "rejected-and-reconsidered-claim-payout",
-        "started_at": "2026-09-06T09:00:00Z",
-        "expired_at": "2026-09-07T09:00:00Z"
+        "id": "rejected-and-reconsidered-claim-payout"
       }
     },
     {
@@ -258,9 +235,7 @@
       "narration": "核赔员记录财务打款流水，到账金额与核准赔付相符。",
       "values": {
         "id": "rejected-and-reconsidered-claim-paid",
-        "confirmed_at": "2026-09-06T10:00:00Z",
-        "transfer_ref": "transfer-150",
-        "paid_minor": 280000
+        "transfer_ref": "transfer-150"
       }
     }
   ]

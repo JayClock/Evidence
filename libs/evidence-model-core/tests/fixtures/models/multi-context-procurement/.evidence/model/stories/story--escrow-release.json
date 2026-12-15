@@ -19,7 +19,6 @@
           "minorUnits": 70000000,
           "currency": "CNY"
         },
-        "started_at": "2026-02-11T09:00:00Z",
         "expired_at": "2026-02-15T18:00:00Z"
       }
     },
@@ -36,8 +35,7 @@
         "released_amount": {
           "minorUnits": 70000000,
           "currency": "CNY"
-        },
-        "confirmed_at": "2026-02-11T10:00:00Z"
+        }
       }
     }
   ],

@@ -3,11 +3,12 @@ import {
   expandJourney,
   JourneyLineageError,
 } from '../queries/journeyLineage.js';
-import { addIssue, type IssueContext } from './modelIndex.js';
+import { addIssue, type IssueContext, type ModelIndex } from './modelIndex.js';
 import { validateStoryInstanceValues } from './validateStory.js';
 
 export function validateJourneys(
   document: DomainModelDocument,
+  outgoing: ModelIndex['outgoing'],
   ctx: IssueContext,
 ): void {
   const entities = new Map(
@@ -25,6 +26,7 @@ export function validateJourneys(
         steps,
         document,
         entities,
+        outgoing,
         (code, path, message) =>
           addIssue(
             ctx,

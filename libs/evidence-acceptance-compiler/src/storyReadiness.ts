@@ -9,6 +9,7 @@ import {
   AcceptanceCompileError,
   acceptanceDependenciesOf,
   resolveDerivationRule,
+  storyStepValueIssues,
   type StoryReadinessGapKind,
 } from './storyCompiler.js';
 import type { projectStory } from './storyCompiler.js';
@@ -134,14 +135,13 @@ function hasCausalOrder(story: BoundStoryFlow, limit: number): boolean {
 export function compileStoryPrefix(
   story: BoundStoryFlow,
   compile: (slice: BoundStoryFlow) => ReturnType<typeof projectStory>,
-  invalidAttributes: ReadonlyMap<string, readonly string[]>,
   hasDetailRoute: (entityId: string) => boolean,
   graph: DomainGraph,
   validatePrefixStep?: ReturnType<typeof prefixValidation>,
 ) {
   const causalEntityRefs = causalEntityRefsOf(story);
   const gaps = story.steps.map((step) => {
-    const { stepId, workObjectRef: entityId, route, source } = step;
+    const { workObjectRef: entityId, route, source } = step;
     const ownGaps: StoryReadinessGap[] = [];
     const add = (
       kind: StoryReadinessGapKind,
@@ -220,34 +220,19 @@ export function compileStoryPrefix(
     }
     if (!source.asOf && !step.slot)
       add('missing_as_of', '尚未设定本步模拟演练时点（asOf）。');
-    const invalidFields = new Set(
-      invalidAttributes.get(`${step.storyId}#${stepId}`),
-    );
-    if (route) {
-      const output = new Set(route.outputFields.map(({ name }) => name));
-      for (const field of Object.keys(source.values))
-        if (!output.has(field)) invalidFields.add(field);
-    }
-    for (const field of invalidFields)
+    // Report sample gaps even when an earlier step prevents rule evaluation.
+    for (const { kind, name, message } of storyStepValueIssues(
+      graph,
+      entityId,
+      source.values,
+    ))
       add(
-        'invalid_example_attribute',
-        `unknown or invalid example attribute '${field}'`,
-        field,
+        kind === 'missing'
+          ? 'missing_required_input'
+          : 'invalid_example_attribute',
+        message,
+        name,
       );
-    // Missing POST inputs are sample gaps, not CEL evaluation errors. Detect
-    // them even when an earlier step prevents evaluating this step's rules.
-    if (route?.method === 'POST')
-      for (const field of route.fields)
-        if (
-          field.required &&
-          !Object.hasOwn(source.values, field.name) &&
-          !invalidFields.has(field.name)
-        )
-          add(
-            'missing_required_input',
-            `missing required input '${field.name}'`,
-            field.name,
-          );
     return ownGaps;
   });
   const firstStaticGap = gaps.findIndex((ownGaps) => ownGaps.length);

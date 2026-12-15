@@ -48,7 +48,6 @@ export const createAcceptanceModel = (): DomainModelDocument => {
         '99473381-f84a-57cd-a9e8-8d41c8866698',
         {
           id: 'agreement-001',
-          signed_at: EXAMPLE_AS_OF,
         },
       ),
       step(
@@ -61,7 +60,6 @@ export const createAcceptanceModel = (): DomainModelDocument => {
           id: 'request-001',
           quantity: 10,
           unit_price: 50,
-          started_at: EXAMPLE_AS_OF,
           expired_at: '2026-04-01T10:00:00Z',
         },
         ['signed'],
@@ -74,8 +72,6 @@ export const createAcceptanceModel = (): DomainModelDocument => {
         '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
         {
           id: 'confirmation-001',
-          total_amount: 500,
-          confirmed_at: EXAMPLE_AS_OF,
         },
         ['requested'],
       ),

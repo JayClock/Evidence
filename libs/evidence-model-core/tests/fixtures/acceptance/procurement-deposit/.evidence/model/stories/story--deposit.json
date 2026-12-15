@@ -16,8 +16,7 @@
       "asOf": "2026-03-31T10:00:00Z",
       "basedOn": [],
       "values": {
-        "id": "agreement-deposit-001",
-        "signed_at": "2026-03-31T10:00:00Z"
+        "id": "agreement-deposit-001"
       }
     },
     {
@@ -33,7 +32,6 @@
         "id": "deposit-request-001",
         "quantity": 10,
         "unit_price": 50,
-        "started_at": "2026-03-31T10:00:00Z",
         "expired_at": "2026-04-01T10:00:00Z"
       }
     },
@@ -47,9 +45,7 @@
       "asOf": "2026-03-31T10:00:00Z",
       "basedOn": ["deposit-requested"],
       "values": {
-        "id": "deposit-confirmation-001",
-        "deposit_amount": 100,
-        "confirmed_at": "2026-03-31T10:00:00Z"
+        "id": "deposit-confirmation-001"
       }
     }
   ]

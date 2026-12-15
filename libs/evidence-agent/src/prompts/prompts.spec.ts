@@ -208,7 +208,9 @@ describe('evidence modeling instructions', () => {
     expect(STORY_SAMPLE_INSTRUCTIONS).toContain(
       'money 用 { minorUnits: 整数, currency: "CNY" }',
     );
-    expect(STORY_SAMPLE_INSTRUCTIONS).toContain('填齐必填输入');
+    expect(STORY_SAMPLE_INSTRUCTIONS).toMatch(
+      /requiredStepInputs[^。]+必填输入[^。]+expired_at[^。]+带时区/,
+    );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /首稿每步 narration[^。]+最多 30 字/,
     );

@@ -160,18 +160,6 @@ export function projectAcceptanceTests(
   const validation = strictValidateDomainModel(model);
   if (!validation.valid && !isolatePrefixes)
     throw new DomainModelValidationError(validation.issues);
-  const invalidAttributes = new Map<string, string[]>();
-  for (const { code, path } of validation.warnings ?? []) {
-    const match =
-      code === 'story.value' &&
-      /^stories\[(\d+)\]\.steps\[(\d+)\]\.values\.(.+)$/u.exec(path);
-    if (!match) continue;
-    const owner = model.stories[Number(match[1])]!;
-    const ref = `${owner.id}#${owner.steps[Number(match[2])]!.id}`;
-    const fields = invalidAttributes.get(ref) ?? [];
-    fields.push(match[3]!);
-    invalidAttributes.set(ref, fields);
-  }
   const domainContexts = new Set(
     model.entities
       .filter(
@@ -311,7 +299,6 @@ export function projectAcceptanceTests(
             execution.acceptance.asyncPoll,
           );
         },
-        invalidAttributes,
         (entityId) => readRoutes.has(entityId),
         graph,
         missingDomain

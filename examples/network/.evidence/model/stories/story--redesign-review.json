@@ -21,11 +21,9 @@
       "basedOn": ["story.redesign-draft#draft-delivered"],
       "values": {
         "id": "redesign-first-revision",
-        "started_at": "2026-12-10T16:00:00+08:00",
         "revision_round": 1,
         "feedback": "突出首页的产品入口",
-        "revision_window": "24h",
-        "expired_at": "2026-12-11T08:00:00Z"
+        "revision_window": "24h"
       },
       "narration": "委托客户审阅《设计稿送审记录》中的 V1，要求把首页的产品入口放在更醒目的位置。双方约定第一轮免费大改在 24 小时内完成。"
     },
@@ -40,7 +38,6 @@
       "basedOn": ["first-revision"],
       "values": {
         "id": "redesign-first-revised",
-        "confirmed_at": "2026-12-11T14:00:00+08:00",
         "version": "V2"
       },
       "narration": "设计方按照第一轮《免费大改要求》调整首页，12 月 11 日 14 时提交 V2。委托客户收到这版《修订稿送审记录》。"
@@ -56,11 +53,9 @@
       "basedOn": ["first-revised"],
       "values": {
         "id": "redesign-second-revision",
-        "started_at": "2026-12-11T15:00:00+08:00",
         "revision_round": 2,
         "feedback": "在产品页增加规格对比区",
-        "revision_window": "24h",
-        "expired_at": "2026-12-12T07:00:00Z"
+        "revision_window": "24h"
       },
       "narration": "委托客户核对 V2 的《修订稿送审记录》，提出在产品页增加规格对比区。双方约定第二轮免费大改也在 24 小时内完成。"
     },
@@ -75,7 +70,6 @@
       "basedOn": ["second-revision"],
       "values": {
         "id": "redesign-second-revised",
-        "confirmed_at": "2026-12-12T10:00:00+08:00",
         "version": "V3"
       },
       "narration": "设计方根据第二轮《免费大改要求》补上规格对比区，向委托客户提交 V3。《修订稿送审记录》载明交付时间为 12 月 12 日 10 时。"
@@ -91,10 +85,8 @@
       "basedOn": ["second-revised"],
       "values": {
         "id": "redesign-approval-request",
-        "started_at": "2026-12-12T10:30:00+08:00",
         "submitted_version": "V3",
-        "review_window": "48h",
-        "expired_at": "2026-12-14T02:30:00Z"
+        "review_window": "48h"
       },
       "narration": "设计方依据《修订稿送审记录》向委托客户发出《定稿确认请求》。这次送审的是 V3，请客户在 48 小时内明确答复。"
     },
@@ -109,7 +101,6 @@
       "basedOn": ["approval-request"],
       "values": {
         "id": "redesign-approved",
-        "confirmed_at": "2026-12-12T17:00:00+08:00",
         "approved_version": "V3"
       },
       "narration": "委托客户核对《定稿确认请求》中的首页和产品页，确认 V3 可以定稿。12 月 12 日 17 时，客户向设计方出具《客户定稿确认单》。"

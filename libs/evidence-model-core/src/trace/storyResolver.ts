@@ -15,6 +15,8 @@ import {
   type EntityAST,
   type RuleAST,
 } from '@evidence/schema';
+import { createDomainGraph } from '../model/graph.js';
+import { projectRehearsalFacts } from './rehearsalFacts.js';
 import { storyStepInstanceId } from './storyStepInstanceId.js';
 import { digestOf } from '../validation/modelDigest.js';
 import type { FmCheckReport } from '../validation/fmCheck.js';
@@ -307,7 +309,9 @@ export function resolveStoryTraces(
       // Invalid drafts still expose their individual stories for editing.
     }
   }
+  const domainGraph = createDomainGraph(model);
   return entries.map(({ story, flowId, title, journey, resolved }) => {
+    const rehearsal = projectRehearsalFacts(domainGraph, resolved);
     const fixtures = resolved.fixtures.map((fixture): FlowFixtureTrace => {
       const entity = entities.get(fixture.workObjectRef);
       if (!isDomainParticipant(entity, entities))
@@ -362,6 +366,7 @@ export function resolveStoryTraces(
       ]);
       return {
         ...input,
+        values: rehearsal.get(step.ref)!.values,
         sequence: step.sequence,
         storyId: step.storyId,
         stepId: step.id,

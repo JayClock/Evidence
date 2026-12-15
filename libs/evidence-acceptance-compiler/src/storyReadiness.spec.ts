@@ -55,7 +55,9 @@ it('retains a waiting step’s own input gaps without attempting to publish it',
   const story = model.stories[0]!;
   delete story.steps[0]!.asOf;
   delete story.steps[1]!.values.quantity;
-  const result = projectAcceptanceTests(model, undefined, story.id);
+  const result = projectAcceptanceTests(model, undefined, story.id, undefined, {
+    isolatePrefixes: true,
+  });
   expect(result.flows).toEqual([]);
   expect(result.storyReadiness[0]?.steps[1]).toMatchObject({
     status: 'waiting_upstream',
@@ -95,8 +97,9 @@ it('derives a modeling-ready prefix across consecutive missing rehearsal samples
   const story = model.stories[0]!;
   delete story.steps[1]!.values.quantity;
   delete story.steps[2]!.asOf;
-  const result = projectAcceptanceTests(model, undefined, story.id)
-    .storyReadiness[0]!;
+  const result = projectAcceptanceTests(model, undefined, story.id, undefined, {
+    isolatePrefixes: true,
+  }).storyReadiness[0]!;
   expect(result).toMatchObject({
     compiledPrefixLength: 1,
     modelingReadyPrefixLength: 3,
@@ -108,7 +111,9 @@ it('derives a modeling-ready prefix across consecutive missing rehearsal samples
   ).toEqual([['missing_required_input'], ['missing_as_of']]);
   story.steps[2]!.basedOn = ['not-a-prior-step'];
   expect(
-    projectAcceptanceTests(model, undefined, story.id).storyReadiness[0],
+    projectAcceptanceTests(model, undefined, story.id, undefined, {
+      isolatePrefixes: true,
+    }).storyReadiness[0],
   ).toMatchObject({
     compiledPrefixLength: 1,
     modelingReadyPrefixLength: 2,
@@ -221,7 +226,7 @@ it.each([false, true])(
     );
     if (entity?.category !== 'evidence') throw new Error('Missing request');
     entity.asyncAcceptance = true;
-    if (!compiledReceipt) receipt!.values.total_amount = -1;
+    if (!compiledReceipt) receipt!.expect = { '$["total_amount"]': -1 };
     const projection = projectAcceptanceTests(model, undefined, story!.id);
     const steps = projection.flows[0]!.steps;
     const submitted = steps.find(({ status }) => status === 202)!;
@@ -265,7 +270,6 @@ it('stops at the first failure when a draft depends on a later step', () => {
         exampleValues: compiled.exampleValues,
       };
     },
-    new Map(),
     () => true,
     createDomainGraph(model),
   );

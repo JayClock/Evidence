@@ -50,7 +50,12 @@ const payment = {
     },
   ],
 };
-const setup = (document = createEmptyDomainModel()) => {
+const setup = (
+  document = createEmptyDomainModel(),
+  readSensorBlockers?: Parameters<
+    typeof createModelTools
+  >[0]['readSensorBlockers'],
+) => {
   const session = createModelSession({
     document,
   });
@@ -80,13 +85,82 @@ const setup = (document = createEmptyDomainModel()) => {
       }
     },
   );
-  const tools = createModelTools({ loadDocument, commitOperator });
+  const tools = createModelTools({
+    loadDocument,
+    commitOperator,
+    readSensorBlockers,
+  });
   const tool = (name: string) =>
     tools.find((candidate) => candidate.name === name)!;
   return { session, tools, tool, loadDocument, commitOperator };
 };
 
 describe('shared model tool registry', () => {
+  it('returns the required rehearsal inputs for newly grown evidence', async () => {
+    const model = createProcurementModel();
+    const { tool } = setup(model);
+    const receipt = await tool(names.grow_fulfillment).run({
+      contractContextRef: 'context.procurement',
+      fulfillmentPairs: [
+        {
+          result: {
+            kind: 'confirmation',
+            key: 'confirmation.shipment',
+            label: '发货确认',
+            responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+          },
+          request: {
+            key: 'request.shipment',
+            label: '发货申请',
+            deadlineMeaning: '合同约定的发货期限',
+          },
+        },
+      ],
+    });
+    expect(receipt.isError, receipt.text).toBeUndefined();
+    expect(receipt.value).toMatchObject({
+      requiredStepInputs: {
+        'request.shipment': [{ name: 'expired_at', valueType: 'timestamp' }],
+        'confirmation.shipment': [],
+      },
+    });
+  });
+
+  it('adds a repair hint without clearing closed-request blockers', async () => {
+    const issue = {
+      code: 'STORY_ACCEPTANCE_FRONTIER',
+      message:
+        'Runtime rejected with 409 state.conflict: Request is already closed.',
+    };
+    const unrelated = {
+      code: 'STORY_ACCEPTANCE_FRONTIER',
+      message: 'Some other 409 state.conflict.',
+    };
+    const { tool } = setup(createProcurementModel(), async () => ({
+      blockCount: 2,
+      issues: [issue, unrelated],
+    }));
+    const receipt = await tool(names.upsert_stories).run({
+      stories: [{ kind: 'fulfillment', story: createPaymentStory() }],
+    });
+    expect(receipt.isError, receipt.text).toBeUndefined();
+    expect(receipt.value).toMatchObject({
+      sensorBlockers: {
+        blockCount: 2,
+        issues: [
+          {
+            ...issue,
+            repairHint: expect.stringMatching(
+              /独立履约对.*尚未关闭.*终态确认.*completionRule/,
+            ),
+          },
+          unrelated,
+        ],
+      },
+    });
+    expect(receipt.text.match(/repairHint/g)).toHaveLength(1);
+  });
+
   it('marks document queries as read-only', () => {
     const { tools, tool } = setup();
     expect(tools.map(({ name }) => name)).toEqual(Object.values(names));

@@ -461,7 +461,8 @@ it('reads the C10 field comments through MCP and checks both resulting revisions
     );
   record(TOOL_NAMES.focusContext, 'review');
   for (const revision of fixture.checks.revisedStorySteps) {
-    const { storyId, stepId, field, value, narrationIncludes } = revision;
+    const { storyId, stepId, field, value, assertion, narrationIncludes } =
+      revision;
     const step = beforeDocument.stories
       .find(({ id }) => id === storyId)
       ?.steps.find(({ id }) => id === stepId);
@@ -476,7 +477,14 @@ it('reads the C10 field comments through MCP and checks both resulting revisions
             upsert: [
               {
                 id: step.id,
-                values: { ...step.values, [field]: value },
+                ...(assertion
+                  ? {
+                      expect: {
+                        ...step.expect,
+                        [`$[${JSON.stringify(field)}]`]: value,
+                      },
+                    }
+                  : { values: { ...step.values, [field]: value } }),
                 narration: `${step.narration} 审阅补记：${narrationIncludes}。`,
               },
             ],

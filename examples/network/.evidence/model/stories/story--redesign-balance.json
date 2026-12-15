@@ -21,11 +21,8 @@
       "basedOn": ["story.redesign-review#approved"],
       "values": {
         "id": "redesign-balance-request",
-        "started_at": "2026-12-13T09:00:00+08:00",
         "deduction_fen": 0,
-        "balance_due_fen": 1000000,
-        "payment_window": "48h",
-        "expired_at": "2026-12-15T01:00:00Z"
+        "payment_window": "48h"
       },
       "narration": "设计方收到《客户定稿确认单》后核对《定金到账凭证》，合同总价 2 万元，已收定金 1 万元。本次首稿按期交付，延期扣减为零，设计方发出《尾款结算单》，请客户在 48 小时内支付余下的 1 万元。"
     },
@@ -40,7 +37,6 @@
       "basedOn": ["balance-request"],
       "values": {
         "id": "redesign-balance-received",
-        "confirmed_at": "2026-12-13T12:00:00+08:00",
         "received_fen": 1000000
       },
       "narration": "委托客户按《尾款结算单》付清余款。设计方核对《尾款到账凭证》，12 月 13 日 12 时实收 1 万元。"

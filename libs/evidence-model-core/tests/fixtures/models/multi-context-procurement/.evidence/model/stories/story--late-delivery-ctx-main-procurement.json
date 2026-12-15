@@ -15,8 +15,7 @@
       "asOf": "2026-02-12T09:00:00Z",
       "basedOn": ["happy-path#step-7"],
       "values": {
-        "port_arrival_status": "逾期到港",
-        "confirmed_at": "2026-02-12T09:00:00Z"
+        "port_arrival_status": "逾期到港"
       }
     },
     {
@@ -30,11 +29,6 @@
       "basedOn": ["step-8", "happy-path#step-7"],
       "values": {
         "overdue_days": 2,
-        "claimed_penalty_amount": {
-          "minorUnits": 100000,
-          "currency": "CNY"
-        },
-        "started_at": "2026-02-12T10:00:00Z",
         "expired_at": "2026-02-15T18:00:00Z"
       },
       "expect": {
@@ -52,7 +46,6 @@
       "basedOn": ["step-8"],
       "values": {
         "passed_safety_checks": true,
-        "confirmed_at": "2026-02-13T09:00:00Z",
         "iso_standard_code": "ISO-10218"
       }
     },
@@ -69,8 +62,7 @@
         "settled_penalty_amount": {
           "minorUnits": 100000,
           "currency": "CNY"
-        },
-        "confirmed_at": "2026-02-13T10:00:00Z"
+        }
       }
     }
   ],

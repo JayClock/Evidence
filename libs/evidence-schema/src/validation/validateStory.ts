@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
 import {
   isContractContext,
@@ -7,33 +6,27 @@ import {
   isPreContractContext,
   type EntityAST,
 } from '../model/entity.js';
-import { HTTP_VALUE_SCHEMAS } from '../primitives/httpValueSchemas.js';
+
 import { isDomainParticipant } from '../queries/domainParticipant.js';
-import { isStoryWorkObject } from '../queries/storyWorkObject.js';
+import {
+  isStoryEvidenceSlot,
+  isStoryWorkObject,
+} from '../queries/storyWorkObject.js';
 import { type StoryFixtureAST, type StoryStepAST } from '../model/story.js';
 import {
   buildStoryDependencyGraph,
   missingRemedyEvidence,
   forkClockConflict,
-  isStoryRehearsalInput,
+  deriveStoryStepInputs,
+  isStoryValueOfType,
+  storyStepObservations,
+  validateStoryStepValues,
   storyLineage,
   storyRehearsalValues,
   type OwnedStoryStep,
 } from '../queries/storyLineage.js';
-import {
-  channelSubjectInputs,
-  isChannelEvidence,
-  type ChannelSubjectInput,
-} from '../queries/channelNegotiation.js';
-import { TimestampSchema } from '../primitives/json.js';
 import type { ValidationCode } from './errors.js';
 import { addIssue, type IssueContext, type ModelIndex } from './modelIndex.js';
-
-const storyValueSchemas = {
-  ...HTTP_VALUE_SCHEMAS,
-  date: z.iso.date(),
-  timestamp: TimestampSchema,
-};
 
 type Report = (
   code: ValidationCode,
@@ -41,26 +34,14 @@ type Report = (
   message: string,
 ) => void;
 
-function validateValues(
+function validateFixtureValues(
   entity: EntityAST,
-  values: StoryStepAST['values'],
+  values: StoryFixtureAST['values'],
   report: Report,
-  subjectInputs: readonly ChannelSubjectInput[] = [],
 ): void {
   for (const [name, value] of Object.entries(values)) {
     const attribute = entity.attributes?.find((item) => item.name === name);
-    const subject = subjectInputs.find((input) => input.name === name);
-    if (
-      !(
-        subject &&
-        storyValueSchemas[
-          subject.cardinality.max === 1 ? 'id' : 'list'
-        ].safeParse(value).success
-      ) &&
-      (!attribute ||
-        !storyValueSchemas[attribute.valueType ?? 'dynamic'].safeParse(value)
-          .success)
-    )
+    if (!attribute || !isStoryValueOfType(value, attribute.valueType))
       report(
         'story.value',
         ['values', name],
@@ -84,6 +65,7 @@ export function validateStoryInstanceValues(
   steps: readonly OwnedStoryStep[],
   document: DomainModelDocument,
   entities: ReadonlyMap<string, EntityAST>,
+  outgoing: ModelIndex['outgoing'],
   report: Report,
 ): void {
   for (const fact of steps) {
@@ -97,19 +79,19 @@ export function validateStoryInstanceValues(
     } catch (error) {
       reportValue('story.value', ['asOf'], String(error));
     }
-    const values = rehearsal.values;
-    if (!values) continue;
-    validateValues(entity, values, reportValue);
-    for (const name of Object.keys(values)) {
-      const attribute = entity.attributes?.find((item) => item.name === name);
-      if (!attribute) continue;
-      if (!isStoryRehearsalInput(entity, attribute, document.rules))
-        reportValue(
-          'story.value',
-          ['values', name],
-          `cannot override '${name}': expected a free input field`,
-        );
-    }
+    if (!rehearsal.values) continue;
+    const inputs = deriveStoryStepInputs(
+      entity,
+      document.rules,
+      outgoing.get(entity.id) ?? [],
+      entities,
+    );
+    for (const { kind, name, message } of validateStoryStepValues(
+      inputs,
+      rehearsal.values,
+    ))
+      if (kind === 'invalid')
+        reportValue('story.value', ['values', name], message);
   }
 }
 
@@ -234,6 +216,12 @@ export function validateStories(
       );
       if (error) report('story.dependency', ['prerequisites', index], error);
     }
+    // Templates are declared through input slots or delegated evidence roles in the lineage.
+    const template = lineage.steps.some(
+      ({ storyId, step }) =>
+        !!stories.get(storyId)?.inputs?.length ||
+        isStoryEvidenceSlot(entities.get(step.workObjectRef)),
+    );
     const stepRefs = new Set(lineage.steps.map(({ ref }) => ref));
     const preceding = new Map<string, StoryStepAST | StoryFixtureAST>();
     for (const { origin, fixture, ref, resolveRef } of lineage.fixtures) {
@@ -254,7 +242,7 @@ export function validateStories(
           ['workObjectRef'],
           `expected a participant owned by a Domain Context at '${fixture.workObjectRef}'`,
         );
-      else validateValues(entity, fixture.values, issue);
+      else validateFixtureValues(entity, fixture.values, issue);
       const check = (ref: string, location: (string | number)[]) => {
         const source = preceding.get(resolveRef(ref));
         if (!source)
@@ -287,20 +275,23 @@ export function validateStories(
             `expected evidence or an evidence role at '${step.workObjectRef}'`,
           );
         else {
-          if (warn)
-            validateValues(
-              entity,
-              step.values,
-              (code, location, message) =>
-                warn(code, [...path, ...location], message),
-              isChannelEvidence(entity)
-                ? channelSubjectInputs(
-                    entity,
-                    outgoing.get(entity.id) ?? [],
-                    entities,
-                  )
-                : [],
-            );
+          const inputs = deriveStoryStepInputs(
+            entity,
+            document.rules,
+            outgoing.get(entity.id) ?? [],
+            entities,
+          );
+          const observations = storyStepObservations(entity, document.rules);
+          const draft = !step.asOf && !Object.keys(step.values).length;
+          for (const { kind, name, message } of validateStoryStepValues(
+            inputs,
+            step.values,
+            observations,
+          )) {
+            if (kind === 'missing' && (draft || template))
+              warn?.('story.value', [...path, 'values', name], message);
+            else issue('story.value', ['values', name], message);
+          }
           if (entity.contextRef !== story.primaryContextRef)
             issue(
               'story.reference',

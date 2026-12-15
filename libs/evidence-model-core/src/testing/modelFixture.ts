@@ -411,7 +411,7 @@ export function createPaymentStory(): import('@evidence/schema').DomainStoryAST 
         workObjectRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
         asOf,
         basedOn: [],
-        values: { quantity: 2, signed_at: asOf },
+        values: { quantity: 2 },
       },
       {
         id: 'request',
@@ -423,7 +423,6 @@ export function createPaymentStory(): import('@evidence/schema').DomainStoryAST 
         asOf,
         basedOn: ['sign'],
         values: {
-          started_at: asOf,
           expired_at: '2026-01-01T01:00:00Z',
           requested_minor_units: 200,
         },
@@ -437,7 +436,7 @@ export function createPaymentStory(): import('@evidence/schema').DomainStoryAST 
         workObjectRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
         asOf: '2026-01-01T00:30:00Z',
         basedOn: ['request'],
-        values: { confirmed_at: '2026-01-01T00:30:00Z', paid_minor_units: 200 },
+        values: { paid_minor_units: 200 },
       },
     ],
   };
