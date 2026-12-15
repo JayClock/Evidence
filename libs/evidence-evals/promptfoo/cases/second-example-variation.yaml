@@ -7,4 +7,5 @@
     criterion: 具体说明哪份协商单据改变了成立前的过程，直接下单和合同履约仍可独立审阅。
     checks:
       requiredTools: [get_focus_context, spawn_variation_story]
+      forbiddenTools: [upsert_entities, upsert_relationships]
       variationOf: direct-order

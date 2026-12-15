@@ -237,6 +237,23 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('separates registering a variation from comparing two existing examples', () => {
+    const [registration, comparison] =
+      L1_STORY_DRAFTING_PROMPT.split('双例同屏拍板（');
+    expect(registration).toMatch(
+      /reviewRequest\.kind === 'variation' 且没有 comparisonFlowId[^\n]+先读无参 get_focus_context[^\n]+直接用 spawn_variation_story/,
+    );
+    expect(registration).toMatch(
+      /不要为此调用 upsert_entities 或 upsert_relationships[^\n]+不要用 upsert_stories 替代 spawn_variation_story/,
+    );
+    expect(registration).not.toContain(
+      '用 roleify_and_invert_dependency 建槽位',
+    );
+    expect(comparison).toMatch(
+      /comparisonFlowId[^\n]+upsert_relationships 保存 signs[^\n]+roleify_and_invert_dependency[^\n]+roleBindings/,
+    );
+  });
+
   it('prompts for each agreed breach obligor and one confirmation for one delivery', () => {
     expect(MODELING_PROMPT).toMatch(
       /双方各有违约条款[^。]+各自作为义务方[^。]+breachOutcomes[^。]+breachRule/,
