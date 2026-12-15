@@ -157,6 +157,7 @@ export const createModelTools = (
               'grow_domain',
               'grow_contract',
               'grow_fulfillment',
+              'trace_evidence',
               'upsert_stories',
             ].includes(def.name);
           const sensorBlockers = checkBlockers

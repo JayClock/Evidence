@@ -52,7 +52,7 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 
 | Purpose                       | Tools                                                                                                                             |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Model growth                  | `grow_domain`, `grow_contract`, `grow_fulfillment`                                                                                |
+| Model growth                  | `grow_domain`, `grow_contract`, `grow_fulfillment`, `trace_evidence`                                                              |
 | Objects and relationships     | `upsert_entities`, `delete_entities`, `upsert_relationships`, `delete_relationships`                                              |
 | Stories and rules             | `upsert_stories`, `delete_stories`, `mutate_rules`                                                                                |
 | Model information             | `update_model_manifest`                                                                                                           |

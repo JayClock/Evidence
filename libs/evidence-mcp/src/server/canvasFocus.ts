@@ -30,13 +30,13 @@ const operatorsByGap = {
   missing_confirmation: ['upsert_entities'],
   missing_time_attribute: ['upsert_entities'],
   missing_as_of: ['upsert_stories'],
-  missing_data_source: ['upsert_entities'],
+  missing_data_source: ['trace_evidence'],
   missing_required_value: ['upsert_stories'],
   invalid_example_attribute: ['upsert_stories'],
   missing_breach: ['grow_fulfillment'],
   unbound_route: [],
   missing_causal_dependency: ['upsert_stories'],
-  unresolvable_derivation: ['upsert_entities', 'mutate_rules'],
+  unresolvable_derivation: ['trace_evidence'],
 } as const satisfies Record<FlowGapKind, readonly string[]>;
 
 export const gapSlotKinds = Object.keys(operatorsByGap) as FlowGapKind[];

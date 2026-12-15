@@ -357,15 +357,31 @@ const cases = {
   grow_fulfillment: {
     valid: {
       contractContextRef: story.primaryContextRef,
-      boundaryRoles: [
-        { key: 'role.parity', label: '外部系统', kind: 'third_party' },
+      evidences: [
+        {
+          key: 'evidence.parity',
+          label: '内部记录',
+          kind: 'other_evidence',
+          responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        },
       ],
     },
     invalid: {
       contractContextRef: missing,
-      boundaryRoles: [
-        { key: 'role.parity', label: '外部系统', kind: 'third_party' },
+      assignRequestRefs: [safeReference.targetRef],
+    },
+  },
+  trace_evidence: {
+    valid: {
+      anchorEvidenceRef: safeReference.sourceRef,
+      supportingEvidences: [
+        { key: 'evidence.parity-trace', label: '支撑凭证' },
       ],
+      tracesTo: [{ targetRef: 'evidence.parity-trace' }],
+    },
+    invalid: {
+      anchorEvidenceRef: safeReference.sourceRef,
+      tracesTo: [{ targetRef: missing }],
     },
   },
   upsert_entities: {
@@ -501,7 +517,7 @@ const errorCodeOf = (error: unknown): string | undefined => {
 };
 
 it('has valid and invalid cases for every model operator', () => {
-  expect(MCP_MODEL_OPERATOR_NAMES).toHaveLength(16);
+  expect(MCP_MODEL_OPERATOR_NAMES).toHaveLength(17);
   expect(Object.keys(cases).sort()).toEqual(
     MCP_MODEL_OPERATOR_NAMES.toSorted(),
   );

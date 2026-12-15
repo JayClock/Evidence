@@ -474,7 +474,7 @@ describe('shared model tool registry', () => {
             kind: 'proposal',
             label: '方案',
             responsibleRoleRef: 'role.sales',
-            respondsToRef: 'rfp.quote',
+            tracesTo: [{ targetRef: 'rfp.quote' }],
           },
         ],
       },
@@ -526,6 +526,33 @@ describe('shared model tool registry', () => {
       ],
     });
     expect(next.isError, next.text).toBeUndefined();
+    const trace = await tool('trace_evidence').run({
+      anchorEvidenceRef: 'confirmation.activated',
+      supportingEvidences: [
+        { key: 'evidence.activation-log', label: '开通日志' },
+      ],
+      tracesTo: [{ targetRef: 'evidence.activation-log' }],
+    });
+    expect(trace.isError, trace.text).toBeUndefined();
+    const saved = session.getDocument();
+    const log = saved.entities.find(
+      ({ key }) => key === 'evidence.activation-log',
+    );
+    const confirmation = saved.entities.find(
+      ({ key }) => key === 'confirmation.activated',
+    );
+    expect(log).toHaveProperty(
+      'responsibleRoleRef',
+      saved.entities.find(({ key }) => key === 'role.publisher')?.id,
+    );
+    expect(saved.relationships).toContainEqual(
+      expect.objectContaining({
+        kind: 'references',
+        sourceRef: confirmation!.id,
+        targetRef: log!.id,
+      }),
+    );
+
     expect(session.getDocument().relationships).toContainEqual(
       expect.objectContaining({ kind: 'signs' }),
     );

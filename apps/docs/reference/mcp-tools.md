@@ -52,7 +52,7 @@ covers:
 
 | 类别         | 工具                                                                                                                              |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| 模型生长     | `grow_domain`、`grow_contract`、`grow_fulfillment`                                                                                |
+| 模型生长     | `grow_domain`、`grow_contract`、`grow_fulfillment`、`trace_evidence`                                                              |
 | 对象与关系   | `upsert_entities`、`delete_entities`、`upsert_relationships`、`delete_relationships`                                              |
 | 故事与规则   | `upsert_stories`、`delete_stories`、`mutate_rules`                                                                                |
 | 模型资料     | `update_model_manifest`                                                                                                           |

@@ -267,6 +267,7 @@ const operatorDomain = {
   grow_domain: 'aggregate',
   grow_contract: 'context',
   grow_fulfillment: 'fulfillment',
+  trace_evidence: 'keyData',
   upsert_entities: 'entity',
   upsert_relationships: 'relationship',
   delete_relationships: 'relationship',
@@ -450,6 +451,56 @@ describe('createEvidenceTools', () => {
       },
     });
   });
+
+  it.each(['missing_data_source', 'unresolvable_derivation'] as const)(
+    'routes %s to evidence tracing',
+    async (kind) => {
+      const document = createProcurementModel();
+      const story = createPaymentStory();
+      document.stories = [story];
+      const step = story.steps[0]!;
+      const { client, tool } = toolOf(TOOL_NAMES.focusContext);
+      vi.mocked(client.getAppState).mockResolvedValue({
+        ...(await client.getAppState()),
+        storyReadiness: [
+          {
+            storyId: story.id,
+            compiledPrefixLength: 0,
+            frontierStepSequence: step.sequence,
+            frontierCategory: 'modeling',
+            modelingReadyPrefixLength: 0,
+            steps: [
+              {
+                stepSequence: step.sequence,
+                status: 'frontier',
+                ownGaps: [
+                  { kind, category: 'modeling', message: '需追溯数据来源' },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+      vi.mocked(client.getDomainModel).mockResolvedValue({
+        ...(await client.getDomainModel({ includeRules: true })),
+        document,
+      });
+      expect(
+        (
+          await tool.run({
+            gapSlotFocus: {
+              flowId: story.id,
+              stepSequence: step.sequence,
+              entityId: step.workObjectRef,
+              kind,
+            },
+          })
+        ).value,
+      ).toMatchObject({
+        gapSlotFocus: { suggestedOperators: ['trace_evidence'] },
+      });
+    },
+  );
 
   it('keeps multiselect, edge and empty selection reads available', () => {
     const document = createProcurementModel();
@@ -926,7 +977,7 @@ describe('createEvidenceTools', () => {
       'hypothetical scenarios and dispute rehearsal are read-only',
     );
     expect(SERVER_INSTRUCTIONS).toMatch(
-      /get_modeling_bootstrap_context[^\n]+grow_contract[^\n]+grow_fulfillment[^\n]+upsert_stories/,
+      /get_modeling_bootstrap_context[^\n]+grow_contract[^\n]+grow_fulfillment[^\n]+trace_evidence[^\n]+upsert_stories/,
     );
     expect(SERVER_INSTRUCTIONS).toContain(
       'Review all supplied comments together',
@@ -1208,11 +1259,11 @@ describe('createEvidenceTools', () => {
     });
   });
 
-  it('commits an evidence batch through the same channel as a command batch', async () => {
-    const { client, tool } = toolOf('grow_fulfillment');
+  it('returns fresh sensor blockers after an evidence tracing transaction', async () => {
+    const { client, tool } = toolOf('trace_evidence');
     vi.mocked(client.commitOperator).mockResolvedValueOnce({
       success: true,
-      appliedCommands: ['grow_fulfillment'],
+      appliedCommands: ['trace_evidence'],
       createdIds: ['01000006-0000-4000-8000-000000000000'],
       createdEntities: [
         { id: '01000006-0000-4000-8000-000000000000', key: 'evidence.refund' },
@@ -1230,8 +1281,8 @@ describe('createEvidenceTools', () => {
       },
     });
     const input = {
-      contractContextRef: 'context.procurement',
-      evidences: [
+      anchorEvidenceRef: 'evidence.payment',
+      supportingEvidences: [
         {
           key: 'evidence.refund',
           kind: 'other_evidence' as const,
@@ -1244,12 +1295,12 @@ describe('createEvidenceTools', () => {
     const result = await tool.run(input);
     expect(client.commitOperator).toHaveBeenCalledWith(
       expect.objectContaining({
-        operator: 'grow_fulfillment',
-        rationale: MODEL_OPERATORS.grow_fulfillment.label,
+        operator: 'trace_evidence',
+        rationale: MODEL_OPERATORS.trace_evidence.label,
         baseline: expect.any(Object),
         command: {
-          operator: 'grow_fulfillment',
-          input: expect.objectContaining(input),
+          operator: 'trace_evidence',
+          input: MODEL_OPERATORS.trace_evidence.inputSchema.parse(input),
         },
       }),
     );
