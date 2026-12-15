@@ -68,15 +68,22 @@ export function otlpTelemetry(
   });
   const tracer = provider.getTracer('evidence-agent');
   const capture = env.EVIDENCE_OTEL_CAPTURE_CONTENT === '1';
+  let experiment:
+    | { root: Span; attributes: Record<string, string> }
+    | undefined;
+  const parentContext = (span = experiment?.root) =>
+    span ? trace.setSpan(ROOT_CONTEXT, span) : ROOT_CONTEXT;
   const observation: typeof createObservationAttributes = (type, attrs) =>
     langfuse ? createObservationAttributes(type, attrs) : {};
   const identity = ({ sessionId, turnId }: TurnIdentity) => ({
     [genAi.session]: sessionId,
     ...(turnId && { 'evidence.turn.id': turnId }),
     ...(langfuse && {
-      [LangfuseOtelSpanAttributes.TRACE_NAME]: TURN_TRACE_NAME,
+      ...(!experiment && {
+        [LangfuseOtelSpanAttributes.TRACE_NAME]: TURN_TRACE_NAME,
+        [LangfuseOtelSpanAttributes.TRACE_TAGS]: ['evidence-modeling'],
+      }),
       [LangfuseOtelSpanAttributes.TRACE_SESSION_ID]: sessionId,
-      [LangfuseOtelSpanAttributes.TRACE_TAGS]: ['evidence-modeling'],
       [`${LangfuseOtelSpanAttributes.OBSERVATION_METADATA}.turnId`]: turnId,
     }),
   });
@@ -113,7 +120,7 @@ export function otlpTelemetry(
   ) {
     if (!failures.size) return;
     span.setAttribute('evidence.auto_failures', [...failures]);
-    if (!langfuse) return;
+    if (!langfuse || experiment) return;
     span.setAttribute(LangfuseOtelSpanAttributes.TRACE_TAGS, [
       tag,
       'eval-candidate',
@@ -143,9 +150,10 @@ export function otlpTelemetry(
       name,
       {
         attributes: {
+          ...experiment?.attributes,
           ...(turn
             ? identity(turn)
-            : langfuse
+            : langfuse && !experiment
               ? {
                   [LangfuseOtelSpanAttributes.TRACE_TAGS]: [
                     'evidence-hardening',
@@ -168,7 +176,7 @@ export function otlpTelemetry(
           }),
         },
       },
-      parent ? trace.setSpan(ROOT_CONTEXT, parent) : ROOT_CONTEXT,
+      parentContext(parent),
     );
     const recordError = (error: GenerationErrorInfo) => {
       const { name, code, causeCode, elapsedMs, provider, receivedChunks } =
@@ -276,6 +284,42 @@ export function otlpTelemetry(
   };
 
   return {
+    startExperimentTrial: langfuse
+      ? ({ runId, runName, datasetId, itemId, caseName, variant, input }) => {
+          const root = tracer.startSpan(caseName, {}, ROOT_CONTEXT);
+          const { traceId, spanId } = root.spanContext();
+          const attributes = {
+            [LangfuseOtelSpanAttributes.EXPERIMENT_ID]: runId,
+            [LangfuseOtelSpanAttributes.EXPERIMENT_NAME]: runName,
+            [LangfuseOtelSpanAttributes.EXPERIMENT_DATASET_ID]: datasetId,
+            [LangfuseOtelSpanAttributes.EXPERIMENT_ITEM_ID]: itemId,
+            [LangfuseOtelSpanAttributes.EXPERIMENT_ITEM_ROOT_OBSERVATION_ID]:
+              spanId,
+          };
+          experiment = { root, attributes };
+          root.setAttributes({
+            ...attributes,
+            [LangfuseOtelSpanAttributes.TRACE_NAME]: caseName,
+            [LangfuseOtelSpanAttributes.TRACE_TAGS]: ['evidence-eval'],
+            ...observation('span', {
+              input: capture ? redactTraceText(input) : undefined,
+              metadata: { variant },
+            }),
+          });
+          return {
+            traceId,
+            observationId: spanId,
+            finish(output, failed) {
+              if (capture && output)
+                root.setAttributes(
+                  observation('span', { output: redactTraceText(output) }),
+                );
+              if (failed) root.setStatus({ code: SpanStatusCode.ERROR });
+              root.end();
+            },
+          };
+        }
+      : undefined,
     startCompletion: (name, model, context) =>
       startGeneration(name, model, context),
     async withTurnSpan(turn, run) {
@@ -286,6 +330,7 @@ export function otlpTelemetry(
         {
           attributes: {
             ...identity(turn),
+            ...experiment?.attributes,
             [genAi.operation]: 'invoke_agent',
             [genAi.model]: turn.modelId,
             [genAi.input]:
@@ -305,9 +350,9 @@ export function otlpTelemetry(
             }),
           },
         },
-        ROOT_CONTEXT,
+        parentContext(),
       );
-      const context = trace.setSpan(ROOT_CONTEXT, root);
+      const context = parentContext(root);
       const tools = new Map<string, Span>();
       const generations = new Set<GenerationSpan>();
       const failures = new Set<AutoFailureKind>();
@@ -348,6 +393,7 @@ export function otlpTelemetry(
               {
                 attributes: {
                   ...identity(turn),
+                  ...experiment?.attributes,
                   [genAi.operation]: 'execute_tool',
                   [genAi.tool]: name,
                   [genAi.callId]: callId,

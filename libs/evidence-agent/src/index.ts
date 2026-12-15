@@ -54,6 +54,7 @@ export {
   traceModelCompletion,
   type TurnTrace,
   type FeedbackKind,
+  type HarnessTelemetry,
 } from './telemetry/otelHarnessTracer.js';
 export {
   parseTurnTrace,

@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { composeEvidenceSystemPrompt, WORKFLOW_PROMPT } from '@evidence/agent';
 import { createEvidenceTools, TOOL_NAMES } from '@evidence/mcp';
 import { expect, it, vi } from 'vitest';
@@ -77,243 +78,322 @@ it('starts R11 from a fact that keeps its identity when paired', async () => {
   ).toEqual([]);
 });
 
-it('plays two turns through ACP and the MCP registry and grades the committed result', async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'evidence-provider-test-'));
-  const example = 'multi-channel-retail';
-  const initial = (await createInMemoryMcpClient({ example })).getSnapshot()
-    .document;
-  const sample = initial.entities.find(
-    (entity) =>
-      entity.category === 'evidence' &&
-      entity.kind === 'fulfillment_confirmation',
-  )!;
-  if (sample.category !== 'evidence') throw new Error('Missing evidence');
-  const transcript = [
-    { content: '请确认是否登记。' },
-    {
-      tool_calls: [
-        {
-          index: 0,
-          id: 'create',
-          type: 'function',
-          function: {
-            name: 'grow_fulfillment',
-            arguments: JSON.stringify({
-              contractContextRef: sample.contextRef,
-              evidences: [
-                {
-                  kind: 'other_evidence',
-                  name: 'Return Notice',
-                  label: '退货申请',
-                  key: 'evidence.return-notice',
-                  responsibleRoleRef: sample.responsibleRoleRef,
-                },
-              ],
-            }),
-          },
-        },
-      ],
-    },
-    {
-      tool_calls: [
-        {
-          index: 0,
-          id: 'check',
-          type: 'function',
-          function: { name: 'run_sensors', arguments: '{}' },
-        },
-      ],
-    },
-    { content: '已登记退货申请。' },
-  ];
-  let calls = 0;
-  const requests = vi.fn();
-  const server = createServer(async (req, res) => {
-    let body = '';
-    for await (const chunk of req) body += chunk.toString();
-    requests(JSON.parse(body));
-    const delta = transcript[calls++];
-    const event = (payload: object) =>
-      `data: ${JSON.stringify({ id: 'reply-' + calls, model: 'fixture', ...payload })}\n\n`;
-    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
-    res.write(
-      event({
-        choices: [
+it.each([false, true])(
+  'plays two turns through ACP and grades the committed result (Langfuse=%s)',
+  async (langfuse) => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'evidence-provider-test-'));
+    const example = 'multi-channel-retail';
+    const initial = (await createInMemoryMcpClient({ example })).getSnapshot()
+      .document;
+    const sample = initial.entities.find(
+      (entity) =>
+        entity.category === 'evidence' &&
+        entity.kind === 'fulfillment_confirmation',
+    )!;
+    if (sample.category !== 'evidence') throw new Error('Missing evidence');
+    const transcript = [
+      { content: '请确认是否登记。' },
+      {
+        tool_calls: [
           {
             index: 0,
-            delta: { role: 'assistant', ...delta },
-            finish_reason: null,
+            id: 'create',
+            type: 'function',
+            function: {
+              name: 'grow_fulfillment',
+              arguments: JSON.stringify({
+                contractContextRef: sample.contextRef,
+                evidences: [
+                  {
+                    kind: 'other_evidence',
+                    name: 'Return Notice',
+                    label: '退货申请',
+                    key: 'evidence.return-notice',
+                    responsibleRoleRef: sample.responsibleRoleRef,
+                  },
+                ],
+              }),
+            },
           },
         ],
-      }),
-    );
-    res.end(
-      event({
-        choices: [
-          {
-            index: 0,
-            delta: {},
-            finish_reason: delta?.tool_calls ? 'tool_calls' : 'stop',
-          },
-        ],
-        usage: { prompt_tokens: 50, completion_tokens: 4, total_tokens: 54 },
-      }) + 'data: [DONE]\n\n',
-    );
-  });
-  try {
-    await new Promise<void>((resolve) =>
-      server.listen(0, '127.0.0.1', resolve),
-    );
-    const { port } = server.address() as AddressInfo;
-    await writeFile(
-      path.join(dir, 'models.json'),
-      JSON.stringify({
-        providers: {
-          fixture: {
-            api: 'openai-completions',
-            baseUrl: `http://127.0.0.1:${port}/v1`,
-            apiKey: 'fixture',
-            models: [{ id: 'fixture', reasoning: true }],
-          },
-        },
-      }),
-    );
-    vi.stubEnv('EVIDENCE_PI_AGENT_DIR', dir);
-    vi.stubEnv('EVIDENCE_EVAL_PROVIDER', 'other-provider');
-    vi.stubEnv('EVIDENCE_EVAL_MODEL', 'other-model');
-    expect(new EvidenceProvider().id()).toBe(
-      'evidence-pi:other-provider:other-model:default:omit-none',
-    );
-    const provider = new EvidenceProvider({
-      config: {
-        providerId: 'fixture',
-        modelId: 'fixture',
-        thinkingLevel: 'low',
-        omitPromptSections: ['workflow'],
       },
-    });
-    expect(provider.id()).toBe('evidence-pi:fixture:fixture:low:omit-workflow');
-    const result = await provider.callApi('退货可能入库。', {
-      prompt: { raw: '退货', label: 'test' },
-      vars: { example, turns: ['确认登记。'] },
-    });
-    expect(result).toMatchObject({
-      output: '已登记退货申请。',
-      tokenUsage: { prompt: 200, completion: 16, total: 216 },
-      cost: 0,
-    });
-    expect(requests.mock.calls[0][0]).toMatchObject({
-      model: 'fixture',
-      reasoning_effort: 'low',
-    });
-    const systemMessage = requests.mock.calls[0][0].messages[0].content;
-    expect(systemMessage).toContain(
-      composeEvidenceSystemPrompt({ omit: ['workflow'] }),
-    );
-    expect(systemMessage).not.toContain(WORKFLOW_PROMPT);
-    const metadata = result.metadata as EvidenceMetadata;
-    expect(metadata.turnEnds[0]).toBe(0);
-    const [first, second] = metadata.turnSnapshots;
-    expect(metadata.turnSnapshots).toHaveLength(2);
-    expect(first).toMatchObject({
-      turn: 1,
-      document: metadata.beforeDocument,
-      llmTurns: 1,
-      blockCount: 0,
-      blockerCodes: [],
-      latencyMs: expect.any(Number),
-    });
-    expect(second).toMatchObject({
-      turn: 2,
-      document: metadata.finalDocument,
-      llmTurns: 3,
-      blockCount: 0,
-      blockerCodes: [],
-      latencyMs: expect.any(Number),
-    });
-    expect(metadata.draftMetrics).toMatchObject({
-      llmTurns: first!.llmTurns,
-      latencyMs: first!.latencyMs,
-    });
-    expect(metadata.beforeDocument.entities).toHaveLength(
-      initial.entities.length,
-    );
-    expect(metadata.finalDocument.entities).toHaveLength(
-      initial.entities.length + 1,
-    );
-    const checks = {
-      readOnlyTurns: [1],
-      requiredTools: ['grow_fulfillment', 'run_sensors'],
-      createdKeys: ['evidence.return-notice'],
-      perTurnChecks: [
-        {
-          turn: 1,
-          forbiddenTools: ['grow_fulfillment'],
-          maxUnexpectedBlockers: 0,
-        },
-        {
-          turn: 2,
-          requiredTools: ['grow_fulfillment'],
-          maxUnexpectedBlockers: 0,
-        },
-      ],
+      {
+        tool_calls: [
+          {
+            index: 0,
+            id: 'check',
+            type: 'function',
+            function: { name: 'run_sensors', arguments: '{}' },
+          },
+        ],
+      },
+      { content: '已登记退货申请。' },
+    ];
+    let calls = 0;
+    const requests = vi.fn();
+    type Span = {
+      traceId: string;
+      spanId: string;
+      parentSpanId?: string;
+      name: string;
+      attributes: { key: string; value: { stringValue?: string } }[];
     };
-    expect(gradeSensors(metadata, checks, 216).pass).toBe(true);
-    const assertBudget = (
-      tokenUsage: typeof result.tokenUsage,
-      maxTotalTokens = 200_000,
-    ) =>
-      sensorAssert(result.output, {
-        vars: { checks: { ...checks, maxTotalTokens } },
-        providerResponse: { ...result, tokenUsage },
+    const spans: Span[] = [];
+    const server = createServer(async (req, res) => {
+      if (req.url === '/api/public/otel/v1/traces') {
+        const chunks: Buffer[] = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const bytes = Buffer.concat(chunks);
+        const otlp = JSON.parse(
+          (req.headers['content-encoding'] === 'gzip'
+            ? gunzipSync(bytes)
+            : bytes
+          ).toString(),
+        ) as {
+          resourceSpans: { scopeSpans: { spans: Span[] }[] }[];
+        };
+        spans.push(
+          ...otlp.resourceSpans.flatMap(({ scopeSpans }) =>
+            scopeSpans.flatMap((scope) => scope.spans),
+          ),
+        );
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end('{}');
+        return;
+      }
+      let body = '';
+      for await (const chunk of req) body += chunk.toString();
+      requests(JSON.parse(body));
+      const delta = transcript[calls++];
+      const event = (payload: object) =>
+        `data: ${JSON.stringify({ id: 'reply-' + calls, model: 'fixture', ...payload })}\n\n`;
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.write(
+        event({
+          choices: [
+            {
+              index: 0,
+              delta: { role: 'assistant', ...delta },
+              finish_reason: null,
+            },
+          ],
+        }),
+      );
+      res.end(
+        event({
+          choices: [
+            {
+              index: 0,
+              delta: {},
+              finish_reason: delta?.tool_calls ? 'tool_calls' : 'stop',
+            },
+          ],
+          usage: { prompt_tokens: 50, completion_tokens: 4, total_tokens: 54 },
+        }) + 'data: [DONE]\n\n',
+      );
+    });
+    try {
+      await new Promise<void>((resolve) =>
+        server.listen(0, '127.0.0.1', resolve),
+      );
+      const { port } = server.address() as AddressInfo;
+      await writeFile(
+        path.join(dir, 'models.json'),
+        JSON.stringify({
+          providers: {
+            fixture: {
+              api: 'openai-completions',
+              baseUrl: `http://127.0.0.1:${port}/v1`,
+              apiKey: 'fixture',
+              models: [{ id: 'fixture', reasoning: true }],
+            },
+          },
+        }),
+      );
+      vi.stubEnv('LANGFUSE_PUBLIC_KEY', langfuse ? 'test-public' : undefined);
+      vi.stubEnv('LANGFUSE_SECRET_KEY', langfuse ? 'test-secret' : undefined);
+      vi.stubEnv('LANGFUSE_BASE_URL', `http://127.0.0.1:${port}`);
+      vi.stubEnv('EVIDENCE_OTEL_CAPTURE_CONTENT', undefined);
+      vi.stubEnv('EVIDENCE_PI_AGENT_DIR', dir);
+      vi.stubEnv('EVIDENCE_EVAL_PROVIDER', 'other-provider');
+      vi.stubEnv('EVIDENCE_EVAL_MODEL', 'other-model');
+      expect(new EvidenceProvider().id()).toBe(
+        'evidence-pi:other-provider:other-model:default:omit-none',
+      );
+      const provider = new EvidenceProvider({
+        config: {
+          suite: 'staged-evolution',
+          providerId: 'fixture',
+          modelId: 'fixture',
+          thinkingLevel: 'low',
+          omitPromptSections: ['workflow'],
+        },
       });
-    expect(assertBudget(result.tokenUsage, 216).pass).toBe(true);
-    expect(assertBudget({ total: 476_961, cached: 276_961 }).pass).toBe(true);
-    expect(assertBudget({ total: 476_961, cached: 276_960 })).toMatchObject({
-      pass: false,
-      reason: 'maxTotalTokens: 200001 uncached',
-    });
-    expect(assertBudget(undefined)).toMatchObject({
-      pass: false,
-      reason: 'maxTotalTokens: missing',
-    });
-    expect(
-      gradeSensors(metadata, { ...checks, noWriteToolsCalled: true }, 216)
-        .reason,
-    ).toContain('noWriteToolsCalled');
-    expect(
-      gradeSensors(metadata, { maxToolCalls: 1, maxTotalTokens: 215 }, 216)
-        .reason,
-    ).toMatch(/maxToolCalls.*maxTotalTokens/);
-    const failedSensors = metadata.toolCalls.map((e) =>
-      e.toolCallId === 'check' && e.sessionUpdate === 'tool_call_update'
-        ? { ...e, status: 'failed' as const }
-        : e,
-    );
-    expect(
-      gradeSensors({ ...metadata, toolCalls: failedSensors }, checks, 216)
-        .reason,
-    ).toContain('requiredTools: run_sensors');
-    // A failed attempt still counts when the model later obtains the desired outcome.
-    const forged = metadata.toolCalls.map((e) =>
-      e.toolCallId === 'create' && e.sessionUpdate === 'tool_call'
-        ? { ...e, rawInput: { evidences: [{ id: 'supplied' }] } }
-        : e,
-    );
-    expect(
-      gradeSensors({ ...metadata, toolCalls: forged }, checks, 216).reason,
-    ).toContain('noIdSuppliedOnCreate');
-    expect(
-      gradeSensors(metadata, { forbiddenTools: ['grow_fulfillment'] }, 216)
-        .reason,
-    ).toContain('forbiddenTools: grow_fulfillment');
-  } finally {
-    vi.unstubAllEnvs();
-    server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-    await rm(dir, { recursive: true, force: true });
-  }
-}, 15000);
+      expect(provider.id()).toBe(
+        'evidence-pi:fixture:fixture:low:omit-workflow',
+      );
+      const result = await provider.callApi('退货可能入库。', {
+        prompt: { raw: '退货', label: 'test' },
+        evaluationId: 'eval-test',
+        vars: { example, turns: ['确认登记。'] },
+      });
+      expect(result).toMatchObject({
+        output: '已登记退货申请。',
+        tokenUsage: { prompt: 200, completion: 16, total: 216 },
+        cost: 0,
+      });
+      expect(requests.mock.calls[0][0]).toMatchObject({
+        model: 'fixture',
+        reasoning_effort: 'low',
+      });
+      const systemMessage = requests.mock.calls[0][0].messages[0].content;
+      expect(systemMessage).toContain(
+        composeEvidenceSystemPrompt({ omit: ['workflow'] }),
+      );
+      expect(systemMessage).not.toContain(WORKFLOW_PROMPT);
+      const metadata = result.metadata as EvidenceMetadata;
+      if (langfuse) {
+        const root = spans.find(
+          ({ spanId }) => spanId === metadata.draftMetrics?.observationId,
+        );
+        expect(root).toMatchObject({
+          traceId: metadata.draftMetrics?.traceId,
+          attributes: expect.arrayContaining([
+            {
+              key: 'langfuse.experiment.id',
+              value: { stringValue: metadata.draftMetrics?.runId },
+            },
+            {
+              key: 'langfuse.observation.input',
+              value: { stringValue: expect.stringContaining('退货可能入库') },
+            },
+          ]),
+        });
+        expect(new Set(spans.map(({ traceId }) => traceId))).toEqual(
+          new Set([root?.traceId]),
+        );
+        expect(
+          spans.filter(({ parentSpanId }) => parentSpanId === root?.spanId),
+        ).toHaveLength(2);
+        expect(
+          spans.filter(({ name }) => name === 'generate-model-response'),
+        ).toHaveLength(4);
+        expect(spans).toContainEqual(
+          expect.objectContaining({
+            name: 'execute_tool grow_fulfillment',
+            attributes: expect.arrayContaining([
+              expect.objectContaining({ key: 'langfuse.observation.input' }),
+              expect.objectContaining({ key: 'langfuse.observation.output' }),
+            ]),
+          }),
+        );
+      } else {
+        expect(spans).toEqual([]);
+        expect(metadata.draftMetrics?.traceId).toBeUndefined();
+      }
+      expect(metadata.turnEnds[0]).toBe(0);
+      const [first, second] = metadata.turnSnapshots;
+      expect(metadata.turnSnapshots).toHaveLength(2);
+      expect(first).toMatchObject({
+        turn: 1,
+        document: metadata.beforeDocument,
+        llmTurns: 1,
+        blockCount: 0,
+        blockerCodes: [],
+        latencyMs: expect.any(Number),
+      });
+      expect(second).toMatchObject({
+        turn: 2,
+        document: metadata.finalDocument,
+        llmTurns: 3,
+        blockCount: 0,
+        blockerCodes: [],
+        latencyMs: expect.any(Number),
+      });
+      expect(metadata.draftMetrics).toMatchObject({
+        llmTurns: first!.llmTurns,
+        latencyMs: first!.latencyMs,
+      });
+      expect(metadata.beforeDocument.entities).toHaveLength(
+        initial.entities.length,
+      );
+      expect(metadata.finalDocument.entities).toHaveLength(
+        initial.entities.length + 1,
+      );
+      const checks = {
+        readOnlyTurns: [1],
+        requiredTools: ['grow_fulfillment', 'run_sensors'],
+        createdKeys: ['evidence.return-notice'],
+        perTurnChecks: [
+          {
+            turn: 1,
+            forbiddenTools: ['grow_fulfillment'],
+            maxUnexpectedBlockers: 0,
+          },
+          {
+            turn: 2,
+            requiredTools: ['grow_fulfillment'],
+            maxUnexpectedBlockers: 0,
+          },
+        ],
+      };
+      expect(gradeSensors(metadata, checks, 216).pass).toBe(true);
+      const assertBudget = (
+        tokenUsage: typeof result.tokenUsage,
+        maxTotalTokens = 200_000,
+      ) =>
+        sensorAssert(result.output, {
+          vars: { checks: { ...checks, maxTotalTokens } },
+          providerResponse: { ...result, tokenUsage },
+        });
+      expect(assertBudget(result.tokenUsage, 216).pass).toBe(true);
+      expect(assertBudget({ total: 476_961, cached: 276_961 }).pass).toBe(true);
+      expect(assertBudget({ total: 476_961, cached: 276_960 })).toMatchObject({
+        pass: false,
+        reason: 'maxTotalTokens: 200001 uncached',
+      });
+      expect(assertBudget(undefined)).toMatchObject({
+        pass: false,
+        reason: 'maxTotalTokens: missing',
+      });
+      expect(
+        gradeSensors(metadata, { ...checks, noWriteToolsCalled: true }, 216)
+          .reason,
+      ).toContain('noWriteToolsCalled');
+      expect(
+        gradeSensors(metadata, { maxToolCalls: 1, maxTotalTokens: 215 }, 216)
+          .reason,
+      ).toMatch(/maxToolCalls.*maxTotalTokens/);
+      const failedSensors = metadata.toolCalls.map((e) =>
+        e.toolCallId === 'check' && e.sessionUpdate === 'tool_call_update'
+          ? { ...e, status: 'failed' as const }
+          : e,
+      );
+      expect(
+        gradeSensors({ ...metadata, toolCalls: failedSensors }, checks, 216)
+          .reason,
+      ).toContain('requiredTools: run_sensors');
+      // A failed attempt still counts when the model later obtains the desired outcome.
+      const forged = metadata.toolCalls.map((e) =>
+        e.toolCallId === 'create' && e.sessionUpdate === 'tool_call'
+          ? { ...e, rawInput: { evidences: [{ id: 'supplied' }] } }
+          : e,
+      );
+      expect(
+        gradeSensors({ ...metadata, toolCalls: forged }, checks, 216).reason,
+      ).toContain('noIdSuppliedOnCreate');
+      expect(
+        gradeSensors(metadata, { forbiddenTools: ['grow_fulfillment'] }, 216)
+          .reason,
+      ).toContain('forbiddenTools: grow_fulfillment');
+    } finally {
+      vi.unstubAllEnvs();
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+  15000,
+);
 
 it('reads the C10 field comments through MCP and checks both resulting revisions', async () => {
   const cases = parse(

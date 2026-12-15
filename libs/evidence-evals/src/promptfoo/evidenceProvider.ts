@@ -21,6 +21,7 @@ import {
   EVIDENCE_PROMPT_SECTIONS,
   L2_SUBGRAPH_HARDENING_PROMPT,
   PI_AGENT_DIR_ENV,
+  type HarnessTelemetry,
   type PiSessionUsage,
   type PromptSectionKey,
 } from '@evidence/agent';
@@ -42,6 +43,11 @@ import {
   createInMemoryMcpClient,
   type FixtureOptions,
 } from '../harness/inMemoryMcpClient.js';
+import {
+  evalTraceEnv,
+  experimentTrial,
+  hasLangfuseKeys,
+} from './langfuseReporter.js';
 
 type ToolUpdate = Extract<
   SessionUpdate,
@@ -64,6 +70,8 @@ export interface EvidenceMetadata {
     firstInputTokens?: number;
     latencyMs: number;
     traceId?: string;
+    observationId?: string;
+    runId?: string;
   };
   writeTools: string[];
   beforeDocument: DomainModelDocument;
@@ -72,7 +80,8 @@ export interface EvidenceMetadata {
 }
 
 interface ProviderConfig {
-  mode?: 'l2-hardening';
+  mode?: 'l2-hardening' | 'echo';
+  suite?: string;
   captureTrace?: boolean;
   providerId?: string;
   modelId?: string;
@@ -83,6 +92,7 @@ interface ProviderConfig {
 /** @public Loaded by Promptfoo from the suite configuration. */
 export default class EvidenceProvider implements ApiProvider {
   private readonly mode?: ProviderConfig['mode'];
+  private readonly suite?: string;
   private readonly provider: string;
   private readonly captureTrace: boolean;
   private readonly modelId: string;
@@ -95,7 +105,8 @@ export default class EvidenceProvider implements ApiProvider {
     this.modelId =
       config.modelId ?? process.env.EVIDENCE_EVAL_MODEL ?? 'gpt-4.1-mini';
     this.mode = config.mode;
-    this.captureTrace = config.captureTrace ?? false;
+    this.suite = config.suite;
+    this.captureTrace = config.captureTrace ?? hasLangfuseKeys();
     this.thinkingLevel = config.thinkingLevel;
     const omit = config.omitPromptSections;
     if (
@@ -147,22 +158,33 @@ export default class EvidenceProvider implements ApiProvider {
   }
   private async harden(
     prompt: string,
+    telemetry?: HarnessTelemetry,
     signal?: AbortSignal,
   ): Promise<ProviderResponse> {
     const { model, modelRuntime, thinkingLevel } = await this.modelOptions();
-    const response = await modelRuntime.completeSimple(
+    const request = {
+      systemPrompt: L2_SUBGRAPH_HARDENING_PROMPT,
+      messages: [
+        { role: 'user' as const, content: prompt, timestamp: Date.now() },
+      ],
+      tools: [hardeningCompletionTool],
+    };
+    const span = telemetry?.startCompletion(
+      'evidence-l2-hardening',
       model,
-      {
-        systemPrompt: L2_SUBGRAPH_HARDENING_PROMPT,
-        messages: [{ role: 'user', content: prompt, timestamp: Date.now() }],
-        tools: [hardeningCompletionTool],
-      },
-      {
+      request,
+    );
+    const response = await modelRuntime
+      .completeSimple(model, request, {
         signal,
         maxTokens: 4096,
         reasoning: thinkingLevel === 'off' ? undefined : thinkingLevel,
-      },
-    );
+      })
+      .catch((error) => {
+        span?.interrupt(signal?.aborted === true);
+        throw error;
+      });
+    span?.finish(response);
     const calls = response.content.filter((p) => p.type === 'toolCall');
     const patch = EngineeringPatchSchema.safeParse(calls[0]?.arguments);
     const valid =
@@ -192,8 +214,55 @@ export default class EvidenceProvider implements ApiProvider {
     context?: CallApiContextParams,
     options?: CallApiOptionsParams,
   ): Promise<ProviderResponse> {
-    if (this.mode === 'l2-hardening')
-      return this.harden(prompt, options?.abortSignal);
+    const telemetry = this.captureTrace
+      ? await createHarnessTelemetry(evalTraceEnv())
+      : undefined;
+    const trial = this.suite && experimentTrial(this.suite, prompt, context);
+    const span = trial && telemetry?.startExperimentTrial?.(trial);
+    const started = performance.now();
+    let response: ProviderResponse | undefined;
+    try {
+      response =
+        this.mode === 'echo'
+          ? { output: prompt }
+          : this.mode === 'l2-hardening'
+            ? await this.harden(prompt, telemetry, options?.abortSignal)
+            : await this.model(prompt, context, options, telemetry);
+      if (span && trial) {
+        const metrics = response.metadata
+          ?.draftMetrics as EvidenceMetadata['draftMetrics'];
+        response.metadata = {
+          ...response.metadata,
+          draftMetrics: {
+            latencyMs: Math.round(performance.now() - started),
+            ...metrics,
+            traceId: span.traceId,
+            observationId: span.observationId,
+            runId: trial.runId,
+          },
+        };
+      }
+      return response;
+    } finally {
+      if (span)
+        span.finish(
+          typeof response?.output === 'string' ? response.output : undefined,
+          !response || Boolean(response.error),
+        );
+      await telemetry?.shutdown().catch(() => {
+        console.warn(
+          'Could not export this eval trace. See the local Promptfoo result.',
+        );
+      });
+    }
+  }
+
+  private async model(
+    prompt: string,
+    context?: CallApiContextParams,
+    options?: CallApiOptionsParams,
+    telemetry?: HarnessTelemetry,
+  ): Promise<ProviderResponse> {
     const vars = context?.vars ?? {};
     const turns = vars.turns ?? [];
     if (
@@ -206,9 +275,6 @@ export default class EvidenceProvider implements ApiProvider {
     const tools = createEvidenceTools(host);
     const server = createEvidenceMcpServer({ tools });
     const directory = await mkdtemp(path.join(tmpdir(), 'evidence-eval-'));
-    const telemetry = this.captureTrace
-      ? await createHarnessTelemetry()
-      : undefined;
     const harness = createPiAcpHarnessAgent({
       telemetry,
       sessionDirectory: path.join(directory, 'sessions'),
@@ -347,10 +413,7 @@ export default class EvidenceProvider implements ApiProvider {
         await harness.close();
         await server.close();
       } finally {
-        await Promise.all([
-          telemetry?.shutdown(),
-          rm(directory, { recursive: true, force: true }),
-        ]);
+        await rm(directory, { recursive: true, force: true });
       }
     }
     const tokens = usage?.tokens;

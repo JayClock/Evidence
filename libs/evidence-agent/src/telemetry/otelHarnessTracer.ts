@@ -52,6 +52,19 @@ export interface TurnSpan {
   recordResponse?: (text: string) => void;
 }
 export interface HarnessTelemetry {
+  startExperimentTrial?(trial: {
+    runId: string;
+    runName: string;
+    datasetId: string;
+    itemId: string;
+    caseName: string;
+    variant: string;
+    input: string;
+  }): {
+    traceId: string;
+    observationId: string;
+    finish(output?: string, failed?: boolean): void;
+  };
   withTurnSpan<T extends { stopReason: string }>(
     turn: TurnIdentity & {
       modelId?: string;
