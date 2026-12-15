@@ -119,7 +119,7 @@ model {
       -[inproc]-> evidence.libs.evidence-model-core 'Builds DomainGraph and evaluates contract topology'
       -[inproc]-> evidence.libs.evidence-fulfillment 'Projects canonical routes, field origins, and runtime affordances'
       -[testdep]-> evidence.libs.evidence-model-session 'Edits models in projection and hypermedia tests'
-      -[inproc]-> evidence.libs.evidence-model-io 'Loads workspace sources and syncs draft delivery through managed I/O'
+      -[inproc]-> evidence.libs.evidence-model-io 'Reads and writes generated OpenAPI files through managed I/O'
       -[inproc]-> evidence.libs.evidence-schema 'Validates documents and value schemas'
     }
 
@@ -183,7 +183,7 @@ model {
       -[inproc]-> evidence.libs.evidence-schema 'Reads model types and hashes revisions and artifacts'
       -[testdep]-> evidence.libs.evidence-canvas-interaction 'Verifies layout does not change release bytes'
       -[testdep]-> evidence.libs.evidence-cel 'Verifies example rule evaluation across delivery'
-      -[testdep]-> evidence.libs.evidence-model-core 'Verifies model validity and story causality'
+      -[inproc]-> evidence.libs.evidence-model-core 'Projects story reports and lists pending assumptions'
       -[testdep]-> evidence.libs.evidence-model-session 'Verifies editor changes and undo across delivery'
     }
 

@@ -1,6 +1,6 @@
 ---
 title: Draft stories and journeys from business material
-description: Draft from business material, review assumptions and dispute evidence, and validate the approved contract prefix.
+description: Draft from business material, review assumptions and dispute evidence, and inspect the live contract and acceptance suite.
 docType: how-to
 nxProjects:
   - evidence-agent
@@ -27,11 +27,11 @@ Open the story review drawer. Journeys show their acts in order. Scrolling the s
 - **Dispute evidence** shows a party’s claim alongside the rehearsal evidence in the associated step. Inspect each receipt, confirm the chain, or request help filling a gap from available facts.
 - **Second example** lets you add a negotiation before signing or rehearse another way to fulfill the same obligation. Open the resulting short story on its own for review.
 
-## Advance delivery as you make decisions
+## Review assumptions without stopping delivery
 
-L1 business review checks bilateral responsibilities, request and confirmation pairs, core receipts, and causal order. An unresolved high-impact assumption stops acceptance at its first affected step. After you confirm a choice, the desktop checks the unlocked prefix in the background. A configured built-in model can complete the engineering details, and a successful L2 check makes that step ready for delivery. Editing an upstream decision puts the dependent steps back through validation.
+Pending assumptions do not cut off OpenAPI or Bruno generation. Confirm the current choice locally, or use **Confirm all current choices** when the story has multiple pending assumptions. Selecting an alternative or entering a custom choice asks the main conversation to revise the affected model and rehearsal; the card shows progress even when the conversation is closed. Strict checks and release gates require all assumptions to be resolved.
 
-The Delivery button shows blockers or the current flow’s ready-step count. The left inbox collects high-impact assumptions and unresolved disputes; the current story’s **Next** action goes straight to its next review card. Press `Shift+D` to inspect contract details and negative cases. Ready steps appear in the OpenAPI rehearsal examples and Bruno collection.
+The Delivery button shows real modeling blockers or the current flow’s ready-step count. Use the pending count in the top bar to jump to the next assumption, or open an assumption or dispute from the left inbox. Press `Shift+D` to inspect contract details and negative cases. Ready steps appear in the OpenAPI rehearsal examples and Bruno collection.
 
 ## Revise, inspect changes, and restore a checkpoint
 

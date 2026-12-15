@@ -23,8 +23,6 @@
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
         "tar": "^8.1.3",
-        "tw-animate-css": "^1.4.0",
-        "tw-shimmer": "0.4.14",
         "update-electron-app": "^3.3.0",
         "yauzl": "^3.4.0",
         "zod": "4.6.7"
@@ -326,10 +324,10 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "f641d79c352e8e61d7cd8b29e351a0487aee405d8b553b52a7e436d90e10e789",
+    "i18n.zh-CN.json": "88403e1c45c38e28c18bf7c2c1e1f5777ae191eefb2542ff194225d7a6873e92",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
-    "model-core-libs.c4": "330f951871c3f467b9630edac9cc7e9651e7524e4a1613672e5bf90802603c50",
+    "model-core-libs.c4": "7dbcb60745e333520c22f09085b984714362d2ccce32868834462f2ffe0b87bc",
     "model-desktop-libs.c4": "d53b608249565837e242e2f6691fb708d4b35c0c1ccf44fc45d1f0901f24350c",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
@@ -414,7 +412,6 @@
     "Launches the headless agent and resolves provider configuration",
     "Loads business stories and domain-stories with their model",
     "Loads model examples for compiler tests",
-    "Loads workspace sources and syncs draft delivery through managed I/O",
     "Mounts API delivery hub",
     "Mounts React Flow canvas and live chain controls",
     "Mounts key-data ledger",
@@ -423,6 +420,7 @@
     "Owns ModelSession undo/redo and dispatch",
     "Projects DomainGraph and story traces into lanes",
     "Projects canonical routes, field origins, and runtime affordances",
+    "Projects story reports and lists pending assumptions",
     "Projects story snapshots",
     "Projects, validates, and prepares OpenAPI releases",
     "Pushes committed PatchTransaction over IPC",
@@ -430,6 +428,7 @@
     "Queries DomainGraph and guards story dependencies",
     "Reads .evidence/model and writes release/ & acceptance/ outputs",
     "Reads FM AST, rule bindings, and value types",
+    "Reads and writes generated OpenAPI files through managed I/O",
     "Reads bilingual modeling guides and architecture docs",
     "Reads entity kinds, context boundaries, and flows",
     "Reads fulfillment facts, inputs, and story ASTs",
@@ -507,7 +506,6 @@
     "Verifies editor changes and undo across delivery",
     "Verifies example rule evaluation across delivery",
     "Verifies layout does not change release bytes",
-    "Verifies model validity and story causality",
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
@@ -515,8 +513,8 @@
     "agent-mcp-zh.svg": "8083479e7704fbedc2e2f996bc7bd2a30585e98ac4db0551ad1fbc8526f53a8b",
     "containers-en.svg": "59d74b0f4d7bffac494606793f72301e41b34fa93aa90cac110f6d2de304be5c",
     "containers-zh.svg": "32984524dbc797dce78ce082bd5b26fb0d8007d88190cac92f7fd1c1a96f0bc2",
-    "core-pipeline-en.svg": "6885af38880b14a238780cbad63712e3ea0aa593f81d25cf221b1cab11f423d3",
-    "core-pipeline-zh.svg": "b9de445f34a3311f46cd13c57a0af43835a42b4ffdcac5d0c042fd2809f577c1",
+    "core-pipeline-en.svg": "4202b8fcb6f6c6236cb23e298b8f6ad717b8c986fb2d475a3f77dd701d95dc8b",
+    "core-pipeline-zh.svg": "1d612890a272dbcafd022e3b5d515dd4ce8619ab83783c7ccd8291ebcb1063a5",
     "desktop-workbench-en.svg": "3a5c2357e7929e82d916dcf58070bc80d10ee189f13085b7b49f8ee9a3f2835d",
     "desktop-workbench-zh.svg": "54d932e43e904114d2023940831ec39c433bb3b3ffbdadec979dc72dd0f03d2f",
     "flow-desktop-mcp-write-en.svg": "bc4cb0dc2ac30863ed58507329be162bdc9d391c2bbfae5b2e0fabc178bac769",
@@ -1862,7 +1860,7 @@
       "source": "evidence.libs.evidence-api",
       "target": "evidence.libs.evidence-model-io",
       "kind": "inproc",
-      "title": "Loads workspace sources and syncs draft delivery through managed I/O"
+      "title": "Reads and writes generated OpenAPI files through managed I/O"
     },
     {
       "source": "evidence.libs.evidence-api",
@@ -1927,8 +1925,8 @@
     {
       "source": "evidence.libs.evidence-delivery-pipeline",
       "target": "evidence.libs.evidence-model-core",
-      "kind": "testdep",
-      "title": "Verifies model validity and story causality"
+      "kind": "inproc",
+      "title": "Projects story reports and lists pending assumptions"
     },
     {
       "source": "evidence.libs.evidence-delivery-pipeline",

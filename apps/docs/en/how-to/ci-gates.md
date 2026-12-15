@@ -51,7 +51,7 @@ Pending assumptions warn during local development; they do not prevent OpenAPI o
 On the first migration from a bundled release, use `evidence diff` to review the legacy entry against the split entry, or regenerate the baseline in the split layout. The CLI normalizes mixed layouts so reference names do not look like schema changes.
 
 ::: tip Pin the Toolchain Version
-Set the target repository variable `EVIDENCE_CLI_VERSION` to the exact npm version used to generate the artifacts (e.g. `0.1.0-rc.1`, not `latest` or a range). Contract and acceptance workflows install that version, cache npm downloads, and skip the framework checkout and build.
+Set the target repository variable `EVIDENCE_CLI_VERSION` to the exact npm version used to generate the artifacts, not `latest` or a version range. The pinned version must support `--strict` before you upgrade to the new contract gate. Contract and acceptance workflows install that version, cache npm downloads, and skip the framework checkout and build.
 
 With no npm version set, the workflow keeps the source build. An explicit `EVIDENCE_FRAMEWORK_REF` (branch, tag, or commit) always takes precedence over the npm pin. `EVIDENCE_FRAMEWORK_REPOSITORY` selects the source repository and defaults to `JayClock/Evidence`. To upgrade existing workflows, run `evidence export --github-only` and commit the regenerated files.
 :::

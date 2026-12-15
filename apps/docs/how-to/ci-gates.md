@@ -51,7 +51,7 @@ evidence export --workspace "$MODEL_DIR"
 首次从单文件发布迁移时，可用 `evidence diff` 比较新旧入口，或先把基线重新导出为拆分结构。CLI 会归一化混合结构，避免文件名差异被误判为 Schema 变更。
 
 ::: tip 固定工具链版本
-推荐把业务仓库变量 `EVIDENCE_CLI_VERSION` 设置为生成产物时使用的确切 npm 版本（例如 `0.1.0-rc.1`，不要填 `latest` 或版本范围）。契约检查与验收工作流会安装这一版本、缓存 npm 下载，并跳过框架源码构建。
+推荐把业务仓库变量 `EVIDENCE_CLI_VERSION` 设置为生成产物时使用的确切 npm 版本，不要填 `latest` 或版本范围。升级到新版契约门禁前，先确认固定的 CLI 版本支持 `--strict`。契约检查与验收工作流会安装这一版本、缓存 npm 下载，并跳过框架源码构建。
 
 未设置该变量时，保留原有源码模式。若显式设置 `EVIDENCE_FRAMEWORK_REF`（分支、tag 或提交），即使同时固定了 npm 版本，也会优先从源码构建。`EVIDENCE_FRAMEWORK_REPOSITORY` 可指定源码仓库，默认为 `JayClock/Evidence`。升级存量工作流时，先运行 `evidence export --github-only` 并提交生成文件。
 :::
