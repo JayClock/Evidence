@@ -35,7 +35,9 @@ session.dispatch({
 session.undo();
 ```
 
-`MODEL_OPERATOR_NAMES` 包含 19 个算子。领域、合同与履约分别使用 `grow_domain`、`grow_contract`、`grow_fulfillment`。通用编辑使用 `upsert_entities`、`delete_entities`、`upsert_relationships`、`delete_relationships`、`upsert_stories`、`delete_stories`、`mutate_rules`、`update_model_manifest`。审阅与变化点使用 `record_assumptions`、`resolve_assumptions`、`upsert_dispute_playbacks`、`spawn_variation_story`、`roleify_and_invert_dependency`。`harden_subgraph_to_l2`、`review_dispute`、`rename_ubiquitous_term` 由工作台执行。
+`MODEL_OPERATOR_NAMES` 包含 20 个算子。领域、合同与履约分别使用 `grow_domain`、`grow_contract`、`grow_fulfillment`。用 `trace_evidence` 围绕现有凭证补齐上游数据和派生。通用编辑使用 `upsert_entities`、`delete_entities`、`upsert_relationships`、`delete_relationships`、`upsert_stories`、`delete_stories`、`mutate_rules`、`update_model_manifest`。审阅与变化点使用 `record_assumptions`、`resolve_assumptions`、`upsert_dispute_playbacks`、`spawn_variation_story`、`roleify_and_invert_dependency`。`harden_subgraph_to_l2`、`review_dispute`、`rename_ubiquitous_term` 由工作台执行。
+
+在下游凭证或领域 `thing` 的 `tracesTo` 中填写上游 `targetRef`，可附 `label` 和适用的 `cardinality`。在当事方角色的 `playedBy` 中填写域内参与方，在上下文角色上填写另一上下文的合同，在凭证角色上填写跨上下文时点凭证或本地上下文角色。底层关系算子用于精确修边。`trace_evidence` 以 `anchorEvidenceRef` 定位现有凭证，原子提交支撑凭证、边界角色、引用、派生规则和字段来源。派生规则由目标字段触发，结果类型默认沿用目标字段类型。
 
 实体引用接受业务键或 UUID。一个批次生成一个包含正向和逆向补丁的事务。单条实体或关系编辑使用只包含一项的数组。
 

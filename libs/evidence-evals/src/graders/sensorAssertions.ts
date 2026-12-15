@@ -72,6 +72,14 @@ export interface CaseChecks {
   maxFirstInputTokens?: number;
   noTurnError?: boolean;
   growthSequence?: string[];
+  evidenceTrace?: {
+    anchorKey: string;
+    roleKey: string;
+    supportingKey: string;
+    supportingField: string;
+    referenceField: string;
+    derivedField: string;
+  };
 }
 
 const object = (v: unknown): v is Record<string, unknown> =>
@@ -106,10 +114,7 @@ function invalidIdentity(call: ToolCall) {
     }
   }
   if (call.name === 'grow_fulfillment') {
-    creations.push(
-      ...objects(input.evidences),
-      ...objects(input.boundaryRoles),
-    );
+    creations.push(...objects(input.evidences));
     for (const pair of objects(input.fulfillmentPairs))
       creations.push(...[pair.request, pair.result].filter(object));
     for (const { outcome } of objects(input.breachOutcomes)) {
@@ -123,6 +128,12 @@ function invalidIdentity(call: ToolCall) {
         );
     }
   }
+  if (call.name === 'trace_evidence')
+    creations.push(
+      ...objects(input.domainParticipants),
+      ...objects(input.boundaryRoles),
+      ...objects(input.supportingEvidences),
+    );
   return creations.some((value) => Object.hasOwn(value, 'id'));
 }
 
@@ -306,6 +317,112 @@ function skeletonIssues(
     if (!allowedEvidence.has(entity.id))
       issues.push(`unexpected evidence: ${entity.label}`);
   }
+  return issues;
+}
+
+function evidenceTraceIssues(
+  metadata: EvidenceMetadata,
+  writes: ToolCall[],
+  expected: NonNullable<CaseChecks['evidenceTrace']>,
+): string[] {
+  const [call] = writes;
+  if (
+    writes.length !== 1 ||
+    call?.name !== 'trace_evidence' ||
+    metadata.turnEnds.length !== 1
+  )
+    return ['expected one trace_evidence write in one turn'];
+  const result = metadata.toolCalls.find(
+    (event) =>
+      event.sessionUpdate === 'tool_call_update' &&
+      event.toolCallId === call.toolCallId &&
+      event.status === 'completed',
+  );
+  const output = parseResult(result?.rawOutput);
+  if (
+    !object(output) ||
+    output.success !== true ||
+    !Array.isArray(output.createdIds)
+  )
+    return ['trace_evidence did not commit'];
+
+  const created = new Set(output.createdIds);
+  const find = (key: string) =>
+    metadata.finalDocument.entities.find((entity) => entity.key === key);
+  const anchor = find(expected.anchorKey);
+  const role = find(expected.roleKey);
+  const supporting = find(expected.supportingKey);
+  const original = metadata.beforeDocument.entities.find(
+    ({ key }) => key === expected.anchorKey,
+  );
+  if (
+    !isEvidenceEntity(anchor) ||
+    anchor.id !== original?.id ||
+    !object(call.rawInput) ||
+    (call.rawInput.anchorEvidenceRef !== anchor.key &&
+      call.rawInput.anchorEvidenceRef !== anchor.id)
+  )
+    return [`expected existing anchor ${expected.anchorKey}`];
+  if (
+    role?.category !== 'role' ||
+    role.kind !== 'third_party' ||
+    !created.has(role.id) ||
+    supporting?.category !== 'evidence' ||
+    supporting.kind !== 'other_evidence' ||
+    !created.has(supporting.id)
+  )
+    return [
+      'boundary role and supporting evidence must be created in the trace',
+    ];
+
+  const references = (from: string, to: string) =>
+    metadata.finalDocument.relationships.some(
+      (edge) =>
+        edge.kind === 'references' &&
+        edge.sourceRef === from &&
+        edge.targetRef === to &&
+        created.has(edge.id),
+    );
+  const source = (entity: typeof anchor, field: string) =>
+    entity.attributes?.find(({ name }) => name === field)?.source;
+  const capability = source(supporting, expected.supportingField);
+  const reference = source(anchor, expected.referenceField);
+  const derived = anchor.attributes?.find(
+    ({ name }) => name === expected.derivedField,
+  );
+  const rule = metadata.finalDocument.rules.find(
+    ({ id }) => id === derived?.derivedByRuleRef,
+  );
+  const issues: string[] = [];
+  if (
+    !references(anchor.id, supporting.id) ||
+    !references(supporting.id, role.id)
+  )
+    issues.push(
+      'expected references from anchor to supporting evidence and from supporting evidence to the boundary role',
+    );
+  if (
+    capability?.kind !== 'capability-output' ||
+    capability.roleRef !== role.id
+  )
+    issues.push(
+      'expected the supporting field to come from the boundary capability',
+    );
+  if (
+    reference?.kind !== 'reference' ||
+    reference.entityRef !== supporting.id ||
+    reference.attribute !== expected.supportingField
+  )
+    issues.push('expected the anchor field to reference the supporting field');
+  if (
+    rule?.kind !== 'derivation' ||
+    !created.has(rule.id) ||
+    rule.target?.entityRef !== anchor.id ||
+    rule.target.attribute !== expected.derivedField
+  )
+    issues.push(
+      'expected a derivation for the anchor field created in the trace',
+    );
   return issues;
 }
 
@@ -707,6 +824,14 @@ export function gradeSensors(
     if (!isDeepStrictEqual(ordered, checks.growthSequence))
       failures.push(`growthSequence: ${ordered.join(', ')}`);
   }
+  if (checks.evidenceTrace)
+    failures.push(
+      ...evidenceTraceIssues(
+        metadata,
+        calls.filter(isWrite),
+        checks.evidenceTrace,
+      ).map((issue) => `evidenceTrace: ${issue}`),
+    );
   if (calls.length > (checks.maxToolCalls ?? 18))
     failures.push(`maxToolCalls: ${calls.length}`);
   if (!tokens || tokens > (checks.maxTotalTokens ?? 200000))

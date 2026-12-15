@@ -1,6 +1,12 @@
+import { readFile } from 'node:fs/promises';
+import { createEvidenceTools } from '@evidence/mcp';
+import { parse } from 'yaml';
 import { beforeAll, expect, it } from 'vitest';
 import { executeOperator, type OperatorCommand } from '@evidence/model-session';
-import { createEmptyDomainModel } from '@evidence/schema';
+import {
+  createEmptyDomainModel,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import { createInMemoryMcpClient } from '../harness/inMemoryMcpClient.js';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
 import { gradeSensors, type CaseChecks } from './sensorAssertions.js';
@@ -392,4 +398,134 @@ it('grades the draft budgets and recognizes an inline check as checking the grow
   expect(failure.reason).toContain('llm_turns');
   expect(failure.reason).toContain('latency_ms');
   expect(failure.reason).toContain('first_input_tokens');
+});
+
+it('grades the trace benchmark from a real atomic write and rejects split or incomplete results', async () => {
+  const cases = parse(
+    await readFile(
+      new URL(
+        '../../promptfoo/cases/operator-consolidation.yaml',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  ) as {
+    description: string;
+    vars: { document?: DomainModelDocument; checks: CaseChecks };
+  }[];
+  const benchmark = cases.find(({ description }) =>
+    description.startsWith('OC02 '),
+  )!.vars;
+  const host = await createInMemoryMcpClient({ document: benchmark.document });
+  const beforeDocument = host.getSnapshot().document;
+  const tool = createEvidenceTools(host).find(
+    ({ name }) => name === 'trace_evidence',
+  )!;
+  const amount = {
+    label: '实收金额',
+    meaning: '银行确认的实收金额。',
+    valueType: 'int',
+    required: true,
+  } as const;
+  const input = {
+    anchorEvidenceRef: 'evidence.reconciliation',
+    boundaryRoles: [
+      {
+        key: 'role.bank-gateway',
+        name: 'Bank gateway',
+        label: '银行网关',
+        kind: 'third_party',
+        capabilities: [
+          {
+            name: 'read_receipt',
+            label: '查询回执',
+            description: '查询银行到账回执。',
+            inputs: [],
+            outputs: [{ ...amount, name: 'amount_yuan' }],
+          },
+        ],
+      },
+    ],
+    supportingEvidences: [
+      {
+        key: 'evidence.bank-receipt',
+        name: 'Bank receipt',
+        label: '银行到账回执',
+        tracesTo: [{ targetRef: 'role.bank-gateway' }],
+        keyDataSources: {
+          created_at: { kind: 'direct', source: { kind: 'fact' } },
+          amount_yuan: {
+            kind: 'direct',
+            createFromOutput: true,
+            source: {
+              kind: 'capability-output',
+              roleRef: 'role.bank-gateway',
+              operation: 'read_receipt',
+              output: 'amount_yuan',
+            },
+          },
+        },
+      },
+    ],
+    tracesTo: [{ targetRef: 'evidence.bank-receipt' }],
+    attributes: [
+      { ...amount, name: 'paid_yuan', keyData: true },
+      { ...amount, name: 'paid_cents', keyData: true },
+    ],
+    keyDataSources: {
+      paid_yuan: {
+        kind: 'direct',
+        source: {
+          kind: 'reference',
+          entityRef: 'evidence.bank-receipt',
+          attribute: 'amount_yuan',
+        },
+      },
+    },
+    derivationRules: [
+      {
+        id: 'rule.paid-cents',
+        label: '实收金额换算为分',
+        description: '实收金额乘以 100 得到分。',
+        expression: 'receipt.amount_yuan * 100',
+        bindings: { receipt: { ref: 'evidence.bank-receipt' } },
+        target: { attribute: 'paid_cents' },
+      },
+    ],
+  };
+  const result = await tool.run(input);
+  expect(result.isError, result.text).toBeUndefined();
+  const completed = {
+    ...finish('trace'),
+    name: tool.name,
+    rawOutput: result.text,
+  } as ToolEvent;
+  const metadata: EvidenceMetadata = {
+    beforeDocument,
+    finalDocument: host.getSnapshot().document,
+    sensorOutcome: await host.runSensors(),
+    writeTools: ['trace_evidence', 'mutate_rules'],
+    toolCalls: [{ ...start('trace', tool.name), rawInput: input }, completed],
+    turnEnds: [2],
+    draftMetrics: { llmTurns: 2, latencyMs: 50, firstInputTokens: 20_000 },
+  };
+  const grade = (trial: EvidenceMetadata) =>
+    gradeSensors(trial, benchmark.checks, 30_000);
+  expect(grade(metadata)).toMatchObject({ pass: true });
+  expect(
+    grade({
+      ...metadata,
+      toolCalls: [
+        ...metadata.toolCalls,
+        start('patch', 'mutate_rules'),
+        finish('patch'),
+      ],
+      turnEnds: [4],
+    }).reason,
+  ).toContain('expected one trace_evidence write');
+  const withoutRule = structuredClone(metadata.finalDocument);
+  withoutRule.rules = [];
+  expect(grade({ ...metadata, finalDocument: withoutRule }).reason).toContain(
+    'expected a derivation for the anchor field',
+  );
 });

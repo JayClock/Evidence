@@ -140,7 +140,7 @@ export function addRequestWithProofRole(
     throw new Error('请选用本合同上下文内的凭证角色。');
   const [identity] = allocateEntityIdentities(draft, [request.key]);
   const obligation = addRequest(draft, request, identity!, contextRef);
-  const proof = createRelationshipMutator(draft, {
+  createRelationshipMutator(draft, {
     type: 'relationship',
     id: `relation.${obligation.key}-proof`,
     kind: 'references',
@@ -148,7 +148,7 @@ export function addRequestWithProofRole(
     targetRef: role.id,
     label: '履约确认凭证角色',
   });
-  return { createdIds: [obligation.id, proof.id] };
+  return { createdIds: [obligation.id] };
 }
 
 const setRole = (

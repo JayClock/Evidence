@@ -60,7 +60,7 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 
 Entity references accept a business key or a UUID. The saved model stores UUIDs. Use `get_modeling_bootstrap_context` with `businessBrief` to read the selection, a compact model index, and matching patterns. Use `get_focus_context` without arguments for the current focus, or pass one of `nodeRefs`, `edgeRef`, `gapSlotFocus`, and `storyReviewFocus`.
 
-Use `grow_contract` to establish a contract and its channel. `signedFromProposalRef` connects the final proposal to the agreement. Use `grow_fulfillment` for the fulfillment pairs, supporting records, sources, and confirmed breach remedies. Use `grow_domain` for a self-hosted aggregate. Save stories, examples, journeys, assumptions, and dispute playbacks together with `upsert_stories`. These four writes return a `sensorBlockers` summary.
+Use `grow_contract` to establish a contract and its channel. `signedFromProposalRef` connects the final proposal to the agreement. Use `grow_fulfillment` for fulfillment pairs, completion rules, and confirmed remedies. Use `grow_domain` for a self-hosted aggregate. Once the main flow exists, call `trace_evidence` on an existing record to add upstream references, supporting records, boundary capabilities, `keyDataSources`, and derivation rules together. Save stories, examples, journeys, assumptions, and dispute playbacks with `upsert_stories`. These five writes return a `sensorBlockers` summary.
 
 Pass arrays to general edits. For example, this call renames one entity and updates its notes in a single transaction.
 

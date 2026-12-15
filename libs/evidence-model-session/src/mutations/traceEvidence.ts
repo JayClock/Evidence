@@ -1,11 +1,15 @@
 import { z } from 'zod';
+import { analyzeTraceability } from '@evidence/model-core';
 import {
   EvidenceStageSchema,
   assertValidDomainModel,
+  findAttribute,
   isContextEntity,
   isEvidenceEntity,
   type DomainModelDocument,
 } from '@evidence/schema';
+import { addAttributeMutator } from './attributeMutations.js';
+import { fieldFromCapabilityOutput } from './fieldSource.js';
 import { upsertEntities } from './batchEntities.js';
 import { upsertRelationships } from './batchRelationships.js';
 import { RuleDraftSchema, mutateRules } from './batchRules.js';
@@ -29,6 +33,8 @@ import {
   findEntityByRef,
   resolveEntityInDraft,
 } from './resolveRef.js';
+
+export { TraceBoundaryRoleDraftSchema } from './growthDrafts.js';
 
 const SupportingEvidenceDraftSchema = NamedDraftSchema.extend({
   kind: z.enum(['other_evidence', 'rfp', 'proposal']).default('other_evidence'),
@@ -101,6 +107,10 @@ export function traceEvidence(
   );
   if (!isContextEntity(context))
     fail('context.notFound', `${context.key} 必须是上下文。`);
+
+  const existingTraceErrors = input.derivationRules.length
+    ? new Set(analyzeTraceability(draft).errors)
+    : undefined;
 
   const implicitKey = `${context.key}.domain`;
   const implicit = input.domainParticipants.some(
@@ -195,6 +205,24 @@ export function traceEvidence(
     }).createdIds,
   );
 
+  const sourceUpdates = [
+    ...input.supportingEvidences,
+    { key: anchor.key, keyDataSources: input.keyDataSources },
+  ];
+  if (input.derivationRules.length) {
+    // CEL needs the shape of capability outputs before sources are bound.
+    for (const { key, keyDataSources } of sourceUpdates) {
+      const evidence = resolveEntityInDraft(draft, key);
+      for (const [attribute, decision] of Object.entries(
+        keyDataSources ?? {},
+      )) {
+        if (findAttribute(evidence, attribute)) continue;
+        const field = fieldFromCapabilityOutput(draft, attribute, decision);
+        if (field) addAttributeMutator(draft, evidence.id, field);
+      }
+    }
+  }
+
   createdIds.push(
     ...mutateRules(draft, {
       upsert: input.derivationRules.map((rule) => {
@@ -219,11 +247,15 @@ export function traceEvidence(
     }).createdIds,
   );
 
-  for (const evidence of input.supportingEvidences)
-    createdIds.push(
-      ...applySources(draft, evidence.key, evidence.keyDataSources),
+  for (const { key, keyDataSources } of sourceUpdates)
+    createdIds.push(...applySources(draft, key, keyDataSources));
+  if (existingTraceErrors) {
+    const errors = analyzeTraceability(draft).errors.filter(
+      (error) => !existingTraceErrors.has(error),
     );
-  createdIds.push(...applySources(draft, anchor.id, input.keyDataSources));
+    if (errors.length)
+      fail('derivation.lineage', '派生公式未通过字段来源校验。', errors);
+  }
   assertValidDomainModel(draft);
   return { createdIds };
 }

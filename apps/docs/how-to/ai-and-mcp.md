@@ -65,6 +65,6 @@ Pi 的配置保存在应用数据目录下的 `pi-agent/`。已保存的 API Key
 2. **重启或重载客户端 MCP**：确认 `evidence-desktop` 状态就绪，列出可用工具后，用 `get_focus_context` 获取画布上下文；仅在工作区不明确时调用 `get_app_state`。找实体 UUID 时用 `search_model_entities`，查看故事或试算时分别用 `inspect_story` 和 `evaluate_rule_or_scenario`。
 3. **接入其他客户端**：从已注册的配置中复制与客户端传输类型匹配的 `mcpServers.evidence-desktop` 项。Cursor 直连 Streamable HTTP（`url` 和 Bearer `Authorization`）；Claude Desktop 通过 `headless.js --mcp-stdio` 和 `EVIDENCE_MCP_HTTP_URL`、`EVIDENCE_MCP_BEARER_TOKEN` 转发。Evidence 每次启动都会更换端口和令牌，重启后需重新加载客户端配置。不要提交令牌。
 
-首轮起草先用 `get_modeling_bootstrap_context` 匹配业务材料并读取现有模型。合同业务依次使用 `grow_contract`、`grow_fulfillment` 和 `upsert_stories`，领域生命周期使用 `grow_domain` 与 `upsert_stories`。将同阶段的字段、数据来源和关系一并提交，再查看返回的 `sensorBlockers`。回看指定对象、关系或审阅请求时使用 `get_focus_context`。
+首轮起草先用 `get_modeling_bootstrap_context` 匹配业务材料并读取现有模型。合同业务依次使用 `grow_contract`、`grow_fulfillment`、`trace_evidence`（按已知来源追溯）和 `upsert_stories`，领域生命周期使用 `grow_domain` 与 `upsert_stories`。生长时在下游凭证或标的上用 `tracesTo` 指向上游，在角色上用 `playedBy` 指明扮演方。用 `trace_evidence` 同批提交支撑凭证、边界能力、字段来源与派生规则，再查看 `sensorBlockers`。回看指定对象、关系或审阅请求时使用 `get_focus_context`。
 
 所有通过 MCP 提交的模型写入都会在主进程经过 Revision 校验，并与画布共用同一套逐轮审阅或撤销栈。完整工具清单见 [MCP 工具清单与边界](../reference/mcp-tools)。

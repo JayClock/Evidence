@@ -142,7 +142,7 @@ FM 的静态校验直接编码了履约建模法的业务不变量。下面 6 �
 
 ### 3.5 外部协作契约与正式 JSON Schema
 
-- **算子契约**：`RoleifyConfirmationIntentSchema` 及演进工具输入契约（`evidenceGrowthToolInputs`）。
+- **凭证角色化意图** `RoleifyConfirmationIntentSchema` 描述跨合同的凭证角色化请求。生长和追溯算子的输入契约由 `@evidence/model-session` 定义。
 
 旧工作区如果保存过资料原文或摘录，请先备份，再从 `.evidence/model/model.json` 移除 `sourceDocument`、从实体 JSON 移除 `sourceSnippet`。严格校验会拒绝这些已移除的字段。业务字段的取值来源和派生规则不受影响。
 

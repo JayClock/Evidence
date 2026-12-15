@@ -60,7 +60,7 @@ covers:
 
 实体引用接受业务键或 UUID，模型以 UUID 保存引用。用 `get_modeling_bootstrap_context` 一次读取当前选区、模型摘要以及 `businessBrief` 对应的范式。无参 `get_focus_context` 读取当前焦点，也可从 `nodeRefs`、`edgeRef`、`gapSlotFocus`、`storyReviewFocus` 中传入一项以指定目标。
 
-用 `grow_contract` 建立渠道和合同，`signedFromProposalRef` 连接终局方案与合同。用 `grow_fulfillment` 同批写入履约对、支撑凭证、数据来源及已确认的违约救济。自研聚合使用 `grow_domain`。用 `upsert_stories` 一次提交故事、演练数据、旅程、假设与争议举证。这四个写工具返回 `sensorBlockers` 摘要。
+用 `grow_contract` 建立渠道和合同，`signedFromProposalRef` 连接终局方案与合同。用 `grow_fulfillment` 同批写入履约对、完成规则与已确认的违约救济。自研聚合使用 `grow_domain`。主干建立后，用 `trace_evidence` 从现有凭证一次补齐上游引用、支撑凭证、边界能力、`keyDataSources` 和派生规则。用 `upsert_stories` 一次提交故事、演练数据、旅程、假设与争议举证。这五个写工具返回 `sensorBlockers` 摘要。
 
 通用编辑使用数组。以下 `upsert_entities` 入参在一次事务内修改单张报价单的名称和备注。
 

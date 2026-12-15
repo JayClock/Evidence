@@ -71,7 +71,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 2. **单一注册通道与 `.strict()` 契约**：所有领域写算子与通用分析工具集中在 [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts)（`MODEL_TOOL_NAMES`），桌面宿主查询与投影预览由 [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts)（`createEvidenceTools`）补充。所有入参在触及宿主端口前均经过 Zod `.strict()` 校验；写算子统一标注 `MODEL_WRITE_ANNOTATIONS`（`destructiveHint: true`、`idempotentHint: false`）。
 3. **类型化写入与 Checkpoint**。主进程校验模型基线并执行类型化算子。轮次结束后，渲染端按版本号将事务作为单次 `ModelSession` 变更生效，并记录轮次前后快照供回退。
 
-首轮起草先用 `get_modeling_bootstrap_context`。合同业务依次使用 `grow_contract`、`grow_fulfillment` 和 `upsert_stories`，自研领域使用 `grow_domain` 和 `upsert_stories`。会话层的 19 个算子中，16 个通过 MCP 暴露。调用允许使用业务键，落盘引用使用 UUID。生长写入附带 `sensorBlockers` 摘要。传感器循环统计重复的显式检查，同一缺口可以在故事逐步建成前出现在多个阶段的摘要中。
+首轮起草先用 `get_modeling_bootstrap_context`。合同业务依次使用 `grow_contract`、`grow_fulfillment`、`trace_evidence`（按已知来源追溯）和 `upsert_stories`，自研领域使用 `grow_domain` 和 `upsert_stories`。会话层的 20 个算子中，17 个通过 MCP 暴露。调用允许使用业务键，落盘引用使用 UUID。生长写入附带 `sensorBlockers` 摘要。传感器循环统计重复的显式检查，同一缺口可以在故事逐步建成前出现在多个阶段的摘要中。
 
 ### 1.3 内建确定性传感器与三道独立关卡
 

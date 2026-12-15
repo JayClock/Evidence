@@ -10,6 +10,7 @@ import {
   isCapabilityRole,
   isEvidenceEntity,
   validateAttributeSource,
+  type AttributeAST,
   type DomainModelDocument,
   equalJsonData,
   uniqueId,
@@ -21,6 +22,28 @@ import { addAttributeMutator } from './attributeMutations.js';
 import { requireEntity, requireAttribute, fail, modelIds } from './guards.js';
 import { deleteRuleMutator, updateRuleMutator } from './ruleMutations.js';
 import type { OperatorResult } from './operators.js';
+import { resolveEntityInDraft } from './resolveRef.js';
+
+type FieldSourceDecision = z.output<typeof FieldSourceDecisionSchema>;
+
+export function fieldFromCapabilityOutput(
+  draft: DomainModelDocument,
+  attribute: string,
+  decision: FieldSourceDecision,
+): AttributeAST | undefined {
+  if (decision.kind !== 'direct' || !decision.createFromOutput) return;
+  const { source } = decision;
+  if (source.kind !== 'capability-output')
+    return fail('attribute.source', '只有能力输出能提供新字段的契约。');
+  const role = resolveEntityInDraft(draft, source.roleRef);
+  const output =
+    isCapabilityRole(role) &&
+    role.capabilities
+      ?.find((operation) => operation.name === source.operation)
+      ?.outputs.find(({ name }) => name === source.output);
+  if (!output) return fail('attribute.source', '找不到指定的能力操作输出。');
+  return { ...output, name: attribute };
+}
 
 export function bindKeyDataSourceMutator(
   draft: DomainModelDocument,
@@ -31,28 +54,17 @@ export function bindKeyDataSourceMutator(
   }: {
     evidenceRef: string;
     attribute: string;
-    decision: z.output<typeof FieldSourceDecisionSchema>;
+    decision: FieldSourceDecision;
   },
 ): OperatorResult {
   const evidence = requireEntity(draft, evidenceRef);
   if (!isEvidenceEntity(evidence))
     throw new Error('请选择凭证上的关键数据项。');
   const existing = findAttribute(evidence, attribute);
-  let field = existing;
-  if (decision.kind === 'direct' && decision.createFromOutput && !field) {
-    const { source } = decision;
-    if (source.kind !== 'capability-output')
-      return fail('attribute.source', '只有能力输出能提供新字段的契约。');
-    const role = requireEntity(draft, source.roleRef);
-    const output =
-      isCapabilityRole(role) &&
-      role.capabilities
-        ?.find((op) => op.name === source.operation)
-        ?.outputs.find((o) => o.name === source.output);
-    if (!output) return fail('attribute.source', '找不到指定的能力操作输出。');
-    field = { ...output, name: attribute };
-  }
-  field ??= requireAttribute(evidence, attribute);
+  const field =
+    existing ??
+    fieldFromCapabilityOutput(draft, attribute, decision) ??
+    requireAttribute(evidence, attribute);
   if (decision.kind === 'direct') {
     const entities = new Map(
       draft.entities.map((entity) => [entity.id, entity]),
