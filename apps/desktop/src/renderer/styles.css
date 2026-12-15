@@ -20,6 +20,20 @@
 @source '../../../../libs/desktop/feature-delivery/src';
 
 @theme static {
+  /* Motion: DESIGN.md §7. Use semantic durations even for color-only feedback. */
+  --duration-state: 100ms;
+  --duration-disclosure: 180ms;
+  --duration-panel: 200ms;
+  --duration-enter: 240ms;
+  --duration-exit: 160ms;
+  --duration-flow: 1100ms;
+  --ease-state: ease-out;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-flow: linear;
+  --default-transition-duration: var(--duration-state);
+  --default-transition-timing-function: var(--ease-state);
+
   --color-background: #f8fafc;
   --color-surface: #ffffff;
   --color-popover: var(--color-surface);
@@ -102,10 +116,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Spatial and looping effects opt in with motion-safe or no-preference.
+   The reduce baseline keeps final states and immediate color feedback. */
 @media (prefers-reduced-motion: reduce) {
-  [data-workbench-dialog],
-  [data-workbench-dialog] [data-slot='button-spinner'] {
-    animation: none;
+  :root {
+    --duration-state: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
   }
 }
 
