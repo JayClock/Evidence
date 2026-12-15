@@ -36,12 +36,17 @@ export const useEditorSurfaces = (
   }, [session]);
   const lens = useWorkbenchLens(preferences);
   const { showReview, showEngineering, closeDelivery } = lens;
-  const layout = useWorkspaceLayoutState();
   const [chainDebugOpen, setChainDebugOpen] = useState(false);
+  const [ledgerOpen, setLedgerOpen] = useState(false);
+  const layout = useWorkspaceLayoutState(
+    chainDebugOpen &&
+      lens.canvasLens === 'engineering' &&
+      !lens.deliveryOpen &&
+      !ledgerOpen,
+  );
   useLayoutEffect(() => {
     if (lens.canvasLens === 'business') setChainDebugOpen(false);
   }, [lens.canvasLens]);
-  const [ledgerOpen, setLedgerOpen] = useState(false);
   const openChainDebug = useCallback(() => {
     showEngineering();
     setChainDebugOpen(true);

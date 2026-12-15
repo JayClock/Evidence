@@ -6,7 +6,14 @@ import {
 } from '@evidence/desktop-contracts/agentIpc';
 import { AiModelStatusPill } from '../../components/settings/AiModelStatusPill';
 import { AgentSwitch } from '../../components/settings/AgentSwitch';
-import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ExternalThreadProvider,
   MessageNotSentError,
@@ -239,6 +246,8 @@ export const EditorAiComposer = ({
     },
     [focusInquiry],
   );
+  const [dismissedPatch, setDismissedPatch] = useState<string>();
+  const patch = checkpoints.latest;
   const latestResponse = agent.messages.findLast(
     ({ role }) => role === 'assistant',
   );
@@ -285,19 +294,6 @@ export const EditorAiComposer = ({
         data-region="editor-ai-composer"
         ref={surfaces.commandBarRef}
         className="relative mx-auto flex w-full max-w-3xl flex-col items-center"
-        onBlur={(event) => {
-          const next = event.relatedTarget;
-          if (
-            next instanceof Element &&
-            (event.currentTarget.contains(next) ||
-              next.closest(
-                '[data-slot="dropdown-menu-content"], [role="dialog"], [role="menu"], [role="alertdialog"]',
-              ))
-          )
-            return;
-          if (threadOpen && !surfaces.deliveryOpen && next !== null)
-            closeCanvasAi();
-        }}
       >
         <div
           hidden={!threadOpen}
@@ -314,19 +310,6 @@ export const EditorAiComposer = ({
             onStop={agent.stop}
           />
           <div className="max-h-40 shrink-0 space-y-1 overflow-auto border-t border-border p-2">
-            {checkpoints.latest && (
-              <div data-region="turn-checkpoint-bar">
-                <InlinePatchCard
-                  checkpoint={checkpoints.latest}
-                  history={checkpoints.history}
-                  busy={modelActionsBlocked}
-                  canRevert={checkpoints.canRevert}
-                  onOpenStory={surfaces.enterStoryReview}
-                  onRevert={checkpoints.revert}
-                  onRestore={checkpoints.restore}
-                />
-              </div>
-            )}
             <ThreadFollowupSuggestions aria-label="AI 意图" />
             <div className="flex flex-wrap items-center gap-1 empty:hidden">
               {ai && (
@@ -343,6 +326,28 @@ export const EditorAiComposer = ({
             )}
           </div>
         </div>
+        {patch && dismissedPatch !== patch.turnId && (
+          <div
+            data-region="turn-checkpoint-bar"
+            className="mb-2 max-h-[25vh] w-full overflow-auto rounded-lg border border-border bg-surface p-2 shadow-hud"
+          >
+            <InlinePatchCard
+              checkpoint={patch}
+              history={checkpoints.history}
+              busy={modelActionsBlocked}
+              canRevert={checkpoints.canRevert}
+              onOpenStory={surfaces.enterStoryReview}
+              onRevert={checkpoints.revert}
+              onRestore={checkpoints.restore}
+              onDismiss={() => {
+                setDismissedPatch(patch.turnId);
+                surfaces.commandBarRef.current
+                  ?.querySelector<HTMLElement>('[data-canvas-thread-toggle]')
+                  ?.focus();
+              }}
+            />
+          </div>
+        )}
         <div
           className={cn(
             'pointer-events-auto flex h-11 w-full min-w-0 items-center gap-2 rounded-full border border-border bg-surface pr-2 pl-3 shadow-hud focus-within:border-primary',

@@ -480,7 +480,23 @@ describe('Editor modeling and patch review', () => {
     );
     expect(api.calls.prompt).toHaveLength(0);
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
-    expect(screen.getByRole('button', { name: '撤回本轮' })).toBeEnabled();
+    const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
+    const canvasNode = screen.getByRole('button', { name: /^采购协议（/ });
+    act(() => canvasNode.focus());
+    fireEvent.click(canvasNode);
+    expect(dock).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '收起对话' }));
+    expect(dock).not.toBeVisible();
+    const patch = within(screen.getByRole('region', { name: '本轮模型修改' }));
+    const undo = patch.getByRole('button', { name: '撤回本轮' });
+    expect(undo).toBeEnabled();
+    fireEvent.click(undo);
+    const restoredInbox = await screen.findByRole('region', {
+      name: '待确认收件箱',
+    });
+    expect(
+      within(restoredInbox).getByRole('button', { name: /签署即生效/ }),
+    ).toBeVisible();
   });
 
   it('anchors a new field dispute to its step and rewinds a synchronized terminology edit', async () => {

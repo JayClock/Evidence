@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -21,6 +21,7 @@ export interface InlinePatchCardProps {
   canRevert: boolean;
   onOpenStory?: (flowId: string) => void;
   onRevert: () => void;
+  onDismiss?: () => void;
   onRestore: (turnId: string) => void;
 }
 
@@ -32,6 +33,7 @@ export const InlinePatchCard = ({
   canRevert,
   onOpenStory,
   onRevert,
+  onDismiss,
   onRestore,
 }: InlinePatchCardProps) => {
   const {
@@ -119,6 +121,17 @@ export const InlinePatchCard = ({
               ))}
           </DropdownMenuContent>
         </DropdownMenu>
+        {onDismiss && (
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-label="收起变更摘要"
+            onClick={onDismiss}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        )}
       </div>
       {!compact && assumptionDelta.length > 0 && (
         <ul
