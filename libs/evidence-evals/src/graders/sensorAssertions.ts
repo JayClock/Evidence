@@ -467,7 +467,9 @@ function fulfillmentTopologyIssues(
         .rules()
         .filter(
           ({ kind, bindings, expression }) =>
-            (kind === 'precondition' || kind === 'breach') &&
+            (kind === 'precondition' ||
+              kind === 'eligibility' ||
+              kind === 'breach') &&
             Object.entries(bindings).some(
               ([alias, binding]) =>
                 'ref' in binding &&
