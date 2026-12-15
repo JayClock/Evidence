@@ -1,3 +1,4 @@
+import { EntityRefSchema, resolveEntityInDraft } from '@evidence/model-session';
 import {
   buildForkTreeGroups,
   createDomainGraph,
@@ -13,7 +14,6 @@ import {
 } from '@evidence/fulfillment';
 import {
   DomainIdSchema,
-  EntityIdSchema,
   ownerContextOf,
   TimestampSchema,
   type DomainModelDocument,
@@ -25,7 +25,7 @@ export const entitySearchParameters = z.strictObject({
   query: z.string().trim().min(1).optional(),
   category: z.enum(['context', 'participant', 'role', 'evidence']).optional(),
   kind: z.string().trim().min(1).optional(),
-  contextRef: EntityIdSchema.optional(),
+  contextRef: EntityRefSchema.optional(),
   limit: z.int().min(1).max(100).optional(),
 });
 
@@ -40,11 +40,12 @@ export function searchModelEntities(
   }: z.infer<typeof entitySearchParameters>,
 ) {
   const term = query?.toLowerCase();
+  const contextId = contextRef && resolveEntityInDraft(document, contextRef).id;
   const matches = document.entities.filter(
     (entity) =>
       (category === undefined || entity.category === category) &&
       (kind === undefined || entity.kind === kind) &&
-      (contextRef === undefined || ownerContextOf(entity) === contextRef) &&
+      (contextId === undefined || ownerContextOf(entity) === contextId) &&
       (term === undefined ||
         [entity.key, entity.name, entity.label].some((value) =>
           value.toLowerCase().includes(term),

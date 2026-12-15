@@ -198,14 +198,18 @@ export function upsertStories(
       const next = {
         ...source,
         primaryContextRef: entityIdOf(draft, source.primaryContextRef),
-        inputs: source.inputs?.map((slot) => ({
-          ...slot,
-          entityRef: entityIdOf(draft, slot.entityRef),
-        })),
-        fixtures: source.fixtures?.map((fact) => ({
-          ...fact,
-          workObjectRef: entityIdOf(draft, fact.workObjectRef),
-        })),
+        ...(source.inputs && {
+          inputs: source.inputs.map((slot) => ({
+            ...slot,
+            entityRef: entityIdOf(draft, slot.entityRef),
+          })),
+        }),
+        ...(source.fixtures && {
+          fixtures: source.fixtures.map((fact) => ({
+            ...fact,
+            workObjectRef: entityIdOf(draft, fact.workObjectRef),
+          })),
+        }),
         steps: source.steps.map((step) => resolveStep(draft, step)),
       };
       if (draft.stories.some(({ id }) => id === next.id)) {

@@ -257,6 +257,15 @@ const readToolByDomain = {
 } as const;
 
 const operatorDomain = {
+  grow_domain: 'aggregate',
+  grow_contract: 'context',
+  grow_fulfillment: 'fulfillment',
+  upsert_entities: 'entity',
+  upsert_relationships: 'relationship',
+  delete_relationships: 'relationship',
+  upsert_stories: 'story',
+  delete_stories: 'story',
+  mutate_rules: 'rule',
   update_model_manifest: 'model',
   create_entities: 'entity',
   update_entity: 'entity',
@@ -428,7 +437,7 @@ describe('createEvidenceTools', () => {
         source: 'authored',
         storyId: story.id,
         stepId: story.steps[0]!.id,
-        suggestedOperators: ['upsert_story_step'],
+        suggestedOperators: ['upsert_stories'],
       },
     });
     const receipt = document.entities.find(
@@ -440,7 +449,7 @@ describe('createEvidenceTools', () => {
     expect((await tool.run(gapSlotFocus)).value).toMatchObject({
       gapSlotFocus: {
         category: 'example',
-        suggestedOperators: ['upsert_story_step'],
+        suggestedOperators: ['upsert_stories'],
       },
     });
     expect(await tool.run({ ...gapSlotFocus, stepSequence: 99 })).toMatchObject(
@@ -472,7 +481,7 @@ describe('createEvidenceTools', () => {
       gapSlotFocus: {
         category: 'modeling',
         source: 'structural',
-        suggestedOperators: ['add_attribute', 'update_attribute'],
+        suggestedOperators: ['upsert_entities'],
       },
     });
   });
@@ -770,6 +779,45 @@ describe('createEvidenceTools', () => {
     }
   });
 
+  it('bootstraps the current focus and resolves explicit business keys', async () => {
+    const document = createProcurementModel();
+    const entity = document.entities[0]!;
+    const client = createClient({
+      getDomainModel: vi.fn(async () => ({
+        document,
+        summary: {
+          contracts: 1,
+          fulfillments: 1,
+          entities: document.entities.length,
+          rules: document.rules.length,
+        },
+      })),
+    });
+    const tools = createEvidenceTools(client);
+    const bootstrap = tools.find(
+      ({ name }) => name === TOOL_NAMES.modelingBootstrapContext,
+    )!;
+    const focus = tools.find(({ name }) => name === TOOL_NAMES.focusContext)!;
+    expect(
+      (await bootstrap.run({ businessBrief: '采购商品' })).value,
+    ).toMatchObject({
+      focus: expect.anything(),
+      model: {
+        entities: expect.arrayContaining([
+          expect.objectContaining({ key: entity.key }),
+        ]),
+      },
+      matches: expect.anything(),
+    });
+    expect(client.getDomainModel).toHaveBeenCalledOnce();
+    expect(await focus.run({ nodeRefs: [entity.key] })).toEqual(
+      await focus.run({ nodeRefs: [entity.id] }),
+    );
+    await expect(
+      focus.run({ nodeRefs: [entity.key], edgeRef: 'relation.invalid' }),
+    ).rejects.toThrow();
+  });
+
   it('registers the read and operator tools', () => {
     const evidenceToolNames = Object.values(TOOL_NAMES);
     expect(evidenceToolNames).toEqual([
@@ -780,6 +828,8 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.stageGate,
       TOOL_NAMES.runSensors,
       TOOL_NAMES.getApiDiff,
+      TOOL_NAMES.modelingBootstrapContext,
+      TOOL_NAMES.focusContext,
       TOOL_NAMES.getCanvasFocusContext,
       TOOL_NAMES.getEntityFocusContext,
       TOOL_NAMES.getRelationshipFocusContext,

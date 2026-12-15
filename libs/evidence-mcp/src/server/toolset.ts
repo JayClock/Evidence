@@ -1,4 +1,9 @@
-import { StoryReviewFocusSchema } from '@evidence/model-session';
+import {
+  EntityRefSchema,
+  resolveEntityInDraft,
+  StoryReviewFocusSchema,
+} from '@evidence/model-session';
+import { matchBusinessArchetype } from '@evidence/model-core';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import {
@@ -57,6 +62,8 @@ export const TOOL_NAMES = {
   stageGate: 'run_stage_gate',
   runSensors: 'run_sensors',
   getApiDiff: 'get_api_diff',
+  modelingBootstrapContext: 'get_modeling_bootstrap_context',
+  focusContext: 'get_focus_context',
   getCanvasFocusContext: 'get_canvas_focus_context',
   getEntityFocusContext: 'get_entity_focus_context',
   getRelationshipFocusContext: 'get_relationship_focus_context',
@@ -73,6 +80,121 @@ const json = (value: unknown): EvidenceToolResult => ({
   value,
 });
 
+const gapSlotSchema = z.strictObject({
+  flowId: z.string().min(1).max(256),
+  stepSequence: z.number().int().positive(),
+  entityId: EntityRefSchema,
+  kind: z.enum(gapSlotKinds),
+});
+const focusSchema = z
+  .strictObject({
+    mode: z
+      .enum(['current', 'entities', 'relationship', 'gap_slot', 'story_review'])
+      .optional(),
+    nodeRefs: EntityRefSchema.array().min(1).optional(),
+    edgeRef: DomainIdSchema.optional(),
+    gapSlotFocus: gapSlotSchema.optional(),
+    storyReviewFocus: StoryReviewFocusSchema.optional(),
+  })
+  .refine(({ mode, nodeRefs, edgeRef, gapSlotFocus, storyReviewFocus }) => {
+    const supplied = [
+      nodeRefs && 'entities',
+      edgeRef && 'relationship',
+      gapSlotFocus && 'gap_slot',
+      storyReviewFocus && 'story_review',
+    ].filter(Boolean);
+    return (
+      supplied.length <= 1 && (!mode || mode === (supplied[0] ?? 'current'))
+    );
+  }, 'Select one focus target and, if supplied, its matching mode.');
+
+async function readFocus(
+  client: EvidenceMcpAppClient,
+  input: z.output<typeof focusSchema>,
+) {
+  const [state, { document }] = await Promise.all([
+    client.getAppState(),
+    client.getDomainModel({ includeRules: true }),
+  ]);
+  const resolve = (ref: string) => resolveEntityInDraft(document, ref).id;
+  const { nodeRefs, edgeRef, gapSlotFocus, storyReviewFocus } = input;
+  if (nodeRefs)
+    return canvasFocus(
+      document,
+      { mode: 'entities', nodeRefs: nodeRefs.map(resolve) },
+      state.whatIf,
+    );
+  if (edgeRef) return canvasFocus(document, { mode: 'relationship', edgeRef });
+  if (gapSlotFocus)
+    return canvasFocus(
+      document,
+      {
+        mode: 'gap_slot',
+        gapSlotFocus: {
+          ...gapSlotFocus,
+          entityId: resolve(gapSlotFocus.entityId),
+        },
+      },
+      state.whatIf,
+      state.storyReadiness,
+    );
+  if (storyReviewFocus)
+    return canvasFocus(document, { mode: 'story_review', storyReviewFocus });
+  return currentFocus(document, state);
+}
+
+function currentFocus(
+  document: import('@evidence/schema').DomainModelDocument,
+  state: Awaited<ReturnType<EvidenceMcpAppClient['getAppState']>>,
+) {
+  return canvasFocus(
+    document,
+    {
+      mode: 'current',
+      selection: state.selection ?? { kind: 'none' },
+      reviewRequest: state.reviewRequest,
+      storyReviewFocus: state.storyReviewFocus,
+    },
+    state.whatIf,
+    state.storyReadiness,
+  );
+}
+
+async function resolveReadRef(client: EvidenceMcpAppClient, ref: string) {
+  if (EntityIdSchema.safeParse(ref).success) return ref;
+  const { document } = await client.getDomainModel({
+    includeRules: false,
+    includeStories: false,
+  });
+  return resolveEntityInDraft(document, ref).id;
+}
+
+async function readSensorBlockers(client: EvidenceMcpAppClient) {
+  const { value } = await client.readModelDiagnostics({
+    method: 'run_sensors',
+  });
+  const report = z
+    .object({
+      issues: z.array(
+        z.object({
+          severity: z.string(),
+          code: z.string(),
+          message: z.string(),
+          targetNodeId: z.string().optional(),
+          contextRef: z.string().optional(),
+        }),
+      ),
+    })
+    .parse(value);
+  const blockers = report.issues.filter(({ severity }) => severity === 'block');
+  return {
+    blockCount: blockers.length,
+    issues: blockers
+      .slice(0, 12)
+      .map(({ severity: _severity, ...issue }) => issue),
+  };
+}
+
 /**
  * The tools the desktop exposes to external agents.
  *
@@ -83,6 +205,54 @@ const json = (value: unknown): EvidenceToolResult => ({
 export const createEvidenceTools = (
   client: EvidenceMcpAppClient,
 ): readonly EvidenceTool[] => [
+  defineTool({
+    name: TOOL_NAMES.modelingBootstrapContext,
+    title: '读取建模起点',
+    description:
+      '一次读取当前画布与审阅上下文、模型对象和故事摘要，以及可选业务材料匹配。',
+    inputSchema: z.strictObject({
+      businessBrief: z.string().trim().min(1).optional(),
+    }),
+    annotations: READ_ONLY,
+    run: async ({ businessBrief }) => {
+      const [state, { document }, matches] = await Promise.all([
+        client.getAppState(),
+        client.getDomainModel({ includeRules: true }),
+        Promise.resolve().then(
+          () => businessBrief && matchBusinessArchetype(businessBrief),
+        ),
+      ]);
+      return json({
+        focus: currentFocus(document, state).value,
+        model: {
+          entities: document.entities.map(
+            ({ id, key, label, category, kind }) => ({
+              id,
+              key,
+              label,
+              category,
+              kind,
+            }),
+          ),
+          stories: [
+            ...document.stories,
+            ...(document.domainStories ?? []),
+            ...document.readStories,
+          ].map(({ id, title, type }) => ({ id, title, type })),
+        },
+        ...(matches && { matches }),
+      });
+    },
+  }),
+  defineTool({
+    name: TOOL_NAMES.focusContext,
+    title: '读取建模焦点',
+    description:
+      '无参读取当前选区、推演或审阅。可指定 nodeRefs、edgeRef、gapSlotFocus 或 storyReviewFocus 中的一项。',
+    inputSchema: focusSchema,
+    annotations: READ_ONLY,
+    run: (input) => readFocus(client, input),
+  }),
   defineTool({
     name: TOOL_NAMES.appState,
     title: '读取 Evidence 桌面端状态',
@@ -100,7 +270,7 @@ export const createEvidenceTools = (
     inputSchema: z
       .object({
         contextRef:
-          EntityIdSchema.optional().describe('可选：只返回该上下文内的对象。'),
+          EntityRefSchema.optional().describe('可选：只返回该上下文内的对象。'),
         includeRules: z
           .boolean()
           .optional()
@@ -112,7 +282,15 @@ export const createEvidenceTools = (
       })
       .strict(),
     annotations: READ_ONLY,
-    run: async (input) => json(await client.getDomainModel(input)),
+    run: async ({ contextRef, ...input }) =>
+      json(
+        await client.getDomainModel({
+          ...input,
+          ...(contextRef && {
+            contextRef: await resolveReadRef(client, contextRef),
+          }),
+        }),
+      ),
   }),
   defineTool({
     name: TOOL_NAMES.modelHistory,
@@ -133,7 +311,7 @@ export const createEvidenceTools = (
       '按 1:1 渲染当前画布或指定对象并返回 PNG，用于视觉审查模型拓扑与排版。截图不含编辑器辅助线。',
     inputSchema: z
       .object({
-        targetNodeId: EntityIdSchema.optional().describe(
+        targetNodeId: EntityRefSchema.optional().describe(
           '可选：目标对象 ID，缺省为当前选区或整个画布。',
         ),
       })
@@ -142,7 +320,7 @@ export const createEvidenceTools = (
     run: async (input) => {
       const screenshot = await client.getScreenshot({
         ...(typeof input.targetNodeId === 'string'
-          ? { targetNodeId: input.targetNodeId }
+          ? { targetNodeId: await resolveReadRef(client, input.targetNodeId) }
           : {}),
       });
 
@@ -256,7 +434,7 @@ export const createEvidenceTools = (
     description:
       '运行一致性和关键数据传感器。检查全图时省略 scope 或传 null；检查指定范围时只传独立上下文的 UUID，不传凭证 ID。includeKeyDataDetails 为 true 时附带同一轮检查的待决项和派生明细。',
     inputSchema: z.strictObject({
-      scope: EntityIdSchema.nullish(),
+      scope: EntityRefSchema.nullish(),
       includeKeyDataDetails: z.boolean().optional(),
     }),
     annotations: READ_ONLY,
@@ -266,7 +444,9 @@ export const createEvidenceTools = (
           await client.readModelDiagnostics({
             method: 'run_sensors',
             ...input,
-            ...(scope == null ? {} : { scope }),
+            ...(scope == null
+              ? {}
+              : { scope: await resolveReadRef(client, scope) }),
           })
         ).value,
       ),
@@ -295,6 +475,7 @@ export const createEvidenceTools = (
     loadDocument: async () =>
       (await client.getDomainModel({ includeRules: true })).document,
     commitOperator: (request) => client.commitOperator(request),
+    readSensorBlockers: () => readSensorBlockers(client),
   }).map(
     (tool): EvidenceTool => ({
       name: tool.name,
@@ -331,11 +512,17 @@ export const createEvidenceTools = (
     inputSchema: z
       .object({
         routeId: z.string().min(1).optional(),
-        roleRef: EntityIdSchema,
+        roleRef: EntityRefSchema,
       })
       .strict(),
     annotations: READ_ONLY,
-    run: async (input) => json(await client.getApiNetworkNextHops(input)),
+    run: async ({ roleRef, ...input }) =>
+      json(
+        await client.getApiNetworkNextHops({
+          ...input,
+          roleRef: await resolveReadRef(client, roleRef),
+        }),
+      ),
   }),
   defineTool({
     name: TOOL_NAMES.previewOpenApiContract,

@@ -359,6 +359,103 @@ const safeReference = {
   label: '佐证',
 } as const;
 const cases = {
+  grow_domain: {
+    valid: {
+      context: { key: 'domain.parity', label: '领域' },
+      participants: [{ key: 'thing.parity', label: '对象', kind: 'thing' }],
+    },
+    invalid: {
+      context: { key: 'domain.parity', label: '领域', rootRefs: [missing] },
+      participants: [{ key: 'thing.parity', label: '对象', kind: 'thing' }],
+    },
+  },
+  grow_contract: {
+    valid: {
+      contracts: [
+        {
+          key: 'context.parity',
+          label: '合同',
+          roles: [
+            { key: 'role.parity-a', label: '甲方' },
+            { key: 'role.parity-b', label: '乙方' },
+          ],
+          contractEvidence: { key: 'contract.parity', label: '合同' },
+        },
+      ],
+    },
+    invalid: {
+      contracts: [
+        {
+          key: 'context.parity',
+          label: '合同',
+          roles: [
+            { key: 'role.parity-a', label: '甲方' },
+            { key: 'role.parity-b', label: '乙方' },
+          ],
+          contractEvidence: { key: 'contract.parity', label: '合同' },
+          signedFromProposalRef: missing,
+        },
+      ],
+    },
+  },
+  grow_fulfillment: {
+    valid: {
+      contractContextRef: story.primaryContextRef,
+      boundaryRoles: [
+        { key: 'role.parity', label: '外部系统', kind: 'third_party' },
+      ],
+    },
+    invalid: {
+      contractContextRef: missing,
+      boundaryRoles: [
+        { key: 'role.parity', label: '外部系统', kind: 'third_party' },
+      ],
+    },
+  },
+  upsert_entities: {
+    valid: { entities: [{ ref: freeEntity, notes: 'Awaiting approval' }] },
+    invalid: { entities: [{ ref: capabilityRoleRef, entryPlacement: null }] },
+  },
+  upsert_relationships: {
+    valid: { relationships: [safeReference] },
+    invalid: {
+      relationships: [{ ...safeReference, targetRef: safeReference.sourceRef }],
+    },
+  },
+  delete_relationships: {
+    valid: { relationshipIds: ['relation.external'] },
+    invalid: { relationshipIds: [missing] },
+  },
+  upsert_stories: {
+    valid: {
+      stories: [
+        { kind: 'fulfillment', story: { ...story, id: 'parity-copy' } },
+      ],
+    },
+    invalid: {
+      stories: [
+        {
+          kind: 'fulfillment',
+          story: { ...story, id: 'parity-copy', primaryContextRef: missing },
+        },
+      ],
+    },
+  },
+  delete_stories: {
+    valid: { storyIds: ['signing'], cascade: true },
+    invalid: { storyIds: [missing] },
+  },
+  mutate_rules: {
+    valid: {
+      upsert: [
+        { ruleId: model().rules[0]!.id, patch: { description: 'Rule parity' } },
+      ],
+    },
+    invalid: {
+      upsert: [{ ruleId: missing, patch: { description: 'Rule parity' } }],
+    },
+  },
+
   update_model_manifest: {
     valid: { name: 'Revised model', readme: 'Project notes' },
     invalid: { entryContextRefs: [freeEntity] },

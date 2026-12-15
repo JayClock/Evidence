@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import {
-  EntityIdSchema,
   DomainModelValidationError,
   timeAttributeOf,
   type DomainModelDocument,
 } from '@evidence/schema';
 import {
+  EntityRefSchema,
+  findEntityByRef,
+  resolveEntityInDraft,
   MODEL_OPERATORS,
   ModelMutationError,
   type ModelOperatorName,
@@ -85,6 +87,10 @@ const MODEL_READ_ANNOTATIONS = {
 
 export interface ModelToolPorts {
   loadDocument: () => Promise<DomainModelDocument>;
+  readSensorBlockers?: () => Promise<{
+    blockCount: number;
+    issues: readonly unknown[];
+  }>;
   commitOperator: (request: ModelPatchRequest) => Promise<ModelPatchResult>;
 }
 export interface ModelToolResult {
@@ -145,7 +151,24 @@ export const createModelTools = (
               isError: true,
             };
           const { operatorResult, ...commit } = result;
-          const value = { ...operatorResult, ...commit };
+          const checkBlockers =
+            ports.readSensorBlockers &&
+            [
+              'grow_domain',
+              'grow_contract',
+              'grow_fulfillment',
+              'upsert_stories',
+            ].includes(def.name);
+          const sensorBlockers = checkBlockers
+            ? await ports.readSensorBlockers!().catch(() => ({
+                unavailable: true,
+              }))
+            : undefined;
+          const value = {
+            ...operatorResult,
+            ...commit,
+            ...(sensorBlockers && { sensorBlockers }),
+          };
           return { text: JSON.stringify(value, null, 2), value };
         } catch (error) {
           const message = error instanceof Error ? error.message : '未知原因';
@@ -202,10 +225,11 @@ export const createModelTools = (
       description:
         '只读查看履约请求（可尚未配对）的时限、已建确认和多级处置分支。',
       readOnly: true,
-      parameters: z.object({ requestRef: EntityIdSchema }).strict(),
-      run: async ({ requestRef }) => {
+      parameters: z.object({ requestRef: EntityRefSchema }).strict(),
+      run: async ({ requestRef: ref }) => {
         const model = await ports.loadDocument();
         const graph = createDomainGraph(model);
+        const requestRef = findEntityByRef(model, ref)?.id ?? ref;
         const pair = graph.fulfillmentPair(requestRef);
         if (pair === undefined) {
           const error = '没有找到该履约请求。';
@@ -310,25 +334,33 @@ export const createModelTools = (
       label: '查看领域聚合树',
       description:
         '读取领域根、父子路径、归属角色、全局角色与写权限。可按 contextRef 筛选。',
-      parameters: z.strictObject({ contextRef: EntityIdSchema.optional() }),
+      parameters: z.strictObject({ contextRef: EntityRefSchema.optional() }),
       readOnly: true,
-      run: async ({ contextRef }) =>
-        json([
-          ...aggregateTree(await ports.loadDocument(), contextRef).values(),
-        ]),
+      run: async ({ contextRef }) => {
+        const document = await ports.loadDocument();
+        return json([
+          ...aggregateTree(
+            document,
+            contextRef && resolveEntityInDraft(document, contextRef).id,
+          ).values(),
+        ]);
+      },
     }),
     define({
       name: MODEL_TOOL_NAMES.listDomainStories,
       label: '列出领域生命周期',
       description: '查看领域故事及其操作步骤，可按领域上下文过滤。',
-      parameters: z.strictObject({ contextRef: EntityIdSchema.optional() }),
+      parameters: z.strictObject({ contextRef: EntityRefSchema.optional() }),
       readOnly: true,
-      run: async ({ contextRef }) =>
-        json(
-          ((await ports.loadDocument()).domainStories ?? []).filter(
-            (story) => !contextRef || story.contextRef === contextRef,
+      run: async ({ contextRef }) => {
+        const document = await ports.loadDocument();
+        const id = contextRef && resolveEntityInDraft(document, contextRef).id;
+        return json(
+          (document.domainStories ?? []).filter(
+            (story) => !id || story.contextRef === id,
           ),
-        ),
+        );
+      },
     }),
     define({
       name: MODEL_TOOL_NAMES.inspectStory,

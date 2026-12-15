@@ -26,17 +26,17 @@ import type { McpAppState } from '../types.js';
 const operatorsByGap = {
   assumption: [],
   delivery_hardening: [],
-  missing_role: ['bind_party_role'],
-  missing_confirmation: ['split_evidence_to_pair'],
-  missing_time_attribute: ['add_attribute', 'update_attribute'],
-  missing_as_of: ['upsert_story_step'],
-  missing_data_source: ['bind_key_data_source'],
-  missing_required_value: ['upsert_story_step'],
-  invalid_example_attribute: ['upsert_story_step'],
-  missing_breach: ['record_breach_outcome'],
+  missing_role: ['upsert_entities'],
+  missing_confirmation: ['upsert_entities'],
+  missing_time_attribute: ['upsert_entities'],
+  missing_as_of: ['upsert_stories'],
+  missing_data_source: ['upsert_entities'],
+  missing_required_value: ['upsert_stories'],
+  invalid_example_attribute: ['upsert_stories'],
+  missing_breach: ['grow_fulfillment'],
   unbound_route: [],
-  missing_causal_dependency: ['upsert_story_step'],
-  unresolvable_derivation: ['bind_key_data_source', 'update_rule'],
+  missing_causal_dependency: ['upsert_stories'],
+  unresolvable_derivation: ['upsert_entities', 'mutate_rules'],
 } as const satisfies Record<FlowGapKind, readonly string[]>;
 
 export const gapSlotKinds = Object.keys(operatorsByGap) as FlowGapKind[];
