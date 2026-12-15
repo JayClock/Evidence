@@ -46,7 +46,6 @@
     "evals:ablation": "nx run evidence-evals:eval-ablation --",
     "evals:matrix": "nx run evidence-evals:eval-matrix --",
     "evals:view": "promptfoo view",
-    "evals:import-traces": "nx run evidence-evals:import-traces --",
     "docs:dev": "pnpm --filter @evidence/docs dev",
     "docs:build": "nx build docs",
     "docs:preview": "pnpm --filter @evidence/docs preview",
@@ -54,7 +53,6 @@
     "docs:test": "node --test tools/docs/check-docs-drift.spec.mjs",
     "c4:check": "nx run workspace:c4-check",
     "c4:test": "node --test tools/architecture/check-c4-drift.test.mjs",
-    "evals:trace": "nx run evidence-evals:import-traces -- --dump-only --trace-id",
     "evals:hardening": "nx run evidence-evals:eval-hardening --",
     "evals:grader-calibration": "nx run evidence-evals:eval-grader-calibration --"
   },

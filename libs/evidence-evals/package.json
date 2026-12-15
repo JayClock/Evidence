@@ -67,12 +67,6 @@
           "build"
         ]
       },
-      "import-traces": {
-        "command": "node --env-file-if-exists=.env --env-file-if-exists=.env.local libs/evidence-evals/dist/sync/importFromLangfuse.js",
-        "dependsOn": [
-          "build"
-        ]
-      },
       "eval-hardening": {
         "command": "promptfoo eval -c libs/evidence-evals/promptfoo/hardening.yaml --no-cache -o dist/evals/hardening.json dist/evals/hardening.html dist/evals/hardening.csv",
         "dependsOn": [
@@ -98,12 +92,11 @@
     "@evidence/model-session": "workspace:*",
     "@evidence/schema": "workspace:*",
     "@evidence/sensors": "workspace:*",
-    "@langfuse/client": "6.2.0",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "tslib": "^2.3.0",
-    "yaml": "2.9.0"
+    "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "promptfoo": "0.127.0"
+    "promptfoo": "0.127.0",
+    "yaml": "2.9.0"
   }
 }
