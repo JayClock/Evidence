@@ -1,0 +1,232 @@
+import { z } from 'zod';
+import {
+  EvidenceStageSchema,
+  assertValidDomainModel,
+  isContextEntity,
+  isEvidenceEntity,
+  type DomainModelDocument,
+} from '@evidence/schema';
+import { upsertEntities } from './batchEntities.js';
+import { upsertRelationships } from './batchRelationships.js';
+import { RuleDraftSchema, mutateRules } from './batchRules.js';
+import { fail, requireAttribute } from './guards.js';
+import {
+  NamedDraftSchema,
+  ParticipantGrowthDraftSchema,
+  TraceBoundaryRoleDraftSchema,
+  applySources,
+  attributes,
+  evidenceAttributes,
+  keyDataSources,
+  participantEntity,
+  referenceEdges,
+  tracesTo,
+  writeRoles,
+} from './growthDrafts.js';
+import {
+  EntityRefSchema,
+  findEntityByRef,
+  resolveEntityInDraft,
+} from './resolveRef.js';
+
+const SupportingEvidenceDraftSchema = NamedDraftSchema.extend({
+  kind: z.enum(['other_evidence', 'rfp', 'proposal']).default('other_evidence'),
+  stage: EvidenceStageSchema.optional(),
+  responsibleRoleRef: EntityRefSchema.optional().describe(
+    '出具支撑凭证的本地当事方角色。缺省继承锚点凭证的责任角色。',
+  ),
+  attributes,
+  keyDataSources,
+  tracesTo,
+});
+
+const DerivationRuleDraftSchema = RuleDraftSchema.omit({
+  type: true,
+  kind: true,
+  trigger: true,
+  counterexamples: true,
+}).extend({
+  contextRef: EntityRefSchema.optional(),
+  resultType: RuleDraftSchema.shape.resultType.optional(),
+  target: RuleDraftSchema.shape.target.unwrap().extend({
+    entityRef:
+      EntityRefSchema.optional().describe('派生目标凭证。缺省为锚点凭证。'),
+  }),
+});
+
+export const TraceEvidenceInputSchema = z
+  .strictObject({
+    anchorEvidenceRef: EntityRefSchema.describe('需要向上追溯的现有凭证。'),
+    contextRef: EntityRefSchema.optional().describe(
+      '新增边界角色和支撑凭证的上下文。缺省为锚点凭证的上下文。',
+    ),
+    domainParticipants: z.array(ParticipantGrowthDraftSchema).default([]),
+    boundaryRoles: z.array(TraceBoundaryRoleDraftSchema).default([]),
+    supportingEvidences: z.array(SupportingEvidenceDraftSchema).default([]),
+    tracesTo,
+    attributes: attributes.describe('在锚点凭证上补充或更新的字段。'),
+    keyDataSources: keyDataSources.describe('锚点凭证的关键数据来源。'),
+    derivationRules: z
+      .array(DerivationRuleDraftSchema)
+      .default([])
+      .describe(
+        '由目标字段触发的派生规则。结果类型缺省继承目标字段的数据类型。',
+      ),
+  })
+  .refine(
+    (input) =>
+      Boolean(
+        input.domainParticipants.length ||
+          input.boundaryRoles.length ||
+          input.supportingEvidences.length ||
+          input.tracesTo.length ||
+          input.attributes?.length ||
+          Object.keys(input.keyDataSources ?? {}).length ||
+          input.derivationRules.length,
+      ),
+    '请至少声明一项追溯目标、边界角色、支撑凭证、字段、数据来源或派生规则。',
+  );
+
+export function traceEvidence(
+  draft: DomainModelDocument,
+  input: z.output<typeof TraceEvidenceInputSchema>,
+) {
+  const anchor = resolveEntityInDraft(draft, input.anchorEvidenceRef);
+  if (!isEvidenceEntity(anchor))
+    fail('entity.shape', `${input.anchorEvidenceRef} 必须是凭证。`);
+  const context = resolveEntityInDraft(
+    draft,
+    input.contextRef ?? anchor.contextRef,
+  );
+  if (!isContextEntity(context))
+    fail('context.notFound', `${context.key} 必须是上下文。`);
+
+  const implicitKey = `${context.key}.domain`;
+  const implicit = input.domainParticipants.some(
+    ({ contextRef }) => !contextRef,
+  );
+  const existingDomain = implicit
+    ? findEntityByRef(draft, implicitKey)
+    : undefined;
+  if (
+    existingDomain &&
+    (existingDomain.category !== 'context' || existingDomain.kind !== 'domain')
+  )
+    fail('entity.shape', `${implicitKey} 必须是领域上下文。`);
+  const createdIds = [
+    ...upsertEntities(draft, {
+      entities: [
+        ...(implicit && !existingDomain
+          ? [
+              {
+                key: implicitKey,
+                category: 'context' as const,
+                kind: 'domain' as const,
+                label: `${context.label}的基础资料`,
+              },
+            ]
+          : []),
+        ...input.domainParticipants.map((participant) =>
+          participantEntity(participant.contextRef ?? implicitKey, participant),
+        ),
+      ],
+    }).createdIds,
+  ];
+  const rootsByDomain = Map.groupBy(
+    input.domainParticipants.filter(
+      (member) => member.kind === 'party' || !member.tracesTo.length,
+    ),
+    (member) =>
+      resolveEntityInDraft(draft, member.contextRef ?? implicitKey, 'domain')
+        .id,
+  );
+  for (const [ref, members] of rootsByDomain) {
+    const domain = resolveEntityInDraft(draft, ref);
+    if (domain.category !== 'context')
+      fail('entity.shape', `${domain.key} 必须是领域上下文。`);
+    upsertEntities(draft, {
+      entities: [
+        {
+          ref,
+          rootRefs: [
+            ...(domain.rootRefs ?? []),
+            ...members.map(({ key }) => key),
+          ],
+        },
+      ],
+    });
+  }
+  createdIds.push(...writeRoles(draft, context.id, input.boundaryRoles));
+  createdIds.push(
+    ...upsertEntities(draft, {
+      entities: input.supportingEvidences.map((evidence) => ({
+        key: evidence.key,
+        name: evidence.name,
+        label: evidence.label,
+        category: 'evidence',
+        kind: evidence.kind,
+        contextRef: context.id,
+        stage:
+          evidence.stage ??
+          (evidence.kind === 'other_evidence' ? undefined : evidence.kind),
+        responsibleRoleRef:
+          evidence.responsibleRoleRef ?? anchor.responsibleRoleRef,
+        attributes: {
+          upsert: evidenceAttributes(evidence.kind, evidence.attributes),
+        },
+      })),
+    }).createdIds,
+  );
+  if (input.attributes?.length)
+    upsertEntities(draft, {
+      entities: [{ ref: anchor.id, attributes: { upsert: input.attributes } }],
+    });
+
+  createdIds.push(
+    ...upsertRelationships(draft, {
+      relationships: [
+        ...referenceEdges(anchor.id, input.tracesTo),
+        ...input.supportingEvidences.flatMap(({ key, tracesTo }) =>
+          referenceEdges(key, tracesTo),
+        ),
+        ...input.domainParticipants.flatMap((member) =>
+          member.kind === 'thing'
+            ? referenceEdges(member.key, member.tracesTo)
+            : [],
+        ),
+      ],
+    }).createdIds,
+  );
+
+  createdIds.push(
+    ...mutateRules(draft, {
+      upsert: input.derivationRules.map((rule) => {
+        const target = resolveEntityInDraft(
+          draft,
+          rule.target.entityRef ?? anchor.id,
+        );
+        const field = requireAttribute(target, rule.target.attribute);
+        return {
+          rule: {
+            ...rule,
+            type: 'rule',
+            kind: 'derivation',
+            contextRef:
+              rule.contextRef ??
+              (isEvidenceEntity(target) ? target.contextRef : context.id),
+            target: { entityRef: target.id, attribute: field.name },
+            resultType: rule.resultType ?? field.valueType,
+          },
+        };
+      }),
+    }).createdIds,
+  );
+
+  for (const evidence of input.supportingEvidences)
+    createdIds.push(
+      ...applySources(draft, evidence.key, evidence.keyDataSources),
+    );
+  createdIds.push(...applySources(draft, anchor.id, input.keyDataSources));
+  assertValidDomainModel(draft);
+  return { createdIds };
+}

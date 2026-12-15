@@ -1,13 +1,11 @@
 import { z } from 'zod';
 import {
-  AttributeNameSchema,
   BatchAddEvidenceInputSchema,
   CapabilityOperationSchema,
   CardinalityASTSchema,
   EVIDENCE_TIME_ATTRIBUTES,
   EvidenceStageSchema,
   FulfillmentActionSchema,
-  NamedEntitySchema,
   RecordBreachOutcomeInputSyntaxSchema,
   RuleTriggerSchema,
   TerminalRemedyKindSchema,
@@ -15,14 +13,9 @@ import {
   assertValidDomainModel,
   isFulfillmentRequest,
   isFulfillmentConfirmation,
-  type AttributeAST,
   type DomainModelDocument,
-  type EvidenceKind,
 } from '@evidence/schema';
 import {
-  AttributeDraftSchema,
-  FieldSourceDecisionSchema,
-  bindFieldSource,
   upsertEntities,
   type UpsertEntityItemSchema,
 } from './batchEntities.js';
@@ -61,11 +54,16 @@ import {
 } from './resolveRef.js';
 import { nonEmptyText } from '../operators/inputSchemas.js';
 
-const NamedDraftSchema = NamedEntitySchema.partial({ name: true });
-const attributes = z.array(AttributeDraftSchema).optional();
-const keyDataSources = z
-  .record(AttributeNameSchema, FieldSourceDecisionSchema)
-  .optional();
+import {
+  NamedDraftSchema,
+  applySources,
+  attributes,
+  evidenceAttributes,
+  keyDataSources,
+  participantEntity,
+  writeRoles,
+} from './growthDrafts.js';
+
 const PartyRoleDraftSchema = NamedDraftSchema.extend({
   kind: z.literal('party').optional(),
   participantRef: EntityRefSchema.optional(),
@@ -277,60 +275,21 @@ type Edge = z.output<typeof UpsertRelationshipItemSchema>;
 type RoleDraft = z.output<typeof RoleDraftSchema>;
 const one = { min: 1, max: 1 } as const;
 
-function writeRoles(
+function writeLegacyRoles(
   draft: DomainModelDocument,
   contextRef: string,
   roles: RoleDraft[],
 ) {
-  const entities: EntityItem[] = [];
-  const relationships: Edge[] = [];
-  for (const role of roles) {
-    const { key, name, label } = role;
-    const kind = role.kind ?? 'party';
-    entities.push({
-      key,
-      name,
-      label,
-      contextRef,
-      category: 'role',
-      kind,
-      ...('capabilities' in role &&
-        role.capabilities && { capabilities: { upsert: role.capabilities } }),
-    });
-    const provider =
-      'providerRef' in role
-        ? role.providerRef
-        : 'participantRef' in role
-          ? role.participantRef
-          : undefined;
-    if (provider)
-      relationships.push({
-        sourceRef: provider,
-        targetRef: key,
-        kind: 'plays_role',
-        label: `扮演${label}`,
-      });
-  }
-  return [
-    ...upsertEntities(draft, { entities }).createdIds,
-    ...upsertRelationships(draft, { relationships }).createdIds,
-  ];
-}
-
-function participantEntity(
-  contextRef: string,
-  participant: z.output<typeof ParticipantDraftSchema>,
-): EntityItem {
-  const { key, name, label, kind, attributes } = participant;
-  return {
-    category: 'participant',
-    key,
-    name,
-    label,
-    kind,
+  return writeRoles(
+    draft,
     contextRef,
-    ...(attributes?.length && { attributes: { upsert: attributes } }),
-  };
+    roles.map((role) => {
+      if ('providerRef' in role) return { ...role, playedBy: role.providerRef };
+      if ('participantRef' in role)
+        return { ...role, playedBy: role.participantRef };
+      return role;
+    }),
+  );
 }
 
 export function growDomain(
@@ -354,7 +313,7 @@ export function growDomain(
       ],
     }).createdIds,
   ];
-  createdIds.push(...writeRoles(draft, context.key, roles));
+  createdIds.push(...writeLegacyRoles(draft, context.key, roles));
   createdIds.push(...upsertRelationships(draft, { relationships }).createdIds);
   createdIds.push(
     ...mutateRules(draft, {
@@ -374,50 +333,6 @@ export function growDomain(
   if (manifest) updateModelManifest(draft, manifest);
   assertValidDomainModel(draft);
   return { createdIds };
-}
-
-function evidenceAttributes(
-  kind: EvidenceKind,
-  fields: AttributeAST[] | undefined,
-  deadlineMeaning?: string,
-  ownFacts = false,
-) {
-  const attributes = new Map(fields?.map((field) => [field.name, field]));
-  for (const [timeRole, name] of Object.entries(
-    EVIDENCE_TIME_ATTRIBUTES[kind],
-  )) {
-    if (attributes.has(name)) continue;
-    const label =
-      timeRole === 'deadline'
-        ? '截止时间'
-        : timeRole === 'start'
-          ? '发起时间'
-          : '发生时间';
-    attributes.set(name, {
-      name,
-      label,
-      meaning:
-        timeRole === 'deadline' && deadlineMeaning
-          ? deadlineMeaning
-          : `该凭证的业务${label}。`,
-      valueType: 'timestamp',
-      required: true,
-      keyData: true,
-      timeRole: timeRole as AttributeAST['timeRole'],
-    });
-  }
-  return [...attributes.values()].map((field) =>
-    ownFacts && field.keyData && !field.source && !field.derivedByRuleRef
-      ? { ...field, source: { kind: 'fact' as const } }
-      : field,
-  );
-}
-
-function sources(decisions: z.output<typeof keyDataSources>) {
-  return Object.entries(decisions ?? {}).map(([attribute, decision]) => ({
-    attribute,
-    decision,
-  }));
 }
 
 export function growContract(
@@ -477,7 +392,7 @@ export function growContract(
       contextRoleRef,
     } = contract;
     addEntities([{ key, name, label, category: 'context', kind: 'contract' }]);
-    createdIds.push(...writeRoles(draft, key, roles));
+    createdIds.push(...writeLegacyRoles(draft, key, roles));
     addEntities([
       {
         key: contractEvidence.key,
@@ -536,7 +451,9 @@ export function growContract(
         kind: 'pre_contract',
       },
     ]);
-    createdIds.push(...writeRoles(draft, preContract.key, preContract.roles));
+    createdIds.push(
+      ...writeLegacyRoles(draft, preContract.key, preContract.roles),
+    );
     if (!subjects.size)
       for (const participant of participants.filter(
         ({ kind }) => kind === 'thing',
@@ -611,17 +528,6 @@ export function growContract(
   if (manifest) updateModelManifest(draft, manifest);
   assertValidDomainModel(draft);
   return { createdIds };
-}
-
-function applySources(
-  draft: DomainModelDocument,
-  ref: string,
-  keyDataSources: z.output<typeof EvidenceDraftSchema>['keyDataSources'],
-) {
-  return sources(keyDataSources).flatMap(({ attribute, decision }) => [
-    ...bindFieldSource(draft, entityIdOf(draft, ref), attribute, decision)
-      .createdIds,
-  ]);
 }
 
 function pair(
@@ -706,7 +612,7 @@ export function growFulfillment(
   } = input;
   const contextRef = entityIdOf(draft, input.contractContextRef);
   requireContractContext(draft, contextRef);
-  const createdIds = writeRoles(draft, contextRef, boundaryRoles);
+  const createdIds = writeLegacyRoles(draft, contextRef, boundaryRoles);
   for (const ref of assignRequestRefs ?? [])
     assignFulfillmentContextMutator(draft, {
       requestRef: entityIdOf(draft, ref),

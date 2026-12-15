@@ -61,6 +61,10 @@ import {
   HardenSubgraphInputSchema,
   applySubgraphHardening,
 } from '../session/backgroundHardeningQueue.js';
+import {
+  TraceEvidenceInputSchema,
+  traceEvidence,
+} from '../mutations/traceEvidence.js';
 import { nonEmptyText } from './inputSchemas.js';
 import {
   RenameUbiquitousTermInputSchema,
@@ -124,6 +128,15 @@ const definitions = [
     apply: growFulfillment,
     summarize: ({ fulfillmentPairs, breachOutcomes }) =>
       `履约生长（${fulfillmentPairs.length} 组履约对 + ${breachOutcomes.length} 项违约处置）`,
+  }),
+  defineModelOperator({
+    name: 'trace_evidence',
+    label: '凭证追溯',
+    description:
+      '围绕现有凭证，在一个事务中补齐上游资料、边界角色、支撑凭证、关键数据来源和派生规则。',
+    inputSchema: TraceEvidenceInputSchema,
+    apply: traceEvidence,
+    summarize: ({ anchorEvidenceRef }) => `凭证追溯「${anchorEvidenceRef}」`,
   }),
   defineModelOperator({
     name: 'upsert_entities',
