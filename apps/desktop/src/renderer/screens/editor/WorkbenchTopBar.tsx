@@ -19,22 +19,20 @@ export const WorkbenchTopBar = ({
   state,
   surfaces,
   healthBlocks,
-  healthSuggestions,
+  deliveryReady,
   saveStatus,
   deliveryProgress,
   checking,
-  onRetryCheck,
   modelActionsBlocked,
   openCommands,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
   healthBlocks: number;
-  healthSuggestions: number;
+  deliveryReady: boolean;
   saveStatus: ReactNode;
   deliveryProgress?: string;
   checking: boolean;
-  onRetryCheck?: () => void;
   modelActionsBlocked: boolean;
   openCommands: () => void;
 }) => {
@@ -124,41 +122,14 @@ export const WorkbenchTopBar = ({
         <Button
           type="button"
           size="sm"
-          variant="outline"
-          aria-haspopup="dialog"
-          aria-expanded={surfaces.healthDrawerOpen}
-          aria-label={`模型检查${healthBlocks ? `，${healthBlocks} 项阻断交付` : healthSuggestions ? `，${healthSuggestions} 项建议` : ''}`}
-          className={`rounded-full px-2.5 ${healthBlocks ? 'border-destructive/40 bg-destructive-subtle text-destructive' : healthSuggestions ? 'border-warning-border bg-warning-subtle text-warning' : ''}`}
-          onClick={surfaces.openHealth}
-        >
-          {(healthBlocks > 0 || healthSuggestions > 0) && (
-            <span
-              aria-hidden="true"
-              className="size-1.5 rounded-full bg-current"
-            />
-          )}
-          检查
-          {healthBlocks || healthSuggestions
-            ? ` ${healthBlocks || healthSuggestions}`
-            : ''}
-        </Button>
-        {onRetryCheck && (
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            onClick={onRetryCheck}
-          >
-            重新检查交付就绪度
-          </Button>
-        )}
-        <Button
-          type="button"
-          size="sm"
           className="border-foreground bg-foreground px-2.5 text-primary-foreground hover:border-foreground hover:bg-secondary-foreground"
           aria-haspopup="dialog"
           aria-label={
-            deliveryProgress ? `交付就绪 ${deliveryProgress} 步` : '交付'
+            healthBlocks
+              ? `交付 · ${healthBlocks} 项阻断`
+              : deliveryProgress
+                ? `交付就绪 ${deliveryProgress} 步`
+                : '交付'
           }
           title={
             deliveryProgress ? '当前流程已就绪的步骤数 / 总步骤数' : undefined
@@ -166,18 +137,19 @@ export const WorkbenchTopBar = ({
           aria-expanded={surfaces.deliveryOpen}
           onClick={surfaces.showDelivery}
         >
-          {deliveryProgress ? '交付就绪' : '交付'}
-          {deliveryProgress && (
+          <span
+            aria-hidden="true"
+            className={`size-1.5 rounded-full ${healthBlocks ? 'bg-destructive' : deliveryReady && !checking ? 'bg-success' : 'bg-warning'}`}
+          />
+          {healthBlocks
+            ? `交付 · ${healthBlocks} 项阻断`
+            : deliveryProgress
+              ? '交付就绪'
+              : '交付'}
+          {!healthBlocks && deliveryProgress && (
             <span className="rounded bg-primary-foreground/15 px-1 tabular-nums">
               {deliveryProgress} 步
             </span>
-          )}
-          {checking && (
-            <span
-              role="status"
-              className="size-1.5 animate-pulse rounded-full bg-current"
-              aria-label="正在校验交付"
-            />
           )}
           <ArrowUpRight aria-hidden="true" className="size-3.5" />
         </Button>

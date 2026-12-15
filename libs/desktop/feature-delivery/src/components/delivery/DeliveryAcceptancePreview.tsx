@@ -18,7 +18,7 @@ export function DeliveryAcceptancePreview({
     <details
       open={expanded}
       onToggle={(event) => setExpanded(event.currentTarget.open)}
-      className={`m-2 overflow-auto rounded-md border border-border bg-surface px-3 py-2 text-xs ${standaloneTitle ? 'min-h-0 flex-1' : 'max-h-[40%] shrink-0'}`}
+      className="m-2 rounded-md border border-border bg-surface px-3 py-2 text-xs"
     >
       <summary className="cursor-pointer font-medium">
         Bruno 已编译验收步骤 · {visible.length} 个流
@@ -46,7 +46,7 @@ export function DeliveryAcceptancePreview({
                         </summary>
                         <pre
                           tabIndex={0}
-                          className="mt-1 overflow-auto rounded bg-muted p-2"
+                          className="mt-1 whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2"
                         >
                           <code>
                             {JSON.stringify({ ref, ...details }, null, 2)}

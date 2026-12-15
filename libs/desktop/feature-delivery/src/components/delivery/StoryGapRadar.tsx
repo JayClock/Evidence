@@ -3,7 +3,13 @@ import { rootEntries } from '@evidence/api/delivery';
 import { auditUnpairedRequests } from '@evidence/model-core';
 import { type ModelSession } from '@evidence/model-session';
 import type { DomainModelDocument } from '@evidence/schema';
-import { Badge, Button, cn } from '@evidence/desktop-ui-kit';
+import {
+  Badge,
+  Button,
+  SelectField,
+  SelectItem,
+  cn,
+} from '@evidence/desktop-ui-kit';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { buildFlowReviewTree } from '../../model/buildFlowReviewTree';
 import { StoryDeleteDialog } from './StoryDeleteDialog';
@@ -56,13 +62,20 @@ export function StoryGapRadar({
     id: string;
     document: DomainModelDocument;
   }>();
+  const [context, setContext] = useState<string>();
+  const contexts = analysis.preview.contexts;
+  const activeContext = contexts.some(({ id }) => id === context)
+    ? context
+    : undefined;
+  const inContext = ({ contextRef }: { contextRef: string }) =>
+    !activeContext || activeContext === contextRef;
   const groups = storyGroups(document);
   const names = new Map<string, string>();
   for (const group of groups)
     for (const item of group.items) names.set(item.id, item.title);
   const tree = useMemo(() => buildFlowReviewTree(analysis), [analysis]);
   const routes = analysis.reviewRoutes;
-  const gaps = analysis.uncoveredCapabilities;
+  const gaps = analysis.uncoveredCapabilities.filter(inContext);
   const missing = useMemo(
     () =>
       document
@@ -74,9 +87,15 @@ export function StoryGapRadar({
   );
   const active = filter && names.has(filter) ? filter : undefined;
   const readStory = document?.readStories.find((s) => s.id === active);
+  const scoped = routes.filter(inContext);
   const visible = active
-    ? routes.filter((r) => r.activatedByStories?.includes(active))
-    : routes;
+    ? scoped.filter((r) => r.activatedByStories?.includes(active))
+    : scoped;
+  const scopedMissing = activeContext
+    ? missing.filter(({ entityId }) =>
+        scoped.some(({ entityRef }) => entityRef === entityId),
+      )
+    : missing;
   const current = visible.find((r) => r.id === selectedId) ?? visible[0];
   const inspected = current && tree.byRouteId.get(current.id);
   const action = (entity: string, text: string) => (
@@ -117,16 +136,38 @@ export function StoryGapRadar({
   return (
     <section
       aria-label="故事与接口"
-      className="grid min-h-0 flex-1 grid-cols-[minmax(170px,22%)_1fr] overflow-auto border-t border-border text-xs @min-[56rem]/delivery-main:grid-cols-[20%_31%_1fr]"
+      className="grid min-h-0 grid-cols-[minmax(120px,22%)_minmax(0,1fr)] border-t border-border text-xs @min-[56rem]/delivery-main:grid-cols-[20%_31%_minmax(0,1fr)]"
     >
-      <aside className="overflow-y-auto border-r border-border bg-muted/30 p-2">
+      {contexts.length > 0 && (
+        <div className="col-span-full flex items-center gap-2 border-b border-border px-[18px] py-2">
+          <span aria-hidden="true">上下文边界</span>
+          <SelectField
+            aria-label="上下文边界"
+            size="sm"
+            value={activeContext ? `context:${activeContext}` : 'all'}
+            onValueChange={(key) =>
+              setContext(
+                key === 'all' ? undefined : key.slice('context:'.length),
+              )
+            }
+          >
+            <SelectItem value="all">全部上下文</SelectItem>
+            {contexts.map(({ id, name }) => (
+              <SelectItem key={id} value={`context:${id}`}>
+                {name}
+              </SelectItem>
+            ))}
+          </SelectField>
+        </div>
+      )}
+      <aside className="border-r border-border bg-muted/30 p-2">
         <button
           type="button"
           aria-pressed={!active}
           onClick={() => setFilter(undefined)}
           className="w-full rounded px-2 py-2 text-left font-semibold hover:bg-muted aria-pressed:bg-accent"
         >
-          全部接口 · {routes.length}
+          全部接口 · {scoped.length}
         </button>
         {groups.map((group) => (
           <details open key={group.name} className="mt-2">
@@ -174,7 +215,7 @@ export function StoryGapRadar({
           </details>
         ))}
       </aside>
-      <div className="min-w-0 overflow-y-auto border-r border-border">
+      <div className="min-w-0 border-r border-border">
         <h3 className="px-3 py-2 font-semibold">
           已生长接口 · {visible.length}
         </h3>
@@ -216,9 +257,11 @@ export function StoryGapRadar({
         <div className="mt-2 border-t border-border p-3">
           <h3 className="mb-2 font-semibold">
             缺口雷达
-            <span className="float-right">{gaps.length + missing.length}</span>
+            <span className="float-right">
+              {gaps.length + scopedMissing.length}
+            </span>
           </h3>
-          {missing.map((i) => (
+          {scopedMissing.map((i) => (
             <div key={i.entityId} className="space-y-2 py-2">
               <p>{i.message}</p>
               {action(i.entityId, i.message)}
@@ -233,14 +276,14 @@ export function StoryGapRadar({
               {action(r.entityRef, `${r.method} ${r.path} ${r.summary}`)}
             </div>
           ))}
-          {!missing.length && !gaps.length && (
+          {!scopedMissing.length && !gaps.length && (
             <p className="text-muted-foreground">
               当前活跃节点没有未覆盖能力。
             </p>
           )}
         </div>
       </div>
-      <div className="col-span-2 min-w-0 overflow-y-auto @min-[56rem]/delivery-main:col-span-1">
+      <div className="col-span-2 min-w-0 @min-[56rem]/delivery-main:col-span-1">
         {current && (
           <div className="space-y-2 border-b border-border p-4">
             <div className="flex items-center justify-between">
@@ -300,7 +343,7 @@ export function StoryGapRadar({
                 <summary className="cursor-pointer py-1">
                   HAL · 发现链接
                 </summary>
-                <pre className="overflow-auto rounded bg-muted p-2">
+                <pre className="whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2">
                   {JSON.stringify({ _links: links }, null, 2)}
                 </pre>
               </details>
@@ -313,7 +356,7 @@ export function StoryGapRadar({
                     ? ' · If-Match 必填'
                     : ''}
                 </summary>
-                <pre className="overflow-auto rounded bg-muted p-2">
+                <pre className="whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2">
                   {JSON.stringify(operation, null, 2)}
                 </pre>
               </details>

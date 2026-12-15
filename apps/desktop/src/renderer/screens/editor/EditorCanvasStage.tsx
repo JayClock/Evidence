@@ -9,7 +9,7 @@ import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
-import type { DiagnosticIndex } from '@evidence/model-core';
+import type { DiagnosticIndex, SensorIssue } from '@evidence/model-core';
 import type { EditorPlayback } from './useEditorPlayback';
 
 export const EditorCanvasStage = ({
@@ -19,6 +19,7 @@ export const EditorCanvasStage = ({
   modeling,
   playback,
   diagnostics,
+  onOpenIssues,
   quickMutate,
   domainFocus,
   routeLabels,
@@ -29,6 +30,7 @@ export const EditorCanvasStage = ({
   modeling: EditorModeling;
   playback: EditorPlayback;
   diagnostics: DiagnosticIndex;
+  onOpenIssues: (issues: readonly SensorIssue[]) => void;
   quickMutate?: CanvasQuickMutatorActions;
   domainFocus?: ReactNode;
   routeLabels?: ReadonlyMap<string, string>;
@@ -37,7 +39,6 @@ export const EditorCanvasStage = ({
   const {
     changeScope,
     scope,
-    focusIssue,
     focusRequest,
     zoomCommand,
     foldContext,
@@ -150,11 +151,7 @@ export const EditorCanvasStage = ({
             </div>
           )}
           diagnostics={canvasLens === 'engineering' ? diagnostics : undefined}
-          onOpenIssues={(issues) => {
-            if (issues[0] === undefined) return;
-            surfaces.openHealth();
-            focusIssue(issues[0]);
-          }}
+          onOpenIssues={onOpenIssues}
           scope={scope}
           scopeGroups={state.layout.contextGroups}
           onScopeChange={changeScope}

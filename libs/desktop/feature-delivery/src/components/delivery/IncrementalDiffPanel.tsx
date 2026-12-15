@@ -82,7 +82,7 @@ export const IncrementalDiffPanel = ({
           }
         />
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
         {diff ? (
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(counts) as (keyof typeof counts)[]).map((kind) => (
@@ -173,7 +173,7 @@ export const IncrementalDiffPanel = ({
                 role="region"
                 aria-label="完整 OpenAPI 差异"
                 tabIndex={0}
-                className="mt-1 max-h-60 overflow-auto overscroll-contain rounded-md bg-muted p-2"
+                className="mt-1 whitespace-pre-wrap wrap-anywhere rounded-md bg-muted p-2"
               >
                 <code>{JSON.stringify(diff.details, null, 2)}</code>
               </pre>

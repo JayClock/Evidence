@@ -35,8 +35,6 @@ const handlers = (): CommandHandlers => ({
   openDelivery: vi.fn(),
   rerunSensors: vi.fn(),
   startStorming: vi.fn(),
-  openProblems: vi.fn(),
-  toggleProblems: vi.fn(),
 });
 
 const find = (id: string, overrides: Partial<CommandCapabilities> = {}) =>
@@ -62,15 +60,13 @@ describe('buildCommands', () => {
     expect(find('delivery.contract')?.shortcut).toBe(CHORDS.delivery);
   });
 
-  it('keeps evidence storming discoverable and opens diagnostics in the problems panel', () => {
+  it('keeps evidence storming and checks discoverable', () => {
     const spy = handlers();
     const commands = buildCommands(capabilities(), spy);
     commands.find((command) => command.id === 'model.storming')?.perform();
-    commands
-      .find((command) => command.id === 'view.rail-diagnostics')
-      ?.perform();
+    commands.find((command) => command.id === 'diagnostics.rerun')?.perform();
     expect(spy.startStorming).toHaveBeenCalledOnce();
-    expect(spy.openProblems).toHaveBeenCalledOnce();
+    expect(spy.rerunSensors).toHaveBeenCalledOnce();
   });
 
   it('opens delivery through its registered handler', () => {

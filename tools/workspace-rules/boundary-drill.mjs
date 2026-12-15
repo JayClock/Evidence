@@ -260,8 +260,8 @@ const CASES = [
   },
   {
     name: 'a browser feature importing the Node sensors library',
-    project: 'desktop-feature-diagnostics',
-    file: 'libs/desktop/feature-diagnostics/src/__boundary-drill.ts',
+    project: 'desktop-feature-delivery',
+    file: 'libs/desktop/feature-delivery/src/__boundary-drill.ts',
     body: "export * from '@evidence/sensors';\n",
     expects:
       'A project tagged with "platform:browser" can only depend on libs tagged',

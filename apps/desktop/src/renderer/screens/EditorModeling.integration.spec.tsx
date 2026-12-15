@@ -1422,8 +1422,17 @@ describe('Editor modeling and patch review', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const radar = async () => {
-      fireEvent.click(screen.getByRole('button', { name: /^模型检查/ }));
-      return within(await screen.findByRole('dialog', { name: '模型检查' }));
+      fireEvent.click(
+        within(screen.getByRole('banner', { name: '工作台顶栏' })).getByRole(
+          'button',
+          { name: /^交付/ },
+        ),
+      );
+      const dialog = within(
+        await screen.findByRole('dialog', { name: '交付' }),
+      );
+      fireEvent.click(dialog.getByRole('button', { name: '展开检查清单' }));
+      return dialog;
     };
     let drawer = await radar();
     fireEvent.click(drawer.getByRole('button', { name: '在画布中推演' }));
@@ -1447,7 +1456,7 @@ describe('Editor modeling and patch review', () => {
       .getByText(/交付请求.*责任角色未明确/)
       .closest('li')!;
     fireEvent.click(
-      within(responsibility).getByRole('button', { name: '让 AI 协助澄清' }),
+      within(responsibility).getByRole('button', { name: 'AI 协助澄清' }),
     );
     const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
     expect(

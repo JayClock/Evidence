@@ -18,7 +18,6 @@ const setup = (
     resetZoom: vi.fn(),
     fitCanvas: vi.fn(),
     toggleCompanionGraph: vi.fn(),
-    toggleProblems: vi.fn(),
     ...overrides,
   };
 
@@ -72,15 +71,15 @@ describe('useEditorShortcuts', () => {
     input.remove();
   });
 
-  it('maps the inspector and tool chords', () => {
+  it('maps companion graph chords and leaves the retired diagnostics chord unhandled', () => {
     const handlers = setup();
 
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     fireEvent.keyDown(window, { key: '\\', metaKey: true });
-    fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
-
+    expect(fireEvent.keyDown(window, { code: 'KeyX', altKey: true })).toBe(
+      true,
+    );
     expect(handlers.toggleCompanionGraph).toHaveBeenCalledTimes(2);
-    expect(handlers.toggleProblems).toHaveBeenCalledTimes(1);
   });
 
   it('opens the engineering canvas once on Shift+D', () => {

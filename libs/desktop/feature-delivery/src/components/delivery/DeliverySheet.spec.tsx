@@ -5,6 +5,7 @@ import {
   createProcurementModel,
   createPaymentStory,
 } from '@evidence/model-core/testing';
+import { chooseOption } from '@evidence/desktop-testing/select';
 import { useState } from 'react';
 import {
   fireEvent,
@@ -49,6 +50,10 @@ const DeliveryHarness = (
   );
 };
 
+const openDiff = () =>
+  fireEvent.mouseDown(screen.getByRole('tab', { name: '会话变更 (Diff)' }), {
+    button: 0,
+  });
 const openStatus = () =>
   fireEvent.click(screen.getByRole('button', { name: /^交付状态，/ }));
 
@@ -208,7 +213,7 @@ describe('DeliverySheet', () => {
     expect(onFocusEntity).toHaveBeenCalledWith(ship.entityRef, 'engineering');
   });
 
-  it('shows domain service purposes and jumps from a story to the matching domain operation', () => {
+  it('opens a domain route from the OpenAPI tab', () => {
     show(
       controller({ analysis: homeRenovationReviewPreview() }),
       false,
@@ -217,25 +222,9 @@ describe('DeliverySheet', () => {
       'custom-design',
     );
     expect(screen.getByRole('region', { name: '故事与接口' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '上下文边界' }));
-    expect(screen.getByText('领域资源')).toBeVisible();
-    expect(screen.queryByText('领域计算')).toBeNull();
-    fireEvent.click(screen.getByText('1 条接口'));
-    expect(
-      screen.getByRole('button', { name: /提交房屋装修报价/ }),
-    ).toHaveTextContent('锚定 · 房屋');
-    fireEvent.click(screen.getByText('2 条接口'));
-    const route = screen.getByRole('button', {
-      name: /GET \/houses\/\{houseId\}.*查询|查询.*GET \/houses\/\{houseId\}/,
-    });
-    expect(route).toHaveTextContent('查询');
-    fireEvent.click(route);
-    expect(
-      screen.getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true }),
-    ).toBeVisible();
-    expect(
+    fireEvent.click(
       screen.getByRole('button', { name: 'GET /houses/{houseId}' }),
-    ).toBeVisible();
+    );
     expect(screen.getByRole('heading', { name: '读取房屋详情' })).toBeVisible();
   });
 
@@ -296,6 +285,7 @@ describe('DeliverySheet', () => {
     );
     expect(views.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'OpenAPI 3.1 契约',
+      '会话变更 (Diff)',
       'Bruno 黑盒验收',
     ]);
     expect(
@@ -317,8 +307,18 @@ describe('DeliverySheet', () => {
     );
     expect(await screen.findByText('已复制 OpenAPI')).toBeVisible();
 
-    openStatus();
-    fireEvent.click(screen.getByRole('button', { name: '会话增量变更' }));
+    fireEvent.click(screen.getByRole('button', { name: '查看 JSON' }));
+    const json = screen.getByRole('dialog', { name: '完整 OpenAPI JSON' });
+    expect(json.querySelector('code')?.textContent).toBe(
+      JSON.stringify(current.openapi, null, 2),
+    );
+    fireEvent.keyDown(json, { key: 'Escape' });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: '完整 OpenAPI JSON' }),
+      ).toBeNull(),
+    );
+    openDiff();
     const changes = within(
       screen.getByRole('region', { name: 'API 增量变更' }),
     );
@@ -341,25 +341,42 @@ describe('DeliverySheet', () => {
     );
   });
 
-  it('navigates from service boundaries to a specific route and retains the full session diff', () => {
-    show();
-    fireEvent.click(screen.getByRole('button', { name: '上下文边界' }));
-    expect(screen.getByRole('heading', { name: '采购服务' })).toBeVisible();
-    expect(screen.getByText(/采购服务 → 结算服务.*异步结果/)).toBeVisible();
-    expect(screen.getByText('尚无确认。')).toBeVisible();
-    fireEvent.click(screen.getByText('2 条接口'));
-    fireEvent.click(
-      screen.getByRole('button', { name: /POST \/ship.+|.+POST \/ship/ }),
+  it('filters OpenAPI routes by context without changing tabs', () => {
+    const other = {
+      ...ship,
+      id: 'billing',
+      path: '/billing',
+      contextRef: 'billing',
+    };
+    show(
+      controller({
+        analysis: {
+          ...analysis,
+          reviewRoutes: [...analysis.reviewRoutes, other],
+          preview: {
+            ...analysis.preview,
+            contexts: [
+              ...analysis.preview.contexts,
+              {
+                ...analysis.preview.contexts[0]!,
+                id: 'billing',
+                name: '结算服务',
+              },
+            ],
+          },
+        },
+      }),
+    );
+    chooseOption(
+      screen.getByRole('combobox', { name: '上下文边界' }),
+      '结算服务',
     );
     expect(
       screen.getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true }),
     ).toBeVisible();
-    expect(
-      within(screen.getByLabelText('契约边界审核')).getByRole('heading', {
-        name: '发起发货',
-      }),
-    ).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '会话增量变更' }));
+    expect(screen.getByRole('button', { name: 'POST /billing' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'POST /ship' })).toBeNull();
+    openDiff();
     expect(screen.getByText('无契约兼容性变更')).toBeVisible();
   });
 
@@ -378,7 +395,7 @@ describe('DeliverySheet', () => {
     show(controller({ stale: true, loading: true }));
     expect(screen.getByText(/上一次投影/)).toBeVisible();
     expect(screen.getByRole('button', { name: '复制 OpenAPI' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: '会话增量变更' }));
+    openDiff();
     expect(
       screen.getByRole('button', { name: '复制 Markdown 变更日志' }),
     ).toBeDisabled();
@@ -427,30 +444,49 @@ it('shows story provenance and offers generation only for gaps', () => {
   expect(screen.getByRole('button', { name: 'POST /agreement' })).toBeVisible();
   expect(screen.queryByRole('checkbox')).toBeNull();
 });
-it('shows the first three delivery blockers and actions without opening status details', () => {
-  const onOpenHealth = vi.fn();
+it('expands all delivery blockers and dispatches preflight actions', () => {
+  const onCheck = vi.fn();
+  const onHealthAction = vi.fn();
   const onRepairBlockers = vi.fn();
+  const cut = {
+    id: 'cut',
+    label: '路由被裁剪',
+    blocking: true,
+    routeIds: ['upstream'],
+  };
+  const step = {
+    id: 'step',
+    label: '步骤缺少演练时间',
+    blocking: true,
+    story: { sequence: 2 },
+  };
   render(
     <DeliveryHarness
       hub={controller()}
       pendingPersistence={false}
       externalChange={false}
-      blockers={[
-        '路由被裁剪',
-        '规则表达式有误',
-        '交付校验尚未同步',
-        '步骤缺少演练时间',
-      ]}
-      onOpenHealth={onOpenHealth}
+      findings={[cut, step]}
+      onCheck={onCheck}
+      onHealthAction={onHealthAction}
+      canLocate={(item) => !!item.story}
+      canRestore
       onRepairBlockers={onRepairBlockers}
     />,
   );
-  const banner = within(screen.getByRole('region', { name: '交付阻断' }));
-  expect(banner.getByText('4 项阻断交付')).toBeInTheDocument();
-  expect(banner.getAllByRole('listitem')).toHaveLength(3);
-  fireEvent.click(banner.getByRole('button', { name: '查看全部检查' }));
-  fireEvent.click(banner.getByRole('button', { name: '让 AI 修复阻断项' }));
-  expect(onOpenHealth).toHaveBeenCalledOnce();
+  const preflight = within(screen.getByRole('region', { name: '交付前检查' }));
+  expect(preflight.getByText('2 项阻断交付')).toBeVisible();
+  expect(preflight.queryByRole('list')).toBeNull();
+  fireEvent.click(preflight.getByRole('button', { name: '展开检查清单' }));
+  expect(preflight.getAllByRole('listitem')).toHaveLength(2);
+  fireEvent.click(preflight.getByRole('button', { name: '定位第 2 步' }));
+  expect(onHealthAction).toHaveBeenCalledWith('locate', step);
+  fireEvent.click(preflight.getByRole('button', { name: '恢复上游路由' }));
+  expect(onHealthAction).toHaveBeenCalledWith('restore', cut);
+  fireEvent.click(preflight.getByRole('button', { name: '重新检查' }));
+  expect(onCheck).toHaveBeenCalledOnce();
+  fireEvent.click(
+    preflight.getByRole('button', { name: '一键 AI 修复全部阻断' }),
+  );
   expect(onRepairBlockers).toHaveBeenCalledOnce();
 });
 

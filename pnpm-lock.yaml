@@ -361,9 +361,6 @@ importers:
       '@evidence/desktop-feature-delivery':
         specifier: workspace:*
         version: link:../../libs/desktop/feature-delivery
-      '@evidence/desktop-feature-diagnostics':
-        specifier: workspace:*
-        version: link:../../libs/desktop/feature-diagnostics
       '@evidence/desktop-feature-ledger':
         specifier: workspace:*
         version: link:../../libs/desktop/feature-ledger
@@ -637,25 +634,6 @@ importers:
       '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
-      react:
-        specifier: ^19.2.8
-        version: 19.3.1
-      tslib:
-        specifier: ^2.3.0
-        version: 2.9.1
-    devDependencies:
-      '@evidence/desktop-testing':
-        specifier: workspace:*
-        version: link:../testing
-
-  libs/desktop/feature-diagnostics:
-    dependencies:
-      '@evidence/desktop-ui-kit':
-        specifier: workspace:*
-        version: link:../ui-kit
-      '@evidence/model-core':
-        specifier: workspace:*
-        version: link:../../evidence-model-core
       lucide-react:
         specifier: ^1.72.0
         version: 1.72.0(@types/react@19.3.0)(react@19.3.1)

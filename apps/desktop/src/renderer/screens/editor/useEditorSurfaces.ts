@@ -41,25 +41,12 @@ export const useEditorSurfaces = (
   useLayoutEffect(() => {
     if (lens.canvasLens === 'business') setChainDebugOpen(false);
   }, [lens.canvasLens]);
-  const [healthDrawerOpen, setHealthDrawerOpen] = useState(false);
-  const openHealth = useCallback(() => {
-    closeDelivery();
-    setHealthDrawerOpen(true);
-  }, [closeDelivery]);
-  useLayoutEffect(() => {
-    if (lens.deliveryOpen) setHealthDrawerOpen(false);
-  }, [lens.deliveryOpen]);
-  const toggleHealth = useCallback(
-    () => setHealthDrawerOpen((open) => !open),
-    [],
-  );
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const openChainDebug = useCallback(() => {
     showEngineering();
     setChainDebugOpen(true);
   }, [showEngineering]);
   const openLedger = useCallback(() => {
-    setHealthDrawerOpen(false);
     setLedgerOpen(true);
   }, []);
   const closeLedger = useCallback(() => setLedgerOpen(false), []);
@@ -194,10 +181,6 @@ export const useEditorSurfaces = (
     chainDebugOpen,
     setChainDebugOpen,
     openChainDebug,
-    healthDrawerOpen,
-    setHealthDrawerOpen,
-    openHealth,
-    toggleHealth,
     ledgerOpen,
     openLedger,
     closeLedger,

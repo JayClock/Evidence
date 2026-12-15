@@ -211,7 +211,7 @@ export function RouteContractInspector({
   return (
     <section
       aria-label="契约边界审核"
-      className="flex min-w-0 flex-col gap-5 bg-surface p-4 text-xs [overflow-wrap:anywhere] @min-[56rem]/delivery-main:min-h-0 @min-[56rem]/delivery-main:overflow-y-auto @min-[56rem]/delivery-main:overscroll-contain @min-[60rem]/delivery-main:p-5"
+      className="flex min-w-0 flex-col gap-5 bg-surface p-4 text-xs [overflow-wrap:anywhere] @min-[60rem]/delivery-main:p-5"
     >
       <header className="flex flex-col items-start gap-2 border-b border-border pb-4">
         <div className="flex w-full flex-wrap items-center justify-between gap-2">

@@ -150,21 +150,6 @@ model {
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
     }
 
-    desktop-feature-diagnostics = component 'desktop-feature-diagnostics' {
-      #layer-feature
-      technology 'React / Problems Panel'
-      summary 'Filters FM static errors, completeness gaps, and stage-gate advisories'
-      metadata {
-        nxProject 'desktop-feature-diagnostics'
-        layer 'feature'
-        platform 'browser'
-        scope 'desktop'
-      }
-      -[inproc]-> evidence.libs.desktop-ui-kit 'Renders problems panel UI'
-      -[inproc]-> evidence.libs.evidence-model-core 'Reads SensorReport and links issues to model entities'
-      -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
-    }
-
     desktop-feature-ledger = component 'desktop-feature-ledger' {
       #layer-feature
       technology 'React / Key Data Ledger'
@@ -217,7 +202,6 @@ model {
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-agent 'Mounts the AI conversation and checkpoint summary'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-canvas 'Mounts React Flow canvas and live chain controls'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-delivery 'Mounts API delivery hub'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-diagnostics 'Mounts problems panel'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-ledger 'Mounts key-data ledger'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-story 'Mounts story playback, What-If, and step contracts'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Uses browser-safe negative case grouping'

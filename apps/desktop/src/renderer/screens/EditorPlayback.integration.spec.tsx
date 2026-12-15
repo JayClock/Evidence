@@ -1,4 +1,3 @@
-import { chooseOption } from '@evidence/desktop-testing/select';
 import {
   act,
   fireEvent,

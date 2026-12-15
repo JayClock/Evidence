@@ -38,16 +38,20 @@ export function indexFindingsByStep(
   flows: readonly FlowScenarioTrace[] = [],
 ) {
   const index = new Map<string, Map<number, HealthFinding[]>>();
-  const byEntity = Map.groupBy(
-    findings.filter(
-      ({ blocking, story, entityId, repair, sensor }) =>
-        (blocking || !!sensor?.negativeCoverage) &&
-        !story &&
-        !!entityId &&
-        repair === 'rule',
-    ),
-    ({ entityId }) => entityId,
-  );
+  const byEntity = new Map<string, HealthFinding[]>();
+  for (const finding of findings) {
+    const { blocking, story, entityId, repair, sensor } = finding;
+    if (
+      story ||
+      !entityId ||
+      repair !== 'rule' ||
+      (!blocking && !sensor?.negativeCoverage)
+    )
+      continue;
+    const items = byEntity.get(entityId) ?? [];
+    items.push(finding);
+    byEntity.set(entityId, items);
+  }
   const add = (flowId: string, sequence: number, finding: HealthFinding) => {
     const steps = index.get(flowId) ?? new Map<number, HealthFinding[]>();
     const items = steps.get(sequence) ?? [];

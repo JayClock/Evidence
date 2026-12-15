@@ -48,9 +48,6 @@
       "path": "../../libs/desktop/feature-ledger/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/desktop/feature-diagnostics/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/desktop/feature-delivery/tsconfig.lib.json"
     },
     {

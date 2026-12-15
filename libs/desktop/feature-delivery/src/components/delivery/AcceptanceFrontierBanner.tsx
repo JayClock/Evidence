@@ -33,7 +33,7 @@ export function AcceptanceFrontierBanner({
   return (
     <section
       aria-label="验收前沿截断清单"
-      className="mx-3.5 mt-2.5 max-h-[28vh] shrink-0 overflow-auto rounded-[10px] border border-warning-border bg-warning-subtle px-3.5 py-2.5 text-xs"
+      className="mx-3.5 mt-2.5 rounded-[10px] border border-warning-border bg-warning-subtle px-3.5 py-2.5 text-xs"
     >
       <h2 className="font-semibold text-warning">
         验收前沿 · {truncated.length} 个业务流受阻

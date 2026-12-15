@@ -24,8 +24,6 @@ interface ShortcutHandlers {
   escapeFlow?: () => void;
   /** Toggles the context panel (Mod+I / Mod+\). */
   toggleCompanionGraph?: () => void;
-  /** Slides the problems panel in or out (Alt+X). */
-  toggleProblems?: () => void;
   toggleCanvasLens?: () => void;
   toggleSidebar?: () => void;
   toggleLedger?: () => void;
@@ -175,11 +173,9 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         const altAction =
           event.code === 'KeyD'
             ? handlers.toggleDelivery
-            : event.code === 'KeyX'
-              ? handlers.toggleProblems
-              : event.code === 'Digit1'
-                ? handlers.returnToGraph
-                : undefined;
+            : event.code === 'Digit1'
+              ? handlers.returnToGraph
+              : undefined;
 
         if (altAction !== undefined) {
           event.preventDefault();
@@ -200,11 +196,9 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         const action =
           key === '1'
             ? handlers.toggleLedger
-            : key === '2'
-              ? handlers.toggleProblems
-              : key === 'b' || key === '3'
-                ? handlers.toggleSidebar
-                : undefined;
+            : key === 'b' || key === '3'
+              ? handlers.toggleSidebar
+              : undefined;
         if (action) {
           event.preventDefault();
           if (!event.repeat) action();

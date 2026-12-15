@@ -563,7 +563,7 @@ describe('EditorScreen', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('opens diagnostics and delivery directly and preserves the selected object', async () => {
+  it('opens delivery directly and preserves the selected object', async () => {
     const api = readyProject(createDesktopStoryFixture());
     render(<EditorScreen rootPath="/models/workspace" />);
     await readyCanvas();
@@ -571,8 +571,6 @@ describe('EditorScreen', () => {
       name: '交付请求（履约请求）',
     });
     fireEvent.click(selected);
-    fireEvent.keyDown(window, { key: '2', metaKey: true });
-    expect(screen.getByRole('dialog', { name: '模型检查' })).toBeVisible();
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
     const hub = screen.getByRole('dialog', { name: '交付' });
     fireEvent.keyDown(hub, { key: 'e', metaKey: true });
@@ -1408,12 +1406,16 @@ describe('EditorScreen', () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
+    const top = within(screen.getByRole('banner', { name: '工作台顶栏' }));
     expect(
-      await screen.findByRole('dialog', { name: '模型检查' }),
+      top.queryByRole('button', { name: /模型检查|重新检查|待确认/ }),
+    ).toBeNull();
+    fireEvent.click(top.getByRole('button', { name: /^交付/ }));
+    const delivery = await screen.findByRole('dialog', { name: '交付' });
+    expect(
+      within(delivery).getByRole('region', { name: '交付前检查' }),
     ).toBeVisible();
-    fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
-    expect(screen.queryByRole('dialog', { name: '模型检查' })).toBeNull();
+    closeWorkbenchDialog('交付');
     expect(
       screen.getByRole('radio', { name: '业务视角', checked: true }),
     ).toBeVisible();
@@ -1547,12 +1549,6 @@ describe('EditorScreen', () => {
     expect(await screen.findByLabelText('业务总台账')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: '1', metaKey: true });
     expect(screen.queryByLabelText('业务总台账')).toBeNull();
-
-    fireEvent.keyDown(window, { key: '2', metaKey: true });
-    expect(
-      await screen.findByRole('dialog', { name: '模型检查' }),
-    ).toBeVisible();
-    closeWorkbenchDialog('模型检查');
 
     fireEvent.keyDown(window, { key: '3', metaKey: true });
     expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
@@ -1750,9 +1746,10 @@ describe('EditorScreen', () => {
       baseDocument: expect.any(Object),
       document: expect.any(Object),
     });
-    fireEvent.click(within(hub).getByRole('button', { name: '上下文边界' }));
-    expect(within(hub).getByText('核心履约')).toBeInTheDocument();
-    expect(within(hub).getAllByRole('tab')).toHaveLength(2);
+    expect(
+      within(hub).getByRole('combobox', { name: '上下文边界' }),
+    ).toBeVisible();
+    expect(within(hub).getAllByRole('tab')).toHaveLength(3);
     expect(
       within(hub).getByRole('button', { name: '复制 OpenAPI' }),
     ).toBeEnabled();
@@ -1848,13 +1845,16 @@ describe('EditorScreen sensors', () => {
     );
     expect(screen.getByRole('radio', { name: '业务视角' })).toBeChecked();
     const diagnostics = await screen.findByRole('button', {
-      name: '模型检查，1 项阻断交付',
+      name: '交付 · 1 项阻断',
     });
     expect(api.calls.triggerSensors).toEqual([]);
-
     fireEvent.click(diagnostics);
+    const preflight = within(
+      await screen.findByRole('region', { name: '交付前检查' }),
+    );
+    fireEvent.click(preflight.getByRole('button', { name: '展开检查清单' }));
     expect(
-      await screen.findByRole('dialog', { name: '模型检查' }),
+      preflight.getByRole('region', { name: '阻断交付' }),
     ).toHaveTextContent('采购协议缺少确认端');
 
     fireEvent.click(

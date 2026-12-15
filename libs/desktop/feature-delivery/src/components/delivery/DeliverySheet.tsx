@@ -1,9 +1,14 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
   Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
   Sheet,
   SheetContent,
   SheetTitle,
@@ -23,7 +28,11 @@ import { DeliveryCopyButton } from './DeliveryCopyButton';
 import { DeliveryStatusDetails } from './DeliveryStatusDetails';
 import { StoryGapRadar } from './StoryGapRadar';
 import { FlowReviewWorkspace } from './FlowReviewWorkspace';
-import { ContextBoundaryView } from './ContextBoundaryView';
+import {
+  DeliveryPreflightBar,
+  type PreflightFinding,
+  type PreflightAction,
+} from './DeliveryPreflightBar';
 import {
   AcceptanceFrontierBanner,
   type DeliveryFrontierTarget,
@@ -31,12 +40,16 @@ import {
 import { IncrementalDiffPanel } from './IncrementalDiffPanel';
 import { DeliveryAcceptancePreview } from './DeliveryAcceptancePreview';
 
-export interface DeliverySheetProps {
+export type DeliveryTab = 'openapi' | 'diff' | 'bruno';
+
+export interface DeliverySheetProps<
+  Finding extends PreflightFinding = PreflightFinding,
+> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCloseAutoFocus?: (event: Event) => void;
-  tab: 'openapi' | 'bruno';
-  onTabChange: (tab: 'openapi' | 'bruno') => void;
+  tab: DeliveryTab;
+  onTabChange: (tab: DeliveryTab) => void;
   hub: DeliveryHubController;
   onGenerateStory?: (entityId: string, capability: string) => void;
   initialStoryId?: string | null;
@@ -44,8 +57,14 @@ export interface DeliverySheetProps {
   externalChange: boolean;
   sync?: DeliverySyncStatus | null;
   acceptance?: AcceptanceSyncStatus | null;
-  blockers?: readonly string[];
-  onOpenHealth?: () => void;
+  findings?: readonly Finding[];
+  checking?: boolean;
+  onCheck?: () => void;
+  onHealthAction?: (action: PreflightAction, finding: Finding) => void;
+  canLocate?: (finding: Finding) => boolean;
+  canRestore?: boolean;
+  preflightInitiallyExpanded?: boolean;
+  busy?: boolean;
   onRepairBlockers?: () => void;
   renderScenarioAction?: (storyId: string | null) => ReactNode;
   onFocusEntity?: (entityRef: string, lens?: 'engineering') => void;
@@ -53,12 +72,12 @@ export interface DeliverySheetProps {
   onJumpToAssumption?: (target: DeliveryFrontierTarget) => void;
 }
 
-export function DeliverySheet({
+export function DeliverySheet<Finding extends PreflightFinding>({
   open,
   onOpenChange,
   onCloseAutoFocus,
   ...workspace
-}: DeliverySheetProps) {
+}: DeliverySheetProps<Finding>) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -76,10 +95,7 @@ export function DeliverySheet({
   );
 }
 
-const disclosure =
-  'max-h-[45%] shrink-0 overflow-auto rounded-md border border-border px-2 text-xs';
-
-function DeliveryWorkspace({
+function DeliveryWorkspace<Finding extends PreflightFinding>({
   hub,
   onGenerateStory,
   tab,
@@ -89,14 +105,23 @@ function DeliveryWorkspace({
   externalChange,
   sync,
   acceptance,
-  blockers: suppliedBlockers,
-  onOpenHealth,
+  findings,
+  checking,
+  onCheck,
+  onHealthAction,
+  canLocate,
+  canRestore,
+  preflightInitiallyExpanded,
+  busy,
   onRepairBlockers,
   renderScenarioAction,
   onFocusEntity,
   onDebugFlow,
   onJumpToAssumption,
-}: Omit<DeliverySheetProps, 'open' | 'onOpenChange' | 'onCloseAutoFocus'>) {
+}: Omit<
+  DeliverySheetProps<Finding>,
+  'open' | 'onOpenChange' | 'onCloseAutoFocus'
+>) {
   const [activeStoryId, setActiveStoryId] = useState<string | null>(
     initialStoryId ?? null,
   );
@@ -114,7 +139,10 @@ function DeliveryWorkspace({
     focus?: boolean;
   }>({ routeId: null });
 
-  const [details, setDetails] = useState<'contract' | 'diff' | 'contexts'>();
+  const scrollRoot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (scrollRoot.current) scrollRoot.current.scrollTop = 0;
+  }, [tab]);
   const { analysis } = hub;
   const current = analysis !== null && !hub.loading && !hub.stale && !hub.error;
   const status = hub.error
@@ -128,26 +156,43 @@ function DeliveryWorkspace({
         : pendingPersistence
           ? '模型尚未写入磁盘'
           : `${analysis.reviewRoutes.length} 条接口 · ${analysis.uncoveredCapabilities.length} 项缺口`;
-  const blockers =
-    suppliedBlockers ??
-    (!hub.stale
-      ? analysis?.issues
+  const fallbackFindings: PreflightFinding[] =
+    !hub.stale && !findings
+      ? (analysis?.issues ?? [])
           .filter(({ severity }) => severity === 'block')
-          .map(() => '接口契约有一项检查待处理。')
-      : []) ??
-    [];
-  const blocked =
-    blockers.length > 0 ||
-    [sync?.kind, acceptance?.kind].some(
-      (kind) => kind === 'blocked' || kind === 'failed',
-    );
+          .map(({ issueId }) => ({
+            id: issueId,
+            label: '接口契约有一项检查待处理。',
+            blocking: true,
+          }))
+      : [];
+  const syncBlocked = [sync?.kind, acceptance?.kind].some(
+    (kind) => kind === 'blocked' || kind === 'failed',
+  );
+  if (
+    syncBlocked &&
+    !(findings ?? fallbackFindings).some(({ blocking }) => blocking)
+  )
+    fallbackFindings.push({
+      id: 'delivery-sync',
+      label: '交付校验未完成，请重新检查。',
+      blocking: true,
+    });
+  const preflight = {
+    checking: checking ?? hub.loading,
+    ready: current && !externalChange && !pendingPersistence,
+    initiallyExpanded: preflightInitiallyExpanded,
+    busy,
+    onCheck: onCheck ?? (() => hub.refresh?.()),
+    onRepairBlockers,
+  };
   const revealEntity = current ? onFocusEntity : undefined;
   return (
     <Tabs
       aria-label="交付中枢"
       value={tab}
       onValueChange={(key) => {
-        if (key !== 'openapi' && key !== 'bruno') return;
+        if (key !== 'openapi' && key !== 'diff' && key !== 'bruno') return;
         setSelection((value) =>
           value.focus ? { ...value, focus: false } : value,
         );
@@ -160,6 +205,7 @@ function DeliveryWorkspace({
           <SheetTitle className="text-sm font-semibold">交付</SheetTitle>
           <TabsList aria-label="交付视图" variant="pills">
             <TabsTrigger value="openapi">OpenAPI 3.1 契约</TabsTrigger>
+            <TabsTrigger value="diff">会话变更 (Diff)</TabsTrigger>
             <TabsTrigger value="bruno">Bruno 黑盒验收</TabsTrigger>
           </TabsList>
         </div>
@@ -167,15 +213,38 @@ function DeliveryWorkspace({
           {tab === 'bruno' ? (
             renderScenarioAction?.(activeStoryId)
           ) : (
-            <DeliveryCopyButton
-              label="复制 OpenAPI"
-              success="已复制 OpenAPI"
-              getText={
-                current
-                  ? () => JSON.stringify(analysis.openapi, null, 2)
-                  : undefined
-              }
-            />
+            <>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="xs" variant="outline" disabled={!current}>
+                    查看 JSON
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="flex max-h-[85vh] w-[min(90vw,65rem)] max-w-none flex-col">
+                  <DialogTitle>完整 OpenAPI JSON</DialogTitle>
+                  <DialogDescription>
+                    当前模型的只读 OpenAPI 3.1 契约
+                  </DialogDescription>
+                  <pre
+                    tabIndex={0}
+                    className="min-h-0 overflow-auto rounded-md bg-muted p-3 text-xs"
+                  >
+                    <code>
+                      {analysis && JSON.stringify(analysis.openapi, null, 2)}
+                    </code>
+                  </pre>
+                </DialogContent>
+              </Dialog>
+              <DeliveryCopyButton
+                label="复制 OpenAPI"
+                success="已复制 OpenAPI"
+                getText={
+                  current
+                    ? () => JSON.stringify(analysis.openapi, null, 2)
+                    : undefined
+                }
+              />
+            </>
           )}
           <Popover>
             <PopoverTrigger asChild>
@@ -210,118 +279,43 @@ function DeliveryWorkspace({
           </Popover>
         </div>
       </div>
-      {blocked && (
-        <section
-          aria-label="交付阻断"
-          className="shrink-0 space-y-2 border-b border-destructive/30 bg-destructive-subtle px-[18px] py-2.5 text-sm text-destructive"
-        >
-          <h3 className="font-semibold">
-            {Math.max(1, blockers.length)} 项阻断交付
-          </h3>
-          <ul className="list-disc space-y-0.5 pl-4 text-xs">
-            {(blockers.length
-              ? blockers.slice(0, 3)
-              : ['交付校验未完成，请重新检查。']
-            ).map((reason, index) => (
-              <li key={`${index}-${reason}`}>{reason}</li>
-            ))}
-          </ul>
-          <div className="flex flex-wrap gap-2">
-            {onOpenHealth && (
-              <Button size="xs" variant="outline" onClick={onOpenHealth}>
-                查看全部检查
-              </Button>
-            )}
-            {onRepairBlockers && (
-              <Button size="xs" variant="outline" onClick={onRepairBlockers}>
-                让 AI 修复阻断项
-              </Button>
-            )}
-          </div>
-        </section>
-      )}
-      {hub.error && (
-        <p
-          role="alert"
-          className="bg-destructive-subtle px-4 py-2 text-xs whitespace-pre-wrap text-destructive"
-        >
-          {hub.error}
-        </p>
-      )}
-      {hub.stale && analysis && (
-        <p className="bg-warning-subtle px-4 py-1 text-xs text-warning">
-          当前显示上一次投影，暂不可复制或定位画布。
-        </p>
-      )}
-      {!analysis && !hub.error && (
-        <p className="p-4 text-xs text-muted-foreground">正在生成接口预览…</p>
-      )}
-      <TabsContent value="openapi" className="flex min-h-0 flex-1 flex-col">
-        {analysis && (
-          <>
-            <div className="flex shrink-0 flex-wrap gap-1.5 border-b border-border bg-surface px-[18px] py-2">
-              <Button
-                type="button"
-                size="xs"
-                variant={details === 'diff' ? 'secondary' : 'outline'}
-                aria-expanded={details === 'diff'}
-                onClick={() =>
-                  setDetails(details === 'diff' ? undefined : 'diff')
-                }
-              >
-                会话增量变更
-              </Button>
-              <Button
-                type="button"
-                size="xs"
-                variant={details === 'contexts' ? 'secondary' : 'outline'}
-                aria-expanded={details === 'contexts'}
-                onClick={() =>
-                  setDetails(details === 'contexts' ? undefined : 'contexts')
-                }
-              >
-                上下文边界
-              </Button>
-              <Button
-                type="button"
-                size="xs"
-                variant={details === 'contract' ? 'secondary' : 'outline'}
-                aria-expanded={details === 'contract'}
-                onClick={() =>
-                  setDetails(details === 'contract' ? undefined : 'contract')
-                }
-              >
-                完整 OpenAPI 契约
-              </Button>
-            </div>
-            {details === 'contract' && (
-              <pre tabIndex={0} className={`${disclosure} mx-3 mb-2 py-2`}>
-                <code>{JSON.stringify(analysis.openapi, null, 2)}</code>
-              </pre>
-            )}
-            {details === 'diff' && (
-              <div className="flex max-h-[55%] min-h-32 shrink-0 flex-col overflow-auto border-b border-border">
-                <IncrementalDiffPanel
-                  analysis={analysis}
-                  stale={!current}
-                  onFocusEntity={revealEntity}
-                  heading={<h2 className="font-semibold">会话增量变更</h2>}
-                />
-              </div>
-            )}
-            {details === 'contexts' && (
-              <div className="flex max-h-[55%] min-h-32 shrink-0 flex-col overflow-auto border-b border-border">
-                <ContextBoundaryView
-                  analysis={analysis}
-                  onSelectRoute={(id) => {
-                    setActiveStoryId(null);
-                    setStoryFilter(undefined);
-                    setSelection({ routeId: id });
-                    setDetails(undefined);
-                  }}
-                />
-              </div>
-            )}
+      <div
+        ref={scrollRoot}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        data-delivery-scroll
+      >
+        {findings && !fallbackFindings.length ? (
+          <DeliveryPreflightBar
+            {...preflight}
+            findings={findings}
+            onAction={onHealthAction}
+            canLocate={canLocate}
+            canRestore={canRestore}
+          />
+        ) : (
+          <DeliveryPreflightBar
+            {...preflight}
+            findings={[...fallbackFindings, ...(findings ?? [])]}
+          />
+        )}
+        {hub.error && (
+          <p
+            role="alert"
+            className="bg-destructive-subtle px-4 py-2 text-xs whitespace-pre-wrap text-destructive"
+          >
+            {hub.error}
+          </p>
+        )}
+        {hub.stale && analysis && (
+          <p className="bg-warning-subtle px-4 py-1 text-xs text-warning">
+            当前显示上一次投影，暂不可复制或定位画布。
+          </p>
+        )}
+        {!analysis && !hub.error && (
+          <p className="p-4 text-xs text-muted-foreground">正在生成接口预览…</p>
+        )}
+        <TabsContent value="openapi">
+          {analysis && (
             <StoryGapRadar
               filter={storyFilter}
               onFilter={setStoryFilter}
@@ -350,60 +344,70 @@ function DeliveryWorkspace({
               }}
               onFocusEntity={revealEntity}
             />
-          </>
-        )}
-      </TabsContent>
-      <TabsContent value="bruno" className="flex min-h-0 flex-1 flex-col">
-        {analysis && (
-          <>
-            <AcceptanceFrontierBanner
+          )}
+        </TabsContent>
+        <TabsContent value="diff">
+          {analysis && (
+            <IncrementalDiffPanel
               analysis={analysis}
-              current={current}
-              onJumpToAssumption={onJumpToAssumption}
+              stale={!current}
+              onFocusEntity={revealEntity}
+              heading={<h2 className="font-semibold">会话增量变更</h2>}
             />
-            {standalone && (
-              <Button
-                variant="outline"
-                size="xs"
-                className="mx-2 mt-2 self-start"
-                onClick={() => {
-                  setStoryFilter(standalone.id);
-                  onTabChange('openapi');
-                }}
-              >
-                返回故事与接口
-              </Button>
-            )}
-            <DeliveryAcceptancePreview
-              key={standalone?.id}
-              analysis={analysis}
-              storyId={activeStoryId}
-              standaloneTitle={standalone?.title}
-            />
-            {!standalone && (
-              <FlowReviewWorkspace
+          )}
+        </TabsContent>
+        <TabsContent value="bruno">
+          {analysis && (
+            <>
+              <AcceptanceFrontierBanner
                 analysis={analysis}
-                activeStoryId={activeStoryId}
-                onSelectStory={setActiveStoryId}
-                selectedRouteId={selection.routeId}
-                selectedStepRef={selection.stepRef}
-                initialNegativeId={initialNegativeId}
-                onReturnToStories={() => {
-                  setActiveStoryId(null);
-                  onTabChange('openapi');
-                }}
-                focusSelectedRoute={selection.focus}
-                onSelectRoute={(routeId, stepRef, focus) =>
-                  setSelection({ routeId, stepRef, focus })
-                }
-                stale={!current}
-                onFocusEntity={revealEntity}
-                onDebugFlow={onDebugFlow}
+                current={current}
+                onJumpToAssumption={onJumpToAssumption}
               />
-            )}
-          </>
-        )}
-      </TabsContent>
+              {standalone && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className="mx-2 mt-2 self-start"
+                  onClick={() => {
+                    setStoryFilter(standalone.id);
+                    onTabChange('openapi');
+                  }}
+                >
+                  返回故事与接口
+                </Button>
+              )}
+              <DeliveryAcceptancePreview
+                key={standalone?.id}
+                analysis={analysis}
+                storyId={activeStoryId}
+                standaloneTitle={standalone?.title}
+              />
+              {!standalone && (
+                <FlowReviewWorkspace
+                  analysis={analysis}
+                  activeStoryId={activeStoryId}
+                  onSelectStory={setActiveStoryId}
+                  selectedRouteId={selection.routeId}
+                  selectedStepRef={selection.stepRef}
+                  initialNegativeId={initialNegativeId}
+                  onReturnToStories={() => {
+                    setActiveStoryId(null);
+                    onTabChange('openapi');
+                  }}
+                  focusSelectedRoute={selection.focus}
+                  onSelectRoute={(routeId, stepRef, focus) =>
+                    setSelection({ routeId, stepRef, focus })
+                  }
+                  stale={!current}
+                  onFocusEntity={revealEntity}
+                  onDebugFlow={onDebugFlow}
+                />
+              )}
+            </>
+          )}
+        </TabsContent>
+      </div>
     </Tabs>
   );
 }

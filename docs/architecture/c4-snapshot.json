@@ -75,12 +75,6 @@
     },
     "desktop-feature-delivery": {
       "dependencies": {
-        "react": "^19.2.8",
-        "tslib": "^2.3.0"
-      }
-    },
-    "desktop-feature-diagnostics": {
-      "dependencies": {
         "lucide-react": "^1.72.0",
         "react": "^19.2.8",
         "tslib": "^2.3.0"
@@ -332,13 +326,13 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "b8326bd2dee3cf874dc879a7f10cf08d51e0d0db451aee9b39b4f977eaa17072",
+    "i18n.zh-CN.json": "f641d79c352e8e61d7cd8b29e351a0487aee405d8b553b52a7e436d90e10e789",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
     "model-core-libs.c4": "330f951871c3f467b9630edac9cc7e9651e7524e4a1613672e5bf90802603c50",
-    "model-desktop-libs.c4": "eff7871418afb87a1381f8140bc5dcf16ba859846be3064b3a512a04863f6947",
+    "model-desktop-libs.c4": "d53b608249565837e242e2f6691fb708d4b35c0c1ccf44fc45d1f0901f24350c",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "5a555808c545e2a978097db3a19855b1660cb33e4efd722d9f9d007bfcaaa82d",
+    "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
     "tools/architecture/sync-architecture.mjs": "c6eaa1243bc28a15b86b596c6a40c1eb5f9afa54dedd92e69c93ffe49b6a6185"
   },
@@ -424,7 +418,6 @@
     "Mounts API delivery hub",
     "Mounts React Flow canvas and live chain controls",
     "Mounts key-data ledger",
-    "Mounts problems panel",
     "Mounts story playback, What-If, and step contracts",
     "Mounts the AI conversation and checkpoint summary",
     "Owns ModelSession undo/redo and dispatch",
@@ -457,7 +450,6 @@
     "Renders controls and theme tokens",
     "Renders delivery hub UI",
     "Renders ledger table controls",
-    "Renders problems panel UI",
     "Renders review controls",
     "Renders shell controls & tokens",
     "Renders the manifest and optional Bruno files",
@@ -525,8 +517,8 @@
     "containers-zh.svg": "32984524dbc797dce78ce082bd5b26fb0d8007d88190cac92f7fd1c1a96f0bc2",
     "core-pipeline-en.svg": "6885af38880b14a238780cbad63712e3ea0aa593f81d25cf221b1cab11f423d3",
     "core-pipeline-zh.svg": "b9de445f34a3311f46cd13c57a0af43835a42b4ffdcac5d0c042fd2809f577c1",
-    "desktop-workbench-en.svg": "881f2942c2195cf62b80dd20debedad7c431ad62b5200a76e9677f6bb6ff2fb6",
-    "desktop-workbench-zh.svg": "9330c479b7b725a738e00e292dcd5769bc982b4cd632baa9a194d24120dbd0e0",
+    "desktop-workbench-en.svg": "3a5c2357e7929e82d916dcf58070bc80d10ee189f13085b7b49f8ee9a3f2835d",
+    "desktop-workbench-zh.svg": "54d932e43e904114d2023940831ec39c433bb3b3ffbdadec979dc72dd0f03d2f",
     "flow-desktop-mcp-write-en.svg": "bc4cb0dc2ac30863ed58507329be162bdc9d391c2bbfae5b2e0fabc178bac769",
     "flow-desktop-mcp-write-zh.svg": "d521e3e129e46499fc7fdf41c51282790d420bce4a43fd7c37fd1ae658b6e801",
     "flow-schema-to-acceptance-en.svg": "5ddc20e92d38e12dd9c7314e69543e722d80b69ca01695acd93d894c5dfc66f2",
@@ -693,20 +685,6 @@
       ],
       "metadata": {
         "nxProject": "desktop-feature-delivery",
-        "layer": "feature",
-        "platform": "browser",
-        "scope": "desktop"
-      }
-    },
-    "evidence.libs.desktop-feature-diagnostics": {
-      "id": "evidence.libs.desktop-feature-diagnostics",
-      "kind": "component",
-      "title": "desktop-feature-diagnostics",
-      "tags": [
-        "layer-feature"
-      ],
-      "metadata": {
-        "nxProject": "desktop-feature-diagnostics",
         "layer": "feature",
         "platform": "browser",
         "scope": "desktop"
@@ -1264,12 +1242,6 @@
     },
     {
       "source": "evidence.desktop-renderer",
-      "target": "evidence.libs.desktop-feature-diagnostics",
-      "kind": "inproc",
-      "title": "Mounts problems panel"
-    },
-    {
-      "source": "evidence.desktop-renderer",
       "target": "evidence.libs.desktop-feature-ledger",
       "kind": "inproc",
       "title": "Mounts key-data ledger"
@@ -1567,24 +1539,6 @@
       "target": "evidence.libs.evidence-schema",
       "kind": "inproc",
       "title": "Inspects entity and attribute schemas"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-diagnostics",
-      "target": "evidence.libs.desktop-testing",
-      "kind": "testdep",
-      "title": "Vitest fixtures"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-diagnostics",
-      "target": "evidence.libs.desktop-ui-kit",
-      "kind": "inproc",
-      "title": "Renders problems panel UI"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-diagnostics",
-      "target": "evidence.libs.evidence-model-core",
-      "kind": "inproc",
-      "title": "Reads SensorReport and links issues to model entities"
     },
     {
       "source": "evidence.libs.desktop-feature-ledger",

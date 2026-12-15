@@ -16,7 +16,6 @@
     "@evidence/desktop-feature-agent": "workspace:*",
     "@evidence/desktop-feature-canvas": "workspace:*",
     "@evidence/desktop-feature-delivery": "workspace:*",
-    "@evidence/desktop-feature-diagnostics": "workspace:*",
     "@evidence/desktop-feature-ledger": "workspace:*",
     "@evidence/desktop-feature-story": "workspace:*",
     "@evidence/desktop-services": "workspace:*",

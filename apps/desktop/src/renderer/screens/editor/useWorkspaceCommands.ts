@@ -13,7 +13,6 @@ import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
 import type { EditorPlayback } from './useEditorPlayback';
-import type { SensorsController } from '../../state/useSensorsState';
 
 export const useWorkspaceCommands = (
   session: EditorSessionController,
@@ -21,19 +20,16 @@ export const useWorkspaceCommands = (
   modeling: EditorModeling,
   playback: EditorPlayback,
   requestZoom: CanvasNavigation['requestZoom'],
-  sensors: SensorsController,
+  checkAgain: () => void,
   reviewPending?: () => void,
 ) => {
   const { state, flush } = session;
-  const { refresh: refreshSensors } = sensors;
   const {
     layout,
     ledgerOpen,
     openLedger,
     closeLedger,
     deliveryOpen,
-    openHealth: openProblems,
-    toggleHealth: toggleProblems,
     toggleCanvasLens,
     toggleDelivery,
     showDelivery,
@@ -103,21 +99,17 @@ export const useWorkspaceCommands = (
       toggleSidebar,
       zoomToSelection: () => requestZoom('selection'),
       openDelivery: showDelivery,
-      rerunSensors: () => void refreshSensors(),
+      rerunSensors: checkAgain,
       startStorming: focusComposer,
-      openProblems,
-      toggleProblems,
     }),
     [
       openFlow,
       escapeFlow,
       focusComposer,
       showDelivery,
-      openProblems,
-      toggleProblems,
       requestZoom,
       flush,
-      refreshSensors,
+      checkAgain,
       state.session,
       allowModelAction,
       closeLedger,
@@ -165,7 +157,7 @@ export const useWorkspaceCommands = (
     openCommandPalette: () => setPaletteOpen(true),
     focusComposer,
     closeCanvasAi: threadOpen ? closeCanvasAi : undefined,
-    rerunSensors: () => void refreshSensors(),
+    rerunSensors: checkAgain,
     toggleDelivery,
     focusCanvas: returnToCanvas,
     clearSelection: () => {
@@ -178,7 +170,6 @@ export const useWorkspaceCommands = (
     fitCanvas: () => requestZoom('fit'),
     zoomToSelection: () => requestZoom('selection'),
     toggleCompanionGraph,
-    toggleProblems,
     toggleCanvasLens,
     toggleSidebar,
     toggleLedger: ledgerOpen ? closeLedger : openLedger,

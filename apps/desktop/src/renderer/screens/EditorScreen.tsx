@@ -14,6 +14,7 @@ import {
   variationExamples,
   rehearsalPrefixPrompt,
   type FlowPrefixProgress,
+  type SensorIssue,
 } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
 import {
@@ -39,6 +40,7 @@ import {
 import {
   DeliverySheet,
   useDeliveryHub,
+  type DeliveryTab,
 } from '@evidence/desktop-feature-delivery';
 import {
   Button,
@@ -62,7 +64,6 @@ import {
   nextTriageItem,
   type TriageItem,
 } from './editor/triageItems';
-import { ModelHealthDrawer } from '@evidence/desktop-feature-diagnostics';
 import {
   indexFindingsByStep,
   modelHealthFindings,
@@ -175,9 +176,9 @@ const EditorWorkspace = ({
   );
   const modeling = useEditorModeling(state, initialDocument, surfaces);
   const { liveModel, modelActionsBlocked } = modeling;
-  const [deliveryTab, setDeliveryTab] = useState<'openapi' | 'bruno'>(
-    'openapi',
-  );
+  const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
+  const [preflightInitiallyExpanded, setPreflightInitiallyExpanded] =
+    useState(false);
   const [deliveryReadId, setDeliveryReadId] = useState<string>();
   const deliveryHandoff = useRef(false);
   const { contextKinds, contextLabels } = useMemo(() => {
@@ -293,16 +294,6 @@ const EditorWorkspace = ({
     getRevision: liveModel.getRevision,
     commitMcpPatch: liveModel.commitMcpPatch,
   });
-  const { commands, commandTargets, paletteOpen, setPaletteOpen } =
-    useWorkspaceCommands(
-      session,
-      surfaces,
-      modeling,
-      playback,
-      navigation.requestZoom,
-      sensors,
-      nextInInbox ? () => openTriageItem(nextInInbox) : undefined,
-    );
   const { persistence } = state;
   const pendingPersistence = persistence.kind !== 'persisted';
   const externalConflict = persistence.kind === 'conflict';
@@ -519,13 +510,26 @@ const EditorWorkspace = ({
     void sensors.refresh();
     delivery.refresh?.();
   };
-  const tellAi = (findings: readonly HealthFinding[]) => {
+  const { commands, commandTargets, paletteOpen, setPaletteOpen } =
+    useWorkspaceCommands(
+      session,
+      surfaces,
+      modeling,
+      playback,
+      navigation.requestZoom,
+      checkAgain,
+      nextInInbox ? () => openTriageItem(nextInInbox) : undefined,
+    );
+  const checking =
+    sensors.loading || delivery.loading || !!modeling.hardening.active;
+  const tellAi = (findings: readonly HealthFinding[], bulk = false) => {
     const first = findings[0];
     if (modelActionsBlocked || !first) return;
     const targets = findings.map((item) =>
       [
         item.label,
         item.prompt,
+        item.routeIds?.length && `路由 ${item.routeIds.join('、')}`,
         item.ruleId && `规则 ID ${item.ruleId}`,
         item.story &&
           `定位 ${item.story.ownerId ?? item.story.flowId}#${item.story.stepId}`,
@@ -534,20 +538,23 @@ const EditorWorkspace = ({
         .join('。'),
     );
     const prompt =
-      first.repair === 'example'
+      !bulk && first.repair === 'example'
         ? '核对所选步骤对应的业务凭证、路由和因果引用，补齐模拟演练单据，保留已确认口径。'
-        : first.repair === 'inquiry'
+        : !bulk && first.repair === 'inquiry'
           ? '先复核当前模型，再用业务问题请我澄清。'
           : '请复核并修复以下交付阻断。业务事实不足时登记待确认口径，修复后运行 run_sensors。';
     void modeling.dispatchIntent({
-      focus: first.entityId
-        ? { kind: 'entities', nodeIds: [first.entityId] }
-        : { kind: 'canvas' },
+      focus:
+        !bulk && first.entityId
+          ? { kind: 'entities', nodeIds: [first.entityId] }
+          : { kind: 'canvas' },
       prompt: `${prompt}\n${targets.map((target) => `- ${target}`).join('\n')}`,
-      ...(first.repair === 'inquiry' ? { readOnly: true } : { sketch: false }),
+      ...(!bulk && first.repair === 'inquiry'
+        ? { readOnly: true }
+        : { sketch: false }),
     });
   };
-  const focusEngineeringEntity = (entityId: string) => {
+  const focusEngineeringEntity = (entityId: string, stepOnly = false) => {
     const target =
       activeStory?.source === 'authored'
         ? activeWork?.entityId === entityId
@@ -556,6 +563,7 @@ const EditorWorkspace = ({
         : undefined;
     const related = playback.entityToStories.get(entityId)?.[0];
     const flowId = target ? selectedFlowId : related?.flowId;
+    if (!flowId && stepOnly) return false;
     surfaces.setChainDebugOpen(false);
     if (flowId) {
       openReview({
@@ -568,6 +576,20 @@ const EditorWorkspace = ({
       surfaces.showEngineering();
       revealOnGraph(entityId);
     }
+    return true;
+  };
+  const openCanvasIssues = (issues: readonly SensorIssue[]) => {
+    if (!issues.length) return;
+    for (const issue of issues) {
+      const finding = findings.find(({ id }) => id === issue.issueId);
+      const target = resolveIssueTarget(issue);
+      const entityId =
+        finding?.entityId ?? (target?.kind === 'node' ? target.id : undefined);
+      if (entityId && focusEngineeringEntity(entityId, true)) return;
+    }
+    setPreflightInitiallyExpanded(true);
+    setDeliveryTab('openapi');
+    showDelivery();
   };
   const openCentralContract = () => {
     surfaces.setChainDebugOpen(false);
@@ -598,6 +620,11 @@ const EditorWorkspace = ({
       });
     }
   };
+  const closeDeliveryForAction = () => {
+    if (!isDeliveryOpen) return;
+    deliveryHandoff.current = true;
+    closeDelivery();
+  };
   const handleHealthAction = (action: HealthAction, item: HealthFinding) => {
     if (action === 'restore') {
       const analysis = delivery.stale ? null : delivery.analysis;
@@ -609,7 +636,7 @@ const EditorWorkspace = ({
         externalConflict
       )
         return;
-      surfaces.setHealthDrawerOpen(false);
+      closeDeliveryForAction();
       void modeling.dispatchIntent({
         focus: item.entityId
           ? { kind: 'entities', nodeIds: [item.entityId] }
@@ -618,7 +645,7 @@ const EditorWorkspace = ({
         sketch: false,
       });
     } else if (action === 'locate') {
-      surfaces.setHealthDrawerOpen(false);
+      closeDeliveryForAction();
       surfaces.setChainDebugOpen(false);
       if (item.story) {
         openReview(
@@ -640,12 +667,12 @@ const EditorWorkspace = ({
         } else if (item.entityId) focusEngineeringEntity(item.entityId);
       }
     } else if (item.repair === 'simulate' && item.entityId) {
-      surfaces.setHealthDrawerOpen(false);
+      closeDeliveryForAction();
       if (story.openAtEntityExample(item.entityId)) surfaces.openWhatIf();
     } else if (item.repair === 'retry') {
       checkAgain();
     } else {
-      surfaces.setHealthDrawerOpen(false);
+      closeDeliveryForAction();
       tellAi([item]);
     }
   };
@@ -678,7 +705,13 @@ const EditorWorkspace = ({
           state={state}
           surfaces={surfaces}
           healthBlocks={blockers.length}
-          healthSuggestions={findings.length - blockers.length}
+          deliveryReady={
+            !!delivery.analysis &&
+            !delivery.stale &&
+            !delivery.error &&
+            !pendingPersistence &&
+            !externalConflict
+          }
           saveStatus={
             <WorkbenchSaveStatus
               persistence={persistence}
@@ -692,13 +725,7 @@ const EditorWorkspace = ({
               ? `${story.projection.prefixProgress.compiledCount}/${story.projection.prefixProgress.totalCount}`
               : undefined
           }
-          checking={!!modeling.hardening.active || delivery.loading}
-          onRetryCheck={
-            !modeling.hardening.active &&
-            story.projection?.prefixProgress?.frontierCategory === 'hardening'
-              ? modeling.hardening.retry
-              : undefined
-          }
+          checking={checking}
           modelActionsBlocked={modelActionsBlocked}
           openCommands={() => setPaletteOpen(true)}
         />
@@ -995,6 +1022,7 @@ const EditorWorkspace = ({
                 modeling={modeling}
                 playback={playback}
                 diagnostics={diagnostics}
+                onOpenIssues={openCanvasIssues}
                 quickMutate={quickMutate}
                 routeLabels={routeLabels}
               />
@@ -1047,34 +1075,13 @@ const EditorWorkspace = ({
             deliveryError={delivery.error}
           />
         </ChainDebugDrawer>
-        <ModelHealthDrawer
-          open={surfaces.healthDrawerOpen}
-          onOpenChange={surfaces.setHealthDrawerOpen}
-          onCloseAutoFocus={restoreCanvasFocus}
-          findings={findings}
-          busy={modelActionsBlocked}
-          checking={sensors.loading}
-          onCheck={checkAgain}
-          onOpenLedger={surfaces.openLedger}
-          onAction={handleHealthAction}
-          canLocate={(finding) =>
-            !!finding.story ||
-            (!!finding.sensor && resolveIssueTarget(finding.sensor) !== null) ||
-            (!!finding.entityId && state.layout.nodeById.has(finding.entityId))
-          }
-          canRestore={
-            !delivery.loading &&
-            !delivery.stale &&
-            !pendingPersistence &&
-            !externalConflict
-          }
-        />
         <DeliverySheet
           open={isDeliveryOpen}
           onOpenChange={surfaces.setDeliveryOpen}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             setDeliveryReadId(undefined);
+            setPreflightInitiallyExpanded(false);
             if (!deliveryHandoff.current) restoreCanvasFocus(event);
             deliveryHandoff.current = false;
           }}
@@ -1096,19 +1103,29 @@ const EditorWorkspace = ({
           initialStoryId={deliveryReadId ?? selectedFlowId}
           sync={deliverySync}
           acceptance={artifacts?.acceptance ?? null}
-          blockers={blockers.map(({ label }) => label)}
-          onOpenHealth={() => {
-            deliveryHandoff.current = true;
-            closeDelivery();
-            surfaces.openHealth();
-          }}
+          findings={findings}
+          checking={checking}
+          onCheck={checkAgain}
+          onHealthAction={handleHealthAction}
+          preflightInitiallyExpanded={preflightInitiallyExpanded}
+          busy={modelActionsBlocked}
+          canLocate={(finding) =>
+            !!finding.story ||
+            (!!finding.sensor && resolveIssueTarget(finding.sensor) !== null) ||
+            (!!finding.entityId && state.layout.nodeById.has(finding.entityId))
+          }
+          canRestore={
+            !delivery.loading &&
+            !delivery.stale &&
+            !pendingPersistence &&
+            !externalConflict
+          }
           onRepairBlockers={
-            modelActionsBlocked || !blockers.length
+            !blockers.length
               ? undefined
               : () => {
-                  deliveryHandoff.current = true;
-                  closeDelivery();
-                  tellAi(blockers);
+                  closeDeliveryForAction();
+                  tellAi(blockers, true);
                 }
           }
           pendingPersistence={pendingPersistence}

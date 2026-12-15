@@ -224,11 +224,6 @@
       "technology": "React / AI 对话与轮次 Checkpoint",
       "summary": "AI 对话、已生效的轮次摘要与 Checkpoint 回退"
     },
-    "evidence.libs.desktop-feature-diagnostics": {
-      "title": "desktop-feature-diagnostics",
-      "technology": "React / 问题面板",
-      "summary": "筛选 FM 静态错误、完整性缺口与阶段门禁建议"
-    },
     "evidence.libs.desktop-feature-ledger": {
       "title": "desktop-feature-ledger",
       "technology": "React / 关键数据台账",
@@ -349,7 +344,6 @@
     "Mounts API delivery hub": "挂载 API 交付中心面板",
     "Mounts React Flow canvas and live chain controls": "挂载 React Flow 画布与实时联调控件",
     "Mounts key-data ledger": "挂载关键数据台账面板",
-    "Mounts problems panel": "挂载问题诊断面板",
     "Mounts story playback, What-If, and step contracts": "挂载故事播放、What-If 与步骤契约",
     "Builds What-If triggers and classifies contract fields": "构建 What-If 触发条件并分类契约字段",
     "Highlights and explains step contract rules": "高亮并解释步骤契约规则",

@@ -33,7 +33,7 @@ import { RouteEvidencePane } from './RouteEvidencePane';
 import { RouteNegativeChecks } from './RouteNegativeChecks';
 
 const reviewColumns =
-  'grid min-h-0 flex-1 content-start gap-px overflow-y-auto bg-border @min-[56rem]/delivery-main:grid-cols-[minmax(0,min(27%,20.75rem))_minmax(0,1fr)_minmax(0,min(28%,21.25rem))] @min-[56rem]/delivery-main:grid-rows-[minmax(0,1fr)] @min-[56rem]/delivery-main:content-stretch';
+  'grid content-start gap-px bg-border @min-[56rem]/delivery-main:grid-cols-[minmax(0,min(27%,20.75rem))_minmax(0,1fr)_minmax(0,min(28%,21.25rem))]';
 
 function DerivedDefenseReview({
   tree,
@@ -67,7 +67,7 @@ function DerivedDefenseReview({
     <div className={reviewColumns}>
       <nav
         aria-label="含自动派生校验的接口"
-        className="flex min-w-0 flex-col gap-1.5 bg-surface p-3 text-xs @min-[56rem]/delivery-main:overflow-y-auto"
+        className="flex min-w-0 flex-col gap-1.5 bg-surface p-3 text-xs"
       >
         {routes.map(({ route, derivedDefenses }) => (
           <Button
@@ -92,7 +92,7 @@ function DerivedDefenseReview({
       </nav>
       <section
         aria-label="自动派生校验清单"
-        className="flex min-w-0 flex-col gap-3 bg-surface p-4 text-xs wrap-anywhere @min-[56rem]/delivery-main:overflow-y-auto"
+        className="flex min-w-0 flex-col gap-3 bg-surface p-4 text-xs wrap-anywhere"
       >
         <h2 className="text-sm font-semibold">{node.route.summary}</h2>
         <RouteNegativeChecks
@@ -224,7 +224,7 @@ export function FlowReviewWorkspace({
       onValueChange={setMode}
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="flex max-h-[20%] shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 overflow-y-auto border-b border-border bg-background px-4 py-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-border bg-background px-4 py-2">
         <div
           role="group"
           aria-label="审核业务流"
@@ -354,7 +354,7 @@ export function FlowReviewWorkspace({
           </ToggleGroup>
         </div>
         {limitations.length ? (
-          <details className="max-h-[30%] shrink-0 overflow-auto border-b border-border bg-warning-subtle px-4 py-1.5 text-xs text-warning">
+          <details className="shrink-0 border-b border-border bg-warning-subtle px-4 py-1.5 text-xs text-warning">
             <summary className="cursor-pointer font-semibold">
               尚未闭环的能力（{limitations.length}）
             </summary>

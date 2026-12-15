@@ -5,7 +5,6 @@ import {
   Redo2,
   RefreshCw,
   Search,
-  ShieldCheck,
   Sparkles,
   Undo2,
   Workflow,
@@ -69,7 +68,6 @@ export const CHORDS = {
   sidebar: '⌘+B',
   ai: '⌘+L',
   rerunSensors: '⌘+Shift+R',
-  problems: '⌥+X',
 } as const;
 
 export interface CommandCapabilities {
@@ -97,8 +95,6 @@ export interface CommandHandlers {
   openDelivery: () => void;
   rerunSensors: () => void;
   startStorming: () => void;
-  openProblems: () => void;
-  toggleProblems: () => void;
 }
 
 /**
@@ -198,16 +194,6 @@ export const buildCommands = (
       perform: handlers.zoomToSelection,
     },
     {
-      id: 'view.rail-diagnostics',
-      title: '打开模型检查面板',
-      subtitle: '检查履约配对、时刻角色与规则一致性',
-      category: 'diagnostics',
-      shortcut: '⌘+2',
-      icon: ShieldCheck,
-      keywords: ['rail', 'diagnostics', 'lint', '门禁'],
-      perform: handlers.openProblems,
-    },
-    {
       id: 'model.storming',
       title: '聚焦画布 AI 输入',
       shortcut: CHORDS.ai,
@@ -226,16 +212,6 @@ export const buildCommands = (
       icon: Network,
       keywords: ['delivery', 'openapi', '契约', '交付'],
       perform: handlers.openDelivery,
-    },
-    {
-      id: 'diagnostics.problems',
-      title: '展开或收合模型检查结果',
-      subtitle: '按等级过滤、定位到问题对象',
-      category: 'diagnostics',
-      shortcut: CHORDS.problems,
-      icon: ShieldCheck,
-      keywords: ['problems', 'issues', 'problems panel', '问题'],
-      perform: handlers.toggleProblems,
     },
     {
       id: 'diagnostics.rerun',

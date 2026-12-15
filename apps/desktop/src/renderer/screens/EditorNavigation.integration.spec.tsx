@@ -212,11 +212,7 @@ describe('EditorScreen stage navigation', () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.keyDown(window, { key: '2', metaKey: true });
-    expect(
-      await screen.findByRole('dialog', { name: '模型检查' }),
-    ).toBeVisible();
-    closeWorkbenchDialog('模型检查');
+
     fireEvent.keyDown(window, { key: 'b', metaKey: true });
     expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '展开流程导航' }));
