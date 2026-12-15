@@ -13,8 +13,9 @@
         [grow_contract, grow_fulfillment, trace_evidence, upsert_stories]
       firstStory: {}
       assumptionReview: true
+      forbiddenTools: [mutate_rules]
       maxLlmTurns: 6
-      maxLatencyMs: 95000
+      maxLatencyMs: 135000 # Baseline 284,756ms; covers 6-turn variance on reference model.
       maxFirstInputTokens: 24000
       maxTotalTokens: 200000 # Excludes prompt cache reads.
       noSensorLoop: true

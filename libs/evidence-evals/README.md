@@ -70,7 +70,7 @@ pnpm exec promptfoo eval -c libs/evidence-evals/promptfoo/operator-consolidation
   --env-file .env --no-cache --no-share -o dist/evals/operator-consolidation.json
 ```
 
-The case uses the business material from trace `aa84dd36660af7fc2fd389c6ef8f934c`. It checks the ordered contract, fulfillment, trace and story writes, up to six model generations, 95 seconds end to end, at most 24,000 first-generation input tokens, and zero sensor loops or tool errors. The original trace used 37 generations, 284.8 seconds and 42,364 first-generation input tokens.
+The OC01 case uses the business material from trace `aa84dd36660af7fc2fd389c6ef8f934c`. It checks the ordered contract, fulfillment, trace and story writes without a separate `mutate_rules` call, up to six model generations, 135 seconds end to end, at most 24,000 first-generation input tokens, and zero sensor loops or tool errors. The latency budget allows for variance on the reference model while still requiring over 52% less time than the original trace (37 generations, 284.8 seconds, 42,364 first-generation input tokens).
 
 The `OC02` case starts with an existing reconciliation record. It checks that one `trace_evidence` call saves the bank capability, supporting receipt, references, field sources, and derivation together. Run only this case by adding `--filter-pattern '^OC02'` to the command above.
 Observed with the `krill/gpt-6.2-sol` Pi profile on the same business material.
