@@ -216,6 +216,9 @@ describe('trace_evidence', () => {
   });
 
   it('links new supporting evidence and capability outputs without duplicating explicit references', () => {
+    expect(TraceEvidenceInputSchema.shape.tracesTo.description).toContain(
+      '不再自动挂接',
+    );
     const before = signContracts();
     const bank = {
       key: 'role.bank',

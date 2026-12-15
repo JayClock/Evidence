@@ -30,7 +30,7 @@ export const MODELING_PROMPT = `# 业务模型约束
 - 先梳理业务承诺，再建自研持久化领域聚合。用 get_aggregate_tree 和 list_domain_stories 核对已有边界。业务 stories 只读领域预置数据或调用能力。外采服务保留 role.third_party 或只读接口，不能推断本地写权限。成交定价留在业务合同和渠道。
 - 只有故事引用的操作才会发布。业务步骤只写事实。工作台在保存业务、违约或领域故事时同步自动生成的查阅故事。需要单独限定读者、查询参数或拒绝角色时，用 upsert_stories 的 read 条目提交独立 authored 查阅故事，引用已有 prerequisites 和 sourceStepRef，禁止将 GET 插进业务步骤。删除故事前解释依赖并确认连带影响。
 - 仅对明确自研的领域实体，用 upsert_entities 的 roleRefs 授权同一 context.domain 内的 role.party，禁止复用合同角色。根通过本地角色的扮演关系限定归属，子实体继承。immutable 为 true 的字段由服务维护。用 before_write 检查 previous 与 next，用 on_write 校验聚合子集合。通过 upsert_stories 的 domain 条目 独立记录建档和变更，用 journeys 的 prerequisites 引用其 ID。
-- 定价、权益核算、开票与扣款用领域或第三方能力。get_focus_context 可查看能力和字段绑定。用 trace_evidence 一次声明边界角色的操作、支撑凭证、tracesTo 和 capability-output 来源。将 roleRef、operation、output 与字段放在同一批；createFromOutput 继承能力输出字段的类型和可选性。
+- 定价、权益核算、开票与扣款用领域或第三方能力。get_focus_context 可查看能力和字段绑定。用 trace_evidence 一次声明支撑凭证、角色能力和 capability-output 来源，同时用顶层 tracesTo 从锚点连到支撑凭证。createFromOutput 继承能力输出字段的类型和可选性。
 - keyDataSources 的 direct.source.kind 只接受 fact、reference、capability-output。fact 用于履约请求、履约确认或其他凭证自身形成的事实；reference 用 entityRef 和 attribute 指明上游字段。
 - grow_contract 的签前凭证以 subjectRef 关联标的物，后续通过 tracesTo 引用上一协商轮次。唯一 1..1 标的默认嵌套。无领域标的的纯服务入口自动设为顶层。只有覆盖默认值时才在对应的 evidences 条目指定 subjectMatter 或 entryPlacement。
 - 渠道签约在 grow_contract 中通过 signedFromProposalRef 指定终局 proposal，或通过 upsert_relationships 保存 signs。rfp（包括反询价）不能签约。合同不得用 references 指向渠道内任何凭证，合同属性的 source.entityRef 不得指向渠道或其中的凭证。合同只声明自身条款，签约时按值传入。

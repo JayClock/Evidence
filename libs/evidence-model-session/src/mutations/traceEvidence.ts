@@ -107,7 +107,9 @@ export const TraceEvidenceInputSchema = z
       .describe(
         '新建支撑凭证默认挂到锚点；已有明确连接或属于协商轮次时保留显式关系。',
       ),
-    tracesTo,
+    tracesTo: tracesTo.describe(
+      '从批次锚点指向上游。支撑凭证已有任一显式引用时不再自动挂接；需要锚点引用它时在这里显式列出。',
+    ),
     attributes: attributes.describe('在锚点凭证上补充或更新的字段。'),
     keyDataSources: keyDataSources.describe(
       '锚点凭证的关键数据来源。绑定能力输出时自动补齐凭证到边界角色的引用。',
