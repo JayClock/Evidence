@@ -112,6 +112,10 @@
     },
     "desktop-feature-story": {
       "dependencies": {
+        "@codemirror/language": "^6.13.1",
+        "@codemirror/state": "^6.7.6",
+        "@codemirror/view": "^6.43.15",
+        "@lezer/highlight": "^1.2.5",
         "lucide-react": "^1.72.0",
         "react": "^19.2.8",
         "tslib": "^2.3.0"
@@ -214,6 +218,7 @@
         "@agentclientprotocol/sdk": "2.12.0",
         "@earendil-works/pi-ai": "1.5.2",
         "@earendil-works/pi-coding-agent": "^1.5.2",
+        "@langfuse/client": "6.2.0",
         "@langfuse/otel": "6.2.0",
         "@langfuse/tracing": "6.2.0",
         "@modelcontextprotocol/sdk": "1.32.2",
@@ -342,7 +347,7 @@
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
     "model-core-libs.c4": "330f951871c3f467b9630edac9cc7e9651e7524e4a1613672e5bf90802603c50",
-    "model-desktop-libs.c4": "6de1eb578d6a6f6fec6367f7771fd6ba34c70bc3fbb051241c018b503bfff2a8",
+    "model-desktop-libs.c4": "7d8140dceb2cb8323459ba1712d834a24fbf1f2f724a26c6b6c168548025ee9f",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "e7f5b7a4810319a6b6219b9ccf506534658c350b22bcbfd496681c256b131840",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -1707,9 +1712,15 @@
     },
     {
       "source": "evidence.libs.desktop-feature-story",
+      "target": "evidence.libs.evidence-cel",
+      "kind": "inproc",
+      "title": "Highlights and explains step contract rules"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-story",
       "target": "evidence.libs.evidence-fulfillment",
       "kind": "inproc",
-      "title": "Builds and evaluates What-If triggers"
+      "title": "Builds What-If triggers and classifies contract fields"
     },
     {
       "source": "evidence.libs.desktop-feature-story",

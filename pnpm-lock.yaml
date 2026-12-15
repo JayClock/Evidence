@@ -757,6 +757,18 @@ importers:
 
   libs/desktop/feature-story:
     dependencies:
+      '@codemirror/language':
+        specifier: ^6.13.1
+        version: 6.13.1
+      '@codemirror/state':
+        specifier: ^6.7.6
+        version: 6.7.6
+      '@codemirror/view':
+        specifier: ^6.43.15
+        version: 6.43.15
+      '@evidence/cel':
+        specifier: workspace:*
+        version: link:../../evidence-cel
       '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -772,6 +784,9 @@ importers:
       '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
+      '@lezer/highlight':
+        specifier: ^1.2.5
+        version: 1.2.5
       lucide-react:
         specifier: ^1.72.0
         version: 1.72.0(@types/react@19.3.0)(react@19.3.1)

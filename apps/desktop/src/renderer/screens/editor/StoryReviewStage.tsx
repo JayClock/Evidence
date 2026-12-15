@@ -1,9 +1,14 @@
 import { useMemo, type ReactNode } from 'react';
-import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import type {
+  DeliveryReviewRoute,
+  LiveDeliveryPreview,
+} from '@evidence/desktop-contracts/delivery';
+import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import { gapSlotPrompt } from '@evidence/desktop-feature-canvas';
 import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import {
   StoryDrawer,
+  StepEngineeringXRay,
   type RenameSemanticTerm,
   type StoryPlaybackController,
   type StoryReviewJump,
@@ -34,6 +39,8 @@ export const StoryReviewStage = ({
   reviewJump,
   analysis,
   stageActions,
+  quickMutate,
+  onOpenChainDebug,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
@@ -44,37 +51,31 @@ export const StoryReviewStage = ({
   reviewJump?: StoryReviewJump;
   analysis: LiveDeliveryPreview | null;
   stageActions?: ReactNode;
+  quickMutate?: CanvasQuickMutatorActions;
+  onOpenChainDebug: (sequence: number) => void;
 }) => {
   const { selectedFlowId, selectFlowStep } = surfaces;
   const routesByStep = useMemo(() => {
-    const routes = new Map(
-      analysis?.reviewRoutes.map((route) => [route.id, route]),
+    const candidates = new Map<
+      string,
+      { route: DeliveryReviewRoute; selectedForExport: boolean }
+    >(
+      analysis?.candidateRoutes.map((route) => [
+        route.id,
+        { route, selectedForExport: route.activatedByStories.length > 0 },
+      ]),
     );
+    for (const route of analysis?.reviewRoutes ?? []) {
+      candidates.set(route.id, { route, selectedForExport: true });
+    }
     const steps =
       analysis?.storyFlows.find(({ storyId }) => storyId === selectedFlowId)
         ?.steps ?? [];
     return new Map(
-      steps.flatMap(({ sequence, routeId }) => {
-        const route = routeId && routes.get(routeId);
-        return route
-          ? [
-              [
-                sequence,
-                {
-                  method: route.method,
-                  path: route.path,
-                  inputs: route.fields.map(({ name }) => name),
-                  derived: [
-                    ...route.derived,
-                    ...route.stamped,
-                    ...route.serviceIds,
-                    ...route.serviceValues,
-                  ].map(({ name }) => name),
-                },
-              ] as const,
-            ]
-          : [];
-      }),
+      steps.map((step) => [
+        step.sequence,
+        step.routeId ? candidates.get(step.routeId) : undefined,
+      ]),
     );
   }, [analysis, selectedFlowId]);
   const { ai, modelActionsBlocked, dispatchIntent, checkpoints, hardening } =
@@ -153,7 +154,22 @@ export const StoryReviewStage = ({
   return (
     <StoryDrawer
       engineering={surfaces.canvasLens === 'engineering'}
-      routeForScene={({ stepIndex }) => routesByStep.get(stepIndex)}
+      renderEngineering={(scene, expanded) => (
+        <StepEngineeringXRay
+          scene={scene}
+          expanded={expanded}
+          binding={routesByStep.get(scene.stepIndex)}
+          graph={state.graph}
+          quickMutate={quickMutate}
+          onDispatchIntent={
+            modelActionsBlocked || ai?.aiConfigured === false
+              ? undefined
+              : dispatchIntent
+          }
+          onOpenChainDebug={onOpenChainDebug}
+          onOpenDomain={surfaces.domainFocus ? undefined : surfaces.openDomain}
+        />
+      )}
       stageActions={stageActions}
       onZoomDomain={surfaces.openDomain}
       activeReviewStep={surfaces.activeFlowStep ?? undefined}

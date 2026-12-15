@@ -1,26 +1,113 @@
-import type { StoryScene } from '@evidence/model-core';
-import { ruleRejectionContract } from '@evidence/schema';
-import { Badge } from '@evidence/desktop-ui-kit';
+import type { DeliveryReviewRoute } from '@evidence/desktop-contracts/delivery';
+import type {
+  CanvasAiIntent,
+  CanvasQuickMutatorActions,
+} from '@evidence/desktop-contracts/canvas';
+import { Badge, Button, httpMethodStyle } from '@evidence/desktop-ui-kit';
+import {
+  whatIfRulesForStep,
+  type DomainGraph,
+  type StoryScene,
+} from '@evidence/model-core';
+import { fieldFor } from '@evidence/fulfillment';
+import { ruleRejectionContract, type RuleAST } from '@evidence/schema';
+import { Play } from 'lucide-react';
+import { ContractFieldList } from './engineering/ContractFieldList';
+import { CelRuleDetails } from './engineering/CelRuleDetails';
+import { FulfillmentPairSection } from './engineering/FulfillmentPairSection';
+import { InvariantRulesSection } from './engineering/InvariantRulesSection';
 
 export interface StepRouteXRay {
-  method: string;
-  path: string;
-  inputs: readonly string[];
-  derived: readonly string[];
+  route: DeliveryReviewRoute;
+  selectedForExport: boolean;
 }
+
+type StepRule = NonNullable<StoryScene['engineeringXRay']>['rules'][number];
 
 export function StepEngineeringXRay({
   scene,
-  route,
+  binding,
+  graph,
+  quickMutate,
+  onDispatchIntent,
   expanded,
+  onOpenChainDebug,
+  onOpenDomain,
 }: {
   scene: StoryScene;
-  route?: StepRouteXRay;
+  binding?: StepRouteXRay;
+  graph?: DomainGraph;
+  quickMutate?: Pick<CanvasQuickMutatorActions, 'lockRequestInput'>;
+  onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   expanded: boolean;
+  onOpenChainDebug?: (sequence: number) => void;
+  onOpenDomain?: (contextRef: string) => void;
 }) {
+  const { entityId } = scene.activity.workObject;
+  const route = binding?.route;
+  const entity = graph?.getEntity(route?.entityRef ?? entityId);
+  const fields = route
+    ? route.fields
+    : graph
+      ? graph
+          .attributesOf(entityId)
+          .map((attr) => fieldFor(attr, graph, entityId))
+      : [];
+  const serverFields = route
+    ? [
+        ...route.derived,
+        ...route.stamped,
+        ...route.serviceIds,
+        ...route.serviceValues,
+      ]
+    : fields.filter(({ reason }) => reason !== 'caller');
+  const inputs = fields.filter(({ reason }) => reason === 'caller');
+  const output = route?.method === 'GET' ? route.outputFields : undefined;
   const xray = scene.engineeringXRay;
-  const inputs = route?.inputs ?? xray?.inputs ?? [];
-  const derived = route?.derived ?? xray?.derived ?? [];
+  const stepEntity = graph?.getEntity(entityId);
+  const request =
+    stepEntity?.kind === 'fulfillment_request' ? stepEntity : undefined;
+  const liveRules =
+    graph &&
+    new Map(
+      [
+        ...graph.rulesAffecting(entityId),
+        ...graph
+          .rulesReferencing(entityId)
+          .filter(
+            ({ kind, trigger }) =>
+              trigger?.subjectRef === entityId ||
+              kind === 'invariant' ||
+              kind === 'completion' ||
+              kind === 'breach',
+          ),
+        ...(request ? whatIfRulesForStep(graph, entityId) : []),
+      ].map((rule) => [rule.id, rule]),
+    );
+  const rules = liveRules ? [...liveRules.values()] : (xray?.rules ?? []);
+  const fieldRules = new Set(
+    [...inputs, ...serverFields, ...(output ?? [])].map(
+      ({ ruleRef }) => ruleRef,
+    ),
+  );
+  const countersFor = (rule: StepRule) =>
+    rule.counterexamples?.filter(
+      ({ storyId, atStepId }) =>
+        storyId === scene.storyId && atStepId === scene.stepId,
+    );
+  const renderRule = (rule: RuleAST) =>
+    graph && (
+      <>
+        <CelRuleDetails graph={graph} entityRef={entityId} rule={rule} />
+        <RuleCounterexamples rule={rule} examples={countersFor(rule)} />
+      </>
+    );
+  const context =
+    stepEntity && 'contextRef' in stepEntity && stepEntity.contextRef
+      ? graph?.getEntity(stepEntity.contextRef)
+      : undefined;
+  const roleLabels = (refs: readonly string[]) =>
+    refs.map((id) => graph?.getEntity(id)?.label ?? id).join('、');
   return (
     <section
       aria-label="工程契约 X 光"
@@ -29,58 +116,169 @@ export function StepEngineeringXRay({
       <div className="flex flex-wrap items-center gap-2">
         {route ? (
           <>
-            <Badge variant="outline" className="font-mono uppercase">
-              {route.method}
-            </Badge>
+            <Badge style={httpMethodStyle(route.method)}>{route.method}</Badge>
             <code className="wrap-anywhere">{route.path}</code>
+            <Badge variant={binding.selectedForExport ? 'outline' : 'warning'}>
+              {binding.selectedForExport ? '已导出契约' : '未纳入导出'}
+            </Badge>
           </>
         ) : (
           <span className="text-muted-foreground">待绑定 API 路由</span>
         )}
         <span className="text-muted-foreground">
-          Schema 入参 {inputs.length} · 派生 {derived.length} · CEL{' '}
-          {xray?.rules.length ?? 0}
+          {output
+            ? `输出 ${output.length}`
+            : `Schema 入参 ${graph || route ? inputs.length : (xray?.inputs.length ?? 0)} · 派生/服务端 ${graph || route ? serverFields.length : (xray?.derived.length ?? 0)}`}
+          {' · CEL '}
+          {rules.length}
         </span>
+        {onOpenChainDebug && (
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            className="ml-auto"
+            onClick={() => onOpenChainDebug(scene.stepIndex)}
+          >
+            <Play aria-hidden="true" data-icon="inline-start" /> 联调此步
+          </Button>
+        )}
       </div>
       {expanded && (
-        <div className="mt-2 space-y-1.5">
-          {!!inputs.length && (
-            <p className="wrap-anywhere">
-              <span className="text-muted-foreground">入参 </span>
-              <code>{inputs.join('、')}</code>
-            </p>
+        <div className="mt-2 space-y-3">
+          {route && (
+            <section
+              aria-label="权限与暴露面"
+              className="rounded bg-dev-subtle p-2"
+            >
+              <dl className="flex flex-wrap gap-x-4 gap-y-1 wrap-anywhere">
+                <div>
+                  <dt className="inline text-muted-foreground">暴露级别：</dt>
+                  <dd className="inline">
+                    {route.exposure === 'external' ? '外部接口' : '内部接口'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="inline text-muted-foreground">调用角色：</dt>
+                  <dd className="inline">
+                    {roleLabels(route.allowedPartyRoleRefs) || '未声明'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="inline text-muted-foreground">
+                    回调委托角色：
+                  </dt>
+                  <dd className="inline">
+                    {roleLabels(route.allowedCallbackRoleRefs ?? []) || '无'}
+                  </dd>
+                </div>
+              </dl>
+            </section>
           )}
-          {!!derived.length && (
-            <p className="wrap-anywhere">
-              <span className="text-muted-foreground">派生 </span>
-              <code>{derived.join('、')}</code>
-            </p>
+          <ContractFieldList
+            fields={output ?? [...inputs, ...serverFields]}
+            graph={graph}
+            entity={entity}
+            output={output !== undefined}
+            quickMutate={quickMutate}
+            onDispatchIntent={onDispatchIntent}
+          />
+          {graph && liveRules && (
+            <>
+              <InvariantRulesSection
+                entityId={entityId}
+                graph={graph}
+                rules={rulesOfKind(liveRules, 'invariant')}
+                renderRule={renderRule}
+              />
+              {request && (
+                <FulfillmentPairSection
+                  entity={request}
+                  graph={graph}
+                  decisions={[
+                    ...rulesOfKind(liveRules, 'completion'),
+                    ...rulesOfKind(liveRules, 'breach'),
+                  ]}
+                  renderRule={renderRule}
+                />
+              )}
+            </>
           )}
-          {xray?.rules.map(
-            ({ id, kind, label, expression, counterexamples }) => (
-              <div key={id} className="space-y-1 border-t border-border pt-1.5">
-                <p className="font-medium">CEL · {label}</p>
-                <code className="block whitespace-pre-wrap wrap-anywhere">
-                  {expression}
-                </code>
-                {counterexamples?.map((example) => (
-                  <div key={example.id} className="text-warning">
-                    <p>
-                      反例 · {example.title} · HTTP{' '}
-                      {ruleRejectionContract(kind)?.status}
-                    </p>
-                    {example.inputs && (
-                      <code className="wrap-anywhere">
-                        {JSON.stringify(example.inputs)}
-                      </code>
-                    )}
-                  </div>
-                ))}
+          {rules.map((rule) => {
+            const live = liveRules?.get(rule.id);
+            if (
+              live &&
+              (rule.kind === 'invariant' ||
+                (request &&
+                  (rule.kind === 'completion' || rule.kind === 'breach')))
+            )
+              return null;
+            const examples = countersFor(rule);
+            const shownWithField =
+              rule.kind === 'derivation' && fieldRules.has(rule.id);
+            if (shownWithField && !examples?.length) return null;
+            return (
+              <div
+                key={rule.id}
+                className="space-y-1 rounded-md border border-border bg-surface p-2"
+              >
+                <p className="font-medium">CEL · {rule.label}</p>
+                {!shownWithField &&
+                  (live && graph ? (
+                    <CelRuleDetails
+                      graph={graph}
+                      entityRef={entityId}
+                      rule={live}
+                    />
+                  ) : (
+                    <code className="block whitespace-pre-wrap wrap-anywhere">
+                      {rule.expression}
+                    </code>
+                  ))}
+                <RuleCounterexamples rule={rule} examples={examples} />
               </div>
-            ),
-          )}
+            );
+          })}
+          {context?.category === 'context' &&
+            context.kind === 'domain' &&
+            onOpenDomain && (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => onOpenDomain(context.id)}
+              >
+                查看所属聚合：{context.label}
+              </Button>
+            )}
         </div>
       )}
     </section>
   );
+}
+
+const rulesOfKind = (
+  rules: ReadonlyMap<string, RuleAST>,
+  kind: RuleAST['kind'],
+) => [...rules.values()].filter((rule) => rule.kind === kind);
+
+function RuleCounterexamples({
+  rule,
+  examples,
+}: {
+  rule: StepRule;
+  examples: RuleAST['counterexamples'];
+}) {
+  const rejection = ruleRejectionContract(rule.kind);
+  return examples?.map((example) => (
+    <div key={example.id} className="text-warning">
+      <p>
+        反例 · {example.title}
+        {rejection && ` · HTTP ${rejection.status}`}
+      </p>
+      {example.inputs && (
+        <code className="wrap-anywhere">{JSON.stringify(example.inputs)}</code>
+      )}
+    </div>
+  ));
 }

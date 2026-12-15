@@ -22,7 +22,6 @@ import {
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
 import { StoryScriptView } from './StoryScriptView';
-import type { StepRouteXRay } from './StepEngineeringXRay';
 import type {
   AssumptionResolution,
   StoryReviewRequest,
@@ -81,7 +80,7 @@ interface StoryDrawerProps {
   onReview?: (focus: StoryReviewFocus) => Promise<boolean>;
   busy?: boolean;
   engineering?: boolean;
-  routeForScene?: (scene: StoryScene) => StepRouteXRay | undefined;
+  renderEngineering?: (scene: StoryScene, expanded: boolean) => ReactNode;
   stageActions?: ReactNode;
   onZoomDomain?: (contextRef: string) => void;
   onGapSlot?: (slot: FlowGapSlot) => void;
@@ -124,7 +123,7 @@ export const StoryDrawer = ({
   onReview,
   busy = false,
   engineering = false,
-  routeForScene,
+  renderEngineering,
   stageActions,
   onZoomDomain,
   onGapSlot,
@@ -575,7 +574,7 @@ export const StoryDrawer = ({
               busy={busy}
               renderHardening={renderHardening}
               engineering={engineering}
-              routeForScene={routeForScene}
+              renderEngineering={renderEngineering}
               onZoomDomain={onZoomDomain}
               onRename={onRename}
               onDispute={onDispute}

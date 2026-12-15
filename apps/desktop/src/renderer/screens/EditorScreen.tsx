@@ -837,6 +837,11 @@ const EditorWorkspace = ({
                 modeling={modeling}
                 story={story}
                 analysis={!delivery.stale ? delivery.analysis : null}
+                quickMutate={quickMutate}
+                onOpenChainDebug={(sequence) => {
+                  surfaces.selectFlowStep(sequence);
+                  surfaces.inspectEngineering('chain');
+                }}
                 stageActions={
                   <>
                     {selectedFlowId &&

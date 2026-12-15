@@ -20,7 +20,7 @@ import type { Assumption, AssumptionResolution } from '@evidence/schema';
 import { AssumptionCard } from './AssumptionCard';
 import { StorySceneSheet } from './StorySceneSheet';
 import { PictogramSentenceRow } from './PictogramSentenceRow';
-import { StepEngineeringXRay, type StepRouteXRay } from './StepEngineeringXRay';
+import { StepEngineeringXRay } from './StepEngineeringXRay';
 
 export function StoryScriptView({
   projection,
@@ -35,7 +35,7 @@ export function StoryScriptView({
   busy,
   renderHardening,
   engineering,
-  routeForScene,
+  renderEngineering,
   onZoomDomain,
   onRename,
   onDispute,
@@ -69,7 +69,7 @@ export function StoryScriptView({
   onGapSlot?: (slot: FlowGapSlot) => void;
   systemFields?: { sceneKey: string; open: boolean };
   onSystemFieldsChange: (state: { sceneKey: string; open: boolean }) => void;
-  routeForScene?: (scene: StoryScene) => StepRouteXRay | undefined;
+  renderEngineering?: (scene: StoryScene, expanded: boolean) => ReactNode;
 }) {
   const contentId = useId();
   const activeSummary = useRef<HTMLButtonElement>(null);
@@ -185,13 +185,10 @@ export function StoryScriptView({
                     onActiveStep?.(scene.stepIndex);
                 }}
               />
-              {engineering && open && (
-                <StepEngineeringXRay
-                  scene={scene}
-                  route={routeForScene?.(scene)}
-                  expanded
-                />
-              )}
+              {engineering &&
+                (renderEngineering?.(scene, open) ?? (
+                  <StepEngineeringXRay scene={scene} expanded={open} />
+                ))}
               <div id={id} hidden={!open} className="space-y-2 px-2.5 pb-2.5">
                 {open && (
                   <>
