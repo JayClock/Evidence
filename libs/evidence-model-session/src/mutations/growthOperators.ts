@@ -34,7 +34,8 @@ import {
 import {
   assignFulfillmentContextMutator,
   attachRootContract,
-  batchAddEvidenceMutator,
+  addRequestWithProofRole,
+  FulfillmentRequestFieldsSchema,
   recordBreachOutcomeMutator,
 } from './evidenceGrowth.js';
 import {
@@ -168,16 +169,15 @@ const KeyDataDraftSchema = FieldDescriptionSchema.extend({
   valueType: RuleDraftSchema.shape.resultType,
   required: z.boolean(),
 });
-const RequestDraftSchema = NamedDraftSchema.extend({
-  responsibleRoleRef: EntityRefSchema,
-  deadlineMeaning: nonEmptyText,
-  fulfillmentAction: FulfillmentActionSchema.optional().describe(
-    '义务方应完成的业务动作，不是请求或确认单据名称。',
-  ),
-  attributes,
-  keyDataSources,
-  tracesTo,
-});
+const RequestDraftSchema = FulfillmentRequestFieldsSchema.partial({
+  name: true,
+})
+  .required({ responsibleRoleRef: true })
+  .extend({
+    attributes,
+    keyDataSources,
+    tracesTo,
+  });
 const ConfirmationDraftSchema = NamedDraftSchema.extend({
   responsibleRoleRef: EntityRefSchema,
   occurrence: FieldDescriptionSchema.optional(),
@@ -695,15 +695,12 @@ export function growFulfillment(
     let confirmationKey: string | undefined;
     if (result.kind === 'proof_role') {
       createdIds.push(
-        ...batchAddEvidenceMutator(draft, {
-          fulfillmentPairs: [
-            {
-              contextRef,
-              request: normalizedRequest,
-              result: { ...result, roleRef: entityIdOf(draft, result.roleRef) },
-            },
-          ],
-        }).createdIds,
+        ...addRequestWithProofRole(
+          draft,
+          contextRef,
+          normalizedRequest,
+          entityIdOf(draft, result.roleRef),
+        ).createdIds,
       );
     } else {
       confirmationKey = result.key;

@@ -3,10 +3,7 @@ import { strictValidateDomainModel } from '@evidence/schema';
 import { createDomainGraph } from '@evidence/model-core';
 import { createProcurementModel } from '@evidence/model-core/testing';
 
-import {
-  identifySubjectMatterMutator,
-  linkChannelResponseMutator,
-} from './businessBindings.js';
+import { upsertRelationships } from './batchRelationships.js';
 import { recordBreachOutcomeMutator } from './evidenceGrowth.js';
 
 describe('graph queries after editing', () => {
@@ -106,24 +103,25 @@ describe('graph queries after editing', () => {
         contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
     );
-    for (const responseRef of [
-      '01000001-0000-5000-8000-000000000000',
-      '01000002-0000-5000-8000-000000000000',
-    ]) {
-      linkChannelResponseMutator(model, {
-        responseRef,
-        predecessorRef: 'a5c727c8-3bcf-540a-ae11-385f72d6d3d6',
-      });
-    }
-    identifySubjectMatterMutator(model, {
-      evidenceRefs: [
-        '186b3e07-8be8-5cea-ad93-f899c416d066',
-        '01000001-0000-5000-8000-000000000000',
+    upsertRelationships(model, {
+      relationships: [
+        ...[
+          '01000001-0000-5000-8000-000000000000',
+          '01000002-0000-5000-8000-000000000000',
+        ].map((sourceRef) => ({
+          kind: 'references' as const,
+          sourceRef,
+          targetRef: 'a5c727c8-3bcf-540a-ae11-385f72d6d3d6',
+        })),
+        ...[
+          '186b3e07-8be8-5cea-ad93-f899c416d066',
+          '01000001-0000-5000-8000-000000000000',
+        ].map((sourceRef) => ({
+          kind: 'references' as const,
+          sourceRef,
+          targetRef: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+        })),
       ],
-      subjectMatter: {
-        mode: 'reuse',
-        ref: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
-      },
     });
     expect(strictValidateDomainModel(model).issues).toEqual([]);
     const subject = createDomainGraph(model);

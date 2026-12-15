@@ -15,10 +15,10 @@ import {
 import { createModelSession } from '../session/createModelSession.js';
 import {
   assignFulfillmentContextMutator,
-  batchAddEvidenceMutator,
   recordBreachOutcomeMutator,
   splitEvidenceToPairMutator,
 } from './evidenceGrowth.js';
+import { upsertEntities } from './batchEntities.js';
 import { bindKeyDataSourceMutator } from './fieldSource.js';
 
 const occurrence = {
@@ -41,8 +41,6 @@ const payment = {
   stage: 'fulfillment',
   contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
   responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-  times: [occurrence],
-  keyData: [field],
 } as const;
 const split = {
   request: {
@@ -63,12 +61,6 @@ const pairIntent = (model: DomainModelDocument) => ({
   evidenceRef: ref(model, payment.key),
   inputAttributes: [...split.inputAttributes],
 });
-const storm = (draft: DomainModelDocument) =>
-  batchAddEvidenceMutator(draft, {
-    evidences: [
-      { ...payment, times: [...payment.times], keyData: [...payment.keyData] },
-    ],
-  });
 const contractContext = { id: payment.contextRef };
 const channel = {
   type: 'entity',
@@ -128,7 +120,26 @@ const seed = () => {
     (entity) => entity.category === 'evidence' && entity.kind === 'contract',
   )!;
   root.attributes = root.attributes?.filter(({ timeRole }) => timeRole);
-  storm(model);
+  upsertEntities(model, {
+    entities: [
+      {
+        ...payment,
+        category: 'evidence',
+        kind: 'other_evidence',
+        attributes: {
+          upsert: [
+            {
+              ...occurrence,
+              required: true,
+              keyData: true,
+              valueType: 'timestamp',
+            },
+            { ...field, keyData: true },
+          ],
+        },
+      },
+    ],
+  });
   return model;
 };
 
@@ -153,8 +164,23 @@ describe('evidence growth', () => {
   it('rejects pairing a quotation with a fulfillment request', () => {
     const model = seed();
     model.entities.push(channel, channelRole);
-    batchAddEvidenceMutator(model, {
-      evidences: [{ ...quote, times: [...quote.times] }],
+    const { times, ...entry } = quote;
+    upsertEntities(model, {
+      entities: [
+        {
+          ...entry,
+          category: 'evidence',
+          kind: 'proposal',
+          attributes: {
+            upsert: times.map((time) => ({
+              ...time,
+              valueType: 'timestamp' as const,
+              required: true,
+              keyData: true,
+            })),
+          },
+        },
+      ],
     });
     const session = createModelSession({ document: model });
     expect(() =>
@@ -725,6 +751,7 @@ it('uses the anchor clock when forking a paired compensation request', () => {
 
 it.each([
   [{ asOf: breachAsOf }, 'expired_at'],
+  [{ asOf: breachAsOf, values: { expired_at: '2026-01-04' } }, 'expired_at'],
   [
     { asOf: breachAsOf, values: { expired_at: '2026-01-02T08:59:59Z' } },
     'expired_at',

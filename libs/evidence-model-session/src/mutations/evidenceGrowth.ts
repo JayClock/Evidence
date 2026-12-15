@@ -1,23 +1,25 @@
+import { z } from 'zod';
 import {
-  BatchAddEvidenceInputSchema,
+  AttributeNameSchema,
+  FulfillmentActionSchema,
+  NamedEntitySchema,
   EVIDENCE_TIME_ATTRIBUTES,
-  RecordBreachOutcomeInputSchema,
-  SplitEvidenceToPairInputSchema,
   TimestampSchema,
   isContractEntity,
   isEvidenceEntity,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
-  type AssignFulfillmentContextInput,
   type AttributeAST,
-  type BatchAddEvidenceInput,
   type DomainModelDocument,
   type EvidenceEntityAST,
-  type RecordBreachOutcomeInput,
-  type SplitEvidenceToPairInput,
+  type RuleAST,
+  type DomainStoryAST,
+  type TerminalRemedyKind,
   type TimeRole,
 } from '@evidence/schema';
 
+import { nonEmptyText } from '../operators/inputSchemas.js';
+import { EntityRefSchema } from './resolveRef.js';
 import { completionExpressionFor } from '@evidence/cel';
 import { createDomainGraph } from '@evidence/model-core';
 import { addAttributeMutator } from './attributeMutations.js';
@@ -57,97 +59,97 @@ const timestamp = (time: Time): AttributeAST => ({
   keyData: true,
 });
 
-export const batchAddEvidenceMutator = (
-  draft: DomainModelDocument,
-  input: BatchAddEvidenceInput,
-): OperatorResult => {
-  const { evidences = [], fulfillmentPairs = [] } =
-    BatchAddEvidenceInputSchema.parse(input);
-  const identities = allocateEntityIdentities(draft, [
-    ...evidences.map(({ key }) => key),
-    ...fulfillmentPairs.flatMap(({ request, result }) =>
-      result.kind === 'confirmation'
-        ? [request.key, result.key]
-        : [request.key],
-    ),
-  ]);
-  evidences.forEach((item, index) => {
-    const entity: EvidenceEntityAST = {
-      type: 'entity',
-      category: 'evidence',
-      kind: item.stage === 'fulfillment' ? 'other_evidence' : item.stage,
-      ...identities[index]!,
-      name: item.name,
-      label: item.label,
-      stage: item.stage,
-      contextRef: item.contextRef,
-      ...('subjectMatter' in item &&
-        item.subjectMatter && { subjectMatter: item.subjectMatter }),
-      attributes: [
-        ...(item.times ?? []).map(timestamp),
-        ...(item.keyData ?? []).map((data) => ({ ...data, keyData: true })),
-      ],
-    };
-    setRole(draft, entity, item.responsibleRoleRef);
-    createEntityMutator(draft, entity);
-    if (item.stage === 'fulfillment') return;
-    if (item.subjectRef) {
-      const subject = requireEntity(draft, item.subjectRef);
-      if (subject.category !== 'participant' || subject.kind !== 'thing')
-        throw new Error('渠道标的必须是领域中的业务对象。');
-      createRelationshipMutator(draft, {
-        type: 'relationship',
-        id: `relation.${entity.key}-subject`,
-        kind: 'references',
-        sourceRef: entity.id,
-        targetRef: subject.id,
-        label: '渠道标的',
-        ...(item.subjectCardinality && {
-          targetCardinality: item.subjectCardinality,
-        }),
-      });
-    }
-    if (item.predecessorRef) {
-      createRelationshipMutator(draft, {
-        type: 'relationship',
-        id: `relation.${entity.key}-response`,
-        kind: 'references',
-        sourceRef: entity.id,
-        targetRef: item.predecessorRef,
-        label: '回应前序协商',
-      });
-    }
-  });
-  const byKey = new Map(identities.map((identity) => [identity.key, identity]));
-  for (const { contextRef, request, result } of fulfillmentPairs) {
-    const obligation = addRequest(
-      draft,
-      request,
-      byKey.get(request.key)!,
-      contextRef,
-    );
-    if (result.kind === 'confirmation') {
-      addConfirmation(draft, obligation, result, byKey.get(result.key)!);
-    } else {
-      const role = requireEntity(draft, result.roleRef);
-      if (
-        role.category !== 'role' ||
-        role.kind !== 'evidence' ||
-        role.contextRef !== contextRef
-      )
-        throw new Error('请选用本合同上下文内的凭证角色。');
-      createRelationshipMutator(draft, {
-        type: 'relationship',
-        id: `relation.${obligation.key}-proof`,
-        kind: 'references',
-        sourceRef: obligation.id,
-        targetRef: role.id,
-        label: '履约确认凭证角色',
-      });
-    }
-  }
-  return { createdIds: identities.map(({ id }) => id) };
+export const FulfillmentRequestFieldsSchema = NamedEntitySchema.extend({
+  responsibleRoleRef: EntityRefSchema.optional(),
+  deadlineMeaning: nonEmptyText,
+  fulfillmentAction: FulfillmentActionSchema.optional().describe(
+    '义务方应完成的业务动作，不是请求或确认单据名称。',
+  ),
+});
+
+export const SplitToPairDraftSchema = z.strictObject({
+  kind: z.literal('split_to_pair'),
+  request: z.discriminatedUnion('mode', [
+    FulfillmentRequestFieldsSchema.extend({ mode: z.literal('create') }),
+    z.strictObject({ mode: z.literal('reuse'), ref: EntityRefSchema }),
+  ]),
+  fulfillerRoleRef: EntityRefSchema.optional(),
+  inputAttributes: z
+    .array(
+      z.strictObject({
+        confirmationAttribute: AttributeNameSchema,
+        requestAttribute: AttributeNameSchema,
+      }),
+    )
+    .optional(),
+});
+
+type RequestFields = z.output<typeof FulfillmentRequestFieldsSchema>;
+type NamedEvidence = Pick<
+  EvidenceEntityAST,
+  'name' | 'label' | 'responsibleRoleRef'
+> & { key?: string };
+type KeyDataFields = Pick<
+  AttributeAST,
+  'name' | 'label' | 'meaning' | 'valueType' | 'required'
+>[];
+type ConfirmationFields = NamedEvidence & {
+  occurrence?: Pick<AttributeAST, 'label' | 'meaning'>;
+  keyData?: KeyDataFields;
 };
+
+type BreachOutcome = {
+  requestRef: string;
+  condition: string;
+  forkSource?: Pick<
+    NonNullable<DomainStoryAST['forkedFrom']>,
+    'storyId' | 'stepId' | 'asOf'
+  > &
+    Partial<Pick<DomainStoryAST['steps'][number], 'narration' | 'values'>>;
+  breachRule?: Pick<
+    RuleAST,
+    'id' | 'label' | 'description' | 'expression' | 'bindings'
+  > & {
+    trigger: NonNullable<RuleAST['trigger']>;
+  };
+  outcome:
+    | {
+        kind: 'compensation_pair';
+        request: Omit<RequestFields, 'key'> & { key?: string };
+        confirmation?: ConfirmationFields;
+      }
+    | {
+        kind: 'terminal_escalation';
+        remedyKind: TerminalRemedyKind;
+        handoff: NamedEvidence & { keyData?: KeyDataFields };
+      };
+};
+
+export function addRequestWithProofRole(
+  draft: DomainModelDocument,
+  contextRef: string,
+  request: RequestFields,
+  roleRef: string,
+) {
+  const role = requireEntity(draft, roleRef);
+  if (
+    role.category !== 'role' ||
+    role.kind !== 'evidence' ||
+    role.contextRef !== contextRef
+  )
+    throw new Error('请选用本合同上下文内的凭证角色。');
+  const [identity] = allocateEntityIdentities(draft, [request.key]);
+  const obligation = addRequest(draft, request, identity!, contextRef);
+  const proof = createRelationshipMutator(draft, {
+    type: 'relationship',
+    id: `relation.${obligation.key}-proof`,
+    kind: 'references',
+    sourceRef: obligation.id,
+    targetRef: role.id,
+    label: '履约确认凭证角色',
+  });
+  return { createdIds: [obligation.id, proof.id] };
+}
 
 const setRole = (
   draft: DomainModelDocument,
@@ -173,10 +175,7 @@ const setRole = (
 
 const addRequest = (
   draft: DomainModelDocument,
-  input: Extract<
-    RecordBreachOutcomeInput['outcome'],
-    { kind: 'compensation_pair' }
-  >['request'],
+  input: Omit<RequestFields, 'key'>,
   identity: EntityIdentity,
   contextRef: string,
 ): EvidenceEntityAST => {
@@ -270,12 +269,7 @@ const addCompletionIfKnown = (
 const addConfirmation = (
   draft: DomainModelDocument,
   request: EvidenceEntityAST,
-  input: NonNullable<
-    Extract<
-      RecordBreachOutcomeInput['outcome'],
-      { kind: 'compensation_pair' }
-    >['confirmation']
-  >,
+  input: ConfirmationFields,
   identity: EntityIdentity,
   completion = true,
 ) => {
@@ -315,9 +309,10 @@ const addConfirmation = (
 
 export const splitEvidenceToPairMutator = (
   draft: DomainModelDocument,
-  candidate: SplitEvidenceToPairInput,
+  input: Omit<z.output<typeof SplitToPairDraftSchema>, 'kind'> & {
+    evidenceRef: string;
+  },
 ): OperatorResult => {
-  const input = SplitEvidenceToPairInputSchema.parse(candidate);
   const confirmation = requireEntity(draft, input.evidenceRef);
   const graph = createDomainGraph(draft);
   if (
@@ -435,14 +430,21 @@ export const splitEvidenceToPairMutator = (
 
 export const recordBreachOutcomeMutator = (
   draft: DomainModelDocument,
-  input: RecordBreachOutcomeInput,
+  { requestRef, condition, outcome, breachRule, forkSource }: BreachOutcome,
   { completion = true }: { completion?: boolean } = {},
 ): OperatorResult & { outcomeRef: string; confirmationRef?: string } => {
-  const { requestRef, condition, outcome, breachRule, forkSource } =
-    RecordBreachOutcomeInputSchema.parse(input);
   const original = requireEntity(draft, requestRef);
   if (!isFulfillmentRequest(original)) throw new Error('请选择原履约请求。');
   const { contextRef } = original;
+  const { start, deadline } = EVIDENCE_TIME_ATTRIBUTES.fulfillment_request;
+  const expiredAt =
+    forkSource && outcome.kind === 'compensation_pair'
+      ? TimestampSchema.safeParse(forkSource.values?.[deadline])
+      : undefined;
+  if (expiredAt && !expiredAt.success)
+    throw new Error(
+      '请在 expired_at 填写经业务确认的履约截止时间（含时区的 RFC 3339 时间戳）。',
+    );
   if (
     draft.relationships.some(
       (edge) =>
@@ -471,7 +473,6 @@ export const recordBreachOutcomeMutator = (
       throw new Error('违约分支首步的业务时点不能早于分叉锚点步骤。');
     const values = { ...forkSource.values };
     if (outcome.kind === 'compensation_pair') {
-      const { start, deadline } = EVIDENCE_TIME_ATTRIBUTES.fulfillment_request;
       if (branchTime !== undefined && Object.hasOwn(values, start)) {
         const startedAt = TimestampSchema.safeParse(values[start]);
         if (!startedAt.success || Date.parse(startedAt.data) !== branchTime)
@@ -479,11 +480,10 @@ export const recordBreachOutcomeMutator = (
             '补偿请求的发起时间 started_at 必须与分支首步的业务时点一致。',
           );
       }
-      const expiredAt = values[deadline];
       if (
+        expiredAt?.success &&
         branchTime !== undefined &&
-        typeof expiredAt === 'string' &&
-        Date.parse(expiredAt) < branchTime
+        Date.parse(expiredAt.data) < branchTime
       )
         throw new Error(
           '履约截止时间 expired_at 不能早于违约分支首步的业务时点。',
@@ -650,7 +650,7 @@ export const recordBreachOutcomeMutator = (
 
 export const assignFulfillmentContextMutator = (
   draft: DomainModelDocument,
-  input: AssignFulfillmentContextInput,
+  input: { requestRef: string; contextRef: string },
 ): OperatorResult => {
   requireContractContext(draft, input.contextRef);
   if (!isFulfillmentRequest(requireEntity(draft, input.requestRef)))

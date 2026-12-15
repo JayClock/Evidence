@@ -1,3 +1,5 @@
+import type { z } from 'zod';
+import type { FieldSourceDecisionSchema } from './batchEntities.js';
 import {
   analyzeCelExpression,
   bindingsForAliases,
@@ -8,7 +10,6 @@ import {
   isCapabilityRole,
   isEvidenceEntity,
   validateAttributeSource,
-  type BindKeyDataSourceInput,
   type DomainModelDocument,
   equalJsonData,
   uniqueId,
@@ -23,7 +24,15 @@ import type { OperatorResult } from './operators.js';
 
 export function bindKeyDataSourceMutator(
   draft: DomainModelDocument,
-  { evidenceRef, attribute, decision }: BindKeyDataSourceInput,
+  {
+    evidenceRef,
+    attribute,
+    decision,
+  }: {
+    evidenceRef: string;
+    attribute: string;
+    decision: z.output<typeof FieldSourceDecisionSchema>;
+  },
 ): OperatorResult {
   const evidence = requireEntity(draft, evidenceRef);
   if (!isEvidenceEntity(evidence))

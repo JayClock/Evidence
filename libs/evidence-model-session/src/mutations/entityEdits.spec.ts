@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 import { strictValidateDomainModel } from '@evidence/schema';
 import { createProcurementModel } from '@evidence/model-core/testing';
-import { bindPartyRoleMutator } from './businessBindings.js';
 import {
   createEntityMutator,
   deleteEntitiesMutator,
@@ -198,25 +197,23 @@ it('rechecks an existing reference when its proof becomes a confirmation', () =>
   expect(session.canUndo()).toBe(false);
 });
 
-it('checks the proposed responsibilities together before binding a role to multiple documents', () => {
+it('rejects assigning one responsible role to both sides in a batch', () => {
   const model = createProcurementModel();
-  const refs = [
-    '186b3e07-8be8-5cea-ad93-f899c416d066',
-    '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
-  ];
-  for (const ref of refs)
-    updateEntityMutator(model, ref, { responsibleRoleRef: undefined });
-  const before = structuredClone(model);
+  const session = createModelSession({ document: model });
   expect(() =>
-    bindPartyRoleMutator(model, {
-      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
-      partyRole: { mode: 'reuse', ref: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4' },
-      responsibleEvidenceRefs: refs,
+    session.dispatch({
+      operator: 'upsert_entities',
+      input: {
+        entities: [
+          '186b3e07-8be8-5cea-ad93-f899c416d066',
+          '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+        ].map((ref) => ({
+          ref,
+          responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+        })),
+      },
     }),
-  ).toThrowError(
-    expect.objectContaining({
-      code: 'relationship.fulfillment.sameResponsibleRole',
-    }),
-  );
-  expect(model).toEqual(before);
+  ).toThrow('必须由不同参与方角色负责');
+  expect(session.getDocument()).toBe(model);
+  expect(session.canUndo()).toBe(false);
 });

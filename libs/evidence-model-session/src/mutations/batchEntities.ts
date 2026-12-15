@@ -4,7 +4,6 @@ import { z } from 'zod';
 import {
   AttributeASTSchema,
   AttributeNameSchema,
-  BindKeyDataSourceInputSchema,
   CapabilityOperationSchema,
   CardinalityASTSchema,
   ContextKindSchema,
@@ -15,7 +14,6 @@ import {
   ParticipantKindSchema,
   RoleKindSchema,
   AttributeSourceSchema,
-  SplitEvidenceToPairInputSchema,
   type AttributeAST,
   type DomainModelDocument,
   type EntityAST,
@@ -37,7 +35,10 @@ import {
   replaceContextRootsMutator,
   updateEntityMutator,
 } from './entityMutations.js';
-import { splitEvidenceToPairMutator } from './evidenceGrowth.js';
+import {
+  SplitToPairDraftSchema,
+  splitEvidenceToPairMutator,
+} from './evidenceGrowth.js';
 import { bindKeyDataSourceMutator } from './fieldSource.js';
 import { fail } from './guards.js';
 import {
@@ -46,7 +47,7 @@ import {
   findEntityByRef,
   resolveEntityInDraft,
 } from './resolveRef.js';
-import { RuleBindingsDraftSchema, resolveRuleBindings } from './batchRules.js';
+import { RuleDraftSchema, resolveRuleBindings } from './batchRules.js';
 
 const SourceDraftSchema = z.discriminatedUnion('kind', [
   AttributeSourceSchema.options[0],
@@ -60,31 +61,41 @@ const AttributePatchSchema = AttributeDraftSchema.partial().extend({
   keyData: z.boolean().optional(),
   immutable: z.literal(true).nullish(),
 });
-const decisions = BindKeyDataSourceInputSchema.shape.decision.options;
 export const FieldSourceDecisionSchema = z.discriminatedUnion('kind', [
-  decisions[0],
-  decisions[1].extend({ source: SourceDraftSchema }),
-  decisions[2].extend({
-    rule: decisions[2].shape.rule.extend({ bindings: RuleBindingsDraftSchema }),
+  z.strictObject({ kind: z.literal('unknown') }),
+  z.strictObject({
+    kind: z.literal('direct'),
+    source: SourceDraftSchema,
+    createFromOutput: z
+      .boolean()
+      .optional()
+      .describe('绑定能力输出时，按输出定义建立新字段。'),
   }),
-  decisions[3],
-]);
-const request = SplitEvidenceToPairInputSchema.shape.request.options;
-const SplitRequestDraftSchema = z.discriminatedUnion('mode', [
-  request[0].extend({ responsibleRoleRef: EntityRefSchema.optional() }),
-  request[1].extend({ ref: EntityRefSchema }),
+  z.strictObject({
+    kind: z.literal('derived'),
+    rule: RuleDraftSchema.pick({
+      id: true,
+      label: true,
+      description: true,
+      expression: true,
+      bindings: true,
+      resultType: true,
+    }).extend({
+      label: nonEmptyText,
+      description: nonEmptyText,
+      expression: nonEmptyText,
+    }),
+  }),
+  z
+    .strictObject({ kind: z.literal('expression'), expression: nonEmptyText })
+    .describe('按当前字段推导绑定，或保留已有规则的元数据并更新公式。'),
 ]);
 const TransformSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('promote_to_confirmation'),
     requestRef: EntityRefSchema,
   }),
-  z.strictObject({
-    kind: z.literal('split_to_pair'),
-    request: SplitRequestDraftSchema,
-    fulfillerRoleRef: EntityRefSchema.optional(),
-    inputAttributes: SplitEvidenceToPairInputSchema.shape.inputAttributes,
-  }),
+  SplitToPairDraftSchema,
 ]);
 export const UpsertEntityItemSchema = z.strictObject({
   ref: EntityRefSchema.optional(),
