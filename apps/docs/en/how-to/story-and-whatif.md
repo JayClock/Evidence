@@ -61,7 +61,7 @@ Expand **What if this step breaches the agreement or times out?** at the bottom 
 
 ### Three Guardrails for What-If Breach Discovery
 
-- **Retry, cancellation, or manual handoff ≠ compensation**: Use `record_breach_outcome` only for a genuine new compensating obligation. If no confirmation record is known, add only the request and breach edge. Undecided options like "retry or stop auto-renewal" remain open clarification items.
+- **Retry, cancellation, or manual handoff ≠ compensation**: Use `grow_fulfillment` only for a genuine new compensating obligation. If no confirmation record is known, add only the request and breach edge. Undecided options like "retry or stop auto-renewal" remain open clarification items.
 - **Separate overdue non-delivery from late confirmation**: `missing_confirmation` (`on_deadline`) establishes only that no confirmation arrived by the deadline—never invent penalty totals without actual late confirmation data; `late_confirmation` (`on_emit`) computes deductions from the actual confirmation timestamp and values.
 - **Never fabricate CEL for unmodeled business calendars**: When terms specify "three business days" without a modeled calendar or start event, retain the business condition for clarification instead of converting it to `72h`.
 

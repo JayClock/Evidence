@@ -61,7 +61,9 @@ External MCP clients can inspect the open canvas selection, capture screenshots,
    - **Cursor**: `~/.cursor/mcp.json`
    - **Claude Desktop (macOS)**: `~/Library/Application Support/Claude/claude_desktop_config.json`
    - **Claude Desktop (Windows)**: `%APPDATA%\Claude\claude_desktop_config.json`
-2. **Verify Tools**: Reload MCP or restart the client, confirm `evidence-desktop` appears, and call `get_canvas_focus_context` for the canvas selection. Use `get_app_state` only to confirm an uncertain workspace, `search_model_entities` to find UUIDs, and `inspect_story` or `evaluate_rule_or_scenario` for story inspection or rehearsal.
+2. **Verify Tools**: Reload MCP or restart the client, confirm `evidence-desktop` appears, and call `get_focus_context` for the canvas selection. Use `get_app_state` only to confirm an uncertain workspace, `search_model_entities` to find UUIDs, and `inspect_story` or `evaluate_rule_or_scenario` for story inspection or rehearsal.
 3. **Other clients**: Copy the `mcpServers.evidence-desktop` entry from a registered config that uses the transport your client supports. Cursor uses Streamable HTTP (`url` and bearer `Authorization`); Claude Desktop uses `headless.js --mcp-stdio` with `EVIDENCE_MCP_HTTP_URL` and `EVIDENCE_MCP_BEARER_TOKEN`. Evidence rotates the port and token on each launch, so reload client configuration after Evidence restarts. Keep the token out of version control.
+
+For a first draft, send the material through `get_modeling_bootstrap_context`. Use `grow_contract`, `grow_fulfillment`, and `upsert_stories` in that order for a contract workflow. Use `grow_domain` and `upsert_stories` for a domain lifecycle. Batch fields, sources, and relationships with their stage, then review the returned `sensorBlockers`. Use `get_focus_context` to revisit a specific object, relationship, or review request.
 
 Every MCP mutation runs revision checks in the main process and feeds into the same review/undo pipeline as canvas interactions. See [MCP Tools & Boundaries](../reference/mcp-tools).

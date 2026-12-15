@@ -36,4 +36,4 @@ import { withBase } from 'vitepress'
 
 1. **`story` 正常，但 `test` 失败** → 模型与期待是对的，问题在后端服务实现或测试账本未重置。从第一条失败步骤的状态码、请求/响应体和金额断言排查。
 2. **`story` 中数值或流转已经不对** → 不要急着改后端代码；先在模型总台账和 CEL 规则中核对字段来源与表达公式，修正并重新 `export` 后再交给实现方。
-3. **`check` 报作用域或来源阻塞** → 补齐 `responsibleRoleRef`、`bind_key_data_source` 或缺失的确认配对，确保 `export` 的阶段门禁开启。
+3. **`check` 报作用域或来源阻塞** → 补齐 `responsibleRoleRef`、`upsert_entities` 或缺失的确认配对，确保 `export` 的阶段门禁开启。

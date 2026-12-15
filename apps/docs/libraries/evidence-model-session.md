@@ -28,9 +28,16 @@ import { createModelSession } from '@evidence/model-session';
 import { createPaymentStory, createProcurementModel } from '@evidence/model-core/testing';
 
 const session = createModelSession({ document: createProcurementModel() });
-session.dispatch({ operator: 'create_story', input: { story: createPaymentStory() } });
+session.dispatch({
+  operator: 'upsert_stories',
+  input: { stories: [{ kind: 'fulfillment', story: createPaymentStory() }] },
+});
 session.undo();
 ```
+
+`MODEL_OPERATOR_NAMES` 包含 19 个算子。领域、合同与履约分别使用 `grow_domain`、`grow_contract`、`grow_fulfillment`。通用编辑使用 `upsert_entities`、`delete_entities`、`upsert_relationships`、`delete_relationships`、`upsert_stories`、`delete_stories`、`mutate_rules`、`update_model_manifest`。审阅与变化点使用 `record_assumptions`、`resolve_assumptions`、`upsert_dispute_playbacks`、`spawn_variation_story`、`roleify_and_invert_dependency`。`harden_subgraph_to_l2`、`review_dispute`、`rename_ubiquitous_term` 由工作台执行。
+
+实体引用接受业务键或 UUID。一个批次生成一个包含正向和逆向补丁的事务。单条实体或关系编辑使用只包含一项的数组。
 
 `MODEL_OPERATORS` 和 `executeOperator` 用于服务侧编排与测试。私有变更函数和 `testing/runMutation.ts` 不对外导出。
 

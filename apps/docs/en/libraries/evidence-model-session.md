@@ -28,9 +28,16 @@ import { createModelSession } from '@evidence/model-session';
 import { createPaymentStory, createProcurementModel } from '@evidence/model-core/testing';
 
 const session = createModelSession({ document: createProcurementModel() });
-session.dispatch({ operator: 'create_story', input: { story: createPaymentStory() } });
+session.dispatch({
+  operator: 'upsert_stories',
+  input: { stories: [{ kind: 'fulfillment', story: createPaymentStory() }] },
+});
 session.undo();
 ```
+
+`MODEL_OPERATOR_NAMES` contains 19 operators. Use `grow_domain`, `grow_contract`, and `grow_fulfillment` for domain aggregates, agreements, and fulfillment. Use `upsert_entities`, `delete_entities`, `upsert_relationships`, `delete_relationships`, `upsert_stories`, `delete_stories`, `mutate_rules`, and `update_model_manifest` for general editing. The business review operators are `record_assumptions`, `resolve_assumptions`, `upsert_dispute_playbacks`, `spawn_variation_story`, and `roleify_and_invert_dependency`. The desktop owns `harden_subgraph_to_l2`, `review_dispute`, and `rename_ubiquitous_term`.
+
+Entity references accept the key or UUID. A batch generates one transaction with forward and inverse patches. Editing a single entity or relationship uses a one-item array.
 
 `MODEL_OPERATORS` and `executeOperator` are for service-side orchestration and tests. Private mutators and `testing/runMutation.ts` are not package exports.
 

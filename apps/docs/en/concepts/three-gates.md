@@ -34,4 +34,4 @@ Conflating static schema validation, story replay, and runtime service verificat
 
 1. **`story` passes, `test` fails** → Your model expectations are clear; inspect the first failing HTTP step's status code, response body, or dirty test ledger state in the target service.
 2. **`story` already shows wrong values or chains** → Fix the key-data provenance or CEL rules in the model first, re-run `export`, then update the service implementation.
-3. **`check` reports missing scope or sources** → Resolve `responsibleRoleRef`, `bind_key_data_source`, or unpaired confirmations before expecting API stage gates to open.
+3. **`check` reports missing scope or sources** → Resolve `responsibleRoleRef`, `upsert_entities`, or unpaired confirmations before expecting API stage gates to open.

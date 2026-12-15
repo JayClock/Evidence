@@ -91,11 +91,11 @@ Across the canvas legend and [entity.schema.json](https://github.com/JayClock/Ev
 | `party`       | **Party Role**: Personified contractual counterparty inside a context (`responsibleRoleRef` points here).                              | Inquirer, Supplier, Buyer, Member, Renewing Subscriber. |
 | `domain`      | **Domain Role**: Isolates internal engines (pricing, inventory, scoring) behind a clean boundary.                                      | Pricing Calculator, Warehouse Accounting Service.       |
 | `third_party` | **Third-Party System Role**: Represents external service providers or callback actors (`callbackRoleRefs`).                            | Tax Invoicing System, Payment Channel.                  |
-| `context`     | **Context Role**: Placeholder for an external/unexpanded contract context (`expand_context_role`).                                     | Payment Context, Fulfillment Warehouse Context.         |
+| `context`     | **Context Role**: Placeholder for an external/unexpanded contract context (`grow_contract`).                                           | Payment Context, Fulfillment Warehouse Context.         |
 | `evidence`    | **Evidence Role**: Declares an expected confirmation slot inside a contract so external moment proofs can fulfill it via `plays_role`. | `Recharge Confirmation`, `Payment Proof`.               |
 
 > [!TIP] Capability Contracts vs. `role.evidence` Roleification
-> When a contract only needs computed outputs or external gateway calls (such as entitlement windows, trace IDs, or channel fees), define operations on `role.domain` / `role.third_party` (`define_role_capability`) and bind `capability-output` sources. Reserve `role.evidence` + `plays_role` for cases where a core contract must accept moment confirmations from **multiple interchangeable supporting contracts** ([see Integrated Practice](./domain-storytelling-and-fm)).
+> When a contract only needs computed outputs or external gateway calls (such as entitlement windows, trace IDs, or channel fees), define operations on `role.domain` / `role.third_party` (`upsert_entities`) and bind `capability-output` sources. Reserve `role.evidence` + `plays_role` for cases where a core contract must accept moment confirmations from **multiple interchangeable supporting contracts** ([see Integrated Practice](./domain-storytelling-and-fm)).
 
 ---
 
@@ -140,7 +140,7 @@ In day-to-day practice, Domain Storytelling and Fulfillment Modeling work as a s
 
 1. **Choose a starting point**: Work through vague scenarios, incomplete information, or open branches with a read-only story draft.
 2. **Build the skeleton before saving a story**: For a clear agreement or blueprint, stage the known contracts, roles, subject matter, evidence, fulfillment pairs and remedies for the modeler to keep or revert. Leave unknown result records and rules for clarification. Save a story once you have facts for a specific instance.
-3. **Clarify Incrementally on the Canvas**: Use `/` on specific cards to link proposals (`link_channel_response`), pair requests and confirmations (`split_evidence_to_pair`), assign contract contexts and party roles, attach subject matters, and follow non-blocking hints from `scan_model_health` (`Cmd/Ctrl+2`).
+3. **Clarify Incrementally on the Canvas**: Use `/` on specific cards to link proposals (`upsert_relationships`), pair requests and confirmations (`upsert_entities`), assign contract contexts and party roles, attach subject matters, and follow non-blocking hints from `scan_model_health` (`Cmd/Ctrl+2`).
 4. **Close the Loop with Playback & What-If**: Replay stories, probe failure branches to uncover breach pairs and CEL rules, then review projected routes flow by flow in the Delivery Center ([walkthrough: Draft from Text, Blueprints & Progressive Modeling](../how-to/ingestion-and-progressive-modeling)).
 
 ### Path B: Contract-Driven 7-Step Deductive Method (When Clear Written Contracts Exist)

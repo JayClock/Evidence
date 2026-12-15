@@ -87,7 +87,7 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 | 错误类 / 诊断码                                      | 典型触发原因                                                                             | 修复方向                                                                       |
 | :--------------------------------------------------- | :--------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
 | `FM_CHECK_INVALID` / `FM_CHECK_STALE`                | 传入的检查报告未通过门禁，或其 `modelDigest` 与当前模型已不一致                          | 重新运行 `buildFmCheckReport` 或 `evidence check` 获取匹配当前摘要的报告       |
-| `API_ROUTE_COLLISION`                                | 两个不同实体在去上下文化前缀后映射到相同的 `METHOD + path` 模式                          | 为其中一方调整唯一业务 `key`（通过 `rename_entity`）或核对层级归属             |
+| `API_ROUTE_COLLISION`                                | 两个不同实体在去上下文化前缀后映射到相同的 `METHOD + path` 模式                          | 为其中一方调整唯一业务 `key`（通过 `upsert_entities`）或核对层级归属           |
 | `API_OVERLAY_BROKEN_CHAIN` / `API_ROUTE_UNREACHABLE` | HAL 导航无法到达目标操作                                                                 | 补齐上游步骤或入口对应的故事                                                   |
 | `API_DEAD_END_REQUEST` / `API_BREACH_UNWIRED`        | 履约请求路由缺少确认/补偿/升级下游入口，或模型已建违约分支但在当前投影中未接通超媒体跳转 | 补齐对应确认或违约处置路由并保留在选区中                                       |
 | `DELIVERY_BUSY` / `DELIVERY_MODEL_MISMATCH`          | 另一同步进程持有 `.delivery-sync.lock`，或输出目录的 `delivery-status.json` 属于其他模型 | 等待并发同步完成；超过 60 秒未续租的锁可由下次同步回收。不同模型应写入不同目录 |

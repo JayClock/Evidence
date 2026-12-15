@@ -17,7 +17,7 @@ their published operations, HAL relations, OpenAPI and compiled Bruno steps.
 Editing a reader promotes the scenario to `authored`. Removing a reader
 adds a 403 assertion and keeps at least one allowed reader.
 The gap list is limited to active entities. Deletion previews dependencies and
-optional domain cleanup before dispatching a single undoable `delete_story`.
+optional domain cleanup before dispatching a single undoable `delete_stories`.
 The diff uses `release/openapi.json` when available and the opening model
 before the first publication.
 

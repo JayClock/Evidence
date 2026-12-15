@@ -89,11 +89,11 @@ import { withBase } from 'vitepress'
 | `party`       | **当事人角色**：在具体上下文中抽象合约双方法人角色（需拟人化命名，负责具体凭证的 `responsibleRoleRef`）。      | 询价方、报价方、采购方、供货方、个人会员、续费订户。 |
 | `domain`      | **领域角色**：把内部复杂的计算或决策引擎（定价、库存、风控）作为边界角色接入，不污染合约主线。                 | 价格计算器、仓储核算服务。                           |
 | `third_party` | **第三方系统角色**：对接外部服务能力或回调方占位（`callbackRoleRefs`）。                                       | 税务开票系统、支付通道。                             |
-| `context`     | **合约上下文角色**：表示尚未展开或待拆分的外部合约上下文占位（可通过 `expand_context_role` 展开）。            | 支付上下文、库管上下文。                             |
+| `context`     | **合约上下文角色**：表示尚未展开或待拆分的外部合约上下文占位（可通过 `grow_contract` 展开）。                  | 支付上下文、库管上下文。                             |
 | `evidence`    | **凭证角色**：在当前合约内部定义「需要的确认插槽」，由外部合约的时刻凭证通过 `plays_role` 扮演，反转依赖方向。 | 订阅协议中的《充值确认》《到账凭证》。               |
 
 > [!TIP] `role.domain` / `role.third_party` 能力契约 vs `role.evidence` 角色化
-> 当业务只依赖某项计算或外部网关的输出值（例如权益截止时间、实付流水与通道手续费），由 `role.domain` / `role.third_party` 声明操作契约（`define_role_capability`），凭证通过 `capability-output` 消费输出；只有当核心合同需要对接**多个独立支撑合同的时刻确认**并反转跨合同依赖时，才引入 `role.evidence` + `plays_role`。[详细选型见融合实践](./domain-storytelling-and-fm)
+> 当业务只依赖某项计算或外部网关的输出值（例如权益截止时间、实付流水与通道手续费），由 `role.domain` / `role.third_party` 声明操作契约（`upsert_entities`），凭证通过 `capability-output` 消费输出；只有当核心合同需要对接**多个独立支撑合同的时刻确认**并反转跨合同依赖时，才引入 `role.evidence` + `plays_role`。[详细选型见融合实践](./domain-storytelling-and-fm)
 
 ---
 
@@ -140,7 +140,7 @@ import { withBase } from 'vitepress'
 
 1. **按事实清晰度起手**：口述模糊、材料残缺或分支未决时，先在对话中梳理故事，不改图。
 2. **先建骨架，再定故事**：协议或蓝图清晰时，首轮建出已明确的合同、角色、标的物、凭证、履约对和违约分支，由用户保留或撤回。未知的结果凭证和规则留待澄清，有实例事实后再保存故事。
-3. **画布逐轮澄清**：选中单据按 `/` 逐项明确渠道响应（`link_channel_response`）、请求/确认配对（`split_evidence_to_pair`）、合同归属与双方角色、标的物，并结合 `scan_model_health`（`Cmd/Ctrl+2`）的非阻塞线索收敛模型。
+3. **画布逐轮澄清**：选中单据按 `/` 逐项明确渠道响应（`upsert_relationships`）、请求/确认配对（`upsert_entities`）、合同归属与双方角色、标的物，并结合 `scan_model_health`（`Cmd/Ctrl+2`）的非阻塞线索收敛模型。
 4. **回放与 What-If 反哺**：播放故事并用 What-If 推演异常分支，反推出补偿履约对、CEL 规则与负向用例，再进入交付中心逐流审阅并导出验收套件（完整步骤见 [从原文、蓝图与对话渐进建模](../how-to/ingestion-and-progressive-modeling)）。
 
 ### 路径 B：合约驱动的七步建模法（已有明确合同文本时）

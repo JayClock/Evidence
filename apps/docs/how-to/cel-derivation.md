@@ -33,7 +33,7 @@ covers:
 ### 什么时候选 CEL `derivation`，什么时候选 `capability-output`？
 
 - **用内联 CEL `derivation`**：确定性的算术、区间扣款、日期加减或前置单据聚合（如 `order.quantity * order.unit_price_minor`）。
-- **用边界角色能力 `capability-output`**：涉及复杂领域算法、工作日历/费率表或外部网关调用（如 `examples/video-vip-membership` 中 `role.entitlement-calculator` 的 `calculate_entitlement_window`、`role.payment-channel` 的 `execute_auto_debit`）。先通过 `define_role_capability` 声明操作的 `inputs`、`outputs`、`errors`（`409`/`422`/`502`/`503`）及 `idempotency`，通过 `bind_boundary_role` 关联凭证，再用 `bind_key_data_source`（`source.kind: "capability-output"`，新字段可加 `createFromOutput: true`）绑定到目标属性。
+- **用边界角色能力 `capability-output`**：涉及复杂领域算法、工作日历/费率表或外部网关调用（如 `examples/video-vip-membership` 中 `role.entitlement-calculator` 的 `calculate_entitlement_window`、`role.payment-channel` 的 `execute_auto_debit`）。先通过 `upsert_entities` 声明操作的 `inputs`、`outputs`、`errors`（`409`/`422`/`502`/`503`）及 `idempotency`，通过 `upsert_relationships` 关联凭证，再用 `upsert_entities`（`source.kind: "capability-output"`，新字段可加 `createFromOutput: true`）绑定到目标属性。
 
 ::: warning 待决定的字段来源会阻塞 API 阶段门禁
 尚未指定来源、能力输出或派生规则的关键数据在体检中记为待决，会使 `isStageGateReady` 保持关闭：模型依然可以保存到磁盘，但阶段门禁不会放行发布。
