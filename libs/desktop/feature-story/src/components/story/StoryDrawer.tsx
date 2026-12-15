@@ -23,6 +23,7 @@ import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
 import { StoryScriptView } from './StoryScriptView';
 import type {
+  Assumption,
   AssumptionResolution,
   StoryReviewRequest,
 } from '@evidence/schema';
@@ -69,6 +70,9 @@ interface StoryDrawerProps {
   stepFocusVersion?: number;
   onReviewStep?: (sequence: number) => void;
   diff?: StoryProjectionDiff;
+  assumptions?: readonly Assumption[];
+  revisingAssumptionId?: string;
+  revisedAssumptionId?: string;
   onResolveAssumption?: (resolution: AssumptionResolution) => void;
   disputes?: NonNullable<StoryPlaybackController['projection']>['disputes'];
   onReviewDispute?: (id: string, status: 'accepted' | 'gap_reported') => void;
@@ -113,6 +117,9 @@ export const StoryDrawer = ({
   stepFocusVersion,
   onReviewStep,
   diff,
+  assumptions,
+  revisingAssumptionId,
+  revisedAssumptionId,
   onResolveAssumption,
   disputes = playback.projection?.disputes,
   onReviewDispute,
@@ -576,6 +583,9 @@ export const StoryDrawer = ({
               onActiveStep={selectStep}
               onComment={openComment}
               diff={diff}
+              assumptions={assumptions}
+              revisingAssumptionId={revisingAssumptionId}
+              revisedAssumptionId={revisedAssumptionId}
               onResolveAssumption={onResolveAssumption}
               canRewrite={!!onReviewRequest}
               busy={busy}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, LoaderCircle } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -14,12 +14,16 @@ export function AssumptionCard({
   disabled,
   canRewrite,
   changed,
+  revising,
+  revised,
   onResolve,
 }: {
   assumption: Assumption;
   disabled?: boolean;
   canRewrite?: boolean;
   changed?: boolean;
+  revising?: boolean;
+  revised?: boolean;
   onResolve?: (resolution: AssumptionResolution) => void;
 }) {
   const [override, setOverride] = useState('');
@@ -38,15 +42,32 @@ export function AssumptionCard({
       data-assumption-card
       data-pending={pending}
       data-assumption-id={assumption.id}
-      className={`space-y-2 rounded-lg border p-3 transition-[background-color,border-color] duration-(--duration-state) ${pending ? 'border-warning-border bg-warning-subtle' : 'border-border bg-surface'}`}
+      className={`flex flex-col gap-2 rounded-lg border p-3 transition-[background-color,border-color] duration-(--duration-state) ${pending ? 'border-warning-border bg-warning-subtle' : 'border-border bg-surface'}`}
     >
       <div className="flex flex-wrap items-baseline gap-1.5">
         <h4 className="min-w-0 flex-1 font-semibold">{assumption.summary}</h4>
-        {pending && <Badge variant="warning">待拍板</Badge>}
-        {pending && assumption.impact === 'high' && (
-          <span className="text-muted-foreground">阻塞交付</span>
+        {pending && <Badge variant="warning">待确认（发版卡口）</Badge>}
+        {changed && !pending && !revised && !revising && (
+          <span className="text-success">本轮更新</span>
         )}
-        {changed && !pending && <span className="text-success">本轮更新</span>}
+      </div>
+      <div role="status" className="empty:sr-only">
+        {revising ? (
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <LoaderCircle
+              aria-hidden="true"
+              className="size-3.5 motion-safe:animate-spin"
+            />
+            AI 正在按新口径修订单据与规则…
+          </span>
+        ) : revised && assumption.status === 'user_overridden' ? (
+          <Badge
+            variant="outline"
+            className="border-success-border bg-success-subtle text-success"
+          >
+            本轮已按新口径更新
+          </Badge>
+        ) : null}
       </div>
       <div
         role="group"

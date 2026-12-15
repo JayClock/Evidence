@@ -420,70 +420,211 @@ describe('Editor modeling and patch review', () => {
     },
   );
 
-  it('confirms a ledger card locally without starting an AI turn', async () => {
-    const document = createDesktopStoryFixture();
-    const story = document.stories[0]!;
-    const step = story.steps[0]!;
-    document.assumptions = [
-      {
-        type: 'assumption',
-        id: 'assumption.signing',
-        category: 'pre_contract_boundary',
-        status: 'ai_assumed',
-        impact: 'high',
-        summary: '签署即生效',
-        rationale: '材料未明示生效条件。',
-        currentChoice: '双方签署时生效',
-        alternatives: [
-          {
-            id: 'deposit',
-            label: '付定金后生效',
-            businessEffect: '签署与生效分开。',
-          },
-        ],
-        targetRefs: [{ storyId: story.id, stepId: step.id }],
-      },
-    ];
-    const api = readyProject(document);
-    api.story.load = vi.fn(async ({ document: live, preferredFlowId }) => ({
-      ...projectModelStories(live ?? document, { preferredFlowId }),
-      snapshotId: crypto.randomUUID(),
-    }));
-    render(<EditorScreen rootPath="/models/procurement" />);
-    await readyCanvas();
-    const inbox = within(
-      await screen.findByRole('region', { name: '待确认收件箱' }),
-    );
-    fireEvent.click(inbox.getByRole('button', { name: /签署即生效/ }));
-    const drawer = within(
-      await screen.findByRole('region', { name: '业务故事' }),
-    );
-    expect(await drawer.findByText('签署即生效')).toBeVisible();
-    fireEvent.click(drawer.getByRole('button', { name: /^确认当前口径/ }));
-    expect(
-      await drawer.findByRole('button', { name: /已拍板.*双方签署时生效/ }),
-    ).toBeVisible();
-    expect(inbox.getByText('暂无待确认项')).toBeVisible();
-    expect(api.calls.prompt).toHaveLength(0);
-    fireEvent.keyDown(window, { key: 'l', metaKey: true });
-    const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
-    const canvasNode = screen.getByRole('button', { name: /^采购协议（/ });
-    act(() => canvasNode.focus());
-    fireEvent.click(canvasNode);
-    expect(dock).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '收起对话' }));
-    expect(dock).not.toBeVisible();
-    const patch = within(screen.getByRole('region', { name: '本轮模型修改' }));
-    const undo = patch.getByRole('button', { name: '撤回本轮' });
-    expect(undo).toBeEnabled();
-    fireEvent.click(undo);
-    const restoredInbox = await screen.findByRole('region', {
-      name: '待确认收件箱',
-    });
-    expect(
-      within(restoredInbox).getByRole('button', { name: /签署即生效/ }),
-    ).toBeVisible();
-  });
+  it.each(['single', 'batch'] as const)(
+    'confirms assumptions locally (%s) without starting an AI turn',
+    async (mode) => {
+      const document = createDesktopStoryFixture();
+      const story = document.stories[0]!;
+      const step = story.steps[0]!;
+      document.assumptions = [
+        {
+          type: 'assumption',
+          id: 'assumption.signing',
+          category: 'pre_contract_boundary',
+          status: 'ai_assumed',
+          impact: 'high',
+          summary: '签署即生效',
+          rationale: '材料未明示生效条件。',
+          currentChoice: '双方签署时生效',
+          alternatives: [
+            {
+              id: 'deposit',
+              label: '付定金后生效',
+              businessEffect: '签署与生效分开。',
+            },
+          ],
+          targetRefs: [{ storyId: story.id, stepId: step.id }],
+        },
+      ];
+      if (mode === 'batch')
+        document.assumptions.push({
+          ...document.assumptions[0]!,
+          id: 'assumption.payment',
+          summary: '按月结算',
+          impact: 'medium',
+          targetRefs: [{ storyId: story.id }],
+        });
+      const api = readyProject(document);
+      api.story.load = vi.fn(async ({ document: live, preferredFlowId }) => ({
+        ...projectModelStories(live ?? document, { preferredFlowId }),
+        snapshotId: crypto.randomUUID(),
+      }));
+      render(<EditorScreen rootPath="/models/procurement" />);
+      await readyCanvas();
+      const count = mode === 'batch' ? 2 : 1;
+      const badge = screen.getByRole('button', { name: `待确认 ${count}` });
+      const inbox = within(
+        await screen.findByRole('region', { name: '待确认收件箱' }),
+      );
+      fireEvent.click(badge);
+      const drawer = within(
+        await screen.findByRole('region', { name: '业务故事' }),
+      );
+      expect(await drawer.findByText('签署即生效')).toBeVisible();
+      fireEvent.click(
+        drawer.getByRole('button', {
+          name: mode === 'batch' ? '全部按当前口径确认' : /^确认当前口径/,
+        }),
+      );
+      expect(
+        (
+          await drawer.findAllByRole('button', {
+            name: /已拍板.*双方签署时生效/,
+          })
+        )[0],
+      ).toBeVisible();
+      expect(inbox.getByText('暂无待确认项')).toBeVisible();
+      expect(badge).not.toBeInTheDocument();
+      expect(
+        api.calls.persistence
+          .at(-1)
+          ?.document.assumptions?.map(({ status }) => status),
+      ).toEqual(Array(count).fill('user_confirmed'));
+      expect(api.calls.prompt).toHaveLength(0);
+      fireEvent.keyDown(window, { key: 'l', metaKey: true });
+      const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
+      const canvasNode = screen.getByRole('button', { name: /^采购协议（/ });
+      act(() => canvasNode.focus());
+      fireEvent.click(canvasNode);
+      expect(dock).toBeVisible();
+      fireEvent.click(screen.getByRole('button', { name: '收起对话' }));
+      expect(dock).not.toBeVisible();
+      const patch = within(
+        screen.getByRole('region', { name: '本轮模型修改' }),
+      );
+      const undo = patch.getByRole('button', { name: '撤回本轮' });
+      expect(undo).toBeEnabled();
+      fireEvent.click(undo);
+      const restoredInbox = await screen.findByRole('region', {
+        name: '待确认收件箱',
+      });
+      expect(
+        within(restoredInbox).getByRole('button', { name: /签署即生效/ }),
+      ).toBeVisible();
+    },
+  );
+
+  it.each(['select_alternative', 'override'] as const)(
+    'shows inline progress while the main conversation applies %s',
+    async (action) => {
+      const document = createDesktopStoryFixture();
+      const story = document.stories[0]!;
+      const first = story.steps[0]!;
+      const id = 'assumption.signing';
+      document.assumptions = [
+        {
+          type: 'assumption',
+          id,
+          category: 'pre_contract_boundary',
+          status: 'ai_assumed',
+          impact: 'high',
+          summary: '生效条件待确认',
+          rationale: '材料未明示。',
+          currentChoice: '签署生效',
+          alternatives: [
+            {
+              id: 'deposit',
+              label: '定金到账后生效',
+              businessEffect: '推迟生效。',
+            },
+          ],
+          targetRefs: [{ storyId: story.id, stepId: first.id }],
+        },
+      ];
+      const resolution =
+        action === 'select_alternative'
+          ? { id, action, alternativeId: 'deposit' }
+          : { id, action, choice: '双方盖章后生效' };
+      const choice =
+        'choice' in resolution ? resolution.choice : '定金到账后生效';
+      const rewrite = {
+        operator: 'upsert_stories',
+        input: {
+          stories: [
+            {
+              kind: 'fulfillment',
+              story: {
+                ...story,
+                steps: [
+                  { ...first, narration: choice },
+                  ...story.steps.slice(1),
+                ],
+              },
+            },
+          ],
+        },
+      } as const satisfies OperatorCommand;
+      const api = readyProject(document);
+      api.story.load = vi.fn(async ({ document: live, preferredFlowId }) => ({
+        ...projectModelStories(live ?? document, { preferredFlowId }),
+        snapshotId: crypto.randomUUID(),
+      }));
+      let finish!: () => void;
+      const completion = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      const submit = api.agent.prompt;
+      api.agent.prompt = async (input) => {
+        const result = await submit(input);
+        await completion;
+        const revised = executeOperator(document, rewrite).document;
+        const { transaction: storyChange } = api.agentMock.commitPatch(
+          commandPatch(document, rewrite),
+        );
+        const { transaction: decision } = api.agentMock.commitPatch(
+          commandPatch(revised, {
+            operator: 'resolve_assumptions',
+            input: { resolutions: [resolution] },
+          }),
+        );
+        return { ...result, transactions: [storyChange, decision] };
+      };
+      render(<EditorScreen rootPath="/models/procurement" />);
+      await readyCanvas();
+      fireEvent.click(screen.getByRole('button', { name: '待确认 1' }));
+      const card = within(
+        (
+          await screen.findByRole('heading', { name: '生效条件待确认' })
+        ).closest('article')!,
+      );
+      if (action === 'select_alternative') {
+        fireEvent.click(card.getByRole('button', { name: /定金到账后生效/ }));
+      } else {
+        fireEvent.click(card.getByText('填写其他口径'));
+        fireEvent.change(card.getByRole('textbox', { name: '其他业务口径' }), {
+          target: { value: choice },
+        });
+        fireEvent.click(card.getByRole('button', { name: '按新口径修订' }));
+      }
+      expect(
+        await card.findByText('AI 正在按新口径修订单据与规则…'),
+      ).toBeVisible();
+      expect(api.calls.prompt[0]?.focus).toMatchObject({
+        kind: 'canvas',
+        reviewRequest: { kind: 'assumption', resolution },
+      });
+      fireEvent.click(screen.getByRole('button', { name: '收起对话' }));
+      expect(card.getByText('AI 正在按新口径修订单据与规则…')).toBeVisible();
+      await act(async () => finish());
+      expect(await card.findByText('本轮已按新口径更新')).toBeVisible();
+      expect(
+        api.calls.persistence.at(-1)?.document.stories[0]?.steps[0]?.narration,
+      ).toBe(choice);
+      expect(
+        screen.queryByRole('button', { name: '待确认 1' }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it('anchors a new field dispute to its step and rewinds a synchronized terminology edit', async () => {
     const model = createDesktopStoryFixture();

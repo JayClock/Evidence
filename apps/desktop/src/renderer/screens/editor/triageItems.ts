@@ -1,4 +1,4 @@
-import type { FlowScenarioTrace } from '@evidence/model-core';
+import { indexStoryReview, type FlowScenarioTrace } from '@evidence/model-core';
 import type { DomainModelDocument } from '@evidence/schema';
 import { disputeStepIn } from '@evidence/desktop-feature-story';
 
@@ -12,7 +12,7 @@ export interface TriageItem {
 }
 
 export function buildTriage(
-  document: Pick<DomainModelDocument, 'assumptions' | 'disputes'>,
+  document: DomainModelDocument,
   flows: readonly FlowScenarioTrace[],
 ) {
   const reviewable = flows.map((flow) => ({
@@ -21,6 +21,9 @@ export function buildTriage(
       ({ origin }) => flow.journey || origin === 'local',
     ),
   }));
+  const review = document.assumptions?.length
+    ? indexStoryReview(document)
+    : undefined;
   const inbox: TriageItem[] = [];
   const byFlow = new Map<string, TriageItem[]>();
   function add(
@@ -43,17 +46,15 @@ export function buildTriage(
     if (target) inbox.push(target);
   }
   for (const assumption of document.assumptions ?? []) {
-    if (assumption.status !== 'ai_assumed' || assumption.impact !== 'high')
-      continue;
+    if (assumption.status !== 'ai_assumed') continue;
     add(
       { id: assumption.id, kind: 'assumption', title: assumption.summary },
       assumption.targetRefs[0]?.storyId,
       (steps) =>
         steps.find((step) =>
-          assumption.targetRefs.some(
-            ({ storyId, stepId }) =>
-              step.storyId === storyId && step.stepId === stepId,
-          ),
+          review
+            ?.ownAssumptions(step.storyId, step.stepId)
+            .some(({ id }) => id === assumption.id),
         ),
     );
   }

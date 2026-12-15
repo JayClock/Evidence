@@ -172,7 +172,6 @@ const EditorWorkspace = ({
   );
   const modeling = useEditorModeling(state, initialDocument, surfaces);
   const { liveModel, modelActionsBlocked } = modeling;
-  const [assumptionConfirmations, setAssumptionConfirmations] = useState(0);
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
   const [preflightInitiallyExpanded, setPreflightInitiallyExpanded] =
     useState(false);
@@ -243,6 +242,10 @@ const EditorWorkspace = ({
     : undefined;
   const nextInStory = storyTriage && nextTriageItem(storyTriage, reviewJump);
   const nextInInbox = nextTriageItem(triage.inbox, reviewJump);
+  const pendingAssumptions = triage.inbox.filter(
+    ({ kind }) => kind === 'assumption',
+  );
+  const nextAssumption = nextTriageItem(pendingAssumptions, reviewJump);
   const navigatorWidth = layout.sidebarOpen
     ? `clamp(190px, ${layout.navigatorWidth}px, calc(100% - ${layout.companionGraphOpen ? 620 : 360}px))`
     : '0px';
@@ -690,10 +693,12 @@ const EditorWorkspace = ({
             !delivery.stale &&
             !delivery.error &&
             !pendingPersistence &&
-            !externalConflict &&
-            triage.inbox.length === 0
+            !externalConflict
           }
-          assumptionConfirmations={assumptionConfirmations}
+          pendingAssumptionCount={pendingAssumptions.length}
+          onNextAssumption={
+            nextAssumption && (() => openTriageItem(nextAssumption))
+          }
           saveStatus={
             <WorkbenchSaveStatus
               persistence={persistence}
@@ -941,9 +946,9 @@ const EditorWorkspace = ({
                 checking={checking}
                 triageCount={storyTriage?.length ?? 0}
                 onSelectTriageItem={openTriageItem}
-                onAssumptionConfirmed={() =>
-                  setAssumptionConfirmations((count) => count + 1)
-                }
+                pendingStoryAssumptionIds={storyTriage
+                  ?.filter(({ kind }) => kind === 'assumption')
+                  .map(({ id }) => id)}
                 revealOnGraph={revealOnGraph}
                 onOpenPrerequisite={(storyId, stepId) => {
                   const step = playback.localFlows

@@ -22,7 +22,8 @@ export const WorkbenchTopBar = ({
   deliveryReady,
   saveStatus,
   deliveryProgress,
-  assumptionConfirmations,
+  pendingAssumptionCount,
+  onNextAssumption,
   checking,
   modelActionsBlocked,
   openCommands,
@@ -33,7 +34,8 @@ export const WorkbenchTopBar = ({
   deliveryReady: boolean;
   saveStatus: ReactNode;
   deliveryProgress?: string;
-  assumptionConfirmations: number;
+  pendingAssumptionCount: number;
+  onNextAssumption?: () => void;
   checking: boolean;
   modelActionsBlocked: boolean;
   openCommands: () => void;
@@ -150,19 +152,24 @@ export const WorkbenchTopBar = ({
               ? '交付就绪'
               : '交付'}
           {!healthBlocks && deliveryProgress && (
-            <span
-              key={assumptionConfirmations}
-              className={
-                assumptionConfirmations
-                  ? 'rounded bg-primary-foreground/15 px-1 tabular-nums motion-safe:animate-confirmation'
-                  : 'rounded bg-primary-foreground/15 px-1 tabular-nums'
-              }
-            >
+            <span className="rounded bg-primary-foreground/15 px-1 tabular-nums">
               {deliveryProgress} 步
             </span>
           )}
           <ArrowUpRight aria-hidden="true" className="size-3.5" />
         </Button>
+        {pendingAssumptionCount > 0 && (
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={onNextAssumption}
+            title="定位下一条待确认假设"
+            className="shrink-0 tabular-nums"
+          >
+            待确认 {pendingAssumptionCount}
+          </Button>
+        )}
         <Button
           type="button"
           size="icon"

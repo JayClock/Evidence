@@ -30,6 +30,9 @@ export function StoryScriptView({
   onActiveStep,
   onComment,
   diff,
+  assumptions = projection.assumptions,
+  revisingAssumptionId,
+  revisedAssumptionId,
   onResolveAssumption,
   canRewrite,
   busy,
@@ -56,6 +59,9 @@ export function StoryScriptView({
     immediate?: boolean,
   ) => void;
   diff?: StoryProjectionDiff;
+  assumptions?: readonly Assumption[];
+  revisingAssumptionId?: string;
+  revisedAssumptionId?: string;
   onResolveAssumption?: (resolution: AssumptionResolution) => void;
   canRewrite?: boolean;
   busy?: boolean;
@@ -79,7 +85,7 @@ export function StoryScriptView({
     acts?.flatMap((act) => act.stepIndexes.map((step) => [step, act] as const)),
   );
   const assumptionsByScene = new Map<StoryScene | undefined, Assumption[]>();
-  for (const item of projection.assumptions ?? []) {
+  for (const item of assumptions ?? []) {
     const target = scenes.find((scene) =>
       item.targetRefs.some(
         ({ storyId, stepId }) =>
@@ -93,9 +99,7 @@ export function StoryScriptView({
   const pendingStep = scenes.find((scene) =>
     assumptionsByScene
       .get(scene)
-      ?.some(
-        ({ status, impact }) => status === 'ai_assumed' && impact === 'high',
-      ),
+      ?.some(({ status }) => status === 'ai_assumed'),
   )?.stepIndex;
   const currentStep =
     jumpStep ?? activeStep ?? pendingStep ?? scenes[0]?.stepIndex;
@@ -126,6 +130,8 @@ export function StoryScriptView({
           disabled={busy}
           canRewrite={canRewrite}
           changed={diff?.changedAssumptionIds.includes(item.id)}
+          revising={revisingAssumptionId === item.id}
+          revised={revisedAssumptionId === item.id}
           onResolve={onResolveAssumption}
         />
       ));

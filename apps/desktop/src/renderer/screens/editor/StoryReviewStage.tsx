@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type {
   DeliveryReviewRoute,
   LiveDeliveryPreview,
@@ -48,7 +48,7 @@ export const StoryReviewStage = ({
   checking,
   triageCount,
   onSelectTriageItem,
-  onAssumptionConfirmed,
+  pendingStoryAssumptionIds = [],
   analysis,
   stageActions,
   quickMutate,
@@ -67,7 +67,7 @@ export const StoryReviewStage = ({
   checking: boolean;
   triageCount: number;
   onSelectTriageItem: (item: TriageItem) => void;
-  onAssumptionConfirmed: () => void;
+  pendingStoryAssumptionIds?: readonly string[];
   analysis: LiveDeliveryPreview | null;
   stageActions?: ReactNode;
   quickMutate?: CanvasQuickMutatorActions;
@@ -108,7 +108,20 @@ export const StoryReviewStage = ({
       structural,
     };
   }, [analysis, selectedFlowId]);
-  const { ai, modelActionsBlocked, dispatchIntent, checkpoints } = modeling;
+  const { ai, agent, modelActionsBlocked, dispatchIntent, checkpoints } =
+    modeling;
+  const [revisingAssumptionId, setRevisingAssumptionId] = useState<string>();
+  const [revisedAssumptionId, setRevisedAssumptionId] = useState<string>();
+  const projectedAssumptions = story.projection?.assumptions;
+  const assumptions = useMemo(() => {
+    const byId = new Map(
+      state.document.assumptions?.map((item) => [item.id, item]),
+    );
+    return projectedAssumptions?.flatMap(({ id }) => {
+      const current = byId.get(id);
+      return current ? [current] : [];
+    });
+  }, [state.document.assumptions, projectedAssumptions]);
   const projectedDisputes = story.projection?.disputes;
   const disputes = useMemo(() => {
     // Review actions update the document before the evidence projection reloads.
@@ -164,6 +177,61 @@ export const StoryReviewStage = ({
       prompt,
       sketch: false,
     });
+  };
+  const resolveLocally = (resolutions: AssumptionResolution[]) => {
+    if (modelActionsBlocked || !surfaces.allowModelAction()) return;
+    try {
+      state.session.dispatch({
+        operator: 'resolve_assumptions',
+        input: { resolutions },
+      });
+      if (resolutions.every(({ action }) => action === 'confirm'))
+        toast.success(
+          resolutions.length > 1
+            ? `已确认 ${resolutions.length} 项当前口径，发版卡口已更新`
+            : '已确认当前口径，发版卡口已更新',
+        );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : '未能保存业务拍板。',
+      );
+    }
+  };
+  const resolve = async (resolution: AssumptionResolution) => {
+    if (
+      resolution.action !== 'select_alternative' &&
+      resolution.action !== 'override'
+    ) {
+      resolveLocally([resolution]);
+      return;
+    }
+    if (
+      modelActionsBlocked ||
+      revisingAssumptionId ||
+      ai?.aiConfigured === false
+    )
+      return;
+    setRevisingAssumptionId(resolution.id);
+    setRevisedAssumptionId(undefined);
+    try {
+      const success = await onReviewRequest({ kind: 'assumption', resolution });
+      if (
+        success &&
+        state.session
+          .getDocument()
+          .assumptions?.some(
+            ({ id, status }) =>
+              id === resolution.id && status === 'user_overridden',
+          )
+      )
+        setRevisedAssumptionId(resolution.id);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : '未能按新口径修订。',
+      );
+    } finally {
+      setRevisingAssumptionId(undefined);
+    }
   };
   const rename: RenameSemanticTerm = (target, previousLabel, label) => {
     if (!surfaces.allowModelAction()) return false;
@@ -228,7 +296,7 @@ export const StoryReviewStage = ({
       stepFocusVersion={surfaces.stepFocusVersion}
       onReviewStep={selectFlowStep}
       diff={storyDiff}
-      busy={modelActionsBlocked}
+      busy={modelActionsBlocked || !!revisingAssumptionId}
       onRename={modelActionsBlocked ? undefined : rename}
       checkpointControl={
         checkpoint?.transactions[0]?.operator === 'rename_ubiquitous_term' &&
@@ -249,41 +317,45 @@ export const StoryReviewStage = ({
         )
       }
       reviewJump={reviewJump}
+      assumptions={assumptions}
+      revisingAssumptionId={agent.running ? revisingAssumptionId : undefined}
+      revisedAssumptionId={revisedAssumptionId}
       reviewStrip={
         nextTriage && (
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-warning-border bg-warning-subtle px-3.5 py-1 text-xs text-warning">
             <strong>本故事待确认 {triageCount} 项</strong>
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() => onSelectTriageItem(nextTriage)}
-            >
-              下一项（第 {nextTriage.sequence} 步）
-              <ArrowDown aria-hidden="true" />
-            </Button>
+            <div className="flex flex-wrap gap-1">
+              {pendingStoryAssumptionIds.length >= 2 && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={modelActionsBlocked}
+                  onClick={() =>
+                    resolveLocally(
+                      pendingStoryAssumptionIds.map((id) => ({
+                        id,
+                        action: 'confirm',
+                      })),
+                    )
+                  }
+                >
+                  全部按当前口径确认
+                </Button>
+              )}
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => onSelectTriageItem(nextTriage)}
+              >
+                下一项（第 {nextTriage.sequence} 步）
+                <ArrowDown aria-hidden="true" />
+              </Button>
+            </div>
           </div>
         )
       }
-      onResolveAssumption={(resolution: AssumptionResolution) => {
-        if (
-          resolution.action === 'select_alternative' ||
-          resolution.action === 'override'
-        ) {
-          onReviewRequest({ kind: 'assumption', resolution });
-          return;
-        }
-        try {
-          state.session.dispatch({
-            operator: 'resolve_assumptions',
-            input: { resolutions: [resolution] },
-          });
-          if (resolution.action === 'confirm') onAssumptionConfirmed();
-        } catch (error) {
-          toast.error(
-            error instanceof Error ? error.message : '未能保存业务拍板。',
-          );
-        }
-      }}
+      onResolveAssumption={(resolution) => void resolve(resolution)}
       onReviewRequest={
         modelActionsBlocked || ai?.aiConfigured === false
           ? undefined

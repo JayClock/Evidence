@@ -1393,7 +1393,8 @@ describe('createEvidenceTools', () => {
         code: `BLOCK_${i}`,
         message: `Blocker ${i}`,
       }));
-      vi.mocked(client.readModelDiagnostics).mockResolvedValueOnce({
+      const diagnostics = vi.mocked(client.readModelDiagnostics);
+      diagnostics.mockResolvedValueOnce({
         value: {
           issues: [
             { severity: 'warn', code: 'WARN', message: '提示' },
@@ -1407,9 +1408,7 @@ describe('createEvidenceTools', () => {
       expect(client.readModelDiagnostics).toHaveBeenCalledExactlyOnceWith({
         method: 'run_sensors',
       });
-      expect(client.commitOperator).toHaveBeenCalledBefore(
-        client.readModelDiagnostics,
-      );
+      expect(client.commitOperator).toHaveBeenCalledBefore(diagnostics);
       expect(result.isError).toBeUndefined();
       expect(JSON.parse(result.text).sensorBlockers).toEqual({
         blockCount: 13,
