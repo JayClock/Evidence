@@ -23,6 +23,7 @@ import {
   type UpsertRelationshipItemSchema,
 } from './batchRelationships.js';
 import { EntityRefSchema, entityIdOf } from './resolveRef.js';
+import { withServiceId } from './serviceId.js';
 
 export const NamedDraftSchema = NamedEntitySchema.partial({ name: true });
 export const attributes = z.array(AttributeDraftSchema).optional();
@@ -142,22 +143,6 @@ export function writeRoles(
     ...upsertEntities(draft, { entities }).createdIds,
     ...upsertRelationships(draft, { relationships }).createdIds,
   ];
-}
-
-export const SERVICE_ID_ATTRIBUTE: AttributeAST = {
-  name: 'id',
-  label: '实例编号',
-  meaning: '服务端生成的资源实例唯一标识。',
-  valueType: 'id',
-  required: true,
-};
-
-export function withServiceId(
-  fields: readonly AttributeAST[] = [],
-): AttributeAST[] {
-  return fields.some(({ name }) => name === SERVICE_ID_ATTRIBUTE.name)
-    ? [...fields]
-    : [{ ...SERVICE_ID_ATTRIBUTE }, ...fields];
 }
 
 export function participantEntity(

@@ -47,6 +47,7 @@ import {
 import type { OperatorResult } from './operators.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
 import { promoteEvidenceToConfirmation } from './promoteEvidenceToConfirmation.js';
+import { SERVICE_ID_ATTRIBUTE, withServiceId } from './serviceId.js';
 
 type Time = Pick<AttributeAST, 'name' | 'label' | 'meaning'> & {
   timeRole: TimeRole;
@@ -178,6 +179,7 @@ const addRequest = (
   input: Omit<RequestFields, 'key'>,
   identity: EntityIdentity,
   contextRef: string,
+  { idFromInput = false }: { idFromInput?: boolean } = {},
 ): EvidenceEntityAST => {
   const entity: EvidenceEntityAST = {
     type: 'entity',
@@ -192,6 +194,7 @@ const addRequest = (
       : { fulfillmentAction: input.fulfillmentAction.trim() }),
     contextRef,
     attributes: [
+      ...(idFromInput ? [] : withServiceId()),
       {
         ...timestamp({
           name: EVIDENCE_TIME_ATTRIBUTES.fulfillment_request.start,
@@ -282,7 +285,7 @@ const addConfirmation = (
     name: input.name,
     label: input.label,
     contextRef: request.contextRef,
-    attributes: [
+    attributes: withServiceId([
       {
         ...timestamp({
           ...(input.occurrence ?? {
@@ -298,7 +301,7 @@ const addConfirmation = (
         ...field,
         keyData: true,
       })),
-    ],
+    ]),
   };
   setRole(draft, confirmation, input.responsibleRoleRef);
   createEntityMutator(draft, confirmation);
@@ -348,6 +351,13 @@ export const splitEvidenceToPairMutator = (
           },
           allocateEntityIdentities(draft, [input.request.key])[0]!,
           confirmation.contextRef,
+          {
+            // A mapped request field is an explicit caller-supplied attribute.
+            idFromInput: input.inputAttributes?.some(
+              ({ requestAttribute }) =>
+                requestAttribute === SERVICE_ID_ATTRIBUTE.name,
+            ),
+          },
         )
       : requireEntity(draft, input.request.ref);
   if (!isFulfillmentRequest(request))
@@ -545,7 +555,7 @@ export const recordBreachOutcomeMutator = (
       name: handoff.name,
       label: handoff.label,
       contextRef,
-      attributes: [
+      attributes: withServiceId([
         timestamp({
           name: EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence,
           label: '移交时间',
@@ -556,7 +566,7 @@ export const recordBreachOutcomeMutator = (
           ...field,
           keyData: true,
         })),
-      ],
+      ]),
     };
     setRole(
       draft,

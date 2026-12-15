@@ -445,6 +445,24 @@ describe('model growth', () => {
                   },
                 },
               },
+              remedyConfirmation: {
+                key: 'evidence.refunded',
+                label: '退款确认',
+                responsibleRoleRef: 'role.vendor',
+              },
+            },
+          },
+          {
+            requestRef: 'evidence.payment',
+            condition: '对到账结果有争议',
+            outcome: {
+              kind: 'terminal',
+              terminalRemedyKind: 'arbitration',
+              handoff: {
+                key: 'evidence.dispute',
+                name: 'Arbitration Referral',
+                label: '移交仲裁',
+              },
             },
           },
         ],
@@ -455,6 +473,9 @@ describe('model growth', () => {
       'evidence.payment',
       'evidence.receipt',
       'evidence.screenshot',
+      'evidence.refund',
+      'evidence.refunded',
+      'evidence.dispute',
     );
     expect(document.rules).toContainEqual(
       expect.objectContaining({ kind: 'completion' }),

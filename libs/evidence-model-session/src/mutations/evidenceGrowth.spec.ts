@@ -271,6 +271,18 @@ describe('evidence growth', () => {
         ?.source,
     ).toEqual({ kind: 'fact' });
     expect(
+      graph.getEntity(ref(after, split.request.key))?.attributes?.[0],
+    ).toMatchObject({
+      name: 'id',
+      valueType: 'id',
+      required: true,
+    });
+    expect(
+      graph.attribute(ref(after, split.request.key), 'id')?.source,
+    ).toBeUndefined();
+    // The existing low-level evidence did not declare an ID and is not backfilled.
+    expect(graph.attribute(ref(after, payment.key), 'id')).toBeUndefined();
+    expect(
       graph.attribute(ref(after, split.request.key), 'expired_at'),
     ).toMatchObject({
       name: 'expired_at',
@@ -279,6 +291,24 @@ describe('evidence growth', () => {
     });
     session.undo();
     expect(session.getDocument()).toEqual(before);
+  });
+
+  it('lets an explicit split mapping declare a business field named id', () => {
+    const model = seed();
+    splitEvidenceToPairMutator(model, {
+      ...pairIntent(model),
+      inputAttributes: [
+        { confirmationAttribute: 'amount', requestAttribute: 'id' },
+      ],
+    });
+    expect(
+      createDomainGraph(model).attribute(ref(model, split.request.key), 'id'),
+    ).toMatchObject({
+      label: field.label,
+      valueType: field.valueType,
+      keyData: true,
+      source: { kind: 'fact' },
+    });
   });
 
   it.each(['split_to_pair', 'promote_to_confirmation'] as const)(
