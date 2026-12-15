@@ -2,7 +2,6 @@ import {
   canonicalStepRef,
   storyLineageFixtures,
   strictValidateDomainModel,
-  type AttributeAST,
   type DomainModelDocument,
   type DomainStoryAST,
 } from '@evidence/schema';
@@ -60,7 +59,9 @@ function storyDiagnostics(model: DomainModelDocument) {
         ? 'dangling_work_object'
         : field.startsWith('pathParameters.')
           ? 'missing_anchor_parameter'
-          : 'rule_or_schema_invalid';
+          : issue.code === 'story.input.required'
+            ? 'missing_required_field'
+            : 'rule_or_schema_invalid';
     const subject = fixtureId ? `领域前提 ${fixtureId} 的` : '';
     const detail =
       reason === 'dangling_work_object'
@@ -74,14 +75,14 @@ function storyDiagnostics(model: DomainModelDocument) {
         story,
         stepId,
         reason,
-        summary: `${subject}${detail}（${issue.message}）`,
+        summary:
+          reason === 'missing_required_field'
+            ? `缺少必填输入 ${field}。`
+            : `${subject}${detail}（${issue.message}）`,
       },
     ];
   });
 }
-
-const requiredInput = (field?: AttributeAST) =>
-  field?.required === true && !field.derivedByRuleRef && !field.timeRole;
 
 function scanRemovedReferences(
   model: DomainModelDocument,
@@ -139,35 +140,6 @@ function scanRemovedReferences(
             `通向前置事实 ${ref} 的模型引用已删除，请核对步骤依赖与旁白。`,
           );
       }
-    }
-  }
-}
-
-function scanRequiredFields(
-  model: DomainModelDocument,
-  diff: ModelDiff,
-  report: Report,
-) {
-  const required = new Map(
-    diff.entities.map((entity) => [
-      entity.id,
-      entity.attributeDiffs
-        ?.filter(
-          (field) => requiredInput(field.target) && !requiredInput(field.base),
-        )
-        .map((field) => field.name) ?? [],
-    ]),
-  );
-  for (const story of model.stories) {
-    for (const step of story.steps) {
-      for (const name of required.get(step.workObjectRef) ?? [])
-        if (!Object.hasOwn(step.values, name))
-          report(
-            story,
-            step.id,
-            'missing_required_field',
-            `缺少必填输入 values.${name}。`,
-          );
     }
   }
 }
@@ -293,7 +265,6 @@ export function detectStoryDrift(
     if (!historical.has(issue.key))
       report(issue.story, issue.stepId, issue.reason, issue.summary);
   }
-  scanRequiredFields(after, changes, report);
   scanChangedAnchors(after, before, report);
   scanRemovedReferences(after, changes, report);
   return [...groups.values()]

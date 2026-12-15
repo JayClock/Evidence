@@ -11,7 +11,10 @@ export function projectRehearsalFacts(
   {
     fixtures,
     steps,
-  }: { fixtures: ResolvedStoryFixture[]; steps: ResolvedStoryStep[] },
+  }: {
+    fixtures: readonly ResolvedStoryFixture[];
+    steps: readonly ResolvedStoryStep[];
+  },
 ) {
   type RehearsalFact = RuleFact & { parents: readonly string[] };
   const facts = new Map<string, RehearsalFact>(

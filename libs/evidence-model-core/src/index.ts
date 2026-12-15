@@ -8,6 +8,7 @@ export {
   sliceDocumentByContext,
   summarizeDomainModel,
 } from './model/contextSlice.js';
+export { projectRehearsalFacts } from './trace/rehearsalFacts.js';
 export { storyStepInstanceId } from './trace/storyStepInstanceId.js';
 export {
   deriveContextMapGraph,

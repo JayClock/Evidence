@@ -70,7 +70,7 @@ it('projects explicit roots, nested collections and singletons, and internal rea
         workObjectRef: '677e6d80-e43f-5f90-a616-f7cd63ddb3cb',
         asOf: '2026-01-01T00:00:00Z',
         basedOn: [],
-        values: { signed_at: '2026-01-01T00:00:00Z' },
+        values: {},
       },
     ],
   });

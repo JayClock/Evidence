@@ -289,8 +289,17 @@ export function validateStories(
             observations,
           )) {
             if (kind === 'missing' && (draft || template))
-              warn?.('story.value', [...path, 'values', name], message);
-            else issue('story.value', ['values', name], message);
+              warn?.(
+                'story.input.required',
+                [...path, 'values', name],
+                message,
+              );
+            else
+              issue(
+                kind === 'missing' ? 'story.input.required' : 'story.value',
+                ['values', name],
+                message,
+              );
           }
           if (entity.contextRef !== story.primaryContextRef)
             issue(

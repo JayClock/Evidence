@@ -67,7 +67,7 @@ export function prefixValidation(
     return issues.filter(({ path, objectId, code }) => {
       // Readiness reports resolved sample values separately, with field-level gaps.
       if (
-        code === 'story.value' &&
+        (code === 'story.value' || code === 'story.input.required') &&
         /^stories\[\d+\]\.steps\[\d+\]\.values\./u.test(path)
       )
         return false;

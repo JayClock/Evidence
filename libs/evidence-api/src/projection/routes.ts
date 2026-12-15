@@ -13,6 +13,7 @@ import {
   createDomainGraph,
   aggregateTree,
   storyStepInstanceId,
+  projectRehearsalFacts,
   type DomainGraph,
 } from '@evidence/model-core';
 export type {
@@ -124,6 +125,7 @@ export interface DeliveryRoute extends Omit<RouteAddress, 'accepted'> {
 function examplesOf(
   stories: DomainModelDocument['stories'],
   flows: readonly BoundStoryFlow[],
+  graph: DomainGraph,
 ) {
   const byCommand = new Map<string, DeliveryExample[]>();
   const byEntity = new Map<string, DeliveryExample[]>();
@@ -151,9 +153,14 @@ function examplesOf(
         value: seed.values,
       });
     }
+    const facts = projectRehearsalFacts(graph, {
+      fixtures: flow.fixtures,
+      steps: flow.steps.map(({ source }) => source),
+    });
     for (const step of flow.steps) {
       if (step.origin !== 'local') continue;
       const { narration } = step.source;
+      const values = facts.get(step.ref)!.values;
       const example: DeliveryExample = {
         storyId: step.storyId,
         storyKind: flow.kind,
@@ -164,10 +171,10 @@ function examplesOf(
         value:
           step.route?.method === 'POST' && step.route.serviceIds.length
             ? {
-                ...step.source.values,
+                ...values,
                 id: storyStepInstanceId(step.ref, step.source.values),
               }
-            : step.source.values,
+            : values,
       };
       if (step.route) append(byCommand, step.route.id, example);
       append(byEntity, step.workObjectRef, {
@@ -444,6 +451,7 @@ export const buildDeliveryRoutes = (
   const examplesFor = examplesOf(
     document.stories,
     bindStoryFlowsToRoutes(document, routes),
+    graph,
   );
   return routes
     .filter(

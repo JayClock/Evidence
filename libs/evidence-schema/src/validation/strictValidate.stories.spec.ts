@@ -283,7 +283,7 @@ describe('domain story validation', () => {
     });
     const partial = { ...step, values: {} };
     const deadlineIssue = expect.objectContaining({
-      code: 'story.value',
+      code: 'story.input.required',
       path: 'stories[0].steps[0].values.expired_at',
       message: "missing required input 'expired_at' (timestamp)",
     });

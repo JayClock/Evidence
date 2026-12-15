@@ -1,6 +1,8 @@
 import {
   DomainStoryASTSchema,
   isContractContext,
+  deriveStoryStepInputs,
+  storyStepObservations,
   type DomainStoryAST,
 } from '@evidence/schema';
 import type { DomainGraph } from '@evidence/model-core';
@@ -67,12 +69,29 @@ export function storyDraft(
       .map((parent) => refs.get(parent))
       .filter((ref): ref is string => !!ref);
     const actorRef = command.actingRoleRef;
+    const fields = new Set(
+      [
+        ...deriveStoryStepInputs(
+          entity,
+          graph.rules(),
+          graph.outgoing(entity.id),
+          { get: graph.getEntity },
+        ),
+        ...storyStepObservations(entity, graph.rules()),
+      ].map(({ name }) => name),
+    );
     const common = {
       id,
       workObjectRef: entity.id,
       asOf,
       actorRef,
-      values: structuredClone(result.instance.values),
+      values: structuredClone(
+        Object.fromEntries(
+          Object.entries(result.instance.values).filter(([name]) =>
+            fields.has(name),
+          ),
+        ),
+      ),
     };
     if (!actorRef)
       throw new Error(

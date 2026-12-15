@@ -45,7 +45,7 @@ it('binds inherited calls, and a breached request capture to their commands', ()
     steps: [
       {
         ...requested!,
-        values: {},
+        values: { expired_at: '2026-04-02T10:00:00Z' },
         workObjectRef: model.entities.find(({ key }) => key === 'penalty')!.id,
         basedOn: [],
         pathParameters: {

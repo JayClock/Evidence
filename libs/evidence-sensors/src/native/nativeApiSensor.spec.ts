@@ -51,18 +51,15 @@ const model = async (active = true) => {
           values: (
             {
               0: {
-                signed_at: '2026-01-01T00:00:00Z',
                 quantity: 1,
                 total_minor_units: 100,
               },
               1: {
-                started_at: '2026-01-01T00:00:00Z',
                 expired_at: '2026-01-02T00:00:00Z',
                 requested_minor_units: 100,
                 request_number: 'A',
               },
               2: {
-                confirmed_at: '2026-01-01T00:00:00Z',
                 paid_minor_units: 100,
                 request_number: 'A',
                 payment_number: 'P',
@@ -134,8 +131,8 @@ describe('API sensor', () => {
         attribute: 'total_amount',
       },
     });
-    baseDocument.stories[0]!.steps[2]!.values['total_amount'] = 42;
     const currentDocument = structuredClone(baseDocument);
+    currentDocument.stories[0]!.steps[2]!.values['total_amount'] = 42;
     currentDocument.rules = currentDocument.rules.filter(
       (rule) => rule.id !== 'rule.total-amount',
     );

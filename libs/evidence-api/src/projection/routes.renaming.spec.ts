@@ -30,7 +30,7 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
     asOf,
     actorRef,
     basedOn: ['register'],
-    values: {},
+    values: { expired_at: '2026-01-02T00:00:00Z' },
     pathParameters: { subscriberId: capture },
   };
   document.stories = [

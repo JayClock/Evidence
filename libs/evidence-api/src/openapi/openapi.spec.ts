@@ -269,34 +269,13 @@ describe('OpenAPI consumer contract', () => {
   });
 
   it('projects entity examples into request, response and component examples', async () => {
-    const document = structuredClone(stages[3]!);
-    const baseline = fixtureContract(document);
-    const route = baseline.routes.find(
-      (item) =>
-        item.id === 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
-    )!;
-    const values = Object.fromEntries(
-      route.outputFields.map((field) => [
-        field.name,
-        field.valueType === 'timestamp'
-          ? '2026-01-01T00:00:00Z'
-          : ['money', 'decimal', 'int', 'uint', 'double'].includes(
-                field.valueType,
-              )
-            ? 42
-            : 'sample',
-      ]),
-    );
-    addSample(
-      document,
-      route.entityRef,
-      'standard',
-      values,
-      'A complete business moment.',
-    );
+    const document = createAcceptanceModel();
+    const receipt = document.stories[0]!.steps[2]!;
+    receipt.narration = 'A complete business moment.';
+    const routeRef = `route.confirm.${receipt.workObjectRef}`;
 
     const snapshot = fixtureContract(document);
-    const operation = operationFor(snapshot, route.id);
+    const operation = operationFor(snapshot, routeRef);
     const requestExamples =
       operation.requestBody!.content['application/json']!.examples!;
     const responseExamples =
@@ -308,15 +287,16 @@ describe('OpenAPI consumer contract', () => {
     ).toEqual([]);
     expect(Object.values(requestExamples)).toHaveLength(1);
     expect(Object.values(requestExamples)[0]).toMatchObject({
-      summary: 'sample#standard',
-      value: Object.fromEntries(
-        route.fields.map((field) => [field.name, values[field.name]]),
-      ),
+      summary: 'payment#confirmed',
+      value: {},
     });
     expect(Object.values(responseExamples)[0]).toMatchObject({
-      summary: 'sample#standard',
+      summary: 'payment#confirmed',
+      value: { total_amount: 500, confirmed_at: receipt.asOf },
     });
-    expect(Object.values(componentExamples)).toHaveLength(1);
+    expect(Object.values(componentExamples)).toContainEqual(
+      expect.objectContaining({ summary: 'payment#confirmed' }),
+    );
     await assertOpenApiContract(snapshot.openapi);
   });
   it.each([

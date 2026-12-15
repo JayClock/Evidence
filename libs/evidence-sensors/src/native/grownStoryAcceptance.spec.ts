@@ -200,12 +200,9 @@ it('compiles quote, subscription and late-activation refund stories from basedOn
                 ['signed'],
                 5,
               ),
-              {
-                ...step(3, 'paid', 'provider', 'initial-payment-receipt', 4, [
-                  'review',
-                ]),
-                values: { confirmed_at: day(4) },
-              },
+              step(3, 'paid', 'provider', 'initial-payment-receipt', 4, [
+                'review',
+              ]),
               step(
                 4,
                 'activation',
@@ -213,7 +210,6 @@ it('compiles quote, subscription and late-activation refund stories from basedOn
                 'workspace-activation-request',
                 5,
                 ['signed', 'paid'],
-                7,
               ),
               step(
                 5,
