@@ -228,10 +228,16 @@ also regenerate just the schema packages through their build tasks.
 central story stage, and companion graph. The stage shows the selected story,
 a support domain's aggregate lifecycle, or two aligned examples. The navigator
 and companion graph have independent widths and collapse controls. `Shift+D`
-adds route, Schema and CEL details to the story and contract badges to the graph.
-Chain debugging opens on demand. `Alt+D` opens delivery.
+adds **工程契约 X 光** to each step and contract badges to the graph. Expand the
+step and then a field to see exposure, roles, field provenance, source locks and
+CEL rules. **联调此步** opens the **链式联调** drawer at that step. The drawer
+contains **正向联调** and **负向用例**, not a second contract view. `Alt+D`
+opens delivery.
 
-`libs/desktop/feature-story` renders sentence rows, receipts and inline disputes.
+`libs/desktop/feature-story` renders sentence rows, receipts, inline disputes and
+step contracts. `libs/desktop/feature-canvas` renders a selection bar for
+renaming, relationship cardinality and isolation, and navigation to aggregates,
+stories and the ledger. Selection never opens the chain drawer.
 `libs/evidence-model-core` derives the story projection, domain dependencies,
 and variation alignment from the model. Field challenges and architecture
 choices use the desktop review turn, and terminology edits use one

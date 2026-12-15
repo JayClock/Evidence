@@ -165,27 +165,6 @@ model {
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
     }
 
-    desktop-feature-inspector = component 'desktop-feature-inspector' {
-      #layer-feature
-      technology 'React / Entity & CEL Inspector'
-      summary 'Edits attributes, key-data provenance, CEL derivations, and entity routes'
-      metadata {
-        nxProject 'desktop-feature-inspector'
-        layer 'feature'
-        platform 'browser'
-        scope 'desktop'
-      }
-      -[inproc]-> evidence.libs.desktop-contracts 'Uses inspector IPC ports'
-      -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Uses browser-safe negative case grouping'
-      -[inproc]-> evidence.libs.desktop-ui-kit 'Renders inspector forms'
-      -[inproc]-> evidence.libs.evidence-api 'Inspects field origins and projected routes'
-      -[inproc]-> evidence.libs.evidence-cel 'Validates CEL expressions inline'
-      -[inproc]-> evidence.libs.evidence-model-core 'Queries graph, rule, and key-data metadata'
-      -[inproc]-> evidence.libs.evidence-model-session 'Shares model selection types'
-      -[inproc]-> evidence.libs.evidence-schema 'Validates entity/attribute constraints'
-      -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
-    }
-
     desktop-feature-ledger = component 'desktop-feature-ledger' {
       #layer-feature
       technology 'React / Key Data Ledger'
@@ -239,9 +218,9 @@ model {
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-canvas 'Mounts React Flow canvas and live chain controls'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-delivery 'Mounts API delivery hub'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-diagnostics 'Mounts problems panel'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-inspector 'Mounts entity & rule inspector'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-ledger 'Mounts key-data ledger'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-story 'Mounts story playback & What-If drawer'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-story 'Mounts story playback, What-If, and step contracts'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Uses browser-safe negative case grouping'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-chat 'Renders chat surfaces'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-kit 'Renders shell controls & tokens'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-agent 'Imports browser-safe agent types'

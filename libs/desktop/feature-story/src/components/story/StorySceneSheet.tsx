@@ -203,7 +203,7 @@ export const StorySceneSheet = ({
   return (
     <Card
       className={cn(
-        'flex flex-col gap-3 p-3 shadow-inspector-card',
+        'flex flex-col gap-3 p-3 shadow-story-card',
         compact && !added && !diff && 'border-0 p-0 shadow-none',
         added
           ? 'border-s-4 border-s-success'

@@ -824,7 +824,7 @@ const EditorWorkspace = ({
                 parentTitle={story.projection?.storyTitle}
                 boundary={boundary}
                 stories={domainStories}
-                activeRef={domain.stepRef}
+                activeRef={domainStepRef}
                 label={(id) => state.graph.getEntity(id)?.label ?? id}
                 onBack={surfaces.exitDomain}
                 onSelectStep={(item, step) =>

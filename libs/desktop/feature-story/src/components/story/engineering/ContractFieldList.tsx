@@ -159,7 +159,8 @@ function ContractField({
               {!output &&
                 entity.category === 'evidence' &&
                 attribute.keyData &&
-                (field.reason === 'caller' || field.reason === 'derived') &&
+                field.reason !== 'service-id' &&
+                field.reason !== 'service-time' &&
                 (quickMutate || onDispatchIntent) && (
                   <FieldSourceEditor
                     graph={graph}

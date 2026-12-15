@@ -91,7 +91,6 @@ views {
       evidence.libs.desktop-ui-kit,
       evidence.libs.desktop-ui-chat,
       evidence.libs.desktop-feature-canvas,
-      evidence.libs.desktop-feature-inspector,
       evidence.libs.desktop-feature-story,
       evidence.libs.desktop-feature-delivery,
       evidence.libs.desktop-feature-agent,

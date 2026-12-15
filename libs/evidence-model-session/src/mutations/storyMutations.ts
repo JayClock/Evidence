@@ -9,7 +9,6 @@ import {
   type DomainJourneyAST,
   type DomainModelDocument,
   type DomainStoryAST,
-  type StoryStepAST,
   type StoryForkAnchor,
 } from '@evidence/schema';
 
@@ -73,49 +72,6 @@ export function replaceStory(
   );
 }
 
-export function upsertStoryStep(
-  draft: DomainModelDocument,
-  storyId: string,
-  step: StoryStepAST,
-): void {
-  const story = requireStory(draft, storyId);
-  const steps = [
-    ...story.steps.filter((item) => item.id !== step.id),
-    step,
-  ].sort((a, b) => a.sequence - b.sequence);
-  replaceStory(draft, { ...story, steps });
-}
-export function reorderStorySteps(
-  draft: DomainModelDocument,
-  storyId: string,
-  ids: readonly string[],
-): void {
-  const story = requireStory(draft, storyId);
-  const byId = new Map(story.steps.map((step) => [step.id, step]));
-  if (
-    ids.length !== byId.size ||
-    new Set(ids).size !== ids.length ||
-    ids.some((id) => !byId.has(id))
-  )
-    throw new Error('Step order must include each local step exactly once');
-  replaceStory(draft, {
-    ...story,
-    steps: ids.map((id, i) => ({ ...byId.get(id)!, sequence: i + 1 })),
-  });
-}
-export function removeStoryStep(
-  draft: DomainModelDocument,
-  storyId: string,
-  stepId: string,
-): void {
-  const story = requireStory(draft, storyId);
-  if (!story.steps.some((step) => step.id === stepId))
-    throw new Error(`Unknown step '${stepId}'`);
-  replaceStory(draft, {
-    ...story,
-    steps: story.steps.filter((step) => step.id !== stepId),
-  });
-}
 export function forkStory(
   draft: DomainModelDocument,
   input: Omit<DomainStoryAST, 'type' | 'kind' | 'forkedFrom'> & {

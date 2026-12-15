@@ -177,7 +177,7 @@ export const useWorkspaceCommands = (
     resetZoom: () => requestZoom('reset'),
     fitCanvas: () => requestZoom('fit'),
     zoomToSelection: () => requestZoom('selection'),
-    toggleInspector: toggleCompanionGraph,
+    toggleCompanionGraph,
     toggleProblems,
     toggleCanvasLens,
     toggleSidebar,

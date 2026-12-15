@@ -29,7 +29,7 @@ import {
   type EntityStoryRef,
 } from '@evidence/model-core';
 import type { ModelSelection } from '@evidence/model-session';
-import { isParticipantEntity, type CardinalityAST } from '@evidence/schema';
+import type { CardinalityAST } from '@evidence/schema';
 import { InlineName } from './InlineName';
 
 interface SelectionActionsProps {
@@ -141,9 +141,6 @@ export function CanvasSelectionActions({
   if (!entity) return null;
   const context = domainContextOf(graph, entity.id);
   const stories = entityToStories?.get(entity.id);
-  const hasLedger =
-    entity.attributes?.some(({ derivedByRuleRef }) => derivedByRuleRef) ||
-    (isParticipantEntity(entity) && entity.kind === 'thing');
   return (
     <div
       key={entity.id}
@@ -199,7 +196,7 @@ export function CanvasSelectionActions({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {hasLedger && onViewLedger && (
+        {entity.category !== 'context' && onViewLedger && (
           <Button
             type="button"
             variant="outline"

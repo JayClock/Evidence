@@ -272,15 +272,22 @@ async function run() {
     .waitFor();
   await canvasTools.waitFor();
   await review.waitFor();
-  await editor.getByRole('button', { name: '工程检查' }).click();
-  await editor.getByRole('tab', { name: '契约 & CEL' }).waitFor();
+  await review.getByRole('region', { name: '工程契约 X 光' }).first().waitFor();
+  await review.getByRole('region', { name: '字段契约与来源锁' }).waitFor();
+  await review.getByRole('button', { name: '链式联调' }).click();
+  const chain = editor.getByRole('dialog', { name: '链式联调' });
+  const modes = chain.getByRole('tablist', { name: '联调用例' });
+  await modes.getByRole('tab', { name: '正向联调', selected: true }).waitFor();
+  await modes.getByRole('tab', { name: /^负向用例/ }).waitFor();
+  assert.equal(await modes.getByRole('tab').count(), 2);
   assert.deepEqual(await canvas.boundingBox(), canvasBounds);
   assert.equal(
     await world.evaluate((element) => element.style.transform),
     camera,
   );
-  await editor.getByRole('tab', { name: '健康 & 台账' }).click();
-  await editor.getByRole('button', { name: '打开总台账' }).click();
+  await chain.getByRole('button', { name: '关闭' }).click();
+  await chain.waitFor({ state: 'hidden' });
+  await editor.keyboard.press('ControlOrMeta+1');
   await editor.getByLabel('业务总台账').waitFor();
   assert.deepEqual(await canvas.boundingBox(), canvasBounds);
   const ledger = editor.getByRole('dialog', { name: '实体总台账' });
@@ -340,19 +347,24 @@ async function run() {
     ),
   );
   const readJson = async (file) => JSON.parse(await readFile(file, 'utf8'));
-  const chainDocument = {
-    manifest: await readJson(path.join(fixture, 'model.json')),
-    journeys: [],
-  };
-  for (const section of ['entities', 'relationships', 'rules', 'stories']) {
+  const readSection = async (section) => {
     const dir = path.join(fixture, section);
-    chainDocument[section] = await Promise.all(
+    return Promise.all(
       (await readdir(dir))
         .filter((name) => name.endsWith('.json'))
         .sort()
         .map((name) => readJson(path.join(dir, name))),
     );
-  }
+  };
+  const chainDocument = {
+    manifest: await readJson(path.join(fixture, 'model.json')),
+    entities: await readSection('entities'),
+    relationships: await readSection('relationships'),
+    rules: await readSection('rules'),
+    stories: await readSection('stories'),
+    readStories: await readSection('read-stories'),
+    journeys: [],
+  };
   const chainResults = await editor.evaluate(
     async ({ document, rootPath, instanceIds }) => {
       const chain = window.evidenceAPI.chainDebug;

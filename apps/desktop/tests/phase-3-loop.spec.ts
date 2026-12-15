@@ -17,7 +17,11 @@ import { createModelSession } from '@evidence/model-session';
 import type { SensorReport } from '@evidence/model-core';
 import { readModelDirectory } from '@evidence/model-io';
 import { MCP_BEARER_TOKEN_ENV, TOOL_NAMES } from '@evidence/mcp';
-import { ROLE_KINDS, type EntityCreation } from '@evidence/schema';
+import {
+  EVIDENCE_KINDS,
+  ROLE_KINDS,
+  type EntityCreation,
+} from '@evidence/schema';
 
 import { createAgentRuntime } from '@evidence/desktop-services';
 
@@ -84,6 +88,7 @@ it('keeps the packaged modeling instructions aligned with the MCP tool names', (
     // Qualified input fields such as forkSource.values.expired_at are not tool calls.
     const modelKeywords = new Set([
       ...ROLE_KINDS,
+      ...EVIDENCE_KINDS,
       'plays_role',
       'breach_branch',
       'pre_contract',

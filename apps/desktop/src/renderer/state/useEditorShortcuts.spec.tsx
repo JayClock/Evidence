@@ -17,7 +17,7 @@ const setup = (
     zoomOut: vi.fn(),
     resetZoom: vi.fn(),
     fitCanvas: vi.fn(),
-    toggleInspector: vi.fn(),
+    toggleCompanionGraph: vi.fn(),
     toggleProblems: vi.fn(),
     ...overrides,
   };
@@ -79,7 +79,7 @@ describe('useEditorShortcuts', () => {
     fireEvent.keyDown(window, { key: '\\', metaKey: true });
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
 
-    expect(handlers.toggleInspector).toHaveBeenCalledTimes(2);
+    expect(handlers.toggleCompanionGraph).toHaveBeenCalledTimes(2);
     expect(handlers.toggleProblems).toHaveBeenCalledTimes(1);
   });
 

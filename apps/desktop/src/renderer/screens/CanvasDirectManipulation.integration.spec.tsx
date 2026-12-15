@@ -11,12 +11,14 @@ import {
   createDesktopArchitectureFixture,
   createDesktopFixture,
 } from '@evidence/desktop-testing';
+import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 import { chooseOption } from '@evidence/desktop-testing/select';
 import { executeOperator } from '@evidence/model-session';
 import {
   commandPatch,
   readyCanvas,
   readyProject,
+  selectCanvasFlow,
 } from '../../../tests/editorScreenFixture';
 import { EditorScreen } from './EditorScreen';
 
@@ -239,6 +241,84 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
     expect(savedRequest().label).toBe('设备交付请求');
     expect(entityActions().getByText('设备交付请求')).toBeVisible();
+  });
+
+  it('jumps from the selection bar to a participating story without leaving engineering', async () => {
+    readyProject(createDesktopStoryFixture());
+    render(editor);
+    await readyCanvas();
+    const navigator = await selectCanvasFlow();
+    await screen.findByRole('article', { name: '业务单据' });
+    fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /^交付请求（履约请求）/ }),
+    );
+    const trigger = entityActions().getByRole('button', {
+      name: /参与故事 \(1\)/,
+    });
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: /采购履约流 · 第 2 步/ }),
+    );
+    expect(screen.getByRole('radio', { name: '工程视角' })).toBeChecked();
+    const steps = within(
+      navigator.getByRole('list', { name: '采购履约流的步骤' }),
+    );
+    expect(steps.getAllByRole('button')[1]).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    expect(screen.queryByRole('dialog', { name: '链式联调' })).toBeNull();
+  });
+
+  it('opens the ledger and requires confirmation to delete an independent participant', async () => {
+    const doc = createDesktopFixture();
+    const template = doc.entities.find(
+      ({ category, kind }) => category === 'participant' && kind === 'party',
+    )!;
+    const party = {
+      ...template,
+      id: 'e2f4752e-65ff-4898-930a-b65abf6323cc',
+      label: '备选供应商',
+      name: 'Alternate Supplier',
+      key: 'party.alternate-supplier',
+    };
+    doc.entities.push(party);
+    const api = readyProject(doc);
+    const { container } = render(editor);
+    await readyCanvas();
+    fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
+    fireEvent.click(container.querySelector(`[data-node-id="${party.id}"]`)!);
+    fireEvent.click(entityActions().getByRole('button', { name: '查看台账' }));
+    const ledger = within(
+      await screen.findByRole('dialog', { name: '实体总台账' }),
+    );
+    expect(ledger.getByRole('table', { name: '业务总台账' })).toHaveAttribute(
+      'aria-rowcount',
+      String(
+        doc.entities.filter(({ category }) => category !== 'context').length +
+          1,
+      ),
+    );
+    fireEvent.click(ledger.getByRole('button', { name: '关闭' }));
+    fireEvent.keyDown(
+      entityActions().getByRole('button', { name: '更多操作' }),
+      { key: 'ArrowDown' },
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: '删除对象' }));
+    const confirm = within(
+      await screen.findByRole('alertdialog', {
+        name: `删除「${party.label}」？`,
+      }),
+    );
+    expect(api.calls.persistence).toHaveLength(0);
+    fireEvent.click(confirm.getByRole('button', { name: '删除对象' }));
+    expect(
+      api.calls.persistence
+        .at(-1)
+        ?.document.entities.some(({ id }) => id === party.id),
+    ).toBe(false);
+    expect(screen.queryByRole('group', { name: '对象操作' })).toBeNull();
   });
 
   it('pins a multi-selection while three operators apply in one reversible turn', async () => {

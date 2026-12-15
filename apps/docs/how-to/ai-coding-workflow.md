@@ -81,7 +81,7 @@ covers:
 1. **单切片 Bruno 快速校验**：每张切片卡的 `bruno` 字段自带可执行的 `prefixCommand`（先跑通当前端点及其前置链路）和 `inPlaceDerived[].command`（原地校验 `auth.forbidden_role`、`auth.unauthenticated`、`input.missing_required`、`input.forbidden_field` 等负向防守）。
    - 如果需要指向本地其他端口，在生成命令的括号内追加 `--env-var host=http://127.0.0.1:<port>`。
    - 遇到报错不要凭感觉改，先查 `.evidence/acceptance/index/triage.json` 对照 6 类高频根因（如 `forbidden-field-accepted`、`auth-after-validation`、`pre-request-missing-target`、`cross-flow-state-conflict`、`unsafe-get-cache`、`zero-requests-executed`）。
-2. **桌面端工程视角原位联调（可选）**：在桌面工作台按 `Shift+D` 切入 **工程视角**，右侧栏会直接变为面向开发者的 **链式联调** 面板。顶部环境胶囊可在 **内置 Stub** 与 **真实后端**（支持为依赖上下文配置 `stubMap`）之间切换并一键重置会话；选中下游任意实体节点后，在「正向联调」页签点击 **▶ 运行至此**（或按 `Cmd/Ctrl+Enter`），工作台会自动按前置步骤链式调用并展示响应体、契约漂移与捕获变量；切换到「负向用例」页签可逐条复测防守用例，「契约」页签可原地核对只读字段、调用角色与暴露级别。
+2. **桌面端链式联调（可选）**：按 `Shift+D` 切入 **工程视角**。在中央故事展开目标步骤的 **工程契约 X 光**，核对调用角色、暴露级别和字段来源，再点 **联调此步**。联调抽屉可切换 **内置 Stub** 与 **真实后端**（支持为依赖上下文配置 `stubMap`），也可重置会话。在 **正向联调** 中点 **运行至此**（或按 `Cmd/Ctrl+Enter`），重放前置步骤并核对响应、契约漂移和捕获变量。**负向用例** 可单独复测防守用例；点 **查看中央契约 ↗** 返回同一步骤的契约。
 3. **完整协议校准（`evidence test`）**：Bruno 擅长单请求与快速调试，但跨请求的协议级检查只能由原生的 `evidence test`（Playwright API Testing）完成——即 `index/manifest.json` 中标记的 `nativeOnlyChecks`：
    - `idempotency.replay` 与 `idempotency.conflict`（相同幂等键重放 vs 换载荷冲突）
    - `cache.conditional_get`（`ETag` 与 `If-None-Match` `304` 条件缓存）

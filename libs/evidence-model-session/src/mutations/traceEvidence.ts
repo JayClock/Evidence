@@ -37,8 +37,6 @@ import {
   resolveEntityInDraft,
 } from './resolveRef.js';
 
-export { TraceBoundaryRoleDraftSchema } from './growthDrafts.js';
-
 const SupportingEvidenceDraftSchema = NamedDraftSchema.extend({
   kind: z.enum(['other_evidence', 'rfp', 'proposal']).default('other_evidence'),
   stage: EvidenceStageSchema.optional(),

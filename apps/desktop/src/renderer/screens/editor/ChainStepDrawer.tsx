@@ -11,7 +11,7 @@ import {
 } from '@evidence/desktop-ui-kit';
 import { useLiveChain } from '@evidence/desktop-feature-canvas';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
-import { NegativeCasesTable } from '@evidence/desktop-feature-inspector';
+import { NegativeCasesTable } from './NegativeCasesTable';
 import { ChainAddressBar } from './ChainAddressBar';
 import { ChainContextBar } from './ChainContextBar';
 import {

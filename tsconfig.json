@@ -34,9 +34,6 @@
       "path": "./libs/desktop/testing"
     },
     {
-      "path": "./libs/desktop/feature-inspector"
-    },
-    {
       "path": "./libs/evidence-model-io"
     },
     {

@@ -133,7 +133,10 @@ export const EditorCanvasStage = ({
                 }
                 onViewLedger={surfaces.openLedger}
                 onOpenDomain={domainFocus ? undefined : surfaces.openDomain}
-                onNavigateStory={playback.navigateStory}
+                onNavigateStory={(id, sequence, label) => {
+                  playback.navigateStory(id, sequence, label);
+                  surfaces.showEngineering();
+                }}
                 entityToStories={playback.entityToStories}
               />
               <FloatingCanvasDock

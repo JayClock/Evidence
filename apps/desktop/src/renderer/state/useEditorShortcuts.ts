@@ -23,7 +23,7 @@ interface ShortcutHandlers {
   /** Backs out of flow inspection or playback on Escape. */
   escapeFlow?: () => void;
   /** Toggles the context panel (Mod+I / Mod+\). */
-  toggleInspector?: () => void;
+  toggleCompanionGraph?: () => void;
   /** Slides the problems panel in or out (Alt+X). */
   toggleProblems?: () => void;
   toggleCanvasLens?: () => void;
@@ -216,7 +216,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         // `Mod+\` is the chord the inspector's own fold prints.
         const toggle =
           key === 'i' || event.key === '\\'
-            ? handlers.toggleInspector
+            ? handlers.toggleCompanionGraph
             : undefined;
 
         if (toggle !== undefined) {

@@ -28,9 +28,9 @@ the local installer, version preview and GitHub release commands.
 
 ## Editor navigation
 
-- The canvas stays in the center when **Shift+D** switches between **业务视角** and **工程视角**. The current object, step and camera carry across both lenses. **Cmd/Ctrl+B** folds the flow navigator. Its filter button opens search, flow type and acceptance-readiness filters.
-- In **业务视角**, the right panel shows **剧本**, **争议** and **变体**. Select a step on the canvas or in the script to open its receipt. **待拍板** jumps to the next pending high-impact assumption. **Cmd/Ctrl+I** folds or reopens the right panel.
-- In **工程视角**, the same panel shows **契约 & CEL**, **链式联调** and **健康 & 台账**. **Cmd/Ctrl+1** opens the ledger dialog with filtering and CSV export. **在画布定位** returns to the corresponding object. **Alt+X** or **Cmd/Ctrl+2** opens diagnostics under **健康 & 台账**.
+- **Shift+D** switches between **业务视角** and **工程视角** without moving the story stage or resetting the companion graph. **Cmd/Ctrl+B** folds the flow navigator; **Cmd/Ctrl+I** folds or reopens the companion graph.
+- Select a step in the central story to open its receipt. In **工程视角**, **工程契约 X 光** shows the route, exposure, roles, field sources and CEL rules at that step. Expand a field to read its meaning, derivation and provenance.
+- **Cmd/Ctrl+1** opens the ledger with filtering and CSV export. **Alt+X** or **Cmd/Ctrl+2** opens model health. Engineering links from model health and delivery open the related story contract or select an independent object or relationship on the graph.
 - **交付** or **Cmd/Ctrl+E** opens the delivery sheet. **OpenAPI 3.1 契约** contains optional routes, context filters and the session diff. **Bruno 黑盒验收** contains scenario previews and links from acceptance blockers to the corresponding step or assumption.
 - **Cmd/Ctrl+K** searches commands and business objects. **Cmd/Ctrl+L** focuses the floating AI input at the bottom of the canvas. Focus or submit to expand the conversation and access checkpoints. **Esc** folds it. The same dock provides playback and zoom. Drag during playback to take over the camera, then choose **重新跟随** to resume tracking.
 - At a fulfillment request, **如果这一步没按约定发生？** offers the exceptions
@@ -56,15 +56,17 @@ the local installer, version preview and GitHub release commands.
   **Esc** closes the active AI thread or focuses the current canvas selection.
   Opening **总台账** pauses playback and the selected step remains available
   when you return to review.
-- In **链式联调**, select a story or use **在工程视角原位联调** from a
-  story step in delivery. Use **运行至此** on a downstream node or in its drawer to run
+- Open **链式联调** from the stage, **联调此步** from the central contract,
+  or **在工程视角原位联调** from a step in delivery. Use **运行至此** on a
+  downstream node or in its drawer to run
   just the unpassed prerequisites and stop after that node. If a prerequisite
   fails, the drawer shows its receipt and no further steps run. Requests still
   need matching HAL links or Location headers; enable optional routes in the
-  delivery sheet when they are needed for navigation. **正向请求**
+  delivery sheet when they are needed for navigation. **正向联调**
   shows the allowed roles, captures and OpenAPI checks. **负向用例** runs the
   compiled rule counterexamples and derived checks with a separate prerequisite
-  replay. Business playback follows the same selected step.
+  replay. **查看中央契约 ↗** closes the drawer and returns to the contract for
+  the same step.
 - At the top of the chain debug drawer, use **内置 Stub** for an isolated
   model-backed run or **真实后端** for a test environment. Enter its base URL
   (click the displayed URL to edit it) and optionally map individual context UUIDs
@@ -79,7 +81,7 @@ the local installer, version preview and GitHub release commands.
   contract index and output digests.
   Review local edits and run `evidence export` once to upgrade older generated
   trees before autosync can replace them.
-- Select an object in the engineering lens to inspect its fields, modeled constraints and responsibility. Expand a field to see its source and derivation formula. **返回画布** restores keyboard focus to the selected object. **Cmd/Ctrl+Shift+R** reruns model checks. Automatic checks run after edits reach disk.
+- **Cmd/Ctrl+Shift+R** reruns model checks. Automatic checks run after edits reach disk.
 
 ## Settings
 
@@ -163,7 +165,7 @@ Renderer behavior is shared through Nx libraries:
 | canonical delivery addressing and What-If evaluation               | `@evidence/fulfillment` (universal)                                          |
 | IPC DTOs and channel constants                                     | `@evidence/desktop-contracts`                                                |
 | layout, viewport                                                   | `@evidence/canvas-interaction`                                               |
-| canvas and inspector UI                                            | `@evidence/desktop-feature-canvas`, `desktop-feature-inspector`              |
+| companion canvas and selection actions                             | `@evidence/desktop-feature-canvas`                                           |
 | story, delivery, modeling agent UI/hooks                           | `desktop-feature-story`, `desktop-feature-delivery`, `desktop-feature-agent` |
 | domain ledger, model diagnostics                                   | `desktop-feature-ledger`, `desktop-feature-diagnostics`                      |
 | chat thread and message parts                                      | `desktop-ui-chat`                                                            |
@@ -247,17 +249,19 @@ a library's `/browser` entry whenever a Node-only adapter exists.
   pans; pinch or Ctrl/Cmd+wheel zooms at the pointer.
 - Click a card or press Enter or Space on a focused card to select it. Use
   **Cmd/Ctrl+click** to add or remove cards from the selection. Click a
-  relationship to inspect its endpoints. Click empty canvas to clear the selection.
-- With **工程透视** enabled, click an endpoint's cardinality to cycle through its four presets.
-  The inspector also lets you choose or clear the value. **Delete** or
-  **Backspace** on the canvas deletes a selected relationship when its
-  references allow it. **Cmd/Ctrl+Z** undoes the edit.
+  relationship to select it. Click empty canvas to clear the selection.
+- In **工程视角**, the companion graph's selection bar lets you rename a node or
+  relationship, set or clear endpoint cardinalities, and request AI role
+  isolation for a direct cross-contract connection. A selected node can link
+  to its aggregate, stories or ledger where applicable. Delete a node from
+  its **更多操作** menu; **Delete** or **Backspace** on the canvas deletes a
+  selected relationship when its references allow it. **Cmd/Ctrl+Z** undoes the edit.
 
 Type a business example on an empty canvas to sketch evidence cards in
 lifecycle order. Command search is available from the header or **Cmd/Ctrl+K**.
 Paste source into the dashboard composer, or drop a document such as Markdown,
 plain text or Word (.docx) anywhere in the window. On a return visit, press
-**Cmd/Ctrl+I** to expand the composer. **创建并 AI 起草** creates a blank workspace
+**Cmd/Ctrl+L** to focus the composer. **创建并 AI 起草** creates a blank workspace
 at the suggested location and opens the canvas review. Use **更改位置** to choose
 an existing folder. If AI is not configured, **创建并进入画布** brings the source
 into the canvas composer without sending it.
@@ -310,13 +314,14 @@ Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prom
 
 ## Key data, CEL and fulfillment editing (phase 4)
 
-- Key data in the inspector can be locked as external request input. Use the
-  field's AI action to discuss the calculation and review a CEL derivation patch.
+- Key data in a request step's **工程契约 X 光** can be locked as caller input.
+  Use the field's AI action to discuss the calculation and review a CEL derivation patch.
 - Each key data row shows the provider the sensor engine classifies: contract
   term, domain source, negotiation source, result fact, request formation input,
   derived rule — or "decision owed". Nothing is stored for it; the badge is derived
   from the model, so it cannot drift from the ledger.
-- CEL invariants are displayed in the inspector. The sensor engine reports
+- The central step contract displays CEL invariants, fulfillment decisions and
+  matching counterexamples. The sensor engine reports
   syntax and reference problems independently of model persistence.
 - In the delivery center, **AI 生成验收场景** returns to the canvas to discuss
   negative cases for the selected story or an end-to-end scenario for the model.

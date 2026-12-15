@@ -28,7 +28,7 @@ Double-click a domain title to inspect the aggregate and its lifecycle. Press `E
 | `Cmd/Ctrl+B`                | Toggle flow navigation                 | Show or hide the flow tree on the left.                                                                               |
 | `Shift+D`                   | Toggle business and engineering lenses | Keep the canvas position, zoom and selection.                                                                         |
 | `Cmd/Ctrl+E`                | Toggle the delivery sheet              | Review OpenAPI and Bruno acceptance. Select a blocker to open its step or assumption.                                 |
-| `Cmd/Ctrl+I` / `Cmd/Ctrl+\` | Toggle the context panel               | Show or hide the script or engineering inspector on the right.                                                        |
+| `Cmd/Ctrl+I` / `Cmd/Ctrl+\` | Toggle the companion graph             | Show or hide the graph on the right without leaving the central story.                                                |
 | `Cmd/Ctrl+,`                | Open settings                          | Configure shared delivery and acceptance in a workspace. The dashboard opens AI, CLI assistant and local preferences. |
 | `Cmd/Ctrl+K`                | Command palette                        | Search workbench actions or jump directly to a business object.                                                       |
 

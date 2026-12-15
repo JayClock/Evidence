@@ -19,7 +19,7 @@ export const DerivedRuleSection = ({
       data-derived-rule-for={attribute.name}
       className={
         rule
-          ? 'inspector-cel rounded bg-code-surface px-2.5 py-2 text-code-foreground'
+          ? 'contract-cel rounded bg-code-surface px-2.5 py-2 text-code-foreground'
           : 'text-muted-foreground'
       }
     >

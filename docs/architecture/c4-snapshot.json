@@ -86,17 +86,6 @@
         "tslib": "^2.3.0"
       }
     },
-    "desktop-feature-inspector": {
-      "dependencies": {
-        "@codemirror/language": "^6.13.1",
-        "@codemirror/state": "^6.7.6",
-        "@codemirror/view": "^6.43.15",
-        "@lezer/highlight": "^1.2.5",
-        "lucide-react": "^1.72.0",
-        "react": "^19.2.8",
-        "tslib": "^2.3.0"
-      }
-    },
     "desktop-feature-ledger": {
       "dependencies": {
         "@tanstack/react-table": "^8.21.3",
@@ -343,13 +332,13 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "366edd6614d50c2dd62a8f3c4aaf8497cba6d0e31a7546eae2fe8945f5d7d96c",
+    "i18n.zh-CN.json": "b8326bd2dee3cf874dc879a7f10cf08d51e0d0db451aee9b39b4f977eaa17072",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
     "model-core-libs.c4": "330f951871c3f467b9630edac9cc7e9651e7524e4a1613672e5bf90802603c50",
-    "model-desktop-libs.c4": "7d8140dceb2cb8323459ba1712d834a24fbf1f2f724a26c6b6c168548025ee9f",
+    "model-desktop-libs.c4": "eff7871418afb87a1381f8140bc5dcf16ba859846be3064b3a512a04863f6947",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "e7f5b7a4810319a6b6219b9ccf506534658c350b22bcbfd496681c256b131840",
+    "views.c4": "5a555808c545e2a978097db3a19855b1660cb33e4efd722d9f9d007bfcaaa82d",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
     "tools/architecture/sync-architecture.mjs": "c6eaa1243bc28a15b86b596c6a40c1eb5f9afa54dedd92e69c93ffe49b6a6185"
   },
@@ -434,10 +423,9 @@
     "Loads workspace sources and syncs draft delivery through managed I/O",
     "Mounts API delivery hub",
     "Mounts React Flow canvas and live chain controls",
-    "Mounts entity & rule inspector",
     "Mounts key-data ledger",
     "Mounts problems panel",
-    "Mounts story playback & What-If drawer",
+    "Mounts story playback, What-If, and step contracts",
     "Mounts the AI conversation and checkpoint summary",
     "Owns ModelSession undo/redo and dispatch",
     "Projects DomainGraph and story traces into lanes",
@@ -468,7 +456,6 @@
     "Renders chat surfaces",
     "Renders controls and theme tokens",
     "Renders delivery hub UI",
-    "Renders inspector forms",
     "Renders ledger table controls",
     "Renders problems panel UI",
     "Renders review controls",
@@ -516,7 +503,6 @@
     "Submits typed operator commit with baseline",
     "Uses agent IPC types",
     "Uses canvas IPC types",
-    "Uses inspector IPC ports",
     "Validates ASTs, patches, and semantics",
     "Validates FM documents and schemas",
     "Validates FM syntax & strict semantics",
@@ -539,8 +525,8 @@
     "containers-zh.svg": "32984524dbc797dce78ce082bd5b26fb0d8007d88190cac92f7fd1c1a96f0bc2",
     "core-pipeline-en.svg": "6885af38880b14a238780cbad63712e3ea0aa593f81d25cf221b1cab11f423d3",
     "core-pipeline-zh.svg": "b9de445f34a3311f46cd13c57a0af43835a42b4ffdcac5d0c042fd2809f577c1",
-    "desktop-workbench-en.svg": "7a7a11d3d28e5e6b284ef2d226e0e5723854e88c2c42a22c14517b79e4dd1a8c",
-    "desktop-workbench-zh.svg": "a7b1dff7b18c1525b770b2a146aeef16dd2478a4a13c283eae9b3f6e88fa8fb5",
+    "desktop-workbench-en.svg": "881f2942c2195cf62b80dd20debedad7c431ad62b5200a76e9677f6bb6ff2fb6",
+    "desktop-workbench-zh.svg": "9330c479b7b725a738e00e292dcd5769bc982b4cd632baa9a194d24120dbd0e0",
     "flow-desktop-mcp-write-en.svg": "bc4cb0dc2ac30863ed58507329be162bdc9d391c2bbfae5b2e0fabc178bac769",
     "flow-desktop-mcp-write-zh.svg": "d521e3e129e46499fc7fdf41c51282790d420bce4a43fd7c37fd1ae658b6e801",
     "flow-schema-to-acceptance-en.svg": "5ddc20e92d38e12dd9c7314e69543e722d80b69ca01695acd93d894c5dfc66f2",
@@ -721,20 +707,6 @@
       ],
       "metadata": {
         "nxProject": "desktop-feature-diagnostics",
-        "layer": "feature",
-        "platform": "browser",
-        "scope": "desktop"
-      }
-    },
-    "evidence.libs.desktop-feature-inspector": {
-      "id": "evidence.libs.desktop-feature-inspector",
-      "kind": "component",
-      "title": "desktop-feature-inspector",
-      "tags": [
-        "layer-feature"
-      ],
-      "metadata": {
-        "nxProject": "desktop-feature-inspector",
         "layer": "feature",
         "platform": "browser",
         "scope": "desktop"
@@ -1298,12 +1270,6 @@
     },
     {
       "source": "evidence.desktop-renderer",
-      "target": "evidence.libs.desktop-feature-inspector",
-      "kind": "inproc",
-      "title": "Mounts entity & rule inspector"
-    },
-    {
-      "source": "evidence.desktop-renderer",
       "target": "evidence.libs.desktop-feature-ledger",
       "kind": "inproc",
       "title": "Mounts key-data ledger"
@@ -1312,7 +1278,7 @@
       "source": "evidence.desktop-renderer",
       "target": "evidence.libs.desktop-feature-story",
       "kind": "inproc",
-      "title": "Mounts story playback & What-If drawer"
+      "title": "Mounts story playback, What-If, and step contracts"
     },
     {
       "source": "evidence.desktop-renderer",
@@ -1331,6 +1297,12 @@
       "target": "evidence.libs.desktop-ui-kit",
       "kind": "inproc",
       "title": "Renders shell controls & tokens"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.evidence-acceptance-compiler",
+      "kind": "inproc",
+      "title": "Uses browser-safe negative case grouping"
     },
     {
       "source": "evidence.desktop-renderer",
@@ -1613,60 +1585,6 @@
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
       "title": "Reads SensorReport and links issues to model entities"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-inspector",
-      "target": "evidence.libs.desktop-contracts",
-      "kind": "inproc",
-      "title": "Uses inspector IPC ports"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-inspector",
-      "target": "evidence.libs.desktop-testing",
-      "kind": "testdep",
-      "title": "Vitest fixtures"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-inspector",
-      "target": "evidence.libs.desktop-ui-kit",
-      "kind": "inproc",
-      "title": "Renders inspector forms"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-inspector",
-      "target": "evidence.libs.evidence-acceptance-compiler",
-      "kind": "inproc",
-      "title": "Uses browser-safe negative case grouping"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-inspector",
-      "target": "evidence.libs.evidence-api",
-      "kind": "inproc",
-      "title": "Inspects field origins and projected routes"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-inspector",
-      "target": "evidence.libs.evidence-cel",
-      "kind": "inproc",
-      "title": "Validates CEL expressions inline"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-inspector",
-      "target": "evidence.libs.evidence-model-core",
-      "kind": "inproc",
-      "title": "Queries graph, rule, and key-data metadata"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-inspector",
-      "target": "evidence.libs.evidence-model-session",
-      "kind": "inproc",
-      "title": "Shares model selection types"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-inspector",
-      "target": "evidence.libs.evidence-schema",
-      "kind": "inproc",
-      "title": "Validates entity/attribute constraints"
     },
     {
       "source": "evidence.libs.desktop-feature-ledger",

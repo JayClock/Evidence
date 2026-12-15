@@ -33,15 +33,6 @@
       "path": "../../libs/evidence-mcp/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/evidence-canvas-interaction/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/evidence-api/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/evidence-agent/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/desktop/ui-kit/tsconfig.lib.json"
     },
     {
@@ -55,9 +46,6 @@
     },
     {
       "path": "../../libs/desktop/feature-ledger/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/desktop/feature-inspector/tsconfig.lib.json"
     },
     {
       "path": "../../libs/desktop/feature-diagnostics/tsconfig.lib.json"
@@ -75,16 +63,28 @@
       "path": "../../libs/desktop/contracts/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/evidence-canvas-interaction/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/evidence-api/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/evidence-agent/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/evidence-acceptance-compiler/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/evidence-sensors/tsconfig.lib.json"
     },
     {
       "path": "../../libs/evidence-model-io/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/evidence-delivery-pipeline/tsconfig.lib.json"
+      "path": "../../libs/desktop/testing/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/desktop/testing/tsconfig.lib.json"
+      "path": "../../libs/evidence-delivery-pipeline/tsconfig.lib.json"
     }
   ]
 }
