@@ -83,7 +83,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
       <SheetContent
         data-workbench-delivery=""
         className="top-11 h-auto w-[min(94vw,1180px)] max-w-none xl:w-[min(84vw,1180px)]"
-        overlayClassName="top-11 bg-foreground/[.18]"
+        overlayClassName="top-11"
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <SheetDescription className="sr-only">
@@ -203,7 +203,7 @@ function DeliveryWorkspace<Finding extends PreflightFinding>({
       <div className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-surface py-1.5 pr-12 pl-[18px]">
         <div className="flex flex-wrap items-center gap-3">
           <SheetTitle className="text-sm font-semibold">交付</SheetTitle>
-          <TabsList aria-label="交付视图" variant="pills">
+          <TabsList aria-label="交付视图" indicatorValue={tab}>
             <TabsTrigger value="openapi">OpenAPI 3.1 契约</TabsTrigger>
             <TabsTrigger value="diff">会话变更 (Diff)</TabsTrigger>
             <TabsTrigger value="bruno">Bruno 黑盒验收</TabsTrigger>

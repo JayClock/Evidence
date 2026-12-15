@@ -175,7 +175,7 @@ export function DashboardAiComposer({
         </div>
       ) : (
         <form
-          className="motion-safe:animate-in motion-safe:fade-in"
+          className="motion-safe:animate-surface-fade"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();

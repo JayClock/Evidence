@@ -1,8 +1,6 @@
 @import 'tailwindcss';
-@import 'tw-animate-css';
 @import '../../../../libs/desktop/ui-kit/src/tokens/dev-mode.css';
 @config '../../../../libs/desktop/ui-kit/tailwind.config.ts';
-@import 'tw-shimmer';
 
 /*
  * Tailwind v4 derives its content graph from the CSS entry point. Under Vite it

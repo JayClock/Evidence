@@ -77,7 +77,10 @@ export function PictogramSentenceRow({
       )}
       <ChevronRight
         aria-hidden="true"
-        className={cn('size-3.5 text-muted-foreground', open && 'rotate-90')}
+        className={cn(
+          'size-3.5 text-muted-foreground motion-safe:transition-[rotate] duration-(--duration-disclosure) ease-(--ease-enter)',
+          open && 'rotate-90',
+        )}
       />
     </div>
   );

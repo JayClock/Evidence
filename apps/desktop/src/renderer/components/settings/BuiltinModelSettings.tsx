@@ -254,8 +254,8 @@ export const BuiltinModelSettings = ({
                   if (!cleared.current) return;
                   cleared.current = false;
                   event.preventDefault();
-                  focusAfterClear.current = true;
-                  keyField.current?.focus();
+                  focusAfterClear.current = keyField.current?.disabled === true;
+                  if (!focusAfterClear.current) keyField.current?.focus();
                 }}
                 aria-labelledby={`${id}-clear-key`}
               >
