@@ -257,8 +257,16 @@ body[data-evidence-capture='true'] [data-evidence-capture-hide] {
   }
 }
 
+/* Filtering and keyboard-driven navigation update their live state immediately. */
+[data-no-motion],
+[data-no-motion] *,
+[data-no-motion] *::before,
+[data-no-motion] *::after {
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
 [data-motion-disclosure] {
-  display: grid;
   grid-template-rows: 1fr;
 }
 

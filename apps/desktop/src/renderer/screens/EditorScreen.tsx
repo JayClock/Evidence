@@ -774,6 +774,7 @@ const EditorWorkspace = ({
               }
               hardening={modeling.hardening.active}
               triageItems={triage.inbox}
+              activeStep={surfaces.activeFlowStep}
               onSelectTriageItem={openTriageItem}
               selectedStoryId={selectedFlowId}
               onSelectFlow={playback.selectFlow}

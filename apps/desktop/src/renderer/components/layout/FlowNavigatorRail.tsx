@@ -2,7 +2,7 @@ import type { AggregateStory } from '@evidence/schema';
 import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import type { HardeningJob } from '@evidence/model-session';
 import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
-import { useId, useLayoutEffect, useMemo, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ContextKind, DomainStoryAST } from '@evidence/schema';
 import { TriageInboxSection } from './TriageInboxSection';
 import type { TriageItem } from '../../screens/editor/triageItems';
@@ -23,6 +23,7 @@ import {
   Badge,
   Button,
   cn,
+  DisclosureContent,
   FLOW_SECTION_LABELS,
   Input,
   SelectField,
@@ -60,6 +61,7 @@ type FlowNavigatorRailProps = {
   onOpenDomain?: (contextRef: string, domainStoryId?: string) => void;
   terminalWorkObjectRefs?: ReadonlySet<string>;
   triageItems?: readonly TriageItem[];
+  activeStep?: number | null;
   onSelectTriageItem?: (item: TriageItem) => void;
   selectedStoryId: string | null;
   onSelectFlow: (storyId: string | null) => void;
@@ -78,7 +80,9 @@ type FlowControls = Pick<
 type Coverage = { bound: number; total: number };
 
 const rowClass =
-  'w-full rounded-md px-2 py-1.5 text-start text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary';
+  'w-full rounded-md px-2 py-1.5 text-start text-xs transition-[background-color,color] duration-(--duration-state) ease-(--ease-state) hover:bg-muted focus-visible:transition-none focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary';
+const chevronClass =
+  'size-3 shrink-0 motion-safe:transition-[rotate] duration-(--duration-disclosure) ease-(--ease-enter)';
 const selectionClass =
   'border-primary/20 bg-accent font-semibold text-primary hover:bg-accent';
 const headingClass =
@@ -231,7 +235,8 @@ function StoryTree({
   flowProgress,
   contextKind,
   terminalWorkObjectRefs,
-  collapseToSelection,
+  collapseCount,
+  instant,
   ...controls
 }: FlowControls & {
   rows: readonly TreeRow[];
@@ -239,7 +244,8 @@ function StoryTree({
   coverage: ReadonlyMap<string, Coverage>;
   contextKind?: ContextKind;
   terminalWorkObjectRefs?: ReadonlySet<string>;
-  collapseToSelection: boolean;
+  collapseCount: number;
+  instant: boolean;
 }) {
   const { byId, children } = useMemo(() => {
     const byId = new Map(rows.map((row) => [row.story.id, row]));
@@ -254,6 +260,9 @@ function StoryTree({
     return { byId, children };
   }, [rows]);
   const { selectedStoryId } = controls;
+  const [keyboardChange, setKeyboardChange] = useState<number | null>(null);
+  const previousCollapse = useRef(collapseCount);
+  const groupId = useId();
   const rootId = selectedStoryId
     ? byId.get(selectedStoryId)?.branch?.rootStoryId
     : undefined;
@@ -261,7 +270,7 @@ function StoryTree({
   const tree = useTree<TreeRow>({
     rootItemId: '',
     initialState: {
-      expandedItems: collapseToSelection
+      expandedItems: collapseCount
         ? selectedRootId
           ? [selectedRootId]
           : []
@@ -304,74 +313,130 @@ function StoryTree({
     const root = tree.getItemInstance(selectedRootId);
     if (!root.isExpanded()) root.expand();
   }, [tree, selectedRootId, selectedStoryId]);
-  const items = tree.getItems().filter((item) => byId.has(item.getId()));
-  const selectedIndex = items.findIndex(
-    (item) => item.getId() === selectedStoryId,
-  );
+  useLayoutEffect(() => {
+    if (previousCollapse.current === collapseCount) return;
+    previousCollapse.current = collapseCount;
+    tree.applySubStateUpdate(
+      'expandedItems',
+      selectedRootId ? [selectedRootId] : [],
+    );
+  }, [tree, collapseCount, selectedRootId]);
+  const visible = new Map(tree.getItems().map((item) => [item.getId(), item]));
+  const immediate = instant || keyboardChange === collapseCount;
   return (
     <div
       {...tree.getContainerProps(`${FLOW_SECTION_LABELS.stories}列表`)}
+      onKeyDownCapture={(event) => {
+        if (event.key.startsWith('Arrow')) setKeyboardChange(collapseCount);
+      }}
       className="grid min-w-0 gap-0.5"
+      data-no-motion={immediate || undefined}
     >
-      {items.map((item, index) => {
-        const id = item.getId();
-        const row = item.getItemData();
-        const { story } = row;
-        const summary = branchSummary(row);
-        const counts = coverage.get(id);
-        const badge =
-          STORY_ROLE_BADGES[
-            storyRoleOf(story, contextKind, terminalWorkObjectRefs)
-          ];
+      {(children.get('') ?? []).map((root, index) => {
+        const expanded = visible.get(root)?.isExpanded() ?? false;
+        const branchIds = children.get(root) ?? [];
+        const branchGroupId = `${groupId}-${index}`;
+        const renderRow = (id: string) => {
+          const item = visible.get(id);
+          const row = byId.get(id)!;
+          const isFolder = Boolean(children.get(id)?.length);
+          const isSelected = id === selectedStoryId;
+          const { story } = row;
+          const summary = branchSummary(row);
+          const counts = coverage.get(id);
+          const badge =
+            STORY_ROLE_BADGES[
+              storyRoleOf(story, contextKind, terminalWorkObjectRefs)
+            ];
+          return (
+            <button
+              {...item?.getProps()}
+              key={id}
+              type="button"
+              aria-label={`${badge.label} · ${story.title}${counts ? ` · 验收覆盖 ${counts.bound}/${counts.total}` : ''}${flowProgress?.get(id) ? ` · 已就绪 ${flowProgress.get(id)?.compiledCount}/${flowProgress.get(id)?.totalCount}` : ''}`}
+              aria-selected={isSelected}
+              aria-owns={isFolder && expanded ? branchGroupId : undefined}
+              title={[story.title, summary].filter(Boolean).join(' · ')}
+              onFocus={() => item?.setFocused()}
+              onClick={(event) => {
+                if (!item) return;
+                setKeyboardChange(null);
+                item.setFocused();
+                if (
+                  isFolder &&
+                  event.target instanceof Element &&
+                  event.target.closest('[data-branch-toggle]')
+                ) {
+                  if (item.isExpanded()) item.collapse();
+                  else item.expand();
+                } else item.primaryAction();
+              }}
+              className={cn(
+                rowClass,
+                'flex min-h-6 w-auto min-w-0 items-center gap-1 border border-transparent',
+                id !== root && 'ms-1.5',
+                isSelected && selectionClass,
+              )}
+            >
+              <FlowStatusDot progress={flowProgress?.get(id)} />
+              <span className="min-w-0 flex-1 truncate">{story.title}</span>
+              {!isFolder && (
+                <Badge variant={badge.variant} className="shrink-0 px-1.5">
+                  {badge.label}
+                </Badge>
+              )}
+              {isFolder && (
+                <span
+                  data-branch-toggle=""
+                  aria-hidden="true"
+                  className="-my-1 -me-1.5 self-stretch px-1 py-1.5 text-muted-foreground"
+                >
+                  <ChevronRight
+                    className={cn(chevronClass, expanded && 'rotate-90')}
+                  />
+                </span>
+              )}
+            </button>
+          );
+        };
         return (
-          <button
-            {...item.getProps()}
-            key={id}
-            type="button"
-            aria-label={`${badge.label} · ${story.title}${counts ? ` · 验收覆盖 ${counts.bound}/${counts.total}` : ''}${flowProgress?.get(id) ? ` · 已就绪 ${flowProgress.get(id)?.compiledCount}/${flowProgress.get(id)?.totalCount}` : ''}`}
-            aria-selected={index === selectedIndex}
-            title={[story.title, summary].filter(Boolean).join(' · ')}
-            onFocus={() => item.setFocused()}
-            onClick={(event) => {
-              item.setFocused();
-              if (
-                item.isFolder() &&
-                event.target instanceof Element &&
-                event.target.closest('[data-branch-toggle]')
-              ) {
-                if (item.isExpanded()) item.collapse();
-                else item.expand();
-              } else item.primaryAction();
-            }}
-            className={cn(
-              rowClass,
-              'flex min-h-6 w-auto min-w-0 items-center gap-1 border border-transparent',
-              item.getItemMeta().level === 1 && 'ms-1.5',
-              index === selectedIndex && selectionClass,
-            )}
-          >
-            <FlowStatusDot progress={flowProgress?.get(id)} />
-            <span className="min-w-0 flex-1 truncate">{story.title}</span>
-            {!item.isFolder() && (
-              <Badge variant={badge.variant} className="shrink-0 px-1.5">
-                {badge.label}
-              </Badge>
-            )}
-            {item.isFolder() && (
-              <span
-                data-branch-toggle=""
-                aria-hidden="true"
-                className="-my-1 -me-1.5 self-stretch px-1 py-1.5 text-muted-foreground"
+          <div key={root} className="grid min-w-0">
+            {renderRow(root)}
+            {branchIds.length > 0 && (
+              <DisclosureContent
+                id={branchGroupId}
+                role="group"
+                open={expanded}
+                instant={immediate}
               >
-                <ChevronRight
-                  className={cn('size-3', item.isExpanded() && 'rotate-90')}
-                />
-              </span>
+                <div className="grid gap-0.5 pt-0.5">
+                  {branchIds.map(renderRow)}
+                </div>
+              </DisclosureContent>
             )}
-          </button>
+          </div>
         );
       })}
     </div>
+  );
+}
+
+function JourneyDisclosure({
+  acts,
+  open,
+  instant,
+  ...props
+}: Omit<React.ComponentProps<typeof JourneyActs>, 'acts'> & {
+  acts?: readonly StoryActSummary[];
+  open: boolean;
+  instant: boolean;
+}) {
+  const [snapshot, setSnapshot] = useState(acts);
+  if (acts && acts !== snapshot) setSnapshot(acts);
+  return (
+    <DisclosureContent open={open && !!snapshot?.length} instant={instant}>
+      {snapshot?.length ? <JourneyActs {...props} acts={snapshot} /> : null}
+    </DisclosureContent>
   );
 }
 
@@ -394,6 +459,7 @@ export function FlowNavigatorRail({
   onOpenDomain,
   terminalWorkObjectRefs,
   triageItems = [],
+  activeStep,
   onSelectTriageItem,
   ...controls
 }: FlowNavigatorRailProps) {
@@ -406,6 +472,8 @@ export function FlowNavigatorRail({
   );
   const contextId = useId();
   const search = query.trim().toLowerCase();
+  const filtered = !!search || filter !== 'all' || onlyUnready;
+  const [reopened, setReopened] = useState<string>();
   const visibleReads =
     filter === 'all' && !onlyUnready && onOpenReadStory
       ? readStories.filter(
@@ -520,6 +588,7 @@ export function FlowNavigatorRail({
   ]);
   const resetDisclosure = () => {
     setCollapseCount(0);
+    setReopened(undefined);
     setContextOverrides(new Map());
     controls.onPreviewStep(null);
   };
@@ -541,6 +610,7 @@ export function FlowNavigatorRail({
           title="折叠全部"
           onClick={() => {
             setCollapseCount((count) => count + 1);
+            setReopened(undefined);
             setContextOverrides(new Map());
             controls.onPreviewStep(null);
           }}
@@ -548,7 +618,10 @@ export function FlowNavigatorRail({
           <ChevronsUp aria-hidden="true" />
         </Button>
       </div>
-      <div className="flex shrink-0 items-center gap-1 px-2 pb-1">
+      <div
+        data-no-motion=""
+        className="flex shrink-0 items-center gap-1 px-2 pb-1"
+      >
         <Input
           type="search"
           aria-label="搜索流程或步骤"
@@ -591,11 +664,17 @@ export function FlowNavigatorRail({
           ))}
         </SelectField>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-2">
+      <div
+        data-no-motion={filtered || undefined}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-2 [scrollbar-gutter:stable]"
+      >
         {onSelectTriageItem && (
           <TriageInboxSection
             items={triageItems}
             onSelect={onSelectTriageItem}
+            collapseCount={collapseCount}
+            activeFlowId={controls.selectedStoryId}
+            activeStep={activeStep}
           />
         )}
         {visibleJourneys.length > 0 && (
@@ -620,7 +699,10 @@ export function FlowNavigatorRail({
                       selected && selectionClass,
                     )}
                     aria-pressed={selected}
-                    onClick={() => controls.onSelectFlow(trace.flowId)}
+                    onClick={() => {
+                      setReopened(trace.flowId);
+                      controls.onSelectFlow(trace.flowId);
+                    }}
                   >
                     <FlowStatusDot progress={flowProgress?.get(trace.flowId)} />
                     <span className="min-w-0 flex-1 truncate">
@@ -630,13 +712,15 @@ export function FlowNavigatorRail({
                       {actCount} 幕
                     </span>
                   </button>
-                  {selected && activeJourneyActs?.length ? (
-                    <JourneyActs
-                      {...controls}
-                      acts={activeJourneyActs}
-                      activeActKey={activeActKey}
-                    />
-                  ) : null}
+                  <JourneyDisclosure
+                    {...controls}
+                    acts={selected ? activeJourneyActs : undefined}
+                    open={
+                      selected && (!collapseCount || reopened === trace.flowId)
+                    }
+                    instant={filtered}
+                    activeActKey={activeActKey}
+                  />
                 </div>
               );
             })}
@@ -685,25 +769,28 @@ export function FlowNavigatorRail({
                   >
                     <ChevronRight
                       aria-hidden="true"
-                      className={cn('size-3 shrink-0', expanded && 'rotate-90')}
+                      className={cn(chevronClass, expanded && 'rotate-90')}
                     />
                     <span className="min-w-0 flex-1 truncate">{label}</span>
                     <span className="shrink-0 tabular-nums">{rows.length}</span>
                   </button>
-                  <div id={contentId} hidden={!expanded}>
-                    {expanded && (
-                      <StoryTree
-                        key={`${filter}:${search}:${onlyUnready}:${collapseCount}`}
-                        {...controls}
-                        rows={rows}
-                        coverage={countsByFlow}
-                        flowProgress={flowProgress}
-                        contextKind={contextKinds?.get(id)}
-                        terminalWorkObjectRefs={terminalWorkObjectRefs}
-                        collapseToSelection={collapseCount > 0}
-                      />
-                    )}
-                  </div>
+                  <DisclosureContent
+                    id={contentId}
+                    open={expanded}
+                    instant={filtered}
+                  >
+                    <StoryTree
+                      key={`${filter}:${search}:${onlyUnready}`}
+                      {...controls}
+                      rows={rows}
+                      coverage={countsByFlow}
+                      flowProgress={flowProgress}
+                      contextKind={contextKinds?.get(id)}
+                      terminalWorkObjectRefs={terminalWorkObjectRefs}
+                      collapseCount={collapseCount}
+                      instant={filtered}
+                    />
+                  </DisclosureContent>
                 </div>
               );
             })}
@@ -736,11 +823,22 @@ export function FlowNavigatorRail({
                   type="button"
                   className={cn(rowClass, 'aria-pressed:bg-accent')}
                   aria-pressed={activeDomainRef === id}
-                  onClick={() => onOpenDomain(id)}
+                  onClick={() => {
+                    setReopened(id);
+                    onOpenDomain(id);
+                  }}
                 >
                   {label}
                 </button>
-                {stories.length > 0 && (activeDomainRef === id || search) && (
+                <DisclosureContent
+                  instant={filtered}
+                  open={
+                    stories.length > 0 &&
+                    (!!search ||
+                      (activeDomainRef === id &&
+                        (!collapseCount || reopened === id)))
+                  }
+                >
                   <div className="ms-2 border-s border-border ps-1">
                     {stories.map((story) => (
                       <button
@@ -754,7 +852,7 @@ export function FlowNavigatorRail({
                       </button>
                     ))}
                   </div>
-                )}
+                </DisclosureContent>
               </div>
             ))}
           </section>
