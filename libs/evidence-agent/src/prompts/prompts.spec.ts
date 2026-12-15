@@ -254,7 +254,7 @@ describe('evidence modeling instructions', () => {
     );
   });
 
-  it('reports separate replays, missing approval evidence and the unlocked review prefix', () => {
+  it('reports separate replays, missing approval evidence and the non-blocking assumption gate', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /新增变体或第二例子时，点名原主线及合同履约，明确它们能否独立回放或审阅/,
     );
@@ -262,7 +262,10 @@ describe('evidence modeling instructions', () => {
       /缺少批准[^。]+补查能够对应本笔业务的批准凭证；口头批准不算举证/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /验收前沿会在受影响的未拍板步骤截断，用户确认后可后台验证已解锁前缀，无须等全故事拍板/,
+      /待拍板口径不阻断 OpenAPI 和 Bruno 产出，只有严格检查或发版卡口要求全部确认/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toContain(
+      '不要把产出验收用例说成已通过 HTTP 验收',
     );
   });
 
