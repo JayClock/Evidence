@@ -1,3 +1,25 @@
+import { EntityRefSchema, entityIdOf } from '../mutations/resolveRef.js';
+import {
+  UpsertEntitiesInputSchema,
+  upsertEntities,
+  summarizeEntities,
+} from '../mutations/batchEntities.js';
+import {
+  UpsertRelationshipsInputSchema,
+  DeleteRelationshipsInputSchema,
+  upsertRelationships,
+  deleteRelationships,
+} from '../mutations/batchRelationships.js';
+import {
+  UpsertStoriesInputSchema,
+  DeleteStoriesInputSchema,
+  upsertStories,
+  deleteStories,
+} from '../mutations/batchStories.js';
+import {
+  MutateRulesInputSchema,
+  mutateRules,
+} from '../mutations/batchRules.js';
 import {
   renameUbiquitousTerm,
   RenameUbiquitousTermInputSchema,
@@ -187,6 +209,62 @@ const entityPatch = z
   );
 
 const definitions = [
+  defineModelOperator({
+    name: 'upsert_entities',
+    label: '保存业务对象',
+    description:
+      '批量创建或修改业务对象、属性、来源、能力和根对象。所有实体引用可用 key 或 UUID。',
+    inputSchema: UpsertEntitiesInputSchema,
+    apply: upsertEntities,
+    summarize: summarizeEntities,
+  }),
+  defineModelOperator({
+    name: 'upsert_relationships',
+    label: '保存业务关系',
+    description:
+      '按关系 ID 或关系类型及两端实体引用批量创建或更新。基数传 null 可清除。',
+    inputSchema: UpsertRelationshipsInputSchema,
+    apply: upsertRelationships,
+    summarize: ({ relationships }) =>
+      relationships.length > 1
+        ? `保存 ${relationships.length} 条关系`
+        : relationships[0]?.label
+          ? `保存关系「${relationships[0].label}」`
+          : '调整关系',
+  }),
+  defineModelOperator({
+    name: 'delete_relationships',
+    label: '删除关系',
+    description: '按 ID 批量删除关系，保留两端对象。',
+    inputSchema: DeleteRelationshipsInputSchema,
+    apply: deleteRelationships,
+    summarize: ({ relationshipIds }) =>
+      relationshipIds.length === 1
+        ? '删除关系'
+        : `删除 ${relationshipIds.length} 条关系`,
+  }),
+  defineModelOperator({
+    name: 'upsert_stories',
+    label: '保存故事演练',
+    description:
+      '批量保存履约、领域和查阅故事，可一并保存旅程、假设和争议举证。修改本地步骤时只发送允许变化的字段。',
+    inputSchema: UpsertStoriesInputSchema,
+    apply: upsertStories,
+  }),
+  defineModelOperator({
+    name: 'delete_stories',
+    label: '删除故事与旅程',
+    description: '按 ID 批量删除故事或旅程，可明确授权级联清理。',
+    inputSchema: DeleteStoriesInputSchema,
+    apply: deleteStories,
+  }),
+  defineModelOperator({
+    name: 'mutate_rules',
+    label: '保存或删除规则',
+    description: '批量保存 CEL 规则及反例，或按 ID 删除规则。',
+    inputSchema: MutateRulesInputSchema,
+    apply: mutateRules,
+  }),
   defineModelOperator({
     name: 'update_model_manifest',
     label: '更新模型资料',
@@ -451,16 +529,26 @@ const definitions = [
       '原子删除指定对象。cascade 允许清理关系和派生引用。若故事等仍依赖该对象，则拒绝删除。',
     inputSchema: z
       .object({
-        entityIds: z.array(EntityIdSchema).min(1),
+        entityRefs: z.array(EntityRefSchema).min(1).optional(),
+        entityIds: z.array(EntityIdSchema).min(1).optional(),
         cascade: z.boolean().optional(),
       })
-      .strict(),
-    apply: (draft, { entityIds, cascade }) => {
-      deleteEntitiesMutator(draft, entityIds, { cascade });
+      .strict()
+      .refine(
+        ({ entityRefs, entityIds }) =>
+          Boolean(entityRefs) !== Boolean(entityIds),
+        '请提交待删除对象的引用。',
+      ),
+    apply: (draft, { entityRefs, entityIds, cascade }) => {
+      deleteEntitiesMutator(
+        draft,
+        entityRefs?.map((ref) => entityIdOf(draft, ref)) ?? entityIds!,
+        { cascade },
+      );
       return noCreatedIds;
     },
-    summarize: ({ entityIds }) =>
-      entityIds.length > 1 ? '批量删除对象' : '删除对象',
+    summarize: ({ entityRefs, entityIds }) =>
+      (entityRefs ?? entityIds!).length > 1 ? '批量删除对象' : '删除对象',
   }),
   defineModelOperator({
     name: 'delete_relationship',

@@ -45,3 +45,9 @@ export {
 export * from './session/backgroundHardeningQueue.js';
 
 export * from './mutations/storyCascadeGc.js';
+
+export {
+  EntityRefSchema,
+  findEntityByRef,
+  resolveEntityInDraft,
+} from './mutations/resolveRef.js';
