@@ -151,17 +151,8 @@ export const createModelTools = (
               isError: true,
             };
           const { operatorResult, ...commit } = result;
-          const checkBlockers =
-            ports.readSensorBlockers &&
-            [
-              'grow_domain',
-              'grow_contract',
-              'grow_fulfillment',
-              'trace_evidence',
-              'upsert_stories',
-            ].includes(def.name);
-          const sensorBlockers = checkBlockers
-            ? await ports.readSensorBlockers!().catch(() => ({
+          const sensorBlockers = ports.readSensorBlockers
+            ? await ports.readSensorBlockers().catch(() => ({
                 unavailable: true,
               }))
             : undefined;

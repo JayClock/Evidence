@@ -1298,6 +1298,20 @@ describe('createEvidenceTools', () => {
 
     expect(result.isError).toBe(true);
     expect(result.text).toContain('静态检查拒绝');
+    expect(client.readModelDiagnostics).not.toHaveBeenCalled();
+  });
+
+  it('does not read sensor blockers when a commit throws', async () => {
+    const { client, tool } = toolOf(TOOL_NAMES.update_model_manifest);
+    vi.mocked(client.commitOperator).mockRejectedValueOnce(
+      new Error('commit unavailable'),
+    );
+
+    const result = await tool.run({ name: 'updated' });
+
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain('commit unavailable');
+    expect(client.readModelDiagnostics).not.toHaveBeenCalled();
   });
 
   it('passes the stage gate target through', async () => {
@@ -1307,6 +1321,72 @@ describe('createEvidenceTools', () => {
 
     expect(client.runStageGate).toHaveBeenCalledWith({
       target: 'api',
+    });
+  });
+
+  it.each([
+    {
+      operator: 'upsert_entities',
+      input: { entities: [{ ref: 'evidence.payment', label: '付款凭证' }] },
+    },
+    {
+      operator: 'mutate_rules',
+      input: {
+        upsert: [
+          { ruleId: 'rule.payment-completed', patch: { expression: 'true' } },
+        ],
+      },
+    },
+    {
+      operator: 'delete_entities',
+      input: { entityRefs: ['evidence.payment'], cascade: true },
+    },
+  ])(
+    'returns fresh sensor blockers after $operator commits',
+    async ({ operator, input }) => {
+      const { client, tool } = toolOf(operator);
+      const blockers = Array.from({ length: 13 }, (_, i) => ({
+        code: `BLOCK_${i}`,
+        message: `Blocker ${i}`,
+      }));
+      vi.mocked(client.readModelDiagnostics).mockResolvedValueOnce({
+        value: {
+          issues: [
+            { severity: 'warn', code: 'WARN', message: '提示' },
+            ...blockers.map((issue) => ({ severity: 'block', ...issue })),
+          ],
+        },
+      });
+
+      const result = await tool.run(input);
+
+      expect(client.readModelDiagnostics).toHaveBeenCalledExactlyOnceWith({
+        method: 'run_sensors',
+      });
+      expect(client.commitOperator).toHaveBeenCalledBefore(
+        client.readModelDiagnostics,
+      );
+      expect(result.isError).toBeUndefined();
+      expect(JSON.parse(result.text).sensorBlockers).toEqual({
+        blockCount: 13,
+        issues: blockers.slice(0, 12),
+      });
+    },
+  );
+
+  it('preserves the successful commit when sensor blockers are unavailable', async () => {
+    const { client, tool } = toolOf(TOOL_NAMES.update_model_manifest);
+    vi.mocked(client.readModelDiagnostics).mockRejectedValueOnce(
+      new Error('sensors unavailable'),
+    );
+
+    const result = await tool.run({ name: 'updated' });
+
+    expect(result.isError).toBeUndefined();
+    expect(JSON.parse(result.text)).toMatchObject({
+      success: true,
+      revision: 8,
+      sensorBlockers: { unavailable: true },
     });
   });
 
