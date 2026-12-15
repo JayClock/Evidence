@@ -51,6 +51,14 @@ type ToolUpdate = Extract<
 export interface EvidenceMetadata {
   toolCalls: ToolUpdate[];
   turnEnds: number[];
+  turnSnapshots: {
+    turn: number;
+    document: DomainModelDocument;
+    blockCount: number;
+    blockerCodes: string[];
+    llmTurns?: number;
+    latencyMs: number;
+  }[];
   draftMetrics?: {
     llmTurns?: number;
     firstInputTokens?: number;
@@ -213,6 +221,8 @@ export default class EvidenceProvider implements ApiProvider {
     });
     const toolCalls: ToolUpdate[] = [];
     const turnEnds: number[] = [];
+    const turnSnapshots: EvidenceMetadata['turnSnapshots'] = [];
+    let sensorOutcome: SensorOutcome | undefined;
     let usage: PiSessionUsage | undefined;
     let draftMetrics: EvidenceMetadata['draftMetrics'];
     let llmTurns: number | undefined;
@@ -283,6 +293,8 @@ export default class EvidenceProvider implements ApiProvider {
       );
       for (const text of [prompt, ...turns]) {
         output = '';
+        llmTurns = undefined;
+        firstInputTokens = undefined;
         const started = performance.now();
         const turnId = randomUUID();
         const result = await agent.request(
@@ -300,18 +312,33 @@ export default class EvidenceProvider implements ApiProvider {
           },
           requestOptions,
         );
+        const latencyMs = Math.round(performance.now() - started);
         draftMetrics ??= {
           llmTurns,
           firstInputTokens,
-          latencyMs: Math.round(performance.now() - started),
+          latencyMs,
           traceId: traces.get(turnId),
         };
         turnEnds.push(toolCalls.length);
         if (result.stopReason !== 'end_turn')
           throw new Error(`ACP stopped: ${result.stopReason}`);
+        const { document } = host.getSnapshot();
+        sensorOutcome = await host.runSensors();
+        const blockerCodes = sensorOutcome.report.issues.flatMap(
+          ({ severity, code }) => (severity === 'block' ? [code] : []),
+        );
+        turnSnapshots.push({
+          turn: turnEnds.length,
+          document,
+          blockCount: blockerCodes.length,
+          blockerCodes,
+          llmTurns,
+          latencyMs,
+        });
       }
       if (!usage) throw new Error('Missing Pi session usage');
     } catch (error) {
+      sensorOutcome = undefined; // A turn may have written before it failed.
       errorMessage = error instanceof Error ? error.message : String(error);
       if (turnEnds.at(-1) !== toolCalls.length) turnEnds.push(toolCalls.length);
     } finally {
@@ -330,13 +357,16 @@ export default class EvidenceProvider implements ApiProvider {
     const metadata: EvidenceMetadata = {
       toolCalls,
       turnEnds,
+      turnSnapshots,
       draftMetrics,
       writeTools: tools
         .filter((t) => t.annotations.readOnlyHint === false)
         .map((t) => t.name),
       beforeDocument,
-      finalDocument: host.getSnapshot().document,
-      sensorOutcome: await host.runSensors(),
+      finalDocument: sensorOutcome
+        ? turnSnapshots.at(-1)!.document
+        : host.getSnapshot().document,
+      sensorOutcome: sensorOutcome ?? (await host.runSensors()),
     };
     return {
       output,

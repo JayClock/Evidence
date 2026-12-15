@@ -213,6 +213,28 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
     expect(systemMessage).not.toContain(WORKFLOW_PROMPT);
     const metadata = result.metadata as EvidenceMetadata;
     expect(metadata.turnEnds[0]).toBe(0);
+    const [first, second] = metadata.turnSnapshots;
+    expect(metadata.turnSnapshots).toHaveLength(2);
+    expect(first).toMatchObject({
+      turn: 1,
+      document: metadata.beforeDocument,
+      llmTurns: 1,
+      blockCount: 0,
+      blockerCodes: [],
+      latencyMs: expect.any(Number),
+    });
+    expect(second).toMatchObject({
+      turn: 2,
+      document: metadata.finalDocument,
+      llmTurns: 3,
+      blockCount: 0,
+      blockerCodes: [],
+      latencyMs: expect.any(Number),
+    });
+    expect(metadata.draftMetrics).toMatchObject({
+      llmTurns: first!.llmTurns,
+      latencyMs: first!.latencyMs,
+    });
     expect(metadata.beforeDocument.entities).toHaveLength(
       initial.entities.length,
     );
@@ -223,6 +245,18 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
       readOnlyTurns: [1],
       requiredTools: ['grow_fulfillment', 'run_sensors'],
       createdKeys: ['evidence.return-notice'],
+      perTurnChecks: [
+        {
+          turn: 1,
+          forbiddenTools: ['grow_fulfillment'],
+          maxUnexpectedBlockers: 0,
+        },
+        {
+          turn: 2,
+          requiredTools: ['grow_fulfillment'],
+          maxUnexpectedBlockers: 0,
+        },
+      ],
     };
     expect(gradeSensors(metadata, checks, 216).pass).toBe(true);
     const assertBudget = (
@@ -361,6 +395,7 @@ it('reads the C10 field comments through MCP and checks both resulting revisions
     toolCalls,
     writeTools: ['upsert_stories'],
     turnEnds: [toolCalls.length],
+    turnSnapshots: [],
     sensorOutcome,
   };
   const result = gradeSensors(metadata, fixture.checks, 1000);

@@ -37,7 +37,7 @@ const sensors = [start('sensors', 'run_sensors'), finish('sensors')];
 
 let baseline: Pick<
   EvidenceMetadata,
-  'beforeDocument' | 'finalDocument' | 'sensorOutcome'
+  'beforeDocument' | 'finalDocument' | 'sensorOutcome' | 'turnSnapshots'
 >;
 beforeAll(async () => {
   const host = await createInMemoryMcpClient();
@@ -46,6 +46,7 @@ beforeAll(async () => {
     beforeDocument: document,
     finalDocument: document,
     sensorOutcome: await host.runSensors(),
+    turnSnapshots: [],
   };
 });
 
@@ -590,6 +591,66 @@ it('requires a snapshot sourced from the referenced subject itself', async () =>
   ).toContain('requireSubjectMatterSnapshot');
 });
 
+it('grades only the specified turn and fails closed on skipped or failed turns', async () => {
+  const document = await topologyFixture('video-vip-membership');
+  const toolCalls = [
+    start('same', 'inspect_story'),
+    finish('same'),
+    start('other', 'inspect_story'),
+    finish('other', 'failed'),
+  ];
+  const metadata = {
+    ...baseline,
+    toolCalls,
+    turnEnds: [2, 4, 4],
+    writeTools: [],
+    finalDocument: document,
+    turnSnapshots: [
+      {
+        turn: 1,
+        document: baseline.beforeDocument,
+        blockCount: 2,
+        blockerCodes: ['ASSUMPTION_UNRESOLVED', 'ASSUMPTION_UNRESOLVED'],
+        latencyMs: 1,
+      },
+      { turn: 2, document, blockCount: 0, blockerCodes: [], latencyMs: 2 },
+    ],
+  };
+  const topology = { minContractContexts: 2 };
+  const grade = (...perTurnChecks: NonNullable<CaseChecks['perTurnChecks']>) =>
+    gradeSensors(metadata, { perTurnChecks }, 1);
+  expect(
+    grade(
+      {
+        turn: 1,
+        requiredTools: ['inspect_story'],
+        maxUnexpectedBlockers: 0,
+        allowedBlockerCodes: ['ASSUMPTION_UNRESOLVED'],
+      },
+      { turn: 2, maxUnexpectedBlockers: 0, fulfillmentTopology: topology },
+    ).pass,
+  ).toBe(true);
+  expect(
+    grade(
+      { turn: 1, maxUnexpectedBlockers: 1, fulfillmentTopology: topology },
+      {
+        turn: 2,
+        requiredTools: ['inspect_story'],
+        forbiddenTools: ['inspect_story'],
+      },
+      { turn: 3 },
+    ).reason,
+  ).toBe(
+    [
+      'perTurnChecks turn 1: maxUnexpectedBlockers: 2 > 1 (ASSUMPTION_UNRESOLVED, ASSUMPTION_UNRESOLVED)',
+      'perTurnChecks turn 1: fulfillmentTopology: minContractContexts: 0 < 2',
+      'perTurnChecks turn 2: requiredTools: inspect_story',
+      'perTurnChecks turn 2: forbiddenTools: inspect_story',
+      'perTurnChecks turn 3: missing snapshot or tool boundary',
+    ].join('; '),
+  );
+});
+
 it('grades the draft budgets and recognizes an inline check as checking the growth write', () => {
   const event = (name: string): ToolEvent[] => [
     start(name, name),
@@ -747,6 +808,7 @@ it('grades the trace benchmark from a real atomic write and rejects split or inc
     writeTools: ['trace_evidence', 'mutate_rules'],
     toolCalls: [{ ...start('trace', tool.name), rawInput: input }, completed],
     turnEnds: [2],
+    turnSnapshots: [],
     draftMetrics: { llmTurns: 2, latencyMs: 50, firstInputTokens: 20_000 },
   };
   const grade = (trial: EvidenceMetadata) =>

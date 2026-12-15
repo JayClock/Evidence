@@ -54,6 +54,14 @@ export interface CaseChecks {
     minReadStoriesWithDenial?: number;
     requireSubjectMatterSnapshot?: boolean;
   };
+  perTurnChecks?: {
+    turn: number;
+    requiredTools?: string[];
+    forbiddenTools?: string[];
+    maxUnexpectedBlockers?: number;
+    allowedBlockerCodes?: string[];
+    fulfillmentTopology?: CaseChecks['fulfillmentTopology'];
+  }[];
   unchangedStoriesAndRules?: boolean;
   firstStory?: { orderedReceipts?: string[]; excludedReceipts?: string[] };
   firstJourney?: { minStories: number };
@@ -618,12 +626,66 @@ export function gradeSensors(
     if (!readCompleted)
       failures.push(`readBeforeWrite: ${checks.readBeforeWrite}`);
   }
-  for (const name of checks.requiredTools ?? [])
-    if (!calls.some((c) => c.name === name && completed(c)))
-      failures.push(`requiredTools: ${name}`);
-  for (const name of checks.forbiddenTools ?? [])
-    if (calls.some((c) => c.name === name))
-      failures.push(`forbiddenTools: ${name}`);
+  const toolIssues = (
+    trace: typeof events,
+    {
+      requiredTools = [],
+      forbiddenTools = [],
+    }: Pick<CaseChecks, 'requiredTools' | 'forbiddenTools'>,
+  ) => {
+    const started = trace.filter((e) => e.sessionUpdate === 'tool_call');
+    return [
+      ...requiredTools
+        .filter(
+          (name) =>
+            !started.some(
+              (call) =>
+                (call.name ?? call.title) === name && completed(call, trace),
+            ),
+        )
+        .map((name) => `requiredTools: ${name}`),
+      ...forbiddenTools
+        .filter((name) =>
+          started.some((call) => (call.name ?? call.title) === name),
+        )
+        .map((name) => `forbiddenTools: ${name}`),
+    ];
+  };
+  failures.push(...toolIssues(events, checks));
+  for (const check of checks.perTurnChecks ?? []) {
+    const {
+      turn,
+      maxUnexpectedBlockers,
+      allowedBlockerCodes,
+      fulfillmentTopology,
+    } = check;
+    const snapshot = metadata.turnSnapshots?.find((item) => item.turn === turn);
+    const end = turnEnds[turn - 1];
+    const start = turn === 1 ? 0 : turnEnds[turn - 2];
+    const prefix = `perTurnChecks turn ${turn}: `;
+    if (!snapshot || end === undefined || start === undefined) {
+      failures.push(`${prefix}missing snapshot or tool boundary`);
+      continue;
+    }
+    const issues = toolIssues(events.slice(start, end), check);
+    if (maxUnexpectedBlockers !== undefined) {
+      const unexpected = snapshot.blockerCodes.filter(
+        (code) => !allowedBlockerCodes?.includes(code),
+      );
+      if (unexpected.length > maxUnexpectedBlockers)
+        issues.push(
+          `maxUnexpectedBlockers: ${unexpected.length} > ${maxUnexpectedBlockers} (${unexpected.join(', ')})`,
+        );
+    }
+    if (fulfillmentTopology)
+      issues.push(
+        ...fulfillmentTopologyIssues(
+          snapshot.document,
+          fulfillmentTopology,
+        ).map((issue) => `fulfillmentTopology: ${issue}`),
+      );
+    failures.push(...issues.map((issue) => prefix + issue));
+  }
   for (const [turn, end] of turnEnds.entries()) {
     const trace = events.slice(turnEnds[turn - 1] ?? 0, end);
     const writeIds = new Set(
