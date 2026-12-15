@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createEvidenceTools } from '@evidence/mcp';
 import { parse } from 'yaml';
@@ -5,7 +6,10 @@ import { beforeAll, expect, it } from 'vitest';
 import { executeOperator, type OperatorCommand } from '@evidence/model-session';
 import {
   createEmptyDomainModel,
+  isFulfillmentConfirmation,
+  isFulfillmentRequest,
   type DomainModelDocument,
+  type RelationshipAST,
 } from '@evidence/schema';
 import { createInMemoryMcpClient } from '../harness/inMemoryMcpClient.js';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
@@ -374,6 +378,217 @@ it.each(skeletonCases)(
     );
   },
 );
+
+const topologyFixture = async (example = 'commodity-rfp') =>
+  (await createInMemoryMcpClient({ example })).getSnapshot().document;
+const gradeTopology = (
+  finalDocument: DomainModelDocument,
+  fulfillmentTopology: NonNullable<CaseChecks['fulfillmentTopology']>,
+) =>
+  gradeSensors(
+    {
+      ...baseline,
+      finalDocument,
+      toolCalls: [],
+      turnEnds: [0],
+      writeTools: [],
+    },
+    { fulfillmentTopology },
+    1,
+  );
+const primaryLink = (
+  sourceRef: string,
+  targetRef: string,
+): RelationshipAST => ({
+  type: 'relationship',
+  id: `relation.test-${randomUUID()}`,
+  label: 'Test reference',
+  kind: 'references',
+  sourceRef,
+  targetRef,
+  sourceCardinality: { min: 1, max: 1 },
+  targetCardinality: { min: 1, max: 1 },
+});
+
+it('grades collections, shared results and confirm-to-confirm chains using primary fulfillment edges', async () => {
+  const document = await topologyFixture();
+  const receipt = document.entities.find(isFulfillmentConfirmation)!;
+  const edge = document.relationships.find(
+    ({ sourceRef, targetRef }) =>
+      sourceRef === receipt.id &&
+      document.entities.some(
+        (entity) => entity.id === targetRef && isFulfillmentRequest(entity),
+      ),
+  )!;
+  const orphan = { ...receipt, id: randomUUID(), key: 'confirmation.orphan' };
+  document.entities.push(orphan);
+  for (const key of [
+    'minExclusiveCollections',
+    'minSharedConfirmations',
+    'minChainedConfirmations',
+  ] as const)
+    expect(gradeTopology(document, { [key]: 1 }).reason).toContain(
+      `${key}: 0 < 1`,
+    );
+
+  const collection = {
+    ...edge,
+    sourceCardinality: { min: 1, max: 'many' as const },
+  };
+  const chain = primaryLink(orphan.id, receipt.id);
+  const withEdges = (...added: RelationshipAST[]) => ({
+    ...document,
+    relationships: [
+      ...document.relationships.filter(({ id }) => id !== edge.id),
+      ...added,
+    ],
+  });
+  expect(
+    gradeTopology(withEdges(collection, chain), {
+      minExclusiveCollections: 1,
+      minChainedConfirmations: 1,
+    }).pass,
+  ).toBe(true);
+  expect(
+    gradeTopology(withEdges(collection, { ...chain, flowKind: 'escalation' }), {
+      minChainedConfirmations: 1,
+    }).reason,
+  ).toContain('minChainedConfirmations: 0 < 1');
+  const shared = {
+    ...edge,
+    targetCardinality: { min: 1, max: 'many' as const },
+  };
+  expect(
+    gradeTopology(withEdges(shared), { minSharedConfirmations: 1 }).pass,
+  ).toBe(true);
+  expect(
+    gradeTopology(withEdges(shared), { minExclusiveCollections: 1 }).reason,
+  ).toContain('minExclusiveCollections: 0 < 1');
+});
+
+it('grades contract roots, proof roles and authored denial examples', async () => {
+  const document = await topologyFixture('video-vip-membership');
+  const proofChecks = { minContractContexts: 2, minProofRoles: 1 };
+  expect(gradeTopology(document, proofChecks).pass).toBe(true);
+  const withoutRoleOrRoot = {
+    ...document,
+    entities: document.entities.filter(
+      (entity) =>
+        !(entity.category === 'role' && entity.kind === 'evidence') &&
+        entity.key !== 'contract.auto-renewal',
+    ),
+  };
+  expect(gradeTopology(withoutRoleOrRoot, proofChecks).reason).toBe(
+    'fulfillmentTopology: minProofRoles: 0 < 1; fulfillmentTopology: minContractContexts: 1 < 2',
+  );
+
+  const procurement = await topologyFixture();
+  const story = procurement.readStories[0]!;
+  const step = story.steps[0]!;
+  const otherParty = procurement.entities.find(
+    ({ key }) => key === 'role.supplier',
+  )!.id;
+  const withDenial = (deniedActorRefs: string[]) => ({
+    ...procurement,
+    readStories: [{ ...story, steps: [{ ...step, deniedActorRefs }] }],
+  });
+  const denialCheck = { minReadStoriesWithDenial: 1 };
+  expect(gradeTopology(withDenial([otherParty]), denialCheck).pass).toBe(true);
+  expect(gradeTopology(withDenial([]), denialCheck).reason).toContain(
+    'minReadStoriesWithDenial: 0 < 1',
+  );
+});
+
+it('counts connected negotiation rounds rather than parallel quotes', async () => {
+  const document = await topologyFixture();
+  const [rfp, proposal] = ['rfp.inquiry', 'proposal.quotation'].map(
+    (key) => document.entities.find((entity) => entity.key === key)!,
+  );
+  const revisedRfp = { ...rfp!, id: randomUUID(), key: 'rfp.revised' };
+  const revisedQuote = {
+    ...proposal!,
+    id: randomUUID(),
+    key: 'proposal.revised',
+  };
+  document.entities.push(revisedRfp, revisedQuote);
+  const link = primaryLink(revisedQuote.id, revisedRfp.id);
+  const counterOffer = primaryLink(revisedRfp.id, proposal!.id);
+  const check = { minPreContractRounds: 4 };
+  expect(
+    gradeTopology(
+      {
+        ...document,
+        relationships: [...document.relationships, link, counterOffer],
+      },
+      check,
+    ).pass,
+  ).toBe(true);
+  expect(
+    gradeTopology(
+      {
+        ...document,
+        relationships: [
+          ...document.relationships,
+          primaryLink(revisedQuote.id, rfp!.id),
+        ],
+      },
+      check,
+    ).reason,
+  ).toContain('minPreContractRounds: 2 < 4');
+});
+
+it('requires a snapshot sourced from the referenced subject itself', async () => {
+  const document = await topologyFixture();
+  const sku = document.entities.find(({ key }) => key === 'thing.sku')!;
+  const order = document.entities.find(
+    ({ key }) => key === 'contract.commodity-order',
+  )!;
+  const unitPrice = order.attributes!.find(
+    ({ name }) => name === 'unit_price_minor',
+  )!;
+  const check = { requireSubjectMatterSnapshot: true };
+  const withPrice = (price: typeof unitPrice) => ({
+    ...document,
+    entities: document.entities.map((entity) =>
+      entity.id === sku.id
+        ? { ...sku, attributes: [unitPrice] }
+        : entity.id === order.id
+          ? { ...order, attributes: [price] }
+          : entity,
+    ),
+    relationships: [...document.relationships, primaryLink(order.id, sku.id)],
+  });
+  expect(gradeTopology(withPrice(unitPrice), check).reason).toContain(
+    'requireSubjectMatterSnapshot',
+  );
+  const source = {
+    kind: 'reference',
+    attribute: unitPrice.name,
+    entityRef: sku.id,
+  } as const;
+  expect(gradeTopology(withPrice({ ...unitPrice, source }), check).pass).toBe(
+    true,
+  );
+  expect(
+    gradeTopology(
+      withPrice({ ...unitPrice, source: { ...source, attribute: 'missing' } }),
+      check,
+    ).reason,
+  ).toContain('requireSubjectMatterSnapshot');
+  const derivedByRuleRef = 'rule.test-price-snapshot';
+  const derived = withPrice({ ...unitPrice, derivedByRuleRef });
+  const rule = {
+    ...document.rules.find(({ kind }) => kind === 'derivation')!,
+    id: derivedByRuleRef,
+    target: { entityRef: order.id, attribute: unitPrice.name },
+    bindings: { sku: { ref: sku.id } },
+  };
+  derived.rules = [...document.rules, rule];
+  expect(gradeTopology(derived, check).pass).toBe(true);
+  expect(
+    gradeTopology({ ...derived, rules: document.rules }, check).reason,
+  ).toContain('requireSubjectMatterSnapshot');
+});
 
 it('grades the draft budgets and recognizes an inline check as checking the growth write', () => {
   const event = (name: string): ToolEvent[] => [

@@ -10,6 +10,7 @@ import {
   isContextEntity,
   isEvidenceEntity,
   isPartyRole,
+  isRoleEntity,
   type DomainModelDocument,
 } from '@evidence/schema';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
@@ -42,6 +43,17 @@ export interface CaseChecks {
   };
   beforeEmitGuard?: { key: string; id: string };
   completedFulfillmentPair?: { existingConfirmationKey: string };
+  fulfillmentTopology?: {
+    minExclusiveCollections?: number;
+    minChainedConfirmations?: number;
+    minSharedConfirmations?: number;
+    minProofRoles?: number;
+    minContractContexts?: number;
+    /** Length of a connected RFP-led dialogue, including its opening RFP. */
+    minPreContractRounds?: number;
+    minReadStoriesWithDenial?: number;
+    requireSubjectMatterSnapshot?: boolean;
+  };
   unchangedStoriesAndRules?: boolean;
   firstStory?: { orderedReceipts?: string[]; excludedReceipts?: string[] };
   firstJourney?: { minStories: number };
@@ -319,6 +331,124 @@ function skeletonIssues(
     if (!allowedEvidence.has(entity.id))
       issues.push(`unexpected evidence: ${entity.label}`);
   }
+  return issues;
+}
+
+function fulfillmentTopologyIssues(
+  document: DomainModelDocument,
+  expected: NonNullable<CaseChecks['fulfillmentTopology']>,
+): string[] {
+  const graph = createDomainGraph(document);
+  const confirmations = graph
+    .fulfillmentConfirmations()
+    .filter(({ incomingRequests }) => incomingRequests.length > 0);
+  const confirmationsById = new Map(
+    confirmations.map(({ entity }) => [entity.id, entity]),
+  );
+  // Count connected rounds, not parallel quotes or unlinked channel documents.
+  const preContractRounds = () => {
+    let longest = 0;
+    for (const context of graph.entities()) {
+      if (!isContextEntity(context) || context.kind !== 'pre_contract')
+        continue;
+      const depth = new Map<string, number>();
+      for (const { evidence, predecessors } of graph.negotiationRounds(
+        context.id,
+      )) {
+        const prior = Math.max(
+          0,
+          ...predecessors.map(({ id }) => depth.get(id) ?? 0),
+        );
+        const length =
+          prior > 0
+            ? prior + 1
+            : !predecessors.length && evidence.kind === 'rfp'
+              ? 1
+              : 0;
+        depth.set(evidence.id, length);
+        longest = Math.max(longest, length);
+      }
+    }
+    return longest;
+  };
+  const counts = {
+    minExclusiveCollections: () =>
+      confirmations.filter(
+        ({ topologyKind }) => topologyKind === 'exclusive_collection',
+      ).length,
+    minChainedConfirmations: () =>
+      confirmations.filter(({ entity }) =>
+        graph
+          .outgoing(entity.id)
+          .some(
+            (edge) =>
+              edge.kind === 'references' &&
+              (edge.flowKind === undefined || edge.flowKind === 'primary') &&
+              edge.targetRef !== entity.id &&
+              confirmationsById.get(edge.targetRef)?.contextRef ===
+                entity.contextRef &&
+              confirmationsById.has(edge.targetRef),
+          ),
+      ).length,
+    minSharedConfirmations: () =>
+      confirmations.filter(({ topologyKind }) => topologyKind === 'shared')
+        .length,
+    minProofRoles: () =>
+      graph
+        .entities()
+        .filter((entity) => isRoleEntity(entity) && entity.kind === 'evidence')
+        .length,
+    minContractContexts: () =>
+      graph
+        .entities()
+        .filter(
+          (entity) =>
+            isContextEntity(entity) &&
+            entity.kind === 'contract' &&
+            graph.rootContractOf(entity.id),
+        ).length,
+    minPreContractRounds: preContractRounds,
+    minReadStoriesWithDenial: () =>
+      document.readStories.filter(({ steps }) =>
+        steps.some(({ deniedActorRefs }) => deniedActorRefs?.length),
+      ).length,
+  } satisfies Record<
+    Exclude<keyof typeof expected, 'requireSubjectMatterSnapshot'>,
+    () => number
+  >;
+  const issues: string[] = [];
+  for (const key of Object.keys(counts) as (keyof typeof counts)[]) {
+    const min = expected[key];
+    if (min === undefined) continue;
+    const count = counts[key]();
+    if (count < min) issues.push(`${key}: ${count} < ${min}`);
+  }
+  if (
+    expected.requireSubjectMatterSnapshot &&
+    !graph.relationships().some(
+      (edge) =>
+        graph.classifyRelationshipSemantic(edge) === 'subjectMatter' &&
+        graph.attributesOf(edge.sourceRef).some((field) => {
+          const source = field.source;
+          if (
+            source?.kind === 'reference' &&
+            source.entityRef === edge.targetRef &&
+            graph.attribute(source.entityRef, source.attribute)
+          )
+            return true;
+          const rule = graph.derivationRule(edge.sourceRef, field.name);
+          return (
+            rule?.kind === 'derivation' &&
+            rule.target?.entityRef === edge.sourceRef &&
+            rule.target.attribute === field.name &&
+            Object.values(rule.bindings).some(
+              (binding) => 'ref' in binding && binding.ref === edge.targetRef,
+            )
+          );
+        }),
+    )
+  )
+    issues.push('requireSubjectMatterSnapshot');
   return issues;
 }
 
@@ -782,6 +912,13 @@ export function gradeSensors(
     )
       failures.push(`revisedStorySteps: ${change.storyId}#${change.stepId}`);
   }
+  if (checks.fulfillmentTopology)
+    failures.push(
+      ...fulfillmentTopologyIssues(
+        finalDocument,
+        checks.fulfillmentTopology,
+      ).map((issue) => `fulfillmentTopology: ${issue}`),
+    );
   if (checks.bilateralSkeleton)
     failures.push(
       ...skeletonIssues(finalDocument, checks.bilateralSkeleton).map(
