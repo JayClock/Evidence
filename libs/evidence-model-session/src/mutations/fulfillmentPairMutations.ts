@@ -246,9 +246,10 @@ export function writeFulfillmentPair(
   input: Pick<PairFulfillmentInput, 'requestRef' | 'confirmationRef'> & {
     contextRef?: string;
     completionRule?: z.output<typeof CompletionDraftSchema>;
+    singleton?: boolean;
   },
 ): string[] {
-  const { requestRef, confirmationRef, completionRule } = input;
+  const { requestRef, confirmationRef, completionRule, singleton } = input;
   const ids = {
     requestRef: entityIdOf(draft, requestRef),
     confirmationRef: entityIdOf(draft, confirmationRef),
@@ -278,7 +279,9 @@ export function writeFulfillmentPair(
       ?.confirmations.some(({ id }) => id === confirmation.id);
     const reference = connected
       ? null
-      : linkFulfillmentConfirmationMutator(draft, request, confirmation);
+      : linkFulfillmentConfirmationMutator(draft, request, confirmation, {
+          singleton,
+        });
     const { bindings, ...rule } = completionRule;
     return [
       ...(reference ? [reference.id] : []),

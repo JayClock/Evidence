@@ -140,6 +140,51 @@ describe('model growth', () => {
     ]);
   });
 
+  it('keeps a newly drafted pair one-to-one with a custom completion rule', () => {
+    const { document } = executeOperator(sign(), {
+      operator: 'grow_fulfillment',
+      input: {
+        contractContextRef: 'context.software',
+        fulfillmentPairs: [
+          {
+            result: {
+              kind: 'confirmation',
+              key: 'confirmation.activation',
+              label: '开通确认',
+              responsibleRoleRef: 'role.vendor',
+            },
+            request: {
+              key: 'request.activation',
+              label: '开通请求',
+              deadlineMeaning: '按合同期限',
+            },
+            completionRule: {
+              id: 'rule.activation-completed',
+              label: '开通完成',
+              description: '在约定期限内签发开通确认。',
+              expression:
+                'confirmations.exists(c, c.confirmed_at <= request.expired_at)',
+            },
+          },
+        ],
+      },
+    });
+    const graph = createDomainGraph(document);
+    const request = resolveEntityInDraft(document, 'request.activation');
+    const confirmation = resolveEntityInDraft(
+      document,
+      'confirmation.activation',
+    );
+    expect(graph.fulfillmentConfirmations()).toContainEqual({
+      entity: confirmation,
+      incomingRequests: [request],
+      topologyKind: 'exclusive_singleton',
+    });
+    expect(graph.fulfillmentPair(request.id)?.completionRules).toEqual([
+      expect.objectContaining({ id: 'rule.activation-completed' }),
+    ]);
+  });
+
   it('builds a batched confirmation chain and decides completion at the final inspection', () => {
     const one = { min: 1, max: 1 } as const;
     const many = { min: 1, max: 'many' } as const;

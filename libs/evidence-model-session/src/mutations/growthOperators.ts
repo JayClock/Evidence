@@ -723,6 +723,7 @@ export function growFulfillment(
           contextRef,
           requestRef: request.key,
           confirmationRef: result.key,
+          singleton: true,
           completionRule:
             'completionRule' in item ? item.completionRule : undefined,
         }),
