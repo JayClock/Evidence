@@ -284,7 +284,7 @@ describe('shared model tool registry', () => {
         { ref: 'payment#request' },
         {
           ref: 'payment#confirm',
-          rules: [{ ruleRef: 'rule.payment-completed', value: false }],
+          rules: [{ ruleRef: 'rule.payment-completed', value: true }],
         },
       ],
     });
