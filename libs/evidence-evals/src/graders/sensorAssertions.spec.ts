@@ -309,6 +309,31 @@ it.each(skeletonCases)(
         ? `bilateralSkeleton: compensation pair: ${skeleton.compensation.request}`
         : `bilateralSkeleton: pair: ${labels[0]}`,
     );
+    const confirmation = document.entities.find(
+      ({ id }) => id === confirmations[0],
+    )!;
+    const pairCheck = {
+      completedFulfillmentPair: { existingConfirmationKey: confirmation.key },
+    };
+    const gradePair = (finalDocument: typeof document) =>
+      gradeSensors(
+        { ...metadata, beforeDocument: document, finalDocument },
+        pairCheck,
+        1,
+      );
+    expect(gradePair(document).pass).toBe(true);
+    expect(
+      gradePair({
+        ...document,
+        rules: document.rules.filter(({ kind }) => kind !== 'completion'),
+      }).reason,
+    ).toBe('completedFulfillmentPair');
+    expect(
+      gradePair({
+        ...document,
+        entities: document.entities.filter(({ id }) => id !== confirmation.id),
+      }).reason,
+    ).toBe('completedFulfillmentPair');
     const invented = skeleton.compensation ? '银行退款回单' : '工单系统';
     apply({
       operator: 'upsert_entities',

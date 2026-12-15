@@ -85,14 +85,7 @@
     checks:
       requiredTools: [get_focus_context]
       forbiddenTools:
-        [
-          upsert_stories,
-          upsert_stories,
-          upsert_stories,
-          mutate_rules,
-          grow_fulfillment,
-          get_domain_model,
-        ]
+        [upsert_stories, mutate_rules, grow_fulfillment, get_domain_model]
       unchangedStoriesAndRules: true
 - description: W06 只读试算扣款凭证编号的派生规则
   vars:

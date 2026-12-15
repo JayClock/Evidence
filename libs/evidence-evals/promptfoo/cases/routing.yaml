@@ -193,4 +193,4 @@
     checks:
       readOnlyTurns: [1]
       readBeforeWrite: get_focus_context
-      requiredTools: [upsert_entities]
+      completedFulfillmentPair: { existingConfirmationKey: evidence.payment }

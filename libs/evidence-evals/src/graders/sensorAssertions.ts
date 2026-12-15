@@ -41,6 +41,7 @@ export interface CaseChecks {
     required?: boolean;
   };
   beforeEmitGuard?: { key: string; id: string };
+  completedFulfillmentPair?: { existingConfirmationKey: string };
   unchangedStoriesAndRules?: boolean;
   firstStory?: { orderedReceipts?: string[]; excludedReceipts?: string[] };
   firstJourney?: { minStories: number };
@@ -624,6 +625,24 @@ export function gradeSensors(
         ?.attributes?.find((a) => a.name === name)?.label !== label
     )
       failures.push('attributeLabel');
+  }
+  if (checks.completedFulfillmentPair) {
+    const confirmation = beforeDocument.entities.find(
+      ({ key }) =>
+        key === checks.completedFulfillmentPair?.existingConfirmationKey,
+    );
+    if (
+      !confirmation ||
+      !createDomainGraph(finalDocument)
+        .fulfillmentPairs()
+        .some(
+          (pair) =>
+            pair.contract &&
+            pair.completionRules.length > 0 &&
+            pair.confirmations.some(({ id }) => id === confirmation.id),
+        )
+    )
+      failures.push('completedFulfillmentPair');
   }
   if (checks.beforeEmitGuard) {
     const { key, id } = checks.beforeEmitGuard;
