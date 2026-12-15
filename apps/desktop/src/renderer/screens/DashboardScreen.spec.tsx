@@ -307,6 +307,40 @@ it('loads a selected text file and lets a preset replace it without creating a p
   expect(api.calls.create).toEqual([]);
 });
 
+it.each([
+  ['设备分批交付验收', ['到货签收单', '终检合格单', '免费换货']],
+  ['协议价月结对账', ['目录单价', '月度合并到账确认单', '滞纳金']],
+  ['第三方担保发货', ['支付网关', '48 小时', '原路退款']],
+])(
+  'starts an AI draft with the %s preset unchanged',
+  async (label, details) => {
+    const api = installDesktopApi({
+      projects: [],
+      createResult: created(suggestedPath),
+    });
+    const startDraft = vi.spyOn(api.projects, 'startDraft');
+    renderWithAi();
+    const preset = await screen.findByRole('button', { name: label });
+    fireEvent.click(preset);
+    const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
+      name: '业务原文',
+    });
+    expect(input).toHaveFocus();
+    for (const detail of details) expect(input.value).toContain(detail);
+    expect(startDraft).not.toHaveBeenCalled();
+
+    const initialPrompt = input.value;
+    fireEvent.click(screen.getByRole('button', { name: '开始 AI 起草' }));
+    await waitFor(() =>
+      expect(startDraft).toHaveBeenCalledWith({
+        name: '新履约模型',
+        initialPrompt,
+        startAiDraft: true,
+      }),
+    );
+  },
+);
+
 it('opens a dropped project directory and surfaces invalid workspaces without opening an editor', async () => {
   const api = installDesktopApi({
     openResult: { success: false, error: '找不到 .evidence/model/model.json' },
