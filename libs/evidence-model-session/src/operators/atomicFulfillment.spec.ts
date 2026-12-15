@@ -67,6 +67,7 @@ it('commits a request, confirmation and their references in one transaction', ()
             name: 'Delivery Receipt',
             label: '交付确认',
             responsibleRoleRef: fulfiller,
+            tracesTo: [{ targetRef: 'context.delivery.agreement' }],
           },
         },
       ],
@@ -85,6 +86,12 @@ it('commits a request, confirmation and their references in one transaction', ()
       expect.objectContaining({
         sourceRef: confirmationId,
         targetRef: requestId,
+      }),
+      expect.objectContaining({
+        sourceRef: confirmationId,
+        targetRef: document.entities.find(
+          ({ key }) => key === 'context.delivery.agreement',
+        )?.id,
       }),
     ]),
   );

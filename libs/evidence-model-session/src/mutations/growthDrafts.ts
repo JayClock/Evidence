@@ -94,6 +94,20 @@ export function referenceEdges(
   }));
 }
 
+export function participantEdges(
+  participants: readonly {
+    key: string;
+    kind: 'party' | 'thing';
+    tracesTo?: z.output<typeof tracesTo>;
+  }[],
+) {
+  return participants.flatMap((member) =>
+    member.kind === 'thing'
+      ? referenceEdges(member.key, member.tracesTo ?? [])
+      : [],
+  );
+}
+
 export function writeRoles(
   draft: DomainModelDocument,
   contextRef: string,

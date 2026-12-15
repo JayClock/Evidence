@@ -1,12 +1,15 @@
 import { z } from 'zod';
 import {
-  BatchAddEvidenceInputSchema,
-  CapabilityOperationSchema,
+  AttributeNameSchema,
   CardinalityASTSchema,
   EVIDENCE_TIME_ATTRIBUTES,
   EvidenceStageSchema,
+  StoryForkAnchorSchema,
+  StoryStepASTSchema,
+  StoryNarrationSchema,
+  canonicalTimeRoleForName,
+  isChannelEvidence,
   FulfillmentActionSchema,
-  RecordBreachOutcomeInputSyntaxSchema,
   RuleTriggerSchema,
   TerminalRemedyKindSchema,
   TERMINAL_REMEDY_LABELS,
@@ -19,10 +22,7 @@ import {
   upsertEntities,
   type UpsertEntityItemSchema,
 } from './batchEntities.js';
-import {
-  UpsertRelationshipItemSchema,
-  upsertRelationships,
-} from './batchRelationships.js';
+import { upsertRelationships } from './batchRelationships.js';
 import {
   RuleDraftSchema,
   RuleBindingsDraftSchema,
@@ -50,38 +50,36 @@ import {
 import {
   EntityRefSchema,
   entityIdOf,
+  findEntityByRef,
   resolveEntityInDraft,
 } from './resolveRef.js';
 import { nonEmptyText } from '../operators/inputSchemas.js';
 
 import {
   NamedDraftSchema,
+  PartyRoleGrowthDraftSchema,
+  ParticipantGrowthDraftSchema,
+  TraceBoundaryRoleDraftSchema,
+  type GrowthEdge,
   applySources,
   attributes,
   evidenceAttributes,
   keyDataSources,
   participantEntity,
+  participantEdges,
+  referenceEdges,
+  tracesTo,
   writeRoles,
 } from './growthDrafts.js';
 
-const PartyRoleDraftSchema = NamedDraftSchema.extend({
-  kind: z.literal('party').optional(),
-  participantRef: EntityRefSchema.optional(),
-});
-const BoundaryRoleDraftSchema = NamedDraftSchema.extend({
-  kind: z.enum(['domain', 'third_party', 'context']),
-  capabilities: z.array(CapabilityOperationSchema).optional(),
-  providerRef: EntityRefSchema.optional(),
-});
 const RoleDraftSchema = z.union([
-  PartyRoleDraftSchema,
-  BoundaryRoleDraftSchema,
+  PartyRoleGrowthDraftSchema,
+  TraceBoundaryRoleDraftSchema,
 ]);
-const ParticipantDraftSchema = NamedDraftSchema.extend({
-  kind: z.enum(['party', 'thing']),
-  contextRef: EntityRefSchema.optional(),
-  attributes,
-});
+const DomainParticipantDraftSchema = z.discriminatedUnion('kind', [
+  ParticipantGrowthDraftSchema.options[0].omit({ contextRef: true }),
+  ParticipantGrowthDraftSchema.options[1].omit({ contextRef: true }),
+]);
 const DomainRuleSchema = RuleDraftSchema.extend({
   contextRef: EntityRefSchema.optional(),
   trigger: RuleTriggerDraftSchema.extend({
@@ -93,11 +91,8 @@ export const GrowDomainInputSchema = z.strictObject({
   context: NamedDraftSchema.extend({
     rootRefs: z.array(EntityRefSchema).optional(),
   }),
-  roles: z.array(PartyRoleDraftSchema).default([]),
-  participants: z
-    .array(ParticipantDraftSchema.omit({ contextRef: true }))
-    .min(1),
-  relationships: z.array(UpsertRelationshipItemSchema).default([]),
+  roles: z.array(PartyRoleGrowthDraftSchema).default([]),
+  participants: z.array(DomainParticipantDraftSchema).min(1),
   rules: z.array(DomainRuleSchema).default([]),
 });
 
@@ -108,6 +103,7 @@ const EvidenceDraftSchema = NamedDraftSchema.extend({
   stage: EvidenceStageSchema.optional(),
   attributes,
   keyDataSources,
+  tracesTo,
 });
 const ChannelEvidenceDraftSchema = EvidenceDraftSchema.extend({
   kind: z.enum(['rfp', 'proposal', 'other_evidence']),
@@ -118,11 +114,10 @@ const ChannelEvidenceDraftSchema = EvidenceDraftSchema.extend({
     .enum(['anchored', 'top_level'])
     .optional()
     .describe('仅为此渠道入口凭证覆盖落位默认值。'),
-  respondsToRef: EntityRefSchema.optional(),
 });
 export const GrowContractInputSchema = z.strictObject({
   manifest: UpdateModelManifestInputSchema.optional(),
-  domainParticipants: z.array(ParticipantDraftSchema).default([]),
+  domainParticipants: z.array(ParticipantGrowthDraftSchema).default([]),
   preContract: NamedDraftSchema.extend({
     roles: z.array(RoleDraftSchema).default([]),
     evidences: z.array(ChannelEvidenceDraftSchema).default([]),
@@ -130,7 +125,7 @@ export const GrowContractInputSchema = z.strictObject({
   contracts: z
     .array(
       NamedDraftSchema.extend({
-        roles: z.array(PartyRoleDraftSchema).length(2),
+        roles: z.array(PartyRoleGrowthDraftSchema).length(2),
         subjectMatter: z
           .discriminatedUnion('mode', [
             z.strictObject({ mode: z.literal('reuse'), ref: EntityRefSchema }),
@@ -143,14 +138,13 @@ export const GrowContractInputSchema = z.strictObject({
         contractEvidence: NamedDraftSchema.extend({
           attributes,
           keyDataSources,
+          tracesTo,
         }),
         signedFromProposalRef: EntityRefSchema.optional(),
         signingLabel: nonEmptyText.optional(),
-        contextRoleRef: EntityRefSchema.optional(),
       }),
     )
     .min(1),
-  relationships: z.array(UpsertRelationshipItemSchema).default([]),
 });
 
 const FulfillmentEvidenceDraftSchema = EvidenceDraftSchema.extend({
@@ -165,26 +159,51 @@ const FulfillmentEvidenceDraftSchema = EvidenceDraftSchema.extend({
   fulfillmentAction: FulfillmentActionSchema.optional(),
   deadlineMeaning: nonEmptyText.optional(),
 });
-const existingPairSchema =
-  BatchAddEvidenceInputSchema.shape.fulfillmentPairs.unwrap().element;
-const legacyResult = existingPairSchema.shape.result.options;
+const FieldDescriptionSchema = z.strictObject({
+  label: nonEmptyText,
+  meaning: nonEmptyText,
+});
+const KeyDataDraftSchema = FieldDescriptionSchema.extend({
+  name: AttributeNameSchema,
+  valueType: RuleDraftSchema.shape.resultType,
+  required: z.boolean(),
+});
+const RequestDraftSchema = NamedDraftSchema.extend({
+  responsibleRoleRef: EntityRefSchema,
+  deadlineMeaning: nonEmptyText,
+  fulfillmentAction: FulfillmentActionSchema.optional().describe(
+    '义务方应完成的业务动作，不是请求或确认单据名称。',
+  ),
+  attributes,
+  keyDataSources,
+  tracesTo,
+});
+const ConfirmationDraftSchema = NamedDraftSchema.extend({
+  responsibleRoleRef: EntityRefSchema,
+  occurrence: FieldDescriptionSchema.optional(),
+  keyData: z
+    .array(
+      KeyDataDraftSchema.refine(
+        ({ name }) =>
+          canonicalTimeRoleForName('fulfillment_confirmation', name) ===
+          undefined,
+        { path: ['name'], message: '请通过 occurrence 声明确认时标。' },
+      ),
+    )
+    .optional(),
+  attributes,
+  keyDataSources,
+  tracesTo,
+  callbackRoleRefs: z.array(EntityRefSchema).min(1).optional(),
+});
 const EmbeddedPairDraftSchema = z.strictObject({
-  request: existingPairSchema.shape.request.extend({
-    name: nonEmptyText.optional(),
-    responsibleRoleRef: EntityRefSchema,
-    attributes,
-    keyDataSources,
-  }),
+  request: RequestDraftSchema,
   result: z.discriminatedUnion('kind', [
-    legacyResult[0].extend({
-      name: nonEmptyText.optional(),
-      responsibleRoleRef: EntityRefSchema,
-      attributes,
-      keyDataSources,
-      callbackRoleRefs: z.array(EntityRefSchema).min(1).optional(),
+    ConfirmationDraftSchema.extend({
+      kind: z.literal('confirmation'),
       asyncAcceptance: z.literal(true).optional(),
     }),
-    legacyResult[1].extend({ roleRef: EntityRefSchema }),
+    z.strictObject({ kind: z.literal('proof_role'), roleRef: EntityRefSchema }),
   ]),
 });
 const CompletionDraftSchema = RuleDraftSchema.pick({
@@ -206,33 +225,42 @@ const FulfillmentPairDraftSchema = z.union([
     completionRule: CompletionDraftSchema.optional(),
   }),
 ]);
-const outcomes = RecordBreachOutcomeInputSyntaxSchema.shape.outcome.options;
-const RemedyRequestDraftSchema = outcomes[0].shape.request.extend({
-  name: nonEmptyText.optional(),
-  responsibleRoleRef: EntityRefSchema.optional(),
-  attributes,
-  keyDataSources,
+const RemedyRequestDraftSchema = RequestDraftSchema.partial({
+  key: true,
+  responsibleRoleRef: true,
 });
-const RemedyConfirmationDraftSchema = outcomes[0].shape.confirmation
-  .unwrap()
-  .extend({
-    name: nonEmptyText.optional(),
-    responsibleRoleRef: EntityRefSchema.optional(),
-    attributes,
-    keyDataSources,
-    callbackRoleRefs: z.array(EntityRefSchema).min(1).optional(),
-  });
-const BreachRuleDraftSchema =
-  RecordBreachOutcomeInputSyntaxSchema.shape.breachRule.unwrap().extend({
-    bindings: RuleBindingsDraftSchema,
-    trigger: RuleTriggerDraftSchema,
-  });
+const RemedyConfirmationDraftSchema = ConfirmationDraftSchema.partial({
+  key: true,
+  responsibleRoleRef: true,
+});
+const BreachRuleDraftSchema = RuleDraftSchema.pick({
+  id: true,
+  label: true,
+}).extend({
+  description: nonEmptyText,
+  expression: nonEmptyText,
+  bindings: RuleBindingsDraftSchema,
+  trigger: RuleTriggerDraftSchema,
+});
+const BreachForkDraftSchema = StoryForkAnchorSchema.pick({
+  storyId: true,
+  stepId: true,
+  asOf: true,
+}).extend({
+  narration: StoryNarrationSchema.optional(),
+  values: StoryStepASTSchema.shape.values
+    .removeDefault()
+    .optional()
+    .describe(
+      '分支首步的业务字段值。补偿请求声明 deadlineMeaning 时须提供经业务确认的 expired_at。',
+    ),
+});
 const BreachOutcomeDraftSchema = z
   .strictObject({
     requestRef: EntityRefSchema,
     condition: nonEmptyText.optional(),
     breachRule: BreachRuleDraftSchema.optional(),
-    forkSource: RecordBreachOutcomeInputSyntaxSchema.shape.forkSource,
+    forkSource: BreachForkDraftSchema.optional(),
     outcome: z.discriminatedUnion('kind', [
       z.strictObject({
         kind: z.literal('remedy_pair'),
@@ -244,8 +272,12 @@ const BreachOutcomeDraftSchema = z
         kind: z.literal('terminal'),
         terminalRemedyKind: TerminalRemedyKindSchema,
         label: nonEmptyText.optional(),
-        handoff: outcomes[1].shape.handoff
-          .extend({ responsibleRoleRef: EntityRefSchema.optional() })
+        handoff: NamedDraftSchema.required({ name: true })
+          .partial({ key: true })
+          .extend({
+            responsibleRoleRef: EntityRefSchema.optional(),
+            keyData: z.array(KeyDataDraftSchema).optional(),
+          })
           .optional(),
       }),
     ]),
@@ -257,47 +289,29 @@ const BreachOutcomeDraftSchema = z
 export const GrowFulfillmentInputSchema = z
   .strictObject({
     contractContextRef: EntityRefSchema,
-    boundaryRoles: z.array(BoundaryRoleDraftSchema).default([]),
     evidences: z.array(FulfillmentEvidenceDraftSchema).default([]),
     fulfillmentPairs: z.array(FulfillmentPairDraftSchema).default([]),
-    relationships: z.array(UpsertRelationshipItemSchema).default([]),
     breachOutcomes: z.array(BreachOutcomeDraftSchema).default([]),
     assignRequestRefs: z.array(EntityRefSchema).optional(),
   })
   .refine(
     ({ contractContextRef: _context, ...entries }) =>
       Object.values(entries).some((entry) => entry?.length),
-    '请声明至少一个履约对象、关系或违约处置。',
+    '请声明至少一个履约对象或违约处置。',
   );
 
 type EntityItem = z.output<typeof UpsertEntityItemSchema>;
-type Edge = z.output<typeof UpsertRelationshipItemSchema>;
-type RoleDraft = z.output<typeof RoleDraftSchema>;
+type SourceUpdate = {
+  ref: string;
+  keyDataSources: z.output<typeof keyDataSources>;
+};
 const one = { min: 1, max: 1 } as const;
-
-function writeLegacyRoles(
-  draft: DomainModelDocument,
-  contextRef: string,
-  roles: RoleDraft[],
-) {
-  return writeRoles(
-    draft,
-    contextRef,
-    roles.map((role) => {
-      if ('providerRef' in role) return { ...role, playedBy: role.providerRef };
-      if ('participantRef' in role)
-        return { ...role, playedBy: role.participantRef };
-      return role;
-    }),
-  );
-}
 
 export function growDomain(
   draft: DomainModelDocument,
   input: z.output<typeof GrowDomainInputSchema>,
 ) {
-  const { context, roles, participants, relationships, rules, manifest } =
-    input;
+  const { context, roles, participants, rules, manifest } = input;
   const createdIds = [
     ...upsertEntities(draft, {
       entities: [
@@ -313,8 +327,12 @@ export function growDomain(
       ],
     }).createdIds,
   ];
-  createdIds.push(...writeLegacyRoles(draft, context.key, roles));
-  createdIds.push(...upsertRelationships(draft, { relationships }).createdIds);
+  createdIds.push(...writeRoles(draft, context.key, roles));
+  createdIds.push(
+    ...upsertRelationships(draft, {
+      relationships: participantEdges(participants),
+    }).createdIds,
+  );
   createdIds.push(
     ...mutateRules(draft, {
       upsert: rules.map((rule) => {
@@ -339,17 +357,11 @@ export function growContract(
   draft: DomainModelDocument,
   input: z.output<typeof GrowContractInputSchema>,
 ) {
-  const {
-    manifest,
-    domainParticipants,
-    preContract,
-    contracts,
-    relationships,
-  } = input;
+  const { manifest, domainParticipants, preContract, contracts } = input;
   const createdIds: string[] = [];
   const addEntities = (entities: EntityItem[]) =>
     createdIds.push(...upsertEntities(draft, { entities }).createdIds);
-  const edges: Edge[] = [...relationships];
+  const edges = participantEdges(domainParticipants);
   const subjectDrafts = contracts.flatMap(({ subjectMatter }) =>
     subjectMatter?.mode === 'create'
       ? [{ ...subjectMatter, kind: 'thing' as const }]
@@ -365,7 +377,11 @@ export function growContract(
         label: `${contracts[0]!.label}的基础资料`,
         category: 'context',
         kind: 'domain',
-        rootRefs: implicitMembers.map(({ key }) => key),
+        rootRefs: implicitMembers
+          .filter(
+            (member) => !('tracesTo' in member) || !member.tracesTo.length,
+          )
+          .map(({ key }) => key),
       },
       ...implicitMembers.map((participant) =>
         participantEntity(implicitDomainKey, participant),
@@ -389,10 +405,9 @@ export function growContract(
       contractEvidence,
       signedFromProposalRef,
       signingLabel,
-      contextRoleRef,
     } = contract;
     addEntities([{ key, name, label, category: 'context', kind: 'contract' }]);
-    createdIds.push(...writeLegacyRoles(draft, key, roles));
+    createdIds.push(...writeRoles(draft, key, roles));
     addEntities([
       {
         key: contractEvidence.key,
@@ -433,13 +448,9 @@ export function growContract(
         targetRef: contractEvidence.key,
         label: signingLabel,
       });
-    if (contextRoleRef)
-      edges.push({
-        kind: 'plays_role',
-        sourceRef: key,
-        targetRef: contextRoleRef,
-        label: `${label}扮演上下文角色`,
-      });
+    edges.push(
+      ...referenceEdges(contractEvidence.key, contractEvidence.tracesTo),
+    );
   }
   if (preContract) {
     addEntities([
@@ -451,15 +462,18 @@ export function growContract(
         kind: 'pre_contract',
       },
     ]);
-    createdIds.push(
-      ...writeLegacyRoles(draft, preContract.key, preContract.roles),
-    );
+    createdIds.push(...writeRoles(draft, preContract.key, preContract.roles));
     if (!subjects.size)
       for (const participant of participants.filter(
         ({ kind }) => kind === 'thing',
       ))
         subjects.add(entityIdOf(draft, participant.key));
     const entries: EntityItem[] = [];
+    const channelKeys = new Set(
+      preContract.evidences
+        .filter(({ kind }) => kind !== 'other_evidence')
+        .map(({ key }) => key),
+    );
     for (const evidence of preContract.evidences) {
       const {
         key,
@@ -467,19 +481,28 @@ export function growContract(
         label,
         kind,
         responsibleRoleRef,
-        respondsToRef,
         entryPlacement,
         subjectMatter,
       } = evidence;
       const isChannel = kind !== 'other_evidence';
+      const followsChannelRound =
+        isChannel &&
+        evidence.tracesTo.some(
+          ({ targetRef }) =>
+            channelKeys.has(targetRef) ||
+            isChannelEvidence(findEntityByRef(draft, targetRef)),
+        );
       const subjectRef =
         evidence.subjectRef ??
-        (isChannel && !respondsToRef && !subjectMatter && subjects.size === 1
+        (isChannel &&
+        !followsChannelRound &&
+        !subjectMatter &&
+        subjects.size === 1
           ? [...subjects][0]
           : undefined);
       const serviceEntry =
         isChannel &&
-        !respondsToRef &&
+        !followsChannelRound &&
         !subjectRef &&
         (subjectMatter === 'service' || subjects.size === 0);
       entries.push({
@@ -504,13 +527,7 @@ export function growContract(
           label: '渠道标的',
           targetCardinality: evidence.subjectCardinality ?? one,
         });
-      if (respondsToRef)
-        edges.unshift({
-          kind: 'references',
-          sourceRef: key,
-          targetRef: respondsToRef,
-          label: '回应前序协商',
-        });
+      edges.push(...referenceEdges(key, evidence.tracesTo));
     }
     addEntities(entries);
   }
@@ -602,17 +619,11 @@ export function growFulfillment(
   draft: DomainModelDocument,
   input: z.output<typeof GrowFulfillmentInputSchema>,
 ) {
-  const {
-    boundaryRoles,
-    evidences,
-    fulfillmentPairs,
-    relationships,
-    breachOutcomes,
-    assignRequestRefs,
-  } = input;
+  const { evidences, fulfillmentPairs, breachOutcomes, assignRequestRefs } =
+    input;
   const contextRef = entityIdOf(draft, input.contractContextRef);
   requireContractContext(draft, contextRef);
-  const createdIds = writeLegacyRoles(draft, contextRef, boundaryRoles);
+  const createdIds: string[] = [];
   for (const ref of assignRequestRefs ?? [])
     assignFulfillmentContextMutator(draft, {
       requestRef: entityIdOf(draft, ref),
@@ -655,10 +666,12 @@ export function growFulfillment(
     const entity = resolveEntityInDraft(draft, evidence.key);
     if (isFulfillmentRequest(entity)) attachRootContract(draft, entity);
   }
-  const sourceUpdates: {
-    key: string;
-    keyDataSources?: z.output<typeof keyDataSources>;
-  }[] = [...evidences];
+  const edges = evidences.flatMap(({ key, tracesTo }) =>
+    referenceEdges(key, tracesTo),
+  );
+  const sourceUpdates: SourceUpdate[] = evidences.map(
+    ({ key, keyDataSources }) => ({ ref: key, keyDataSources }),
+  );
   for (const item of fulfillmentPairs) {
     if ('requestRef' in item) {
       createdIds.push(
@@ -673,7 +686,7 @@ export function growFulfillment(
       continue;
     }
     const { request, result, completionRule } = item;
-    const { attributes, keyDataSources, ...requestFields } = request;
+    const { attributes, keyDataSources, tracesTo, ...requestFields } = request;
     const normalizedRequest = {
       ...requestFields,
       name: request.name ?? request.key,
@@ -762,15 +775,26 @@ export function growFulfillment(
           entities: [{ ref: request.key, attributes: { upsert: attributes } }],
         }).createdIds,
       );
-    sourceUpdates.push({ key: request.key, keyDataSources });
-    if (result.kind === 'confirmation') sourceUpdates.push(result);
+    edges.push(...referenceEdges(request.key, tracesTo));
+    sourceUpdates.push({ ref: request.key, keyDataSources });
+    if (result.kind === 'confirmation') {
+      edges.push(...referenceEdges(result.key, result.tracesTo));
+      sourceUpdates.push({
+        ref: result.key,
+        keyDataSources: result.keyDataSources,
+      });
+    }
   }
   for (const breach of breachOutcomes)
-    createdIds.push(...growBreach(draft, contextRef, breach));
-  createdIds.push(...upsertRelationships(draft, { relationships }).createdIds);
+    createdIds.push(
+      ...growBreach(draft, contextRef, breach, edges, sourceUpdates),
+    );
+  createdIds.push(
+    ...upsertRelationships(draft, { relationships: edges }).createdIds,
+  );
   for (const evidence of sourceUpdates)
     createdIds.push(
-      ...applySources(draft, evidence.key, evidence.keyDataSources),
+      ...applySources(draft, evidence.ref, evidence.keyDataSources),
     );
   assertValidDomainModel(draft);
   return { createdIds };
@@ -780,6 +804,8 @@ function growBreach(
   draft: DomainModelDocument,
   contextRef: string,
   input: z.output<typeof BreachOutcomeDraftSchema>,
+  edges: GrowthEdge[],
+  sourceUpdates: SourceUpdate[],
 ) {
   const { condition, breachRule, outcome, forkSource } = input;
   const request = resolveEntityInDraft(draft, input.requestRef);
@@ -819,11 +845,12 @@ function growBreach(
     }).createdIds;
   }
   const { remedyRequest, remedyConfirmation, completionRule } = outcome;
-  const { attributes, keyDataSources, ...remedy } = remedyRequest;
+  const { attributes, keyDataSources, tracesTo, ...remedy } = remedyRequest;
   const {
     attributes: confirmationAttributes,
     keyDataSources: confirmationSources,
     callbackRoleRefs,
+    tracesTo: confirmationTraces,
     ...confirmation
   } = remedyConfirmation ?? {};
   const result = recordBreachOutcomeMutator(
@@ -859,7 +886,8 @@ function growBreach(
         ],
       }).createdIds,
     );
-  createdIds.push(...applySources(draft, result.outcomeRef, keyDataSources));
+  edges.push(...referenceEdges(result.outcomeRef, tracesTo));
+  sourceUpdates.push({ ref: result.outcomeRef, keyDataSources });
   if (result.confirmationRef) {
     if (confirmationAttributes?.length || callbackRoleRefs?.length)
       createdIds.push(
@@ -875,9 +903,13 @@ function growBreach(
           ],
         }).createdIds,
       );
-    createdIds.push(
-      ...applySources(draft, result.confirmationRef, confirmationSources),
+    edges.push(
+      ...referenceEdges(result.confirmationRef, confirmationTraces ?? []),
     );
+    sourceUpdates.push({
+      ref: result.confirmationRef,
+      keyDataSources: confirmationSources,
+    });
     if (completionRule)
       createdIds.push(
         ...pair(

@@ -205,16 +205,6 @@ describe('read-only RFC 6902 preview', () => {
 describe('operator patch generation and preview', () => {
   it('generates serializable standard patches that reproduce a domain operator in a remote session', () => {
     const document = base();
-    document.entities.push({
-      type: 'entity',
-      category: 'role',
-      kind: 'context',
-      id: '61f19fc7-93fd-5f3f-a798-970e803cfc60',
-      key: 'role.transport',
-      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
-      name: 'Transport',
-      label: '运输',
-    });
     const snapshot = structuredClone(document);
     const command = {
       operator: 'grow_contract',
@@ -223,7 +213,6 @@ describe('operator patch generation and preview', () => {
           {
             key: 'context.transport',
             label: '运输',
-            contextRoleRef: 'role.transport',
             roles: [
               { key: 'role.client', label: '客户' },
               { key: 'role.carrier', label: '承运商' },
@@ -239,7 +228,7 @@ describe('operator patch generation and preview', () => {
       {
         operator: command.operator,
         command,
-        rationale: '展开角色',
+        rationale: '生长运输合同',
         baseline: document,
       },
       'agent',

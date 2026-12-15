@@ -19,6 +19,7 @@ import {
   evidenceAttributes,
   keyDataSources,
   participantEntity,
+  participantEdges,
   referenceEdges,
   tracesTo,
   writeRoles,
@@ -189,11 +190,7 @@ export function traceEvidence(
         ...input.supportingEvidences.flatMap(({ key, tracesTo }) =>
           referenceEdges(key, tracesTo),
         ),
-        ...input.domainParticipants.flatMap((member) =>
-          member.kind === 'thing'
-            ? referenceEdges(member.key, member.tracesTo)
-            : [],
-        ),
+        ...participantEdges(input.domainParticipants),
       ],
     }).createdIds,
   );
