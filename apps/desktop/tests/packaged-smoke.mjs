@@ -26,6 +26,7 @@ import {
   checkDirectOrder,
 } from './workbench-layout.mjs';
 import {
+  checkDeliveryFocus,
   checkDockExit,
   checkStoryMotion,
   motionEvidence,
@@ -246,6 +247,7 @@ async function checkMotion(editor) {
         await sheet.waitFor({ state: 'detached' });
       }
     }
+    await checkDeliveryFocus(editor, sheet, reduced);
     await editor.getByRole('button', { name: '打开快速命令' }).click();
     await palette.waitFor();
     await editor.keyboard.press('Escape');

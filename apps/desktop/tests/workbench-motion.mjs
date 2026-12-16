@@ -85,6 +85,102 @@ export async function motionEvidence(page, error) {
   throw error;
 }
 
+export async function checkDeliveryFocus(page, sheet, reduced) {
+  const toggle = () => page.keyboard.press('ControlOrMeta+E');
+  const assertInside = async (action) => {
+    assert.equal(await sheet.count(), 1);
+    const inside = await sheet.evaluate(
+      (el) =>
+        el.dataset.state === 'open' && el.contains(document.activeElement),
+    );
+    assert(
+      inside,
+      JSON.stringify({
+        action,
+        trace: await page.evaluate(() => window.sheetTrace),
+      }),
+    );
+  };
+  await page.evaluate(() => {
+    window.sheetTrace = [];
+    const trace = new AbortController();
+    window.stopSheetTrace = () => trace.abort();
+    const log = (event) =>
+      window.sheetTrace.push([
+        event.type,
+        event.target.tagName,
+        event.target.getAttribute('role'),
+      ]);
+    document.addEventListener(
+      'focusScope.autoFocusOnMount',
+      (event) => {
+        log(event);
+        event.target.addEventListener('focusScope.autoFocusOnUnmount', log, {
+          signal: trace.signal,
+        });
+      },
+      { capture: true, signal: trace.signal },
+    );
+    document.addEventListener('focusin', log, { signal: trace.signal });
+  });
+  await toggle();
+  await sheet.waitFor();
+  for (const fraction of [0.3, 0.7]) {
+    await settle(sheet);
+    const tab = sheet
+      .getByRole('tablist', { name: '交付视图' })
+      .getByRole('tab', { selected: true });
+    await tab.focus();
+    const node = await sheet.elementHandle();
+    if (!reduced)
+      await armMotion(
+        page,
+        '[data-workbench-delivery], [data-slot="sheet-overlay"]',
+        'opacity',
+      );
+    await toggle();
+    if (reduced) await sheet.waitFor({ state: 'detached' });
+    else {
+      await seekMotion(page, fraction);
+      assert.equal(await sheet.getAttribute('data-state'), 'closed');
+      const opacity = await sheet.evaluate((el) =>
+        Number(getComputedStyle(el).opacity),
+      );
+      assert(opacity > 0 && opacity < 1, JSON.stringify({ fraction, opacity }));
+    }
+    await toggle();
+    await sheet.waitFor();
+    if (!reduced) {
+      assert(await sheet.evaluate((el, prev) => el === prev, node));
+      await resumeMotion(page);
+    }
+    await settle(sheet);
+    await assertInside('reopen at ' + fraction);
+    if (!reduced)
+      assert(await tab.evaluate((el) => el === document.activeElement));
+    for (const key of ['Shift+Tab', 'Tab']) {
+      await page.keyboard.press(key);
+      await assertInside(key);
+    }
+  }
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({ state: 'detached' });
+  for (let i = 0; i < 5; i++) await toggle();
+  await sheet.waitFor();
+  await settle(sheet);
+  await assertInside('five toggles');
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({ state: 'detached' });
+  await page.waitForFunction(() =>
+    document.activeElement?.closest('[data-region="canvas-stage"]'),
+  );
+  await page.evaluate(() => {
+    window.stopSheetTrace();
+    delete window.stopSheetTrace;
+    delete window.sheetTrace;
+  });
+}
+
 export async function checkDockExit(page, dock, reduced) {
   const body = dock.locator('[data-canvas-ai="dock"]');
   const input = page.getByRole('textbox', { name: '业务场景' });

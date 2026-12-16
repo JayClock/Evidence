@@ -177,6 +177,9 @@ const EditorWorkspace = ({
     useState(false);
   const [deliveryReadId, setDeliveryReadId] = useState<string>();
   const deliveryHandoff = useRef(false);
+  useLayoutEffect(() => {
+    if (isDeliveryOpen) deliveryHandoff.current = false;
+  }, [isDeliveryOpen]);
   const { contextKinds, contextLabels } = useMemo(() => {
     const contexts = state.document.entities.filter(isContextEntity);
     return {
@@ -1076,7 +1079,7 @@ const EditorWorkspace = ({
             modelActionsBlocked
               ? undefined
               : (entityId, capability) => {
-                  closeDelivery();
+                  closeDeliveryForAction();
                   void modeling.dispatchIntent({
                     focus: { kind: 'entities', nodeIds: [entityId] },
                     prompt: `请为「${capability}」补充一条可执行的故事。查阅操作请创建独立 read_story，写操作请使用业务或领域故事，复用已有前置步骤并运行 run_sensors。`,
@@ -1119,7 +1122,7 @@ const EditorWorkspace = ({
             openReview({ target: 'step', flowId: storyId, sequence }, stepId);
           }}
           onFocusEntity={(entityRef, lens) => {
-            closeDelivery();
+            closeDeliveryForAction();
             if (lens === 'engineering') focusEngineeringEntity(entityRef);
             else {
               showReview();
@@ -1127,7 +1130,7 @@ const EditorWorkspace = ({
             }
           }}
           onDebugFlow={(id, entityRef, sequence) => {
-            closeDelivery();
+            closeDeliveryForAction();
             playback.selectFlow(id, sequence);
             surfaces.openChainDebug();
             focusNode(entityRef);

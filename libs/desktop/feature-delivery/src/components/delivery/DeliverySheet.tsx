@@ -78,13 +78,65 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   onCloseAutoFocus,
   ...workspace
 }: DeliverySheetProps<Finding>) {
+  const content = useRef<HTMLDivElement>(null);
+  const closing = useRef<HTMLDivElement | null>(null);
+  const lastFocus = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const node = content.current;
+    if (!open) {
+      closing.current = node;
+      return;
+    }
+    // Presence reuses the focus scope on reversal; Radix autofocus runs only
+    // for a new mount. Do not disturb an already focused descendant.
+    const reused = node && node === closing.current;
+    closing.current = null;
+    if (!reused || node.contains(document.activeElement)) return;
+    const previous = lastFocus.current;
+    if (
+      previous &&
+      node.contains(previous) &&
+      !previous.matches(':disabled, [aria-disabled=true]')
+    ) {
+      previous.focus({ preventScroll: true });
+    }
+    if (!node.contains(document.activeElement)) {
+      node
+        .querySelector<HTMLElement>(
+          '[role="tablist"][aria-label="交付视图"] [role="tab"][aria-selected=true]',
+        )
+        ?.focus({ preventScroll: true });
+    }
+    if (!node.contains(document.activeElement))
+      node.focus({ preventScroll: true });
+  }, [open]);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
+        ref={content}
+        tabIndex={-1}
+        inert={!open}
+        onFocusCapture={(event) => {
+          if (
+            open &&
+            event.target !== event.currentTarget &&
+            event.currentTarget.contains(event.target)
+          )
+            lastFocus.current = event.target;
+        }}
         data-workbench-delivery=""
         className="top-(--spacing-topbar-height) h-auto w-[min(94vw,var(--spacing-delivery-sheet-max-width))] max-w-none xl:w-[min(84vw,var(--spacing-delivery-sheet-max-width))]"
         overlayClassName="top-(--spacing-topbar-height)"
-        onCloseAutoFocus={onCloseAutoFocus}
+        onCloseAutoFocus={(event) => {
+          // FocusScope dispatches after unmount, possibly after a new open.
+          if (event.target !== closing.current) {
+            event.preventDefault();
+            return;
+          }
+          closing.current = null;
+          lastFocus.current = null;
+          onCloseAutoFocus?.(event);
+        }}
       >
         <SheetDescription className="sr-only">
           查看模型投影的接口契约和验收场景

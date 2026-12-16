@@ -8,6 +8,7 @@ import {
 import { chooseOption } from '@evidence/desktop-testing/select';
 import { useState } from 'react';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -186,6 +187,39 @@ const show = (
 afterEach(() => vi.unstubAllGlobals());
 
 describe('DeliverySheet', () => {
+  it('ignores delayed close autofocus from a superseded content node', () => {
+    vi.useFakeTimers();
+    try {
+      const onCloseAutoFocus = vi.fn();
+      const sheet = (open: boolean) => (
+        <DeliverySheet
+          open={open}
+          onOpenChange={vi.fn()}
+          onCloseAutoFocus={onCloseAutoFocus}
+          tab="openapi"
+          onTabChange={vi.fn()}
+          hub={controller()}
+          pendingPersistence={false}
+          externalChange={false}
+        />
+      );
+      const { rerender } = render(sheet(true));
+      const first = screen.getByRole('dialog');
+      rerender(sheet(false));
+      rerender(sheet(true));
+      const next = screen.getByRole('dialog');
+      expect(next).not.toBe(first);
+      act(() => vi.runOnlyPendingTimers());
+      expect(onCloseAutoFocus).not.toHaveBeenCalled();
+      expect(next).toContainElement(document.activeElement as HTMLElement);
+      rerender(sheet(false));
+      act(() => vi.runOnlyPendingTimers());
+      expect(onCloseAutoFocus).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('jumps from a connectivity finding to the engineering canvas', () => {
     const network = reviewNetwork([sign, ship]);
     const { onFocusEntity } = show(
