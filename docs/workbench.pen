@@ -19,214 +19,11 @@
           "clip": true,
           "children": [
             {
-              "type": "frame",
-              "id": "Rwep3",
+              "id": "MXc5x",
+              "type": "ref",
+              "ref": "ui:XFiHV",
               "name": "DashboardNavbar",
-              "metadata": {
-                "type": "studioSize",
-                "height": "spacing-dashboard-navbar-height"
-              },
-              "width": "fill_container",
-              "height": 56,
-              "stroke": "$ui:border",
-              "strokeWidth": {
-                "bottom": 1
-              },
-              "strokeAlignment": "inner",
-              "fill": "$ui:surface",
-              "padding": [
-                0,
-                32,
-                0,
-                86
-              ],
-              "justifyContent": "space_between",
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "frame",
-                  "id": "UbgjW",
-                  "name": "Evidence Studio 品牌",
-                  "gap": 12,
-                  "alignItems": "center",
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "R2Dgjs",
-                      "name": "Evidence Studio 标识",
-                      "width": 28,
-                      "height": 28,
-                      "fill": "$ui:primary",
-                      "cornerRadius": 6,
-                      "justifyContent": "center",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "YgFCg",
-                          "name": "品牌符号",
-                          "fill": "$ui:primary-foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 14,
-                          "fontWeight": "700",
-                          "lineHeight": 1.4,
-                          "content": "❖"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "text",
-                      "id": "Yj6LV",
-                      "name": "品牌名称",
-                      "fill": "$ui:foreground",
-                      "fontFamily": "Inter",
-                      "fontSize": 14,
-                      "fontWeight": "700",
-                      "lineHeight": 1.4,
-                      "content": "Evidence Studio"
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "sFvtm",
-                  "name": "顶栏次级入口",
-                  "gap": 10,
-                  "alignItems": "center",
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "D4ZO4r",
-                      "name": "AiModelStatusPill",
-                      "height": 24,
-                      "stroke": "$ui:border",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
-                      "fill": "$ui:background",
-                      "cornerRadius": 12,
-                      "gap": 6,
-                      "padding": [
-                        0,
-                        10
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "ellipse",
-                          "id": "j4Xi6",
-                          "name": "AI 状态点",
-                          "width": 6,
-                          "height": 6,
-                          "fill": "$ui:success"
-                        },
-                        {
-                          "type": "text",
-                          "id": "RFNbu",
-                          "name": "当前模型",
-                          "fill": "$ui:secondary-foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "lineHeight": 1.4,
-                          "content": "OpenAI · gpt-5.2"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "yB4Xa",
-                      "name": "按钮 · 设置",
-                      "width": 28,
-                      "height": 28,
-                      "cornerRadius": 6,
-                      "gap": 7,
-                      "justifyContent": "center",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "icon",
-                          "id": "fuP8I",
-                          "name": "图标 · settings-2",
-                          "width": 16,
-                          "height": 16,
-                          "library": "lucide",
-                          "icon": "settings-2",
-                          "fill": "$ui:muted-foreground"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "wj82H",
-                      "name": "按钮 · 打开本地项目",
-                      "height": 32,
-                      "stroke": "$ui:border",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
-                      "fill": "$ui:surface",
-                      "cornerRadius": 6,
-                      "gap": 6,
-                      "padding": [
-                        0,
-                        10
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "icon",
-                          "id": "D8Gi4i",
-                          "name": "图标 · folder-open",
-                          "width": 15,
-                          "height": 15,
-                          "library": "lucide",
-                          "icon": "folder-open",
-                          "fill": "$ui:secondary-foreground"
-                        },
-                        {
-                          "type": "text",
-                          "id": "uo7OB",
-                          "name": "按钮标签",
-                          "fill": "$ui:foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 12,
-                          "fontWeight": "500",
-                          "lineHeight": 1.4,
-                          "content": "打开本地项目"
-                        },
-                        {
-                          "type": "frame",
-                          "id": "G3Va4T",
-                          "name": "快捷键 ⌘O",
-                          "height": 18,
-                          "stroke": "$ui:border",
-                          "strokeWidth": 1,
-                          "strokeAlignment": "inner",
-                          "fill": "$ui:muted",
-                          "cornerRadius": 4,
-                          "padding": [
-                            0,
-                            4
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "Mw30Z",
-                              "name": "键位",
-                              "fill": "$ui:muted-foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "500",
-                              "lineHeight": 1.4,
-                              "content": "⌘O"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
+              "width": "fill_container"
             },
             {
               "type": "frame",
@@ -321,103 +118,32 @@
                               ]
                             },
                             {
-                              "type": "frame",
-                              "id": "js4KZ",
-                              "name": "按钮 · 导入文件",
-                              "height": 28,
-                              "stroke": "$ui:border",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "fill": "$ui:surface",
-                              "cornerRadius": 6,
-                              "gap": 6,
-                              "padding": [
-                                0,
-                                8
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "xBtgj",
-                                  "name": "图标 · paperclip",
-                                  "width": 15,
-                                  "height": 15,
-                                  "library": "lucide",
-                                  "icon": "paperclip",
-                                  "fill": "$ui:secondary-foreground"
+                              "id": "h4sAB",
+                              "type": "ref",
+                              "ref": "ui:ButtonOutline",
+                              "name": "导入文件",
+                              "descendants": {
+                                "ui:D81MUD": {
+                                  "enabled": true
                                 },
-                                {
-                                  "type": "text",
-                                  "id": "fa3dT",
-                                  "name": "按钮标签",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 12,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.4,
+                                "ui:ButtonOutlineLabel": {
                                   "content": "导入文件"
                                 }
-                              ]
+                              }
                             },
                             {
-                              "type": "frame",
-                              "id": "Fs1og",
-                              "name": "按钮 · 展开",
-                              "height": 28,
-                              "stroke": "$ui:border",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "fill": "$ui:surface",
-                              "cornerRadius": 6,
-                              "gap": 6,
-                              "padding": [
-                                0,
-                                8
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "SPRQA",
-                                  "name": "按钮标签",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 12,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.4,
+                              "id": "uY0Bx",
+                              "type": "ref",
+                              "ref": "ui:ButtonOutline",
+                              "name": "展开",
+                              "descendants": {
+                                "ui:ButtonOutlineLabel": {
                                   "content": "展开"
                                 },
-                                {
-                                  "type": "frame",
-                                  "id": "dB9q7",
-                                  "name": "快捷键 ⌘I",
-                                  "height": 18,
-                                  "stroke": "$ui:border",
-                                  "strokeWidth": 1,
-                                  "strokeAlignment": "inner",
-                                  "fill": "$ui:muted",
-                                  "cornerRadius": 4,
-                                  "padding": [
-                                    0,
-                                    4
-                                  ],
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "Si0zd",
-                                      "name": "键位",
-                                      "fill": "$ui:muted-foreground",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 10,
-                                      "fontWeight": "500",
-                                      "lineHeight": 1.4,
-                                      "content": "⌘I"
-                                    }
-                                  ]
+                                "ui:rgudu": {
+                                  "enabled": true
                                 }
-                              ]
+                              }
                             }
                           ]
                         }
@@ -11397,214 +11123,11 @@
           "clip": true,
           "children": [
             {
-              "type": "frame",
-              "id": "Of1ze",
+              "id": "OlskQ",
+              "type": "ref",
+              "ref": "ui:XFiHV",
               "name": "DashboardNavbar",
-              "metadata": {
-                "type": "studioSize",
-                "height": "spacing-dashboard-navbar-height"
-              },
-              "width": "fill_container",
-              "height": 56,
-              "stroke": "$ui:border",
-              "strokeWidth": {
-                "bottom": 1
-              },
-              "strokeAlignment": "inner",
-              "fill": "$ui:surface",
-              "padding": [
-                0,
-                32,
-                0,
-                86
-              ],
-              "justifyContent": "space_between",
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "frame",
-                  "id": "l9xYA",
-                  "name": "Evidence Studio 品牌",
-                  "gap": 12,
-                  "alignItems": "center",
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "QaT7V",
-                      "name": "Evidence Studio 标识",
-                      "width": 28,
-                      "height": 28,
-                      "fill": "$ui:primary",
-                      "cornerRadius": 6,
-                      "justifyContent": "center",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "uSPhV",
-                          "name": "品牌符号",
-                          "fill": "$ui:primary-foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 14,
-                          "fontWeight": "700",
-                          "lineHeight": 1.4,
-                          "content": "❖"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "text",
-                      "id": "PQPI6",
-                      "name": "品牌名称",
-                      "fill": "$ui:foreground",
-                      "fontFamily": "Inter",
-                      "fontSize": 14,
-                      "fontWeight": "700",
-                      "lineHeight": 1.4,
-                      "content": "Evidence Studio"
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "c3oh25",
-                  "name": "顶栏次级入口",
-                  "gap": 10,
-                  "alignItems": "center",
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "sutTL",
-                      "name": "AiModelStatusPill",
-                      "height": 24,
-                      "stroke": "$ui:border",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
-                      "fill": "$ui:background",
-                      "cornerRadius": 12,
-                      "gap": 6,
-                      "padding": [
-                        0,
-                        10
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "ellipse",
-                          "id": "eEbwS",
-                          "name": "AI 状态点",
-                          "width": 6,
-                          "height": 6,
-                          "fill": "$ui:success"
-                        },
-                        {
-                          "type": "text",
-                          "id": "z8YZAG",
-                          "name": "当前模型",
-                          "fill": "$ui:secondary-foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "lineHeight": 1.4,
-                          "content": "OpenAI · gpt-5.2"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "d7jeMZ",
-                      "name": "按钮 · 设置",
-                      "width": 28,
-                      "height": 28,
-                      "cornerRadius": 6,
-                      "gap": 7,
-                      "justifyContent": "center",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "icon",
-                          "id": "KOWMF",
-                          "name": "图标 · settings-2",
-                          "width": 16,
-                          "height": 16,
-                          "library": "lucide",
-                          "icon": "settings-2",
-                          "fill": "$ui:muted-foreground"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "XMKAY",
-                      "name": "按钮 · 打开本地项目",
-                      "height": 32,
-                      "stroke": "$ui:border",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
-                      "fill": "$ui:surface",
-                      "cornerRadius": 6,
-                      "gap": 6,
-                      "padding": [
-                        0,
-                        10
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "icon",
-                          "id": "PQpTp",
-                          "name": "图标 · folder-open",
-                          "width": 15,
-                          "height": 15,
-                          "library": "lucide",
-                          "icon": "folder-open",
-                          "fill": "$ui:secondary-foreground"
-                        },
-                        {
-                          "type": "text",
-                          "id": "TTzzy",
-                          "name": "按钮标签",
-                          "fill": "$ui:foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 12,
-                          "fontWeight": "500",
-                          "lineHeight": 1.4,
-                          "content": "打开本地项目"
-                        },
-                        {
-                          "type": "frame",
-                          "id": "Qno38",
-                          "name": "快捷键 ⌘O",
-                          "height": 18,
-                          "stroke": "$ui:border",
-                          "strokeWidth": 1,
-                          "strokeAlignment": "inner",
-                          "fill": "$ui:muted",
-                          "cornerRadius": 4,
-                          "padding": [
-                            0,
-                            4
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "P0l9fO",
-                              "name": "键位",
-                              "fill": "$ui:muted-foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "500",
-                              "lineHeight": 1.4,
-                              "content": "⌘O"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
+              "width": "fill_container"
             },
             {
               "type": "frame",
@@ -11704,6 +11227,9 @@
                                   "ref": "ui:ButtonOutline",
                                   "name": "选择或拖入文件",
                                   "descendants": {
+                                    "ui:D81MUD": {
+                                      "enabled": true
+                                    },
                                     "ui:ButtonOutlineLabel": {
                                       "content": "选择或拖入文件"
                                     }
@@ -11837,23 +11363,12 @@
                                   "alignItems": "center",
                                   "children": [
                                     {
-                                      "id": "studio645",
+                                      "id": "HHyY0",
                                       "type": "ref",
-                                      "ref": "ui:Kbd",
-                                      "name": "⌘↵",
-                                      "descendants": {
-                                        "ui:KbdLabel": {
-                                          "content": "⌘↵"
-                                        }
-                                      }
-                                    },
-                                    {
-                                      "id": "studio646",
-                                      "type": "ref",
-                                      "ref": "ui:ButtonDisabled",
+                                      "ref": "ui:aMeJH",
                                       "name": "开始 AI 起草",
                                       "descendants": {
-                                        "ui:ButtonDisabledLabel": {
+                                        "ui:XjEWo": {
                                           "content": "开始 AI 起草"
                                         }
                                       }
@@ -11914,59 +11429,10 @@
                               ]
                             },
                             {
-                              "type": "frame",
-                              "id": "AUNum",
-                              "name": "按钮 · 自定义新建",
-                              "height": 28,
-                              "cornerRadius": 6,
-                              "gap": 6,
-                              "padding": [
-                                0,
-                                8
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "UlMyk",
-                                  "name": "按钮标签",
-                                  "fill": "$ui:muted-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 12,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.4,
-                                  "content": "自定义新建"
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "msTSs",
-                                  "name": "快捷键 ⌘N",
-                                  "height": 18,
-                                  "stroke": "$ui:border",
-                                  "strokeWidth": 1,
-                                  "strokeAlignment": "inner",
-                                  "fill": "$ui:muted",
-                                  "cornerRadius": 4,
-                                  "padding": [
-                                    0,
-                                    4
-                                  ],
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "VU4j7",
-                                      "name": "键位",
-                                      "fill": "$ui:muted-foreground",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 10,
-                                      "fontWeight": "500",
-                                      "lineHeight": 1.4,
-                                      "content": "⌘N"
-                                    }
-                                  ]
-                                }
-                              ]
+                              "id": "hk3o7",
+                              "type": "ref",
+                              "ref": "ui:DiaNr",
+                              "name": "自定义新建"
                             }
                           ]
                         },
@@ -12533,214 +11999,11 @@
           "clip": true,
           "children": [
             {
-              "type": "frame",
-              "id": "K2JbKo",
+              "id": "RVzCu",
+              "type": "ref",
+              "ref": "ui:XFiHV",
               "name": "DashboardNavbar",
-              "metadata": {
-                "type": "studioSize",
-                "height": "spacing-dashboard-navbar-height"
-              },
-              "width": "fill_container",
-              "height": 56,
-              "stroke": "$ui:border",
-              "strokeWidth": {
-                "bottom": 1
-              },
-              "strokeAlignment": "inner",
-              "fill": "$ui:surface",
-              "padding": [
-                0,
-                32,
-                0,
-                86
-              ],
-              "justifyContent": "space_between",
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "frame",
-                  "id": "rzAFD",
-                  "name": "Evidence Studio 品牌",
-                  "gap": 12,
-                  "alignItems": "center",
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "Cdp8a",
-                      "name": "Evidence Studio 标识",
-                      "width": 28,
-                      "height": 28,
-                      "fill": "$ui:primary",
-                      "cornerRadius": 6,
-                      "justifyContent": "center",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "QqYuU",
-                          "name": "品牌符号",
-                          "fill": "$ui:primary-foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 14,
-                          "fontWeight": "700",
-                          "lineHeight": 1.4,
-                          "content": "❖"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "text",
-                      "id": "SQvLl",
-                      "name": "品牌名称",
-                      "fill": "$ui:foreground",
-                      "fontFamily": "Inter",
-                      "fontSize": 14,
-                      "fontWeight": "700",
-                      "lineHeight": 1.4,
-                      "content": "Evidence Studio"
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "CGoJV",
-                  "name": "顶栏次级入口",
-                  "gap": 10,
-                  "alignItems": "center",
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "NhEZa",
-                      "name": "AiModelStatusPill",
-                      "height": 24,
-                      "stroke": "$ui:border",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
-                      "fill": "$ui:background",
-                      "cornerRadius": 12,
-                      "gap": 6,
-                      "padding": [
-                        0,
-                        10
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "ellipse",
-                          "id": "X4N4TV",
-                          "name": "AI 状态点",
-                          "width": 6,
-                          "height": 6,
-                          "fill": "$ui:success"
-                        },
-                        {
-                          "type": "text",
-                          "id": "MpDM0",
-                          "name": "当前模型",
-                          "fill": "$ui:secondary-foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "lineHeight": 1.4,
-                          "content": "OpenAI · gpt-5.2"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "O9WVwf",
-                      "name": "按钮 · 设置",
-                      "width": 28,
-                      "height": 28,
-                      "cornerRadius": 6,
-                      "gap": 7,
-                      "justifyContent": "center",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "icon",
-                          "id": "ccKt8",
-                          "name": "图标 · settings-2",
-                          "width": 16,
-                          "height": 16,
-                          "library": "lucide",
-                          "icon": "settings-2",
-                          "fill": "$ui:muted-foreground"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "RuqFO",
-                      "name": "按钮 · 打开本地项目",
-                      "height": 32,
-                      "stroke": "$ui:border",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
-                      "fill": "$ui:surface",
-                      "cornerRadius": 6,
-                      "gap": 6,
-                      "padding": [
-                        0,
-                        10
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "icon",
-                          "id": "IVpWO",
-                          "name": "图标 · folder-open",
-                          "width": 15,
-                          "height": 15,
-                          "library": "lucide",
-                          "icon": "folder-open",
-                          "fill": "$ui:secondary-foreground"
-                        },
-                        {
-                          "type": "text",
-                          "id": "loBrb",
-                          "name": "按钮标签",
-                          "fill": "$ui:foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 12,
-                          "fontWeight": "500",
-                          "lineHeight": 1.4,
-                          "content": "打开本地项目"
-                        },
-                        {
-                          "type": "frame",
-                          "id": "gCufp",
-                          "name": "快捷键 ⌘O",
-                          "height": 18,
-                          "stroke": "$ui:border",
-                          "strokeWidth": 1,
-                          "strokeAlignment": "inner",
-                          "fill": "$ui:muted",
-                          "cornerRadius": 4,
-                          "padding": [
-                            0,
-                            4
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "uQrB9",
-                              "name": "键位",
-                              "fill": "$ui:muted-foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "500",
-                              "lineHeight": 1.4,
-                              "content": "⌘O"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
+              "width": "fill_container"
             },
             {
               "type": "frame",
@@ -12801,8 +12064,22 @@
                                   "ref": "ui:ButtonOutline",
                                   "name": "选择或拖入文件",
                                   "descendants": {
+                                    "ui:D81MUD": {
+                                      "enabled": true
+                                    },
                                     "ui:ButtonOutlineLabel": {
                                       "content": "选择或拖入文件"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "eOebb",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonGhost",
+                                  "name": "收起",
+                                  "descendants": {
+                                    "ui:ButtonGhostLabel": {
+                                      "content": "收起"
                                     }
                                   }
                                 }
@@ -12934,23 +12211,12 @@
                                   "alignItems": "center",
                                   "children": [
                                     {
-                                      "id": "studio663",
+                                      "id": "Mrq7x",
                                       "type": "ref",
-                                      "ref": "ui:Kbd",
-                                      "name": "⌘↵",
-                                      "descendants": {
-                                        "ui:KbdLabel": {
-                                          "content": "⌘↵"
-                                        }
-                                      }
-                                    },
-                                    {
-                                      "id": "studio664",
-                                      "type": "ref",
-                                      "ref": "ui:ButtonDefault",
+                                      "ref": "ui:ButtonMd",
                                       "name": "开始 AI 起草",
                                       "descendants": {
-                                        "ui:ButtonDefaultLabel": {
+                                        "ui:ButtonMdLabel": {
                                           "content": "开始 AI 起草"
                                         }
                                       }
@@ -13635,206 +12901,19 @@
           "clip": true,
           "children": [
             {
-              "type": "frame",
-              "id": "eAlFN",
+              "id": "Sop9c",
+              "type": "ref",
+              "ref": "ui:XFiHV",
               "name": "DashboardNavbar",
-              "metadata": {
-                "type": "studioSize",
-                "height": "spacing-dashboard-navbar-height"
-              },
               "width": "fill_container",
-              "height": 56,
-              "stroke": "$ui:border",
-              "strokeWidth": {
-                "bottom": 1
-              },
-              "strokeAlignment": "inner",
-              "fill": "$ui:surface",
-              "padding": [
-                0,
-                32,
-                0,
-                86
-              ],
-              "justifyContent": "space_between",
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "frame",
-                  "id": "khjbj",
-                  "name": "Evidence Studio 品牌",
-                  "gap": 12,
-                  "alignItems": "center",
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "i6cbvI",
-                      "name": "Evidence Studio 标识",
-                      "width": 28,
-                      "height": 28,
-                      "fill": "$ui:primary",
-                      "cornerRadius": 6,
-                      "justifyContent": "center",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "O5Fo4Y",
-                          "name": "品牌符号",
-                          "fill": "$ui:primary-foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 14,
-                          "fontWeight": "700",
-                          "lineHeight": 1.4,
-                          "content": "❖"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "text",
-                      "id": "J2YHcd",
-                      "name": "品牌名称",
-                      "fill": "$ui:foreground",
-                      "fontFamily": "Inter",
-                      "fontSize": 14,
-                      "fontWeight": "700",
-                      "lineHeight": 1.4,
-                      "content": "Evidence Studio"
-                    }
-                  ]
+              "descendants": {
+                "ui:K1isT": {
+                  "enabled": false
                 },
-                {
-                  "type": "frame",
-                  "id": "NzjAD",
-                  "name": "顶栏次级入口",
-                  "gap": 10,
-                  "alignItems": "center",
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "L0Xv2",
-                      "name": "AiModelStatusPill",
-                      "height": 24,
-                      "stroke": "$ui:border",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
-                      "fill": "$ui:background",
-                      "cornerRadius": 12,
-                      "gap": 6,
-                      "padding": [
-                        0,
-                        10
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "G9YRfR",
-                          "name": "当前模型",
-                          "fill": "$ui:secondary-foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "lineHeight": 1.4,
-                          "content": "AI · 未配置"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "QfKuL",
-                      "name": "按钮 · 设置",
-                      "width": 28,
-                      "height": 28,
-                      "cornerRadius": 6,
-                      "gap": 7,
-                      "justifyContent": "center",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "icon",
-                          "id": "Ccvoq",
-                          "name": "图标 · settings-2",
-                          "width": 16,
-                          "height": 16,
-                          "library": "lucide",
-                          "icon": "settings-2",
-                          "fill": "$ui:muted-foreground"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "l5pHEf",
-                      "name": "按钮 · 打开本地项目",
-                      "height": 32,
-                      "stroke": "$ui:border",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
-                      "fill": "$ui:surface",
-                      "cornerRadius": 6,
-                      "gap": 6,
-                      "padding": [
-                        0,
-                        10
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "icon",
-                          "id": "Wq7zt",
-                          "name": "图标 · folder-open",
-                          "width": 15,
-                          "height": 15,
-                          "library": "lucide",
-                          "icon": "folder-open",
-                          "fill": "$ui:secondary-foreground"
-                        },
-                        {
-                          "type": "text",
-                          "id": "X59FAs",
-                          "name": "按钮标签",
-                          "fill": "$ui:foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 12,
-                          "fontWeight": "500",
-                          "lineHeight": 1.4,
-                          "content": "打开本地项目"
-                        },
-                        {
-                          "type": "frame",
-                          "id": "yDiU7",
-                          "name": "快捷键 ⌘O",
-                          "height": 18,
-                          "stroke": "$ui:border",
-                          "strokeWidth": 1,
-                          "strokeAlignment": "inner",
-                          "fill": "$ui:muted",
-                          "cornerRadius": 4,
-                          "padding": [
-                            0,
-                            4
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "MjdG2",
-                              "name": "键位",
-                              "fill": "$ui:muted-foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "500",
-                              "lineHeight": 1.4,
-                              "content": "⌘O"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
+                "ui:gOU50": {
+                  "content": "AI · 未配置"
                 }
-              ]
+              }
             },
             {
               "type": "frame",
@@ -13994,6 +13073,9 @@
                                   "ref": "ui:ButtonOutline",
                                   "name": "选择或拖入文件",
                                   "descendants": {
+                                    "ui:D81MUD": {
+                                      "enabled": true
+                                    },
                                     "ui:ButtonOutlineLabel": {
                                       "content": "选择或拖入文件"
                                     }
@@ -14127,23 +13209,12 @@
                                   "alignItems": "center",
                                   "children": [
                                     {
-                                      "id": "studio303",
+                                      "id": "iiLE2",
                                       "type": "ref",
-                                      "ref": "ui:Kbd",
-                                      "name": "⌘↵",
-                                      "descendants": {
-                                        "ui:KbdLabel": {
-                                          "content": "⌘↵"
-                                        }
-                                      }
-                                    },
-                                    {
-                                      "id": "studio304",
-                                      "type": "ref",
-                                      "ref": "ui:ButtonDefault",
+                                      "ref": "ui:ButtonMd",
                                       "name": "打开草稿",
                                       "descendants": {
-                                        "ui:ButtonDefaultLabel": {
+                                        "ui:ButtonMdLabel": {
                                           "content": "打开草稿"
                                         }
                                       }
@@ -14204,59 +13275,10 @@
                               ]
                             },
                             {
-                              "type": "frame",
-                              "id": "Qm9TH",
-                              "name": "按钮 · 自定义新建",
-                              "height": 28,
-                              "cornerRadius": 6,
-                              "gap": 6,
-                              "padding": [
-                                0,
-                                8
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "Tclce",
-                                  "name": "按钮标签",
-                                  "fill": "$ui:muted-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 12,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.4,
-                                  "content": "自定义新建"
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "CUqOv",
-                                  "name": "快捷键 ⌘N",
-                                  "height": 18,
-                                  "stroke": "$ui:border",
-                                  "strokeWidth": 1,
-                                  "strokeAlignment": "inner",
-                                  "fill": "$ui:muted",
-                                  "cornerRadius": 4,
-                                  "padding": [
-                                    0,
-                                    4
-                                  ],
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "MCnBv",
-                                      "name": "键位",
-                                      "fill": "$ui:muted-foreground",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 10,
-                                      "fontWeight": "500",
-                                      "lineHeight": 1.4,
-                                      "content": "⌘N"
-                                    }
-                                  ]
-                                }
-                              ]
+                              "id": "kaZI0",
+                              "type": "ref",
+                              "ref": "ui:DiaNr",
+                              "name": "自定义新建"
                             }
                           ]
                         },
@@ -14571,12 +13593,12 @@
                           "content": "空输入状态"
                         },
                         {
-                          "id": "studio313",
+                          "id": "DPjpV",
                           "type": "ref",
-                          "ref": "ui:ButtonDisabled",
+                          "ref": "ui:aMeJH",
                           "name": "打开草稿",
                           "descendants": {
-                            "ui:ButtonDisabledLabel": {
+                            "ui:XjEWo": {
                               "content": "打开草稿"
                             }
                           }

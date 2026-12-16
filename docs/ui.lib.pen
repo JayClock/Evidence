@@ -764,7 +764,7 @@
                 {
                   "type": "frame",
                   "id": "ButtonMd",
-                  "name": "Button / 打开模型",
+                  "name": "Button / default md",
                   "metadata": {
                     "type": "studioSize",
                     "height": "spacing-control-md"
@@ -784,6 +784,16 @@
                   "alignItems": "center",
                   "children": [
                     {
+                      "type": "icon",
+                      "id": "QFKZH",
+                      "name": "起草",
+                      "width": 16,
+                      "height": 16,
+                      "library": "lucide",
+                      "icon": "sparkles",
+                      "fill": "$primary-foreground"
+                    },
+                    {
                       "type": "text",
                       "id": "ButtonMdLabel",
                       "name": "打开模型",
@@ -792,7 +802,17 @@
                       "fontSize": "$text-control-md",
                       "fontWeight": "500",
                       "lineHeight": 1.45,
-                      "content": "打开模型"
+                      "content": "开始 AI 起草"
+                    },
+                    {
+                      "type": "text",
+                      "id": "k74w7",
+                      "name": "提交快捷键",
+                      "fill": "$primary-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control-md",
+                      "fontWeight": "500",
+                      "content": "⌘↵"
                     }
                   ]
                 }
@@ -987,6 +1007,16 @@
               "alignItems": "center",
               "children": [
                 {
+                  "type": "icon",
+                  "id": "ZnnDl",
+                  "name": "起草",
+                  "width": 16,
+                  "height": 16,
+                  "library": "lucide",
+                  "icon": "sparkles",
+                  "fill": "$primary-foreground"
+                },
+                {
                   "type": "text",
                   "id": "XjEWo",
                   "name": "Label",
@@ -996,6 +1026,16 @@
                   "fontWeight": "500",
                   "lineHeight": 1.45,
                   "content": "打开草稿"
+                },
+                {
+                  "type": "text",
+                  "id": "gNzTb",
+                  "name": "提交快捷键",
+                  "fill": "$primary-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$text-control-md",
+                  "fontWeight": "500",
+                  "content": "⌘↵"
                 }
               ]
             },
@@ -1023,6 +1063,16 @@
               "alignItems": "center",
               "children": [
                 {
+                  "type": "icon",
+                  "id": "F6aX5N",
+                  "name": "起草",
+                  "width": 16,
+                  "height": 16,
+                  "library": "lucide",
+                  "icon": "sparkles",
+                  "fill": "$primary-foreground"
+                },
+                {
                   "type": "text",
                   "id": "IJLeN",
                   "name": "Label",
@@ -1032,6 +1082,16 @@
                   "fontWeight": "500",
                   "lineHeight": 1.45,
                   "content": "开始 AI 起草"
+                },
+                {
+                  "type": "text",
+                  "id": "q80fZw",
+                  "name": "提交快捷键",
+                  "fill": "$primary-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$text-control-md",
+                  "fontWeight": "500",
+                  "content": "⌘↵"
                 },
                 {
                   "type": "icon",
@@ -4125,6 +4185,136 @@
                           ]
                         }
                       ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "XFiHV",
+              "name": "DashboardNavbar",
+              "metadata": {
+                "type": "studioSize",
+                "height": "spacing-dashboard-navbar-height"
+              },
+              "width": 1024,
+              "height": 56,
+              "stroke": "$border",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "fill": "$surface",
+              "reusable": true,
+              "padding": [
+                0,
+                32,
+                0,
+                86
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Y5Wrj6",
+                  "name": "品牌",
+                  "gap": 12,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "eqVhs",
+                      "name": "Evidence Studio",
+                      "width": 28,
+                      "height": 28,
+                      "fill": "$primary",
+                      "cornerRadius": 6,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "z7aVfG",
+                          "name": "标识",
+                          "fill": "$primary-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
+                          "fontWeight": "700",
+                          "lineHeight": 1.4,
+                          "content": "❖"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "DAuEY",
+                      "name": "品牌名称",
+                      "fill": "$foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 14,
+                      "fontWeight": "700",
+                      "lineHeight": 1.4,
+                      "content": "Evidence Studio"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "f6wC4",
+                  "name": "顶栏操作",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Um2JZ",
+                      "name": "AiModelStatusPill",
+                      "height": 24,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "fill": "$background",
+                      "cornerRadius": 12,
+                      "gap": 6,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "K1isT",
+                          "name": "AI 状态点",
+                          "width": 6,
+                          "height": 6,
+                          "fill": "$success"
+                        },
+                        {
+                          "type": "text",
+                          "id": "gOU50",
+                          "name": "当前模型",
+                          "fill": "$secondary-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.4,
+                          "content": "OpenAI · gpt-5.2"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "FA666",
+                      "type": "ref",
+                      "ref": "zuvfI",
+                      "name": "打开设置"
+                    },
+                    {
+                      "id": "r6Bwq4",
+                      "type": "ref",
+                      "ref": "HYbAf",
+                      "name": "打开本地项目"
                     }
                   ]
                 }

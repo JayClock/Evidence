@@ -25,6 +25,7 @@ import ts from 'typescript';
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { loadNxGraph } from '../architecture/check-c4-drift.mjs';
 import { checkPencil } from './check-pencil.mjs';
+import { checkWorkbench } from './workbench-contract.mjs';
 import { checkDesignTokens, designContract } from './design-tokens.mjs';
 
 export const DOCS_DIR = path.join('apps', 'docs');
@@ -902,12 +903,12 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
     try {
       const design = read('DESIGN.md');
       const css = read('apps/desktop/src/renderer/styles.css');
-      const pencil = checkPencil(
-        JSON.parse(read('docs/workbench.pen')),
-        JSON.parse(read('docs/ui.lib.pen')),
-      );
+      const canvas = JSON.parse(read('docs/workbench.pen'));
+      const library = JSON.parse(read('docs/ui.lib.pen'));
+      const pencil = checkPencil(canvas, library);
       errors.push(
         ...pencil.errors,
+        ...checkWorkbench(canvas, library),
         ...checkMotionTokens(design, css, pencil.variables),
         ...checkDesignTokens(
           designContract(design),

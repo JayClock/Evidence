@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { checkPencil } from './check-pencil.mjs';
+import { checkWorkbench } from './workbench-contract.mjs';
 import { color, designContract, checkDesignTokens } from './design-tokens.mjs';
 import {
   checkMotionTokens,
@@ -291,6 +292,50 @@ test('rejects font drift and fixed dimensions hidden in nested instances', () =>
   const errors = checkPencil(canvas, library).errors.join('\n');
   assert.match(errors, /ButtonMd.*label.fontSize.*expected \$text-control-md/);
   assert.match(errors, /injected.*ui:testControl.height.*control size/);
+});
+
+function shippedPair() {
+  const canvas = JSON.parse(read('docs/workbench.pen'));
+  const library = JSON.parse(read('docs/ui.lib.pen'));
+  function find(node, id) {
+    if (node.id === id) return node;
+    for (const parent of [node, ...Object.values(node.descendants ?? {})]) {
+      for (const child of parent.children ?? []) {
+        const found = find(child, id);
+        if (found) return found;
+      }
+    }
+  }
+  return {
+    board: (id) => find(canvas, id),
+    master: (id) => find(library, id),
+    check: () => checkWorkbench(canvas, library).join('\n'),
+  };
+}
+
+test('checks the actual navbar row, not instance totals or layer names', () => {
+  const { board, master, check } = shippedPair();
+  const open = master('r6Bwq4');
+  board('mgEWn').children.push({
+    ...open,
+    id: 'elsewhere',
+    ref: `ui:${open.ref}`,
+  });
+  delete open.ref;
+  open.type = 'frame';
+  assert.match(check(), /mgEWn.*DashboardNavbar\/actions.*frame.*outline md/);
+});
+
+test('accepts copy overrides but not a hidden or undersized submit', () => {
+  const { board, check } = shippedPair();
+  const submit = board('studio305').children[0];
+  submit.descendants['ui:ButtonMdLabel'].content = '打开本机草稿';
+  assert.equal(check(), '');
+  submit.enabled = false;
+  assert.match(check(), /B2l59.*ComposerBody\/submit.*missing/);
+  submit.enabled = true;
+  submit.ref = 'ui:ButtonDefault';
+  assert.match(check(), /B2l59.*submit.*ButtonDefault.*ButtonMd/);
 });
 
 test('retains the shared shells, unsent source and settings actions on the shipped boards', () => {
