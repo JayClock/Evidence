@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { cp } from 'node:fs/promises';
+import path from 'node:path';
 
 async function checkSettings(page, workspace, width, height) {
   await page.getByRole('button', { name: '打开设置' }).click();
@@ -63,6 +65,53 @@ export async function checkDraft(dashboard, context) {
   await dashboard
     .getByRole('button', { ...preference, pressed: true })
     .waitFor();
+}
+
+// Use the same authored story as 02a/02b, not the generated template flow.
+export async function checkDirectOrder(editor, context, temp) {
+  const sample = path.join(temp, 'direct-order');
+  await cp(
+    new URL('../../../examples/commodity-rfp/.evidence/', import.meta.url),
+    path.join(sample, '.evidence'),
+    { recursive: true },
+  );
+  const [page] = await Promise.all([
+    context.waitForEvent('page'),
+    editor.evaluate(
+      (root) => window.evidenceAPI.projects.openEditorWindow(root),
+      sample,
+    ),
+  ]);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const story = page.getByRole('treeitem', { name: /^主线 · 直接签约/ });
+  await story.click();
+  const review = page.getByRole('region', { name: '业务故事' });
+  await review.getByText('直接签约', { exact: true }).first().waitFor();
+  await page
+    .getByRole('banner', { name: '工作台顶栏' })
+    .getByRole('button', { name: /^交付就绪/ })
+    .waitFor();
+  await page.keyboard.press('Shift+D');
+  await review.getByRole('region', { name: '工程契约 X 光' }).first().waitFor();
+  await review.getByRole('button', { name: '链式联调' }).click();
+  const chain = page.getByRole('dialog', { name: '链式联调' });
+  // Never run a request until the UI confirms the bundled Stub is active.
+  await chain
+    .getByRole('button', { name: '配置联调环境：内置 Stub' })
+    .waitFor();
+  await chain.getByTitle('运行当前步骤', { exact: false }).click();
+  await chain.getByText(/^201 · /).waitFor();
+  await chain.getByText('OpenAPI 3.1 · 通过', { exact: true }).waitFor();
+  const response = chain.getByRole('tablist', { name: '响应' });
+  const assertions = await response
+    .getByRole('tab', { name: /断言与漂移/ })
+    .innerText();
+  assert.match(assertions, /([1-9]\d*)\/\1$/);
+  await response.getByRole('tab', { name: /捕获变量 \([1-9]\d*\)/ }).waitFor();
+  await chain.getByRole('tab', { name: /负向用例/ }).click();
+  await chain.getByRole('radio', { name: '仅失败' }).waitFor();
+  await page.close();
 }
 
 export async function checkBreakpoints(editor) {

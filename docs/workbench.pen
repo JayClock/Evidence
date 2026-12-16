@@ -8713,6 +8713,46 @@
                             },
                             {
                               "type": "frame",
+                              "id": "E0gqL",
+                              "name": "搜索模型 · 列表示例",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "b3RfSe",
+                                  "name": "候选模型 1",
+                                  "fill": "$ui:secondary-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "content": "Chat Latest"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "s09lA",
+                                  "name": "候选模型 2",
+                                  "fill": "$ui:secondary-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "content": "GPT-4"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "xeOHE",
+                                  "name": "候选模型 3",
+                                  "fill": "$ui:secondary-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "content": "GPT-4 Turbo"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
                               "id": "studio616",
                               "name": "思考深度",
                               "width": "fill_container",
@@ -8823,12 +8863,12 @@
                       }
                     },
                     {
-                      "id": "studio625",
+                      "id": "ebZlO",
                       "type": "ref",
-                      "ref": "ui:ButtonDefault",
-                      "name": "保存并应用",
+                      "ref": "ui:ButtonDisabled",
+                      "name": "保存并应用 · 未更改",
                       "descendants": {
-                        "ui:ButtonDefaultLabel": {
+                        "ui:ButtonDisabledLabel": {
                           "content": "保存并应用"
                         }
                       }
@@ -12004,7 +12044,7 @@
                                   "fontSize": 11,
                                   "fontWeight": "500",
                                   "lineHeight": 1.4,
-                                  "content": "分批采购"
+                                  "content": "22 业务对象 · 3 规则"
                                 }
                               ]
                             },
@@ -12074,7 +12114,7 @@
                                   "fontSize": 11,
                                   "fontWeight": "500",
                                   "lineHeight": 1.4,
-                                  "content": "订阅与补偿"
+                                  "content": "24 业务对象 · 4 规则"
                                 }
                               ]
                             },
@@ -12144,7 +12184,7 @@
                                   "fontSize": 11,
                                   "fontWeight": "500",
                                   "lineHeight": 1.4,
-                                  "content": "服务蓝图"
+                                  "content": "17 业务对象 · 1 规则"
                                 }
                               ]
                             },
@@ -13818,7 +13858,7 @@
                   "name": "首页居中内容",
                   "width": "fill_container",
                   "layout": "vertical",
-                  "gap": 18,
+                  "gap": 12,
                   "children": [
                     {
                       "type": "frame",
@@ -13855,7 +13895,7 @@
                           "fontSize": 13,
                           "fontWeight": "normal",
                           "lineHeight": 1.4,
-                          "content": "粘贴需求、拖入合同文档让 AI 直接起草，或从下方内置模板快速体验。"
+                          "content": "原文会带到画布，不会自动发送给 AI。也可以从下方模板开始。"
                         }
                       ]
                     },
@@ -13864,9 +13904,9 @@
                       "id": "pH3An",
                       "name": "未配置 AI 引导",
                       "width": "fill_container",
-                      "stroke": "$ui:warning-border",
+                      "stroke": "$ui:border",
                       "strokeWidth": 1,
-                      "fill": "$ui:warning-subtle",
+                      "fill": "$ui:surface",
                       "cornerRadius": 8,
                       "padding": [
                         10,
@@ -13879,12 +13919,12 @@
                           "type": "text",
                           "id": "studio308",
                           "name": "尚未配置 AI 模型服务。可先将原文带入画布。",
-                          "fill": "$ui:warning",
+                          "fill": "$ui:secondary-foreground",
                           "fontFamily": "Inter",
                           "fontSize": "$ui:text-control",
                           "fontWeight": "normal",
                           "lineHeight": 1.45,
-                          "content": "尚未配置 AI 模型服务。可先将原文带入画布。"
+                          "content": "AI 尚未配置。配置后可让 AI 起草，也可以先带着原文进入画布。"
                         },
                         {
                           "type": "frame",
@@ -14294,7 +14334,7 @@
                                   "fontSize": 11,
                                   "fontWeight": "500",
                                   "lineHeight": 1.4,
-                                  "content": "分批采购"
+                                  "content": "22 业务对象 · 3 规则"
                                 }
                               ]
                             },
@@ -14364,7 +14404,7 @@
                                   "fontSize": 11,
                                   "fontWeight": "500",
                                   "lineHeight": 1.4,
-                                  "content": "订阅与补偿"
+                                  "content": "24 业务对象 · 4 规则"
                                 }
                               ]
                             },
@@ -14434,7 +14474,7 @@
                                   "fontSize": 11,
                                   "fontWeight": "500",
                                   "lineHeight": 1.4,
-                                  "content": "服务蓝图"
+                                  "content": "17 业务对象 · 1 规则"
                                 }
                               ]
                             },
@@ -17125,7 +17165,9 @@
                                       "id": "storyFirst103",
                                       "name": "工程契约 X 光",
                                       "width": "fill_container",
-                                      "fill": "$ui:code-surface",
+                                      "stroke": "$ui:border",
+                                      "strokeWidth": 1,
+                                      "fill": "$ui:background",
                                       "cornerRadius": 6,
                                       "layout": "vertical",
                                       "gap": 8,
@@ -17135,7 +17177,7 @@
                                           "type": "text",
                                           "id": "studio356",
                                           "name": "契约 X 光    /    权限：采购方    /    字段来源：提",
-                                          "fill": "$ui:code-key",
+                                          "fill": "$ui:dev-accent",
                                           "fontFamily": "Inter",
                                           "fontSize": 12,
                                           "fontWeight": "600",
@@ -17146,7 +17188,7 @@
                                           "type": "text",
                                           "id": "storyFirst99",
                                           "name": "POST /purchase-orders",
-                                          "fill": "$ui:code-foreground",
+                                          "fill": "$ui:secondary-foreground",
                                           "fontFamily": "Inter",
                                           "fontSize": 12,
                                           "fontWeight": "500",
@@ -17156,31 +17198,31 @@
                                           "type": "text",
                                           "id": "storyFirst100",
                                           "name": "Schema 入参 1 · 派生 2 · CEL 1",
-                                          "fill": "$ui:code-foreground",
+                                          "fill": "$ui:secondary-foreground",
                                           "fontFamily": "Inter",
                                           "fontSize": 11,
                                           "fontWeight": "500",
-                                          "content": "Schema 入参 1 · 派生 2 · CEL 1"
+                                          "content": "字段来源   /   sku · quantity · unit_price_minor    提交"
                                         },
                                         {
                                           "type": "text",
                                           "id": "storyFirst101",
                                           "name": "CEL · self.signed_at <= asOf",
-                                          "fill": "$ui:code-foreground",
+                                          "fill": "$ui:secondary-foreground",
                                           "fontFamily": "Inter",
                                           "fontSize": 11,
                                           "fontWeight": "500",
-                                          "content": "CEL · self.signed_at <= asOf"
+                                          "content": "CEL   /   order.quantity * order.unit_price_minor"
                                         },
                                         {
                                           "type": "text",
                                           "id": "storyFirst102",
                                           "name": "反例 · 签署时间晚于演练时点 · HTTP 422",
-                                          "fill": "$ui:code-literal",
+                                          "fill": "$ui:success",
                                           "fontFamily": "Inter",
                                           "fontSize": 11,
                                           "fontWeight": "500",
-                                          "content": "反例 · 签署时间晚于演练时点 · HTTP 422"
+                                          "content": "total_amount_minor    ·    派生    ·    4500"
                                         },
                                         {
                                           "id": "studio357",
@@ -17388,7 +17430,9 @@
                                       "id": "storyFirst124",
                                       "name": "工程契约 X 光",
                                       "width": "fill_container",
-                                      "fill": "$ui:code-surface",
+                                      "stroke": "$ui:border",
+                                      "strokeWidth": 1,
+                                      "fill": "$ui:background",
                                       "cornerRadius": 6,
                                       "layout": "vertical",
                                       "gap": 8,
@@ -17398,7 +17442,7 @@
                                           "type": "text",
                                           "id": "storyFirst123",
                                           "name": "POST /purchase-orders/{id}/delivery-requests",
-                                          "fill": "$ui:code-foreground",
+                                          "fill": "$ui:secondary-foreground",
                                           "fontFamily": "Inter",
                                           "fontSize": 12,
                                           "fontWeight": "500",
@@ -17545,7 +17589,9 @@
                                       "id": "storyFirst141",
                                       "name": "工程契约 X 光",
                                       "width": "fill_container",
-                                      "fill": "$ui:code-surface",
+                                      "stroke": "$ui:border",
+                                      "strokeWidth": 1,
+                                      "fill": "$ui:background",
                                       "cornerRadius": 6,
                                       "layout": "vertical",
                                       "gap": 8,
@@ -17555,7 +17601,7 @@
                                           "type": "text",
                                           "id": "storyFirst140",
                                           "name": "POST /delivery-requests/{id}/confirmations",
-                                          "fill": "$ui:code-foreground",
+                                          "fill": "$ui:secondary-foreground",
                                           "fontFamily": "Inter",
                                           "fontSize": 12,
                                           "fontWeight": "500",
@@ -25355,7 +25401,7 @@
                               "fontSize": 13,
                               "fontWeight": "600",
                               "lineHeight": 1.45,
-                              "content": "本机草稿"
+                              "content": "新履约模型"
                             },
                             {
                               "id": "studio496",
@@ -25517,7 +25563,10 @@
                         {
                           "type": "text",
                           "id": "studio475",
+                          "x": 20,
+                          "y": 20,
                           "name": "本机草稿",
+                          "enabled": false,
                           "fill": "$ui:foreground",
                           "fontFamily": "Inter",
                           "fontSize": 16,
@@ -25528,8 +25577,11 @@
                         {
                           "type": "text",
                           "id": "studio476",
+                          "x": 20,
+                          "y": 53,
                           "name": "暂无业务流",
-                          "width": "fill_container",
+                          "enabled": false,
+                          "width": "fill_container(676)",
                           "fill": "$ui:muted-foreground",
                           "fontFamily": "Inter",
                           "fontSize": "$ui:text-control",
@@ -25551,13 +25603,14 @@
                           "ref": "ui:Card",
                           "name": "画布会话 · 原文带入",
                           "width": "fill_container",
+                          "height": 226,
                           "descendants": {
                             "ui:CardBody": {
                               "children": [
                                 {
                                   "type": "frame",
                                   "id": "studio481",
-                                  "name": "模型服务",
+                                  "name": "画布 AI 对话 · 选择引擎",
                                   "gap": 8,
                                   "alignItems": "center",
                                   "children": [
@@ -25627,7 +25680,7 @@
                                       "fontSize": "$ui:text-control",
                                       "fontWeight": "normal",
                                       "lineHeight": 1.45,
-                                      "content": "原文保留在本机草稿中"
+                                      "content": "原文保留在输入框，不会自动发送。"
                                     },
                                     {
                                       "id": "studio484",
@@ -25660,6 +25713,7 @@
                       "height": "fill_container",
                       "stroke": "$ui:border",
                       "strokeWidth": 1,
+                      "fill": "$ui:background",
                       "layout": "vertical",
                       "gap": 10,
                       "padding": 18,

@@ -19,7 +19,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
-import { checkBreakpoints, checkDraft } from './workbench-layout.mjs';
+import {
+  checkBreakpoints,
+  checkDraft,
+  checkDirectOrder,
+} from './workbench-layout.mjs';
 import pkg from '../package.json' with { type: 'json' };
 
 const {
@@ -464,7 +468,18 @@ async function run() {
       .querySelector('.react-flow__viewport')
       ?.style.transform.includes('scale(1)'),
   );
-  const camera = await world.evaluate((element) => element.style.transform);
+  // scale(1) can arrive one frame before the last fractional translation.
+  // Wait for the camera to settle; retain exact equality across lens changes.
+  const camera = await world.evaluate(async (element) => {
+    let transform = element.style.transform;
+    let stable = 0;
+    while (stable < 3) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      stable = transform === element.style.transform ? stable + 1 : 0;
+      transform = element.style.transform;
+    }
+    return transform;
+  });
 
   await editor.keyboard.press('Shift+D');
   await topBar
@@ -552,6 +567,7 @@ async function run() {
   if (motionOnly) {
     await checkMotion(editor);
     await checkBreakpoints(editor);
+    await checkDirectOrder(editor, context, temp);
     await checkAssumptionMotion(editor, context);
     assert.deepEqual(errors, []);
     console.log('Packaged workbench motion passed in both motion preferences');
