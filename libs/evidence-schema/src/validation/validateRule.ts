@@ -1,6 +1,11 @@
 import type { DomainModelDocument } from '../model/document.js';
 import { ownerContextOf, isContextEntity } from '../model/entity.js';
-import { isRuleClockBinding } from '../model/rule.js';
+import {
+  decisionRequestRef,
+  isRuleClockBinding,
+  sameBreachDecision,
+  type RuleAST,
+} from '../model/rule.js';
 import { isTerminalHandoff } from '../queries/storyWorkObject.js';
 import {
   addIssue,
@@ -26,8 +31,28 @@ export const validateRules = (
   const journeys = new Set(document.journeys.map(({ id }) => id));
   const resolve = (id: string) => entityOf(index, id);
   const outgoing = (id: string) => index.outgoing.get(id) ?? [];
+  const breaches = new Map<string, RuleAST[]>();
   for (const [position, rule] of document.rules.entries()) {
     const path = ['rules', position] as Path;
+    if (rule.kind === 'breach') {
+      const request = decisionRequestRef(rule);
+      if (request) {
+        const group = breaches.get(request) ?? [];
+        const existing = group.find((candidate) =>
+          sameBreachDecision(candidate, rule),
+        );
+        if (existing)
+          addIssue(
+            ctx,
+            'rule.duplicate',
+            path,
+            `Decision duplicates breach rule '${existing.id}'; edit the existing rule instead.`,
+            rule.id,
+          );
+        group.push(rule);
+        breaches.set(request, group);
+      }
+    }
     if (!isContextEntity(entityOf(index, rule.contextRef))) {
       addIssue(
         ctx,

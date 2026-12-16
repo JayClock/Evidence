@@ -6,6 +6,7 @@ import {
   type RelationshipAST,
   type RuleAST,
   decisionRequestRef,
+  sameBreachDecision,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
 } from '@evidence/schema';
@@ -327,15 +328,6 @@ export interface BindBreachRuleInput {
   >;
 }
 
-/** True when a rule already states how the request is breached. */
-export const breachRuleOf = (
-  document: DomainModelDocument,
-  requestRef: string,
-): RuleAST | undefined =>
-  document.rules.find(
-    (rule) => rule.kind === 'breach' && decisionRequestRef(rule) === requestRef,
-  );
-
 export const bindBreachRuleMutator = (
   draft: DomainModelDocument,
   input: BindBreachRuleInput,
@@ -355,16 +347,6 @@ export const bindBreachRuleMutator = (
       'A breach rule needs a request in a Contract Context.',
     );
   }
-  const existing = breachRuleOf(draft, request.id);
-
-  if (existing !== undefined) {
-    fail(
-      'rule.duplicate',
-      `request '${request.id}' already declares breach rule '${existing.id}'.`,
-      [existing.id],
-    );
-  }
-
   const { trigger } = input.rule;
   if (decisionRequestRef({ kind: 'breach', trigger }) !== request.id) {
     fail(
@@ -390,5 +372,14 @@ export const bindBreachRuleMutator = (
     ...(notes === undefined ? {} : { notes }),
   };
 
+  const existing = draft.rules.find((candidate) =>
+    sameBreachDecision(candidate, rule),
+  );
+  if (existing)
+    fail(
+      'rule.duplicate',
+      `Decision duplicates breach rule '${existing.id}'; edit it with mutate_rules.`,
+      [existing.id],
+    );
   return createRuleMutator(draft, rule);
 };

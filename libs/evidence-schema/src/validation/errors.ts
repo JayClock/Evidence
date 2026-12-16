@@ -104,6 +104,7 @@ export type ValidationCode =
   | 'rule.target.unresolved'
   | 'rule.binding.unresolved'
   | 'rule.binding.noSource'
+  | 'rule.duplicate'
   | 'rule.derivation.mismatch'
   | 'rule.derivation.context';
 

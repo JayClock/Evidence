@@ -165,6 +165,101 @@ it.each([1, 2, 4])(
     }
   },
 );
+it('distinguishes deadline, verified incident and unrelated events and retains simultaneous breach matches', () => {
+  const document = structuredClone(model);
+  const requestRef = request!.workObjectRef;
+  const receiptRef = receipt!.workObjectRef;
+  document.entities
+    .find(({ id }) => id === receiptRef)!
+    .attributes!.push({
+      name: 'no_show',
+      label: '缺席核实结果',
+      meaning: '核实后是否确认为缺席',
+      valueType: 'bool',
+      required: true,
+    });
+  const verification = {
+    ...completion,
+    kind: 'breach',
+    id: 'rule.no-show',
+    trigger: { event: 'on_emit', subjectRef: receiptRef, requestRef },
+    bindings: { verification: { ref: receiptRef } },
+    expression: 'verification.no_show',
+  } satisfies RuleAST;
+  const deadline = {
+    ...verification,
+    id: 'rule.timeout',
+    trigger: { event: 'on_deadline', subjectRef: requestRef },
+    bindings: {},
+    expression: 'true',
+  } satisfies RuleAST;
+  document.rules.push(
+    verification,
+    {
+      ...verification,
+      id: 'rule.verified-no-show',
+      expression: 'verification.no_show == true',
+    },
+    deadline,
+  );
+  const runtime = createFulfillmentRuntime(document, ports);
+  runtime.dispatch(command);
+  runtime.dispatch({
+    entityRef: requestRef,
+    actingRoleRef: request!.actorRef,
+    callerInputs: requestInputs,
+    parentInstanceIds: ['contract'],
+    injectedInstanceId: 'request',
+  });
+  expect(runtime.advanceClock(expiredAt)).toEqual([]);
+  expect(runtime.lastDecision('request', verification.id)).toBeUndefined();
+  const elapsed = runtime.fork();
+  expect(elapsed.advanceClock(afterDeadline)).toMatchObject([
+    { nextState: 'breached', matchedRuleRefs: [deadline.id] },
+  ]);
+  const verify = {
+    entityRef: receiptRef,
+    actingRoleRef: receipt!.actorRef,
+    callerInputs: { paid_minor_units: 200 },
+    parentInstanceIds: ['request'],
+    asOf: receipt!.asOf,
+  };
+  expect(
+    elapsed.dispatch({
+      ...verify,
+      asOf: afterDeadline,
+      callerInputs: { ...verify.callerInputs, no_show: true },
+    }),
+  ).toMatchObject({ status: 409 });
+  expect(runtime.fork().dispatch(verify)).toMatchObject({ status: 422 });
+  expect(
+    runtime
+      .fork()
+      .dispatch({
+        ...verify,
+        callerInputs: { ...verify.callerInputs, no_show: false },
+      }),
+  ).toMatchObject({ transitionedRequests: [{ nextState: 'completed' }] });
+  const result = runtime.dispatch({
+    ...verify,
+    callerInputs: { ...verify.callerInputs, no_show: true },
+  });
+  expect(result).toMatchObject({
+    transitionedRequests: [
+      {
+        nextState: 'breached',
+        matchedRuleRefs: [
+          verification.id,
+          completion.id,
+          'rule.verified-no-show',
+        ].sort(),
+      },
+    ],
+  });
+  expect(result.ok && result.transitionedRequests).toHaveLength(1);
+  expect(runtime.get('request')?.requestState).toBe('breached');
+});
+
 it('isolates forks, processes deadline and receipt events, and exports replayable causal references', () => {
   const deadline: RuleAST = {
     ...completion,

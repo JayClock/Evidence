@@ -61,6 +61,8 @@ export interface EvidenceFactInstance extends FactIdentity {
   readonly actingRoleRef?: string;
   readonly emittedAt: string;
   readonly requestState?: RequestLifecycleState;
+  /** All rules that matched the event closing this request. */
+  readonly matchedRuleRefs?: readonly string[];
 }
 export type FactInstance = DomainFactInstance | EvidenceFactInstance;
 
@@ -80,7 +82,9 @@ export interface DispatchCommand {
 export interface RequestTransition {
   requestInstanceId: string;
   nextState: RequestLifecycleState;
-  ruleRef: string;
+  /** Set only when one rule of the winning decision kind matched. */
+  ruleRef?: string;
+  matchedRuleRefs: readonly string[];
 }
 export interface DynamicAffordance {
   routeId: string;

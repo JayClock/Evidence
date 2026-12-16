@@ -326,13 +326,15 @@ export function prepareFulfillmentRuntime(
         }
         return outcome.value === true;
       });
-      const deciding = hits.find((rule) => rule.kind === 'breach') ?? hits[0];
-      return deciding
+      const breach = hits.filter((rule) => rule.kind === 'breach');
+      const deciding = breach.length ? breach : hits;
+      return deciding.length
         ? [
             {
               requestInstanceId: request.instanceId,
-              nextState: deciding.kind === 'breach' ? 'breached' : 'completed',
-              ruleRef: deciding.id,
+              nextState: breach.length ? 'breached' : 'completed',
+              ...(deciding.length === 1 && { ruleRef: deciding[0].id }),
+              matchedRuleRefs: hits.map(({ id }) => id).sort(),
             },
           ]
         : [];
@@ -361,6 +363,7 @@ export function prepareFulfillmentRuntime(
         instances.set(change.requestInstanceId, {
           ...request,
           requestState: change.nextState,
+          matchedRuleRefs: change.matchedRuleRefs,
         });
       }
     }
@@ -571,9 +574,15 @@ export function prepareFulfillmentRuntime(
           'Request already exists for this contract.',
         );
       const owns = ownersByEntity.get(entityRef) ?? [];
-      const owners = owns.flatMap((pair) =>
-        nearestOfType(parentInstanceIds, pair.request.id),
-      );
+      const owners = [
+        ...new Map(
+          owns
+            .flatMap((pair) =>
+              nearestOfType(parentInstanceIds, pair.request.id),
+            )
+            .map((owner) => [owner.instanceId, owner]),
+        ).values(),
+      ];
       const nativeOwners = owns.filter(
         (p) => p.request.contextRef === entity.contextRef,
       );
@@ -595,14 +604,21 @@ export function prepareFulfillmentRuntime(
       const host = graph.channelEntryHost(entityRef);
       if (host && !ancestors.some((f) => f.entityRef === host))
         return failFixed('input.invalid', 'Missing domain participant.');
-      const branches = entityRoutes.filter((r) => r.breachBranch);
+      const branches = (route ? [route] : entityRoutes).filter(
+        (r) => r.breachBranch,
+      );
       const branchRequests = [
         ...new Set(branches.map((r) => r.breachBranch!.breachedRequestRef)),
       ].flatMap((ref) => nearestOfType(parents, ref));
-      if (
-        branches.length &&
-        !branchRequests.some((f) => f.requestState === 'breached')
-      ) {
+      const breachedRequests = branchRequests.filter(
+        (f) => f.requestState === 'breached',
+      );
+      if (breachedRequests.length > 1)
+        return failFixed(
+          'state.conflict',
+          `Ambiguous remedy: multiple breached request instances (${breachedRequests.map(({ instanceId }) => instanceId).join(', ')}).`,
+        );
+      if (branches.length && !breachedRequests.length) {
         const errors = branchRequests
           .filter((f) => f.requestState === 'open')
           .flatMap((f) =>

@@ -6,7 +6,6 @@ import type { DomainModelDocument } from '@evidence/schema';
 import {
   bindBreachRuleMutator,
   pairFulfillmentMutator,
-  breachRuleOf,
   completionRuleOf,
 } from './fulfillmentPairMutations.js';
 
@@ -330,10 +329,7 @@ describe('bindBreachRuleMutator', () => {
         }),
     );
 
-    const rule = breachRuleOf(
-      outcome.document,
-      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-    );
+    const rule = outcome.document.rules.find(({ id }) => id === breachRule.id);
 
     expect(rule).toMatchObject({
       id: 'rule.request-breach',
@@ -358,7 +354,7 @@ describe('bindBreachRuleMutator', () => {
     ).toThrowError(/must identify the request/);
   });
 
-  it('refuses a second breach rule for the same request', () => {
+  it('allows another trigger and another condition, but rejects an identical decision atomically', () => {
     const bound = runMutation(
       document(),
       (draft: Parameters<MutationRecipe>[0]) =>
@@ -368,13 +364,44 @@ describe('bindBreachRuleMutator', () => {
         }),
     );
 
+    const requestRef = breachRule.trigger.subjectRef;
+    const withRefusal = runMutation(bound.document, (draft) => {
+      pairFulfillmentMutator(draft, {
+        requestRef,
+        confirmationRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+      });
+      bindBreachRuleMutator(draft, {
+        requestRef,
+        rule: {
+          ...breachRule,
+          id: 'rule.explicit-refusal',
+          bindings: {},
+          expression: 'true',
+          trigger: {
+            event: 'on_emit',
+            subjectRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+            requestRef,
+          },
+        },
+      });
+      bindBreachRuleMutator(draft, {
+        requestRef,
+        rule: {
+          ...breachRule,
+          id: 'rule.late-after-grace',
+          expression: 'now > request.expired_at + duration("1h")',
+        },
+      });
+    }).document;
+    const snapshot = structuredClone(withRefusal);
     expect(() =>
-      runMutation(bound.document, (draft: Parameters<MutationRecipe>[0]) =>
+      runMutation(withRefusal, (draft) =>
         bindBreachRuleMutator(draft, {
-          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          requestRef,
           rule: { ...breachRule, id: 'rule.request-breach-2' },
         }),
       ),
-    ).toThrowError(/already declares breach rule/);
+    ).toThrowError(/duplicates breach rule 'rule.request-breach'/);
+    expect(withRefusal).toEqual(snapshot);
   });
 });
