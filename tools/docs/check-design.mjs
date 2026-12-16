@@ -3,9 +3,12 @@ import { roleProperties, httpProperties } from './design-tokens.mjs';
 import {
   CATEGORY_TOKENS,
   EDGE_STYLES,
+  ROLE_BADGE_STYLE,
 } from '../../libs/desktop/ui-kit/src/tokens/categoryVisuals.ts';
 import { FLOW_HIGHLIGHT_STYLES } from '../../libs/desktop/ui-kit/src/tokens/flowVisuals.ts';
 import { HTTP_METHOD_STYLES } from '../../libs/desktop/ui-kit/src/tokens/httpMethodVisuals.ts';
+
+import { WORKSPACE_PANES } from '../../libs/desktop/ui-kit/src/tokens/theme.generated.ts';
 
 function declarations(css, selector, errors) {
   const result = new Map();
@@ -27,7 +30,7 @@ function declarations(css, selector, errors) {
   return result;
 }
 
-export function checkDesignTokens(contract, css, layout, variables) {
+export function checkDesignTokens(contract, css, variables) {
   const { spec, metrics } = contract;
   const errors = [];
   const theme = declarations(css, '@theme static', errors);
@@ -120,18 +123,53 @@ export function checkDesignTokens(contract, css, layout, variables) {
         errors.push(`${scope} --${key}: missing role in DESIGN.md`);
   }
   const panes = {
-    'spacing-flow-rail-width': 'DEFAULT_NAVIGATOR_WIDTH',
-    'spacing-companion-width': 'DEFAULT_COMPANION_WIDTH',
+    'spacing-flow-rail-width': WORKSPACE_PANES.navigator,
+    'spacing-companion-width': WORKSPACE_PANES.companion,
   };
   for (const [key, value] of Object.entries(metrics)) {
-    if (panes[key])
-      compare(
-        panes[key],
-        new RegExp(`const ${panes[key]}\\s*=\\s*(\\d+);`).exec(layout)?.[1],
-        String(value),
-      );
-    else compare(`--${key}`, theme.get(key), `${value}px`);
+    if (Object.hasOwn(panes, key)) compare(key, panes[key], value);
+    else compare('--' + key, theme.get(key), value + 'px');
   }
+  for (const [role, data] of Object.entries(CATEGORY_TOKENS))
+    compare(
+      'categoryVisuals.ts: ' + role + '.radius',
+      data.radius,
+      role === 'evidence'
+        ? spec.radii.evidence_node
+        : spec.graph[role + '_radius'],
+    );
+  for (const field of ['fill', 'border', 'text'])
+    compareColor(
+      'ROLE_BADGE_STYLE.' + field,
+      ROLE_BADGE_STYLE[field],
+      spec.graph['badge_' + field],
+    );
+  for (const field of [
+    'role_refs',
+    'outgoing',
+    'incoming',
+    'plays_role',
+    'signs',
+  ])
+    compareColor('EDGE_STYLES.' + field, EDGE_STYLES[field], spec.graph[field]);
+  for (const [field, key] of Object.entries({
+    actorRing: 'actor_ring',
+    recipientRing: 'recipient_ring',
+    frozenStroke: 'frozen_stroke',
+  }))
+    compareColor(
+      'FLOW_HIGHLIGHT_STYLES.' + field,
+      FLOW_HIGHLIGHT_STYLES[field],
+      spec.graph[key],
+    );
+  for (const [key, field] of Object.entries(httpProperties))
+    compareColor(
+      'HTTP fallback.' + field,
+      HTTP_METHOD_STYLES.fallback[field],
+      spec.graph['http_fallback_' + key],
+    );
+  if (HTTP_METHOD_STYLES.PUT !== HTTP_METHOD_STYLES.PATCH)
+    errors.push('PATCH must share the PUT style');
   compare(
     '--shadow-story-card',
     theme.get('shadow-story-card'),

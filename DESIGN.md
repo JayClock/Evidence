@@ -6,6 +6,7 @@ theme: light
 sources:
   css: apps/desktop/src/renderer/styles.css
   dev_tokens: libs/desktop/ui-kit/src/tokens/dev-mode.css
+  generated_ts: libs/desktop/ui-kit/src/tokens/theme.generated.ts
   domain_tokens: libs/desktop/ui-kit/src/tokens/categoryVisuals.ts
   flow_tokens: libs/desktop/ui-kit/src/tokens/flowVisuals.ts
   http_tokens: libs/desktop/ui-kit/src/tokens/httpMethodVisuals.ts
@@ -69,13 +70,13 @@ colors:
   edge_stroke: "#475569"
   edge_engineering_stroke: "#94a3b8"
   domain_context_business: "#f8fafc"
-  domain_context_border_muted: "#64748b59"
+  domain_context_border_muted: "rgb(100 116 139 / 0.35)"
   domain_evidence_business: "#fff5f7"
-  domain_evidence_border_muted: "#e11d485c"
+  domain_evidence_border_muted: "rgb(225 29 72 / 0.36)"
   domain_participant_business: "#f2fbf5"
-  domain_participant_border_muted: "#2f855a5c"
+  domain_participant_border_muted: "rgb(47 133 90 / 0.36)"
   domain_role_business: "#fffbeb"
-  domain_role_border_muted: "#b4530961"
+  domain_role_border_muted: "rgb(180 83 9 / 0.38)"
   http_get_text: "#1d4ed8"
   http_get_bg: "#eff6ff"
   http_get_border: "#bfdbfe"

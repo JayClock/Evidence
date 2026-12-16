@@ -895,6 +895,15 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
     const read = (file) => readFileSync(path.join(rootDir, file), 'utf8');
     try {
       const design = read('DESIGN.md');
+      for (const file of [
+        'state/useWorkspaceLayoutState.ts',
+        'screens/editor/WorkbenchSplitters.tsx',
+      ]) {
+        const source = read('apps/desktop/src/renderer/' + file);
+        for (const side of ['navigator', 'companion'])
+          if (!source.includes('WORKSPACE_PANES.' + side))
+            errors.push(file + ': use WORKSPACE_PANES.' + side);
+      }
       const css = read('apps/desktop/src/renderer/styles.css');
       const canvas = JSON.parse(read('docs/workbench.pen'));
       const library = JSON.parse(read('docs/ui.lib.pen'));
@@ -907,7 +916,6 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
         ...checkDesignTokens(
           designContract(design),
           css + '\n' + read('libs/desktop/ui-kit/src/tokens/dev-mode.css'),
-          read('apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts'),
           pencil.variables,
         ),
       );

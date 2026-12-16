@@ -9,7 +9,7 @@ export const motionTokens = {
 };
 const groups = {
   sources:
-    'css dev_tokens domain_tokens flow_tokens http_tokens library canvas',
+    'css dev_tokens generated_ts domain_tokens flow_tokens http_tokens library canvas',
   fonts: 'sans mono',
   colors: `background surface foreground muted secondary_foreground muted_foreground border border_strong
     primary primary_foreground primary_hover accent destructive destructive_subtle destructive_border

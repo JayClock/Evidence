@@ -529,12 +529,7 @@ test('compares semantic alias targets and scoped overrides, not only resolved co
     '\n' +
     read('libs/desktop/ui-kit/src/tokens/dev-mode.css');
   const check = (value) =>
-    checkDesignTokens(
-      contract,
-      value,
-      read('apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts'),
-      contract.variables,
-    );
+    checkDesignTokens(contract, value, contract.variables);
   assert.deepEqual(check(css), []);
   assert.match(
     check(
@@ -581,6 +576,30 @@ test('compares semantic alias targets and scoped overrides, not only resolved co
     )[0],
     /context-border/,
   );
+});
+
+test('checks actual category and HTTP exports independently of the generated text', async () => {
+  const { CATEGORY_TOKENS } = await import(
+    '../../libs/desktop/ui-kit/src/tokens/categoryVisuals.ts'
+  );
+  const { HTTP_METHOD_STYLES } = await import(
+    '../../libs/desktop/ui-kit/src/tokens/httpMethodVisuals.ts'
+  );
+  const contract = designContract(read('DESIGN.md'));
+  const original = CATEGORY_TOKENS.context.businessFill;
+  const write = HTTP_METHOD_STYLES.PATCH;
+  try {
+    CATEGORY_TOKENS.context.businessFill = '#bad';
+    HTTP_METHOD_STYLES.PATCH = HTTP_METHOD_STYLES.GET;
+    const errors = checkDesignTokens(contract, '', contract.variables).join(
+      '\n',
+    );
+    assert.match(errors, /context.businessFill/);
+    assert.match(errors, /PATCH.text/);
+  } finally {
+    CATEGORY_TOKENS.context.businessFill = original;
+    HTTP_METHOD_STYLES.PATCH = write;
+  }
 });
 
 test('detects a motion token drifting from the design contract', () => {

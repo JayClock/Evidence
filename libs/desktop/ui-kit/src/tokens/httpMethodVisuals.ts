@@ -1,32 +1,33 @@
-const writeStyle = {
-  color: '#b45309',
-  backgroundColor: '#fffbeb',
-  borderColor: '#fde68a',
-} as const;
+import { graph, visuals } from './theme.generated.ts';
 
+const writeStyle = {
+  color: visuals.http_put_text,
+  backgroundColor: visuals.http_put_bg,
+  borderColor: visuals.http_put_border,
+} as const;
 export const HTTP_METHOD_STYLES = {
   GET: {
-    color: '#1d4ed8',
-    backgroundColor: '#eff6ff',
-    borderColor: '#bfdbfe',
+    color: visuals.http_get_text,
+    backgroundColor: visuals.http_get_bg,
+    borderColor: visuals.http_get_border,
   },
   POST: {
-    color: '#15803d',
-    backgroundColor: '#ecfdf5',
-    borderColor: '#a7f3d0',
+    color: visuals.http_post_text,
+    backgroundColor: visuals.http_post_bg,
+    borderColor: visuals.http_post_border,
+  },
+  DELETE: {
+    color: visuals.http_delete_text,
+    backgroundColor: visuals.http_delete_bg,
+    borderColor: visuals.http_delete_border,
+  },
+  fallback: {
+    color: graph.http_fallback_text,
+    backgroundColor: graph.http_fallback_bg,
+    borderColor: graph.http_fallback_border,
   },
   PUT: writeStyle,
   PATCH: writeStyle,
-  DELETE: {
-    color: '#b91c1c',
-    backgroundColor: '#fef2f2',
-    borderColor: '#fecaca',
-  },
-  fallback: {
-    color: '#334155',
-    backgroundColor: '#f1f5f9',
-    borderColor: '#cbd5e1',
-  },
 } as const;
 
 export function httpMethodStyle(method: string) {
