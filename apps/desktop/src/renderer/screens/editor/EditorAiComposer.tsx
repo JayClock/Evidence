@@ -10,6 +10,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -126,6 +127,32 @@ export const EditorAiComposer = ({
     dismissedWhatIfFocus,
     dismissWhatIfFocus,
   } = modeling;
+  const panel = useRef<HTMLDivElement>(null);
+  const [retained, setRetained] = useState(threadOpen);
+  if (threadOpen && !retained) setRetained(true);
+  useLayoutEffect(() => {
+    if (threadOpen || !retained) return;
+    // Only the shell owns the exit. Streaming indicators inside may never end.
+    const exits = panel.current
+      ?.getAnimations?.()
+      .filter(
+        (animation) =>
+          'transitionProperty' in animation &&
+          Number.isFinite(animation.effect?.getComputedTiming().endTime),
+      );
+    if (!exits?.length) {
+      setRetained(false);
+      return;
+    }
+    let current = true;
+    void Promise.allSettled(exits.map((exit) => exit.finished)).then(() => {
+      if (current && panel.current?.dataset.state === 'closed')
+        setRetained(false);
+    });
+    return () => {
+      current = false;
+    };
+  }, [threadOpen, retained]);
   const { activeWhatIfFocus } = playback.story;
   const whatIfFocus =
     state.selection.kind === 'none' &&
@@ -259,7 +286,6 @@ export const EditorAiComposer = ({
       ? null
       : dock.error;
   const aiSession: CanvasAiControls = {
-    open: threadOpen,
     hasMessages: agent.messages.length > 0,
     onClose: closeCanvasAi,
     onClear: agent.reset,
@@ -296,6 +322,8 @@ export const EditorAiComposer = ({
         className="relative mx-auto flex w-full max-w-3xl flex-col items-center"
       >
         <div
+          ref={panel}
+          id={panelId}
           data-surface-motion="dock"
           data-persistent-surface=""
           data-state={threadOpen ? 'open' : 'closed'}
@@ -303,32 +331,36 @@ export const EditorAiComposer = ({
           aria-hidden={!threadOpen || undefined}
           className="pointer-events-auto absolute inset-x-0 bottom-full mb-2 flex max-h-[min(54vh,520px)] origin-bottom flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-overlay"
         >
-          <CanvasConversationDock
-            inline
-            ref={dockRef}
-            id={panelId}
-            session={aiSession}
-            focusLabel={label}
-            whatIf={activeFocus.kind === 'what_if'}
-            busy={agent.running}
-            onStop={agent.stop}
-          />
-          <div className="max-h-40 shrink-0 space-y-1 overflow-auto border-t border-border p-2">
-            <ThreadFollowupSuggestions aria-label="AI 意图" />
-            <div className="flex flex-wrap items-center gap-1 empty:hidden">
-              {ai && (
-                <>
-                  <AiModelStatusPill size="xs" />
-                  <AgentSwitch />
-                </>
-              )}
-            </div>
-            {submissionError && (
-              <p role="alert" className="text-xs text-destructive">
-                {submissionError}
-              </p>
-            )}
-          </div>
+          {retained && (
+            <>
+              <CanvasConversationDock
+                inline
+                ref={dockRef}
+                id={`${panelId}-body`}
+                session={aiSession}
+                focusLabel={label}
+                whatIf={activeFocus.kind === 'what_if'}
+                busy={agent.running}
+                onStop={agent.stop}
+              />
+              <div className="max-h-40 shrink-0 space-y-1 overflow-auto border-t border-border p-2">
+                <ThreadFollowupSuggestions aria-label="AI 意图" />
+                <div className="flex flex-wrap items-center gap-1 empty:hidden">
+                  {ai && (
+                    <>
+                      <AiModelStatusPill size="xs" />
+                      <AgentSwitch />
+                    </>
+                  )}
+                </div>
+                {submissionError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {submissionError}
+                  </p>
+                )}
+              </div>
+            </>
+          )}
         </div>
         {patch && dismissedPatch !== patch.turnId && (
           <div

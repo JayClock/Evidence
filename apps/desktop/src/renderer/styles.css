@@ -255,6 +255,11 @@ body[data-evidence-capture='true'] [data-evidence-capture-hide] {
     transition-duration: var(--duration-panel);
   }
 
+  /* The conversation must accept focus even on its first opening frame. */
+  [data-surface-motion='dock'][data-state='open'] {
+    transition-property: opacity, transform, scale;
+  }
+
   [data-surface-motion='dialog'] {
     --surface-scale: 0.98;
   }

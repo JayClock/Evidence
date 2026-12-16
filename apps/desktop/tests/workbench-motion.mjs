@@ -85,6 +85,66 @@ export async function motionEvidence(page, error) {
   throw error;
 }
 
+export async function checkDockExit(page, dock, reduced) {
+  const body = dock.locator('[data-canvas-ai="dock"]');
+  const input = page.getByRole('textbox', { name: '业务场景' });
+  const toggle = page.locator('[data-canvas-thread-toggle]');
+  const draft = await input.inputValue();
+  await input.fill('未发送的草稿');
+  await settle(dock);
+  const height = (await dock.boundingBox()).height;
+  const thread = await body.elementHandle();
+  if (!reduced)
+    await armMotion(page, '[data-surface-motion="dock"]', 'opacity');
+  await page.keyboard.press('Escape');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  assert(await toggle.evaluate((el) => document.activeElement === el));
+  if (!reduced) {
+    for (const fraction of [0, 0.35, 0.9]) {
+      await seekMotion(page, fraction);
+      const sample = await dock.evaluate((el) => ({
+        height: el.getBoundingClientRect().height,
+        opacity: Number(getComputedStyle(el).opacity),
+        inert: el.inert,
+        composer: el
+          .closest('[data-region="editor-ai-composer"]')
+          .getBoundingClientRect().height,
+      }));
+      const evidence = JSON.stringify({
+        action: 'close dock',
+        fraction,
+        height,
+        sample,
+      });
+      assert(Math.abs(sample.height - height) <= 1, evidence);
+      assert(
+        sample.inert && sample.opacity > 0 && (!fraction || sample.opacity < 1),
+        evidence,
+      );
+      assert.equal(sample.composer, 44, evidence);
+    }
+    await page.keyboard.press('ControlOrMeta+L');
+    await resumeMotion(page);
+    await settle(dock);
+    assert.equal(await body.count(), 1);
+    assert(await body.evaluate((el, previous) => el === previous, thread));
+    assert.equal(await input.inputValue(), '未发送的草稿');
+    assert(await input.evaluate((el) => el === document.activeElement));
+    await page.keyboard.press('Escape');
+  }
+  await body.waitFor({ state: 'detached' });
+  assert.equal(
+    await toggle.getAttribute('aria-controls'),
+    await dock.getAttribute('id'),
+  );
+  await toggle.press('Enter');
+  await body.waitFor();
+  assert(await body.evaluate((el) => document.activeElement === el));
+  await input.fill(draft);
+  await page.keyboard.press('Escape');
+  await body.waitFor({ state: 'detached' });
+}
+
 export async function checkStoryMotion(page, reduced) {
   const rows = page
     .getByRole('region', { name: '业务故事' })

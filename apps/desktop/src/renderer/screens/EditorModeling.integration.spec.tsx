@@ -254,7 +254,8 @@ describe('Editor modeling and patch review', () => {
       focus: first.focus,
     });
     expect(api.calls.prompt[1].turnId).not.toBe(first.turnId);
-    expect(await screen.findAllByText('已核对')).toHaveLength(2);
+    // The original reply already matches while the regenerated turn is pending.
+    await waitFor(() => expect(screen.getAllByText('已核对')).toHaveLength(2));
   });
 
   it.each(['keep', 'revert'] as const)(
@@ -1324,6 +1325,45 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(choice);
     expect(api.agent.setConfigOption).toHaveBeenCalledOnce();
     await act(async () => finish());
+  });
+
+  it('retains one thread across an interrupted exit and unmounts it on final close', async () => {
+    const api = readyProject();
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const toggle = screen.getByRole('button', { name: '展开对话' });
+    const panel = document.getElementById(
+      toggle.getAttribute('aria-controls') ?? '',
+    );
+    expect(panel).toBeEmptyDOMElement();
+    fireEvent.click(toggle);
+    const body = screen.getByRole('region', { name: '画布 AI 对话' });
+    expect(body).toHaveFocus();
+    let finish!: () => void;
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const exit = {
+      transitionProperty: 'opacity',
+      effect: { getComputedTiming: () => ({ endTime: 160 }) },
+      finished,
+    };
+    let pending = true;
+    Object.defineProperty(panel, 'getAnimations', {
+      value: () => (pending ? [exit] : []),
+    });
+    fireEvent.keyDown(body, { key: 'Escape' });
+    expect(toggle).toHaveFocus();
+    expect(panel).toHaveAttribute('inert');
+    expect(panel).toContainElement(body);
+    fireEvent.click(toggle);
+    pending = false;
+    await act(async () => finish());
+    expect(screen.getByRole('region', { name: '画布 AI 对话' })).toBe(body);
+    expect(body).toHaveFocus();
+    fireEvent.click(toggle);
+    expect(panel).toBeEmptyDOMElement();
+    expect(api.calls.abort).toEqual([]);
   });
 
   it('stops a turn with the dock collapsed and keeps the draft available', async () => {

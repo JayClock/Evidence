@@ -113,12 +113,12 @@ export const useEditorModeling = (
   );
   const modelActionsBlocked = running || session.isDocumentLocked();
   const threadOpen = dock.open;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!threadOpen || !focusNextDock.current) return;
     focusNextDock.current = false;
     commandBarRef.current
       ?.querySelector<HTMLElement>('[data-canvas-ai="dock"]')
-      ?.focus();
+      ?.focus({ preventScroll: true });
   }, [commandBarRef, threadOpen]);
 
   const prepareCanvas = useCallback(() => {
@@ -157,6 +157,7 @@ export const useEditorModeling = (
     return () => cancelAnimationFrame(frame);
   }, [enterStoryReview, latest, running, surfaces.stageView.kind]);
   const closeCanvasAi = useCallback(() => {
+    focusNextDock.current = false;
     restoreFocusOnClose.current =
       commandBarRef.current?.contains(document.activeElement) ?? false;
     setDock((current) => ({ ...current, open: false }));

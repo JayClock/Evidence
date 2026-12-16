@@ -25,7 +25,11 @@ import {
   checkDraft,
   checkDirectOrder,
 } from './workbench-layout.mjs';
-import { checkStoryMotion, motionEvidence } from './workbench-motion.mjs';
+import {
+  checkDockExit,
+  checkStoryMotion,
+  motionEvidence,
+} from './workbench-motion.mjs';
 import pkg from '../package.json' with { type: 'json' };
 
 const {
@@ -218,7 +222,7 @@ async function checkMotion(editor) {
     await editor.keyboard.press('ControlOrMeta+L');
     await dock.waitFor();
     await expectTiming(dock, reduced ? 0 : 200);
-    await editor.keyboard.press('Escape');
+    await checkDockExit(editor, dock, reduced);
     await dock.waitFor({ state: 'hidden' });
 
     for (let round = 0; round < 3; round++) {

@@ -329,7 +329,7 @@ const CanvasSurface = ({
   const getVisibleHeight = useCallback(() => {
     const canvas = canvasRef.current;
     const dock = canvas?.querySelector<HTMLElement>(
-      '[data-canvas-ai="dock"]:not([hidden])',
+      '[data-canvas-ai="dock"]:not([hidden], [inert], [hidden] *, [inert] *)',
     );
     if (!canvas || !dock) return viewportHeight;
     const dockTop =

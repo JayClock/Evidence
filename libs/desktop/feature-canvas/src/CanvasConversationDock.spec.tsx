@@ -7,7 +7,6 @@ describe('CanvasConversationDock', () => {
   it('clears only an idle conversation with messages', () => {
     const onClear = vi.fn();
     const aiSession = {
-      open: true,
       hasMessages: true,
       onClose: vi.fn(),
       onClear,
@@ -49,7 +48,6 @@ describe('CanvasConversationDock', () => {
         id="ai"
         ref={createRef()}
         session={{
-          open: true,
           hasMessages: true,
           onClose: vi.fn(),
           content: <p>长回复</p>,

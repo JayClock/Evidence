@@ -2,7 +2,6 @@ import { Badge, Button, KbdChord, cn } from '@evidence/desktop-ui-kit';
 import { Bot, ChevronDown, Maximize2, Minimize2, Trash2 } from 'lucide-react';
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
 export interface CanvasAiControls {
-  open: boolean;
   hasMessages: boolean;
   onClose: () => void;
   onClear?: () => void;
@@ -50,7 +49,6 @@ export function CanvasConversationDock({
       data-canvas-ai="dock"
       data-canvas-control=""
       data-evidence-capture-hide=""
-      hidden={!session.open}
       style={
         inline
           ? undefined
@@ -60,11 +58,10 @@ export function CanvasConversationDock({
             }
       }
       className={cn(
-        '@container/dock pointer-events-auto min-h-0 flex-col overflow-hidden bg-surface',
+        '@container/dock pointer-events-auto flex min-h-0 flex-col overflow-hidden bg-surface',
         inline
           ? 'h-64 shrink border-b border-border'
           : 'rounded-xl border border-border shadow-hud',
-        session.open && 'flex',
       )}
     >
       {!inline && (
@@ -194,7 +191,7 @@ export function CanvasConversationDock({
           </Button>
         </div>
       </div>
-      {session.open && session.content}
+      {session.content}
     </section>
   );
 }
