@@ -5,7 +5,10 @@ import {
   type FlowFixtureTrace,
   type FlowStepTrace,
 } from '@evidence/model-core';
-import { createProcurementModel as procurementFixture } from '@evidence/model-core/testing';
+import {
+  createProcurementModel as procurementFixture,
+  fixtureRuleOfKind,
+} from '@evidence/model-core/testing';
 
 import {
   buildDeterministicWhatIfTriggers,
@@ -33,7 +36,7 @@ function createProcurementModel() {
   const deadline = request.attributes!.find((a) => a.timeRole === 'deadline')!;
   deadline.derivedByRuleRef = 'rule.cutoff';
   model.rules.push({
-    ...model.rules[1]!,
+    ...fixtureRuleOfKind(model.rules[1], 'derivation'),
     id: 'rule.cutoff',
     bindings: {},
     expression: '"2026-12-31T01:00:00+08:00"',
@@ -107,7 +110,7 @@ it.each(['provider', 'role'] as const)(
       },
     );
     const rule = {
-      ...model.rules[0]!,
+      ...fixtureRuleOfKind(model.rules[0], 'completion'),
       id: 'missing-external-proof',
       kind: 'breach' as const,
       trigger: { event: 'on_deadline' as const, subjectRef: step.entityId },
@@ -360,7 +363,7 @@ describe('deterministic What-If triggers', () => {
       const graph = createDomainGraph(createProcurementModel());
       const current = { ...step, asOf };
       const rule = {
-        ...graph.rules()[0]!,
+        ...fixtureRuleOfKind(graph.rules()[0], 'completion'),
         kind: 'breach' as const,
         trigger: {
           event: 'on_deadline' as const,
@@ -408,7 +411,7 @@ describe('deterministic What-If triggers', () => {
 
   it('evaluates a proof-based breach alongside completion of the same request', () => {
     const model = createProcurementModel();
-    const completion = model.rules[0]!;
+    const completion = fixtureRuleOfKind(model.rules[0], 'completion');
     model.rules.push({
       ...completion,
       id: 'rule.bank-slip',
@@ -604,7 +607,7 @@ describe('deterministic What-If triggers', () => {
     'preserves native verdicts with a later payment amount of %i and an unavailable rule input',
     (amount) => {
       const model = createProcurementModel();
-      const completion = model.rules[0]!;
+      const completion = fixtureRuleOfKind(model.rules[0], 'completion');
       model.rules.push(
         {
           ...completion,
@@ -686,7 +689,7 @@ describe('deterministic What-If triggers', () => {
 
   it('uses the first failed completion after expiry and gives explicit breaches precedence', () => {
     const model = createProcurementModel();
-    const completion = model.rules[0]!;
+    const completion = fixtureRuleOfKind(model.rules[0], 'completion');
     model.rules.push({
       ...completion,
       id: 'rule.always-complete',

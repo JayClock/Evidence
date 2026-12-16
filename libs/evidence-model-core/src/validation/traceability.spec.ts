@@ -66,6 +66,7 @@ it.each([false, true])(
         description: '金额为正',
         contextRef: '6b07ebba-75ee-4b13-9263-23bba8f09338',
         bindings: { receipt: { ref: entity.id } },
+        trigger: { event: 'on_emit', subjectRef: entity.id },
         expression: 'receipt.amount > 0',
         resultType: 'bool',
       },

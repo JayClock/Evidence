@@ -5,6 +5,7 @@ import {
   type EntityAST,
   type RelationshipAST,
   type RuleAST,
+  type RuleKind,
 } from '@evidence/schema';
 
 type WithoutType<T> = T extends { type: string } ? Omit<T, 'type'> : never;
@@ -20,6 +21,15 @@ export const fixtureRule = (fields: WithoutType<RuleAST>): RuleAST => ({
   type: 'rule',
   ...fields,
 });
+
+export function fixtureRuleOfKind<K extends RuleKind>(
+  rule: RuleAST | undefined,
+  kind: K,
+): RuleAST & { kind: K } {
+  if (rule?.kind !== kind)
+    throw new Error('Expected fixture rule kind: ' + kind);
+  return rule as RuleAST & { kind: K };
+}
 
 export const timestamp = (
   role: import('@evidence/schema').TimeRole,

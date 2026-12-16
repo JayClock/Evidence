@@ -4,6 +4,7 @@ import { createDomainGraph, resolveStoryTraces } from '@evidence/model-core';
 import {
   createPaymentStory,
   createProcurementModel,
+  fixtureRuleOfKind,
 } from '@evidence/model-core/testing';
 
 import { buildDeterministicWhatIfTriggers } from './whatIfTriggers.js';
@@ -172,7 +173,7 @@ describe('What-If focus context', () => {
       .attributes!.find(({ name }) => name === 'paid_minor_units')!.required =
       false;
     model.rules.push({
-      ...model.rules[0]!,
+      ...fixtureRuleOfKind(model.rules[0], 'completion'),
       id: 'rule.reject-late-confirmation',
       kind: 'precondition',
       trigger: { event: 'before_emit', subjectRef: receipt.workObjectRef },

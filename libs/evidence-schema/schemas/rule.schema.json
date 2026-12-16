@@ -1,246 +1,521 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jayclock.dev/fm/rule.schema.json",
-  "type": "object",
-  "properties": {
-    "type": {
-      "type": "string",
-      "const": "rule"
-    },
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
-    },
-    "kind": {
-      "type": "string",
-      "enum": [
-        "derivation",
-        "precondition",
-        "invariant",
-        "eligibility",
-        "completion",
-        "breach"
-      ]
-    },
-    "label": {
-      "type": "string",
-      "minLength": 1
-    },
-    "description": {
-      "type": "string",
-      "minLength": 1
-    },
-    "contextRef": {
-      "type": "string",
-      "minLength": 36,
-      "maxLength": 36,
-      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-    },
-    "bindings": {
+  "oneOf": [
+    {
       "type": "object",
-      "propertyNames": {
-        "type": "string",
-        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
-      },
-      "additionalProperties": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "ref": {
-                "type": "string",
-                "minLength": 36,
-                "maxLength": 36,
-                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "rule"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contextRef": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "bindings": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "minLength": 36,
+                    "maxLength": 36,
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  "cardinality": {
+                    "type": "string",
+                    "enum": [
+                      "one",
+                      "many"
+                    ]
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
               },
-              "cardinality": {
-                "type": "string",
-                "enum": [
-                  "one",
-                  "many"
-                ]
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "bool",
+                      "int",
+                      "uint",
+                      "double",
+                      "decimal",
+                      "string",
+                      "bytes",
+                      "timestamp",
+                      "duration",
+                      "date",
+                      "money",
+                      "enum",
+                      "id",
+                      "list",
+                      "map",
+                      "dynamic"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
               }
-            },
-            "required": [
-              "ref"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "bool",
-                  "int",
-                  "uint",
-                  "double",
-                  "decimal",
-                  "string",
-                  "bytes",
-                  "timestamp",
-                  "duration",
-                  "date",
-                  "money",
-                  "enum",
-                  "id",
-                  "list",
-                  "map",
-                  "dynamic"
-                ]
-              }
-            },
-            "required": [
-              "type"
-            ],
-            "additionalProperties": false
+            ]
           }
-        ]
-      }
-    },
-    "expression": {
-      "type": "string",
-      "minLength": 1
-    },
-    "resultType": {
-      "type": "string",
-      "enum": [
-        "bool",
-        "int",
-        "uint",
-        "double",
-        "decimal",
-        "string",
-        "bytes",
-        "timestamp",
-        "duration",
-        "date",
-        "money",
-        "enum",
-        "id",
-        "list",
-        "map",
-        "dynamic"
-      ]
-    },
-    "target": {
-      "type": "object",
-      "properties": {
-        "entityRef": {
-          "type": "string",
-          "minLength": 36,
-          "maxLength": 36,
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
         },
-        "attribute": {
+        "expression": {
           "type": "string",
-          "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
-        }
-      },
-      "required": [
-        "entityRef",
-        "attribute"
-      ],
-      "additionalProperties": false
-    },
-    "trigger": {
-      "type": "object",
-      "properties": {
-        "event": {
-          "type": "string",
-          "enum": [
-            "before_write",
-            "on_write",
-            "before_emit",
-            "on_emit",
-            "on_deadline"
-          ]
+          "minLength": 1
         },
-        "subjectRef": {
+        "notes": {
           "type": "string",
-          "minLength": 36,
-          "maxLength": 36,
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          "minLength": 1
         },
-        "requestRef": {
+        "resultType": {
           "type": "string",
-          "minLength": 36,
-          "maxLength": 36,
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-        }
-      },
-      "required": [
-        "event",
-        "subjectRef"
-      ],
-      "additionalProperties": false
-    },
-    "counterexamples": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9._-]*$"
-          },
-          "title": {
-            "type": "string",
-            "minLength": 1
-          },
-          "storyId": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
-          },
-          "atStepId": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9._-]*$"
-          },
-          "inputs": {
-            "type": "object"
-          },
-          "basedOn": {
-            "type": "array",
-            "items": {
+          "const": "bool"
+        },
+        "trigger": {
+          "type": "object",
+          "properties": {
+            "event": {
               "type": "string",
-              "pattern": "^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$"
+              "enum": [
+                "before_write",
+                "on_write",
+                "before_emit",
+                "on_emit",
+                "on_deadline"
+              ]
+            },
+            "subjectRef": {
+              "type": "string",
+              "minLength": 36,
+              "maxLength": 36,
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "requestRef": {
+              "type": "string",
+              "minLength": 36,
+              "maxLength": 36,
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
             }
           },
-          "expect": {
+          "required": [
+            "event",
+            "subjectRef"
+          ],
+          "additionalProperties": false
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "precondition",
+            "eligibility",
+            "invariant"
+          ]
+        },
+        "counterexamples": {
+          "type": "array",
+          "items": {
             "type": "object",
-            "patternProperties": {
-              "^\\$": {}
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]*$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "storyId": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+              },
+              "atStepId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]*$"
+              },
+              "inputs": {
+                "type": "object"
+              },
+              "basedOn": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$"
+                }
+              },
+              "expect": {
+                "type": "object",
+                "patternProperties": {
+                  "^\\$": {}
+                },
+                "additionalProperties": false
+              }
             },
+            "required": [
+              "id",
+              "title",
+              "storyId",
+              "atStepId"
+            ],
             "additionalProperties": false
           }
-        },
-        "required": [
-          "id",
-          "title",
-          "storyId",
-          "atStepId"
-        ],
-        "additionalProperties": false
-      }
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "label",
+        "description",
+        "contextRef",
+        "bindings",
+        "expression",
+        "resultType",
+        "trigger",
+        "kind"
+      ],
+      "additionalProperties": false
     },
-    "notes": {
-      "type": "string",
-      "minLength": 1
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "rule"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contextRef": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "bindings": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "minLength": 36,
+                    "maxLength": 36,
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  "cardinality": {
+                    "type": "string",
+                    "enum": [
+                      "one",
+                      "many"
+                    ]
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "bool",
+                      "int",
+                      "uint",
+                      "double",
+                      "decimal",
+                      "string",
+                      "bytes",
+                      "timestamp",
+                      "duration",
+                      "date",
+                      "money",
+                      "enum",
+                      "id",
+                      "list",
+                      "map",
+                      "dynamic"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "expression": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resultType": {
+          "type": "string",
+          "const": "bool"
+        },
+        "trigger": {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "enum": [
+                "before_write",
+                "on_write",
+                "before_emit",
+                "on_emit",
+                "on_deadline"
+              ]
+            },
+            "subjectRef": {
+              "type": "string",
+              "minLength": 36,
+              "maxLength": 36,
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "requestRef": {
+              "type": "string",
+              "minLength": 36,
+              "maxLength": 36,
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          "required": [
+            "event",
+            "subjectRef"
+          ],
+          "additionalProperties": false
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "completion",
+            "breach"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "label",
+        "description",
+        "contextRef",
+        "bindings",
+        "expression",
+        "resultType",
+        "trigger",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "rule"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contextRef": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "bindings": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "minLength": 36,
+                    "maxLength": 36,
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  "cardinality": {
+                    "type": "string",
+                    "enum": [
+                      "one",
+                      "many"
+                    ]
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "bool",
+                      "int",
+                      "uint",
+                      "double",
+                      "decimal",
+                      "string",
+                      "bytes",
+                      "timestamp",
+                      "duration",
+                      "date",
+                      "money",
+                      "enum",
+                      "id",
+                      "list",
+                      "map",
+                      "dynamic"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "expression": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "const": "derivation"
+        },
+        "resultType": {
+          "type": "string",
+          "enum": [
+            "bool",
+            "int",
+            "uint",
+            "double",
+            "decimal",
+            "string",
+            "bytes",
+            "timestamp",
+            "duration",
+            "date",
+            "money",
+            "enum",
+            "id",
+            "list",
+            "map",
+            "dynamic"
+          ]
+        },
+        "target": {
+          "type": "object",
+          "properties": {
+            "entityRef": {
+              "type": "string",
+              "minLength": 36,
+              "maxLength": 36,
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "attribute": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+            }
+          },
+          "required": [
+            "entityRef",
+            "attribute"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "label",
+        "description",
+        "contextRef",
+        "bindings",
+        "expression",
+        "kind",
+        "resultType",
+        "target"
+      ],
+      "additionalProperties": false
     }
-  },
-  "required": [
-    "type",
-    "id",
-    "kind",
-    "label",
-    "description",
-    "contextRef",
-    "bindings",
-    "expression",
-    "resultType"
   ],
-  "additionalProperties": false,
   "allOf": [
     {
       "if": {
@@ -250,13 +525,6 @@
       },
       "then": {
         "properties": {
-          "kind": {
-            "enum": [
-              "eligibility",
-              "precondition",
-              "invariant"
-            ]
-          },
           "counterexamples": {
             "items": {
               "properties": {
@@ -275,34 +543,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "kind": {
-            "const": "derivation"
-          }
-        }
-      },
-      "then": {
-        "required": [
-          "target"
-        ],
-        "properties": {
-          "trigger": false
-        }
-      },
-      "else": {
-        "required": [
-          "trigger"
-        ],
-        "properties": {
-          "target": false,
-          "resultType": {
-            "const": "bool"
           }
         }
       }

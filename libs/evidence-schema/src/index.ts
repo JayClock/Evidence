@@ -142,6 +142,7 @@ export {
   type RuleCounterexample,
   RuleASTSyntaxSchema,
   RuleBindingSchema,
+  RuleCommonFieldsSchema,
   RuleTargetSchema,
   RuleTriggerSchema,
   type RuleTrigger,

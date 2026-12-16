@@ -26,14 +26,15 @@ export function assertRuleCel(
 /** Validate the complete candidate before changing its target or the saved rule. */
 const assertRuleWritable = (
   document: DomainModelDocument,
-  rule: RuleAST,
-): void => {
-  const shape = RuleASTSchema.safeParse(rule);
+  candidate: unknown,
+): RuleAST => {
+  const shape = RuleASTSchema.safeParse(candidate);
   if (!shape.success)
     fail(
       'rule.context',
       shape.error.issues.map((issue) => issue.message).join(', '),
     );
+  const rule = shape.data;
   const context = requireEntity(document, rule.contextRef);
 
   if (!isContextEntity(context)) {
@@ -101,6 +102,7 @@ const assertRuleWritable = (
       );
     }
   }
+  return rule;
 };
 
 export const createRuleMutator = (
@@ -127,7 +129,7 @@ export const createRuleMutator = (
 export const updateRuleMutator = (
   draft: DomainModelDocument,
   ruleId: string,
-  patch: Readonly<Partial<RuleAST>>,
+  patch: Readonly<Partial<Pick<RuleAST, keyof RuleAST>>>,
 ): RuleAST => {
   const rule = draft.rules.find((candidate) => candidate.id === ruleId);
   if (rule === undefined) fail('rule.notFound', `unknown rule '${ruleId}'.`);
@@ -139,8 +141,9 @@ export const updateRuleMutator = (
       'id, type, kind, contextRef and target are immutable once a rule is saved.',
     );
   }
-  const next = { ...rule, ...patch };
-  assertRuleWritable(draft, next);
+  const candidate = { ...rule };
+  assignFields(candidate, patch);
+  const next = assertRuleWritable(draft, candidate);
   assertRuleCel(draft, next);
   assignFields(rule, patch);
   return rule;

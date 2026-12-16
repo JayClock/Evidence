@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDomainGraph, resolveStoryTraces } from '@evidence/model-core';
+import { fixtureRuleOfKind } from '@evidence/model-core/testing';
 import { buildWhatIfFocusContext } from './whatIfFocusContext.js';
 import {
   buildDeterministicWhatIfTriggers,
@@ -13,9 +14,12 @@ describe('What-If evaluation on declared stories', () => {
       '../../evidence-model-core/tests/fixtures/models/shared-evidence-performance/',
     );
     expect(issues).toEqual([]);
-    const annual = model.rules.find(
-      ({ id }) => id === 'rule.request.annual-target-completed',
-    )!;
+    const annual = fixtureRuleOfKind(
+      model.rules.find(
+        ({ id }) => id === 'rule.request.annual-target-completed',
+      ),
+      'completion',
+    );
     model.rules.push({
       ...annual,
       id: 'rule.annual-shortfall',
@@ -107,7 +111,7 @@ describe('What-If evaluation on declared stories', () => {
     };
     request.attributes!.push(total);
     model.rules.push({
-      ...model.rules[0]!,
+      ...fixtureRuleOfKind(model.rules[0], 'derivation'),
       id: total.derivedByRuleRef,
       target: { entityRef: request.id, attribute: total.name },
     });

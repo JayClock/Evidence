@@ -181,7 +181,7 @@ describe('rule checks', () => {
       bindings: { request: { ref: '3010ffdf-64e4-54fa-92fc-6a66f945b326' } },
       expression: '1',
       resultType: 'int',
-    } as RuleAST);
+    } as unknown as RuleAST);
 
     expectIssue(document, 'rule.target.required');
   });

@@ -7,6 +7,7 @@ import {
   isRuleBinding,
   isRuleKind,
   RuleASTSchema,
+  RuleASTSyntaxSchema,
   ruleRejectionContract,
   ruleTargetsAttribute,
   type RuleAST,
@@ -67,13 +68,13 @@ describe('rule counterexamples', () => {
     storyId: 'delivery',
     atStepId: 'request',
   };
+  const { target, ...common } = derivationRule;
   const guard = {
-    ...derivationRule,
+    ...common,
     kind: 'precondition',
-    target: undefined,
     trigger: {
       event: 'before_emit',
-      subjectRef: derivationRule.target!.entityRef,
+      subjectRef: target.entityRef,
     },
     expression: 'request.paid',
     resultType: 'bool',
@@ -105,9 +106,11 @@ describe('rule counterexamples', () => {
             };
       expect(RuleASTSchema.safeParse(rule).success).toBe(true);
       expect(
-        RuleASTSchema.safeParse({ ...rule, counterexamples: [example] }).error
-          ?.issues,
-      ).toMatchObject([{ path: ['counterexamples'] }]);
+        RuleASTSyntaxSchema.safeParse({ ...rule, counterexamples: [example] })
+          .error?.issues,
+      ).toMatchObject([
+        { code: 'unrecognized_keys', keys: ['counterexamples'] },
+      ]);
     },
   );
 
@@ -191,9 +194,6 @@ describe('rule bindings', () => {
 describe('derivation targets', () => {
   it('only derivation rules write attributes', () => {
     expect(isDerivationRule(derivationRule)).toBe(true);
-    expect(isDerivationRule({ ...derivationRule, kind: 'completion' })).toBe(
-      false,
-    );
     expect(isDerivationRule(undefined)).toBe(false);
   });
 

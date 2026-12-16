@@ -133,7 +133,10 @@ const cases: [string, ValidationCode, (doc: DomainModelDocument) => void][] = [
     'malformed rule target',
     'rule.target.unresolved',
     (d) => {
-      raw(d.rules[0]).target = { attribute: 'x' };
+      const rule = raw(d.rules[0]);
+      rule.kind = 'derivation';
+      delete rule.trigger;
+      rule.target = { attribute: 'x' };
     },
   ],
   [

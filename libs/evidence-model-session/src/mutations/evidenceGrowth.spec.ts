@@ -10,6 +10,7 @@ import { evaluateScenario } from '@evidence/fulfillment';
 import {
   createPaymentStory,
   createProcurementModel,
+  fixtureRuleOfKind,
 } from '@evidence/model-core/testing';
 
 import { createModelSession } from '../session/createModelSession.js';
@@ -320,7 +321,7 @@ describe('evidence growth', () => {
       const stamp = graph.attribute(id, 'created_at')!;
       stamp.derivedByRuleRef = 'rule.slip-time';
       model.rules.push({
-        ...model.rules[1]!,
+        ...fixtureRuleOfKind(model.rules[1], 'derivation'),
         id: stamp.derivedByRuleRef,
         resultType: 'timestamp',
         expression: 'contract.signed_at',

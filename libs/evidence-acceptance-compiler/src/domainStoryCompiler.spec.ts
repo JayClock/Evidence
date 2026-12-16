@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
-import { catalogIds, createCatalogModel } from '@evidence/model-core/testing';
+import {
+  catalogIds,
+  createCatalogModel,
+  fixtureRuleOfKind,
+} from '@evidence/model-core/testing';
 import { buildDelivery } from '@evidence/api';
 import { workspaceConfigSchema } from '@evidence/schema';
 import { projectAcceptanceTests } from './projectSuite.js';
@@ -136,7 +140,10 @@ it('replays each declared domain counterexample even without automatic probes', 
     inputs: { status: 'published' },
     expect: { '$.title': 'Conflict' },
   };
-  const rule = model.rules.find(({ id }) => id === 'has-content')!;
+  const rule = fixtureRuleOfKind(
+    model.rules.find(({ id }) => id === 'has-content'),
+    'invariant',
+  );
   rule.counterexamples = [
     example,
     { ...example, id: 'early', atStepId: 'release', basedOn: ['new'] },

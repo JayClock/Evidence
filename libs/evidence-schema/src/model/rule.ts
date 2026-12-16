@@ -131,34 +131,52 @@ export const RuleTargetSchema = z
     attribute: AttributeNameSchema,
   })
   .strict();
-export const RuleASTSyntaxSchema = z
-  .object({
-    type: z.literal('rule'),
-    id: DomainIdSchema,
-    kind: RuleKindSchema,
-    label: z.string().min(1),
-    description: z.string().min(1),
-    contextRef: EntityIdSchema,
-    bindings: z.record(CelVariableNameSchema, RuleBindingSchema),
-    expression: z.string().min(1),
-    resultType: ValueTypeSchema,
-    target: RuleTargetSchema.optional(),
-    trigger: RuleTriggerSchema.optional(),
-    counterexamples: z.array(RuleCounterexampleSchema).optional(),
-    notes: z.string().min(1).optional(),
-  })
-  .strict();
+export const RuleCommonFieldsSchema = z.strictObject({
+  type: z.literal('rule'),
+  id: DomainIdSchema,
+  label: z.string().min(1),
+  description: z.string().min(1),
+  contextRef: EntityIdSchema,
+  bindings: z.record(CelVariableNameSchema, RuleBindingSchema),
+  expression: z.string().min(1),
+  notes: z.string().min(1).optional(),
+});
 
-export const RuleASTSchema = RuleASTSyntaxSchema.superRefine((rule, ctx) => {
-  const { kind, trigger } = rule;
-  if (rule.counterexamples !== undefined && !ruleRejectionContract(kind))
-    ctx.addIssue({
-      code: 'custom',
-      path: ['counterexamples'],
-      message: `${kind} rules cannot declare counterexamples.`,
-    });
+const DecisionRuleFieldsSchema = RuleCommonFieldsSchema.extend({
+  resultType: z.literal('bool'),
+  trigger: RuleTriggerSchema,
+});
+export const RuleASTSyntaxSchema = z.discriminatedUnion('kind', [
+  DecisionRuleFieldsSchema.extend({
+    kind: z.enum(['precondition', 'eligibility', 'invariant']),
+    counterexamples: z.array(RuleCounterexampleSchema).optional(),
+  }),
+  DecisionRuleFieldsSchema.extend({ kind: z.enum(['completion', 'breach']) }),
+  RuleCommonFieldsSchema.extend({
+    kind: z.literal('derivation'),
+    resultType: ValueTypeSchema,
+    target: RuleTargetSchema,
+  }),
+]);
+
+type RuleVariant = z.infer<typeof RuleASTSyntaxSchema>;
+// Allow optional reads across variants without exposing inapplicable fields in JSON Schema.
+type WithAbsentFields<T> = T extends RuleVariant
+  ? T & {
+      [K in Exclude<'target' | 'trigger' | 'counterexamples', keyof T>]?: never;
+    }
+  : never;
+export type RuleAST = WithAbsentFields<RuleVariant>;
+
+export const RuleASTSchema: z.ZodType<
+  RuleAST,
+  z.input<typeof RuleASTSyntaxSchema>
+> = RuleASTSyntaxSchema.superRefine((rule, ctx) => {
+  const { kind } = rule;
+  const counterexamples =
+    'counterexamples' in rule ? rule.counterexamples : undefined;
   const counterexampleIds = new Set<string>();
-  for (const [index, example] of (rule.counterexamples ?? []).entries()) {
+  for (const [index, example] of (counterexamples ?? []).entries()) {
     if (counterexampleIds.has(example.id))
       ctx.addIssue({
         code: 'custom',
@@ -174,22 +192,8 @@ export const RuleASTSchema = RuleASTSyntaxSchema.superRefine((rule, ctx) => {
           message: `${path} is derived from the rejecting rule.`,
         });
   }
-  if (kind === 'derivation') {
-    if (trigger !== undefined)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['trigger'],
-        message: 'A derivation is triggered by its target.',
-        params: { validationCode: 'rule.trigger.forbidden' },
-      });
-  } else if (!trigger) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['trigger'],
-      message: 'Decision rules require a trigger.',
-      params: { validationCode: 'rule.trigger.required' },
-    });
-  } else {
+  if (kind !== 'derivation') {
+    const { trigger } = rule;
     const events = RULE_TRIGGER_EVENTS_BY_KIND[kind];
     if (!events.includes(trigger.event))
       ctx.addIssue({
@@ -215,37 +219,7 @@ export const RuleASTSchema = RuleASTSyntaxSchema.superRefine((rule, ctx) => {
         },
       });
   }
-  if (rule.kind === 'derivation' && rule.target === undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['target'],
-      message: 'a derivation Rule must declare the target attribute it writes',
-      params: { validationCode: 'rule.target.required' },
-    });
-  }
-
-  if (rule.kind !== 'derivation' && rule.target !== undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['target'],
-      message: 'only a derivation Rule may define target',
-      params: { validationCode: 'rule.target.forbidden' },
-    });
-  }
-
-  if (
-    RULE_KIND_DEFINITIONS[rule.kind].booleanResult &&
-    rule.resultType !== 'bool'
-  ) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['resultType'],
-      message: `${rule.kind} Rule resultType must be bool`,
-      params: { validationCode: 'rule.resultType' },
-    });
-  }
 });
-export type RuleAST = z.infer<typeof RuleASTSchema>;
 
 /** Request whose outcome this rule decides, independent of the values it reads. */
 export function decisionRequestRef(

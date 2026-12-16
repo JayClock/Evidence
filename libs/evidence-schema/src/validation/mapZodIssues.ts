@@ -80,6 +80,10 @@ const structuralCode = (
   if (collection === 'stories') return 'story.shape';
   if (collection === 'rules') {
     if (field === 'resultType') return 'rule.resultType';
+    if (field === 'trigger' && path.length === 3) {
+      if (issue.code === 'unrecognized_keys') return 'rule.trigger.forbidden';
+      if (owner?.trigger === undefined) return 'rule.trigger.required';
+    }
     if (field === 'trigger' && path[3] === 'event')
       return 'rule.trigger.invalidEvent';
     if (
@@ -87,7 +91,12 @@ const structuralCode = (
       (path[3] === 'subjectRef' || path[3] === 'requestRef')
     )
       return 'rule.trigger.unresolved';
-    if (field === 'target') return 'rule.target.unresolved';
+    if (field === 'target') {
+      if (issue.code === 'unrecognized_keys') return 'rule.target.forbidden';
+      return owner?.target === undefined
+        ? 'rule.target.required'
+        : 'rule.target.unresolved';
+    }
     if (field === 'contextRef') return 'rule.contextRef.unresolved';
     return issue.code === 'unrecognized_keys' && path.length === 3
       ? 'entity.unknownField'

@@ -3,7 +3,8 @@ import {
   DomainIdSchema,
   RuleASTSyntaxSchema,
   RuleBindingSchema,
-  RuleTargetSchema,
+  RuleCommonFieldsSchema,
+  type RuleAST,
   RuleTriggerSchema,
   type DomainModelDocument,
   type RuleBinding,
@@ -17,7 +18,7 @@ import {
 import { fail } from './guards.js';
 
 export const RuleBindingsDraftSchema = z.record(
-  RuleASTSyntaxSchema.shape.bindings.keyType,
+  RuleCommonFieldsSchema.shape.bindings.keyType,
   z.union([
     RuleBindingSchema.options[0].extend({ ref: EntityRefSchema }),
     RuleBindingSchema.options[1],
@@ -27,19 +28,46 @@ export const RuleTriggerDraftSchema = RuleTriggerSchema.extend({
   subjectRef: EntityRefSchema,
   requestRef: EntityRefSchema.optional(),
 });
-export const RuleDraftSchema = RuleASTSyntaxSchema.extend({
+const [GuardRuleSchema, DecisionRuleSchema, DerivationRuleSchema] =
+  RuleASTSyntaxSchema.options;
+const draftRefs = {
   contextRef: EntityRefSchema,
-  target: RuleTargetSchema.extend({ entityRef: EntityRefSchema }).optional(),
   bindings: RuleBindingsDraftSchema,
-  trigger: RuleTriggerDraftSchema.optional(),
+};
+export const RuleCommonDraftSchema = RuleCommonFieldsSchema.extend(draftRefs);
+export const GuardRuleDraftSchema = GuardRuleSchema.extend({
+  ...draftRefs,
+  trigger: RuleTriggerDraftSchema,
 });
-const RulePatchSchema = RuleDraftSchema.omit({
+const DecisionRuleDraftSchema = DecisionRuleSchema.extend({
+  ...draftRefs,
+  trigger: RuleTriggerDraftSchema,
+});
+export const DerivationRuleDraftSchema = DerivationRuleSchema.extend({
+  ...draftRefs,
+  target: DerivationRuleSchema.shape.target.extend({
+    entityRef: EntityRefSchema,
+  }),
+});
+const RuleDraftSchema = z.discriminatedUnion('kind', [
+  GuardRuleDraftSchema,
+  DecisionRuleDraftSchema,
+  DerivationRuleDraftSchema,
+]);
+// A patch identifies an existing rule by ID. Its saved kind is checked on merge.
+const RulePatchSchema = RuleCommonDraftSchema.omit({
   id: true,
   type: true,
-  kind: true,
   contextRef: true,
-  target: true,
-}).partial();
+})
+  .partial()
+  .extend({
+    resultType: DerivationRuleDraftSchema.shape.resultType.optional(),
+    trigger: RuleTriggerDraftSchema.optional(),
+    counterexamples: GuardRuleDraftSchema.shape.counterexamples.describe(
+      '仅用于已保存的 precondition、eligibility 或 invariant 规则，且反例指向已保存的故事步骤。',
+    ),
+  });
 export const MutateRulesInputSchema = z
   .strictObject({
     upsert: z
@@ -107,16 +135,26 @@ export function mutateRules(
       });
       continue;
     }
-    const { contextRef, bindings, trigger, target, ...fields } = item.rule;
-    const rule = {
-      ...fields,
-      contextRef: entityIdOf(draft, contextRef),
-      bindings: resolveRuleBindings(draft, bindings),
-      ...(trigger && { trigger: resolveRuleTrigger(draft, trigger) }),
-      ...(target && {
-        target: { ...target, entityRef: entityIdOf(draft, target.entityRef) },
-      }),
+    const source = item.rule;
+    const refs = {
+      contextRef: entityIdOf(draft, source.contextRef),
+      bindings: resolveRuleBindings(draft, source.bindings),
     };
+    const rule: RuleAST =
+      source.kind === 'derivation'
+        ? {
+            ...source,
+            ...refs,
+            target: {
+              ...source.target,
+              entityRef: entityIdOf(draft, source.target.entityRef),
+            },
+          }
+        : {
+            ...source,
+            ...refs,
+            trigger: resolveRuleTrigger(draft, source.trigger),
+          };
     const existing = draft.rules.find(({ id }) => id === rule.id);
     if (existing) {
       if (

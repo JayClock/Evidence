@@ -3,6 +3,7 @@ import { buildFmCheckReport } from '@evidence/model-core';
 import {
   createPaymentStory,
   createProcurementModel,
+  fixtureRuleOfKind,
 } from '@evidence/model-core/testing';
 import { fileURLToPath } from 'node:url';
 
@@ -194,7 +195,7 @@ describe('runNativeSensors', () => {
       ({ category, kind }) => category === 'evidence' && kind === 'contract',
     )!.id;
     document.rules.push({
-      ...document.rules[0]!,
+      ...fixtureRuleOfKind(document.rules[0], 'completion'),
       id: 'rule.signing-guard',
       kind: 'precondition',
       bindings: {},

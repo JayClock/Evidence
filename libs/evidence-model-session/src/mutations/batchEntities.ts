@@ -49,7 +49,10 @@ import {
   findEntityByRef,
   resolveEntityInDraft,
 } from './resolveRef.js';
-import { RuleDraftSchema, resolveRuleBindings } from './batchRules.js';
+import {
+  DerivationRuleDraftSchema,
+  resolveRuleBindings,
+} from './batchRules.js';
 
 const SourceDraftSchema = z.discriminatedUnion('kind', [
   AttributeSourceSchema.options[0],
@@ -77,7 +80,7 @@ export const FieldSourceDecisionSchema = z.discriminatedUnion('kind', [
   }),
   z.strictObject({
     kind: z.literal('derived'),
-    rule: RuleDraftSchema.pick({
+    rule: DerivationRuleDraftSchema.pick({
       id: true,
       label: true,
       description: true,

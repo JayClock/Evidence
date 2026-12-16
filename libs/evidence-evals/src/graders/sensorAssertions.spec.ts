@@ -409,11 +409,15 @@ it.each([
           label: '询价数量必须大于零',
           description: '没有有效的采购数量时不接受询价。',
           contextRef: inquiry.contextRef,
-          kind,
-          trigger: {
-            event,
-            subjectRef: matchingSubject ? inquiry.id : randomUUID(),
-          },
+          ...(kind === 'derivation'
+            ? { kind, target: { entityRef: inquiry.id, attribute: 'quantity' } }
+            : {
+                kind,
+                trigger: {
+                  event,
+                  subjectRef: matchingSubject ? inquiry.id : randomUUID(),
+                },
+              }),
           bindings: { inquiry: { ref: inquiry.id } },
           expression: 'inquiry.quantity > 0',
           resultType: 'bool',
@@ -717,8 +721,10 @@ it('requires a snapshot sourced from the referenced subject itself', async () =>
   ).toContain('requireSubjectMatterSnapshot');
   const derivedByRuleRef = 'rule.test-price-snapshot';
   const derived = withPrice({ ...unitPrice, derivedByRuleRef });
+  const derivation = document.rules.find(({ kind }) => kind === 'derivation');
+  if (derivation?.kind !== 'derivation') throw new Error('Expected derivation');
   const rule = {
-    ...document.rules.find(({ kind }) => kind === 'derivation')!,
+    ...derivation,
     id: derivedByRuleRef,
     target: { entityRef: order.id, attribute: unitPrice.name },
     bindings: { sku: { ref: sku.id } },

@@ -7,6 +7,7 @@ import {
   createCapabilityModel,
   createProcurementModel,
   createPaymentStory,
+  fixtureRuleOfKind,
 } from '@evidence/model-core/testing';
 import {
   identities,
@@ -966,7 +967,7 @@ it('discovers breached-request remedies in both directions and keeps branch ledg
     },
   );
   document.rules.push({
-    ...document.rules[0]!,
+    ...fixtureRuleOfKind(document.rules[0], 'completion'),
     id: 'rule.payment-breach',
     kind: 'breach',
     expression: 'true',

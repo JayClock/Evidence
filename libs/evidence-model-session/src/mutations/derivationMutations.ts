@@ -14,7 +14,10 @@ import { fail, requireAttribute, requireEntity } from './guards.js';
 export interface BindDerivedRuleInput {
   entityRef: string;
   attribute: string;
-  rule: Omit<RuleAST, 'type' | 'kind' | 'contextRef' | 'target'>;
+  rule: Omit<
+    Extract<RuleAST, { kind: 'derivation' }>,
+    'type' | 'kind' | 'contextRef' | 'target'
+  >;
 }
 
 export const bindDerivedRuleMutator = (

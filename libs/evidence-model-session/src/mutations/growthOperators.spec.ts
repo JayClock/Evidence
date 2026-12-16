@@ -95,6 +95,64 @@ function expectServiceIds(document: DomainModelDocument, ...refs: string[]) {
 }
 
 describe('model growth', () => {
+  it('does not accept counterexamples during domain or fulfillment growth', () => {
+    const guard = {
+      type: 'rule',
+      kind: 'precondition',
+      id: 'rule.paid',
+      label: '付款前置条件',
+      description: '先付款再开通。',
+      bindings: {},
+      expression: 'true',
+      resultType: 'bool',
+    };
+    const counterexamples = [
+      {
+        id: 'unpaid',
+        title: '未付款',
+        storyId: 'activation',
+        atStepId: 'activate',
+      },
+    ];
+    const fulfillment = {
+      contractContextRef: 'context.software',
+      rules: [
+        {
+          ...guard,
+          trigger: { event: 'before_emit', subjectRef: 'request.activation' },
+        },
+      ],
+    };
+    const domain = {
+      context: { key: 'context.catalog', label: '目录' },
+      participants: [{ key: 'thing.product', kind: 'thing', label: '产品' }],
+      rules: [
+        {
+          ...guard,
+          trigger: { event: 'before_write', subjectRef: 'thing.product' },
+        },
+      ],
+    };
+    for (const [schema, input] of [
+      [GrowFulfillmentInputSchema, fulfillment],
+      [GrowDomainInputSchema, domain],
+    ] as const) {
+      expect(schema.safeParse(input).success).toBe(true);
+      expect(
+        schema.safeParse({
+          ...input,
+          rules: [{ ...input.rules[0], counterexamples }],
+        }).error?.issues,
+      ).toMatchObject([
+        {
+          code: 'unrecognized_keys',
+          keys: ['counterexamples'],
+          path: ['rules', 0],
+        },
+      ]);
+    }
+  });
+
   it('describes embedded fulfillment drafts in result-first order', () => {
     const [, confirmation, proofRole] =
       GrowFulfillmentInputSchema.shape.fulfillmentPairs.removeDefault().element

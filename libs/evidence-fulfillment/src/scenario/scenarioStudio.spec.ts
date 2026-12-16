@@ -3,6 +3,7 @@ import {
   createCapabilityModel,
   createPaymentStory,
   createProcurementModel,
+  fixtureRuleOfKind,
 } from '@evidence/model-core/testing';
 import { evaluateScenario } from './scenarioStudio.js';
 
@@ -15,7 +16,7 @@ it('evaluates inherited facts, late confirmation, and missing or inconsistent or
     .attributes!.find((a) => a.name === 'expired_at')!.derivedByRuleRef =
     'rule.cutoff';
   model.rules.push({
-    ...model.rules[1]!,
+    ...fixtureRuleOfKind(model.rules[1], 'derivation'),
     id: 'rule.cutoff',
     bindings: { now: { type: 'timestamp' } },
     expression: 'now + duration("1h")',
@@ -147,7 +148,7 @@ it('reports a rejected draft fact as a rehearsal gap', () => {
   const story = createPaymentStory();
   const sign = story.steps[0]!;
   const guard = {
-    ...model.rules[0]!,
+    ...fixtureRuleOfKind(model.rules[0], 'completion'),
     id: 'rule.minimum',
     kind: 'eligibility' as const,
     trigger: { event: 'before_emit' as const, subjectRef: sign.workObjectRef },

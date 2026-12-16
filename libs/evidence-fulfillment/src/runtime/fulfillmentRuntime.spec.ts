@@ -4,10 +4,13 @@ import {
   createCapabilityModel,
   createPaymentStory,
   createProcurementModel,
+  fixtureRuleOfKind,
 } from '@evidence/model-core/testing';
 import type { CapabilityProvider } from './types.js';
 import { createFulfillmentRuntime } from './fulfillmentRuntime.js';
 const model = createProcurementModel();
+const completion = fixtureRuleOfKind(model.rules[0], 'completion');
+const derivation = fixtureRuleOfKind(model.rules[1], 'derivation');
 const [sign, request, receipt] = createPaymentStory().steps;
 const expiredAt = request!.values.expired_at as string;
 const requestInputs = { requested_minor_units: 200, expired_at: expiredAt };
@@ -27,7 +30,7 @@ const rule = (
   kind: 'eligibility' | 'invariant' | 'precondition',
   expression: string,
 ): RuleAST => ({
-  ...model.rules[0]!,
+  ...completion,
   id: `rule.${kind}`,
   kind,
   expression,
@@ -164,7 +167,7 @@ it.each([1, 2, 4])(
 );
 it('isolates forks, processes deadline and receipt events, and exports replayable causal references', () => {
   const deadline: RuleAST = {
-    ...model.rules[0]!,
+    ...completion,
     kind: 'breach',
     id: 'rule.timeout',
     expression: 'true',
@@ -612,7 +615,7 @@ it('opens the modeled remedy only at breach and closes a request through a forei
   );
   document.rules.push(
     {
-      ...model.rules[0]!,
+      ...completion,
       id: 'rule.external',
       expression: 'receipt.paid_minor_units == 200',
       bindings: { receipt: { ref: socket.id } },
@@ -623,7 +626,7 @@ it('opens the modeled remedy only at breach and closes a request through a forei
       },
     },
     {
-      ...model.rules[0]!,
+      ...completion,
       id: 'rule.timeout',
       kind: 'breach',
       expression: 'true',
@@ -669,7 +672,7 @@ it('orders derivations even when a missing value would give a valid CEL fallback
   const document = createProcurementModel(),
     contract = document.entities.find((e) => e.id === command.entityRef)!;
   const doubled = {
-    ...model.rules[1]!,
+    ...derivation,
     id: 'rule.double',
     target: { entityRef: contract.id, attribute: 'doubled' },
     expression:

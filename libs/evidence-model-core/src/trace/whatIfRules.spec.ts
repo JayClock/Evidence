@@ -61,7 +61,9 @@ it('blocks transitive dependents by canonical ref, not reused local IDs', () => 
 describe('What-If decision rules', () => {
   it('selects only decisions anchored to the current request, in rule ID order', () => {
     const model = createProcurementModel();
-    const completion = model.rules[0]!;
+    const completion = model.rules[0];
+    if (completion?.kind !== 'completion')
+      throw new Error('Expected completion rule');
     model.rules.push({
       ...completion,
       id: 'rule.bank-slip',
@@ -87,7 +89,7 @@ describe('What-If decision rules', () => {
         {
           ...completion,
           trigger: {
-            ...completion.trigger!,
+            ...completion.trigger,
             requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
           },
         },

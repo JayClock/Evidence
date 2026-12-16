@@ -5,7 +5,6 @@ import {
   type EvidenceEntityAST,
   type RelationshipAST,
   type RuleAST,
-  type RuleTrigger,
   decisionRequestRef,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
@@ -19,7 +18,7 @@ import {
   requireEntity,
   requirePartyRole,
 } from './guards.js';
-import { RuleDraftSchema, mutateRules } from './batchRules.js';
+import { RuleCommonDraftSchema, mutateRules } from './batchRules.js';
 import { entityIdOf } from './resolveRef.js';
 import { assertMandatoryTime } from './derivationMutations.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
@@ -230,13 +229,12 @@ export const pairFulfillmentMutator = (
   createRuleMutator(draft, rule);
   return { request, confirmation, rule, reference };
 };
-export const CompletionDraftSchema = RuleDraftSchema.pick({
+export const CompletionDraftSchema = RuleCommonDraftSchema.pick({
   id: true,
   description: true,
   label: true,
   expression: true,
   bindings: true,
-  counterexamples: true,
   notes: true,
 }).partial({ bindings: true });
 
@@ -323,9 +321,10 @@ export function writeFulfillmentPair(
 
 export interface BindBreachRuleInput {
   requestRef: string;
-  rule: Omit<RuleAST, 'type' | 'kind' | 'contextRef' | 'target'> & {
-    trigger: RuleTrigger;
-  };
+  rule: Omit<
+    Extract<RuleAST, { kind: 'completion' | 'breach' }>,
+    'type' | 'kind' | 'contextRef'
+  >;
 }
 
 /** True when a rule already states how the request is breached. */

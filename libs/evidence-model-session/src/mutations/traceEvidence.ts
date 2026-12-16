@@ -19,7 +19,7 @@ import { addAttributeMutator } from './attributeMutations.js';
 import { fieldFromCapabilityOutput } from './fieldSource.js';
 import { upsertEntities } from './batchEntities.js';
 import { upsertRelationships } from './batchRelationships.js';
-import { RuleDraftSchema, mutateRules } from './batchRules.js';
+import { DerivationRuleDraftSchema, mutateRules } from './batchRules.js';
 import { fail, requireAttribute } from './guards.js';
 import { attachRootContract } from './evidenceGrowth.js';
 import {
@@ -81,15 +81,13 @@ const SupportingEvidenceDraftSchema = NamedDraftSchema.extend({
   tracesTo,
 });
 
-const DerivationRuleDraftSchema = RuleDraftSchema.omit({
+const TraceDerivationRuleDraftSchema = DerivationRuleDraftSchema.omit({
   type: true,
   kind: true,
-  trigger: true,
-  counterexamples: true,
 }).extend({
   contextRef: EntityRefSchema.optional(),
-  resultType: RuleDraftSchema.shape.resultType.optional(),
-  target: RuleDraftSchema.shape.target.unwrap().extend({
+  resultType: DerivationRuleDraftSchema.shape.resultType.optional(),
+  target: DerivationRuleDraftSchema.shape.target.extend({
     entityRef:
       EntityRefSchema.optional().describe('派生目标凭证。缺省为锚点凭证。'),
   }),
@@ -128,7 +126,7 @@ export const TraceEvidenceInputSchema = z
       )
       .default([]),
     derivationRules: z
-      .array(DerivationRuleDraftSchema)
+      .array(TraceDerivationRuleDraftSchema)
       .default([])
       .describe(
         '由目标字段触发的派生规则。结果类型缺省继承目标字段的数据类型。',

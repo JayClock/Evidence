@@ -11,6 +11,7 @@ import { createAcceptanceModel, EXAMPLE_AS_OF } from '@evidence/api/testing';
 import {
   createCapabilityModel,
   createPaymentStory,
+  fixtureRuleOfKind,
 } from '@evidence/model-core/testing';
 
 const getStep = (
@@ -628,7 +629,7 @@ describe('native story acceptance projection', () => {
       );
       example.expect['$.detail'] = '数量必须大于零';
       model.rules.unshift({
-        ...model.rules.at(-1)!,
+        ...fixtureRuleOfKind(model.rules.at(-1), kind),
         id: 'rule.other',
         counterexamples: [],
       });

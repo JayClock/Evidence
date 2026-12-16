@@ -23,7 +23,9 @@ import {
 } from './batchEntities.js';
 import { upsertRelationships } from './batchRelationships.js';
 import {
-  RuleDraftSchema,
+  DerivationRuleDraftSchema,
+  GuardRuleDraftSchema,
+  RuleCommonDraftSchema,
   RuleBindingsDraftSchema,
   RuleTriggerDraftSchema,
   mutateRules,
@@ -80,12 +82,23 @@ const DomainParticipantDraftSchema = z.discriminatedUnion('kind', [
   ParticipantGrowthDraftSchema.options[0].omit({ contextRef: true }),
   ParticipantGrowthDraftSchema.options[1].omit({ contextRef: true }),
 ]);
-const DomainRuleSchema = RuleDraftSchema.extend({
-  contextRef: EntityRefSchema.optional(),
-  trigger: RuleTriggerDraftSchema.extend({
-    event: RuleTriggerSchema.shape.event.extract(['before_write', 'on_write']),
-  }).optional(),
+const GrowthGuardRuleSchema = GuardRuleDraftSchema.omit({
+  counterexamples: true,
+}).partial({ contextRef: true });
+const GrowthDerivationRuleSchema = DerivationRuleDraftSchema.partial({
+  contextRef: true,
 });
+const DomainRuleSchema = z.discriminatedUnion('kind', [
+  GrowthGuardRuleSchema.extend({
+    trigger: RuleTriggerDraftSchema.extend({
+      event: RuleTriggerSchema.shape.event.extract([
+        'before_write',
+        'on_write',
+      ]),
+    }),
+  }),
+  GrowthDerivationRuleSchema,
+]);
 export const GrowDomainInputSchema = z.strictObject({
   manifest: UpdateModelManifestInputSchema.optional(),
   context: NamedDraftSchema.extend({
@@ -165,7 +178,7 @@ const FieldDescriptionSchema = z.strictObject({
 });
 const KeyDataDraftSchema = FieldDescriptionSchema.extend({
   name: AttributeNameSchema,
-  valueType: RuleDraftSchema.shape.resultType,
+  valueType: DerivationRuleDraftSchema.shape.resultType,
   required: z.boolean(),
 });
 const RequestDraftSchema = FulfillmentRequestFieldsSchema.partial({
@@ -230,7 +243,7 @@ const RemedyConfirmationDraftSchema = ConfirmationDraftSchema.partial({
   key: true,
   responsibleRoleRef: true,
 });
-const BreachRuleDraftSchema = RuleDraftSchema.pick({
+const BreachRuleDraftSchema = RuleCommonDraftSchema.pick({
   id: true,
   label: true,
 }).extend({
@@ -283,15 +296,10 @@ const BreachOutcomeDraftSchema = z
     ({ condition, breachRule }) => !!(condition ?? breachRule),
     '请声明经业务确认的违约触发条件或规则。',
   );
-const FulfillmentRuleSchema = RuleDraftSchema.extend({
-  kind: RuleDraftSchema.shape.kind.extract([
-    'precondition',
-    'eligibility',
-    'invariant',
-    'derivation',
-  ]),
-  contextRef: EntityRefSchema.optional(),
-});
+const FulfillmentRuleSchema = z.discriminatedUnion('kind', [
+  GrowthGuardRuleSchema,
+  GrowthDerivationRuleSchema,
+]);
 export const GrowFulfillmentInputSchema = z
   .strictObject({
     contractContextRef: EntityRefSchema,

@@ -95,8 +95,11 @@ const setup = async ({
         );
   if (noRules) document.rules = [];
   if (breach) {
+    const completion = document.rules[0];
+    if (completion?.kind !== 'completion')
+      throw new Error('Expected completion rule');
     document.rules.push({
-      ...document.rules[0]!,
+      ...completion,
       id: 'rule.late',
       label: '逾期未交付',
       kind: 'breach',

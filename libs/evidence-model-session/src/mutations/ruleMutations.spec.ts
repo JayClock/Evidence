@@ -25,30 +25,37 @@ const expectCode = (work: () => unknown, code: string): void => {
   throw new Error(`expected mutation to fail with ${code}`);
 };
 
-const completionRule = (overrides: Partial<RuleAST> = {}): RuleAST => ({
-  type: 'rule',
-  id: 'rule.payment-breach',
-  kind: 'breach',
-  trigger: {
-    event: 'on_deadline',
-    subjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
-  },
-  label: '付款违约判断',
-  description: '付款截止时间已过且没有有效付款确认时，付款违约。',
-  contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
-  bindings: {
-    request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
-    confirmations: {
-      ref: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
-      cardinality: 'many',
+type OutcomeRule = Extract<RuleAST, { kind: 'completion' | 'breach' }>;
+
+const completionRule = (
+  overrides: Partial<Pick<RuleAST, keyof RuleAST>> = {},
+): OutcomeRule =>
+  ({
+    type: 'rule',
+    id: 'rule.payment-breach',
+    kind: 'breach',
+    trigger: {
+      event: 'on_deadline',
+      subjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
     },
-    now: { type: 'timestamp' },
-  },
-  expression:
-    'now > request.expired_at && !confirmations.exists(c, c.confirmed_at <= request.expired_at)',
-  resultType: 'bool',
-  ...overrides,
-});
+    label: '付款违约判断',
+    description: '付款截止时间已过且没有有效付款确认时，付款违约。',
+    contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+    bindings: {
+      request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
+      confirmations: {
+        ref: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+        cardinality: 'many',
+      },
+      now: { type: 'timestamp' },
+    },
+    expression:
+      'now > request.expired_at && !confirmations.exists(c, c.confirmed_at <= request.expired_at)',
+    resultType: 'bool',
+    ...overrides,
+  }) as OutcomeRule;
+
+const { trigger: _trigger, ...derivationFields } = completionRule();
 
 describe('createRuleMutator', () => {
   it('appends a decision rule', () => {
@@ -125,10 +132,9 @@ describe('createRuleMutator', () => {
       () =>
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(draft, {
-            ...completionRule(),
+            ...derivationFields,
             id: 'rule.broken-derivation',
             kind: 'derivation',
-            trigger: undefined,
             resultType: 'int',
             target: {
               entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
@@ -143,10 +149,9 @@ describe('createRuleMutator', () => {
       () =>
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(draft, {
-            ...completionRule(),
+            ...derivationFields,
             id: 'rule.missing-attribute',
             kind: 'derivation',
-            trigger: undefined,
             resultType: 'int',
             target: {
               entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
@@ -171,10 +176,9 @@ describe('createRuleMutator', () => {
       base(),
       (draft: Parameters<MutationRecipe>[0]) =>
         createRuleMutator(draft, {
-          ...completionRule(),
+          ...derivationFields,
           id: 'rule.quantity-check',
           kind: 'derivation',
-          trigger: undefined,
           resultType: 'int',
           target: {
             entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',

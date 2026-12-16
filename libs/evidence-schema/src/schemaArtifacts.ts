@@ -25,7 +25,6 @@ import {
 import { RelationshipASTSchema } from './model/relationship.js';
 import {
   REJECTION_ASSERTION_PATHS,
-  RULE_REJECTION_CONTRACT,
   RULE_TRIGGER_EVENTS_BY_KIND,
   RuleASTSchema,
 } from './model/rule.js';
@@ -230,19 +229,10 @@ const contractMetadata = () => {
       {
         if: has('counterexamples'),
         then: fields({
-          kind: { enum: Object.keys(RULE_REJECTION_CONTRACT) },
           counterexamples: {
             items: fields({ expect: forbids(...REJECTION_ASSERTION_PATHS) }),
           },
         }),
-      },
-      {
-        if: fields({ kind: is('derivation') }),
-        then: { ...has('target'), ...forbids('trigger') },
-        else: {
-          ...has('trigger'),
-          ...fields({ target: false, resultType: is('bool') }),
-        },
       },
       ...Object.entries(RULE_TRIGGER_EVENTS_BY_KIND).map(([kind, events]) =>
         whenKind(

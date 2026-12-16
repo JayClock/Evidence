@@ -10,6 +10,7 @@ import {
 } from '@evidence/model-session';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { z } from 'zod';
 
 import {
   createEmptyDomainModel,
@@ -167,6 +168,50 @@ describe('shared Zod input contracts', () => {
       await expect(tool.run(input)).rejects.toThrow();
     expect(client.getDomainModel).not.toHaveBeenCalled();
     expect(client.commitOperator).not.toHaveBeenCalled();
+  });
+
+  it('exports counterexamples only on rejecting rule definitions and never during growth', () => {
+    const tools = createEvidenceTools(createClient());
+    const json = (name: string) =>
+      z.toJSONSchema(tools.find((tool) => tool.name === name)!.inputSchema, {
+        io: 'input',
+      });
+    const upsert = json('mutate_rules').properties?.upsert as
+      | z.core.JSONSchema.JSONSchema
+      | undefined;
+    expect(upsert).toMatchObject({
+      items: {
+        anyOf: [
+          {
+            properties: {
+              rule: {
+                oneOf: expect.arrayContaining([
+                  expect.objectContaining({
+                    properties: expect.objectContaining({
+                      kind: {
+                        type: 'string',
+                        enum: ['precondition', 'eligibility', 'invariant'],
+                      },
+                      counterexamples: expect.any(Object),
+                    }),
+                  }),
+                ]),
+              },
+            },
+          },
+          expect.any(Object),
+        ],
+      },
+    });
+    const variants = (upsert?.items as z.core.JSONSchema.JSONSchema).anyOf?.[0]
+      ?.properties?.rule as z.core.JSONSchema.JSONSchema;
+    expect(
+      variants.oneOf?.map(({ properties }) =>
+        Object.hasOwn(properties!, 'counterexamples'),
+      ),
+    ).toEqual([true, false, false]);
+    for (const name of ['grow_domain', 'grow_fulfillment'])
+      expect(JSON.stringify(json(name))).not.toContain('"counterexamples"');
   });
 
   it('does not silently substitute a stage-gate target', async () => {

@@ -1,6 +1,7 @@
 import {
   createPaymentStory,
   createProcurementModel,
+  fixtureRuleOfKind,
 } from '@evidence/model-core/testing';
 import { createDomainGraph, inspectModelHealth } from '@evidence/model-core';
 import { expect, it } from 'vitest';
@@ -15,7 +16,7 @@ it.each(['precondition', 'eligibility', 'invariant'] as const)(
     const [, request] = story.steps;
     const id = 'rule.example-guard';
     model.rules.push({
-      ...model.rules[0]!,
+      ...fixtureRuleOfKind(model.rules[0], 'completion'),
       id,
       kind,
       bindings: {},
