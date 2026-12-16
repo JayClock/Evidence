@@ -19,6 +19,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
+import { checkBreakpoints, checkDraft } from './workbench-layout.mjs';
 import pkg from '../package.json' with { type: 'json' };
 
 const {
@@ -275,9 +276,13 @@ async function checkAssumptionMotion(editor, context) {
   ]);
   const inbox = page.getByRole('region', { name: '待确认收件箱' });
   const review = page.getByRole('region', { name: '业务故事' });
+  const pending = page
+    .getByRole('banner', { name: '工作台顶栏' })
+    .getByRole('button', { name: '待确认 1' });
   const disclosure = inbox.locator('[data-exit]');
   for (const reducedMotion of ['no-preference', 'reduce']) {
     await page.emulateMedia({ reducedMotion });
+    await pending.waitFor();
     await inbox.getByRole('button', { name: /现付不计折扣/ }).click();
     const confirm = review.getByRole('button', { name: /^确认当前口径/ });
     await confirm.click();
@@ -291,6 +296,7 @@ async function checkAssumptionMotion(editor, context) {
       );
     }
     await inbox.getByText('暂无待确认项').waitFor();
+    await pending.waitFor({ state: 'detached' });
     const confirmed = review.getByRole('button', { name: /已拍板.*不计折扣/ });
     await confirmed.waitFor();
     if (reducedMotion === 'reduce') {
@@ -376,6 +382,7 @@ async function run() {
   const templates = dashboard.getByRole('region', { name: '从起点模板创建' });
   await templates.getByRole('button', { name: /服务蓝图起点/ }).waitFor();
   assert.equal(await templates.getByRole('listitem').count(), 4);
+  if (motionOnly) await checkDraft(dashboard, context);
   const document = await dashboard.evaluate(async (targetPath) => {
     const api = window.evidenceAPI.projects;
     const result = await api.create({
@@ -544,6 +551,7 @@ async function run() {
 
   if (motionOnly) {
     await checkMotion(editor);
+    await checkBreakpoints(editor);
     await checkAssumptionMotion(editor, context);
     assert.deepEqual(errors, []);
     console.log('Packaged workbench motion passed in both motion preferences');
