@@ -92,7 +92,7 @@ export async function openEditor(dashboard, workspace) {
   return page;
 }
 
-export async function withDesktop(signal, run) {
+export async function withDesktop(signal, run, signer) {
   const temp = await realpath(
     await mkdtemp(path.join(tmpdir(), 'evidence-demo-')),
   );
@@ -111,6 +111,9 @@ export async function withDesktop(signal, run) {
     });
     const appDigest = await treeDigest(bundle);
     signal.throwIfAborted();
+    const env = isolatedEnvironment(temp);
+    if (signer)
+      env.EVIDENCE_ACCEPTANCE_AUTH_PROFILES = JSON.stringify(await signer());
     gui = spawn(
       path.join(bundle, executable),
       [
@@ -121,7 +124,7 @@ export async function withDesktop(signal, run) {
       ],
       {
         cwd: temp,
-        env: isolatedEnvironment(temp),
+        env,
         stdio: ['ignore', 'ignore', 'pipe'],
       },
     );

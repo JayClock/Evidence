@@ -10,10 +10,11 @@ import { createRun, output, summary } from './runtime/manifest.mjs';
 import { checkEncoder } from './runtime/media.mjs';
 import { copyExample, root, treeDigest } from './runtime/workspace.mjs';
 import purchaseProbe from './scenes/purchase-probe.mjs';
-
 import { scenes as subscription } from './scenes/subscription.mjs';
+import httpAcceptance from './scenes/http-acceptance.mjs';
+import freight from './scenes/freight.mjs';
 
-const scenes = [purchaseProbe, ...subscription];
+const scenes = [purchaseProbe, ...subscription, httpAcceptance, freight];
 
 export function options([command, ...args]) {
   const {
@@ -154,6 +155,7 @@ async function execute({ mode, scene }, signal) {
           throw error;
         }
       },
+      scene.desktopSigner,
     );
     signal.throwIfAborted();
     manifest.status = 'passed';

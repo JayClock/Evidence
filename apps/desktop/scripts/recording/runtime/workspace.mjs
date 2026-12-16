@@ -38,18 +38,21 @@ export async function treeDigest(directory) {
 
 export async function copyExample(temp, example) {
   assert.match(example, /^[a-z0-9-]+$/);
-  const source = path.join(root, 'examples', example, '.evidence');
+  const source = path.join(root, 'examples', example);
   const workspace = path.join(temp, example);
   for (const name of [
-    'model',
-    'config.json',
-    'acceptance',
-    'delivery',
-    'stories',
+    'AGENTS.md',
+    '.github/workflows',
+    '.evidence/INDEX.md',
+    '.evidence/model',
+    '.evidence/config.json',
+    '.evidence/acceptance',
+    '.evidence/delivery',
+    '.evidence/stories',
   ]) {
-    await cp(path.join(source, name), path.join(workspace, '.evidence', name), {
+    await cp(path.join(source, name), path.join(workspace, name), {
       recursive: true,
-      filter: async (_, dest) => !dest.endsWith('.DS_Store'),
+      filter: (_, dest) => !dest.endsWith('.DS_Store'),
     });
   }
   return workspace;
