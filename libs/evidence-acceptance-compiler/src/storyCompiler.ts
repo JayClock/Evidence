@@ -45,7 +45,12 @@ interface Case {
   ref: string;
   source: Pick<
     BoundStoryStep['source'],
-    'values' | 'pathParameters' | 'expect' | 'actorRef' | 'instanceLabel'
+    | 'values'
+    | 'pathParameters'
+    | 'expect'
+    | 'actorRef'
+    | 'instanceLabel'
+    | 'storyId'
   > & { asOf: string };
   status: number;
   route: DeliveryRoute;
@@ -340,6 +345,14 @@ function projectStoryInternal(
     if (seed.values.id !== undefined) capture(step, '$.id');
   }
   const available = new Map<string, HypermediaGraph>();
+  const forkRules = new Map(
+    graph.document.stories.flatMap((story) =>
+      story.forkedFrom?.triggerRuleRef
+        ? [[story.id, story.forkedFrom.triggerRuleRef] as const]
+        : [],
+    ),
+  );
+  const checkedForks = new Set<string>();
   const pollRequirements = new Map<string, ReturnType<typeof requirementsOf>>();
   const bind = (
     instanceId: string,
@@ -580,6 +593,11 @@ function projectStoryInternal(
           break;
         }
       }
+      const expectedBreachRuleRef =
+        route.breachBranch && !checkedForks.has(test.storyId)
+          ? forkRules.get(test.storyId)
+          : undefined;
+      if (route.breachBranch) checkedForks.add(test.storyId);
       const call = runtime.dispatch({
         entityRef: route.entityRef,
         routeId: route.id,
@@ -589,11 +607,12 @@ function projectStoryInternal(
         parentInstanceIds,
         injectedInstanceId: instanceIdForWrite,
         injectedCapabilityResults: capabilityResults,
+        expectedBreachRuleRef,
       });
       if (!call.ok)
         return compilerFail(
           ref,
-          `Runtime rejected with ${call.status} ${call.code}: ${call.message}`,
+          `Runtime rejected with ${call.status} ${call.code}: ${call.message}${call.failedRuleRef && call.code !== 'state.conflict' ? ` (${call.ruleOutcomes.some(({ error }) => error) ? 'Rule evaluation failed' : 'Rule not satisfied'}: ${call.failedRuleRef}; asOf ${test.asOf})` : ''}`,
         );
       // An ingress without a readable owner (for example a delegated callback)
       // is an explicit entry. An advertised transition must never fall back to it.

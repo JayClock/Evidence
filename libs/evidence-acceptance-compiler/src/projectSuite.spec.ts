@@ -599,6 +599,26 @@ describe('native story acceptance projection', () => {
       asOf,
       assertions: { '$["started_at"]': asOf, '$["expired_at"]': expiredAt },
     });
+    const actualDue = model.stories[0]!.steps.find(
+      ({ id }) => id === 'requested',
+    )!.values.expired_at as string;
+    const authoredClock = branch.steps[0]!.asOf;
+    branch.forkedFrom!.asOf = model.stories[0]!.steps.find(
+      ({ id }) => id === 'requested',
+    )!.asOf;
+    for (const at of [
+      new Date(Date.parse(actualDue) - 1).toISOString(),
+      actualDue,
+    ]) {
+      branch.steps[0]!.asOf = at;
+      expect(() => projectAcceptanceTests(model, undefined, branch.id)).toThrow(
+        /story.fork.*deadline/,
+      );
+    }
+    branch.steps[0]!.asOf = authoredClock;
+    expect(
+      projectAcceptanceTests(model, undefined, branch.id).partialStories,
+    ).toEqual([]);
     branch.steps[0]!.basedOn = ['payment#signed'];
     expect(
       JSON.stringify(projectAcceptanceTests(model).partialStories),

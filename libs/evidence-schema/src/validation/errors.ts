@@ -65,6 +65,7 @@ export type ValidationCode =
   | 'attribute.time.notKeyTimestamp'
   | 'relationship.shape'
   | 'relationship.endpoint.unresolved'
+  | 'relationship.breachRuleRef'
   | 'relationship.self'
   | 'relationship.cardinality'
   | 'relationship.contractPair'

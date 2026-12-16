@@ -43,6 +43,7 @@ export function selectStepRoute<T extends StoryRoute>(
   },
   candidates: readonly T[],
   preceding: ReadonlyMap<string, string>,
+  parentsOf?: (ref: string) => readonly string[],
 ): readonly T[] {
   const branches = candidates.filter((route) => route.breachBranch);
   if (branches.length) {
@@ -50,7 +51,16 @@ export function selectStepRoute<T extends StoryRoute>(
       ...step.basedOn,
       ...Object.values(step.pathParameters ?? {}).map(({ stepRef }) => stepRef),
     ];
-    const requests = new Set(causes.map((ref) => preceding.get(ref)));
+    const pending = new Set(causes);
+    const targets = new Set(
+      branches.map((route) => route.breachBranch!.breachedRequestRef),
+    );
+    const requests = new Set<string>();
+    for (const ref of pending) {
+      const entity = preceding.get(ref);
+      if (entity && targets.has(entity)) requests.add(entity);
+      else for (const parent of parentsOf?.(ref) ?? []) pending.add(parent);
+    }
     return branches.filter((route) =>
       requests.has(route.breachBranch!.breachedRequestRef),
     );

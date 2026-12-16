@@ -233,12 +233,10 @@ it('distinguishes deadline, verified incident and unrelated events and retains s
   ).toMatchObject({ status: 409 });
   expect(runtime.fork().dispatch(verify)).toMatchObject({ status: 422 });
   expect(
-    runtime
-      .fork()
-      .dispatch({
-        ...verify,
-        callerInputs: { ...verify.callerInputs, no_show: false },
-      }),
+    runtime.fork().dispatch({
+      ...verify,
+      callerInputs: { ...verify.callerInputs, no_show: false },
+    }),
   ).toMatchObject({ transitionedRequests: [{ nextState: 'completed' }] });
   const result = runtime.dispatch({
     ...verify,
@@ -668,6 +666,16 @@ it('opens the modeled remedy only at breach and closes a request through a forei
     (e) => e.id === request!.workObjectRef,
   )!;
   const remedy = { ...original, id: 'remedy', key: 'request.remedy' };
+  const refusalRemedy = {
+    ...original,
+    id: 'remedy-refused',
+    key: 'request.remedy-refused',
+  };
+  const ambiguousRemedy = {
+    ...original,
+    id: 'remedy-ambiguous',
+    key: 'request.remedy-ambiguous',
+  };
   const foreign = {
     ...document.entities.find((e) => e.id === receipt!.workObjectRef)!,
     id: 'foreign',
@@ -684,13 +692,35 @@ it('opens the modeled remedy only at breach and closes a request through a forei
     name: 'Receipt',
     label: '回执',
   } as const;
-  document.entities.push(remedy, foreign, socket);
+  document.entities.push(
+    remedy,
+    refusalRemedy,
+    ambiguousRemedy,
+    foreign,
+    socket,
+  );
   const edge = document.relationships[0]!;
   document.relationships.push(
     {
       ...edge,
       id: 'relation.remedy',
       sourceRef: remedy.id,
+      targetRef: original.id,
+      flowKind: 'breach_compensation',
+      breachRuleRef: 'rule.timeout',
+    },
+    {
+      ...edge,
+      id: 'relation.refusal-remedy',
+      sourceRef: refusalRemedy.id,
+      targetRef: original.id,
+      flowKind: 'breach_compensation',
+      breachRuleRef: 'rule.refused',
+    },
+    {
+      ...edge,
+      id: 'relation.ambiguous-remedy',
+      sourceRef: ambiguousRemedy.id,
       targetRef: original.id,
       flowKind: 'breach_compensation',
     },
@@ -728,6 +758,18 @@ it('opens the modeled remedy only at breach and closes a request through a forei
       bindings: {},
       trigger: { event: 'on_deadline', subjectRef: original.id },
     },
+    {
+      ...completion,
+      id: 'rule.refused',
+      kind: 'breach',
+      bindings: { receipt: { ref: socket.id } },
+      expression: 'receipt.paid_minor_units == 0',
+      trigger: {
+        event: 'on_emit',
+        subjectRef: foreign.id,
+        requestRef: original.id,
+      },
+    },
   );
   const runtime = createFulfillmentRuntime(document, ports);
   runtime.dispatch(command);
@@ -741,13 +783,41 @@ it('opens the modeled remedy only at breach and closes a request through a forei
     }).ok,
   ).toBe(true);
   const fork = runtime.fork();
-  const remedyOf = () =>
-    fork
+  const remedies = (trial: typeof runtime) =>
+    trial
       .affordancesOf('req', request!.actorRef)
-      .find((a) => a.purpose === 'compensate');
-  expect(remedyOf()?.status).toBe('blocked');
+      .filter(({ purpose }) => purpose === 'compensate');
+  expect(remedies(fork).every(({ status }) => status === 'blocked')).toBe(true);
   fork.advanceClock(afterDeadline);
-  expect(remedyOf()?.status).toBe('ready');
+  const ready = (trial: typeof runtime) =>
+    remedies(trial)
+      .filter(({ status }) => status === 'ready')
+      .map(({ entityRef }) => entityRef);
+  expect(ready(fork)).toEqual([remedy.id]);
+  for (const [entity, reason] of [
+    [refusalRemedy, 'rule.refused'],
+    [ambiguousRemedy, 'Ambiguous remedy'],
+  ] as const)
+    expect(
+      fork.dispatch({
+        entityRef: entity.id,
+        actingRoleRef: request!.actorRef,
+        parentInstanceIds: ['req'],
+        callerInputs: requestInputs,
+      }),
+    ).toMatchObject({ status: 409, message: expect.stringContaining(reason) });
+  const refused = runtime.fork();
+  expect(
+    refused.dispatch({
+      entityRef: foreign.id,
+      actingRoleRef: receipt!.actorRef,
+      parentInstanceIds: ['req'],
+      callerInputs: { paid_minor_units: 0 },
+    }),
+  ).toMatchObject({
+    transitionedRequests: [{ nextState: 'breached', ruleRef: 'rule.refused' }],
+  });
+  expect(ready(refused)).toEqual([refusalRemedy.id]);
   expect(
     runtime.dispatch({
       entityRef: foreign.id,

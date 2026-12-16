@@ -39,6 +39,10 @@
         "no_further_remedy"
       ]
     },
+    "breachRuleRef": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+    },
     "sourceRef": {
       "type": "string",
       "minLength": 36,

@@ -40,6 +40,7 @@ export type DeliveryRoutePurpose =
 export type DeliveryBreachBranch = {
   relationshipRef: string;
   breachedRequestRef: string;
+  breachRuleRef?: string;
   condition?: string;
 } & (
   | { kind: 'breach_compensation' }
@@ -826,6 +827,7 @@ export const buildRouteAddresses = (
     const breachBranch: DeliveryBreachBranch = {
       relationshipRef: edge.id,
       breachedRequestRef: edge.targetRef,
+      ...(edge.breachRuleRef && { breachRuleRef: edge.breachRuleRef }),
       ...(edge.notes === undefined ? {} : { condition: edge.notes }),
       ...(branch.kind === 'terminal_escalation'
         ? { kind: 'escalation', remedyKind: branch.remedyKind }

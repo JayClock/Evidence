@@ -237,6 +237,24 @@ describe('domain story validation', () => {
     // An escalation edge alone is not projected as a terminal hand-off.
     expect(strictValidateDomainModel(model).issues).toContainEqual(issue);
     model.relationships.at(-1)!.terminalRemedyKind = 'lawsuit';
+    expect(strictValidateDomainModel(model).issues).toContainEqual(
+      expect.objectContaining({
+        code: 'story.fork',
+        message: expect.stringContaining('has no breach rule'),
+      }),
+    );
+    model.rules.push({
+      type: 'rule',
+      id: 'rule.late-payment',
+      kind: 'breach',
+      contextRef: parent.primaryContextRef,
+      label: '付款逾期',
+      description: '已超过付款截止时点。',
+      resultType: 'bool',
+      bindings: {},
+      expression: 'true',
+      trigger: { event: 'on_deadline', subjectRef: step.workObjectRef },
+    });
     expect(strictValidateDomainModel(model).issues).toEqual([]);
 
     // Ordinary evidence is still allowed as an input and in read stories.

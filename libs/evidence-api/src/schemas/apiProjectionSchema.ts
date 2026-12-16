@@ -43,6 +43,7 @@ const uniqueStrings = strings
 const breach = {
   relationshipRef: text,
   breachedRequestRef: text,
+  breachRuleRef: text.optional(),
   condition: text.optional(),
 };
 const breachBranch = z.discriminatedUnion('kind', [

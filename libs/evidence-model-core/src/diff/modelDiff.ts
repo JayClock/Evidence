@@ -163,6 +163,7 @@ const RELATIONSHIP_FIELDS = Object.keys({
   kind: true,
   flowKind: true,
   terminalRemedyKind: true,
+  breachRuleRef: true,
   label: true,
   sourceRef: true,
   targetRef: true,

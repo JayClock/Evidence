@@ -32,6 +32,7 @@ export const UpsertRelationshipItemSchema = z
     terminalRemedyKind:
       RelationshipASTSchema.shape.terminalRemedyKind.nullish(),
     notes: RelationshipASTSchema.shape.notes.nullish(),
+    breachRuleRef: RelationshipASTSchema.shape.breachRuleRef.nullish(),
   })
   .refine(
     ({ relationshipId, sourceRef, targetRef, kind }) =>
@@ -59,6 +60,7 @@ export function upsertRelationships(
     label,
     flowKind,
     terminalRemedyKind,
+    breachRuleRef,
     notes,
     sourceCardinality,
     targetCardinality,
@@ -86,6 +88,7 @@ export function upsertRelationships(
           label: label ?? (kind === 'signs' ? '签约创建' : '业务关联'),
           ...(flowKind && { flowKind }),
           ...(terminalRemedyKind && { terminalRemedyKind }),
+          ...(breachRuleRef && { breachRuleRef }),
           ...(notes && { notes }),
           ...(sourceCardinality && { sourceCardinality }),
           ...(targetCardinality && { targetCardinality }),
@@ -99,6 +102,8 @@ export function upsertRelationships(
       (kind && kind !== edge.kind)
     )
       fail('relationship.shape', `关系 ${edge.id} 的类型和两端对象不能更改。`);
+    if (breachRuleRef === null) delete edge.breachRuleRef;
+    else if (breachRuleRef !== undefined) edge.breachRuleRef = breachRuleRef;
     if (flowKind !== undefined || terminalRemedyKind !== undefined)
       setRelationshipFlowMutator(
         draft,

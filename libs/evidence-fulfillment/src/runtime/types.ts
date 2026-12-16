@@ -55,6 +55,7 @@ export interface DomainFactInstance extends FactIdentity {
   readonly emittedAt?: never;
   readonly actingRoleRef?: never;
   readonly requestState?: never;
+  readonly matchedRuleRefs?: never;
 }
 export interface EvidenceFactInstance extends FactIdentity {
   readonly creationRouteId?: string;
@@ -78,6 +79,8 @@ export interface DispatchCommand {
     Record<string, CapabilityCallResult>
   >;
   readonly injectedInstanceId?: string;
+  /** Rehearsal assertion: the chosen request was breached by this exact rule. Not a caller field. */
+  readonly expectedBreachRuleRef?: string;
 }
 export interface RequestTransition {
   requestInstanceId: string;

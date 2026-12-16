@@ -78,6 +78,7 @@ export const RelationshipASTSchema = z
     // Absence means primary at read time, never materialize a default on disk.
     flowKind: RelationshipFlowKindSchema.optional(),
     terminalRemedyKind: TerminalRemedyKindSchema.optional(),
+    breachRuleRef: DomainIdSchema.optional(),
     sourceRef: EntityIdSchema,
     targetRef: EntityIdSchema,
     label: z.string().min(1),
@@ -95,6 +96,20 @@ export const RelationshipASTSchema = z
         code: 'custom',
         path: ['terminalRemedyKind'],
         message: `创建或修改 ${edge.kind} 关系不允许填写 terminalRemedyKind（仅 references 且 flowKind 为 escalation 时可用），请移除 terminalRemedyKind 后重试。`,
+      });
+    if (
+      edge.breachRuleRef !== undefined &&
+      (edge.kind !== 'references' ||
+        !(
+          edge.flowKind === 'breach_compensation' ||
+          (edge.flowKind === 'escalation' && edge.terminalRemedyKind)
+        ))
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['breachRuleRef'],
+        message:
+          'Only a compensation or terminal hand-off may specify its breach rule.',
       });
     if (edge.kind === 'references') return;
     if (edge.kind === 'plays_role') {

@@ -90,26 +90,34 @@ export interface ModelToolPorts {
   }>;
   commitOperator: (request: ModelPatchRequest) => Promise<ModelPatchResult>;
 }
-const closedRequestIssue = z.object({
+const frontierIssue = z.object({
   code: z.literal('STORY_ACCEPTANCE_FRONTIER'),
   message: z.string(),
 });
 const closedRequestHint =
   '该请求已被前序确认的 completionRule 关闭，不能再追加确认或违约。先后两段独立义务请拆成独立履约对，并将违约挂到尚未关闭的后续请求；同一请求的链式确认只在终态确认保留 completionRule。';
 
-function withClosedRequestHint<T extends { issues: readonly unknown[] }>(
+function withRehearsalHints<T extends { issues: readonly unknown[] }>(
   report: T,
 ) {
   return {
     ...report,
     issues: report.issues.map((issue) => {
-      const parsed = closedRequestIssue.safeParse(issue);
-      return parsed.success &&
-        parsed.data.message.includes(
-          '409 state.conflict: Request is already closed.',
-        )
-        ? { ...(issue as object), repairHint: closedRequestHint }
-        : issue;
+      const parsed = frontierIssue.safeParse(issue);
+      if (!parsed.success) return issue;
+      const { message } = parsed.data;
+      const repairHint = message.includes('Request is already closed.')
+        ? closedRequestHint
+        : /decision failed:|Rule evaluation failed:/.test(message)
+          ? '按诊断补齐同一请求的前置事实、角色或模拟能力输出；不要把求值错误当成违约。'
+          : /requires a breached request|did not cause (?:this )?request|strictly after deadline|Ambiguous remedy/.test(
+                message,
+              )
+            ? '核对补救步骤引用的请求、实际触发规则和演练时点。到期型须严格超过截止；确认型须先有有效确认。'
+            : message.includes('Rule not satisfied:')
+              ? '核对这一步的业务守卫及其同单凭证；保留业务拒绝，勿通过改时点或造事实绕过守卫。'
+              : undefined;
+      return repairHint ? { ...(issue as object), repairHint } : issue;
     }),
   };
 }
@@ -249,13 +257,15 @@ export const createModelTools = (
           const { operatorResult, ...commit } = result;
           const growth =
             def.name === 'grow_contract' || def.name === 'grow_fulfillment';
-          const storyWrite = def.name === 'upsert_stories';
+          const storyWrite =
+            def.name === 'upsert_stories' ||
+            def.name === 'spawn_variation_story';
           const [sensorBlockers, stepRequirements, pendingReview] =
             await Promise.all([
               ports
                 .readSensorBlockers?.()
                 .then((report) =>
-                  storyWrite ? withClosedRequestHint(report) : report,
+                  storyWrite ? withRehearsalHints(report) : report,
                 )
                 .catch(() => ({ unavailable: true })),
               growth && commit.createdIds.length

@@ -704,8 +704,17 @@ const refund = {
     remedyConfirmation: { name: 'Refund Receipt', label: '退款回执' },
   },
 } as const;
+const paymentBreach = {
+  id: 'rule.overdue-payment',
+  label: '逾期付款',
+  description: '付款请求超过截止时间。',
+  trigger: { event: 'on_deadline' as const, subjectRef: refund.requestRef },
+  bindings: {},
+  expression: 'true',
+};
 const timedRefund = {
   ...refund,
+  breachRule: paymentBreach,
   outcome: {
     ...refund.outcome,
     remedyRequest: {
@@ -747,36 +756,34 @@ it('evaluates the compensation branch with its confirmed clocks and undoes it in
   expect(branch.steps[0]).toMatchObject({ asOf: breachAsOf, values });
   expect(evaluateScenario(model, branch.id).at(-1)).toMatchObject({
     ref: `${branch.id}#step-1`,
-    status: 409,
-    gaps: [expect.stringContaining('breached request')],
+    status: 201,
+    gaps: [],
   });
   session.undo();
   expect(session.getDocument()).toEqual(before);
 });
 
-it('uses the anchor clock when forking a paired compensation request', () => {
+it('rejects a compensation at the pre-deadline anchor clock without changing the story', () => {
   const session = paymentSession();
-  session.dispatch({
-    operator: 'grow_fulfillment',
-    input: {
-      contractContextRef: 'context.procurement',
-      breachOutcomes: [
-        {
-          ...timedRefund,
-          forkSource: { ...paymentAnchor, values: { expired_at: breachAsOf } },
-        },
-      ],
-    },
-  });
-  const model = session.getDocument();
-  const asOf = model.stories[0]!.steps[1]!.asOf;
-  const branch = model.stories[1]!;
-  expect(branch.forkedFrom).not.toHaveProperty('asOf');
-  expect(branch.steps[0]).toMatchObject({
-    asOf,
-    values: { expired_at: breachAsOf },
-  });
-  expect(evaluateScenario(model, branch.id).at(-1)?.status).toBe(409);
+  const before = session.getDocument();
+  expect(() =>
+    session.dispatch({
+      operator: 'grow_fulfillment',
+      input: {
+        contractContextRef: 'context.procurement',
+        breachOutcomes: [
+          {
+            ...timedRefund,
+            forkSource: {
+              ...paymentAnchor,
+              values: { expired_at: breachAsOf },
+            },
+          },
+        ],
+      },
+    }),
+  ).toThrow(/strictly after deadline/);
+  expect(session.getDocument()).toBe(before);
 });
 
 it.each([
@@ -832,6 +839,7 @@ it('commits a terminal handoff and its playable branch together', () => {
         {
           requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
           condition: '未按期支付',
+          breachRule: paymentBreach,
           forkSource: { ...paymentAnchor, asOf: breachAsOf, values, narration },
           outcome: {
             kind: 'terminal',

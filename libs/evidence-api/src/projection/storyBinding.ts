@@ -84,6 +84,7 @@ function bindStep(
   step: ResolvedStoryStep,
   candidates: readonly DeliveryRoute[],
   preceding: ReadonlyMap<string, string>,
+  precedingParents: ReadonlyMap<string, readonly string[]>,
 ): Pick<BoundStoryStep, 'route' | 'bindingError'> {
   const causes = [
     ...step.basedOn,
@@ -98,7 +99,12 @@ function bindStep(
       bindingError: `requires preceding step '${missing}'`,
     };
 
-  const matches = selectStepRoute(step, candidates, preceding);
+  const matches = selectStepRoute(
+    step,
+    candidates,
+    preceding,
+    (ref) => precedingParents.get(ref) ?? [],
+  );
   if (
     matches.length === 0 &&
     candidates.length === 0 &&
@@ -187,6 +193,7 @@ export function bindStoryFlowsToRoutes(
     const preceding = new Map(
       resolvedFixtures.map(({ ref, workObjectRef }) => [ref, workObjectRef]),
     );
+    const precedingParents = new Map<string, readonly string[]>();
     const inputEntities = new Map<string, string>();
     let template = false;
     if (!journey) {
@@ -222,8 +229,15 @@ export function bindStoryFlowsToRoutes(
               source,
               commands.get(workObjectRef) ?? [],
               preceding,
+              precedingParents,
             );
       preceding.set(ref, workObjectRef);
+      precedingParents.set(ref, [
+        ...source.basedOn,
+        ...Object.values(source.pathParameters ?? {}).map(
+          ({ stepRef }) => stepRef,
+        ),
+      ]);
       return {
         sequence,
         stepId: id,

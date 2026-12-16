@@ -146,6 +146,20 @@ export function prepareFulfillmentRuntime(
       affordancesByOwner.set(owner, matches);
     }
   }
+  function remedyProblem(
+    branch: NonNullable<RouteAddress['breachBranch']>,
+    matches: readonly string[],
+  ) {
+    if (branch.breachRuleRef)
+      return matches.includes(branch.breachRuleRef)
+        ? undefined
+        : `Breach rule '${branch.breachRuleRef}' did not cause this request to breach; matched: ${matches.join(', ') || 'none'}.`;
+    const outcomes = graph.breachOutcomesOf(branch.breachedRequestRef);
+    const rules = graph.fulfillmentPair(branch.breachedRequestRef)?.breachRules;
+    if (outcomes.length > 1 && (rules?.length ?? 0) > 1)
+      return `Ambiguous remedy '${branch.relationshipRef}': specify breachRuleRef for this outcome. Matching rules: ${matches.join(', ') || 'none'}.`;
+    return undefined;
+  }
   const domainParents = new Map<string, ReadonlySet<string>>();
   for (const context of document.entities)
     if (context.category === 'context' && context.kind === 'domain')
@@ -600,7 +614,16 @@ export function prepareFulfillmentRuntime(
       )
         return failFixed('state.conflict', 'Confirmation already exists.');
       if (owners.some((f) => f.requestState !== 'open'))
-        return failFixed('state.conflict', 'Request is already closed.');
+        return failFixed(
+          'state.conflict',
+          `Request is already closed. ${owners
+            .filter((f) => f.requestState !== 'open')
+            .map(
+              (f) =>
+                `${f.entityRef}/${f.instanceId} (${f.requestState}; ${f.matchedRuleRefs?.join(', ') ?? 'no rule recorded'})`,
+            )
+            .join('; ')} at ${asOf}.`,
+        );
       const host = graph.channelEntryHost(entityRef);
       if (host && !ancestors.some((f) => f.entityRef === host))
         return failFixed('input.invalid', 'Missing domain participant.');
@@ -618,23 +641,70 @@ export function prepareFulfillmentRuntime(
           'state.conflict',
           `Ambiguous remedy: multiple breached request instances (${breachedRequests.map(({ instanceId }) => instanceId).join(', ')}).`,
         );
+      const expectedBreach = command.expectedBreachRuleRef;
+      const selected = breachedRequests[0];
+      if (
+        selected &&
+        expectedBreach &&
+        (!selected.matchedRuleRefs?.includes(expectedBreach) ||
+          graph.getRule(expectedBreach)?.kind !== 'breach')
+      )
+        return failFixed(
+          'state.conflict',
+          `Breach rule '${expectedBreach}' did not cause request '${selected.entityRef}/${selected.instanceId}' to breach at or before ${asOf}; matched: ${selected.matchedRuleRefs?.join(', ') || 'none'}.`,
+          expectedBreach,
+        );
+      if (selected) {
+        const candidates = branches.filter(
+          (r) => r.breachBranch!.breachedRequestRef === selected.entityRef,
+        );
+        const matches = selected.matchedRuleRefs ?? [];
+        const applicable = candidates.filter(
+          (r) => !remedyProblem(r.breachBranch!, matches),
+        );
+        if (applicable.length !== 1) {
+          const detail = candidates
+            .map((r) => remedyProblem(r.breachBranch!, matches))
+            .find(Boolean);
+          return failFixed(
+            'state.conflict',
+            `${detail ?? 'Ambiguous remedy: select an explicit operation.'} Request '${selected.entityRef}/${selected.instanceId}' at ${asOf}.`,
+            candidates.length === 1
+              ? candidates[0]?.breachBranch?.breachRuleRef
+              : undefined,
+          );
+        }
+      }
       if (branches.length && !breachedRequests.length) {
         const errors = branchRequests
           .filter((f) => f.requestState === 'open')
           .flatMap((f) =>
-            (deadlineRules.get(f.entityRef) ?? []).flatMap((rule) => {
-              const outcome = observed.get(
-                JSON.stringify([f.instanceId, rule.id]),
-              );
-              return outcome?.error ? [outcome] : [];
-            }),
+            (graph.fulfillmentPair(f.entityRef)?.breachRules ?? []).flatMap(
+              (rule) => {
+                const outcome = observed.get(
+                  JSON.stringify([f.instanceId, rule.id]),
+                );
+                return outcome?.error ? [outcome] : [];
+              },
+            ),
           );
         outcomes.push(...errors);
+        const details = branchRequests
+          .map((request) => {
+            const entity = graph.getEntity(request.entityRef)!;
+            const field = timeAttributeOf(entity, 'deadline');
+            const due = field && request.values[field.name];
+            const rules = graph
+              .fulfillmentPair(request.entityRef)
+              ?.breachRules.map(({ id }) => id);
+            return `request '${request.entityRef}/${request.instanceId}' is ${request.requestState}, deadline ${due ?? 'unknown'}, rules: ${rules?.join(', ') || 'none'}`;
+          })
+          .join('; ');
         return failFixed(
           'state.conflict',
           errors.length
-            ? `This action requires a breached request; decision failed: ${errors.map(({ error }) => error).join('; ')}`
-            : 'This action requires a breached request.',
+            ? `This action requires a breached request; decision failed: ${errors.map(({ error }) => error).join('; ')} (${details || 'no causal request'}; asOf ${asOf}).`
+            : `This action requires a breached request. ${details || 'No causal request'}; asOf ${asOf}.`,
           errors[0]?.ruleRef,
         );
       }
@@ -810,10 +880,13 @@ export function prepareFulfillmentRuntime(
         const fact = instances.get(instanceId);
         if (!fact) return [];
         let state = fact.requestState;
+        let matchedRules = fact.matchedRuleRefs ?? [];
         if (state === 'open' && asOf !== advanced) {
           if (!isTimestampText(asOf))
             throw new Error('Invalid business clock.');
-          state = deadlines(fact, asOf)[0]?.nextState ?? state;
+          const scheduled = deadlines(fact, asOf)[0];
+          state = scheduled?.nextState ?? state;
+          matchedRules = scheduled?.matchedRuleRefs ?? matchedRules;
         }
         const matched = affordancesByOwner.get(fact.entityRef);
         if (!matched) return [];
@@ -823,7 +896,8 @@ export function prepareFulfillmentRuntime(
           let reason: string | undefined;
           if (!allowed(entity, role, route.id)) reason = 'role.forbidden';
           else if (
-            (branch && state !== 'breached') ||
+            (branch &&
+              (state !== 'breached' || remedyProblem(branch, matchedRules))) ||
             (route.purpose === 'confirm' && state && state !== 'open')
           )
             reason = 'state.conflict';

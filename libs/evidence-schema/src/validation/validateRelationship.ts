@@ -1,3 +1,4 @@
+import { decisionRequestRef } from '../model/rule.js';
 import type { DomainModelDocument } from '../model/document.js';
 import type { indexDomainHierarchies } from '../queries/domainHierarchy.js';
 import {
@@ -326,6 +327,20 @@ export const validateRelationships = (
     const path: Path = ['relationships', position];
     const source = resolve(edge.sourceRef);
     const target = resolve(edge.targetRef);
+    if (edge.breachRuleRef !== undefined) {
+      const rule = index.rules.get(edge.breachRuleRef);
+      if (
+        rule?.kind !== 'breach' ||
+        decisionRequestRef(rule) !== edge.targetRef
+      )
+        addIssue(
+          ctx,
+          'relationship.breachRuleRef',
+          [...path, 'breachRuleRef'],
+          `Expected a breach rule for request '${edge.targetRef}', got '${edge.breachRuleRef}'.`,
+          edge.id,
+        );
+    }
     if (edge.kind === 'plays_role' || edge.kind === 'signs') {
       const pair = `${edge.kind}:${edge.sourceRef}>${edge.targetRef}`;
       if (seenPairs.has(pair))

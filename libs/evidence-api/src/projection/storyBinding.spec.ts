@@ -37,6 +37,18 @@ it('binds inherited calls, and a breached request capture to their commands', ()
       },
     }).document,
   );
+  model.rules.push({
+    type: 'rule',
+    id: 'rule.late-payment',
+    kind: 'breach',
+    contextRef: primary.primaryContextRef,
+    label: '付款逾期',
+    description: '付款已过截止时点。',
+    resultType: 'bool',
+    bindings: {},
+    expression: 'true',
+    trigger: { event: 'on_deadline', subjectRef: requested!.workObjectRef },
+  });
   model.stories.unshift({
     ...primary,
     id: 'late',
@@ -45,6 +57,7 @@ it('binds inherited calls, and a breached request capture to their commands', ()
     steps: [
       {
         ...requested!,
+        asOf: '2026-04-02T09:00:00Z',
         values: { expired_at: '2026-04-02T10:00:00Z' },
         workObjectRef: model.entities.find(({ key }) => key === 'penalty')!.id,
         basedOn: [],

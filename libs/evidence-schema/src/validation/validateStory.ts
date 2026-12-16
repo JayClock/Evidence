@@ -4,9 +4,12 @@ import {
   isEvidenceEntity,
   isFulfillmentRequest,
   isPreContractContext,
+  timeAttributeOf,
   type EntityAST,
 } from '../model/entity.js';
 
+import { decisionRequestRef, type RuleAST } from '../model/rule.js';
+import { isTimestampText } from '../primitives/json.js';
 import { isDomainParticipant } from '../queries/domainParticipant.js';
 import {
   isStoryEvidenceSlot,
@@ -97,6 +100,91 @@ export function validateStoryInstanceValues(
   }
 }
 
+function validateRemedyCause(
+  fact: OwnedStoryStep,
+  preceding: ReadonlyMap<string, OwnedStoryStep>,
+  targets: ReadonlyMap<string, readonly (string | undefined)[]>,
+  rules: ReadonlyMap<string, RuleAST>,
+  entities: ReadonlyMap<string, EntityAST>,
+  triggerRef: string | undefined,
+  report: Report,
+): boolean {
+  if (!targets.size) return false;
+  const causes = ({ step, resolveRef }: OwnedStoryStep) =>
+    [
+      ...step.basedOn,
+      ...Object.values(step.pathParameters ?? {}).map(({ stepRef }) => stepRef),
+    ].map(resolveRef);
+  const requests: OwnedStoryStep[] = [];
+  for (const ref of new Set(causes(fact))) {
+    // The ancestry below handles a confirmation or other intermediate evidence.
+    if (targets.has(preceding.get(ref)?.step.workObjectRef ?? ''))
+      requests.push(preceding.get(ref)!);
+  }
+  if (!requests.length) {
+    const pending = new Set(causes(fact));
+    for (const ref of pending) {
+      const parent = preceding.get(ref);
+      if (!parent) continue;
+      if (targets.has(parent.step.workObjectRef)) requests.push(parent);
+      else for (const ancestor of causes(parent)) pending.add(ancestor);
+    }
+  }
+  if (requests.length !== 1) return false;
+  const request = requests[0]!;
+  const requestRef = request.step.workObjectRef;
+  const linked = targets
+    .get(requestRef)
+    ?.filter((ref): ref is string => ref !== undefined);
+  const candidates = [...rules.values()].filter(
+    (rule) => rule.kind === 'breach' && decisionRequestRef(rule) === requestRef,
+  );
+  if (
+    !candidates.length ||
+    (triggerRef &&
+      (!candidates.some(({ id }) => id === triggerRef) ||
+        (linked?.length && !linked.includes(triggerRef))))
+  ) {
+    report(
+      'story.fork',
+      ['basedOn'],
+      triggerRef
+        ? `remedy requires a breach rule for request '${request.ref}'; '${triggerRef}' does not decide it`
+        : `remedy for request '${request.ref}' has no breach rule`,
+    );
+    return true;
+  }
+  const entity = entities.get(requestRef)!;
+  const field = timeAttributeOf(entity, 'deadline');
+  if (
+    !field ||
+    request.origin === 'prerequisite' ||
+    request.rehearsal ||
+    candidates.some((rule) => rule.trigger?.event !== 'on_deadline')
+  )
+    return true;
+  const callerDeadline = deriveStoryStepInputs(
+    entity,
+    [...rules.values()],
+    [],
+    entities,
+  ).some(({ name }) => name === field.name);
+  const due = request.step.values[field.name];
+  const at = fact.step.asOf;
+  if (
+    callerDeadline &&
+    isTimestampText(due) &&
+    isTimestampText(at) &&
+    Date.parse(at) <= Date.parse(due)
+  )
+    report(
+      'story.fork',
+      ['asOf'],
+      `remedy for request '${request.ref}' at ${at} requires a time strictly after deadline ${due} (${candidates.map(({ id }) => id).join(', ')})`,
+    );
+  return true;
+}
+
 export function validateStories(
   document: DomainModelDocument,
   outgoing: ModelIndex['outgoing'],
@@ -117,6 +205,25 @@ export function validateStories(
       )
       .map((edge) => edge.sourceRef),
   );
+  const remedyTargets = new Map<string, Map<string, (string | undefined)[]>>();
+  for (const edge of document.relationships) {
+    if (
+      edge.kind !== 'references' ||
+      !isFulfillmentRequest(entities.get(edge.targetRef)) ||
+      !(
+        edge.flowKind === 'breach_compensation' ||
+        (edge.flowKind === 'escalation' && edge.terminalRemedyKind)
+      )
+    )
+      continue;
+    const targets =
+      remedyTargets.get(edge.sourceRef) ??
+      new Map<string, (string | undefined)[]>();
+    const links = targets.get(edge.targetRef) ?? [];
+    links.push(edge.breachRuleRef);
+    targets.set(edge.targetRef, links);
+    remedyTargets.set(edge.sourceRef, targets);
+  }
   const dependencyGraph = buildStoryDependencyGraph(document.stories);
   for (const [position, story] of document.stories.entries()) {
     const report: Report = (code, path, message) =>
@@ -259,7 +366,10 @@ export function validateStories(
         check(source.stepRef, ['pathParameters', name, 'stepRef']);
       if (valid) preceding.set(ref, fixture);
     }
-    for (const { origin, step, ref, resolveRef } of lineage.steps) {
+    const precedingSteps = new Map<string, OwnedStoryStep>();
+    let firstRemedy = true;
+    for (const fact of lineage.steps) {
+      const { origin, step, ref, resolveRef } = fact;
       if (origin === 'local') {
         const path = ['steps', story.steps.indexOf(step)];
         const issue: Report = (code, location, message) =>
@@ -344,11 +454,26 @@ export function validateStories(
             [...path, 'values'],
             'no example values specified',
           );
+        const targets = remedyTargets.get(step.workObjectRef);
+        if (
+          targets &&
+          validateRemedyCause(
+            fact,
+            precedingSteps,
+            targets,
+            rules,
+            entities,
+            firstRemedy ? trigger : undefined,
+            issue,
+          )
+        )
+          firstRemedy = false;
         step.basedOn.forEach((ref, i) => check(ref, ['basedOn', i]));
         for (const [name, source] of Object.entries(step.pathParameters ?? {}))
           check(source.stepRef, ['pathParameters', name, 'stepRef']);
       }
       preceding.set(ref, step);
+      precedingSteps.set(ref, fact);
     }
   }
 }

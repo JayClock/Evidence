@@ -117,7 +117,11 @@ export const runNativeSensors = async (
             : 'warn',
           code: 'STORY_ACCEPTANCE_FRONTIER',
           title: `已生成 ${story.compiledPrefixLength}/${story.totalSteps} 步；推进第 ${frontier.stepSequence} 步`,
-          message: frontier.ownGaps.map(({ message }) => message).join('；'),
+          message: frontier.ownGaps
+            .map(
+              ({ stepId, message }) => `${story.storyId}#${stepId}: ${message}`,
+            )
+            .join('；'),
           targetNodeId: frontier.ownGaps[0]?.entityId,
         });
       }
