@@ -1,0 +1,191 @@
+import assert from 'node:assert/strict';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+// Arm before dispatch: the whole exit can fit between two CDP round trips.
+// Seek all related transitions on the same timeline, not successive frames.
+export async function armMotion(page, selector, property) {
+  await page.evaluate(
+    ({ selector, property }) => {
+      const observer = new MutationObserver(() => {
+        const animations = [...document.querySelectorAll(selector)].flatMap(
+          (el) => el.getAnimations(),
+        );
+        if (!animations.some((a) => a.transitionProperty === property)) return;
+        observer.disconnect();
+        animations.forEach((a) => a.pause());
+        window.motionSample = animations;
+      });
+      observer.observe(document.body, {
+        subtree: true,
+        attributes: true,
+        childList: true,
+      });
+    },
+    { selector, property },
+  );
+}
+
+export async function seekMotion(page, fraction) {
+  await page.evaluate((fraction) => {
+    if (!window.motionSample) throw Error('Expected transition did not start');
+    for (const animation of window.motionSample) {
+      animation.currentTime =
+        fraction * animation.effect.getComputedTiming().duration;
+    }
+  }, fraction);
+}
+
+export async function resumeMotion(page) {
+  await page.evaluate(() => {
+    for (const animation of window.motionSample) {
+      if (animation.playState === 'paused') animation.play();
+    }
+    delete window.motionSample;
+  });
+}
+
+export async function settle(locator) {
+  await locator.evaluateAll((elements) =>
+    Promise.allSettled(
+      elements.flatMap((el) => el.getAnimations().map((a) => a.finished)),
+    ),
+  );
+}
+
+export async function motionEvidence(page, error) {
+  const screenshot = path.join(
+    process.env.EVIDENCE_LAYOUT_SHOTS || tmpdir(),
+    `motion-failure-${Date.now()}.png`,
+  );
+  console.error(
+    'Motion failed',
+    screenshot,
+    await page
+      .evaluate(() => ({
+        viewport: [window.innerWidth, window.innerHeight],
+        reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        focus: document.activeElement?.outerHTML.slice(0, 180),
+        camera: document.querySelector('.react-flow__viewport')?.style
+          .transform,
+        surfaces: [
+          ...document.querySelectorAll(
+            '[data-surface-motion], [data-workbench-pane]',
+          ),
+        ].map((el) => ({
+          name: el.id || el.dataset.surfaceMotion,
+          rect: el.getBoundingClientRect().toJSON(),
+          opacity: getComputedStyle(el).opacity,
+        })),
+      }))
+      .then(JSON.stringify)
+      .catch(String),
+  );
+  await page.screenshot({ path: screenshot }).catch(console.error);
+  throw error;
+}
+
+export async function checkStoryMotion(page, reduced) {
+  const rows = page
+    .getByRole('region', { name: '业务故事' })
+    .locator('[data-story-step]');
+  const toggle = (i) =>
+    rows.nth(i).locator('[aria-expanded][aria-controls]').first();
+  const initial = await rows.evaluateAll((items) =>
+    items.findIndex((el) => el.matches('[aria-current=step]')),
+  );
+  const details = '[data-story-step] [data-motion-disclosure][id]';
+  const tracks = page.locator(details);
+  const measure = (fraction) =>
+    rows.evaluateAll((items, fraction) => {
+      const [first, second, third] = items;
+      const detail = (row) =>
+        document.getElementById(
+          row
+            .querySelector('[aria-expanded][aria-controls]')
+            .getAttribute('aria-controls'),
+        );
+      return {
+        fraction,
+        heights: [first, second].map(
+          (row) => detail(row).getBoundingClientRect().height,
+        ),
+        top:
+          third.getBoundingClientRect().top - first.getBoundingClientRect().top,
+      };
+    }, fraction);
+  if ((await toggle(0).getAttribute('aria-expanded')) !== 'true')
+    await toggle(0).click();
+  await settle(tracks);
+  for (const target of [1, 0]) {
+    const samples = [await measure(0)];
+    if (!reduced) await armMotion(page, details, 'grid-template-rows');
+    await toggle(target).click();
+    if (!reduced) {
+      for (const fraction of [0.15, 0.35, 0.65, 0.85]) {
+        await seekMotion(page, fraction);
+        samples.push(await measure(fraction));
+      }
+      await resumeMotion(page);
+    }
+    await settle(tracks);
+    samples.push(await measure(1));
+    const start = samples[0],
+      end = samples.at(-1);
+    const evidence = JSON.stringify({ target, samples });
+    assert.equal(end.heights[1 - target], 0, evidence);
+    assert(end.heights[target] > 0, evidence);
+    for (const [i, sample] of samples.entries()) {
+      assert(
+        sample.top >= Math.min(start.top, end.top) - 1 &&
+          sample.top <= Math.max(start.top, end.top) + 1,
+        evidence,
+      );
+      if (!i) continue;
+      assert(
+        sample.heights[target] >= samples[i - 1].heights[target],
+        evidence,
+      );
+      assert(
+        sample.heights[1 - target] <= samples[i - 1].heights[1 - target],
+        evidence,
+      );
+    }
+    if (!reduced)
+      for (const i of [0, 1])
+        assert(
+          samples.some(
+            (s) =>
+              s.heights[i] > 0 &&
+              s.heights[i] < Math.max(start.heights[i], end.heights[i]),
+          ),
+          evidence,
+        );
+  }
+  for (const i of [1, 2]) await toggle(i).press('Enter');
+  await settle(tracks);
+  assert.deepEqual(
+    await rows.evaluateAll((items) =>
+      items.map(
+        (el) =>
+          el.querySelector('[aria-expanded][aria-controls]').ariaExpanded ===
+          'true',
+      ),
+    ),
+    Array.from({ length: await rows.count() }, (_, i) => i === 2),
+  );
+  if (initial !== 2) await toggle(Math.max(0, initial)).click();
+  await settle(tracks);
+  if (reduced) {
+    const closed = page.locator('[data-motion-disclosure][data-state=closed]');
+    const heights = await closed.evaluateAll((items) =>
+      items
+        .filter((el) => el.firstElementChild?.childElementCount)
+        .map((el) => el.getBoundingClientRect().height),
+    );
+    assert(
+      heights.length && heights.every((height) => height === 0),
+      JSON.stringify(heights),
+    );
+  }
+}

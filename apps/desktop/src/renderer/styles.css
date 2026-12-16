@@ -324,6 +324,7 @@ body[data-evidence-capture='true'] [data-evidence-capture-hide] {
 }
 
 [data-motion-disclosure] {
+  display: grid;
   grid-template-rows: 1fr;
 }
 

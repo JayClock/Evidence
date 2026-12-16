@@ -25,6 +25,7 @@ import {
   checkDraft,
   checkDirectOrder,
 } from './workbench-layout.mjs';
+import { checkStoryMotion, motionEvidence } from './workbench-motion.mjs';
 import pkg from '../package.json' with { type: 'json' };
 
 const {
@@ -170,6 +171,7 @@ async function checkMotion(editor) {
   for (const reducedMotion of ['no-preference', 'reduce']) {
     await editor.emulateMedia({ reducedMotion });
     const reduced = reducedMotion === 'reduce';
+    await checkStoryMotion(editor, reduced);
     await expectTiming(stage, reduced ? 0 : 200);
     const lens = editor.getByRole('radiogroup', { name: '工作台视角' });
     const thumb = lens.locator('[data-slot="segment-indicator"]');
@@ -576,7 +578,13 @@ async function run() {
   );
 
   if (motionOnly) {
-    await checkMotion(editor);
+    try {
+      await checkMotion(editor);
+    } catch (error) {
+      await motionEvidence(editor, error);
+    } finally {
+      await editor.emulateMedia({ reducedMotion: null });
+    }
     await checkBreakpoints(editor);
     await checkDirectOrder(editor, context, temp);
     await checkAssumptionMotion(editor, context);
