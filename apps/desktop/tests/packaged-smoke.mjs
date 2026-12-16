@@ -766,7 +766,9 @@ async function run() {
     const stepId = 'signed';
     const asOf = '2026-03-31T10:00:00Z';
     assert(contract.contextRef && contract.roleRefs?.length >= 2);
-    await read('upsert_stories', {
+    // This starter declares an agreed total, no instance id and an occurrence
+    // clock supplied by asOf. The separate HATEOAS fixture does declare an id.
+    const signing = (extra = {}) => ({
       stories: [
         {
           kind: 'fulfillment',
@@ -787,10 +789,9 @@ async function run() {
                 asOf,
                 basedOn: [],
                 values: {
-                  id: 'smoke-contract',
-                  signed_at: asOf,
                   quantity: 1,
                   total_minor_units: 100,
+                  ...extra,
                 },
               },
             ],
@@ -798,6 +799,39 @@ async function run() {
         },
       ],
     });
+    for (const [field, value] of Object.entries({
+      id: 'smoke-contract',
+      signed_at: asOf,
+    })) {
+      const rejected = await request('tools/call', {
+        name: 'upsert_stories',
+        arguments: signing({ [field]: value }),
+      });
+      assert.equal(
+        rejected.isError,
+        true,
+        'Unexpectedly accepted values.' + field,
+      );
+      assert(
+        rejected.content[0].text.includes(
+          'values.' + field + ': [story.value]',
+        ),
+        rejected.content[0].text,
+      );
+    }
+    const written = await read('upsert_stories', signing());
+    assert.equal(written.saveStatus, 'saved');
+    assert(written.createdIds.includes(storyId));
+    assert(
+      written.rehearsals.some(
+        ({ storyId: id, totalSteps, documentRevision, kind }) =>
+          id === storyId &&
+          totalSteps === 1 &&
+          documentRevision === written.revision &&
+          kind === 'offline-replay',
+      ),
+    );
+    console.log('Procurement input rejection and signing replay passed');
     await read('record_assumptions', {
       assumptions: [
         {
