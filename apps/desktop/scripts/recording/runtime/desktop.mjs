@@ -119,6 +119,9 @@ export async function withDesktop(signal, run, signer) {
       [
         '--remote-debugging-address=127.0.0.1',
         '--remote-debugging-port=0',
+        ...(process.platform === 'linux' && process.env.CI
+          ? ['--no-sandbox']
+          : []),
         mac ? '--use-mock-keychain' : '--password-store=basic',
         '--user-data-dir=' + path.join(temp, 'profile'),
       ],

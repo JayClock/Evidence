@@ -19,6 +19,7 @@ export async function treeDigest(directory) {
   async function visit(dir) {
     const entries = await readdir(dir, { withFileTypes: true });
     for (const item of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      if (item.name === '.DS_Store') continue;
       const file = path.join(dir, item.name);
       if (item.isDirectory()) await visit(file);
       else

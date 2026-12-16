@@ -74,6 +74,8 @@ jobs:
       - *pnpm
       - *node
       - *install
+      - name: Check offline recording scripts and example snapshots
+        run: node --test apps/desktop/scripts/recording/tests/*.test.mjs
       # Some suites read shared examples or templates outside the project graph.
       - name: Run workspace tests
         env:
@@ -98,3 +100,5 @@ jobs:
         run: pnpm nx build desktop
       - name: Verify desktop motion in Chromium
         run: xvfb-run -a pnpm nx run desktop:verify-packaged -- --check-build --motion-only
+      - name: Detect stale rehearsal locators and verify purchase recovery
+        run: xvfb-run -a node --test apps/desktop/scripts/recording/tests/locator.desktop.mjs

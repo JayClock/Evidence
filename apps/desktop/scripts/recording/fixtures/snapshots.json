@@ -1,0 +1,22 @@
+{
+  "commodity-rfp": {
+    "scenes": ["purchase-probe", "http-acceptance"],
+    "modelDigest": "81fc74991645c533f473a56404c3f7fe38b529f995919e575037120c430d912c",
+    "acceptanceDigest": "4c291c18e1988ab46656fa264a2ae2ea2bbffa789fc525b1ec818d6ef01dad72"
+  },
+  "column-subscription": {
+    "scenes": [
+      "subscription-proof",
+      "story-whatif",
+      "royalty",
+      "discontinued-refund"
+    ],
+    "modelDigest": "323a80ce87e5a36e813173978b3b8a6f7aa6d35622b576ae2e3669b1f92947d5",
+    "acceptanceDigest": "5902bcdf919b6891e2a818d8ec899a810792f111da2f06efb09c4fb3577183c0"
+  },
+  "freight-dispatch": {
+    "scenes": ["freight"],
+    "modelDigest": "5b75bc4398405aefbc99ebf1cb195e929b61bff17f33c46fa98b51f61e6ce3b2",
+    "acceptanceDigest": "e735b443aad3b101aed7561c77914beef3cd19fd90329e0816b7c0b8a7d6e9e6"
+  }
+}

@@ -8,6 +8,7 @@ import { checkBuild, openEditor, withDesktop } from './runtime/desktop.mjs';
 import { director } from './runtime/director.mjs';
 import { createRun, output, summary } from './runtime/manifest.mjs';
 import { checkEncoder } from './runtime/media.mjs';
+import { checkSnapshot, snapshotDigests } from './runtime/snapshots.mjs';
 import { copyExample, root, treeDigest } from './runtime/workspace.mjs';
 import purchaseProbe from './scenes/purchase-probe.mjs';
 import { scenes as subscription } from './scenes/subscription.mjs';
@@ -68,9 +69,11 @@ async function doctor(signal) {
     report.freeMiB = Math.floor((fs.bavail * fs.bsize) / 1048576);
     await access(path.join(root, 'apps/cli/dist/cli.js'));
     report.cli = true;
-    report.modelDigest = await treeDigest(
-      path.join(root, 'examples', purchaseProbe.example, '.evidence/model'),
+    Object.assign(
+      report,
+      await snapshotDigests(path.join(root, 'examples', purchaseProbe.example)),
     );
+    checkSnapshot(purchaseProbe, report);
     await withDesktop(
       signal,
       async ({ dashboard, temp, appDigest, appVersion }) => {
@@ -125,11 +128,9 @@ async function execute({ mode, scene }, signal) {
         Object.assign(manifest, {
           appVersion,
           appDigest,
-          modelDigest: await treeDigest(model),
-          acceptanceDigest: await treeDigest(
-            path.join(workspace, '.evidence/acceptance'),
-          ),
+          ...(await snapshotDigests(workspace)),
         });
+        checkSnapshot(scene, manifest);
         const page = await openEditor(dashboard, workspace);
         manifest.reducedMotion = await page.evaluate(
           () => matchMedia('(prefers-reduced-motion: reduce)').matches,
