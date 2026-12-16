@@ -115,3 +115,15 @@ The 21 structural verdicts reproduce three failures (S06 repeats 1 and 2, HP03 r
 | HP06/2       | Four tool rejections preceded later successes for those tools. Distinguish receipt arrival, overdue unshipped goods and the initiation of a refund. Late delivery alone is insufficient.      | Runtime reviewer to test the 48-hour boundary. Business reviewer to separate receiver ambiguity from a missing start event.                                 |
 
 The original S07 and HP02 controls each passed all three repeats. No human labels, new judge verdicts or agent improvement claims are implied.
+
+## Pinned gate
+
+Run the committed entry point from the repository root. Choose a full reviewed SHA, a new checkout outside the development directory and a new private output directory. The default local stage installs frozen dependencies, builds and tests 13 projects and verifies the exact 15 tracked example roots. Local success covers only that stage.
+
+    node libs/evidence-evals/scripts/p5/run.mjs --revision "$REV" --worktree "$VERIFY_DIR" --output "$RUN_DIR"
+
+The manual release-local and release-formal jobs use --checkout in an isolated CI checkout. Use a protected release-formal environment and an approved self-hosted runner with private archive and review paths (P5_ARCHIVE and P5_REVIEWS). Archive the run directory on controlled storage before runner cleanup. CI summarizes counts only.
+
+For an authorized run add --stage formal --authorize --budget "$APPROVED_BUDGET" --archive "$ARCHIVE" --human "$LABELS". The budget records external approval. Enforce the spending limit at the provider. Set EVIDENCE_PI_AGENT_DIR to an isolated models.json directory with magpie/krill/gpt-6.2-sol using the same HTTPS endpoint as OPENAI_API_BASE_URL. Supply OPENAI_API_KEY separately. Each human label needs a reviewer and reason. For each changed js or judge verdict include a matching nested object with pass and explanation. The runner checks the full 22 and 8 calibration case lists before spending, then runs fixed replay, calibration, targeted and full suites in order. Missing calibration inputs block the formal stage.
+
+Review status.json, logs and report digests before explicitly removing the dedicated worktree. A failed, invalid or interrupted run must keep its own directory. Choose fresh paths for a retry.

@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import {
+  checkRevision,
+  inspectReport,
+  isolated,
+  journal,
+  verifyReviews,
+  approvedConfig,
+} from './run.mjs';
+import { batches, command, grader, model } from './batches.mjs';
+function setup(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'p5-gate-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const dev = join(dir, 'dev');
+  mkdirSync(dev);
+  const git = (...args) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.email=local@example.invalid',
+        '-c',
+        'user.name=fixture',
+        ...args,
+      ],
+      { cwd: dev, encoding: 'utf8' },
+    ).trim();
+  git('init', '-q');
+  writeFileSync(join(dev, 'input'), 'original');
+  git('add', 'input');
+  git('commit', '-qm', 'baseline');
+  const revision = git('rev-parse', 'HEAD');
+  const root = isolated(dev, revision, join(dir, 'candidate'));
+  const control = new AbortController();
+  const output = join(dir, 'output');
+  const gate = journal(output, revision, 'formal', control.signal);
+  return { git, root, revision, output, control, ...gate };
+}
+const spec = { ...batches[0], ids: ['G01', 'G02'] };
+function fixture(fail = false) {
+  const rows = spec.ids.map((id, i) => {
+    const success = !fail || i === 1;
+    return {
+      testCase: {
+        description: id + ' fixture',
+        options: { provider: { id: grader } },
+      },
+      provider: { id: 'evidence-echo:magpie:' + model + ':default:omit-none' },
+      response: { output: 'answer' },
+      vars: { answer: 'answer' },
+      success,
+      failureReason: success ? 0 : 1,
+      gradingResult: {
+        componentResults: [
+          {
+            assertion: { type: i ? 'not-llm-rubric' : 'llm-rubric' },
+            pass: success,
+            reason: 'test',
+          },
+        ],
+      },
+    };
+  });
+  return {
+    results: {
+      results: rows,
+      stats: { errors: 0, successes: fail ? 1 : 2, failures: fail ? 1 : 0 },
+    },
+  };
+}
+for (const [scenario, expected] of Object.entries({
+  advance: 'passed',
+  drift: 'invalid',
+  missing: 'invalid',
+  duplicate: 'invalid',
+  exit: 'failed',
+  calibration: 'failed',
+  interrupt: 'interrupted',
+}))
+  test('pinned gate ' + scenario, async (t) => {
+    const { root, output, control, revision, git, run } = setup(t);
+    const file = join(output, 'batch.json');
+    const data = fixture(scenario === 'calibration');
+    if (scenario === 'duplicate')
+      data.results.results[1] = data.results.results[0];
+    if (scenario !== 'missing') writeFileSync(file, JSON.stringify(data));
+    const action =
+      {
+        advance: '',
+        drift: 'require("node:fs").writeFileSync("input","drift")',
+        exit: 'process.exit(13)',
+        interrupt: 'setTimeout(()=>process.exit(1),5000)',
+      }[scenario] ?? '';
+    const check = () => checkRevision(root, revision);
+    let continued = false;
+    const task = run(async (batch) => {
+      if (scenario === 'advance')
+        git('commit', '--allow-empty', '-qm', 'advance');
+      if (scenario === 'interrupt') setTimeout(() => control.abort(), 30);
+      await batch(
+        'calibration',
+        root,
+        [process.execPath, '-e', action],
+        {},
+        check,
+        inspectReport(file, spec),
+      );
+      continued = true;
+    });
+    if (expected === 'passed') await task;
+    else await assert.rejects(task);
+    const status = JSON.parse(readFileSync(join(output, 'status.json')));
+    assert.equal(status.gate, expected);
+    assert.equal(continued, expected === 'passed');
+    assert.ok(status.finishedAt);
+    const item = status.batches[0];
+    assert.equal(
+      item.exitCode,
+      scenario === 'interrupt' ? null : scenario === 'exit' ? 13 : 0,
+    );
+    if (scenario === 'missing') assert.equal(item.counts, null);
+    else assert.equal(item.counts.passed, scenario === 'calibration' ? 1 : 2);
+    assert.throws(
+      () => journal(output, revision, 'formal', control.signal),
+      /EEXIST/,
+    );
+  });
+test('native scheduling and full group sizes', () => {
+  assert.deepEqual(
+    batches.map((b) => b.ids.length * b.repeat),
+    [22, 8, 12, 9, 18, 102, 7],
+  );
+  for (const b of batches) {
+    const args = command(b, 'out');
+    assert.ok(!args.includes('--repeat'));
+    assert.ok(args.includes('--no-share') && args.includes('--no-cache'));
+  }
+});
+test('formal approval is required before any model call', () => {
+  assert.throws(
+    () => approvedConfig({ authorize: false }),
+    /requires approval/,
+  );
+  assert.throws(() => verifyReviews([]), /Incomplete/);
+  const rows = Array.from({ length: 21 }, (_, repeatIndex) => ({
+    suite: 'a',
+    caseId: 'b',
+    repeatIndex,
+    status: 'scored',
+    human: { reviewer: 'fixture', reason: 'checked' },
+    js: { pass: true },
+    judge: { pass: true },
+    original: { js: { pass: true }, judge: { pass: true } },
+  }));
+  rows[0].original.js.pass = false;
+  assert.throws(() => verifyReviews(rows), /Unexplained flip/);
+  rows[0].human.js = { pass: true, explanation: 'checked boundary' };
+  verifyReviews(rows);
+});

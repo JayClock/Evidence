@@ -21,7 +21,26 @@ on:
         type: choice
         required: true
         default: regression
-        options: [regression, capability, ablation, matrix, grader-calibration]
+        options:
+          [
+            regression,
+            capability,
+            ablation,
+            matrix,
+            grader-calibration,
+            release-local,
+            release-formal,
+          ]
+      revision:
+        description: Full approved commit for release runs
+        type: string
+      budget:
+        description: Approved formal evaluation budget and review reference
+        type: string
+      authorize:
+        description: Authorize fixed judging, calibration and fresh generation
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,7 +56,49 @@ env:
   PROMPTFOO_DISABLE_UPDATE: '1'
 
 jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.suite, 'release-') && (inputs.suite == 'release-local' || (inputs.authorize && inputs.budget != ''))
+    runs-on: ${{ inputs.suite == 'release-formal' && 'self-hosted' || 'ubuntu-latest' }}
+    environment: ${{ inputs.suite }}
+    permissions:
+      contents: read
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Run the pinned gate
+        env:
+          REVISION: ${{ inputs.revision }}
+          SUITE: ${{ inputs.suite }}
+          BUDGET: ${{ inputs.budget }}
+          ARCHIVE: ${{ vars.P5_ARCHIVE }}
+          HUMAN: ${{ vars.P5_REVIEWS }}
+          EVIDENCE_PI_AGENT_DIR: ${{ vars.EVIDENCE_PI_AGENT_DIR }}
+          OPENAI_API_BASE_URL: ${{ vars.OPENAI_API_BASE_URL }}
+          OPENAI_API_KEY: ${{ inputs.suite == 'release-formal' && secrets.OPENAI_API_KEY || '' }}
+        run: |
+          args=(--checkout --revision "$REVISION" --output "$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT")
+          if [[ "$SUITE" == release-formal ]]; then
+            args+=(--stage formal --authorize --budget "$BUDGET" --archive "$ARCHIVE" --human "$HUMAN")
+          fi
+          node libs/evidence-evals/scripts/p5/run.mjs "${args[@]}"
+      - name: Summarize without uploading native reports
+        if: always()
+        run: |
+          file="$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/status.json"
+          if [[ -f "$file" ]]; then
+            jq '{runId, revision, stage, gate, batches: [.batches[] | {name, exitCode, counts}]}' "$file" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   select:
+    if: "!startsWith(inputs.suite, 'release-')"
     runs-on: ubuntu-latest
     outputs:
       evaluate: ${{ steps.changes.outputs.evaluate }}

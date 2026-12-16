@@ -55,9 +55,15 @@ export function indexTrials(report, suite, ids, repeat, polarity) {
     throw new Error('Missing results or execution errors: ' + suite);
   const trials = rows.map((row) => {
     const caseId = row.testCase?.description?.split(' ')[0];
-    const trial = { suite, caseId, repeatIndex: row.repeatIndex, row };
+    const trial = {
+      suite,
+      caseId,
+      repeatIndex:
+        row.repeatIndex === undefined && repeat === 1 ? 0 : row.repeatIndex,
+      row,
+    };
     const id = key(trial);
-    if (!Number.isInteger(row.repeatIndex) || !expected.delete(id))
+    if (!Number.isInteger(trial.repeatIndex) || !expected.delete(id))
       throw new Error('Unexpected or duplicate trial: ' + id);
     const components = row.gradingResult?.componentResults;
     const types = polarity
