@@ -305,6 +305,12 @@ export async function checkBreakpoints(editor) {
       await checkSettings(editor, true, width, height);
     }
   }
+  await editor.setViewportSize({ width: 1179, height: 760 });
+  await editor.getByRole('button', { name: '展开流程导航' }).waitFor();
+  assert.equal((await bounds())[0].width, 0);
+  await editor.setViewportSize({ width: 1360, height: 760 });
+  await editor.getByRole('button', { name: '展开流程导航' }).click();
+  await editor.getByRole('button', { name: '收起流程导航' }).waitFor();
   await editor.keyboard.press('Shift+D');
   const chain = editor.locator('[data-workbench-chain-debug]');
   for (const width of [1360, 1359]) {

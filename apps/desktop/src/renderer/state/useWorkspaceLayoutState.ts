@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 export const DEFAULT_NAVIGATOR_WIDTH = 264;
 export const DEFAULT_COMPANION_WIDTH = 460;
@@ -19,6 +19,19 @@ function useViewportMatch(query: string) {
     return () => media.removeEventListener?.('change', update);
   }, [query]);
   return matches;
+}
+
+// The workspace container, not the animated grid track, constrains layout.
+// Freeze the expanded inner box while closed, including across window resizes.
+function usePaneWidth(open: boolean, target: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const pane = ref.current;
+    if (!pane) return;
+    if (open || !pane.style.width) pane.style.width = target;
+    if (!open) pane.style.width = `${pane.getBoundingClientRect().width}px`;
+  }, [open, target]);
+  return { ref, track: open ? target : '0px' };
 }
 
 export const useWorkspaceLayoutState = (chainDebugOpen = false) => {
@@ -45,7 +58,17 @@ export const useWorkspaceLayoutState = (chainDebugOpen = false) => {
 
   const toggleSidebar = useCallback(() => setSidebarOpen((open) => !open), []);
   const openSidebar = useCallback(() => setSidebarOpen(true), []);
+  const navigatorPane = usePaneWidth(
+    sidebarOpen,
+    `clamp(190px, ${navigatorWidth}px, calc(100cqw - ${companionGraphOpen ? 620 : 360}px))`,
+  );
+  const companionPane = usePaneWidth(
+    companionGraphOpen,
+    `clamp(260px, ${companionWidth}px, min(56cqw, calc(100cqw - 360px - ${navigatorPane.track})))`,
+  );
   return {
+    navigatorPane,
+    companionPane,
     companionGraphOpen,
     toggleCompanionGraph,
     openCompanionGraph,

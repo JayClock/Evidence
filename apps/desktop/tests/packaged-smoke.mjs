@@ -27,6 +27,8 @@ import {
 } from './workbench-layout.mjs';
 import {
   checkDeliveryFocus,
+  checkPaneMotion,
+  stableCamera,
   checkDockExit,
   checkStoryMotion,
   motionEvidence,
@@ -181,13 +183,16 @@ async function checkMotion(editor) {
     const lens = editor.getByRole('radiogroup', { name: '工作台视角' });
     const thumb = lens.locator('[data-slot="segment-indicator"]');
     await expectTiming(thumb, reduced ? 0 : 100);
+    const camera = await stableCamera(editor);
     const geometry = await bounds();
     assert(geometry.every(Boolean));
     for (const checked of [true, false]) {
       await editor.keyboard.press('Shift+D');
       await editor.getByRole('radio', { name: '工程视角', checked }).waitFor();
       assert.deepEqual(await bounds(), geometry);
+      assert.equal(await stableCamera(editor), camera);
     }
+    await checkPaneMotion(editor, stage, reduced);
     await editor.keyboard.press('ControlOrMeta+B');
     await editor.waitForFunction(
       () =>
@@ -489,16 +494,7 @@ async function run() {
   );
   // scale(1) can arrive one frame before the last fractional translation.
   // Wait for the camera to settle; retain exact equality across lens changes.
-  const camera = await world.evaluate(async (element) => {
-    let transform = element.style.transform;
-    let stable = 0;
-    while (stable < 3) {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      stable = transform === element.style.transform ? stable + 1 : 0;
-      transform = element.style.transform;
-    }
-    return transform;
-  });
+  const camera = await stableCamera(editor);
 
   await editor.keyboard.press('Shift+D');
   await topBar

@@ -249,12 +249,6 @@ const EditorWorkspace = ({
     ({ kind }) => kind === 'assumption',
   );
   const nextAssumption = nextTriageItem(pendingAssumptions, reviewJump);
-  const navigatorWidth = layout.sidebarOpen
-    ? `clamp(190px, ${layout.navigatorWidth}px, calc(100% - ${layout.companionGraphOpen ? 620 : 360}px))`
-    : '0px';
-  const companionWidth = layout.companionGraphOpen
-    ? `clamp(260px, ${layout.companionWidth}px, min(56%, calc(100% - 360px - ${navigatorWidth})))`
-    : '0px';
   const { journeys, structuralFlows } = useMemo(
     () => ({
       journeys: playback.localFlows.filter(({ journey }) => journey),
@@ -685,7 +679,7 @@ const EditorWorkspace = ({
       <div
         ref={workspaceRef}
         tabIndex={-1}
-        className="flex h-full flex-col bg-background focus:outline-none"
+        className="@container/workspace flex h-full flex-col bg-background focus:outline-none"
       >
         <WorkbenchTopBar
           state={state}
@@ -723,7 +717,7 @@ const EditorWorkspace = ({
           data-region="workspace-stage"
           className="relative isolate grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]"
           style={{
-            gridTemplateColumns: `${navigatorWidth} minmax(360px, 1fr) ${companionWidth}`,
+            gridTemplateColumns: `${layout.navigatorPane.track} minmax(360px, 1fr) ${layout.companionPane.track}`,
           }}
         >
           <div
@@ -734,38 +728,40 @@ const EditorWorkspace = ({
             aria-hidden={!layout.sidebarOpen || undefined}
             className="col-start-1 row-start-1 min-h-0 min-w-0 overflow-clip"
           >
-            <FlowNavigatorRail
-              flowProgress={flowProgress}
-              terminalWorkObjectRefs={terminalWorkObjectRefs}
-              coverage={storyFlows}
-              frontierFlowIds={frontierFlowIds}
-              stories={state.document.stories}
-              journeys={journeys}
-              contextLabels={contextLabels}
-              contextKinds={contextKinds}
-              domainStories={state.document.domainStories}
-              readStories={state.document.readStories}
-              onOpenReadStory={(id) => {
-                setDeliveryReadId(id);
-                setDeliveryTab('openapi');
-                showDelivery();
-              }}
-              activeDomainRef={domain?.contextRef}
-              activeDomainStoryId={domain?.domainStoryId}
-              onOpenDomain={surfaces.openDomain}
-              structuralFlows={structuralFlows}
-              activeJourneyActs={
-                story.projection?.journey ? story.projection.acts : undefined
-              }
-              activeActKey={story.activeAct?.actKey}
-              triageItems={triage.inbox}
-              activeStep={surfaces.activeFlowStep}
-              onSelectTriageItem={openTriageItem}
-              selectedStoryId={selectedFlowId}
-              onSelectFlow={playback.selectFlow}
-              onSelectStep={playback.chooseStep}
-              onPreviewStep={surfaces.setPreviewFlowStep}
-            />
+            <div ref={layout.navigatorPane.ref} className="h-full">
+              <FlowNavigatorRail
+                flowProgress={flowProgress}
+                terminalWorkObjectRefs={terminalWorkObjectRefs}
+                coverage={storyFlows}
+                frontierFlowIds={frontierFlowIds}
+                stories={state.document.stories}
+                journeys={journeys}
+                contextLabels={contextLabels}
+                contextKinds={contextKinds}
+                domainStories={state.document.domainStories}
+                readStories={state.document.readStories}
+                onOpenReadStory={(id) => {
+                  setDeliveryReadId(id);
+                  setDeliveryTab('openapi');
+                  showDelivery();
+                }}
+                activeDomainRef={domain?.contextRef}
+                activeDomainStoryId={domain?.domainStoryId}
+                onOpenDomain={surfaces.openDomain}
+                structuralFlows={structuralFlows}
+                activeJourneyActs={
+                  story.projection?.journey ? story.projection.acts : undefined
+                }
+                activeActKey={story.activeAct?.actKey}
+                triageItems={triage.inbox}
+                activeStep={surfaces.activeFlowStep}
+                onSelectTriageItem={openTriageItem}
+                selectedStoryId={selectedFlowId}
+                onSelectFlow={playback.selectFlow}
+                onSelectStep={playback.chooseStep}
+                onPreviewStep={surfaces.setPreviewFlowStep}
+              />
+            </div>
           </div>
           {layout.sidebarOpen && (
             <WorkbenchSplitter
@@ -975,6 +971,7 @@ const EditorWorkspace = ({
             />
           )}
           <CompanionGraphPane
+            contentRef={layout.companionPane.ref}
             open={layout.companionGraphOpen}
             onOpenLedger={surfaces.openLedger}
           >

@@ -106,6 +106,7 @@ export const EditorCanvasStage = ({
             modeling.threadOpen || surfaces.ledgerOpen || surfaces.deliveryOpen
           }
           selection={state.selection}
+          visible={surfaces.layout.companionGraphOpen}
           playback={playback.controls}
           flowHighlight={domainFocus ? null : navigation.flowHighlight}
           activeFlowStep={surfaces.activeFlowStep}

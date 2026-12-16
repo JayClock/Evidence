@@ -19,6 +19,7 @@ import {
   vi,
 } from 'vitest';
 import { getViewportForBounds } from '@xyflow/react';
+import * as interaction from '@evidence/canvas-interaction';
 import {
   applySimulationToFlowHighlight,
   collapseContextProjection,
@@ -714,6 +715,50 @@ describe('CanvasViewport', () => {
     expect(
       container.querySelector('[data-hover-role="plays_role"]'),
     ).toBeInTheDocument();
+  });
+
+  it('follows only the latest hidden step and skips unchanged reopens', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+    const follow = vi.spyOn(interaction, 'computeCameraFollow');
+    const doc = createDesktopStoryFixture();
+    const story = doc.stories[0]!;
+    const flow = computeFlowHighlight({
+      graph,
+      layout,
+      story,
+      resolvedSteps: resolveStorySteps(doc, story.id),
+    })!;
+    const view = (visible: boolean, step: number) => (
+      <CanvasViewport
+        graph={graph}
+        document={doc}
+        layout={layout}
+        selection={{ kind: 'none' }}
+        viewMode="standard"
+        flowHighlight={flow}
+        activeFlowStep={step}
+        visible={visible}
+        focusRequest={null}
+        zoomCommand={null}
+        onSelectNode={vi.fn()}
+        onSelectEdge={vi.fn()}
+        onClearSelection={vi.fn()}
+      />
+    );
+    const { rerender } = render(view(true, 1));
+    expect(follow).toHaveBeenCalledOnce();
+    follow.mockClear();
+    rerender(view(false, 1));
+    rerender(view(true, 1));
+    rerender(view(false, 2));
+    rerender(view(false, 3));
+    expect(follow).not.toHaveBeenCalled();
+    rerender(view(true, 3));
+    expect(follow).toHaveBeenCalledOnce();
+    expect(follow.mock.calls[0]?.[0].workObjectBox).toEqual(
+      layout.nodeById.get(flow.orderedSteps[2]!.nodeId!)?.worldBox,
+    );
   });
 
   it('keeps an in-bounds step still and yields the camera only to a user gesture during step navigation', async () => {

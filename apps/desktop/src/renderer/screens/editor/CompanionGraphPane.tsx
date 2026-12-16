@@ -1,14 +1,16 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { Table2 } from 'lucide-react';
 import { Button, KbdChord } from '@evidence/desktop-ui-kit';
 import { CHORDS } from '../../state/commandRegistry';
 
 export function CompanionGraphPane({
   open,
+  contentRef,
   onOpenLedger,
   children,
 }: {
   open: boolean;
+  contentRef: RefObject<HTMLDivElement | null>;
   onOpenLedger: () => void;
   children: ReactNode;
 }) {
@@ -20,9 +22,12 @@ export function CompanionGraphPane({
       data-state={open ? 'open' : 'closed'}
       inert={!open}
       aria-hidden={!open || undefined}
-      className="relative col-start-3 row-start-1 min-h-0 min-w-0 overflow-hidden border-l border-border bg-background"
+      className="relative col-start-3 row-start-1 min-h-0 min-w-0 overflow-clip"
     >
-      <div className="flex h-full min-h-0 flex-col">
+      <div
+        ref={contentRef}
+        className="absolute inset-y-0 right-0 flex min-h-0 flex-col border-l border-border bg-background"
+      >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-2.5 py-1 text-xs text-muted-foreground">
           <span className="truncate">伴随四色图</span>
           <Button

@@ -111,6 +111,8 @@ interface CanvasViewportProps {
   selection: ModelSelection;
   flowHighlight?: FlowHighlightResult | null;
   playback?: FlowPlaybackControls;
+  /** A clipped, mounted canvas defers step following until shown. */
+  visible?: boolean;
   activeFlowStep?: number | null;
   previewFlowStep?: number | null;
   onSelectFlowStep?: (sequence: number | null) => void;
@@ -271,6 +273,7 @@ const CanvasSurface = ({
   selection,
   flowHighlight = null,
   playback,
+  visible = true,
   activeFlowStep = null,
   previewFlowStep = null,
   onSelectFlowStep = noop,
@@ -646,9 +649,20 @@ const CanvasSurface = ({
     : undefined;
   const cameraMode = playback?.cameraMode ?? 'auto';
   const flowId = flowHighlight?.storyId;
-  // Read live geometry once per committed step.
+  // A visibility change alone isn't a camera command. Coalesce hidden changes
+  // and use the latest geometry, not React Flow's pre-resize measurement.
+  const pendingFollow = useRef(false);
   const followStep = useEffectEvent(() => {
-    if (!stepBox || !viewportInitialized || !viewportSized) return;
+    if (!visible || !viewportInitialized || !viewportSized) return;
+    const canvas = canvasRef.current;
+    if (
+      canvas &&
+      (canvas.offsetWidth !== viewportWidth ||
+        canvas.offsetHeight !== viewportHeight)
+    )
+      return;
+    pendingFollow.current = false;
+    if (!stepBox) return;
     const actor =
       activeFlowStep !== null &&
       flowHighlight?.stepParticipants.get(activeFlowStep)?.actorNodeId;
@@ -676,6 +690,7 @@ const CanvasSurface = ({
     }
   });
   useEffect(() => {
+    pendingFollow.current = true;
     followStep();
   }, [
     flowId,
@@ -687,6 +702,10 @@ const CanvasSurface = ({
     viewportWidth,
     viewportHeight,
   ]);
+
+  useEffect(() => {
+    if (visible && pendingFollow.current) followStep();
+  }, [visible]);
 
   const resettingZoom = useRef(false);
   const rememberViewport = useEffectEvent(() => {

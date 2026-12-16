@@ -85,6 +85,164 @@ export async function motionEvidence(page, error) {
   throw error;
 }
 
+export function stableCamera(page) {
+  return page
+    .locator('[data-region="canvas-viewport"] .react-flow__viewport')
+    .evaluate(async (el) => {
+      let transform = el.style.transform;
+      for (let stable = 0; stable < 3; ) {
+        await new Promise(requestAnimationFrame);
+        stable = transform === el.style.transform ? stable + 1 : 0;
+        transform = el.style.transform;
+      }
+      return transform;
+    });
+}
+
+export async function checkPaneMotion(page, stage, reduced) {
+  const measure = (fraction) =>
+    stage.evaluate((el, fraction) => {
+      const box = (selector) =>
+        el.querySelector(selector).getBoundingClientRect();
+      const rail = box('#flow-navigator');
+      const graph = box('#workbench-canvas');
+      const nav = box('[aria-label="业务流"]');
+      const canvas = box('[data-region="canvas-viewport"]');
+      const tools = box('[aria-label="画布工具"]');
+      return {
+        fraction,
+        tracks: [rail.width, graph.width],
+        content: [
+          nav.x,
+          nav.width,
+          canvas.right,
+          canvas.width,
+          canvas.height,
+          tools.height,
+        ],
+        camera: el.querySelector('.react-flow__viewport').style.transform,
+      };
+    }, fraction);
+  const splitter = (name) => page.getByRole('separator', { name });
+  const left = splitter('调整流程导航宽度');
+  const right = splitter('调整伴随图宽度');
+  const resized = () =>
+    page
+      .locator('[data-region="workspace-stage"][data-resizing]')
+      .waitFor({ state: 'detached' });
+  const defaults = (await measure(0)).tracks;
+  for (const custom of [false, true]) {
+    if (custom) {
+      await left.press('ArrowRight');
+      await right.press('ArrowLeft');
+      await resized();
+      assert.deepEqual(
+        (await measure(1)).tracks,
+        defaults.map((w) => w + 12),
+      );
+    }
+    await stableCamera(page);
+    const start = await measure(0);
+    if (custom) {
+      for (const checked of [true, false]) {
+        await page.keyboard.press('Shift+D');
+        await page.getByRole('radio', { name: '工程视角', checked }).waitFor();
+        assert.deepEqual((await measure(0)).tracks, start.tracks);
+        assert.equal(await stableCamera(page), start.camera);
+      }
+    }
+    for (const [index, key] of [
+      'ControlOrMeta+B',
+      'ControlOrMeta+I',
+    ].entries()) {
+      for (const opening of [false, true]) {
+        if (!reduced)
+          await armMotion(
+            page,
+            '[data-region="workspace-stage"]',
+            'grid-template-columns',
+          );
+        await page.keyboard.press(key);
+        const samples = [];
+        if (!reduced) {
+          for (const fraction of [0.2, 0.5, 0.8]) {
+            await seekMotion(page, fraction);
+            samples.push(await measure(fraction));
+          }
+          await resumeMotion(page);
+        }
+        await settle(stage);
+        await stableCamera(page);
+        samples.push(await measure(1));
+        const evidence = JSON.stringify({
+          custom,
+          key,
+          opening,
+          start,
+          samples,
+        });
+        for (const sample of samples) {
+          assert.deepEqual(sample.content, start.content, evidence);
+          assert.equal(sample.camera, start.camera, evidence);
+        }
+        assert.equal(
+          samples.at(-1).tracks[index],
+          opening ? start.tracks[index] : 0,
+          evidence,
+        );
+        if (!reduced)
+          assert(
+            samples.some(
+              (s) =>
+                s.tracks[index] > 0 && s.tracks[index] < start.tracks[index],
+            ),
+            evidence,
+          );
+      }
+      await page.keyboard.press(key);
+      await page.keyboard.press(key);
+      await settle(stage);
+      await stableCamera(page);
+      assert.deepEqual(await measure(0), start);
+    }
+  }
+  await left.press('Home');
+  await resized();
+  const handle = await right.boundingBox();
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(handle.x - 240, handle.y + 20);
+  assert.equal(await stage.getAttribute('data-resizing'), '');
+  const dragged = (await measure(1)).tracks[1];
+  assert(dragged > defaults[1] + 12);
+  assert(await stage.evaluate((el) => !el.getAnimations().length));
+  await page.mouse.up();
+  await resized();
+  // Keep the previous inner width while clipped; reopen to the new clamp,
+  // then recover the user's width when the workspace has room again.
+  const viewport = await page.evaluate(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
+  await page.keyboard.press('ControlOrMeta+I');
+  await settle(stage);
+  const hidden = await measure(1);
+  await page.setViewportSize({ ...viewport, width: 1180 });
+  assert.equal((await measure(1)).content[3], hidden.content[3]);
+  await page.keyboard.press('ControlOrMeta+I');
+  await settle(stage);
+  const limited = await measure(1);
+  assert.equal(limited.tracks[1], 1180 - defaults[0] - 360);
+  assert.equal(limited.content[3], limited.tracks[1] - 1);
+  await page.setViewportSize(viewport);
+  await settle(stage);
+  assert.equal((await measure(1)).tracks[1], dragged);
+  await right.dblclick();
+  await resized();
+  assert.deepEqual((await measure(1)).tracks, defaults);
+  await stableCamera(page);
+}
+
 export async function checkDeliveryFocus(page, sheet, reduced) {
   const toggle = () => page.keyboard.press('ControlOrMeta+E');
   const assertInside = async (action) => {
