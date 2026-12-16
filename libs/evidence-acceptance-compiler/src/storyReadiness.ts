@@ -10,6 +10,7 @@ import {
   acceptanceDependenciesOf,
   resolveDerivationRule,
   storyStepValueIssues,
+  storyStepValueGap,
   type StoryReadinessGapKind,
 } from './storyCompiler.js';
 import type { projectStory } from './storyCompiler.js';
@@ -28,6 +29,7 @@ export function categoryOfReadinessGap(
   switch (kind) {
     case 'missing_as_of':
     case 'missing_required_input':
+    case 'missing_required_observation':
     case 'invalid_example_attribute':
       return 'example';
     default:
@@ -226,13 +228,7 @@ export function compileStoryPrefix(
       entityId,
       source.values,
     ))
-      add(
-        kind === 'missing'
-          ? 'missing_required_input'
-          : 'invalid_example_attribute',
-        message,
-        name,
-      );
+      add(storyStepValueGap(kind), message, name);
     return ownGaps;
   });
   const firstStaticGap = gaps.findIndex((ownGaps) => ownGaps.length);

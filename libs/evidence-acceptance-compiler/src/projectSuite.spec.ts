@@ -283,7 +283,7 @@ describe('native story acceptance projection', () => {
     ).toMatchObject({ '$["total_amount"]': 500 });
   });
 
-  it('passes an omitted capability output from the emitted fact to a downstream derivation', () => {
+  it('requires a pricing sample without exposing it in the caller request', () => {
     const model = createCapabilityModel();
     const story = createPaymentStory();
     model.stories.push(story);
@@ -302,11 +302,17 @@ describe('native story acceptance projection', () => {
       valueType: 'id' as const,
       required: true,
     };
-    // The same provider output supplies two fields; the story mocks it only once.
-    contract.attributes!.push(identity, {
-      ...quantity,
-      name: 'assessed_quantity',
-    });
+    // The same provider output supplies two fields; the story mocks it once.
+    contract.attributes!.push(
+      identity,
+      { ...quantity, name: 'unit_price_minor' },
+      { ...quantity, name: 'assessed_unit_price' },
+    );
+    delete quantity.source;
+    sign.values.quantity = 20;
+    story.steps[2]!.values.paid_minor_units = 25000;
+    model.rules.find(({ id }) => id === 'rule.contract-total')!.expression =
+      'contract.quantity * contract.unit_price_minor';
     const request = story.steps[1]!;
     model.relationships.push({
       type: 'relationship',
@@ -334,19 +340,43 @@ describe('native story acceptance projection', () => {
       description: '按核定数量计算付款金额。',
       contextRef: story.primaryContextRef,
       bindings: { contract: { ref: contract.id } },
-      expression: 'contract.assessed_quantity * 100',
+      expression: 'contract.quantity * contract.assessed_unit_price',
       resultType: 'int',
       target: { entityRef: request.workObjectRef, attribute: amount.name },
     });
-    const projection = projectAcceptanceTests(model, undefined, story.id);
-    expect(projection.partialStories).toEqual([]);
+    expect(() => projectAcceptanceTests(model, undefined, story.id)).toThrow(
+      'values.unit_price_minor: [story.observation.required]',
+    );
     expect(
-      projection.flows
-        .find(({ id }) => id === story.id)!
-        .steps.find(({ route }) => route.purpose === 'request'),
-    ).toMatchObject({
-      assertions: { '$["requested_minor_units"]': 200 },
-    });
+      projectAcceptanceTests(model, undefined, story.id, undefined, {
+        isolatePrefixes: true,
+      }).storyReadiness.find(({ storyId }) => storyId === story.id)?.steps[0]
+        ?.ownGaps,
+    ).toContainEqual(
+      expect.objectContaining({
+        kind: 'missing_required_observation',
+        fieldName: 'unit_price_minor',
+      }),
+    );
+    sign.values.unit_price_minor = 1250;
+    sign.values.total_minor_units = 25000;
+    expect(() => projectAcceptanceTests(model, undefined, story.id)).toThrow(
+      'values.total_minor_units: [story.value]',
+    );
+    delete sign.values.total_minor_units;
+    const projection = projectAcceptanceTests(model, undefined, story.id);
+    expect(
+      projection.storyReadiness
+        .find(({ storyId }) => storyId === story.id)
+        ?.steps.map(({ status }) => status),
+    ).toEqual(['compiled', 'compiled', 'compiled']);
+    const steps = projection.flows.find(({ id }) => id === story.id)!.steps;
+    expect(steps.find(({ route }) => route.purpose === 'sign')?.inputs).toEqual(
+      { quantity: 20 },
+    );
+    expect(
+      steps.find(({ route }) => route.purpose === 'request')?.assertions,
+    ).toMatchObject({ '$["requested_minor_units"]': 25000 });
   });
 
   it('reports a conflicting assertion about an upstream reference', () => {

@@ -58,6 +58,7 @@ export type StoryReadinessGapKind =
   | 'unbound_route'
   | 'missing_causal_dependency'
   | 'missing_required_input'
+  | 'missing_required_observation'
   | 'invalid_example_attribute'
   | 'unresolvable_derivation';
 
@@ -84,6 +85,16 @@ export const compilerFail = (
 ): never => {
   throw new AcceptanceCompileError(ref, message, kind, fieldName);
 };
+
+export function storyStepValueGap(
+  kind: StoryStepValueIssue['kind'],
+): StoryReadinessGapKind {
+  return kind === 'missing-observation'
+    ? 'missing_required_observation'
+    : kind === 'missing'
+      ? 'missing_required_input'
+      : 'invalid_example_attribute';
+}
 
 export function storyStepValueIssues(
   graph: DomainGraph,
@@ -393,9 +404,7 @@ function projectStoryInternal(
       compilerFail(
         ref,
         issue.message,
-        issue.kind === 'missing'
-          ? 'missing_required_input'
-          : 'invalid_example_attribute',
+        storyStepValueGap(issue.kind),
         issue.name,
       );
     const values = structuredClone(test.values);

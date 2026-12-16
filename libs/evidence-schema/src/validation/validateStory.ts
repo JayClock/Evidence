@@ -90,6 +90,7 @@ export function validateStoryInstanceValues(
     for (const { kind, name, message } of validateStoryStepValues(
       inputs,
       rehearsal.values,
+      storyStepObservations(entity, document.rules),
     ))
       if (kind === 'invalid')
         reportValue('story.value', ['values', name], message);
@@ -301,18 +302,15 @@ export function validateStories(
             step.values,
             observations,
           )) {
-            if (kind === 'missing' && (draft || template))
-              warn?.(
-                'story.input.required',
-                [...path, 'values', name],
-                message,
-              );
-            else
-              issue(
-                kind === 'missing' ? 'story.input.required' : 'story.value',
-                ['values', name],
-                message,
-              );
+            const code =
+              kind === 'missing-observation'
+                ? 'story.observation.required'
+                : kind === 'missing'
+                  ? 'story.input.required'
+                  : 'story.value';
+            if (kind !== 'invalid' && (draft || template))
+              warn?.(code, [...path, 'values', name], message);
+            else issue(code, ['values', name], message);
           }
           if (entity.contextRef !== story.primaryContextRef)
             issue(

@@ -87,6 +87,7 @@ export type ValidationCode =
   | 'story.dependency'
   | 'story.value'
   | 'story.input.required'
+  | 'story.observation.required'
   | 'story.reviewReference'
   | 'rule.counterexample.unresolved'
   | 'rule.shape'

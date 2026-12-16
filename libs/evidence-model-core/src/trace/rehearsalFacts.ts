@@ -1,3 +1,7 @@
+import {
+  copyObservedCapabilityAliases,
+  storyStepObservations,
+} from '@evidence/schema';
 import type { DomainGraph } from '../model/graph.js';
 import { deriveValues, type RuleFact } from './ruleEvaluation.js';
 import type {
@@ -33,7 +37,13 @@ export function projectRehearsalFacts(
       ...step.basedOn,
       ...Object.values(step.pathParameters ?? {}).map(({ stepRef }) => stepRef),
     ];
-    const values = { ...step.values };
+    const entity = graph.getEntity(entityRef);
+    const values = entity
+      ? copyObservedCapabilityAliases(
+          storyStepObservations(entity, graph.rules()),
+          step.values,
+        )
+      : { ...step.values };
     if (step.asOf) {
       const seen = new Set(parents);
       const upstream: RehearsalFact[] = [];

@@ -204,13 +204,44 @@ export function isStoryValueOfType(value: unknown, type: ValueType): boolean {
   return storyValueSchemas[type].safeParse(value).success;
 }
 
+export interface StoryStepObservation extends StoryStepInput {
+  source?: Extract<AttributeAST['source'], { kind: 'capability-output' }>;
+}
+
+const observationKey = (field: StoryStepObservation): string =>
+  field.source
+    ? JSON.stringify([
+        field.source.roleRef,
+        field.source.operation,
+        field.source.output,
+      ])
+    : field.name;
+
+export function copyObservedCapabilityAliases(
+  observations: readonly StoryStepObservation[],
+  values: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  const expanded = { ...values };
+  for (const aliases of Map.groupBy(
+    observations.filter(({ source }) => source),
+    observationKey,
+  ).values()) {
+    const observed = aliases.find(({ name }) => Object.hasOwn(values, name));
+    if (observed)
+      for (const { name } of aliases)
+        if (!Object.hasOwn(expanded, name))
+          expanded[name] = values[observed.name];
+  }
+  return expanded;
+}
+
 /** Observed IDs and capability results simulate the service, never the caller.
  * Unlike derived and referenced fields, these observations cannot be recomputed.
  */
 export function storyStepObservations(
   entity: EntityAST,
   rules: readonly RuleAST[],
-): StoryStepInput[] {
+): StoryStepObservation[] {
   return (entity.attributes ?? [])
     .filter(
       (field) =>
@@ -218,11 +249,15 @@ export function storyStepObservations(
           field.source?.kind === 'capability-output') &&
         !isDerivedStoryAttribute(entity, field, rules),
     )
-    .map(({ name, valueType }) => ({ name, valueType, required: false }));
+    .map(({ name, valueType, required, source }) =>
+      source?.kind === 'capability-output'
+        ? { name, valueType, required, source }
+        : { name, valueType, required: false },
+    );
 }
 
 export interface StoryStepValueIssue {
-  kind: 'missing' | 'invalid';
+  kind: 'missing' | 'missing-observation' | 'invalid';
   name: string;
   message: string;
 }
@@ -230,7 +265,7 @@ export interface StoryStepValueIssue {
 export function validateStoryStepValues(
   inputs: readonly StoryStepInput[],
   values: StoryStepAST['values'],
-  observations: readonly StoryStepInput[] = [],
+  observations: readonly StoryStepObservation[] = [],
 ): StoryStepValueIssue[] {
   const fields = new Map(
     [...inputs, ...observations].map((input) => [input.name, input]),
@@ -258,6 +293,23 @@ export function validateStoryStepValues(
         name,
         message: `missing required input '${name}' (${valueType})`,
       });
+  for (const [, aliases] of Map.groupBy(observations, observationKey)) {
+    const required = aliases.find((field) => field.required);
+    const provided = aliases.filter(({ name }) => Object.hasOwn(values, name));
+    if (required && !provided.length)
+      issues.push({
+        kind: 'missing-observation',
+        name: required.name,
+        message: `missing required capability observation '${required.name}' (${required.valueType}, ${required.source?.roleRef}.${required.source?.operation}.${required.source?.output}); add a simulated service output in values`,
+      });
+    for (const alias of provided.slice(1))
+      if (!equalJsonData(values[alias.name], values[provided[0].name]))
+        issues.push({
+          kind: 'invalid',
+          name: alias.name,
+          message: `conflicting samples for the same capability output: '${provided[0].name}' and '${alias.name}'`,
+        });
+  }
   return issues;
 }
 

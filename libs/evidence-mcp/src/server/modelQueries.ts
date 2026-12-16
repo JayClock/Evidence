@@ -14,10 +14,12 @@ import {
 } from '@evidence/fulfillment';
 import {
   DomainIdSchema,
+  storyStepObservations,
   ownerContextOf,
   TimestampSchema,
   type DomainModelDocument,
   type RuleAST,
+  type StoryStepObservation,
 } from '@evidence/schema';
 import { z } from 'zod';
 
@@ -53,9 +55,15 @@ export function searchModelEntities(
   );
   return {
     total: matches.length,
-    items: matches
-      .slice(0, limit)
-      .map(({ id, key, name, label, category, kind, ...entity }) => ({
+    items: matches.slice(0, limit).map((entity) => {
+      const { id, key, name, label, category, kind } = entity;
+      const observations: StoryStepObservation[] =
+        category === 'evidence'
+          ? storyStepObservations(entity, document.rules).filter(
+              ({ required }) => required,
+            )
+          : [];
+      return {
         id,
         key,
         name,
@@ -63,7 +71,9 @@ export function searchModelEntities(
         category,
         kind,
         ...('contextRef' in entity && { contextRef: entity.contextRef }),
-      })),
+        ...(observations.length && { requiredStepObservations: observations }),
+      };
+    }),
   };
 }
 

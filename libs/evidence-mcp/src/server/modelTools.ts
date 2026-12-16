@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   DomainModelValidationError,
   deriveStoryStepInputs,
+  storyStepObservations,
   timeAttributeOf,
   type DomainModelDocument,
 } from '@evidence/schema';
@@ -113,26 +114,40 @@ function withClosedRequestHint<T extends { issues: readonly unknown[] }>(
   };
 }
 
-function requiredStepInputsFor(
+function stepRequirementsFor(
   document: DomainModelDocument,
   createdIds: readonly string[],
 ) {
   const graph = createDomainGraph(document);
-  return Object.fromEntries(
-    createdIds.flatMap((id) => {
-      const entity = graph.getEntity(id);
-      if (entity?.category !== 'evidence') return [];
-      const fields = deriveStoryStepInputs(
-        entity,
-        graph.rules(),
-        graph.outgoing(id),
-        { get: graph.getEntity },
-      )
-        .filter(({ required }) => required)
-        .map(({ name, valueType }) => ({ name, valueType }));
-      return [[entity.key, fields]];
-    }),
-  );
+  const entries = createdIds.flatMap((id) => {
+    const entity = graph.getEntity(id);
+    if (entity?.category !== 'evidence') return [];
+    const fields = deriveStoryStepInputs(
+      entity,
+      graph.rules(),
+      graph.outgoing(id),
+      { get: graph.getEntity },
+    )
+      .filter(({ required }) => required)
+      .map(({ name, valueType }) => ({ name, valueType }));
+    return [
+      {
+        key: entity.key,
+        fields,
+        observations: storyStepObservations(entity, graph.rules()).filter(
+          ({ required }) => required,
+        ),
+      },
+    ];
+  });
+  return {
+    requiredStepInputs: Object.fromEntries(
+      entries.map(({ key, fields }) => [key, fields]),
+    ),
+    requiredStepObservations: Object.fromEntries(
+      entries.map(({ key, observations }) => [key, observations]),
+    ),
+  };
 }
 
 function pendingReviewFor(document: DomainModelDocument) {
@@ -235,7 +250,7 @@ export const createModelTools = (
           const growth =
             def.name === 'grow_contract' || def.name === 'grow_fulfillment';
           const storyWrite = def.name === 'upsert_stories';
-          const [sensorBlockers, requiredStepInputs, pendingReview] =
+          const [sensorBlockers, stepRequirements, pendingReview] =
             await Promise.all([
               ports
                 .readSensorBlockers?.()
@@ -247,7 +262,7 @@ export const createModelTools = (
                 ? ports
                     .loadDocument()
                     .then((after) =>
-                      requiredStepInputsFor(after, commit.createdIds),
+                      stepRequirementsFor(after, commit.createdIds),
                     )
                     .catch(() => undefined)
                 : undefined,
@@ -262,7 +277,11 @@ export const createModelTools = (
             ...operatorResult,
             ...commit,
             ...(sensorBlockers && { sensorBlockers }),
-            ...(growth && { requiredStepInputs: requiredStepInputs ?? {} }),
+            ...(growth &&
+              (stepRequirements ?? {
+                requiredStepInputs: {},
+                requiredStepObservations: {},
+              })),
             ...(pendingReview && { pendingReview }),
           };
           return { text: JSON.stringify(value, null, 2), value };
