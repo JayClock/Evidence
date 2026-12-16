@@ -1,5 +1,16 @@
 import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+// Tailwind learns these names from @theme; the runtime merger does not.
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: {
+      spacing: ['control', 'control-md', 'control-xs', 'control-gap', 'card'],
+      radius: ['control', 'card'],
+      text: ['control'],
+    },
+  },
+});
 
 /**
  * Joins conditional class names and lets the last Tailwind utility win.

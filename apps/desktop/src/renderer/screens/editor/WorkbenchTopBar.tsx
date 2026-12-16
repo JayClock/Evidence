@@ -67,7 +67,7 @@ export const WorkbenchTopBar = ({
     <header
       data-workbench-chrome=""
       aria-label="工作台顶栏"
-      className="evidence-drag-region grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border bg-surface pr-3.5 pl-[var(--evidence-traffic-light-space)]"
+      className="evidence-drag-region grid h-topbar-height shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border bg-surface pr-3.5 pl-[var(--evidence-traffic-light-space)]"
     >
       <div className="evidence-no-drag flex min-w-0 items-center gap-2">
         <Button
@@ -127,7 +127,7 @@ export const WorkbenchTopBar = ({
         <Button
           type="button"
           size="sm"
-          className="border-foreground bg-foreground px-2.5 text-primary-foreground hover:border-foreground hover:bg-secondary-foreground"
+          variant="delivery"
           aria-haspopup="dialog"
           aria-label={
             healthBlocks

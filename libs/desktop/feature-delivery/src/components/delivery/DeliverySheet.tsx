@@ -82,8 +82,8 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         data-workbench-delivery=""
-        className="top-11 h-auto w-[min(94vw,1180px)] max-w-none xl:w-[min(84vw,1180px)]"
-        overlayClassName="top-11"
+        className="top-(--spacing-topbar-height) h-auto w-[min(94vw,var(--spacing-delivery-sheet-max-width))] max-w-none xl:w-[min(84vw,var(--spacing-delivery-sheet-max-width))]"
+        overlayClassName="top-(--spacing-topbar-height)"
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <SheetDescription className="sr-only">

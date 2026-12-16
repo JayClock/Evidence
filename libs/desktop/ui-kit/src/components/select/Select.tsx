@@ -17,10 +17,10 @@ export function SelectTrigger({
     <Primitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        'inline-flex min-w-0 items-center justify-between gap-1.5 border border-input bg-surface text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-invalid:border-destructive [&>span:first-child]:truncate',
+        'inline-flex min-w-0 items-center justify-between gap-control-gap border border-input bg-surface text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-invalid:border-destructive [&>span:first-child]:truncate',
         size === 'xs'
-          ? 'h-6 rounded px-1.5 text-[11px]'
-          : 'h-7 rounded-md px-2 text-xs',
+          ? 'h-control-xs rounded px-1.5 text-[11px]'
+          : 'h-control rounded-control px-2 text-control',
         className,
       )}
       {...props}

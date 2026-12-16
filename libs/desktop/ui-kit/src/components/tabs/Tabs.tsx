@@ -52,11 +52,11 @@ export function TabsTrigger({
   return (
     <Primitive.Trigger
       className={cn(
-        'inline-flex h-7 items-center justify-center gap-1 rounded px-2 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=active]:text-primary',
+        'inline-flex h-control items-center justify-center gap-1 rounded px-2 text-control text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=active]:text-primary',
         'group-data-[variant=segmented]/tabs:data-[state=active]:bg-surface group-data-[variant=segmented]/tabs:data-[state=active]:shadow-sm',
         'group-data-[segmented]/tabs:data-[state=active]:bg-transparent group-data-[segmented]/tabs:data-[state=active]:shadow-none',
         'group-data-[variant=underline]/tabs:rounded-none group-data-[variant=underline]/tabs:border-b-2 group-data-[variant=underline]/tabs:border-transparent group-data-[variant=underline]/tabs:data-[state=active]:border-primary',
-        'group-data-[variant=pills]/tabs:h-6 group-data-[variant=pills]/tabs:rounded-md group-data-[variant=pills]/tabs:px-2.5 group-data-[variant=pills]/tabs:data-[state=active]:bg-muted group-data-[variant=pills]/tabs:data-[state=active]:font-semibold group-data-[variant=pills]/tabs:data-[state=active]:text-foreground',
+        'group-data-[variant=pills]/tabs:h-control-xs group-data-[variant=pills]/tabs:rounded-md group-data-[variant=pills]/tabs:px-2.5 group-data-[variant=pills]/tabs:data-[state=active]:bg-muted group-data-[variant=pills]/tabs:data-[state=active]:font-semibold group-data-[variant=pills]/tabs:data-[state=active]:text-foreground',
         className,
       )}
       {...props}

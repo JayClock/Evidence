@@ -15,7 +15,7 @@ export function DashboardNavbar({
   return (
     <header
       className={cn(
-        'evidence-drag-region flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border bg-surface px-8 py-2',
+        'evidence-drag-region flex min-h-dashboard-navbar-height shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border bg-surface px-8 py-2',
         isMac && 'pl-[var(--evidence-traffic-light-space)]',
       )}
     >

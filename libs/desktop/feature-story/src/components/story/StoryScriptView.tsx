@@ -15,7 +15,7 @@ import {
   type StoryProjectionDiff,
   type StoryScene,
 } from '@evidence/model-core';
-import { Button, DisclosureContent } from '@evidence/desktop-ui-kit';
+import { Button, Card, DisclosureContent } from '@evidence/desktop-ui-kit';
 import type { Assumption, AssumptionResolution } from '@evidence/schema';
 import { AssumptionCard } from './AssumptionCard';
 import { StorySceneSheet } from './StorySceneSheet';
@@ -159,94 +159,101 @@ export function StoryScriptView({
                 {act.instanceLabel ? ` · ${act.instanceLabel}` : ''}
               </h3>
             )}
-            <section
-              data-story-step={scene.stepIndex}
-              tabIndex={-1}
-              aria-current={
-                currentStep === scene.stepIndex ? 'step' : undefined
-              }
-              className="scroll-mt-3 rounded-[10px] border border-border bg-surface aria-[current=step]:border-primary/40"
+            <Card
+              asChild
+              elevation="story"
+              className="scroll-mt-3 aria-[current=step]:border-primary/40"
             >
-              <PictogramSentenceRow
-                scene={scene}
-                open={open}
-                contentId={id}
-                needsDecision={needsDecision}
-                onRename={onRename}
-                editActivity={projection.source === 'authored'}
-                buttonRef={
-                  activeStep === scene.stepIndex ? activeSummary : undefined
+              <section
+                data-story-step={scene.stepIndex}
+                tabIndex={-1}
+                aria-current={
+                  currentStep === scene.stepIndex ? 'step' : undefined
                 }
-                onToggle={() => {
-                  setCollapsed(open ? scene.stepIndex : undefined);
-                  if (!open && activeStep !== scene.stepIndex)
-                    onActiveStep?.(scene.stepIndex);
-                }}
-              />
-              {renderDiagnostics?.(scene)}
-              <DisclosureContent open={!!engineering} unmount>
-                {renderEngineering?.(scene, open) ?? (
-                  <StepEngineeringXRay scene={scene} expanded={open} />
-                )}
-              </DisclosureContent>
-              <DisclosureContent id={id} open={open} unmount>
-                <div className="space-y-2 px-2.5 pb-2.5">
-                  {engineering &&
-                    frontier !== undefined &&
-                    scene.acceptanceStatus === 'waiting_upstream' &&
-                    !scene.gapSlots?.length && (
-                      <p className="text-muted-foreground">
-                        本步已就绪，等待前序第 {frontier} 步补齐后即可一并交付。
-                      </p>
-                    )}
-                  <StorySceneSheet
-                    scene={scene}
-                    compact
-                    engineering={engineering}
-                    diff={diff?.modifiedSteps.get(key)}
-                    added={diff?.addedStepKeys.has(key)}
-                    onComment={onComment}
-                    onGapSlot={onGapSlot}
-                    systemFieldsExpanded={
-                      systemFields?.sceneKey === sceneKey
-                        ? systemFields.open
-                        : engineering || !!diff?.modifiedSteps.get(key)
-                    }
-                    onSystemFieldsExpandedChange={(open) =>
-                      onSystemFieldsChange({ sceneKey, open })
-                    }
-                    onDispute={
-                      onDispute && ((fieldName) => onDispute(scene, fieldName))
-                    }
-                    actions={
-                      onComment && (
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          className="self-start"
-                          onClick={() => onComment(scene)}
-                        >
-                          添加修改意见
-                        </Button>
-                      )
-                    }
-                  />
-                  {zoom && onZoomDomain && (
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      onClick={() => onZoomDomain(zoom.contextRef)}
-                    >
-                      查看「{zoom.label}」内部流程 ({zoom.stepCount} 步) →
-                    </Button>
+              >
+                <PictogramSentenceRow
+                  scene={scene}
+                  open={open}
+                  contentId={id}
+                  needsDecision={needsDecision}
+                  onRename={onRename}
+                  editActivity={projection.source === 'authored'}
+                  buttonRef={
+                    activeStep === scene.stepIndex ? activeSummary : undefined
+                  }
+                  onToggle={() => {
+                    setCollapsed(open ? scene.stepIndex : undefined);
+                    if (!open && activeStep !== scene.stepIndex)
+                      onActiveStep?.(scene.stepIndex);
+                  }}
+                />
+                {renderDiagnostics?.(scene)}
+                <DisclosureContent open={!!engineering} unmount>
+                  {renderEngineering?.(scene, open) ?? (
+                    <StepEngineeringXRay scene={scene} expanded={open} />
                   )}
-                  {cards(scene)}
-                  {renderDisputes?.(scene)}
-                  {renderWhatIf?.(scene)}
-                </div>
-              </DisclosureContent>
-            </section>
+                </DisclosureContent>
+                <DisclosureContent id={id} open={open} unmount>
+                  <div className="space-y-2 px-2.5 pb-2.5">
+                    {engineering &&
+                      frontier !== undefined &&
+                      scene.acceptanceStatus === 'waiting_upstream' &&
+                      !scene.gapSlots?.length && (
+                        <p className="text-muted-foreground">
+                          本步已就绪，等待前序第 {frontier}{' '}
+                          步补齐后即可一并交付。
+                        </p>
+                      )}
+                    <StorySceneSheet
+                      scene={scene}
+                      compact
+                      engineering={engineering}
+                      diff={diff?.modifiedSteps.get(key)}
+                      added={diff?.addedStepKeys.has(key)}
+                      onComment={onComment}
+                      onGapSlot={onGapSlot}
+                      systemFieldsExpanded={
+                        systemFields?.sceneKey === sceneKey
+                          ? systemFields.open
+                          : engineering || !!diff?.modifiedSteps.get(key)
+                      }
+                      onSystemFieldsExpandedChange={(open) =>
+                        onSystemFieldsChange({ sceneKey, open })
+                      }
+                      onDispute={
+                        onDispute &&
+                        ((fieldName) => onDispute(scene, fieldName))
+                      }
+                      actions={
+                        onComment && (
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            className="self-start"
+                            onClick={() => onComment(scene)}
+                          >
+                            添加修改意见
+                          </Button>
+                        )
+                      }
+                    />
+                    {zoom && onZoomDomain && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => onZoomDomain(zoom.contextRef)}
+                      >
+                        查看「{zoom.label}」内部流程 ({zoom.stepCount} 步) →
+                      </Button>
+                    )}
+                    {cards(scene)}
+                    {renderDisputes?.(scene)}
+                    {renderWhatIf?.(scene)}
+                  </div>
+                </DisclosureContent>
+              </section>
+            </Card>
           </Fragment>
         );
       })}

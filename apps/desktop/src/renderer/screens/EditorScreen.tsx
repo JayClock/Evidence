@@ -1156,7 +1156,7 @@ const EditorWorkspace = ({
         >
           <DialogContent
             data-workbench-ledger=""
-            className="flex h-[min(80vh,720px)] max-w-[min(94vw,1120px)] flex-col"
+            className="flex h-[min(80vh,720px)] max-w-[min(94vw,var(--spacing-ledger-dialog-max-width))] flex-col"
             onCloseAutoFocus={restoreCanvasFocus}
           >
             <div className="border-b border-border px-4 pt-3.5 pb-2 pr-12">

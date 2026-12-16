@@ -14,7 +14,8 @@ import { cn } from '../../utils.js';
 const widths = {
   md: 'max-w-[580px]',
   lg: 'max-w-[620px]',
-  settings: 'h-[680px] max-w-[960px] gap-0 overflow-hidden rounded-xl p-0',
+  settings:
+    'h-(--spacing-settings-modal-height) max-w-(--spacing-settings-modal-width) gap-0 overflow-hidden rounded-xl p-0',
 };
 
 /** Workbench.pen form dialogs share chrome without changing other overlays. */

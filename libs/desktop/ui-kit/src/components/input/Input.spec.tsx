@@ -11,9 +11,9 @@ it('labels the field and carries invalid, disabled and density states', () => {
     </>,
   );
   const field = screen.getByRole('textbox', { name: '名称' });
-  expect(field).toHaveClass('h-7');
+  expect(field).toHaveClass('h-control');
   expect(field).toBeInvalid();
   rerender(<Input size="md" disabled />);
-  expect(screen.getByRole('textbox')).toHaveClass('h-8');
+  expect(screen.getByRole('textbox')).toHaveClass('h-control-md');
   expect(screen.getByRole('textbox')).toBeDisabled();
 });

@@ -138,7 +138,7 @@ export function DashboardAiComposer({
   );
 
   return (
-    <Card className="gap-0 overflow-hidden bg-surface p-0" aria-label="AI 起草">
+    <Card className="gap-0 overflow-hidden p-0" aria-label="AI 起草">
       <input
         type="file"
         ref={picker}

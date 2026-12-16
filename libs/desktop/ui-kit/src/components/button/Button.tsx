@@ -14,7 +14,7 @@ import { cn } from '../../utils';
  */
 export const controlVariants = cva(
   [
-    'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border font-[inherit]',
+    'inline-flex shrink-0 items-center justify-center gap-control-gap whitespace-nowrap border font-[inherit]',
     'select-none transition-[background-color,border-color,color,scale] duration-(--duration-state) ease-(--ease-state) outline-none',
     'focus-visible:ring-2 focus-visible:ring-ring',
     'disabled:pointer-events-none disabled:opacity-40',
@@ -25,6 +25,8 @@ export const controlVariants = cva(
       variant: {
         default:
           'border-primary bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-hover motion-safe:active:scale-[0.985]',
+        delivery:
+          'border-foreground bg-foreground text-primary-foreground hover:bg-secondary-foreground',
         secondary: 'border-border bg-background text-foreground hover:bg-muted',
         outline:
           'border-border bg-surface text-foreground hover:border-primary hover:bg-muted',
@@ -34,13 +36,14 @@ export const controlVariants = cva(
           'border-destructive-border bg-destructive-subtle text-destructive hover:bg-destructive-border/60 active:bg-destructive-border/60 motion-safe:active:scale-[0.985]',
       },
       size: {
-        xs: 'h-6 rounded px-1.5 text-[11px]',
-        sm: 'h-7 rounded-md px-2 text-xs',
-        md: 'h-8 rounded-md px-2.5 text-[13px]',
-        icon: 'size-7 rounded-md p-0',
-        'icon-xs': 'size-6 rounded p-0',
+        xs: 'h-control-xs rounded px-1.5 text-[11px]',
+        sm: 'h-control rounded-control px-2 text-control',
+        md: 'h-control-md rounded-control px-2.5 text-[13px]',
+        icon: 'size-control rounded-control p-0',
+        'icon-xs': 'size-control-xs rounded p-0',
       },
     },
+    compoundVariants: [{ variant: 'delivery', size: 'sm', class: 'px-2.5' }],
     defaultVariants: { variant: 'outline', size: 'sm' },
   },
 );

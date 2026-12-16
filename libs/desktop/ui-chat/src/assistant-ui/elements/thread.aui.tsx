@@ -573,18 +573,14 @@ const MessageError: FC = () => {
           <Button
             variant="outline"
             size="sm"
-            className="h-7 gap-1.5 border-warning-border bg-transparent hover:bg-warning-border/60 disabled:hidden"
+            className="border-warning-border bg-transparent hover:bg-warning-border/60 disabled:hidden"
           >
             <PlayIcon className="size-3.5" />
             继续
           </Button>
         </ActionBarPrimitive.Resume>
         <ActionBarPrimitive.RefreshRun asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 gap-1.5 disabled:hidden"
-          >
+          <Button variant="ghost" size="sm" className="disabled:hidden">
             <RefreshCwIcon className="size-3.5" />
             重试
           </Button>

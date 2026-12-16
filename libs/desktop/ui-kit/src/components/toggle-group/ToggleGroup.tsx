@@ -46,7 +46,7 @@ export function ToggleGroupItem({
   return (
     <Primitive.Item
       className={cn(
-        'inline-flex h-6 items-center justify-center gap-1 rounded px-2 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 transition-[color] duration-(--duration-state) ease-(--ease-state) data-[state=on]:bg-surface data-[state=on]:text-primary data-[state=on]:shadow-sm group-data-[segmented]/segments:data-[state=on]:bg-transparent group-data-[segmented]/segments:data-[state=on]:shadow-none',
+        'inline-flex h-control-xs items-center justify-center gap-1 rounded px-2 text-control text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 transition-[color] duration-(--duration-state) ease-(--ease-state) data-[state=on]:bg-surface data-[state=on]:text-primary data-[state=on]:shadow-sm group-data-[segmented]/segments:data-[state=on]:bg-transparent group-data-[segmented]/segments:data-[state=on]:shadow-none',
         className,
       )}
       {...props}

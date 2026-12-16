@@ -18,7 +18,7 @@ export function DashboardFooter({
 }) {
   const CloseIcon = preferences?.closeDashboardOnOpen ? SquareCheck : Square;
   return (
-    <footer className="flex min-h-8 shrink-0 flex-wrap items-center gap-x-3 border-t border-border bg-surface px-4 text-[11px] text-muted-foreground">
+    <footer className="flex min-h-dashboard-footer-height shrink-0 flex-wrap items-center gap-x-3 border-t border-border bg-surface px-4 text-[11px] text-muted-foreground">
       <span className="mr-auto">v{version} · 履约建模法</span>
       <div
         className="flex flex-wrap items-center gap-3"

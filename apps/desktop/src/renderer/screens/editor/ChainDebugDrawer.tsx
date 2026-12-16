@@ -21,7 +21,7 @@ export function ChainDebugDrawer({
     <Sheet modal={false} open={open} onOpenChange={onOpenChange}>
       <SheetContent
         data-workbench-chain-debug=""
-        className="top-11 flex h-auto w-[min(94vw,760px)] max-w-none flex-col gap-0 p-0"
+        className="top-(--spacing-topbar-height) flex h-auto w-[min(94vw,var(--spacing-chain-debug-sheet-width))] max-w-none flex-col gap-0 p-0"
         onInteractOutside={(event) => event.preventDefault()}
         onCloseAutoFocus={onCloseAutoFocus}
       >

@@ -47,7 +47,7 @@ it('selects an enabled option with the keyboard and restores trigger focus', asy
     </SelectField>,
   );
   const trigger = screen.getByRole('combobox', { name: '范围' });
-  expect(trigger).toHaveClass('h-6');
+  expect(trigger).toHaveClass('h-control-xs');
   fireEvent.keyDown(trigger, { key: 'ArrowDown' });
   const current = await screen.findByRole('option', { name: '全部' });
   fireEvent.keyDown(current, { key: 'End' });
