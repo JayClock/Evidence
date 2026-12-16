@@ -135,6 +135,18 @@ function requiredStepInputsFor(
   );
 }
 
+function pendingReviewFor(document: DomainModelDocument) {
+  const assumptions = (document.assumptions ?? [])
+    .filter(({ status }) => status === 'ai_assumed')
+    .map(({ id, summary }) => ({ id, topic: summary }));
+  const disputes = (document.disputes ?? [])
+    .filter(({ status }) => status !== 'accepted')
+    .map(({ id, title }) => ({ id, summary: title }));
+  return assumptions.length || disputes.length
+    ? { assumptions, disputes }
+    : undefined;
+}
+
 export interface ModelToolResult {
   text: string;
   value: unknown;
@@ -222,29 +234,36 @@ export const createModelTools = (
           const { operatorResult, ...commit } = result;
           const growth =
             def.name === 'grow_contract' || def.name === 'grow_fulfillment';
-          const [sensorBlockers, requiredStepInputs] = await Promise.all([
-            ports
-              .readSensorBlockers?.()
-              .then((report) =>
-                def.name === 'upsert_stories'
-                  ? withClosedRequestHint(report)
-                  : report,
-              )
-              .catch(() => ({ unavailable: true })),
-            growth && commit.createdIds.length
-              ? ports
-                  .loadDocument()
-                  .then((after) =>
-                    requiredStepInputsFor(after, commit.createdIds),
-                  )
-                  .catch(() => undefined)
-              : undefined,
-          ]);
+          const storyWrite = def.name === 'upsert_stories';
+          const [sensorBlockers, requiredStepInputs, pendingReview] =
+            await Promise.all([
+              ports
+                .readSensorBlockers?.()
+                .then((report) =>
+                  storyWrite ? withClosedRequestHint(report) : report,
+                )
+                .catch(() => ({ unavailable: true })),
+              growth && commit.createdIds.length
+                ? ports
+                    .loadDocument()
+                    .then((after) =>
+                      requiredStepInputsFor(after, commit.createdIds),
+                    )
+                    .catch(() => undefined)
+                : undefined,
+              storyWrite
+                ? ports
+                    .loadDocument()
+                    .then(pendingReviewFor)
+                    .catch(() => undefined)
+                : undefined,
+            ]);
           const value = {
             ...operatorResult,
             ...commit,
             ...(sensorBlockers && { sensorBlockers }),
             ...(growth && { requiredStepInputs: requiredStepInputs ?? {} }),
+            ...(pendingReview && { pendingReview }),
           };
           return { text: JSON.stringify(value, null, 2), value };
         } catch (error) {

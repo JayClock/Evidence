@@ -1137,6 +1137,53 @@ describe('createEvidenceTools', () => {
     );
   });
 
+  it('returns the exact original story title and variation operator in focus', async () => {
+    const document = createProcurementModel();
+    const story = { ...createPaymentStory(), title: '直接下单' };
+    const comparison = { ...story, id: 'channel-order', title: '经报价下单' };
+    document.stories = [story, comparison];
+    const { client, tool } = toolOf(TOOL_NAMES.focusContext);
+    const state = await client.getAppState();
+    vi.mocked(client.getDomainModel).mockResolvedValue({
+      ...(await client.getDomainModel({ includeRules: true })),
+      document,
+    });
+    for (const comparisonFlowId of [undefined, comparison.id]) {
+      vi.mocked(client.getAppState).mockResolvedValue({
+        ...state,
+        reviewRequest: {
+          kind: 'variation',
+          storyId: story.id,
+          variationKind: 'pre_contract',
+          comparisonFlowId,
+        },
+      });
+      const focus = await tool.run({});
+      expect(focus.value).toMatchObject({
+        story: { id: story.id },
+        sourceStoryTitle: '直接下单',
+        recommendedOperator: comparisonFlowId
+          ? 'upsert_stories'
+          : 'spawn_variation_story',
+        comparison: comparisonFlowId ? expect.any(Object) : undefined,
+      });
+    }
+  });
+
+  it('grounds business replies in the focus, review receipt, and agreed terms', () => {
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /recommendedOperator[^.]+spawn_variation_story[^.]+upsert_stories/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(/verbatim using sourceStoryTitle/);
+    expect(SERVER_INSTRUCTIONS).toMatch(/pendingReview[^.]+review desk/);
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /daily deductions[^.]+only unspecified details as undecided/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /bill and receipt issuer[^.]+delegation[^.]+verified receipt of funds before activation or release/,
+    );
+  });
+
   it('aggregates field and story comments with their receipts and neighbors', async () => {
     const document = createProcurementModel();
     const story = createPaymentStory();
@@ -1232,13 +1279,10 @@ describe('createEvidenceTools', () => {
 
   it('requires replies to cover the receipt issuer, dispute evidence and independent review', () => {
     expect(SERVER_INSTRUCTIONS).toMatch(
-      /receipt issuer, any delegation, and how receipt of funds was verified/,
-    );
-    expect(SERVER_INSTRUCTIONS).toMatch(
       /name the claimant[^.]+actual rehearsal receipt and field values[^.]+rate or deduction rule/,
     );
     expect(SERVER_INSTRUCTIONS).toMatch(
-      /original mainline and the contract fulfillment[^.]+replayed[^.]+reviewed independently/,
+      /original mainline[^.]+sourceStoryTitle[^.]+contract fulfillment[^.]+replayed[^.]+reviewed independently/,
     );
   });
 

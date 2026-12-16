@@ -126,6 +126,74 @@ describe('shared model tool registry', () => {
     });
   });
 
+  it('summarizes only unresolved review items from the committed story write', async () => {
+    const model = createProcurementModel();
+    const story = createPaymentStory();
+    model.stories = [story];
+    const assumption = {
+      type: 'assumption',
+      id: 'cutoff',
+      category: 'deadline_and_breach',
+      status: 'ai_assumed',
+      impact: 'medium',
+      summary: '确认截止时刻',
+      rationale: '材料缺少截止时刻。',
+      currentChoice: '按工作日收盘',
+      alternatives: [
+        { id: 'calendar', label: '自然日结束', businessEffect: '延后截止' },
+      ],
+      targetRefs: [{ storyId: story.id, stepId: 'request' }],
+    } as const;
+    const dispute = {
+      type: 'dispute_playback',
+      id: 'paid-amount',
+      title: '应付金额争议',
+      challengerRole: '买方',
+      claim: '付款金额有差异。',
+      evidenceChain: [
+        {
+          stepRef: { storyId: story.id, stepId: 'request' },
+          evidenceLabel: '付款申请',
+          proofField: 'requested_minor_units',
+          explanation: '以申请金额为依据。',
+        },
+      ],
+      verdict: '需要核对到账金额。',
+      status: 'pending_review',
+    } as const;
+    // Previously reviewed cards remain on the desk but aren't all pending.
+    model.assumptions = (
+      ['user_confirmed', 'user_overridden', 'dismissed'] as const
+    ).map((status) => ({
+      ...assumption,
+      id: status.replaceAll('_', '-'),
+      status,
+      alternatives: [...assumption.alternatives],
+      targetRefs: [...assumption.targetRefs],
+    }));
+    model.disputes = (['accepted', 'gap_reported'] as const).map((status) => ({
+      ...dispute,
+      id: status.replaceAll('_', '-'),
+      status,
+      evidenceChain: [...dispute.evidenceChain],
+    }));
+    const { tool, loadDocument, commitOperator } = setup(model);
+    const receipt = await tool(names.upsert_stories).run({
+      assumptions: [assumption],
+      disputePlaybacks: [dispute],
+    });
+    expect(receipt.isError, receipt.text).toBeUndefined();
+    expect(JSON.parse(receipt.text).pendingReview).toEqual({
+      assumptions: [{ id: 'cutoff', topic: '确认截止时刻' }],
+      disputes: [
+        { id: 'gap-reported', summary: '应付金额争议' },
+        { id: 'paid-amount', summary: '应付金额争议' },
+      ],
+    });
+    expect(loadDocument).toHaveBeenCalledTimes(2);
+    expect(commitOperator).toHaveBeenCalledOnce();
+  });
+
   it('adds a repair hint without clearing closed-request blockers', async () => {
     const issue = {
       code: 'STORY_ACCEPTANCE_FRONTIER',
@@ -159,6 +227,7 @@ describe('shared model tool registry', () => {
       },
     });
     expect(receipt.text.match(/repairHint/g)).toHaveLength(1);
+    expect(receipt.value).not.toHaveProperty('pendingReview');
   });
 
   it('marks document queries as read-only', () => {

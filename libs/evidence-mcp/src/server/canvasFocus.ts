@@ -127,9 +127,16 @@ export function canvasFocus(
         proof: dispute && projectDisputeEvidenceChain(review, dispute),
       });
     }
+    const story = document.stories.find(
+      ({ id }) => id === reviewRequest.storyId,
+    );
     return result({
       reviewRequest,
-      story: document.stories.find(({ id }) => id === reviewRequest.storyId),
+      story,
+      sourceStoryTitle: story?.title,
+      recommendedOperator: reviewRequest.comparisonFlowId
+        ? 'upsert_stories'
+        : 'spawn_variation_story',
       comparison:
         reviewRequest.comparisonFlowId &&
         projectModelStories(document, {

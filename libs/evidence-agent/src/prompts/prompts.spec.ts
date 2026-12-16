@@ -258,6 +258,18 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('grounds replies in settled terms, the responsibility chain and review receipts', () => {
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /提前一天以上免费改期、按日扣尾款[^。]+只把未明示的计算细节列为待定/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(/pendingReview[^。]+留在审核台/);
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /账单与回执的签发主体[^。]+受托方[^。]+核验到账后才开通或放行/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toContain('sourceStoryTitle 原样点名');
+    expect(L1_STORY_DRAFTING_PROMPT).toContain('recommendedOperator');
+  });
+
   it('separates registering a variation from comparing two existing examples', () => {
     const [registration, comparison] =
       L1_STORY_DRAFTING_PROMPT.split('双例同屏拍板（');
