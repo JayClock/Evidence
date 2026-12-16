@@ -401,7 +401,6 @@ export async function main(options, signal) {
         archive,
         '--output',
         fixed,
-        '--current',
         '--human',
         human,
         '--judge',

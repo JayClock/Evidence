@@ -3,6 +3,7 @@ import { caseChecks } from './caseChecks.js';
 import EvidenceProvider from '../promptfoo/evidenceProvider.js';
 
 it.each([
+  {},
   { typo: true },
   { fulfillmentTopology: { minTimeWindowRules: 1 } },
   {
@@ -21,16 +22,16 @@ it.each([
     ],
   },
   { requiredTools: [] },
-  { timeBehavior: { mode: 'freeChange', hours: 24, actions: [] } },
+  { temporalBehavior: { mode: 'freeChange', hours: 24, actions: [] } },
   {
-    timeBehavior: {
+    temporalBehavior: {
       mode: 'freeChange',
       hours: 24,
       actions: ['cancel', 'cancel'],
     },
   },
-  { timeBehavior: { mode: 'month' } },
-  { timeBehavior: { mode: 'dailyArrears', hours: 24 } },
+  { temporalBehavior: { mode: 'month' } },
+  { temporalBehavior: { mode: 'dailyArrears', hours: 24 } },
 ])('rejects unsupported checks %j', (checks) =>
   expect(caseChecks.safeParse(checks).success).toBe(false),
 );

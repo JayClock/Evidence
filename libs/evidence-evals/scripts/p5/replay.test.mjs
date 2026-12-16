@@ -69,12 +69,18 @@ test('checks bytes and exact keys before replay', () => {
 });
 test('passes the entire response by identity and preserves caching, no fabricated defaults', () => {
   const row = fixture();
-  const [result] = compare(index(row), (text, ctx) => ({
-    pass:
-      text === row.response.output &&
-      ctx.providerResponse === row.response &&
-      ctx.vars === row.vars,
-  }));
+  const vars = { checks: { fixture: true } };
+  const criteria = new Map([['A01', vars]]);
+  const [result] = compare(
+    index(row),
+    (text, ctx) => ({
+      pass:
+        text === row.response.output &&
+        ctx.providerResponse === row.response &&
+        ctx.vars === vars,
+    }),
+    criteria,
+  );
   assert.equal(result.js.pass, true);
   assert.equal(result.usage.cached, 40);
   for (const field of [
@@ -93,7 +99,7 @@ test('passes the entire response by identity and preserves caching, no fabricate
     delete missing.response.metadata[field];
     delete missing.response.tokenUsage[field];
     let calls = 0;
-    const [r] = compare(index(missing), () => calls++);
+    const [r] = compare(index(missing), () => calls++, criteria);
     assert.equal(r.status, 'unscorable', field);
     assert.equal(calls, 0);
   }

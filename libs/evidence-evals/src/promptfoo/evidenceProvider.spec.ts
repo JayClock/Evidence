@@ -165,6 +165,7 @@ it.each([false, true])(
         res.writeHead(200, { 'Content-Type': 'application/json' }).end('{}');
         return;
       }
+      req.setEncoding('utf8');
       let body = '';
       for await (const chunk of req) body += chunk.toString();
       requests(JSON.parse(body));
@@ -239,7 +240,7 @@ it.each([false, true])(
       const result = await provider.callApi('退货可能入库。', {
         prompt: { raw: '退货', label: 'test' },
         evaluationId: 'eval-test',
-        vars: { example, turns: ['确认登记。'] },
+        vars: { example, checks: { maxLlmTurns: 8 }, turns: ['确认登记。'] },
       });
       expect(result).toMatchObject({
         output: expectedOutput,
@@ -398,7 +399,7 @@ it.each([false, true])(
       const single = await provider.callApi('请核对现有记录。', {
         prompt: { raw: '核对', label: 'single' },
         evaluationId: 'eval-single',
-        vars: { example },
+        vars: { example, checks: { noWriteToolsCalled: true } },
       });
       expect(single.error).toBeUndefined();
       expect(single).toMatchObject({

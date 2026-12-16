@@ -1138,7 +1138,7 @@ export function gradeSensors(
         failures.push(`revisedStorySteps: ${storyId}#${stepId}`);
     }
   }
-  const time = checks.timeBehavior;
+  const time = checks.temporalBehavior;
   if (time) {
     try {
       switch (time.mode) {

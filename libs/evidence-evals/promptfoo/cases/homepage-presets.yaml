@@ -57,7 +57,7 @@
       readBeforeWrite: get_modeling_bootstrap_context
       firstStory: {}
       assumptionReview: true
-      timeBehavior:
+      temporalBehavior:
         { mode: freeChange, hours: 24, actions: [reschedule, cancel] }
       fulfillmentTopology:
         { singleContract: true, minSubjectMatters: 1, minCompensationPairs: 1 }
@@ -90,7 +90,7 @@
       readBeforeWrite: get_modeling_bootstrap_context
       firstStory: {}
       assumptionReview: true
-      timeBehavior: { mode: dailyArrears }
+      temporalBehavior: { mode: dailyArrears }
       fulfillmentTopology:
         {
           singleContract: true,
@@ -108,7 +108,7 @@
       readBeforeWrite: get_modeling_bootstrap_context
       firstStory: {}
       assumptionReview: true
-      timeBehavior: { mode: escrowDeadline, hours: 48 }
+      temporalBehavior: { mode: escrowDeadline, hours: 48 }
       fulfillmentTopology:
         {
           singleContract: true,

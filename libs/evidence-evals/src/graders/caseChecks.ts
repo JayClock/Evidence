@@ -71,7 +71,7 @@ const staged = object({
   }),
 }).partial();
 export type StagedChecks = z.infer<typeof staged>;
-const timeBehavior = z.discriminatedUnion('mode', [
+const temporalBehavior = z.discriminatedUnion('mode', [
   object({
     mode: z.literal('freeChange'),
     hours: positive,
@@ -110,7 +110,7 @@ export const caseChecks = object({
   }),
   beforeEmitGuard: object({ key: text, id: text }),
   completedFulfillmentPair: object({ existingConfirmationKey: text }),
-  timeBehavior,
+  temporalBehavior,
   fulfillmentTopology,
   perTurnChecks: z
     .array(
@@ -176,5 +176,7 @@ export const caseChecks = object({
   noTurnError: flag,
   growthSequence: names,
   evidenceTrace,
-}).partial();
+})
+  .partial()
+  .refine((checks) => Object.keys(checks).length > 0, 'Empty case checks');
 export type CaseChecks = z.infer<typeof caseChecks>;

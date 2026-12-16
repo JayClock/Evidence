@@ -11,7 +11,7 @@ function grade(row, type) {
   );
   return { pass, reason };
 }
-export function compare(trials, assert, criteria = new Map()) {
+export function compare(trials, assert, criteria = currentCriteria()) {
   return trials.map(({ suite, caseId, repeatIndex, row, source }) => {
     const result = {
       suite,
@@ -29,8 +29,9 @@ export function compare(trials, assert, criteria = new Map()) {
     try {
       result.calls = evidence(row);
       result.usage = row.response.tokenUsage;
+      result.latencyMs = row.latencyMs;
       result.llmTurns = row.response.metadata.draftMetrics.llmTurns;
-      const vars = criteria.size ? criteria.get(caseId) : row.vars;
+      const vars = criteria.get(caseId);
       if (!vars?.checks) throw new Error('Missing checks: ' + caseId);
       result.js = assert(row.response.output, {
         vars,
@@ -90,7 +91,6 @@ export function currentCriteria() {
 export async function replay({
   archive,
   output,
-  current,
   human,
   judge,
   authorize,
@@ -100,7 +100,7 @@ export async function replay({
   const { default: assert } = await import(
     '../../dist/promptfoo/sensorAssert.js'
   );
-  const criteria = current ? currentCriteria() : new Map();
+  const criteria = currentCriteria();
   const results = compare(trials, assert, criteria);
   const invalid = results.filter((r) => r.status !== 'scored');
   const flips = results
@@ -115,7 +115,7 @@ export async function replay({
     const { replayEcho } = await import('./echo.mjs');
     const inputs = trials.map(({ suite, caseId, repeatIndex, row }) => {
       const { request, turns } = row.vars;
-      const { criterion } = criteria.get(caseId) ?? row.vars;
+      const { criterion } = criteria.get(caseId);
       return {
         suite,
         caseId,
@@ -153,8 +153,7 @@ export async function replay({
     mode: 0o600,
   });
   console.log(JSON.stringify(summary));
-  if (invalid.length || (!current && flips.length))
-    throw new Error('Incomplete evidence or historical JS verdict drift');
+  if (invalid.length) throw new Error('Incomplete evidence');
   return results;
 }
 if (
@@ -165,7 +164,6 @@ if (
     options: {
       archive: { type: 'string' },
       output: { type: 'string' },
-      current: { type: 'boolean' },
       human: { type: 'string' },
       judge: { type: 'string' },
       authorize: { type: 'boolean' },

@@ -161,6 +161,7 @@ it.each([
     expect(ref).toMatch(/^file:\/\/cases\/.*\.yaml$/);
     const cases = yaml(ref.slice(7, -5));
     expect(cases).toBeInstanceOf(Array);
+    expect(cases.length).toBeGreaterThan(0);
     if (name !== 'grader-calibration')
       for (const item of cases) caseChecks.parse(item.vars.checks ?? {});
   }

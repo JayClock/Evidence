@@ -207,7 +207,7 @@ export default class EvidenceProvider implements ApiProvider {
     telemetry?: HarnessTelemetry,
   ): Promise<ProviderResponse> {
     const vars = context?.vars ?? {};
-    caseChecks.parse(vars.checks ?? {});
+    if (this.suite || vars.checks !== undefined) caseChecks.parse(vars.checks);
     const turns = vars.turns ?? [];
     if (
       !Array.isArray(turns) ||

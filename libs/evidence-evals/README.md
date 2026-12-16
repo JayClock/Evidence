@@ -99,9 +99,9 @@ Keep the two native reports and status.json from the 20261216-163609 run in a pr
 
     pnpm nx build evidence-evals
     node --test libs/evidence-evals/scripts/p5/*.test.mjs
-    node libs/evidence-evals/scripts/p5/replay.mjs --current --archive "$ARCHIVE" --output "$NEW_FILE"
+    node libs/evidence-evals/scripts/p5/replay.mjs --archive "$ARCHIVE" --output "$NEW_FILE"
 
-Use --current for the current checks and criteria against the complete original provider response offline. To reproduce the historical JS verdicts, build revision de3c2b279e in a separate checkout and omit --current there. Later checks intentionally reject retired case keys. The output retains source references, token counts, ordered tool statuses, both old verdicts and the new structural verdict. Null means unreviewed. To attach independent labels, supply --human with a private JSON array keyed by suite, caseId and repeatIndex, with boolean pass and a reason. Only with a separate budget and approval, --judge NEW_DIRECTORY --authorize sends the fixed answers to the pinned judge via OPENAI_API_BASE_URL and OPENAI_API_KEY. This adds judge usage and never generates new agent replies. Keep all outputs local.
+Replay resolves current criteria by case ID and passes the entire frozen provider response to the structural grader offline. To reproduce the historical JS verdicts, build revision de3c2b279e and run its replay script in a separate checkout. Later checks intentionally reject retired case keys. The output retains source references, token counts, ordered tool statuses, both old verdicts and the new structural verdict. Null means unreviewed. To attach independent labels, supply --human with a private JSON array keyed by suite, caseId and repeatIndex, with boolean pass and a reason. Only with a separate budget and approval, --judge NEW_DIRECTORY --authorize sends the fixed answers to the pinned judge via OPENAI_API_BASE_URL and OPENAI_API_KEY. This adds judge usage and never generates new agent replies. Keep all outputs local.
 
 ### Review notes for the frozen sample
 
