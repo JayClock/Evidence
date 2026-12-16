@@ -4,8 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { checkPencil } from './check-pencil.mjs';
-import { checkWorkbench } from './workbench-contract.mjs';
+import { checkPencil, controls } from './check-pencil.mjs';
+import { checkWorkbench, resolveBoards } from './workbench-contract.mjs';
 import { color, designContract, checkDesignTokens } from './design-tokens.mjs';
 import {
   checkMotionTokens,
@@ -384,6 +384,72 @@ test('keeps inline chat, chain run states and route-only actions distinct', () =
   assert.match(errors, /fAkV7.*address\/run/);
   assert.match(errors, /E42tn1.*在实体检查器查看/);
   assert.match(errors, /E42tn1.*定位到画布实体/);
+});
+
+test('rejects lost draft content, duplicate actions and a disconnected stage', () => {
+  const { board, check } = shippedPair();
+  board('studio482').descendants['ui:TextareaLabel'].content = '内容被替换';
+  board('mgEWn').children.push({
+    id: 'second',
+    type: 'ref',
+    ref: `ui:${controls.outlineMd}`,
+  });
+  delete board('studio345').descendants['ui:Stage'];
+  const errors = check();
+  assert.match(errors, /04a.*Stage\/source.*01d/);
+  assert.match(errors, /01a.*DashboardNavbar\/open.*expected one/);
+  assert.match(errors, /02a.*Workbench\/Stage.*slot content/);
+});
+
+test('reskins control fallbacks on the library alone, including nested slots on all 23 boards', () => {
+  const canvas = JSON.parse(read('docs/workbench.pen'));
+  const library = JSON.parse(read('docs/ui.lib.pen'));
+  const original = JSON.stringify(canvas);
+  function* nodes(root) {
+    yield root;
+    for (const child of root.children ?? []) yield* nodes(child);
+  }
+  for (const [sm, md] of [
+    [32, 32],
+    [28, 36],
+  ]) {
+    const theme = structuredClone(library);
+    const sizes = {
+      'spacing-control': sm,
+      'spacing-control-md': md,
+      'spacing-control-xs': 24,
+    };
+    for (const [key, value] of Object.entries(sizes))
+      theme.variables[key].value = value;
+    for (const node of nodes(theme)) {
+      if (node.metadata?.type !== 'studioSize') continue;
+      for (const dimension of ['width', 'height']) {
+        const key = node.metadata[dimension];
+        if (Object.hasOwn(sizes, key)) node[dimension] = sizes[key];
+      }
+    }
+    assert.deepEqual(checkPencil(canvas, theme).errors, []);
+    assert.deepEqual(checkWorkbench(canvas, theme), []);
+    const boards = resolveBoards(canvas, theme);
+    assert.equal(boards.length, 23);
+    const medium = new Map();
+    for (const board of boards) {
+      for (const node of nodes(board)) {
+        const metric = node.metadata?.height;
+        if (!Object.hasOwn(sizes, metric)) continue;
+        assert.equal(node.height, sizes[metric], `${board.id}/${node.id}`);
+        if (metric === 'spacing-control-md')
+          medium.set(board.id, (medium.get(board.id) ?? 0) + 1);
+      }
+    }
+    assert.deepEqual(Object.fromEntries(medium), {
+      mgEWn: 1,
+      qaVpw: 2,
+      xDejW: 2,
+      B2l59: 3,
+    });
+    assert.equal(JSON.stringify(canvas), original);
+  }
 });
 
 test('retains the shared shells, unsent source and settings actions on the shipped boards', () => {

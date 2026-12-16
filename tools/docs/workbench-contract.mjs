@@ -56,6 +56,21 @@ export function resolveBoards(canvas, library) {
 export function checkWorkbench(canvas, library) {
   const boards = resolveBoards(canvas, library);
   const errors = [];
+  const boardIds = new Set(boards.map(({ id }) => id));
+  for (const id of [
+    'JwYuX',
+    'Q513Z',
+    'r8UMF6',
+    'pBmYf',
+    'R1yB5n',
+    'I3Nm0w',
+    'f1hGyz',
+    'J4xECm',
+    'gJx1g',
+  ]) {
+    if (!boardIds.has(id))
+      errors.push(`workbench.pen [${id}] root: got missing, expected artboard`);
+  }
   const names = new Map(Array.from(walk(library), (n) => [n.id, n.name]));
   const describe = (n) =>
     n?.ref
@@ -101,6 +116,7 @@ export function checkWorkbench(canvas, library) {
     return { board, part, instance, row, fail };
   }
 
+  let draftSource;
   for (const [id, submit, template] of [
     ['mgEWn'],
     ['qaVpw', 'studio647', 'wwbxj'],
@@ -118,7 +134,10 @@ export function checkWorkbench(canvas, library) {
       controls.ghostIcon,
       controls.outlineMd,
     );
+    instance(board, 'DashboardNavbar/open', controls.outlineMd);
     row(open, 'DashboardNavbar/open/icon-label-shortcut', null, null, 'Kbd');
+    if (children(open)[0]?.icon !== 'folder-open')
+      fail('DashboardNavbar/open/icon', children(open)[0]?.icon, 'folder-open');
     if (children(settings)[0]?.type !== 'icon')
       fail('DashboardNavbar/settings', describe(children(settings)[0]), 'icon');
     if (template)
@@ -137,6 +156,22 @@ export function checkWorkbench(canvas, library) {
     }
     const composer = instance(board, 'DashboardAiComposer', 'Composer');
     const body = part(composer, 'ComposerBody');
+    const [header, source] = row(
+      body,
+      'ComposerBody',
+      null,
+      'Textarea',
+      null,
+      null,
+    );
+    row(
+      header,
+      'ComposerBody/import',
+      null,
+      'ButtonOutline',
+      ...(id === 'xDejW' ? ['ButtonGhost'] : []),
+    );
+    if (id === 'B2l59') draftSource = part(source, 'TextareaLabel')?.content;
     row(
       part(body, submit),
       'ComposerBody/submit',
@@ -175,7 +210,10 @@ export function checkWorkbench(canvas, library) {
       if (!content?.replaced || !children(content).length)
         fail(`Workbench/${slot}`, 'empty or default', 'slot content');
     }
-    const [rail] = row(part(shell, 'Rail'), 'Workbench/Rail', 'j05HeD');
+    const railSlot = part(shell, 'Rail');
+    if (!railSlot?.replaced)
+      fail('Workbench/Rail', 'library default', 'slot replacement');
+    const [rail] = row(railSlot, 'Workbench/Rail', 'j05HeD');
     const [heading, filters, list] = row(
       rail,
       'Rail/FlowNavigatorRail',
@@ -192,6 +230,10 @@ export function checkWorkbench(canvas, library) {
       'Select',
     );
     if (id === 'localDraft') {
+      const draft = instance(part(shell, 'Stage'), 'Stage/source', 'Textarea');
+      const text = part(draft, 'TextareaLabel')?.content;
+      if (!text || text !== draftSource)
+        fail('Stage/source', text, `01d unsent source: ${draftSource}`);
       if (children(list)[0]?.content !== '暂无业务流')
         fail('Rail/empty', children(list)[0]?.content, '暂无业务流');
     } else {
@@ -226,6 +268,12 @@ export function checkWorkbench(canvas, library) {
     controls.ghostIconXs,
   );
 
+  chat.row(
+    chat.part(chat.board, 'Npnin'),
+    'checkpoint/story-revert',
+    'ButtonXs',
+    controls.ghostXs,
+  );
   const chain = region('fAkV7');
   const request = controls.defaultXs;
   chain.row(
@@ -283,14 +331,21 @@ export function checkWorkbench(canvas, library) {
     review.row(review.part(review.board, id), `illustration/${id}`, null);
   const selected = review.part(review.board, 'B0GA2');
   review.row(selected, 'route/selected', 'TabActive', null, 'ButtonXs', null);
-  // Only exact action labels, never prose about the legacy UI or system dialogs.
   const focus = '定位到画布实体';
+  const action = children(selected)[2];
+  const label = children(action).find((n) => n.type === 'text')?.content;
+  if (
+    label !== focus ||
+    children(children(selected)[0])[0]?.content !== '按接口浏览'
+  )
+    review.fail('route/selected/action', label, `按接口浏览 / ${focus}`);
+  // Only exact action labels, never prose about the legacy UI or system dialogs.
   for (const node of walk(review.board)) {
     if (node.type !== 'text') continue;
     const label = node.content?.trim();
     if (
       label === '在实体检查器查看' ||
-      (label === focus && ![...walk(selected)].includes(node))
+      (label === focus && !children(action).includes(node))
     )
       review.fail(
         `review/${node.id}`,
