@@ -26,6 +26,7 @@ const styleTypes = {
   fill: 'color',
   stroke: 'color',
   color: 'color',
+  tint: 'color',
   fontFamily: 'string',
   fontWeight: 'string',
   enabled: 'boolean',
@@ -64,6 +65,8 @@ export function checkPencil(canvas, library, baseline = []) {
         errors.push(`${file}: missing or duplicate ID ${node.id}`);
       nodes.set(id, node);
       node.children?.forEach(index);
+      for (const change of Object.values(node.descendants ?? {}))
+        change.children?.forEach(index);
     };
     doc.children.forEach(index);
   }
@@ -99,6 +102,15 @@ export function checkPencil(canvas, library, baseline = []) {
   }
   for (const key of definitions.keys()) resolve(key);
 
+  // Pen paths skip plain layout frames. Only a nested instance starts a new ID scope.
+  function descendant(parent, id) {
+    for (const child of parent?.children ?? []) {
+      if (child.id === id) return child;
+      const nested = descendant(child, id);
+      if (nested) return nested;
+    }
+  }
+
   function inspect(file, frame, node) {
     const here = `${file} ${frame.name} [${frame.id}] ${node.name ?? node.type} [${node.id}]`;
     function style(value, path, key) {
@@ -128,6 +140,22 @@ export function checkPencil(canvas, library, baseline = []) {
     }
     for (const [key, value] of Object.entries(node))
       if (key !== 'children' && key !== 'descendants') style(value, key, key);
+    // In 2.28, width/height accept numbers or sizing strings, NOT $variables.
+    // A $variable here silently turns a fixed-size pane into fit_content(0).
+    for (const dim of ['width', 'height']) {
+      const key = node.metadata?.type === 'studioSize' && node.metadata[dim];
+      if (key) {
+        const metric = variables[key];
+        if (metric?.type !== 'number' || metric.value !== node[dim])
+          errors.push(
+            `${here}.${dim}: got ${node[dim]}, expected $${key} (${metric?.value})`,
+          );
+      }
+      if (node[dim]?.startsWith?.('$'))
+        errors.push(
+          `${here}.${dim}: got ${node[dim]}, expected numeric size or layout mode`,
+        );
+    }
     if (node.type === 'ref') {
       const master = nodes.get(qualify(file, node.ref));
       if (!master?.reusable)
@@ -139,12 +167,12 @@ export function checkPencil(canvas, library, baseline = []) {
           );
       for (const [path, changes] of Object.entries(node.descendants ?? {})) {
         let target = master;
+        const prefix = node.ref.startsWith('ui:') ? 'ui:' : '';
         for (const id of path.split('/')) {
-          if (target?.type === 'ref')
-            target = nodes.get(qualify(file, target.ref));
-          target = target?.children?.find(
-            (c) => (node.ref.startsWith('ui:') ? `ui:${c.id}` : c.id) === id,
-          );
+          if (target?.type === 'ref') target = nodes.get(prefix + target.ref);
+          target = id.startsWith(prefix)
+            ? descendant(target, id.slice(prefix.length))
+            : undefined;
         }
         if (!target)
           errors.push(`${here}: unknown descendant ${path} of ${node.ref}`);

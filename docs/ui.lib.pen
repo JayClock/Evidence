@@ -1,0 +1,4061 @@
+{
+  "version": "2.28",
+  "variables": {
+    "motion-duration-state-ms": {
+      "type": "number",
+      "value": 100
+    },
+    "motion-duration-disclosure-ms": {
+      "type": "number",
+      "value": 180
+    },
+    "motion-duration-panel-ms": {
+      "type": "number",
+      "value": 200
+    },
+    "motion-duration-enter-ms": {
+      "type": "number",
+      "value": 240
+    },
+    "motion-duration-exit-ms": {
+      "type": "number",
+      "value": 160
+    },
+    "motion-duration-flow-ms": {
+      "type": "number",
+      "value": 1100
+    },
+    "motion-ease-state": {
+      "type": "string",
+      "value": "ease-out"
+    },
+    "motion-ease-enter": {
+      "type": "string",
+      "value": "cubic-bezier(0.2, 0, 0, 1)"
+    },
+    "motion-ease-exit": {
+      "type": "string",
+      "value": "cubic-bezier(0.3, 0, 1, 1)"
+    },
+    "motion-ease-flow": {
+      "type": "string",
+      "value": "linear"
+    },
+    "background": {
+      "type": "color",
+      "value": "#f8fafc"
+    },
+    "surface": {
+      "type": "color",
+      "value": "#ffffff"
+    },
+    "foreground": {
+      "type": "color",
+      "value": "#0f172a"
+    },
+    "muted": {
+      "type": "color",
+      "value": "#f1f5f9"
+    },
+    "secondary-foreground": {
+      "type": "color",
+      "value": "#334155"
+    },
+    "muted-foreground": {
+      "type": "color",
+      "value": "#64748b"
+    },
+    "border": {
+      "type": "color",
+      "value": "#e2e8f0"
+    },
+    "border-strong": {
+      "type": "color",
+      "value": "#cbd5e1"
+    },
+    "primary": {
+      "type": "color",
+      "value": "#2f5d8f"
+    },
+    "primary-foreground": {
+      "type": "color",
+      "value": "#ffffff"
+    },
+    "primary-hover": {
+      "type": "color",
+      "value": "#274c76"
+    },
+    "accent": {
+      "type": "color",
+      "value": "#e8eef6"
+    },
+    "destructive": {
+      "type": "color",
+      "value": "#b42318"
+    },
+    "destructive-subtle": {
+      "type": "color",
+      "value": "#fef2f2"
+    },
+    "destructive-border": {
+      "type": "color",
+      "value": "#fecaca"
+    },
+    "warning": {
+      "type": "color",
+      "value": "#92400e"
+    },
+    "warning-subtle": {
+      "type": "color",
+      "value": "#fffbeb"
+    },
+    "warning-border": {
+      "type": "color",
+      "value": "#fde68a"
+    },
+    "success": {
+      "type": "color",
+      "value": "#166534"
+    },
+    "success-subtle": {
+      "type": "color",
+      "value": "#ecfdf5"
+    },
+    "success-border": {
+      "type": "color",
+      "value": "#a7f3d0"
+    },
+    "info": {
+      "type": "color",
+      "value": "#1e40af"
+    },
+    "info-subtle": {
+      "type": "color",
+      "value": "#eff6ff"
+    },
+    "info-border": {
+      "type": "color",
+      "value": "#bfdbfe"
+    },
+    "neutral-dot": {
+      "type": "color",
+      "value": "#94a3b8"
+    },
+    "code-surface": {
+      "type": "color",
+      "value": "#1e293b"
+    },
+    "code-foreground": {
+      "type": "color",
+      "value": "#e2e8f0"
+    },
+    "code-key": {
+      "type": "color",
+      "value": "#7dd3fc"
+    },
+    "code-string": {
+      "type": "color",
+      "value": "#6ee7b7"
+    },
+    "code-literal": {
+      "type": "color",
+      "value": "#fcd34d"
+    },
+    "code-keyword": {
+      "type": "color",
+      "value": "#8250df"
+    },
+    "domain-context": {
+      "type": "color",
+      "value": "#334155"
+    },
+    "domain-context-subtle": {
+      "type": "color",
+      "value": "#f1f5f9"
+    },
+    "domain-context-border": {
+      "type": "color",
+      "value": "#64748b"
+    },
+    "domain-evidence": {
+      "type": "color",
+      "value": "#9f1239"
+    },
+    "domain-evidence-subtle": {
+      "type": "color",
+      "value": "#ffe4e9"
+    },
+    "domain-evidence-border": {
+      "type": "color",
+      "value": "#e11d48"
+    },
+    "domain-participant": {
+      "type": "color",
+      "value": "#145f30"
+    },
+    "domain-participant-subtle": {
+      "type": "color",
+      "value": "#e2f5e9"
+    },
+    "domain-participant-border": {
+      "type": "color",
+      "value": "#2f855a"
+    },
+    "domain-role": {
+      "type": "color",
+      "value": "#8e3e0e"
+    },
+    "domain-role-subtle": {
+      "type": "color",
+      "value": "#fef3c7"
+    },
+    "domain-role-border": {
+      "type": "color",
+      "value": "#b45309"
+    },
+    "dev-accent": {
+      "type": "color",
+      "value": "#2563eb"
+    },
+    "dev-subtle": {
+      "type": "color",
+      "value": "#eff6ff"
+    },
+    "dev-border": {
+      "type": "color",
+      "value": "#bfdbfe"
+    },
+    "canvas-dev-bg": {
+      "type": "color",
+      "value": "#f3f6fa"
+    },
+    "canvas-dev-grid": {
+      "type": "color",
+      "value": "#cbd5e1"
+    },
+    "flow-primary": {
+      "type": "color",
+      "value": "#2563eb"
+    },
+    "flow-shared": {
+      "type": "color",
+      "value": "#64748b"
+    },
+    "flow-breach": {
+      "type": "color",
+      "value": "#c2410c"
+    },
+    "edge-stroke": {
+      "type": "color",
+      "value": "#475569"
+    },
+    "edge-engineering-stroke": {
+      "type": "color",
+      "value": "#94a3b8"
+    },
+    "domain-context-business": {
+      "type": "color",
+      "value": "#f8fafc"
+    },
+    "domain-context-border-muted": {
+      "type": "color",
+      "value": "#64748b59"
+    },
+    "domain-evidence-business": {
+      "type": "color",
+      "value": "#fff5f7"
+    },
+    "domain-evidence-border-muted": {
+      "type": "color",
+      "value": "#e11d485c"
+    },
+    "domain-participant-business": {
+      "type": "color",
+      "value": "#f2fbf5"
+    },
+    "domain-participant-border-muted": {
+      "type": "color",
+      "value": "#2f855a5c"
+    },
+    "domain-role-business": {
+      "type": "color",
+      "value": "#fffbeb"
+    },
+    "domain-role-border-muted": {
+      "type": "color",
+      "value": "#b4530961"
+    },
+    "http-get-text": {
+      "type": "color",
+      "value": "#1d4ed8"
+    },
+    "http-get-bg": {
+      "type": "color",
+      "value": "#eff6ff"
+    },
+    "http-get-border": {
+      "type": "color",
+      "value": "#bfdbfe"
+    },
+    "http-post-text": {
+      "type": "color",
+      "value": "#15803d"
+    },
+    "http-post-bg": {
+      "type": "color",
+      "value": "#ecfdf5"
+    },
+    "http-post-border": {
+      "type": "color",
+      "value": "#a7f3d0"
+    },
+    "http-put-text": {
+      "type": "color",
+      "value": "#b45309"
+    },
+    "http-put-bg": {
+      "type": "color",
+      "value": "#fffbeb"
+    },
+    "http-put-border": {
+      "type": "color",
+      "value": "#fde68a"
+    },
+    "http-delete-text": {
+      "type": "color",
+      "value": "#b91c1c"
+    },
+    "http-delete-bg": {
+      "type": "color",
+      "value": "#fef2f2"
+    },
+    "http-delete-border": {
+      "type": "color",
+      "value": "#fecaca"
+    },
+    "ring": {
+      "type": "color",
+      "value": "#2f5d8f59"
+    },
+    "story-shadow": {
+      "type": "color",
+      "value": "#0f172a0a"
+    },
+    "flow-negative": {
+      "type": "color",
+      "value": "#dc2626"
+    },
+    "debug-ready": {
+      "type": "color",
+      "value": "#2563eb"
+    },
+    "debug-passed": {
+      "type": "color",
+      "value": "#16a34a"
+    },
+    "debug-async": {
+      "type": "color",
+      "value": "#7c3aed"
+    },
+    "debug-async-border": {
+      "type": "color",
+      "value": "#c4b5fd"
+    },
+    "debug-breach": {
+      "type": "color",
+      "value": "#d97706"
+    },
+    "modal-scrim": {
+      "type": "color",
+      "value": "#0f172a59"
+    },
+    "sheet-scrim": {
+      "type": "color",
+      "value": "#0f172a2e"
+    },
+    "overlay-shadow": {
+      "type": "color",
+      "value": "#0f172a24"
+    },
+    "segment-shadow": {
+      "type": "color",
+      "value": "#0f172a0d"
+    },
+    "progress-track": {
+      "type": "color",
+      "value": "#ffffff26"
+    },
+    "clear": {
+      "type": "color",
+      "value": "#00000000"
+    },
+    "brand-wash": {
+      "type": "color",
+      "value": "#2f5d8f1a"
+    },
+    "route-selection": {
+      "type": "color",
+      "value": "#2f5d8f0d"
+    },
+    "domain-evidence-simplified": {
+      "type": "color",
+      "value": "$domain-evidence-business"
+    },
+    "domain-participant-simplified": {
+      "type": "color",
+      "value": "$domain-participant-business"
+    },
+    "domain-role-simplified": {
+      "type": "color",
+      "value": "$domain-role-business"
+    },
+    "text-control": {
+      "type": "number",
+      "value": 12
+    },
+    "spacing-control": {
+      "type": "number",
+      "value": 28
+    },
+    "spacing-control-md": {
+      "type": "number",
+      "value": 32
+    },
+    "spacing-control-xs": {
+      "type": "number",
+      "value": 24
+    },
+    "spacing-control-gap": {
+      "type": "number",
+      "value": 6
+    },
+    "spacing-card": {
+      "type": "number",
+      "value": 12
+    },
+    "story-shadow-blur": {
+      "type": "number",
+      "value": 2
+    },
+    "radius-control": {
+      "type": "number",
+      "value": 6
+    },
+    "radius-card": {
+      "type": "number",
+      "value": 8
+    },
+    "spacing-topbar-height": {
+      "type": "number",
+      "value": 44
+    },
+    "spacing-dashboard-navbar-height": {
+      "type": "number",
+      "value": 56
+    },
+    "spacing-dashboard-footer-height": {
+      "type": "number",
+      "value": 32
+    },
+    "spacing-flow-rail-width": {
+      "type": "number",
+      "value": 264
+    },
+    "spacing-companion-width": {
+      "type": "number",
+      "value": 460
+    },
+    "spacing-settings-modal-height": {
+      "type": "number",
+      "value": 680
+    },
+    "spacing-delivery-sheet-max-width": {
+      "type": "number",
+      "value": 1180
+    },
+    "spacing-chain-debug-sheet-width": {
+      "type": "number",
+      "value": 760
+    },
+    "spacing-settings-modal-width": {
+      "type": "number",
+      "value": 960
+    },
+    "spacing-ledger-dialog-max-width": {
+      "type": "number",
+      "value": 1120
+    }
+  },
+  "children": [
+    {
+      "id": "page",
+      "name": "Evidence Studio · UI Kit",
+      "type": "page",
+      "children": [
+        {
+          "type": "frame",
+          "id": "studio184",
+          "name": "01   /   Button",
+          "width": 290,
+          "layout": "vertical",
+          "gap": 18,
+          "padding": 24,
+          "fill": "$background",
+          "cornerRadius": 12,
+          "children": [
+            {
+              "type": "text",
+              "name": "01   /   Button",
+              "id": "studio153",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontWeight": "600",
+              "lineHeight": 1.45,
+              "fill": "$foreground",
+              "content": "01   /   Button"
+            },
+            {
+              "type": "frame",
+              "id": "studio155",
+              "name": "Button / 保存并应用",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 保存并应用",
+                  "id": "studio154",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 保存并应用"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonDefault",
+                  "name": "Button / 保存并应用",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$primary",
+                  "stroke": "$primary",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "保存并应用",
+                      "id": "ButtonDefaultLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$primary-foreground",
+                      "content": "保存并应用"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio157",
+              "name": "Button / 取消",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 取消",
+                  "id": "studio156",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 取消"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonOutline",
+                  "name": "Button / 取消",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "取消",
+                      "id": "ButtonOutlineLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$foreground",
+                      "content": "取消"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio159",
+              "name": "Button / 选择文件",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 选择文件",
+                  "id": "studio158",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 选择文件"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonSecondary",
+                  "name": "Button / 选择文件",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$background",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "选择文件",
+                      "id": "ButtonSecondaryLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$foreground",
+                      "content": "选择文件"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio161",
+              "name": "Button / 忽略",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 忽略",
+                  "id": "studio160",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 忽略"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonGhost",
+                  "name": "Button / 忽略",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$clear",
+                  "stroke": "$clear",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "忽略",
+                      "id": "ButtonGhostLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "忽略"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio163",
+              "name": "Button / 放弃",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 放弃",
+                  "id": "studio162",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 放弃"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonDestructive",
+                  "name": "Button / 放弃",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$destructive-subtle",
+                  "stroke": "$destructive-border",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "放弃",
+                      "id": "ButtonDestructiveLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$destructive",
+                      "content": "放弃"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio165",
+              "name": "Button / 悬停",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 悬停",
+                  "id": "studio164",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 悬停"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonHover",
+                  "name": "Button / 悬停",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$primary-hover",
+                  "stroke": "$primary",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "悬停",
+                      "id": "ButtonHoverLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$primary-foreground",
+                      "content": "悬停"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio167",
+              "name": "Button / 键盘焦点",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 键盘焦点",
+                  "id": "studio166",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 键盘焦点"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonFocus",
+                  "name": "Button / 键盘焦点",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$surface",
+                  "stroke": "$ring",
+                  "strokeWidth": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "键盘焦点",
+                      "id": "ButtonFocusLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$foreground",
+                      "content": "键盘焦点"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio169",
+              "name": "Button / 按下",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 按下",
+                  "id": "studio168",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 按下"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonPressed",
+                  "name": "Button / 按下",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$primary-hover",
+                  "stroke": "$primary-hover",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "按下",
+                      "id": "ButtonPressedLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$primary-foreground",
+                      "content": "按下"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio171",
+              "name": "Button / 暂不可用",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 暂不可用",
+                  "id": "studio170",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 暂不可用"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonDisabled",
+                  "name": "Button / 暂不可用",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$primary",
+                  "stroke": "$primary",
+                  "strokeWidth": 1,
+                  "opacity": 0.4,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "暂不可用",
+                      "id": "ButtonDisabledLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$primary-foreground",
+                      "content": "暂不可用"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio173",
+              "name": "Button / 正在保存  ◌",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 正在保存  ◌",
+                  "id": "studio172",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 正在保存  ◌"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonLoading",
+                  "name": "Button / 正在保存  ◌",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$primary",
+                  "stroke": "$primary",
+                  "strokeWidth": 1,
+                  "opacity": 0.4,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "正在保存  ◌",
+                      "id": "ButtonLoadingLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$primary-foreground",
+                      "content": "正在保存  ◌"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio175",
+              "name": "Button / 重试",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 重试",
+                  "id": "studio174",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 重试"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonRetry",
+                  "name": "Button / 重试",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$surface",
+                  "stroke": "$destructive-border",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "重试",
+                      "id": "ButtonRetryLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$destructive",
+                      "content": "重试"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio177",
+              "name": "Button / 紧凑",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 紧凑",
+                  "id": "studio176",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 紧凑"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonXs",
+                  "name": "Button / 紧凑",
+                  "reusable": true,
+                  "height": 24,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": 4,
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "紧凑",
+                      "id": "ButtonXsLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$foreground",
+                      "content": "紧凑"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control-xs"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio179",
+              "name": "Button / 打开模型",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / 打开模型",
+                  "id": "studio178",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / 打开模型"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonMd",
+                  "name": "Button / 打开模型",
+                  "reusable": true,
+                  "height": 32,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": [
+                    0,
+                    10
+                  ],
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$primary",
+                  "stroke": "$primary",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "打开模型",
+                      "id": "ButtonMdLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$primary-foreground",
+                      "content": "打开模型"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control-md"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio181",
+              "name": "Button / ⚙",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / ⚙",
+                  "id": "studio180",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / ⚙"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonIcon",
+                  "name": "Button / ⚙",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": 0,
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": "$radius-control",
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "width": 28,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "⚙",
+                      "id": "ButtonIconLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "⚙"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control",
+                    "width": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio183",
+              "name": "Button / ×",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Button / ×",
+                  "id": "studio182",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Button / ×"
+                },
+                {
+                  "type": "frame",
+                  "id": "ButtonIconXs",
+                  "name": "Button / ×",
+                  "reusable": true,
+                  "height": 24,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "padding": 0,
+                  "gap": "$spacing-control-gap",
+                  "cornerRadius": 4,
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "width": 24,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "×",
+                      "id": "ButtonIconXsLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "×"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control-xs",
+                    "width": "spacing-control-xs"
+                  }
+                }
+              ]
+            }
+          ],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "type": "frame",
+          "id": "studio218",
+          "name": "02   /   Fields & terms",
+          "width": 310,
+          "layout": "vertical",
+          "gap": 18,
+          "padding": 24,
+          "fill": "$background",
+          "cornerRadius": 12,
+          "children": [
+            {
+              "type": "text",
+              "name": "02   /   Fields & terms",
+              "id": "studio185",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontWeight": "600",
+              "lineHeight": 1.45,
+              "fill": "$foreground",
+              "content": "02   /   Fields & terms"
+            },
+            {
+              "type": "frame",
+              "id": "studio187",
+              "name": "Input",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Input",
+                  "id": "studio186",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Input"
+                },
+                {
+                  "type": "frame",
+                  "id": "Input",
+                  "name": "Input",
+                  "reusable": true,
+                  "stroke": "$border-strong",
+                  "strokeWidth": 1,
+                  "fill": "$surface",
+                  "cornerRadius": "$radius-control",
+                  "width": 230,
+                  "height": 28,
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "alignItems": "center",
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "搜索模型名称或 ID…",
+                      "id": "InputLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "搜索模型名称或 ID…",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio189",
+              "name": "Textarea",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Textarea",
+                  "id": "studio188",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Textarea"
+                },
+                {
+                  "type": "frame",
+                  "id": "Textarea",
+                  "name": "Textarea",
+                  "reusable": true,
+                  "stroke": "$border-strong",
+                  "strokeWidth": 1,
+                  "fill": "$surface",
+                  "cornerRadius": "$radius-control",
+                  "width": 230,
+                  "height": 80,
+                  "padding": 10,
+                  "alignItems": "start",
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "输入业务材料…",
+                      "id": "TextareaLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "输入业务材料…",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio191",
+              "name": "Select",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Select",
+                  "id": "studio190",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Select"
+                },
+                {
+                  "type": "frame",
+                  "id": "Select",
+                  "name": "Select",
+                  "reusable": true,
+                  "stroke": "$border-strong",
+                  "strokeWidth": 1,
+                  "fill": "$surface",
+                  "cornerRadius": "$radius-control",
+                  "width": 230,
+                  "height": 28,
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "alignItems": "center",
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "全部上下文",
+                      "id": "SelectLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "全部上下文",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container"
+                    },
+                    {
+                      "type": "text",
+                      "name": "⌄",
+                      "id": "studio36",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "⌄"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio193",
+              "name": "Input / Invalid",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Input / Invalid",
+                  "id": "studio192",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Input / Invalid"
+                },
+                {
+                  "type": "frame",
+                  "id": "Invalid",
+                  "name": "Input / Invalid",
+                  "reusable": true,
+                  "stroke": "$destructive",
+                  "strokeWidth": 1,
+                  "fill": "$surface",
+                  "cornerRadius": "$radius-control",
+                  "width": 230,
+                  "height": 28,
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "alignItems": "center",
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "请输入有效地址",
+                      "id": "InvalidLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$destructive",
+                      "content": "请输入有效地址",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio195",
+              "name": "InputFocus",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "InputFocus",
+                  "id": "studio194",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "InputFocus"
+                },
+                {
+                  "type": "frame",
+                  "id": "InputFocus",
+                  "name": "InputFocus",
+                  "reusable": true,
+                  "stroke": "$ring",
+                  "strokeWidth": 2,
+                  "fill": "$surface",
+                  "cornerRadius": "$radius-control",
+                  "width": 230,
+                  "height": 28,
+                  "padding": [
+                    0,
+                    8
+                  ],
+                  "alignItems": "center",
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "搜索最近项目",
+                      "id": "InputFocusLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "搜索最近项目",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio197",
+              "name": "SemanticTermChip / role",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "SemanticTermChip / role",
+                  "id": "studio196",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "SemanticTermChip / role"
+                },
+                {
+                  "type": "frame",
+                  "id": "Termrole",
+                  "name": "SemanticTermChip / role",
+                  "reusable": true,
+                  "fill": "$domain-role-subtle",
+                  "stroke": "$domain-role-border-muted",
+                  "strokeWidth": 1,
+                  "cornerRadius": 4,
+                  "padding": [
+                    3,
+                    6
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "采购方",
+                      "id": "TermroleLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$domain-role",
+                      "content": "采购方"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio199",
+              "name": "SemanticTermChip / evidence",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "SemanticTermChip / evidence",
+                  "id": "studio198",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "SemanticTermChip / evidence"
+                },
+                {
+                  "type": "frame",
+                  "id": "Termevidence",
+                  "name": "SemanticTermChip / evidence",
+                  "reusable": true,
+                  "fill": "$domain-evidence-subtle",
+                  "stroke": "$domain-evidence-border-muted",
+                  "strokeWidth": 1,
+                  "cornerRadius": 4,
+                  "padding": [
+                    3,
+                    6
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "《协议》",
+                      "id": "TermevidenceLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$domain-evidence",
+                      "content": "《协议》"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio201",
+              "name": "SemanticTermChip / participant",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "SemanticTermChip / participant",
+                  "id": "studio200",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "SemanticTermChip / participant"
+                },
+                {
+                  "type": "frame",
+                  "id": "Termparticipant",
+                  "name": "SemanticTermChip / participant",
+                  "reusable": true,
+                  "fill": "$domain-participant-subtle",
+                  "stroke": "$domain-participant-border-muted",
+                  "strokeWidth": 1,
+                  "cornerRadius": 4,
+                  "padding": [
+                    3,
+                    6
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "企业",
+                      "id": "TermparticipantLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$domain-participant",
+                      "content": "企业"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio203",
+              "name": "SemanticTermChip / context",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "SemanticTermChip / context",
+                  "id": "studio202",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "SemanticTermChip / context"
+                },
+                {
+                  "type": "frame",
+                  "id": "Termcontext",
+                  "name": "SemanticTermChip / context",
+                  "reusable": true,
+                  "fill": "$domain-context-subtle",
+                  "stroke": "$domain-context-border-muted",
+                  "strokeWidth": 1,
+                  "cornerRadius": 4,
+                  "padding": [
+                    3,
+                    6
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "采购",
+                      "id": "TermcontextLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$domain-context",
+                      "content": "采购"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio205",
+              "name": "Shortcut / Kbd",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Shortcut / Kbd",
+                  "id": "studio204",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Shortcut / Kbd"
+                },
+                {
+                  "type": "frame",
+                  "id": "Kbd",
+                  "name": "Shortcut / Kbd",
+                  "reusable": true,
+                  "fill": "$muted",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "cornerRadius": 4,
+                  "padding": [
+                    0,
+                    4
+                  ],
+                  "height": 18,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "⌘K",
+                      "id": "KbdLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "⌘K"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio207",
+              "name": "FlowNavigatorRail / Rest",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "FlowNavigatorRail / Rest",
+                  "id": "studio206",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "FlowNavigatorRail / Rest"
+                },
+                {
+                  "type": "frame",
+                  "id": "Nav",
+                  "name": "FlowNavigatorRail / Rest",
+                  "reusable": true,
+                  "height": 28,
+                  "fill": "$clear",
+                  "cornerRadius": 4,
+                  "padding": [
+                    0,
+                    9
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "工作台与通用",
+                      "id": "NavLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "工作台与通用"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio209",
+              "name": "FlowNavigatorRail / Selected",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "FlowNavigatorRail / Selected",
+                  "id": "studio208",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "FlowNavigatorRail / Selected"
+                },
+                {
+                  "type": "frame",
+                  "id": "NavActive",
+                  "name": "FlowNavigatorRail / Selected",
+                  "reusable": true,
+                  "height": 28,
+                  "fill": "$accent",
+                  "cornerRadius": 4,
+                  "padding": [
+                    0,
+                    9
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "交付与契约",
+                      "id": "NavActiveLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$primary",
+                      "content": "交付与契约"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio211",
+              "name": "Tabs / Rest",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Tabs / Rest",
+                  "id": "studio210",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Tabs / Rest"
+                },
+                {
+                  "type": "frame",
+                  "id": "Tab",
+                  "name": "Tabs / Rest",
+                  "reusable": true,
+                  "height": 28,
+                  "fill": "$clear",
+                  "cornerRadius": 4,
+                  "padding": [
+                    0,
+                    9
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "会话变更 (Diff)",
+                      "id": "TabLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "会话变更 (Diff)"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio213",
+              "name": "Tabs / Selected",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Tabs / Selected",
+                  "id": "studio212",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Tabs / Selected"
+                },
+                {
+                  "type": "frame",
+                  "id": "TabActive",
+                  "name": "Tabs / Selected",
+                  "reusable": true,
+                  "height": 28,
+                  "fill": "$accent",
+                  "cornerRadius": 4,
+                  "padding": [
+                    0,
+                    9
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "OpenAPI 3.1 契约",
+                      "id": "TabActiveLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$primary",
+                      "content": "OpenAPI 3.1 契约"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio215",
+              "name": "ToggleGroup / Rest",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "ToggleGroup / Rest",
+                  "id": "studio214",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "ToggleGroup / Rest"
+                },
+                {
+                  "type": "frame",
+                  "id": "Toggle",
+                  "name": "ToggleGroup / Rest",
+                  "reusable": true,
+                  "height": 24,
+                  "fill": "$clear",
+                  "cornerRadius": 4,
+                  "padding": [
+                    0,
+                    9
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "工程视角",
+                      "id": "ToggleLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "工程视角"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control-xs"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio217",
+              "name": "ToggleGroup / Selected",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "ToggleGroup / Selected",
+                  "id": "studio216",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "ToggleGroup / Selected"
+                },
+                {
+                  "type": "frame",
+                  "id": "ToggleActive",
+                  "name": "ToggleGroup / Selected",
+                  "reusable": true,
+                  "height": 24,
+                  "fill": "$surface",
+                  "cornerRadius": 4,
+                  "padding": [
+                    0,
+                    9
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "业务视角",
+                      "id": "ToggleActiveLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$primary",
+                      "content": "业务视角"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control-xs"
+                  }
+                }
+              ]
+            }
+          ],
+          "x": 338,
+          "y": 0
+        },
+        {
+          "type": "frame",
+          "id": "studio244",
+          "name": "03   /   Feedback",
+          "width": 340,
+          "layout": "vertical",
+          "gap": 18,
+          "padding": 24,
+          "fill": "$background",
+          "cornerRadius": 12,
+          "children": [
+            {
+              "type": "text",
+              "name": "03   /   Feedback",
+              "id": "studio219",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontWeight": "600",
+              "lineHeight": 1.45,
+              "fill": "$foreground",
+              "content": "03   /   Feedback"
+            },
+            {
+              "type": "frame",
+              "id": "studio221",
+              "name": "Badge / Default",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Badge / Default",
+                  "id": "studio220",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Badge / Default"
+                },
+                {
+                  "type": "frame",
+                  "id": "BadgeDefault",
+                  "name": "Badge / Default",
+                  "reusable": true,
+                  "fill": "$primary",
+                  "stroke": "$primary",
+                  "strokeWidth": 1,
+                  "cornerRadius": 4,
+                  "padding": [
+                    2,
+                    6
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "默认",
+                      "id": "BadgeDefaultLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$primary-foreground",
+                      "content": "默认"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio223",
+              "name": "Alert / Default",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Alert / Default",
+                  "id": "studio222",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Alert / Default"
+                },
+                {
+                  "type": "frame",
+                  "id": "AlertDefault",
+                  "name": "Alert / Default",
+                  "reusable": true,
+                  "fill": "$muted",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "cornerRadius": "$radius-card",
+                  "padding": 10,
+                  "width": 280,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "默认",
+                      "id": "AlertDefaultLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$foreground",
+                      "content": "默认",
+                      "width": "fill_container",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio225",
+              "name": "Badge / Secondary",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Badge / Secondary",
+                  "id": "studio224",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Badge / Secondary"
+                },
+                {
+                  "type": "frame",
+                  "id": "BadgeSecondary",
+                  "name": "Badge / Secondary",
+                  "reusable": true,
+                  "fill": "$background",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "cornerRadius": 4,
+                  "padding": [
+                    2,
+                    6
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "辅助",
+                      "id": "BadgeSecondaryLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "辅助"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio227",
+              "name": "Badge / Outline",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Badge / Outline",
+                  "id": "studio226",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Badge / Outline"
+                },
+                {
+                  "type": "frame",
+                  "id": "BadgeOutline",
+                  "name": "Badge / Outline",
+                  "reusable": true,
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "cornerRadius": 4,
+                  "padding": [
+                    2,
+                    6
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "未配置",
+                      "id": "BadgeOutlineLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "未配置"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio229",
+              "name": "Badge / Destructive",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Badge / Destructive",
+                  "id": "studio228",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Badge / Destructive"
+                },
+                {
+                  "type": "frame",
+                  "id": "BadgeDestructive",
+                  "name": "Badge / Destructive",
+                  "reusable": true,
+                  "fill": "$destructive",
+                  "stroke": "$destructive",
+                  "strokeWidth": 1,
+                  "cornerRadius": 4,
+                  "padding": [
+                    2,
+                    6
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "失败",
+                      "id": "BadgeDestructiveLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$primary-foreground",
+                      "content": "失败"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio231",
+              "name": "Alert / Destructive",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Alert / Destructive",
+                  "id": "studio230",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Alert / Destructive"
+                },
+                {
+                  "type": "frame",
+                  "id": "AlertDestructive",
+                  "name": "Alert / Destructive",
+                  "reusable": true,
+                  "fill": "$destructive-subtle",
+                  "stroke": "$destructive-border",
+                  "strokeWidth": 1,
+                  "cornerRadius": "$radius-card",
+                  "padding": 10,
+                  "width": 280,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "读取失败，请重试",
+                      "id": "AlertDestructiveLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$destructive",
+                      "content": "读取失败，请重试",
+                      "width": "fill_container",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio233",
+              "name": "Badge / Success",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Badge / Success",
+                  "id": "studio232",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Badge / Success"
+                },
+                {
+                  "type": "frame",
+                  "id": "BadgeSuccess",
+                  "name": "Badge / Success",
+                  "reusable": true,
+                  "fill": "$success-subtle",
+                  "stroke": "$success-border",
+                  "strokeWidth": 1,
+                  "cornerRadius": 4,
+                  "padding": [
+                    2,
+                    6
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "已就绪",
+                      "id": "BadgeSuccessLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$success",
+                      "content": "已就绪"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio235",
+              "name": "Alert / Success",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Alert / Success",
+                  "id": "studio234",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Alert / Success"
+                },
+                {
+                  "type": "frame",
+                  "id": "AlertSuccess",
+                  "name": "Alert / Success",
+                  "reusable": true,
+                  "fill": "$success-subtle",
+                  "stroke": "$success-border",
+                  "strokeWidth": 1,
+                  "cornerRadius": "$radius-card",
+                  "padding": 10,
+                  "width": 280,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "已就绪",
+                      "id": "AlertSuccessLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$success",
+                      "content": "已就绪",
+                      "width": "fill_container",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio237",
+              "name": "Badge / Info",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Badge / Info",
+                  "id": "studio236",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Badge / Info"
+                },
+                {
+                  "type": "frame",
+                  "id": "BadgeInfo",
+                  "name": "Badge / Info",
+                  "reusable": true,
+                  "fill": "$info-subtle",
+                  "stroke": "$info-border",
+                  "strokeWidth": 1,
+                  "cornerRadius": 4,
+                  "padding": [
+                    2,
+                    6
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "已选中",
+                      "id": "BadgeInfoLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$info",
+                      "content": "已选中"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio239",
+              "name": "Alert / Info",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Alert / Info",
+                  "id": "studio238",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Alert / Info"
+                },
+                {
+                  "type": "frame",
+                  "id": "AlertInfo",
+                  "name": "Alert / Info",
+                  "reusable": true,
+                  "fill": "$info-subtle",
+                  "stroke": "$info-border",
+                  "strokeWidth": 1,
+                  "cornerRadius": "$radius-card",
+                  "padding": 10,
+                  "width": 280,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "已选中",
+                      "id": "AlertInfoLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$info",
+                      "content": "已选中",
+                      "width": "fill_container",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio241",
+              "name": "Badge / Warning",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Badge / Warning",
+                  "id": "studio240",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Badge / Warning"
+                },
+                {
+                  "type": "frame",
+                  "id": "BadgeWarning",
+                  "name": "Badge / Warning",
+                  "reusable": true,
+                  "fill": "$warning-subtle",
+                  "stroke": "$warning-border",
+                  "strokeWidth": 1,
+                  "cornerRadius": 4,
+                  "padding": [
+                    2,
+                    6
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "待确认",
+                      "id": "BadgeWarningLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$warning",
+                      "content": "待确认"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio243",
+              "name": "Alert / Warning",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Alert / Warning",
+                  "id": "studio242",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Alert / Warning"
+                },
+                {
+                  "type": "frame",
+                  "id": "AlertWarning",
+                  "name": "Alert / Warning",
+                  "reusable": true,
+                  "fill": "$warning-subtle",
+                  "stroke": "$warning-border",
+                  "strokeWidth": 1,
+                  "cornerRadius": "$radius-card",
+                  "padding": 10,
+                  "width": 280,
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "待确认",
+                      "id": "AlertWarningLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$warning",
+                      "content": "待确认",
+                      "width": "fill_container",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "x": 696,
+          "y": 0
+        },
+        {
+          "type": "frame",
+          "id": "studio264",
+          "name": "04   /   Surfaces",
+          "width": 440,
+          "layout": "vertical",
+          "gap": 18,
+          "padding": 24,
+          "fill": "$background",
+          "cornerRadius": 12,
+          "children": [
+            {
+              "type": "text",
+              "name": "04   /   Surfaces",
+              "id": "studio245",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontWeight": "600",
+              "lineHeight": 1.45,
+              "fill": "$foreground",
+              "content": "04   /   Surfaces"
+            },
+            {
+              "type": "frame",
+              "id": "studio247",
+              "name": "Card",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Card",
+                  "id": "studio246",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "Card"
+                },
+                {
+                  "type": "frame",
+                  "id": "Card",
+                  "name": "Card",
+                  "reusable": true,
+                  "width": 310,
+                  "layout": "vertical",
+                  "fill": "$surface",
+                  "cornerRadius": "$radius-card",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "CardBody",
+                      "name": "Content · slot",
+                      "slot": [],
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": "$spacing-card",
+                      "children": [
+                        {
+                          "type": "text",
+                          "name": "Content · slot",
+                          "id": "studio136",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "fill": "$muted-foreground",
+                          "content": "Content · slot"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio249",
+              "name": "StoryScriptView / Step",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "StoryScriptView / Step",
+                  "id": "studio248",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "StoryScriptView / Step"
+                },
+                {
+                  "type": "frame",
+                  "id": "Story",
+                  "name": "StoryScriptView / Step",
+                  "reusable": true,
+                  "width": 310,
+                  "layout": "vertical",
+                  "fill": "$surface",
+                  "cornerRadius": "$radius-card",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "$story-shadow",
+                    "offset": {
+                      "x": 0,
+                      "y": 1
+                    },
+                    "blur": "$story-shadow-blur"
+                  },
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "StoryBody",
+                      "name": "Content · slot",
+                      "slot": [],
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": 10,
+                      "children": [
+                        {
+                          "type": "text",
+                          "name": "Content · slot",
+                          "id": "studio137",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "fill": "$muted-foreground",
+                          "content": "Content · slot"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio251",
+              "name": "StoryScriptView / Current",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "StoryScriptView / Current",
+                  "id": "studio250",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "StoryScriptView / Current"
+                },
+                {
+                  "type": "frame",
+                  "id": "SelectedStory",
+                  "name": "StoryScriptView / Current",
+                  "reusable": true,
+                  "width": 310,
+                  "layout": "vertical",
+                  "fill": "$surface",
+                  "cornerRadius": "$radius-card",
+                  "stroke": "$primary",
+                  "strokeWidth": 1,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "$story-shadow",
+                    "offset": {
+                      "x": 0,
+                      "y": 1
+                    },
+                    "blur": "$story-shadow-blur"
+                  },
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "SelectedStoryBody",
+                      "name": "Content · slot",
+                      "slot": [],
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": 10,
+                      "children": [
+                        {
+                          "type": "text",
+                          "name": "Content · slot",
+                          "id": "studio138",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "fill": "$muted-foreground",
+                          "content": "Content · slot"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio253",
+              "name": "DashboardAiComposer",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "DashboardAiComposer",
+                  "id": "studio252",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "DashboardAiComposer"
+                },
+                {
+                  "type": "frame",
+                  "id": "Composer",
+                  "name": "DashboardAiComposer",
+                  "reusable": true,
+                  "width": 310,
+                  "layout": "vertical",
+                  "fill": "$surface",
+                  "cornerRadius": 12,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ComposerBody",
+                      "name": "Content · slot",
+                      "slot": [],
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "text",
+                          "name": "Content · slot",
+                          "id": "studio139",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "fill": "$muted-foreground",
+                          "content": "Content · slot"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio255",
+              "name": "WorkbenchDialog",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "WorkbenchDialog",
+                  "id": "studio254",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "WorkbenchDialog"
+                },
+                {
+                  "type": "frame",
+                  "id": "Dialog",
+                  "name": "WorkbenchDialog",
+                  "reusable": true,
+                  "width": 310,
+                  "layout": "vertical",
+                  "fill": "$surface",
+                  "cornerRadius": 12,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "clip": true,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "$overlay-shadow",
+                    "offset": {
+                      "x": 0,
+                      "y": 1
+                    },
+                    "blur": 22
+                  },
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "DialogBody",
+                      "name": "Content · slot",
+                      "slot": [],
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 14,
+                      "padding": 18,
+                      "children": [
+                        {
+                          "type": "text",
+                          "name": "Content · slot",
+                          "id": "studio140",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "fill": "$muted-foreground",
+                          "content": "Content · slot"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio257",
+              "name": "DeliverySheet / ChainDebugDrawer",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "DeliverySheet / ChainDebugDrawer",
+                  "id": "studio256",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "DeliverySheet / ChainDebugDrawer"
+                },
+                {
+                  "type": "frame",
+                  "id": "Sheet",
+                  "name": "DeliverySheet / ChainDebugDrawer",
+                  "reusable": true,
+                  "width": 310,
+                  "layout": "vertical",
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "clip": true,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "$overlay-shadow",
+                    "offset": {
+                      "x": 0,
+                      "y": 1
+                    },
+                    "blur": 18
+                  },
+                  "height": 120,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "SheetBody",
+                      "name": "Content · slot",
+                      "slot": [],
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "height": "fill_container",
+                      "children": [
+                        {
+                          "type": "text",
+                          "name": "Content · slot",
+                          "id": "studio141",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "fill": "$muted-foreground",
+                          "content": "Content · slot"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio259",
+              "name": "EditorAiComposer / Collapsed",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "EditorAiComposer / Collapsed",
+                  "id": "studio258",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "EditorAiComposer / Collapsed"
+                },
+                {
+                  "type": "frame",
+                  "id": "Dock",
+                  "name": "EditorAiComposer / Collapsed",
+                  "reusable": true,
+                  "width": 380,
+                  "height": 44,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "fill": "$surface",
+                  "gap": 10,
+                  "cornerRadius": 22,
+                  "padding": [
+                    0,
+                    14
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "✦",
+                      "id": "studio100",
+                      "fontFamily": "Inter",
+                      "fontSize": 16,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "fill": "$primary",
+                      "content": "✦"
+                    },
+                    {
+                      "type": "text",
+                      "name": "描述业务场景或提出问题…",
+                      "id": "DockLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "描述业务场景或提出问题…",
+                      "width": "fill_container",
+                      "textGrowth": "fixed-width"
+                    },
+                    {
+                      "type": "text",
+                      "name": "⌘L",
+                      "id": "studio102",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "fill": "$muted-foreground",
+                      "content": "⌘L"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio261",
+              "name": "FloatingCanvasDock",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "FloatingCanvasDock",
+                  "id": "studio260",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "FloatingCanvasDock"
+                },
+                {
+                  "type": "frame",
+                  "id": "Tools",
+                  "name": "FloatingCanvasDock",
+                  "reusable": true,
+                  "cornerRadius": 100,
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "padding": [
+                    6,
+                    14
+                  ],
+                  "alignItems": "center",
+                  "gap": 12,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "$story-shadow",
+                    "offset": {
+                      "x": 0,
+                      "y": 1
+                    },
+                    "blur": "$story-shadow-blur"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "−",
+                      "id": "studio104",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "fill": "$foreground",
+                      "content": "−"
+                    },
+                    {
+                      "type": "text",
+                      "name": "100%",
+                      "id": "ToolsLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$foreground",
+                      "content": "100%"
+                    },
+                    {
+                      "type": "text",
+                      "name": "＋",
+                      "id": "studio106",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "fill": "$foreground",
+                      "content": "＋"
+                    },
+                    {
+                      "type": "text",
+                      "name": "⛶",
+                      "id": "studio107",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "fill": "$foreground",
+                      "content": "⛶"
+                    },
+                    {
+                      "type": "text",
+                      "name": "▧",
+                      "id": "studio108",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "fill": "$foreground",
+                      "content": "▧"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio263",
+              "name": "WorkbenchTopBar / Delivery CTA",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "WorkbenchTopBar / Delivery CTA",
+                  "id": "studio262",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "WorkbenchTopBar / Delivery CTA"
+                },
+                {
+                  "type": "frame",
+                  "id": "Delivery",
+                  "name": "WorkbenchTopBar / Delivery CTA",
+                  "reusable": true,
+                  "height": 28,
+                  "alignItems": "center",
+                  "gap": "$spacing-control-gap",
+                  "padding": [
+                    0,
+                    10
+                  ],
+                  "fill": "$foreground",
+                  "cornerRadius": "$radius-control",
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "●",
+                      "id": "studio110",
+                      "fontFamily": "Inter",
+                      "fontSize": 10,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "fill": "$success",
+                      "content": "●"
+                    },
+                    {
+                      "type": "text",
+                      "name": "交付就绪",
+                      "id": "DeliveryLabel",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "500",
+                      "lineHeight": 1.45,
+                      "fill": "$primary-foreground",
+                      "content": "交付就绪"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "studio113",
+                      "name": "进度",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "fill": "$progress-track",
+                      "cornerRadius": 4,
+                      "padding": [
+                        1,
+                        4
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "name": "3/3",
+                          "id": "MeterLabel",
+                          "fontFamily": "Inter",
+                          "fontSize": "$text-control",
+                          "fontWeight": "500",
+                          "lineHeight": 1.45,
+                          "fill": "$primary-foreground",
+                          "content": "3/3"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "name": "↗",
+                      "id": "studio114",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "normal",
+                      "lineHeight": 1.45,
+                      "fill": "$primary-foreground",
+                      "content": "↗"
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-control"
+                  }
+                }
+              ]
+            }
+          ],
+          "x": 1084,
+          "y": 0
+        },
+        {
+          "type": "frame",
+          "id": "studio272",
+          "name": "05   /   Shells · slot content lives in workbench.pen",
+          "width": 1500,
+          "layout": "vertical",
+          "gap": 18,
+          "padding": 24,
+          "fill": "$background",
+          "cornerRadius": 12,
+          "children": [
+            {
+              "type": "text",
+              "name": "05   /   Shells · slot content lives",
+              "id": "studio265",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontWeight": "600",
+              "lineHeight": 1.45,
+              "fill": "$foreground",
+              "content": "05   /   Shells · slot content lives in workbench.pen"
+            },
+            {
+              "type": "frame",
+              "id": "studio267",
+              "name": "WorkbenchTopBar",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "WorkbenchTopBar",
+                  "id": "studio266",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "WorkbenchTopBar"
+                },
+                {
+                  "type": "frame",
+                  "id": "Toolbar",
+                  "name": "WorkbenchTopBar",
+                  "reusable": true,
+                  "width": 1180,
+                  "height": 44,
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "alignItems": "center",
+                  "padding": [
+                    0,
+                    14
+                  ],
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Project",
+                      "name": "项目与保存状态",
+                      "slot": [],
+                      "width": 365,
+                      "layout": "horizontal",
+                      "alignItems": "center",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "text",
+                          "name": "项目与保存状态",
+                          "id": "studio142",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "fill": "$muted-foreground",
+                          "content": "项目与保存状态"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Lens",
+                      "name": "视角",
+                      "slot": [],
+                      "width": "fit_content",
+                      "layout": "horizontal",
+                      "padding": 2,
+                      "alignItems": "center",
+                      "fill": "$muted",
+                      "cornerRadius": 6,
+                      "children": [
+                        {
+                          "type": "text",
+                          "name": "视角",
+                          "id": "studio143",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "fill": "$muted-foreground",
+                          "content": "视角"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Actions",
+                      "name": "就绪 · 假设 · 工具",
+                      "slot": [],
+                      "width": 365,
+                      "layout": "horizontal",
+                      "justifyContent": "end",
+                      "gap": "$spacing-control-gap",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "name": "就绪 · 假设 · 工具",
+                          "id": "studio144",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "fill": "$muted-foreground",
+                          "content": "就绪 · 假设 · 工具"
+                        }
+                      ]
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "height": "spacing-topbar-height"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio269",
+              "name": "EditorScreen / Workbench",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "EditorScreen / Workbench",
+                  "id": "studio268",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "EditorScreen / Workbench"
+                },
+                {
+                  "type": "frame",
+                  "id": "Workbench",
+                  "name": "EditorScreen / Workbench",
+                  "reusable": true,
+                  "layout": "vertical",
+                  "width": 1440,
+                  "height": 900,
+                  "fill": "$background",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Bar",
+                      "name": "顶栏",
+                      "slot": [],
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "height": 44,
+                      "children": [
+                        {
+                          "type": "text",
+                          "name": "顶栏",
+                          "id": "studio145",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "fill": "$muted-foreground",
+                          "content": "顶栏"
+                        }
+                      ],
+                      "metadata": {
+                        "type": "studioSize",
+                        "height": "spacing-topbar-height"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "studio124",
+                      "name": "WorkspaceGrid",
+                      "gap": 0,
+                      "alignItems": "center",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Rail",
+                          "name": "流程导航",
+                          "slot": [],
+                          "width": 264,
+                          "layout": "vertical",
+                          "height": "fill_container",
+                          "fill": "$surface",
+                          "clip": true,
+                          "children": [
+                            {
+                              "type": "text",
+                              "name": "流程导航",
+                              "id": "studio146",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.45,
+                              "fill": "$muted-foreground",
+                              "content": "流程导航"
+                            }
+                          ],
+                          "metadata": {
+                            "type": "studioSize",
+                            "width": "spacing-flow-rail-width"
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Stage",
+                          "name": "故事舞台",
+                          "slot": [],
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "height": "fill_container",
+                          "fill": "$surface",
+                          "clip": true,
+                          "children": [
+                            {
+                              "type": "text",
+                              "name": "故事舞台",
+                              "id": "studio147",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.45,
+                              "fill": "$muted-foreground",
+                              "content": "故事舞台"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Graph",
+                          "name": "伴随四色图",
+                          "slot": [],
+                          "width": 460,
+                          "layout": "vertical",
+                          "height": "fill_container",
+                          "clip": true,
+                          "children": [
+                            {
+                              "type": "text",
+                              "name": "伴随四色图",
+                              "id": "studio148",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.45,
+                              "fill": "$muted-foreground",
+                              "content": "伴随四色图"
+                            }
+                          ],
+                          "metadata": {
+                            "type": "studioSize",
+                            "width": "spacing-companion-width"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "studio271",
+              "name": "SettingsModal / WorkbenchDialog",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 5,
+              "children": [
+                {
+                  "type": "text",
+                  "name": "SettingsModal / WorkbenchDialog",
+                  "id": "studio270",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "600",
+                  "lineHeight": 1.45,
+                  "fill": "$muted-foreground",
+                  "content": "SettingsModal / WorkbenchDialog"
+                },
+                {
+                  "type": "frame",
+                  "id": "Settings",
+                  "name": "SettingsModal / WorkbenchDialog",
+                  "reusable": true,
+                  "width": 960,
+                  "height": 680,
+                  "layout": "vertical",
+                  "fill": "$surface",
+                  "cornerRadius": 12,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "clip": true,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "$overlay-shadow",
+                    "offset": {
+                      "x": 0,
+                      "y": 10
+                    },
+                    "blur": 30
+                  },
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "studio128",
+                      "name": "标题",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "height": 56,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "name": "设置",
+                          "id": "studio126",
+                          "fontFamily": "Inter",
+                          "fontSize": 16,
+                          "fontWeight": "600",
+                          "lineHeight": 1.45,
+                          "fill": "$foreground",
+                          "content": "设置"
+                        },
+                        {
+                          "type": "text",
+                          "name": "⌘,     ×",
+                          "id": "studio127",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.45,
+                          "fill": "$muted-foreground",
+                          "content": "⌘,     ×"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "studio131",
+                      "name": "设置主体",
+                      "gap": 0,
+                      "alignItems": "center",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "SettingsNav",
+                          "name": "分组导航",
+                          "slot": [],
+                          "width": 218,
+                          "layout": "vertical",
+                          "height": "fill_container",
+                          "fill": "$background",
+                          "stroke": "$border",
+                          "strokeWidth": {
+                            "right": 1
+                          },
+                          "padding": [
+                            18,
+                            12
+                          ],
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "text",
+                              "name": "分组导航",
+                              "id": "studio149",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.45,
+                              "fill": "$muted-foreground",
+                              "content": "分组导航"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "SettingsContent",
+                          "name": "滚动面板",
+                          "slot": [],
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "height": "fill_container",
+                          "clip": true,
+                          "padding": [
+                            18,
+                            22
+                          ],
+                          "gap": 12,
+                          "children": [
+                            {
+                              "type": "text",
+                              "name": "滚动面板",
+                              "id": "studio150",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.45,
+                              "fill": "$muted-foreground",
+                              "content": "滚动面板"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "studio134",
+                      "name": "固定页脚",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "width": "fill_container",
+                      "height": 56,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "fill": "$background",
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "top": 1
+                      },
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "SettingsActions",
+                          "name": "预览与刷新",
+                          "slot": [],
+                          "width": "fill_container",
+                          "layout": "horizontal",
+                          "gap": 10,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "name": "预览与刷新",
+                              "id": "studio151",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.45,
+                              "fill": "$muted-foreground",
+                              "content": "预览与刷新"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "SettingsSave",
+                          "name": "取消与应用",
+                          "slot": [],
+                          "width": "fit_content",
+                          "layout": "horizontal",
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "name": "取消与应用",
+                              "id": "studio152",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.45,
+                              "fill": "$muted-foreground",
+                              "content": "取消与应用"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "metadata": {
+                    "type": "studioSize",
+                    "width": "spacing-settings-modal-width",
+                    "height": "spacing-settings-modal-height"
+                  }
+                }
+              ]
+            }
+          ],
+          "x": 1572,
+          "y": 0
+        }
+      ]
+    }
+  ]
+}
