@@ -424,13 +424,13 @@ it.each([false, true])(
     const received = runtime.get('receipt')!.values;
     const payment = runtime.get('renewed-request')!.values;
     expect(
-      runtime.ruleInputs('contract', inspect, sign!.asOf!).bindings,
+      runtime.ruleInputs('contract', inspect, afterDeadline).bindings,
     ).toEqual({
       payments: [],
       confirmations: direct ? [received] : [],
     });
     expect(
-      runtime.ruleInputs('renewed-contract', inspect, sign!.asOf!).bindings,
+      runtime.ruleInputs('renewed-contract', inspect, afterDeadline).bindings,
     ).toEqual({
       payments: [payment],
       confirmations: [received],

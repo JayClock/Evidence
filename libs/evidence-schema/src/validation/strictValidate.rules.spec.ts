@@ -211,6 +211,38 @@ describe('rule checks', () => {
     expectIssue(document, 'rule.binding.unresolved');
   });
 
+  it('rejects an automatic no-show decision without a fact provider, but accepts its clock', () => {
+    const document = baseDocument();
+    const position = document.rules.findIndex(
+      ({ id }) => id === 'rule.delivery-completed',
+    );
+    const rule = document.rules[position]!;
+    rule.bindings = { verified: { type: 'bool' }, now: { type: 'timestamp' } };
+    rule.expression = 'verified && now == now';
+    expect(
+      validate(document).issues.filter(
+        ({ code }) => code === 'rule.binding.noSource',
+      ),
+    ).toMatchObject([
+      { objectId: rule.id, path: `rules[${position}].bindings.verified` },
+    ]);
+  });
+
+  it('does not mistake a referenced external original for an executable step fact', () => {
+    const document = baseDocument();
+    const rule = document.rules.find(
+      ({ id }) => id === 'rule.delivery-completed',
+    )!;
+    const original = document.entities.find(
+      (entity) =>
+        entity.category === 'evidence' &&
+        entity.kind === 'fulfillment_confirmation',
+    )!;
+    original.kind = 'other_evidence';
+    rule.bindings.external = { ref: original.id };
+    expectIssue(document, 'rule.binding.noSource');
+  });
+
   it('requires rule contextRef to reference a Context', () => {
     const document = baseDocument();
     const rule = document.rules.find(

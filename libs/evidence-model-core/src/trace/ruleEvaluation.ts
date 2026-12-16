@@ -1,5 +1,5 @@
 import { evaluateRuleOnExample, type ExampleRuleInputs } from '@evidence/cel';
-import type { RuleAST } from '@evidence/schema';
+import { isRuleClockBinding, type RuleAST } from '@evidence/schema';
 import { extractRuleAttributeAccesses } from '../validation/traceability.js';
 import type { DomainGraph } from '../model/graph.js';
 
@@ -31,7 +31,7 @@ export function matchesRuleBinding(
   );
 }
 
-/** Preview reads the latest visible single fact and skips rules not yet ready. */
+/** Preview only evaluates rules whose single facts can be resolved unambiguously. */
 export function resolveRuleBindings(
   graph: DomainGraph,
   rule: RuleAST,
@@ -56,14 +56,12 @@ export function resolveRuleBindings(
   const bindings: Record<string, unknown> = {};
   for (const [alias, binding] of Object.entries(rule.bindings)) {
     if ('type' in binding) {
-      if (mode === 'preview') {
-        if (
-          binding.type !== 'timestamp' ||
-          (alias !== 'asOf' && alias !== 'now')
-        )
-          return;
-        bindings[alias] = asOf;
-      }
+      if (isRuleClockBinding(alias, binding)) bindings[alias] = asOf;
+      else if (mode === 'preview') return;
+      else
+        throw new Error(
+          `${rule.id}: binding '${alias}' requires a ${binding.type} fact, found 0 (no automatic value provider).`,
+        );
       continue;
     }
     const sources = facts
@@ -72,9 +70,9 @@ export function resolveRuleBindings(
       )
       .map((fact) => fact.values);
     if (mode === 'preview') {
-      if (!sources.length) return;
-      bindings[alias] =
-        binding.cardinality === 'many' ? sources : sources.at(-1);
+      if (binding.cardinality !== 'many' && sources.length !== 1) return;
+      if (!sources.length) return; // Preview skips rules not yet ready.
+      bindings[alias] = binding.cardinality === 'many' ? sources : sources[0];
     } else if (binding.cardinality === 'many') bindings[alias] = sources;
     else if (sources.length === 1) bindings[alias] = sources[0];
     else if (!sources.length && mode.has(binding.ref)) bindings[alias] = null;

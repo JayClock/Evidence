@@ -7,21 +7,17 @@
     "subjectRef": "f168846a-200b-52a5-b6dd-4eee78db1d3b"
   },
   "label": "发货确认的证据前提",
-  "description": "当前时刻前已形成与发货申请编号和地址一致的发货单时，允许形成发货确认。",
+  "description": "确认需登记发货单编号，且确认的申请编号必须与当前申请一致。",
   "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
   "bindings": {
     "request": {
       "ref": "3010ffdf-64e4-54fa-92fc-6a66f945b326"
     },
-    "proofs": {
-      "ref": "5f4b9e51-5c38-5657-ac39-e7af452ad0e4",
-      "cardinality": "many"
-    },
-    "now": {
-      "type": "timestamp"
+    "confirmation": {
+      "ref": "f168846a-200b-52a5-b6dd-4eee78db1d3b"
     }
   },
-  "expression": "proofs.exists(p, p.request_number == request.request_number && p.created_at <= now && p.delivery_address == request.delivery_address)",
+  "expression": "confirmation.request_number == request.request_number && confirmation.delivery_note_number != ''",
   "resultType": "bool",
-  "notes": "形成目标前核对已存在、当前可见且属于本申请的补充证据；now是判断时刻，不用于生成凭证时间。"
+  "notes": "规则校验确认登记的索引，不替外部原件签发者核验或重签。"
 }

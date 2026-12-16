@@ -27,7 +27,7 @@ const preview = (flowId: string, entityId: string) => {
 };
 
 describe('journey step preview', () => {
-  it('binds the latest seed and all established versions in order', () => {
+  it('does not choose the last seed for an ambiguous single binding', () => {
     const document = createProcurementModel();
     const story = createPaymentStory();
     const product = document.entities.find(
@@ -61,9 +61,12 @@ describe('journey step preview', () => {
       'latest.product_code == "C" && products.map(p, p.product_code) == ["A", "B", "C"]';
     const [flow] = resolveStoryTraces(document);
     const result = previewJourneyStep(document, flow!, flow!.steps[0]!);
-    expect(result.rules).toContainEqual(
-      expect.objectContaining({ id: rule.id, value: true }),
-    );
+    expect(result.rules.map(({ id }) => id)).not.toContain(rule.id);
+    delete rule.bindings.latest;
+    rule.expression = 'products.map(p, p.product_code) == ["A", "B", "C"]';
+    expect(
+      previewJourneyStep(document, flow!, flow!.steps[0]!).rules,
+    ).toContainEqual(expect.objectContaining({ id: rule.id, value: true }));
   });
 
   it('resolves an evidence-role binding only once its confirmation is visible', () => {

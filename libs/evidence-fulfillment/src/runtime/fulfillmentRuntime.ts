@@ -284,13 +284,22 @@ export function prepareFulfillmentRuntime(
       );
       for (const id of inFactOrder(
         descendantIds(request.instanceId, request.entityRef),
-      ))
-        family.set(id, instances.get(id)!);
+      )) {
+        const fact = instances.get(id)!;
+        const owners = nearestOfType([id], request.entityRef);
+        if (
+          request.requestState === undefined ||
+          (owners.length === 1 && owners[0].instanceId === request.instanceId)
+        )
+          family.set(id, fact);
+      }
       if (candidate) family.set(candidate.instanceId, candidate);
       const facts = [...family.values()].filter(
         (f) =>
-          f.entityRef !== request.entityRef ||
-          f.instanceId === request.instanceId,
+          (f.emittedAt === undefined ||
+            Date.parse(f.emittedAt) <= Date.parse(clock)) &&
+          (f.entityRef !== request.entityRef ||
+            f.instanceId === request.instanceId),
       );
       return resolveRuleBindings(
         graph,
@@ -587,20 +596,32 @@ export function prepareFulfillmentRuntime(
       if (host && !ancestors.some((f) => f.entityRef === host))
         return failFixed('input.invalid', 'Missing domain participant.');
       const branches = entityRoutes.filter((r) => r.breachBranch);
+      const branchRequests = [
+        ...new Set(branches.map((r) => r.breachBranch!.breachedRequestRef)),
+      ].flatMap((ref) => nearestOfType(parents, ref));
       if (
         branches.length &&
-        !branches.some((r) =>
-          ancestors.some(
-            (f) =>
-              f.entityRef === r.breachBranch!.breachedRequestRef &&
-              f.requestState === 'breached',
-          ),
-        )
-      )
+        !branchRequests.some((f) => f.requestState === 'breached')
+      ) {
+        const errors = branchRequests
+          .filter((f) => f.requestState === 'open')
+          .flatMap((f) =>
+            (deadlineRules.get(f.entityRef) ?? []).flatMap((rule) => {
+              const outcome = observed.get(
+                JSON.stringify([f.instanceId, rule.id]),
+              );
+              return outcome?.error ? [outcome] : [];
+            }),
+          );
+        outcomes.push(...errors);
         return failFixed(
           'state.conflict',
-          'This action requires a breached request.',
+          errors.length
+            ? `This action requires a breached request; decision failed: ${errors.map(({ error }) => error).join('; ')}`
+            : 'This action requires a breached request.',
+          errors[0]?.ruleRef,
         );
+      }
       const capabilityFailure = invokeCapabilities(
         capabilityRequirements(graph, attributes),
         ports,

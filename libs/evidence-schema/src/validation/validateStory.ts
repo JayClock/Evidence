@@ -10,6 +10,7 @@ import {
 import { isDomainParticipant } from '../queries/domainParticipant.js';
 import {
   isStoryEvidenceSlot,
+  isTerminalHandoff,
   isStoryWorkObject,
 } from '../queries/storyWorkObject.js';
 import { type StoryFixtureAST, type StoryStepAST } from '../model/story.js';
@@ -112,17 +113,6 @@ export function validateStories(
         (edge) =>
           edge.flowKind === 'breach_compensation' ||
           edge.flowKind === 'escalation',
-      )
-      .map((edge) => edge.sourceRef),
-  );
-  const escalationSources = new Set(
-    document.relationships
-      .filter(
-        (edge) =>
-          edge.kind === 'references' &&
-          edge.flowKind === 'escalation' &&
-          edge.terminalRemedyKind !== undefined &&
-          isFulfillmentRequest(entities.get(edge.targetRef)),
       )
       .map((edge) => edge.sourceRef),
   );
@@ -288,7 +278,9 @@ export function validateStories(
         else if (
           entity.category === 'evidence' &&
           entity.kind === 'other_evidence' &&
-          !escalationSources.has(entity.id)
+          !isTerminalHandoff(entity.id, outgoing.get(entity.id) ?? [], (ref) =>
+            entities.get(ref),
+          )
         )
           issue(
             'story.reference',

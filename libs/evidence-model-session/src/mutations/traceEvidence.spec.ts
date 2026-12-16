@@ -146,7 +146,7 @@ describe('trace_evidence', () => {
           },
           total: {
             kind: 'expression',
-            expression: 'receipt.amount + receipt.amount',
+            expression: 'contract.amount + contract.amount',
           },
         },
         derivationRules: [
@@ -154,8 +154,8 @@ describe('trace_evidence', () => {
             id: 'rule.total',
             label: '汇总金额',
             description: '按回执金额计算总额。',
-            expression: 'receipt.amount',
-            bindings: { receipt: { ref: 'evidence.receipt' } },
+            expression: 'contract.amount + contract.amount',
+            bindings: { contract: { ref: 'evidence.service' } },
             target: { attribute: 'total' },
           },
         ],
@@ -207,7 +207,7 @@ describe('trace_evidence', () => {
         id: 'rule.total',
         resultType: 'int',
         contextRef: id('context.service'),
-        expression: 'receipt.amount + receipt.amount',
+        expression: 'contract.amount + contract.amount',
         target: { entityRef: id('evidence.service'), attribute: 'total' },
       }),
     );

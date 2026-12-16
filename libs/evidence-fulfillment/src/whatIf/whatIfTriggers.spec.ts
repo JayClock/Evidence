@@ -925,9 +925,16 @@ describe('deterministic What-If triggers', () => {
     const decides = (expression: string) =>
       trial.decide({ ...rule, expression }).result;
     expect(decides('receipt == null && slip == null')).toBe(true);
-    expect(decides('receipt.paid_minor_units > 0')).toBe(false);
+    expect(() => decides('receipt.paid_minor_units > 0')).toThrow(
+      'No such key: paid_minor_units',
+    );
+    expect(decides('receipt != null && receipt.paid_minor_units > 0')).toBe(
+      false,
+    );
     expect(decides('receipt.paid_minor_units > 0 || slip == null')).toBe(true);
-    expect(decides('cel.bind(r, receipt, r.paid_minor_units > 0)')).toBe(false);
+    expect(() =>
+      decides('cel.bind(r, receipt, r.paid_minor_units > 0)'),
+    ).toThrow('No such key: paid_minor_units');
     expect(() => decides('receipt.typo > 0')).toThrow('No such key: typo');
     expect(() => decides('request.requested_minor_units > 0')).toThrow(
       'No such key',

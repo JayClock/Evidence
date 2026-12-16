@@ -1,14 +1,13 @@
 import {
   isTimestampText,
+  isRuleClockBinding,
   type DomainModelDocument,
   type RuleAST,
 } from '@evidence/schema';
-import { EvaluationError } from '@marcbachmann/cel-js';
 
 import { celValueToJson, typedToCel } from '../values/codec.js';
 import { validateTypedValue } from '../values/validate.js';
-import { resolveCelReference, walkCelAst } from './ast.js';
-import { compileCelExpression, type CompiledCel } from './evaluator.js';
+import { compileCelExpression } from './evaluator.js';
 
 export interface ExampleRuleInputs {
   /** Alias -> concrete modeled values (or list of values for a many binding). */
@@ -33,17 +32,13 @@ export function evaluateRuleOnExample(
   };
   if (!isTimestampText(inputs.asOf)) fail('asOf must be an RFC 3339 timestamp');
   const activation: Record<string, unknown> = {};
-  const absent = new Map<string, ReadonlySet<string>>();
   for (const alias of Object.keys(inputs.bindings)) {
     if (!(alias in rule.bindings)) fail(`unknown binding '${alias}'`);
   }
   for (const [alias, binding] of Object.entries(rule.bindings)) {
     let value = inputs.bindings[alias];
     if ('type' in binding) {
-      if (
-        (alias === 'now' || alias === 'asOf') &&
-        binding.type === 'timestamp'
-      ) {
+      if (isRuleClockBinding(alias, binding)) {
         if (value !== undefined && value !== inputs.asOf)
           fail(`'${alias}' must use asOf`);
         value = inputs.asOf;
@@ -77,12 +72,10 @@ export function evaluateRuleOnExample(
       activation[alias] = (value as unknown[]).map(convert);
     } else if (value === null && inputs.absentEvidenceRefs?.has(binding.ref)) {
       activation[alias] = null;
-      absent.set(alias, new Set(entity?.attributes?.map(({ name }) => name)));
     } else activation[alias] = convert(value);
   }
-  let compiled: CompiledCel | undefined;
   try {
-    compiled = compileCelExpression(rule.expression);
+    const compiled = compileCelExpression(rule.expression);
     const value = celValueToJson(compiled.evaluate(activation));
     const problem = validateTypedValue(value, rule.resultType);
     if (problem !== null) fail(`result ${problem}`);
@@ -98,25 +91,6 @@ export function evaluateRuleOnExample(
     });
     return JSON.parse(json);
   } catch (error) {
-    // CEL handles null checks, has(), and short-circuiting itself. A decision
-    // requiring a field of an absent receipt cannot be satisfied by that receipt.
-    if (
-      absent.size &&
-      compiled &&
-      rule.resultType === 'bool' &&
-      error instanceof EvaluationError &&
-      error.code === 'no_such_key'
-    ) {
-      let missingFact = false;
-      walkCelAst(compiled.expr.ast, (node, scope) => {
-        if (node !== error.node) return;
-        const ref = resolveCelReference(node, scope);
-        const field = ref?.members[0];
-        if (ref && field)
-          missingFact = absent.get(ref.root)?.has(field.name) === true;
-      });
-      if (missingFact) return false;
-    }
     throw new Error(
       `${rule.id}: ${error instanceof Error ? error.message : String(error)}`,
       { cause: error },

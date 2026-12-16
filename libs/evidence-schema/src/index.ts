@@ -148,6 +148,7 @@ export {
   type RuleTrigger,
   isBooleanRuleKind,
   decisionRequestRef,
+  isRuleClockBinding,
   isDerivationRule,
   isRuleBinding,
   isRuleKind,

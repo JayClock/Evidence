@@ -13,13 +13,10 @@
     "request": {
       "ref": "e876e26e-25ef-5088-93cf-2723526560f9"
     },
-    "paymentConfirmed": {
-      "type": "bool"
-    },
     "now": {
       "type": "timestamp"
     }
   },
-  "expression": "now > request.expired_at && !paymentConfirmed",
+  "expression": "now > request.expired_at",
   "resultType": "bool"
 }

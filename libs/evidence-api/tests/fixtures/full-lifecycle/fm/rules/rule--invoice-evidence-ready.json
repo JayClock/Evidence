@@ -7,21 +7,17 @@
     "subjectRef": "1e83dcb4-be39-58c2-a6f9-c85686ae45c2"
   },
   "label": "开票确认的证据前提",
-  "description": "当前时刻前已形成与开票申请编号和抬头一致的发票时，允许形成开票确认。",
+  "description": "确认需登记发票编号，且确认的申请编号必须与当前申请一致。",
   "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
   "bindings": {
     "request": {
       "ref": "e1ca6e5d-803b-5481-a1a8-8e7cb182b1d0"
     },
-    "proofs": {
-      "ref": "fdb5eab4-272a-56e8-b766-f72258d4f9e3",
-      "cardinality": "many"
-    },
-    "now": {
-      "type": "timestamp"
+    "confirmation": {
+      "ref": "1e83dcb4-be39-58c2-a6f9-c85686ae45c2"
     }
   },
-  "expression": "proofs.exists(p, p.request_number == request.request_number && p.created_at <= now && p.invoice_title == request.invoice_title)",
+  "expression": "confirmation.request_number == request.request_number && confirmation.invoice_number != ''",
   "resultType": "bool",
-  "notes": "形成目标前核对已存在、当前可见且属于本申请的补充证据；now是判断时刻，不用于生成凭证时间。"
+  "notes": "规则校验确认登记的索引，不替外部原件签发者核验或重签。"
 }

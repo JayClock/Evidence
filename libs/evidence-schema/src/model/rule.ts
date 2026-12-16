@@ -125,6 +125,17 @@ export const RuleBindingSchema = z.union([
 ]);
 export type RuleBinding = z.infer<typeof RuleBindingSchema>;
 
+export function isRuleClockBinding(
+  alias: string,
+  binding: RuleBinding,
+): boolean {
+  return (
+    'type' in binding &&
+    binding.type === 'timestamp' &&
+    (alias === 'now' || alias === 'asOf')
+  );
+}
+
 export const RuleTargetSchema = z
   .object({
     entityRef: EntityIdSchema,

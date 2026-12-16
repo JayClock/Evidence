@@ -343,9 +343,8 @@ describe('evidence growth', () => {
       const rule = model.rules[0]!;
       rule.bindings = {
         slips: { ref: id, cardinality: 'many' },
-        other: { type: 'map' },
       };
-      rule.expression = `slips.exists(s, 'created_at' in s && s.created_at == s['created_at'] && s.created_at == other.created_at && 'created_at' in other)`;
+      rule.expression = `slips.exists(s, 'created_at' in s && s.created_at == s['created_at'] && s.created_at == {'created_at': s.created_at}.created_at)`;
       const story = createPaymentStory();
       const step = story.steps.at(-1)!;
       step.workObjectRef = id;
@@ -382,7 +381,7 @@ describe('evidence growth', () => {
         attribute: 'confirmed_at',
       });
       expect(promoted.rules[0]!.expression).toBe(
-        `slips.exists(s, "confirmed_at" in s && s.confirmed_at == s["confirmed_at"] && s.confirmed_at == other.created_at && 'created_at' in other)`,
+        `slips.exists(s, "confirmed_at" in s && s.confirmed_at == s["confirmed_at"] && s.confirmed_at == {'created_at': s.confirmed_at}.created_at)`,
       );
       expect(
         session

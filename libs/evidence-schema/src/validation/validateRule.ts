@@ -1,5 +1,7 @@
 import type { DomainModelDocument } from '../model/document.js';
 import { ownerContextOf, isContextEntity } from '../model/entity.js';
+import { isRuleClockBinding } from '../model/rule.js';
+import { isTerminalHandoff } from '../queries/storyWorkObject.js';
 import {
   addIssue,
   entityOf,
@@ -35,21 +37,60 @@ export const validateRules = (
         rule.id,
       );
     }
+    // A derivation attached to an unaddressable original is a trace-only
+    // calculation. It is not run by a write route and may be tried explicitly.
+    const automatic =
+      rule.kind !== 'derivation' ||
+      resolve(rule.target.entityRef)?.kind !== 'other_evidence' ||
+      isTerminalHandoff(
+        rule.target.entityRef,
+        outgoing(rule.target.entityRef),
+        resolve,
+      );
     for (const [variable, binding] of Object.entries(rule.bindings)) {
-      if (
-        typeof binding === 'object' &&
-        binding !== null &&
-        'ref' in binding &&
-        typeof binding.ref === 'string' &&
-        !index.entities.has(binding.ref)
-      ) {
-        addIssue(
-          ctx,
-          'rule.binding.unresolved',
-          [...path, 'bindings', variable],
-          `binding references unknown id '${binding.ref}'.`,
-          rule.id,
-        );
+      const bindingPath = [...path, 'bindings', variable];
+      if ('ref' in binding) {
+        const target = resolve(binding.ref);
+        if (!target) {
+          addIssue(
+            ctx,
+            'rule.binding.unresolved',
+            bindingPath,
+            `binding references unknown id '${binding.ref}'.`,
+            rule.id,
+          );
+        } else if (
+          automatic &&
+          target.kind === 'other_evidence' &&
+          !isTerminalHandoff(target.id, outgoing(target.id), resolve)
+        ) {
+          addIssue(
+            ctx,
+            'rule.binding.noSource',
+            bindingPath,
+            `No automatic fact source for ordinary other_evidence '${binding.ref}'. Keep the original as supporting evidence; bind an independently emitted confirmation or its evidence role.`,
+            rule.id,
+          );
+        }
+      } else if (automatic) {
+        // Derivations and evidence triggers receive a business clock. Domain
+        // writes instead supply previous, next and operation to their CEL scope.
+        const domainWrite =
+          rule.trigger?.event === 'before_write' ||
+          rule.trigger?.event === 'on_write';
+        const supplied = domainWrite
+          ? (variable === 'operation' && binding.type === 'string') ||
+            ((variable === 'previous' || variable === 'next') &&
+              binding.type === 'dynamic')
+          : isRuleClockBinding(variable, binding);
+        if (!supplied)
+          addIssue(
+            ctx,
+            'rule.binding.noSource',
+            bindingPath,
+            `No automatic value for '${variable}' (${binding.type}). Bind a modeled fact or use the clock alias now/asOf with type timestamp on evidence rules.`,
+            rule.id,
+          );
       }
     }
     for (const issue of ruleTriggerIssuesBySource(rule, outgoing, resolve)) {
