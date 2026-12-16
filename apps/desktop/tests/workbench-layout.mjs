@@ -1,6 +1,49 @@
 import assert from 'node:assert/strict';
-import { cp } from 'node:fs/promises';
+import { cp, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+
+// Check rendered geometry against the active theme, not the default pixel
+// values: sm and md happen to coincide in the first reskin experiment.
+export async function checkControl(locator, size, icon = false) {
+  const result = await locator.evaluate(
+    (el, { size, icon }) => {
+      const style = getComputedStyle(el);
+      const suffix = size === 'sm' ? '' : `-${size}`;
+      const metric = (name) => style.getPropertyValue(`--${name}`).trim();
+      const height = metric(`spacing-control${suffix}`);
+      return {
+        actual: [
+          style.height,
+          icon ? style.width : style.fontSize,
+          style.borderTopLeftRadius,
+        ],
+        expected: [
+          height,
+          icon ? height : metric(`text-control${suffix}`),
+          size === 'xs' ? '4px' : metric('radius-control'),
+        ],
+      };
+    },
+    { size, icon },
+  );
+  assert.deepEqual(
+    result.actual,
+    result.expected,
+    `${locator}: ${JSON.stringify(result)}`,
+  );
+  return result.actual;
+}
+
+async function snapshot(page, name) {
+  const dir = process.env.EVIDENCE_LAYOUT_SHOTS;
+  if (!dir) return;
+  await mkdir(dir, { recursive: true });
+  await page.screenshot({
+    path: path.join(dir, `${name}.png`),
+    animations: 'disabled',
+    mask: [page.locator('time')],
+  });
+}
 
 async function checkSettings(page, workspace, width, height) {
   await page.getByRole('button', { name: '打开设置' }).click();
@@ -32,6 +75,31 @@ export async function checkDraft(dashboard, context) {
     [1024, 680],
   ]) {
     await dashboard.setViewportSize({ width, height });
+    const project = dashboard.getByRole('button', { name: '打开本地项目' });
+    const draft = dashboard.getByRole('button', { name: '打开草稿' });
+    assert(await project.getAttribute('aria-keyshortcuts'));
+    assert(await draft.isDisabled());
+    const medium = await checkControl(project, 'md');
+    await checkControl(draft, 'md');
+    const small = await checkControl(
+      dashboard.getByRole('button', { name: '选择或拖入文件' }),
+      'sm',
+    );
+    const compact = await checkControl(
+      dashboard.getByRole('button', { name: '软件采购开通' }),
+      'xs',
+    );
+    await checkControl(
+      dashboard.getByRole('button', { name: '打开设置' }),
+      'sm',
+      true,
+    );
+    console.log('Dashboard controls [height, font, radius]', width, {
+      compact,
+      small,
+      medium,
+    });
+    await snapshot(dashboard, `home-${width}`);
     await checkSettings(dashboard, false, width, height);
   }
   // Keep the isolated dashboard alive for the template smoke below.
@@ -46,6 +114,7 @@ export async function checkDraft(dashboard, context) {
   await open.waitFor();
   assert(await open.isDisabled());
   await dashboard.getByRole('button', { name: '软件采购开通' }).click();
+  await checkControl(open, 'md');
   const original = await dashboard
     .getByRole('textbox', { name: '业务原文' })
     .inputValue();
@@ -60,6 +129,7 @@ export async function checkDraft(dashboard, context) {
     (text) => document.querySelector('[data-canvas-composer]')?.value === text,
     original,
   );
+  await snapshot(draft, 'unsent-draft');
   await draft.close();
   await keepOpen.click();
   await dashboard
@@ -85,13 +155,77 @@ export async function checkDirectOrder(editor, context, temp) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1440, height: 900 });
   const story = page.getByRole('treeitem', { name: /^主线 · 直接签约/ });
-  await story.click();
+  const rail = page.getByRole('complementary', { name: '业务流' });
+  const search = rail.getByRole('searchbox', { name: '搜索流程或步骤' });
+  const unready = rail.getByRole('button', { name: '仅未就绪' });
+  const type = rail.getByRole('combobox', { name: '流程类型' });
+  await checkControl(search, 'sm');
+  await checkControl(unready, 'xs');
+  await checkControl(type, 'sm');
+  await checkControl(
+    rail.getByRole('button', { name: '折叠全部' }),
+    'xs',
+    true,
+  );
+  await search.fill('no-matching-flow');
+  await rail.getByText('没有匹配的业务流').waitFor();
+  await search.fill('直接签约');
+  await search.press('Tab');
+  assert(await unready.evaluate((el) => el === document.activeElement));
+  await unready.press('Space');
+  await rail.getByRole('button', { name: '仅未就绪', pressed: true }).waitFor();
+  await unready.press('Space');
+  await type.press('Enter');
+  await page.getByRole('listbox').waitFor();
+  await page.keyboard.press('Escape');
+  await search.fill('');
+  await rail
+    .getByRole('region', { name: '业务故事导航' })
+    .getByRole('treeitem', { name: /^主线 · 直接签约/ })
+    .click();
   const review = page.getByRole('region', { name: '业务故事' });
   await review.getByText('直接签约', { exact: true }).first().waitFor();
-  await page
+  const delivery = page
     .getByRole('banner', { name: '工作台顶栏' })
-    .getByRole('button', { name: /^交付就绪/ })
-    .waitFor();
+    .getByRole('button', { name: /^交付就绪/ });
+  await checkControl(delivery, 'sm');
+  for (const [width, height] of [
+    [1180, 760],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const bounds = () =>
+      Promise.all(
+        ['#flow-navigator', '#workbench-story', '#workbench-canvas'].map((id) =>
+          page.locator(id).boundingBox(),
+        ),
+      );
+    const before = await bounds();
+    assert.deepEqual(
+      before.map((r) => r.width),
+      [264, width - 724, 460],
+    );
+    await snapshot(page, `direct-${width}`);
+    for (const checked of [true, false]) {
+      await page.keyboard.press('Shift+D');
+      await page.getByRole('radio', { name: '工程视角', checked }).waitFor();
+      assert.deepEqual(await bounds(), before);
+    }
+  }
+  await delivery.click();
+  const sheet = page.getByRole('dialog', { name: '交付' });
+  await sheet.getByRole('tab', { name: 'Bruno 黑盒验收' }).click();
+  const routes = sheet.getByRole('tab', { name: '按接口浏览' });
+  const focus = sheet.getByRole('button', { name: '定位到画布实体' });
+  await focus.waitFor();
+  await snapshot(page, 'bruno-route');
+  await sheet.getByRole('tab', { name: /^异常校验/ }).click();
+  await focus.waitFor({ state: 'detached' });
+  await snapshot(page, 'bruno-checks');
+  await routes.click();
+  await focus.click();
+  await sheet.waitFor({ state: 'detached' });
+  await story.click();
   await page.keyboard.press('Shift+D');
   await review.getByRole('region', { name: '工程契约 X 光' }).first().waitFor();
   await review.getByRole('button', { name: '链式联调' }).click();

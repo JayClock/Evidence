@@ -21,6 +21,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import {
   checkBreakpoints,
+  checkControl,
   checkDraft,
   checkDirectOrder,
 } from './workbench-layout.mjs';
@@ -227,6 +228,9 @@ async function checkMotion(editor) {
         tabs.locator('[data-slot="segment-indicator"]'),
         reduced ? 0 : 100,
       );
+      // Commit the enter style before reversing; a same-frame open/close
+      // can legitimately unmount without starting a CSS transition.
+      if (!reduced && round < 2) await frame();
       await editor.keyboard.press('ControlOrMeta+E');
       if (!reduced && round < 2) {
         assert.equal(await sheet.getAttribute('data-state'), 'closed');
@@ -287,7 +291,14 @@ async function checkAssumptionMotion(editor, context) {
   for (const reducedMotion of ['no-preference', 'reduce']) {
     await page.emulateMedia({ reducedMotion });
     await pending.waitFor();
-    await inbox.getByRole('button', { name: /现付不计折扣/ }).click();
+    await checkControl(pending, 'xs');
+    await checkControl(
+      page
+        .getByRole('banner', { name: '工作台顶栏' })
+        .getByRole('button', { name: /^交付就绪/ }),
+      'sm',
+    );
+    await pending.click();
     const confirm = review.getByRole('button', { name: /^确认当前口径/ });
     await confirm.click();
     if (reducedMotion === 'no-preference') {
