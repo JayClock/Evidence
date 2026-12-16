@@ -87,8 +87,17 @@ export interface ModelToolPorts {
   readSensorBlockers?: () => Promise<{
     blockCount: number;
     issues: readonly unknown[];
+    unavailable?: boolean;
+    documentRevision?: number;
+    storyRehearsals?: readonly {
+      storyId: string;
+      compiledPrefixLength: number;
+      totalSteps: number;
+    }[];
   }>;
-  commitOperator: (request: ModelPatchRequest) => Promise<ModelPatchResult>;
+  commitOperator: (
+    request: ModelPatchRequest,
+  ) => Promise<ModelPatchResult & { revision?: number }>;
 }
 const frontierIssue = z.object({
   code: z.literal('STORY_ACCEPTANCE_FRONTIER'),
@@ -156,6 +165,25 @@ function stepRequirementsFor(
       entries.map(({ key, observations }) => [key, observations]),
     ),
   };
+}
+
+function writtenStoryIds(command: OperatorCommand): Set<string> {
+  if (command.operator === 'spawn_variation_story')
+    return new Set([
+      command.input.story.id,
+      ...(command.input.journey ? [command.input.journey.id] : []),
+    ]);
+  if (command.operator !== 'upsert_stories') return new Set();
+  return new Set([
+    ...(command.input.stories ?? []).flatMap((item) =>
+      item.kind === 'fulfillment'
+        ? [item.story?.id ?? item.storyId].filter(
+            (id): id is string => id !== undefined,
+          )
+        : [],
+    ),
+    ...(command.input.journeys ?? []).map(({ id }) => id),
+  ]);
 }
 
 function pendingReviewFor(document: DomainModelDocument) {
@@ -283,10 +311,60 @@ export const createModelTools = (
                     .catch(() => undefined)
                 : undefined,
             ]);
+          const report =
+            sensorBlockers && 'blockCount' in sensorBlockers
+              ? sensorBlockers
+              : undefined;
+          const stale =
+            report?.documentRevision !== undefined &&
+            report.documentRevision !== commit.revision;
+          const checkStatus =
+            stale || !report
+              ? 'unavailable'
+              : report.blockCount > 0
+                ? 'blocked'
+                : report.unavailable
+                  ? 'unavailable'
+                  : 'no-blockers';
+          const ids = writtenStoryIds(command);
+          const rehearsals =
+            commit.revision === undefined ||
+            report?.documentRevision !== commit.revision ||
+            report.unavailable ||
+            checkStatus !== 'no-blockers'
+              ? []
+              : (report.storyRehearsals ?? []).flatMap(
+                  ({ storyId, compiledPrefixLength, totalSteps }) =>
+                    ids.has(storyId) &&
+                    totalSteps > 0 &&
+                    compiledPrefixLength === totalSteps
+                      ? [
+                          {
+                            storyId,
+                            totalSteps,
+                            documentRevision: commit.revision,
+                            kind: 'offline-replay',
+                          },
+                        ]
+                      : [],
+                );
           const value = {
             ...operatorResult,
             ...commit,
-            ...(sensorBlockers && { sensorBlockers }),
+            saveStatus: 'saved',
+            checkStatus,
+            ...(sensorBlockers && {
+              sensorBlockers: stale
+                ? { unavailable: true }
+                : report
+                  ? {
+                      blockCount: report.blockCount,
+                      issues: report.issues,
+                      ...(report.unavailable && { unavailable: true }),
+                    }
+                  : sensorBlockers,
+            }),
+            ...(rehearsals.length && { rehearsals }),
             ...(growth &&
               (stepRequirements ?? {
                 requiredStepInputs: {},

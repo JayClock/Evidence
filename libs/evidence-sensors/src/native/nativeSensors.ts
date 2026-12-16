@@ -82,6 +82,7 @@ export const runNativeSensors = async (
 
   input.signal?.throwIfAborted();
   let report = baseReport;
+  let storyRehearsals: typeof report.storyRehearsals;
   try {
     const { delivery, acceptance } = configForModelDirectory(input.modelRoot);
     let includeExample: Parameters<typeof buildDelivery>[2] = () => false;
@@ -104,6 +105,13 @@ export const runNativeSensors = async (
         },
       );
       includeExample = projectCompiledExample(projection);
+      storyRehearsals = projection.storyReadiness
+        .filter(({ template }) => !template)
+        .map(({ storyId, compiledPrefixLength, totalSteps }) => ({
+          storyId,
+          compiledPrefixLength,
+          totalSteps,
+        }));
       for (const story of projection.storyReadiness) {
         const frontier = story.steps[story.compiledPrefixLength];
         if (story.template || !frontier?.ownGaps.length) continue;
@@ -159,7 +167,7 @@ export const runNativeSensors = async (
   }
 
   return {
-    report,
+    report: storyRehearsals ? { ...report, storyRehearsals } : report,
     fmCheck,
     ...(keyData === undefined
       ? {}

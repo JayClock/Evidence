@@ -65,6 +65,12 @@ export interface ApiCoverageSummary {
 
 export interface SensorReport {
   documentRevision?: number;
+  /** In-memory acceptance replay, not real HTTP execution. */
+  storyRehearsals?: readonly {
+    storyId: string;
+    compiledPrefixLength: number;
+    totalSteps: number;
+  }[];
   apiSummary?: ApiCoverageSummary;
   /** Draft preview eligibility is independent of release readiness. */
   canPreviewApi?: boolean;

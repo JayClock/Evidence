@@ -134,6 +134,8 @@ export function canvasFocus(
       reviewRequest,
       story,
       sourceStoryTitle: story?.title,
+      reviewGuidance:
+        '保留原主线独立回放与合同履约独立审阅；没有同修订回放结果时，不声称已复跑。',
       observationLookup:
         '在写入第二例子前，按目标上下文调用 search_model_entities 查看 requiredStepObservations；这些是模拟服务输出而非调用输入。',
       recommendedOperator: reviewRequest.comparisonFlowId

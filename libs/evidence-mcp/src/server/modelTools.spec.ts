@@ -96,6 +96,73 @@ const setup = (
 };
 
 describe('shared model tool registry', () => {
+  it.each([
+    'missing',
+    'error',
+    'partial',
+    'passed',
+    'stale',
+    'blocked',
+  ] as const)(
+    'reports the actual status of a %s story write',
+    async (state) => {
+      const model = createProcurementModel();
+      const story = createPaymentStory();
+      const revision = 7;
+      const tools = createModelTools({
+        loadDocument: async () => model,
+        commitOperator: async () => ({
+          success: true,
+          revision,
+          appliedCommands: ['upsert_stories'],
+          createdIds: [story.id],
+          createdEntities: [],
+        }),
+        readSensorBlockers:
+          state === 'missing'
+            ? undefined
+            : async () => {
+                if (state === 'error') throw new Error('unavailable');
+                return {
+                  blockCount: state === 'blocked' ? 1 : 0,
+                  issues: [],
+                  documentRevision: state === 'stale' ? revision + 1 : revision,
+                  storyRehearsals: [
+                    {
+                      storyId: story.id,
+                      compiledPrefixLength: state === 'partial' ? 2 : 3,
+                      totalSteps: 3,
+                    },
+                  ],
+                };
+              },
+      });
+      const result = await tools
+        .find(({ name }) => name === names.upsert_stories)!
+        .run({ stories: [{ kind: 'fulfillment', story }] });
+      expect(result.value).toMatchObject({
+        saveStatus: 'saved',
+        checkStatus:
+          state === 'blocked'
+            ? 'blocked'
+            : ['missing', 'error', 'stale'].includes(state)
+              ? 'unavailable'
+              : 'no-blockers',
+      });
+      if (state === 'passed')
+        expect(result.value).toMatchObject({
+          rehearsals: [
+            {
+              storyId: story.id,
+              documentRevision: revision,
+              kind: 'offline-replay',
+            },
+          ],
+        });
+      else expect(result.value).not.toHaveProperty('rehearsals');
+    },
+  );
+
   it('returns the required rehearsal inputs for newly grown evidence', async () => {
     const model = createProcurementModel();
     const { tool } = setup(model);

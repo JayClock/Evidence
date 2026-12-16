@@ -179,9 +179,7 @@ describe('evidence modeling instructions', () => {
     expect(WORKFLOW_PROMPT).toMatch(
       /grow_contract → grow_fulfillment[^\n]+trace_evidence[^\n]+upsert_stories/,
     );
-    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /grow_fulfillment[^\n]+trace_evidence[^\n]+支撑凭证/,
-    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(/trace_evidence[^\n]+支撑凭证/);
     expect(MODELING_PROMPT).toMatch(/playedBy[^\n]+tracesTo[^\n]+上游/);
     expect(STORMING_PROMPT).toMatch(
       /grow_fulfillment\.rules[^。]+首稿不另调 mutate_rules/,
@@ -260,13 +258,15 @@ describe('evidence modeling instructions', () => {
 
   it('grounds replies in settled terms, the responsibility chain and review receipts', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /提前一天以上免费改期、按日扣尾款[^。]+只把未明示的计算细节列为待定/,
+      /至少提前一天可免费改期或取消、按日扣尾款[^。]+只把未明示的计算细节列为待定/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(/pendingReview[^。]+留在审核台/);
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /账单与回执的签发主体[^。]+受托方[^。]+核验到账后才开通或放行/,
     );
-    expect(L1_STORY_DRAFTING_PROMPT).toContain('sourceStoryTitle 原样点名');
+    expect(L1_STORY_DRAFTING_PROMPT).toContain(
+      '用 sourceStoryTitle 点名原主线',
+    );
     expect(L1_STORY_DRAFTING_PROMPT).toContain('recommendedOperator');
   });
 
@@ -312,13 +312,19 @@ describe('evidence modeling instructions', () => {
   it('reports the gates, unresolved assumptions and replay status in the business summary', () => {
     expect(WORKFLOW_PROMPT).toContain(L1_STORY_DRAFTING_PROMPT);
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /概括业务结果[^\n]+生效前提、放行门禁和实付金额依据[^\n]+拍板的假设[^\n]+原演练是否仍可回放[^\n]+按实际核对结果报告/,
+      /概括业务结果[^\n]+生效前提、放行门禁和实付金额依据[^\n]+拍板的假设/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /saveStatus=saved[^\n]+同一修订的 rehearsals[^\n]+检查无阻断不等于故事已回放/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /按 8 轮内倒排[^\n]+一次保存主线、假设和争议[^\n]+不为复述再调用传感器或试算/,
     );
   });
 
   it('reports separate replays, missing approval evidence and the non-blocking assumption gate', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /新增变体或第二例子时，点名原主线及合同履约，明确原主线能否独立回放、合同履约能否独立审阅/,
+      /新增变体或第二例子时[^。]+原主线可独立回放和合同履约可独立审阅[^。]+不声称已复跑/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /缺少批准[^。]+补查能够对应本笔业务的批准凭证；口头批准不算举证/,

@@ -1114,7 +1114,7 @@ describe('createEvidenceTools', () => {
     );
     expect(SERVER_INSTRUCTIONS).toContain('make at most one batch of fixes');
     expect(SERVER_INSTRUCTIONS).toMatch(
-      /summarize the business result concisely[^\n]+effectiveness conditions and gates[^\n]+actual amount paid[^\n]+assumptions still awaiting a decision[^\n]+existing rehearsal can still be replayed[^\n]+two or three actionable business suggestions/,
+      /summarize the business result concisely[^\n]+effectiveness conditions and gates[^\n]+actual amount paid[^\n]+assumptions still awaiting a decision[^\n]+offline replay only for a story listed in rehearsals[^\n]+two or three actionable business suggestions/,
     );
     expect(SERVER_INSTRUCTIONS).not.toContain('in two or three sentences');
   });
