@@ -166,6 +166,15 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('checks each party’s explicit obligations and distinguishes alternative terms', () => {
+    expect(STORMING_PROMPT).toMatch(
+      /逐方清点[^。]+按日扣款[^。]+超付款退回及利息/,
+    );
+    expect(STORMING_PROMPT).toContain('对照基础条款和替代条款');
+    expect(MODELING_PROMPT).toContain('只有单方违约约定时不补造另一方的规则');
+    expect(MODELING_PROMPT).toContain('不要把超付退回一律当成违约');
+  });
+
   it('grows the main flow before tracing evidence and drafting stories', () => {
     expect(WORKFLOW_PROMPT).toMatch(
       /grow_contract → grow_fulfillment[^\n]+trace_evidence[^\n]+upsert_stories/,
