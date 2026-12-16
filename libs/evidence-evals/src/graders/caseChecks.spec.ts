@@ -3,6 +3,10 @@ import { caseChecks } from './caseChecks.js';
 import EvidenceProvider from '../promptfoo/evidenceProvider.js';
 
 it.each([
+  { reviewAssumptionPatterns: ['test'] },
+  { reviewEvidence: {} },
+  { reviewEvidence: { mode: 'unknown' } },
+  { reviewEvidence: { mode: 'alternateAcceptance', extra: true } },
   {},
   { typo: true },
   { fulfillmentTopology: { minTimeWindowRules: 1 } },

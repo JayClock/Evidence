@@ -1,3 +1,4 @@
+import { acceptanceReviewIssues, openDecision } from './acceptanceReview.js';
 import { isDeepStrictEqual } from 'node:util';
 import {
   createDomainGraph,
@@ -594,14 +595,7 @@ function evidenceTraceIssues(
 
 function openAssumption(document: DomainModelDocument, id?: string) {
   return document.assumptions?.some(
-    (item) =>
-      (id === undefined || item.id === id) &&
-      item.impact === 'high' &&
-      item.status === 'ai_assumed' &&
-      item.alternatives.some(
-        ({ label, businessEffect }) =>
-          label !== item.currentChoice && businessEffect.trim().length > 0,
-      ),
+    (item) => (id === undefined || item.id === id) && openDecision(item),
   );
 }
 
@@ -1041,29 +1035,17 @@ export function gradeSensors(
     failures.push(
       'assumptionReview: expected an open high-impact assumption with a distinct alternative',
     );
-  const reviewPatterns = checks.reviewAssumptionPatterns;
-  if (
-    reviewPatterns &&
-    !(finalDocument.assumptions ?? []).some((item) => {
-      const content = [
-        item.summary,
-        item.currentChoice,
-        ...item.alternatives.flatMap(({ label, businessEffect }) => [
-          label,
-          businessEffect,
-        ]),
-      ].join('\n');
-      return (
-        openAssumption(finalDocument, item.id) &&
-        reviewPatterns.every((pattern) =>
-          new RegExp(pattern, 'iu').test(content),
-        )
+  if (checks.reviewEvidence) {
+    try {
+      failures.push(
+        ...acceptanceReviewIssues(finalDocument).map(
+          (issue) => 'reviewEvidence: ' + issue,
+        ),
       );
-    })
-  )
-    failures.push(
-      'reviewAssumptionPatterns: expected the applicability and exceptions in one open review record',
-    );
+    } catch (error) {
+      failures.push('reviewEvidence: unresolved story ' + String(error));
+    }
+  }
   if (checks.disputePlayback) {
     const review = indexStoryReview(finalDocument);
     if (

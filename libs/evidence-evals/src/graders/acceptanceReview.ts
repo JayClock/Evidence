@@ -1,0 +1,216 @@
+import {
+  createDomainGraph,
+  indexStoryReview,
+  projectDisputeEvidenceChain,
+  resolveStory,
+  type ResolvedStoryStep,
+} from '@evidence/model-core';
+import {
+  canonicalStepRef,
+  isFulfillmentConfirmation,
+  isTimestampText,
+  type Assumption,
+  type DomainModelDocument,
+} from '@evidence/schema';
+
+export function openDecision(item: Assumption) {
+  return (
+    item.impact === 'high' &&
+    item.status === 'ai_assumed' &&
+    item.alternatives.some(
+      ({ label, businessEffect }) =>
+        !!label.trim() &&
+        label.trim() !== item.currentChoice.trim() &&
+        !!businessEffect.trim(),
+    )
+  );
+}
+function ancestors(steps: ResolvedStoryStep[], target: ResolvedStoryStep) {
+  const byRef = new Map(steps.map((step) => [step.ref, step]));
+  const refs = new Set(target.basedOn);
+  for (const ref of refs)
+    for (const parent of byRef.get(ref)?.basedOn ?? []) refs.add(parent);
+  return steps.filter((step) => refs.has(step.ref));
+}
+const noException =
+  /无另约|没有另约|未另约|无另行|没有另行|未另行|未另定|无特别约定|no override/iu;
+const noEarlier =
+  /未(?:更早|提前|较早)验收|无(?:更早|提前|较早)验收|没有(?:更早|提前|较早)验收|no earlier acceptance/iu;
+const deemed = /推定|视为|presum|deemed/iu;
+const explicit = /实际验收|提前验收|明确验收|explicit|actual/iu;
+const alternate = /替代|备选版|alternate|工料|工时材料/iu;
+const sixty = /(?:^|[^0-9])(?:60|六十) *(?:日|天|days)/iu;
+const unknown =
+  /(?:默认|推定|60 *天|六十 *天)(?:验收)?(?:的)?(?:期限|时点|日期|天数)?(?:为|是|仍|尚)?(?:未知|待定|待确认|不明|未定|未确定)/iu;
+const wrongAnchor =
+  /(?:签约|签署|开票|付款|收票)(?:之日|日)?(?:起|后|开始).{0,8}(?:60|六十) *(?:天|日)/iu;
+
+// A claim may be intentionally false. Evaluate only the chosen decisions,
+// actual receipt values and the verdict attached to that same chain.
+export function acceptanceReviewIssues(
+  document: DomainModelDocument,
+): string[] {
+  const graph = createDomainGraph(document);
+  const review = indexStoryReview(document, graph);
+  const failures = new Set<string>();
+  for (const dispute of document.disputes ?? []) {
+    if (dispute.status === 'gap_reported') continue;
+    const chain = projectDisputeEvidenceChain(review, dispute);
+    const timed = chain.flatMap((proof) => {
+      const { storyId, stepId } = proof.stepRef;
+      const ref = canonicalStepRef(storyId, stepId);
+      const fact = review.steps.get(ref);
+      if (
+        !fact ||
+        proof.status !== 'supported' ||
+        !isTimestampText(proof.value)
+      )
+        return [];
+      const entity = graph.getEntity(fact.step.workObjectRef);
+      const label = [entity?.key, entity?.label, entity?.name].join(' ');
+      const attr = graph.attribute(fact.step.workObjectRef, proof.proofField);
+      const clock =
+        proof.proofField === 'asOf' || attr?.timeRole === 'occurrence';
+      const delivered =
+        (clock && /交付|交验|送达|deliver|tender/iu.test(label)) ||
+        /交付时间|交付时点|delivered_at|delivery_at/iu.test(
+          proof.proofField + ' ' + attr?.label,
+        );
+      const accepted =
+        isFulfillmentConfirmation(entity) &&
+        /验收|accept/iu.test(label) &&
+        (clock ||
+          /accepted_at|验收时间/iu.test(proof.proofField + ' ' + attr?.label));
+      return [
+        {
+          storyId,
+          stepId,
+          ref,
+          delivered,
+          accepted,
+          time: Date.parse(proof.value),
+          step: fact.step,
+        },
+      ];
+    });
+    for (const accepted of timed.filter((t) => t.accepted)) {
+      const issue = (why: string) => failures.add(accepted.ref + ' ' + why);
+      const steps = resolveStory(document, accepted.storyId).steps;
+      const target = steps.find((s) => s.ref === accepted.ref);
+      if (!target) {
+        issue('unresolved acceptance');
+        continue;
+      }
+      const lineage = ancestors(steps, target);
+      const deliveries = timed.filter(
+        (t) => t.delivered && lineage.some((s) => s.ref === t.ref),
+      );
+      if (deliveries.length !== 1) {
+        issue('missing or ambiguous delivery for this acceptance');
+        continue;
+      }
+      const delivery = deliveries[0];
+      if (!delivery) continue;
+      const signed = lineage.filter(
+        (s) => graph.getEntity(s.workObjectRef)?.kind === 'contract',
+      );
+      if (!signed.length) {
+        issue('missing signing dependency');
+        continue;
+      }
+      const decisions = (step: ResolvedStoryStep) =>
+        review
+          .ownAssumptions(step.storyId, step.id)
+          .filter(
+            (a) =>
+              openDecision(a) &&
+              a.targetRefs.some(
+                (t) =>
+                  t.storyId === step.storyId &&
+                  (!t.stepId || t.stepId === step.id),
+              ),
+          );
+      const records = decisions(target);
+      const version = [...records, ...signed.flatMap(decisions)].find((a) => {
+        const decision = a.summary + ' ' + a.currentChoice;
+        return (
+          /基础|基本|base|basic/iu.test(decision) &&
+          alternate.test(a.currentChoice) &&
+          !/不适用替代|不采用替代/iu.test(a.currentChoice) &&
+          /版本|适用|条款|采用|版|version/iu.test(decision)
+        );
+      });
+      if (!version) {
+        issue('missing open version decision');
+        continue;
+      }
+      const exception = records.find(
+        (a) =>
+          /验收|accept/iu.test(a.summary + ' ' + a.currentChoice) &&
+          /另约|另定|另有|另行|特别约定|override/iu.test(
+            a.summary + ' ' + a.currentChoice,
+          ) &&
+          a.alternatives.some((o) =>
+            /验收|时点|推定|期限|约定|另约|窗口|accept/iu.test(
+              o.label + ' ' + o.businessEffect,
+            ),
+          ),
+      );
+      if (!exception) {
+        issue('missing open acceptance exception decision');
+        continue;
+      }
+      const chosen = exception.currentChoice + ' ' + dispute.verdict;
+      if (
+        /已有另约|另约优先|推定验收不适用/iu.test(exception.currentChoice) ||
+        wrongAnchor.test(chosen) ||
+        unknown.test(chosen) ||
+        !sixty.test(chosen) ||
+        !noException.test(chosen) ||
+        !noEarlier.test(chosen)
+      ) {
+        issue(
+          'missing known 60-day default, no override or no earlier acceptance',
+        );
+        continue;
+      }
+      const basis =
+        Object.values(accepted.step.values)
+          .filter((v) => typeof v === 'string')
+          .join(' ') +
+        ' ' +
+        (accepted.step.narration ?? '');
+      const elapsed = accepted.time - delivery.time;
+      const defaultTime = 60 * 86400000;
+      if (
+        elapsed < 0 ||
+        elapsed > defaultTime ||
+        (elapsed < defaultTime &&
+          (!explicit.test(basis) || deemed.test(basis))) ||
+        (elapsed === defaultTime && !deemed.test(basis + chosen))
+      ) {
+        issue(
+          'acceptance basis or 60-day interval conflicts with ' + delivery.ref,
+        );
+        continue;
+      }
+      const earlier = steps.some(
+        (s) =>
+          s.ref !== target.ref &&
+          s.asOf &&
+          Date.parse(s.asOf) < accepted.time &&
+          isFulfillmentConfirmation(graph.getEntity(s.workObjectRef)) &&
+          /验收|accept/iu.test(graph.getEntity(s.workObjectRef)?.label ?? '') &&
+          ancestors(steps, s).some((a) => a.ref === delivery.ref),
+      );
+      if (earlier) {
+        issue('earlier acceptance supersedes the default');
+        continue;
+      }
+      return [];
+    }
+  }
+  return failures.size
+    ? [...failures]
+    : ['missing supported delivery and acceptance time evidence'];
+}

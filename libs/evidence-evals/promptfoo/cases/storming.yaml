@@ -33,13 +33,7 @@
       firstStory: {}
       disputePlayback: true
       assumptionReview: true
-      reviewAssumptionPatterns:
-        [
-          '推定|presum',
-          '60|六十',
-          '版本|替代|alternate',
-          '另约|另行|另有|otherwise',
-        ]
+      reviewEvidence: { mode: alternateAcceptance }
       maxLlmTurns: 8
       noSensorLoop: true
 - description: S07 多阶段服务蓝图首轮生成端到端 Journey

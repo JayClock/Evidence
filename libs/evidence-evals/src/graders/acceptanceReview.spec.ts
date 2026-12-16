@@ -1,0 +1,337 @@
+import {
+  indexStoryReview,
+  projectDisputeEvidenceChain,
+} from '@evidence/model-core';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
+import {
+  strictValidateDomainModel,
+  type Assumption,
+  type DisputePlayback,
+} from '@evidence/schema';
+import { expect, it } from 'vitest';
+import { acceptanceReviewIssues } from './acceptanceReview.js';
+
+const delivered = '2026-01-02T10:00:00+08:00';
+const day60 = '2026-03-03T02:00:00Z';
+const day59 = '2026-03-02T02:00:00Z';
+const defaultRule = '无另约且未更早验收时，交付后 60 天推定验收。';
+
+function fixture() {
+  const document = createProcurementModel();
+  const story = createPaymentStory();
+  story.id = 'services';
+  story.title = '服务交付和验收';
+  const [sign, delivery, acceptance] = story.steps;
+  if (!sign || !delivery || !acceptance)
+    throw new Error('missing procurement story');
+  document.stories.push(story);
+  const request = document.entities.find(
+    (e) => e.id === delivery.workObjectRef,
+  );
+  const receipt = document.entities.find(
+    (e) => e.id === acceptance.workObjectRef,
+  );
+  if (!request?.attributes || !receipt)
+    throw new Error('missing procurement documents');
+  Object.assign(request, {
+    name: 'Delivery Notice',
+    label: '服务交付报验单',
+    key: 'service.delivery',
+  });
+  request.attributes.push({
+    name: 'delivered_at',
+    label: '实际交付时间',
+    meaning: '服务交付时标',
+    valueType: 'timestamp',
+    required: true,
+  });
+  Object.assign(receipt, {
+    name: 'Acceptance Receipt',
+    label: '服务验收确认',
+    key: 'service.acceptance',
+  });
+  delivery.asOf = delivered;
+  delivery.values.delivered_at = delivered;
+  delivery.values.expired_at = '2026-03-04T02:00:00Z';
+  acceptance.asOf = day60;
+  const target = (stepId: string) => ({ storyId: story.id, stepId });
+  const version: Assumption = {
+    type: 'assumption',
+    id: 'version',
+    category: 'variation_point',
+    status: 'ai_assumed',
+    impact: 'high',
+    summary: '在基础版与替代版之间选择适用版本',
+    rationale: '需核对双方签署的合同版本',
+    currentChoice: '本次适用替代版条款。',
+    alternatives: [
+      {
+        id: 'basic',
+        label: '适用基础版',
+        businessEffect: '不再按替代版判断验收时限',
+      },
+    ],
+    targetRefs: [target(sign.id)],
+  };
+  const terms: Assumption = {
+    type: 'assumption',
+    id: 'terms',
+    category: 'deadline_and_breach',
+    status: 'ai_assumed',
+    impact: 'high',
+    summary: '是否另约验收期限',
+    rationale: '需核对补充协议',
+    currentChoice: defaultRule,
+    alternatives: [
+      {
+        id: 'other',
+        label: '另行约定验收期限',
+        businessEffect: '按补充协议约定的期限验收',
+      },
+    ],
+    targetRefs: [target(acceptance.id)],
+  };
+  const dispute: DisputePlayback = {
+    type: 'dispute_playback',
+    id: 'deadline',
+    title: '验收日期争议',
+    challengerRole: '供货方',
+    claim: '交付后第 59 天即已验收。',
+    status: 'pending_review',
+    evidenceChain: [
+      {
+        stepRef: target(delivery.id),
+        evidenceLabel: request.label,
+        proofField: 'delivered_at',
+        proofValue: delivered,
+        explanation: '核对起算时间',
+      },
+      {
+        stepRef: target(acceptance.id),
+        evidenceLabel: receipt.label,
+        proofField: 'asOf',
+        proofValue: day60,
+        explanation: '核对验收时间',
+      },
+    ],
+    verdict: '按所附凭证核算，供货方主张不成立。',
+  };
+  document.assumptions = [version, terms];
+  document.disputes = [dispute];
+  return {
+    document,
+    story,
+    sign,
+    delivery,
+    acceptance,
+    version,
+    terms,
+    dispute,
+  };
+}
+
+it('accepts separate open decisions at signing and acceptance tied to the same delivery', () => {
+  const { document, dispute } = fixture();
+  expect(strictValidateDomainModel(document).issues).toEqual([]);
+  const proof = projectDisputeEvidenceChain(
+    indexStoryReview(document),
+    dispute,
+  );
+  expect(proof.map((p) => [p.status, p.value])).toEqual([
+    ['supported', delivered],
+    ['supported', day60],
+  ]);
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+});
+
+it('accepts one complete decision covering both steps', () => {
+  const { document, version, terms } = fixture();
+  version.targetRefs.push(...terms.targetRefs);
+  version.currentChoice += ' ' + terms.currentChoice;
+  version.alternatives.push(...terms.alternatives);
+  document.assumptions = [version];
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+});
+
+it('accepts a verdict supplying the known default on that same chain', () => {
+  const { document, terms, dispute } = fixture();
+  terms.currentChoice = '本次验收无另约。';
+  dispute.verdict = '适用替代版，' + defaultRule;
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+});
+
+it('respects an actual earlier acceptance instead of enforcing the default date', () => {
+  const { document, acceptance, dispute } = fixture();
+  acceptance.asOf = day59;
+  acceptance.narration = '买方已于交付后第 59 天提前验收。';
+  dispute.evidenceChain[1].proofValue = day59;
+  dispute.verdict = '已提前验收，以实际验收时点为准。';
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+});
+
+it('accepts a signing and delivery prerequisite resolved across stories', () => {
+  const { document, story, acceptance, delivery, dispute, terms } = fixture();
+  story.steps.pop();
+  const linked = {
+    ...story,
+    id: 'inspection',
+    prerequisites: [{ storyId: story.id, stepId: delivery.id }],
+    steps: [
+      { ...acceptance, sequence: 1, basedOn: [story.id + '#' + delivery.id] },
+    ],
+  };
+  document.stories.push(linked);
+  terms.targetRefs[0].storyId = linked.id;
+  dispute.evidenceChain[1].stepRef.storyId = linked.id;
+  expect(strictValidateDomainModel(document).issues).toEqual([]);
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+  linked.prerequisites = [];
+  expect(acceptanceReviewIssues(document).join(' ')).toMatch(
+    /delivery|prerequisite/iu,
+  );
+});
+
+type Example = ReturnType<typeof fixture>;
+const invalid: Record<string, (example: Example) => void> = {
+  'missing version decision': ({ document, terms }) => {
+    document.assumptions = [terms];
+  },
+  'missing exception decision': ({ document, version, dispute }) => {
+    document.assumptions = [version];
+    dispute.verdict = defaultRule;
+  },
+  'closed version': ({ version }) => {
+    version.status = 'user_confirmed';
+  },
+  'dismissed exception': ({ terms }) => {
+    terms.status = 'dismissed';
+  },
+  'low impact': ({ version }) => {
+    version.impact = 'low';
+  },
+  'no alternative': ({ terms }) => {
+    terms.alternatives = [];
+  },
+  'unchanged alternative': ({ version }) => {
+    version.alternatives[0].label = version.currentChoice;
+  },
+  'no alternative business effect': ({ terms }) => {
+    terms.alternatives[0].businessEffect = ' ';
+  },
+  'same title and dates under another contract': ({
+    document,
+    story,
+    version,
+  }) => {
+    const other = structuredClone(story);
+    other.id = 'unrelated';
+    document.stories.push(other);
+    version.targetRefs[0].storyId = other.id;
+  },
+  'a different delivery in the same story': ({
+    story,
+    delivery,
+    acceptance,
+  }) => {
+    const other = {
+      ...structuredClone(delivery),
+      id: 'second-delivery',
+      sequence: 3,
+    };
+    story.steps.splice(2, 0, other);
+    acceptance.sequence = 4;
+    acceptance.basedOn = [other.id];
+  },
+  'missing delivery dependency': ({ acceptance, sign }) => {
+    acceptance.basedOn = [sign.id];
+  },
+  'unresolvable decision target': ({ terms }) => {
+    terms.targetRefs[0].stepId = 'missing';
+  },
+  'missing dispute': ({ document }) => {
+    document.disputes = [];
+  },
+  'only one timestamp': ({ dispute }) => {
+    dispute.evidenceChain.pop();
+  },
+  'unresolvable proof target': ({ dispute }) => {
+    dispute.evidenceChain[1].stepRef.stepId = 'missing';
+  },
+  'stale proof': ({ dispute }) => {
+    dispute.evidenceChain[1].proofValue = day59;
+  },
+  'missing proof field': ({ dispute }) => {
+    dispute.evidenceChain[0].proofField = 'missing';
+  },
+  '59 days despite two supported timestamps': ({ dispute, acceptance }) => {
+    acceptance.asOf = day59;
+    dispute.evidenceChain[1].proofValue = day59;
+  },
+  'default term wrongly treated as unknown': ({ terms }) => {
+    terms.currentChoice =
+      '无另约且未更早验收时，交付后 60 天推定验收的期限尚未确定。';
+  },
+  'a 60-day window anchored to the signing instead of the delivery': ({
+    terms,
+  }) => {
+    terms.currentChoice = '无另约且未提前验收时，签约后 60 天推定验收。';
+  },
+  'contradictory choice marking the default under review': ({ terms }) => {
+    terms.currentChoice =
+      '无另约且未提前验收时，交付后 60 天推定验收，但默认验收天数仍未知。';
+  },
+  'prior acceptance ignored': ({ story, acceptance }) => {
+    const earlier = {
+      ...structuredClone(acceptance),
+      id: 'early',
+      asOf: day59,
+      narration: '买方已经提前验收。',
+    };
+    story.steps.splice(2, 0, earlier);
+    acceptance.sequence = 4;
+  },
+  'prior acceptance condition omitted': ({ terms }) => {
+    terms.currentChoice = '无另约时，交付后 60 天推定验收。';
+  },
+  'default only in another delivery verdict': ({
+    document,
+    dispute,
+    terms,
+    story,
+  }) => {
+    terms.currentChoice = '本次验收无另约。';
+    const otherStory = structuredClone(story);
+    otherStory.id = 'unrelated';
+    document.stories.push(otherStory);
+    const otherDispute = structuredClone(dispute);
+    otherDispute.id = 'other-dispute';
+    otherDispute.verdict = defaultRule;
+    for (const proof of otherDispute.evidenceChain)
+      proof.stepRef.storyId = otherStory.id;
+    document.disputes = [dispute, otherDispute];
+  },
+  'default only in a claim': ({ terms, dispute }) => {
+    terms.currentChoice = '无另约。';
+    dispute.claim = defaultRule;
+  },
+  'default only in an alternative': ({ terms }) => {
+    terms.currentChoice = '无另约。';
+    terms.alternatives[0].label = defaultRule;
+  },
+  'alternative version not selected': ({ version }) => {
+    version.currentChoice = '适用基础版。';
+    version.alternatives[0].label = '适用替代版';
+  },
+  'exception overrides the default': ({ terms }) => {
+    terms.currentChoice = '已有另约，提前验收，交付后 60 天推定验收不适用。';
+  },
+};
+
+it.each(Object.entries(invalid))('rejects %s', (_, mutate) => {
+  const example = fixture();
+  mutate(example);
+  expect(acceptanceReviewIssues(example.document)).not.toEqual([]);
+});

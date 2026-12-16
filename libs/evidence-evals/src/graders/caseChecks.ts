@@ -134,7 +134,7 @@ export const caseChecks = object({
   firstStory,
   firstJourney: object({ minStories: positive }),
   assumptionReview: flag,
-  reviewAssumptionPatterns: names,
+  reviewEvidence: object({ mode: z.literal('alternateAcceptance') }),
   disputePlayback: flag,
   variationOf: text,
   fullSensors: flag,
