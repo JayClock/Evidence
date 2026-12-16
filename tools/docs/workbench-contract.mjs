@@ -41,6 +41,7 @@ export function resolveBoards(canvas, library) {
         ...node,
         ...changes,
         ref,
+        replaced: slots !== undefined,
         children: (slots ?? children(source)).flatMap((child) =>
           expand(child, slots ? {} : scope, next),
         ),
@@ -143,6 +144,73 @@ export function checkWorkbench(canvas, library) {
     );
     if (id === 'B2l59')
       row(part(board, 'studio314'), 'empty/submit', null, controls.disabledMd);
+  }
+  function checkActions(area, toolbar, pending = false) {
+    const actions = area.part(toolbar, 'Actions');
+    area.row(
+      actions,
+      'Toolbar/Actions',
+      'Delivery',
+      ...(pending ? ['ButtonXs'] : []),
+      controls.ghostIcon,
+      'Kbd',
+      controls.ghostIcon,
+    );
+  }
+  for (const id of [
+    'FCNn1',
+    'l31VsX',
+    'DLhc4',
+    'storyFirst331',
+    'storyFirst417',
+    'localDraft',
+  ]) {
+    const area = region(id);
+    const { board, part, row, instance, fail } = area;
+    const shell = instance(board, 'Workbench', 'Workbench');
+    const [toolbar] = row(part(shell, 'Bar'), 'Workbench/Bar', 'Toolbar');
+    checkActions(area, toolbar);
+    for (const slot of ['Stage', 'Graph']) {
+      const content = part(shell, slot);
+      if (!content?.replaced || !children(content).length)
+        fail(`Workbench/${slot}`, 'empty or default', 'slot content');
+    }
+    const [rail] = row(part(shell, 'Rail'), 'Workbench/Rail', 'j05HeD');
+    const [heading, filters, list] = row(
+      rail,
+      'Rail/FlowNavigatorRail',
+      null,
+      'l7wGHP',
+      null,
+    );
+    row(heading, 'Rail/header', null, controls.ghostIconXs);
+    row(
+      filters,
+      'Rail/filters/search-unready-type',
+      'Input',
+      'ButtonXs',
+      'Select',
+    );
+    if (id === 'localDraft') {
+      if (children(list)[0]?.content !== '暂无业务流')
+        fail('Rail/empty', children(list)[0]?.content, '暂无业务流');
+    } else {
+      const active = instance(list, 'Rail/selected', 'NavActive');
+      const title = children(active)[0]?.content;
+      if (
+        !id.startsWith('storyFirst') &&
+        (children(list)[0]?.content !== '业务故事' ||
+          !title?.startsWith('主线 · 直接签约'))
+      )
+        fail('Rail/selected', title, '业务故事 / 主线 · 直接签约');
+    }
+  }
+  const triage = region('vhH3v');
+  for (const id of ['studio516', 'studio531']) {
+    const toolbar = triage.part(triage.board, id);
+    if (toolbar?.ref !== 'Toolbar')
+      triage.fail(id, describe(toolbar), 'Toolbar');
+    checkActions(triage, toolbar, id === 'studio516');
   }
   return errors;
 }

@@ -338,6 +338,29 @@ test('accepts copy overrides but not a hidden or undersized submit', () => {
   assert.match(check(), /B2l59.*submit.*ButtonDefault.*ButtonMd/);
 });
 
+test('checks Rail slots and nested filters rather than unused defaults', () => {
+  const { board, master, check } = shippedPair();
+  const slot = board('studio345').descendants['ui:Rail'];
+  const [rail] = slot.children;
+  master('Rail').children = [rail];
+  slot.children = [];
+  assert.match(check(), /FCNn1.*Workbench\/Rail.*missing.*FlowNavigatorRail/);
+  slot.children = [rail];
+  rail.descendants['ui:vnYh0/ui:MVvhK'] = { enabled: false };
+  assert.match(check(), /FCNn1.*filters.*expected Input/);
+  delete rail.descendants['ui:vnYh0/ui:MVvhK'];
+  master('G7iho').ref = 'ButtonOutline';
+  assert.match(check(), /filters.*ButtonOutline.*ButtonXs/);
+});
+
+test('requires the pending action separately from delivery, only before confirmation', () => {
+  const { board, check } = shippedPair();
+  const pending = board('studio516').descendants['ui:Actions'].children;
+  const complete = board('studio531').descendants['ui:Actions'].children;
+  complete.splice(1, 0, ...pending.splice(1, 1));
+  assert.equal(check().match(/vhH3v.*Toolbar\/Actions/g)?.length, 2);
+});
+
 test('retains the shared shells, unsent source and settings actions on the shipped boards', () => {
   const canvas = JSON.parse(read('docs/workbench.pen'));
   const boards = canvas.children.flatMap((p) => p.children);

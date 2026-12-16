@@ -4319,6 +4319,146 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "frame",
+              "id": "l7wGHP",
+              "name": "FlowFilterBar",
+              "width": 264,
+              "reusable": true,
+              "gap": 4,
+              "padding": [
+                0,
+                8,
+                4,
+                8
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "id": "MVvhK",
+                  "type": "ref",
+                  "ref": "Input",
+                  "name": "搜索流程或步骤",
+                  "width": "fill_container",
+                  "descendants": {
+                    "InputLabel": {
+                      "content": "搜索流程…"
+                    }
+                  }
+                },
+                {
+                  "id": "G7iho",
+                  "type": "ref",
+                  "ref": "ButtonXs",
+                  "name": "仅未就绪",
+                  "descendants": {
+                    "DDIkd": {
+                      "enabled": true
+                    },
+                    "ButtonXsLabel": {
+                      "content": "仅未就绪"
+                    }
+                  }
+                },
+                {
+                  "id": "qB1Wr",
+                  "type": "ref",
+                  "ref": "Select",
+                  "name": "流程类型",
+                  "width": 62,
+                  "descendants": {
+                    "SelectLabel": {
+                      "content": "全部"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "j05HeD",
+              "name": "FlowNavigatorRail",
+              "width": 264,
+              "stroke": "$border",
+              "strokeWidth": {
+                "right": 1
+              },
+              "fill": "$surface",
+              "reusable": true,
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "ETIN4",
+                  "name": "流程导航标题",
+                  "width": "fill_container",
+                  "height": 38,
+                  "padding": [
+                    0,
+                    12
+                  ],
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "mBpjD",
+                      "name": "流程导航",
+                      "fill": "$muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "600",
+                      "content": "流程导航"
+                    },
+                    {
+                      "id": "VkeYX",
+                      "type": "ref",
+                      "ref": "H9eZ9",
+                      "name": "折叠全部",
+                      "descendants": {
+                        "E53nVS": {
+                          "icon": "chevrons-up"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "vnYh0",
+                  "type": "ref",
+                  "ref": "l7wGHP",
+                  "name": "内联筛选",
+                  "width": "fill_container"
+                },
+                {
+                  "type": "frame",
+                  "id": "RgWPc",
+                  "name": "分组与空态",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 8,
+                  "padding": [
+                    4,
+                    8,
+                    8,
+                    8
+                  ],
+                  "slot": [],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "IreA6",
+                      "name": "暂无业务流",
+                      "fill": "$muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": "$text-control",
+                      "fontWeight": "600",
+                      "content": "暂无业务流"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

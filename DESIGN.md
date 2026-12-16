@@ -287,9 +287,10 @@ These 4 colors encode Peter Coad's 4-color archetype model across both the **Com
     2. Center: Segmented `ToggleGroup` (`业务视角` | `工程视角 ⇧D`)
     3. Right: `[● 交付 / 交付就绪 N/M 步 ↗]` → `[◨ CompanionGraphToggle]` → `[🔍 ⌘K]` → `[⚙ Settings]`
   - **Left Rail (`FlowNavigatorRail`)**: Default `264px` width (resizable), `bg-surface`, `1px` right `$border`.
-    - Header (`36px`): `流程导航` + `⌃` collapse-all button.
-    - Inline toolbar: `[搜索流程...]` + `[≡ 仅未就绪]` + `[全部 ⌄]` dropdown (never a separate popover).
-    - Sections in order: `待确认收件箱` (when items exist) → `业务流` / `自动推导流程` → `支撑域` → `查阅故事`.
+    - Header (`38px`): `流程导航` + `折叠全部` (ghost/icon-xs).
+    - `Workbench.Rail` → `FlowNavigatorRail` → inline `FlowFilterBar`: `[搜索流程…]` (Input/sm), `[仅未就绪]` (outline/xs, accent when pressed) and `[全部 ⌄]` (SelectField/sm). Never move these into a popover.
+    - Show applicable sections in order: `待确认收件箱` (assumptions and disputes) → `端到端旅程` (acts / 幕) → `业务故事` (by context, with 主线 / 片段 / 违约 roles) → `自动推导流程` → `支撑域` → `查阅故事`. In `commodity-rfp`, `主线 · 直接签约` belongs to 商品销售订单, not a journey.
+    - Distinguish `暂无业务流` from a filtered `没有匹配的业务流`. The initial empty inbox is absent; after the last item show `暂无待确认项`. Only pending assumptions produce the independent top-bar `待确认 N` (outline/xs), alongside the dark delivery action.
   - **Center Main Stage (`StoryFirstStage`)**: Flex-1 fluid width, `bg-surface` / `bg-background`.
     - Top: Story title, optional `链式联调` button (Engineering Lens only), readiness counter (`已就绪 N/M 步`).
     - Body: Vertical stack of expandable Story Step Cards (`PictogramSentenceRow` + evidence table + inline `StepEngineeringXRay` in Engineering Lens).
