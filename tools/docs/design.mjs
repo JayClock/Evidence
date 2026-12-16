@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { renderOutputs } from './render-theme.mjs';
+import { publish } from './sync-theme.mjs';
 import { designContract } from './design-tokens.mjs';
 
 function consumers(group, key) {
@@ -47,8 +49,22 @@ function plan(design) {
 }
 
 try {
-  if (process.argv[2] !== 'plan') throw new Error('Expected design:plan');
-  console.log(JSON.stringify(plan(readFileSync('DESIGN.md', 'utf8')), null, 2));
+  const design = readFileSync('DESIGN.md', 'utf8');
+  const mode = process.argv[2];
+  if (mode === 'plan') console.log(JSON.stringify(plan(design), null, 2));
+  else if (mode === 'check') {
+    const { checkDesign } = await import('./check-design.mjs');
+    const errors = await checkDesign(process.cwd());
+    if (errors.length) throw new Error(errors.join('\n'));
+    console.log(
+      'Offline theme checks passed. Editor and packaged review are separate.',
+    );
+  } else if (mode === 'sync') {
+    const contract = designContract(design);
+    const outputs = await renderOutputs(design, contract);
+    const files = publish(process.cwd(), outputs, design);
+    console.log(JSON.stringify({ files, review: 'PENCIL_PENDING' }));
+  } else throw new Error('Expected design:plan, design:sync or design:check');
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

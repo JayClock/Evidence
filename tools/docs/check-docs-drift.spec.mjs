@@ -1,15 +1,31 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { checkPencil, controls } from './check-pencil.mjs';
 import { checkWorkbench, resolveBoards } from './workbench-contract.mjs';
 import { color, designContract } from './design-tokens.mjs';
-import { checkDesignTokens } from './check-design.mjs';
 import {
+  checkDesignTokens,
   checkMotionTokens,
+  checkRenderer,
+} from './check-design.mjs';
+import {
+  cssPath,
+  tsPath,
+  rendererPath,
+  renderOutputs,
+} from './render-theme.mjs';
+import { publish } from './sync-theme.mjs';
+import {
   evaluateDocsDrift,
   extractNxCommandsFromMarkdown,
   extractVitePressSidebarLinks,
@@ -524,10 +540,7 @@ test('compares semantic alias targets and scoped overrides, not only resolved co
   assert.equal(color('#fff'), color('#ffffffff'));
   assert.equal(color('#64748b59'), color('rgb(100 116 139 / 35%)'));
   const contract = designContract(read('DESIGN.md'));
-  const css =
-    read('apps/desktop/src/renderer/styles.css') +
-    '\n' +
-    read('libs/desktop/ui-kit/src/tokens/dev-mode.css');
+  const css = read(cssPath);
   const check = (value) =>
     checkDesignTokens(contract, value, contract.variables);
   assert.deepEqual(check(css), []);
@@ -578,6 +591,80 @@ test('compares semantic alias targets and scoped overrides, not only resolved co
   );
 });
 
+test('requires the active theme import, local CEL and reduced-motion scopes', () => {
+  const css = read(cssPath);
+  const renderer = read(rendererPath);
+  assert.deepEqual(checkRenderer(renderer, css), []);
+  for (const source of [
+    renderer.replace(/^@import .*theme.generated.css';/m, ''),
+    renderer.replace('theme.generated.css', 'dev-mode.css'),
+    renderer + '\n:root {--color-primary: red}',
+    renderer + '\n.viewer {--duration-flow: 1s}',
+    renderer.replace('reduce)', 'no-preference)'),
+  ])
+    assert.notDeepEqual(checkRenderer(source, css), []);
+  const contract = designContract(read('DESIGN.md'));
+  assert.match(
+    checkDesignTokens(
+      contract,
+      css + '\n@theme static { --color-primary: red }',
+      contract.variables,
+    ).join('\n'),
+    /duplicate/,
+  );
+  assert.match(
+    checkDesignTokens(
+      contract,
+      css.replace('.contract-cel', '.everything'),
+      contract.variables,
+    ).join('\n'),
+    /contract-cel/,
+  );
+});
+
+test('sync recreates absent outputs, preserves hand edits and rolls back partial replacement', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'design-sync-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const file = (name) => path.join(root, name);
+  mkdirSync(path.dirname(file(tsPath)), { recursive: true });
+  const design = read('DESIGN.md');
+  writeFileSync(file('DESIGN.md'), design);
+  const outputs = await renderOutputs(design, designContract(design));
+  assert.deepEqual(publish(root, outputs, design), [tsPath, cssPath]);
+  assert.deepEqual(publish(root, outputs, design), []);
+  const edited = design
+    .replace('spacing-control-md: 32', 'spacing-control-md: 36')
+    .replace('flow_primary: "#2563eb"', 'flow_primary: "#123456"');
+  writeFileSync(file('DESIGN.md'), edited);
+  const next = await renderOutputs(edited, designContract(edited));
+  assert.match(next.get(cssPath), /--spacing-control-md: 36px/);
+  assert.match(next.get(tsPath), /flow_primary: '#123456'/);
+  assert.equal(
+    next.get('DESIGN.md').split('<!-- theme:begin')[0],
+    edited.split('<!-- theme:begin')[0],
+  );
+  assert.throws(
+    () =>
+      publish(root, next, edited, (src, dest) => {
+        if (dest === file(cssPath)) throw new Error('interrupted');
+        renameSync(src, dest);
+      }),
+    /interrupted/,
+  );
+  for (const name of [cssPath, tsPath])
+    assert.equal(readFileSync(file(name), 'utf8'), outputs.get(name));
+  writeFileSync(file(cssPath), outputs.get(cssPath) + '/* manual */');
+  assert.throws(() => publish(root, next, edited), /manual changes/);
+  assert.equal(readFileSync(file(tsPath), 'utf8'), outputs.get(tsPath));
+  await assert.rejects(
+    renderOutputs(
+      design.replace('| Size |', '| Custom |'),
+      designContract(design),
+    ),
+    /manually edited/,
+  );
+});
+
 test('checks actual category and HTTP exports independently of the generated text', async () => {
   const { CATEGORY_TOKENS } = await import(
     '../../libs/desktop/ui-kit/src/tokens/categoryVisuals.ts'
@@ -604,7 +691,7 @@ test('checks actual category and HTTP exports independently of the generated tex
 
 test('detects a motion token drifting from the design contract', () => {
   const design = read('DESIGN.md');
-  const css = read('apps/desktop/src/renderer/styles.css');
+  const css = read(cssPath);
   const canvas = JSON.parse(read('docs/workbench.pen'));
   const { variables } = checkPencil(
     canvas,

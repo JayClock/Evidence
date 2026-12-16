@@ -1,4 +1,4 @@
-// Generated from DESIGN.md by pnpm design:sync. Do not edit.
+/* Generated from DESIGN.md by pnpm design:sync. Do not edit. sha256:10bf274cb76097955c97e8836eed35901a920acd3e6483cd2446ffcf6a1cf5db */
 export const visuals = {
   domain_context: '#334155',
   domain_context_subtle: '#f1f5f9',

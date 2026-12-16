@@ -24,11 +24,7 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { loadNxGraph } from '../architecture/check-c4-drift.mjs';
-import { checkPencil } from './check-pencil.mjs';
-import { checkWorkbench } from './workbench-contract.mjs';
-import { designContract } from './design-tokens.mjs';
-import { motionTokens } from './theme-schema.mjs';
-import { checkDesignTokens } from './check-design.mjs';
+import { checkDesign } from './check-design.mjs';
 
 export const DOCS_DIR = path.join('apps', 'docs');
 export const VITEPRESS_CONFIG_PATH = path.join(
@@ -784,64 +780,6 @@ function collectRepoMarkdownPaths(rootDir) {
   return [...paths].sort();
 }
 
-export function checkMotionTokens(design, css, pencilVariables) {
-  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(
-    design,
-  )?.[1];
-  const yaml = frontmatter && parseDocument(frontmatter);
-  if (!yaml || yaml.errors.length)
-    return ['DESIGN.md: invalid YAML frontmatter.'];
-  const theme = /@theme static\s*\{/.exec(css);
-  // Use the first declaration (the theme), not a reduced-motion override.
-  const valueOf = (name) =>
-    theme &&
-    new RegExp(`--${name}\\s*:\\s*([^;]+);`)
-      .exec(css.slice(theme.index))?.[1]
-      .trim();
-  const normalize = (value) =>
-    typeof value === 'string' ? value.replace(/\s+/g, '') : value;
-  const errors = [];
-  for (const [token, [duration, ease]] of Object.entries(motionTokens)) {
-    const value = yaml.getIn(['motion', token]);
-    const ms = value?.get?.('duration');
-    const curve = value?.get?.('timingFunction');
-    if (
-      !/^\d+ms$/.test(ms ?? '') ||
-      value?.get?.('delay') !== '0ms' ||
-      typeof curve !== 'string'
-    ) {
-      errors.push(
-        `DESIGN.md: motion.${token} needs duration, 0ms delay and timingFunction.`,
-      );
-      continue;
-    }
-    for (const [name, expected] of [
-      [`duration-${duration}`, ms],
-      [`ease-${ease}`, curve],
-    ]) {
-      if (normalize(valueOf(name)) !== normalize(expected))
-        errors.push(
-          `styles.css: --${name} must match DESIGN.md motion.${token} (${expected}).`,
-        );
-      const pen =
-        pencilVariables?.[
-          `motion-${name}${name.startsWith('duration-') ? '-ms' : ''}`
-        ];
-      if (
-        name.startsWith('duration-')
-          ? pen?.type !== 'number' ||
-            pen.value !== Number.parseInt(expected, 10)
-          : pen?.type !== 'string' ||
-            normalize(pen.value) !== normalize(expected)
-      )
-        errors.push(
-          `Pencil: motion-${name} got ${pen?.type} ${pen?.value}, expected DESIGN.md motion.${token} (${expected}).`,
-        );
-    }
-  }
-  return [...new Set(errors)];
-}
-
 /** Run the full offline documentation anti-drift check on `rootDir`. */
 export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
   const configAbs = path.join(rootDir, VITEPRESS_CONFIG_PATH);
@@ -891,38 +829,8 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
     sidebarLinks,
     matchCoverFiles,
   });
-  if (repoMarkdownPaths.includes('DESIGN.md')) {
-    const read = (file) => readFileSync(path.join(rootDir, file), 'utf8');
-    try {
-      const design = read('DESIGN.md');
-      for (const file of [
-        'state/useWorkspaceLayoutState.ts',
-        'screens/editor/WorkbenchSplitters.tsx',
-      ]) {
-        const source = read('apps/desktop/src/renderer/' + file);
-        for (const side of ['navigator', 'companion'])
-          if (!source.includes('WORKSPACE_PANES.' + side))
-            errors.push(file + ': use WORKSPACE_PANES.' + side);
-      }
-      const css = read('apps/desktop/src/renderer/styles.css');
-      const canvas = JSON.parse(read('docs/workbench.pen'));
-      const library = JSON.parse(read('docs/ui.lib.pen'));
-      const pencil = checkPencil(canvas, library);
-      for (const warning of pencil.warnings) console.warn(warning);
-      errors.push(
-        ...pencil.errors,
-        ...checkWorkbench(canvas, library),
-        ...checkMotionTokens(design, css, pencil.variables),
-        ...checkDesignTokens(
-          designContract(design),
-          css + '\n' + read('libs/desktop/ui-kit/src/tokens/dev-mode.css'),
-          pencil.variables,
-        ),
-      );
-    } catch (error) {
-      errors.push(`Design contract: ${error.message}`);
-    }
-  }
+  if (repoMarkdownPaths.includes('DESIGN.md'))
+    errors.push(...(await checkDesign(rootDir)));
   return errors;
 }
 

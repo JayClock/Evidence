@@ -5,7 +5,7 @@ status: active
 theme: light
 sources:
   css: apps/desktop/src/renderer/styles.css
-  dev_tokens: libs/desktop/ui-kit/src/tokens/dev-mode.css
+  generated_css: libs/desktop/ui-kit/src/tokens/theme.generated.css
   generated_ts: libs/desktop/ui-kit/src/tokens/theme.generated.ts
   domain_tokens: libs/desktop/ui-kit/src/tokens/categoryVisuals.ts
   flow_tokens: libs/desktop/ui-kit/src/tokens/flowVisuals.ts
@@ -14,7 +14,7 @@ sources:
   canvas: docs/workbench.pen
 fonts:
   sans: "'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif"
-  mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+  mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace"
 colors:
   background: "#f8fafc"
   surface: "#ffffff"
@@ -340,6 +340,16 @@ Use the base role for text, and its -subtle, -business, -border and -border-mute
 
 ## 6. Component Stylings
 
+<!-- theme:begin sha256:ae594afdc2c15ff65166d72628c1f9de50c5fcd702e42603091eb9cd9ac3e554 -->
+
+| Size | Height (px) | Font (px) | Radius (px) |
+| ---- | ----------- | --------- | ----------- |
+| xs   | 24          | 11        | 4           |
+| sm   | 28          | 12        | 6           |
+| md   | 32          | 13        | 6           |
+
+<!-- theme:end -->
+
 - **Primary CTA (Delivery)**: High-contrast dark pill/button (`fill: $foreground`, `text: $primary-foreground`, status dot `6px` in `$success` / `$warning` / `$destructive`, tabular progress chip `bg-primary-foreground/15`).
 - **Primary CTA (Forms / Modals)**: Brand (`fill: $primary`, hover `$primary-hover`, `text: $primary-foreground`, `radius-control`).
 - **Control sizes**: `xs` uses `spacing-control-xs` / `text-control-xs` (compact radius); `sm` uses `spacing-control` / `text-control`; `md` uses `spacing-control-md` / `text-control-md`. `icon` and `icon-xs` are square sm and xs targets. Focus, loading and disabled states retain the size. Dashboard open is outline/md and submit is default/md; both share the standard radius with sm, not its height.
@@ -419,7 +429,7 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 
 ## 10. Agent Implementation & Sync Guide
 
-1. **CSS & Tailwind v4 (`apps/desktop/src/renderer/styles.css`)**: All semantic color and motion tokens live in `@theme static`. Domain 4-color tokens live in `libs/desktop/ui-kit/src/tokens/categoryVisuals.ts`; engineering canvas tokens live in `libs/desktop/ui-kit/src/tokens/dev-mode.css`.
+1. **Theme**: Edit frontmatter here only. Run `pnpm design:plan` to review changes, then `pnpm design:sync` in a dedicated worktree. Commit the generated CSS, TypeScript and table with the contract. Never patch generated values or individual instances. The renderer imports the static Tailwind theme; local CEL aliases stay on the contract viewer. Fonts follow the shipped UI stack and Tailwind monospace defaults.
 2. **Design Canvas (`docs/workbench.pen`)**: Use `ui` → `ui.lib.pen` beside the canvas. Keep shared styles on masters. Instances may set copy, icon, state, position, dimensions or slot content, not style. Shared `colors` map underscores to hyphens (`--color-*`, `$ui:*`); `domain_*_business` / `*_border_muted`, edges, flows and HTTP method roles follow the respective TypeScript sources above (PATCH uses PUT). `css_aliases` and `cel_overrides` are code-only; `design_*` is illustration-only. `metrics` map directly, `radii.sm/md` to `radius-control/card`, `layout` to `spacing-*` except the two JS pane defaults. `motion-duration-*-ms` uses numeric milliseconds; `motion-ease-*` stores the exact timing function.
    - Row 0: `00 · Evidence Studio / Design System & Tokens`
    - Row 1 (`01a`–`01e`): Dashboard states & Create Project / Drop Overlay
@@ -427,7 +437,7 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
    - Row 3 (`03a`–`03e`): Unified Settings (5 Tabs)
    - Row 4 (`04a`–`04f`): Local draft & save, conversation, confirmation, provenance, chain debug and Bruno review. `04c` uses the procurement assumption fixture, not the `02a` story. Example counts are not product constants.
 3. **Verification**: `workspace:docs-check` checks references, overrides and literal paints, and compares the token contract in this file, renderer CSS and Pencil. `workspace:desktop-motion-check` rejects legacy motion classes. Packaged Chromium smoke tests run both motion preferences.
-4. **Sync Rule**: When updating a visual or motion token, update `DESIGN.md`, `styles.css` (or `categoryVisuals.ts` / `dev-mode.css`), and `docs/ui.lib.pen` variables together. Reopen a relocated copy with the consumer before replacing a pair; verify both changed styles and unchanged local labels.
+4. **Acceptance**: Run `pnpm design:check` or `pnpm docs:check`. Offline agreement is not a visual sign-off. Reopen a relocated copy with the consumer before replacing a pair; verify both changed styles and unchanged local labels.
 
 ### Pencil 2.28 sizing and review
 
