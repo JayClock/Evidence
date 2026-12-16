@@ -26,7 +26,9 @@ import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { loadNxGraph } from '../architecture/check-c4-drift.mjs';
 import { checkPencil } from './check-pencil.mjs';
 import { checkWorkbench } from './workbench-contract.mjs';
-import { checkDesignTokens, designContract } from './design-tokens.mjs';
+import { designContract } from './design-tokens.mjs';
+import { motionTokens } from './theme-schema.mjs';
+import { checkDesignTokens } from './check-design.mjs';
 
 export const DOCS_DIR = path.join('apps', 'docs');
 export const VITEPRESS_CONFIG_PATH = path.join(
@@ -781,15 +783,6 @@ function collectRepoMarkdownPaths(rootDir) {
 
   return [...paths].sort();
 }
-
-const motionTokens = {
-  'state-change': ['state', 'state'],
-  'disclosure-expand': ['disclosure', 'enter'],
-  'panel-toggle': ['panel', 'enter'],
-  'surface-enter': ['enter', 'enter'],
-  'surface-exit': ['exit', 'exit'],
-  'flow-pulse': ['flow', 'flow'],
-};
 
 export function checkMotionTokens(design, css, pencilVariables) {
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(

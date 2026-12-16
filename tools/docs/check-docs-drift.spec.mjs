@@ -6,7 +6,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { checkPencil, controls } from './check-pencil.mjs';
 import { checkWorkbench, resolveBoards } from './workbench-contract.mjs';
-import { color, designContract, checkDesignTokens } from './design-tokens.mjs';
+import { color, designContract } from './design-tokens.mjs';
+import { checkDesignTokens } from './check-design.mjs';
 import {
   checkMotionTokens,
   evaluateDocsDrift,
@@ -497,6 +498,26 @@ test('retains the shared shells, unsent source and settings actions on the shipp
       id === 'I3Nm0w' || id === 'f1hGyz',
     );
   }
+});
+
+test('the theme inventory rejects missing, ambiguous or unconsumed roles before projecting', () => {
+  const design = read('DESIGN.md');
+  for (const [from, to, message] of [
+    [
+      '  primary_hover:',
+      '  primary-hover: "#fff"\n  primary_hover:',
+      /duplicate normalized/,
+    ],
+    ['spacing-control: 28', 'spacing-control: 28px', /unitless px/],
+    ['  primary: code-key', '  primary: primary', /cyclic alias/],
+    ['  card: surface', '  card: flow-primary', /unknown target/],
+    ['  ring: "#2f5d8f59"', '  ring: "rgb(0 0 0 / 100.01%)"', /invalid color/],
+    ['  pill: 9999', '  unknown: 8', /unknown role/],
+    ['  pill: 9999', '', /missing role/],
+    ['delay: 0ms', 'delay: 1ms', /invalid duration/],
+    ['  mono:', '  body:', /unknown role/],
+  ])
+    assert.throws(() => designContract(design.replace(from, to)), message);
 });
 
 test('compares semantic alias targets and scoped overrides, not only resolved colors', () => {
