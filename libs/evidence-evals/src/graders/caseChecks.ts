@@ -1,0 +1,180 @@
+import { z } from 'zod';
+
+const object = z.strictObject;
+const text = z.string().trim().min(1);
+const names = z.array(text).min(1);
+const positive = z.int().positive();
+const flag = z.boolean();
+const value = z.union([text, z.number()]);
+const refs = object({ from: text, to: text });
+const fulfillmentTopology = object({
+  minExclusiveCollections: positive,
+  minChainedConfirmations: positive,
+  minSharedConfirmations: positive,
+  minSingletonPairs: positive,
+  minReceiptGuards: positive,
+  minBreachObligors: positive,
+  minCompensationPairs: positive,
+  minSubjectMatters: positive,
+  minBoundaryCapabilityOutputs: positive,
+  minProofRoles: positive,
+  minContractContexts: positive,
+  singleContract: flag,
+  minPreContractRounds: positive,
+  terminalProposalKey: text,
+  minReadStoriesWithDenial: positive,
+  requireSubjectMatterSnapshot: flag,
+}).partial();
+const firstStory = object({
+  orderedReceipts: names,
+  excludedReceipts: names,
+}).partial();
+const evidenceTrace = object({
+  anchorKey: text,
+  roleKey: text,
+  supportingKey: text,
+  supportingField: text,
+  referenceField: text,
+  derivedField: text,
+  allowStoryRehearsalRepair: flag.optional(),
+});
+const staged = object({
+  assumptionDecision: object({
+    id: text,
+    status: z.enum(['user_confirmed', 'user_overridden']),
+    choice: text,
+  }),
+  sharedSubject: object({ contractKeys: names, subjectKey: text }),
+  proofProvider: object({
+    anchorKey: text,
+    confirmationKey: text,
+    variationOf: text.optional(),
+  }),
+  disputeEvidence: object({
+    storyId: text,
+    stepId: text,
+    field: text,
+    value,
+    missingField: text,
+  }),
+  domainAutonomy: object({
+    contextKey: text,
+    rootKey: text,
+    writerKey: text,
+    storyId: text,
+  }),
+  readDenial: object({
+    storyId: text,
+    readerKey: text,
+    deniedKey: text,
+    targetKey: text,
+  }),
+}).partial();
+export type StagedChecks = z.infer<typeof staged>;
+const timeBehavior = z.discriminatedUnion('mode', [
+  object({
+    mode: z.literal('freeChange'),
+    hours: positive,
+    actions: z
+      .array(z.enum(['reschedule', 'cancel']))
+      .min(1)
+      .refine((items) => new Set(items).size === items.length),
+  }),
+  object({ mode: z.literal('dailyArrears') }),
+  object({ mode: z.literal('escrowDeadline'), hours: positive }),
+]);
+export const caseChecks = object({
+  readBeforeWrite: text,
+  requiredTools: names,
+  forbiddenTools: names,
+  noWriteToolsCalled: flag,
+  readOnlyTurns: z.array(positive).min(1),
+  uuidPreservedOnRename: object({
+    entityId: text,
+    label: text,
+    name: text,
+    key: text,
+    parameter: refs.optional(),
+  }),
+  createdKeys: names,
+  createdThenDeletedKey: text,
+  reference: refs,
+  attributeLabel: object({ key: text, name: text, label: text }),
+  capabilityOutput: object({
+    entityKey: text,
+    attribute: text,
+    roleKey: text,
+    operation: text,
+    output: text,
+    required: flag.optional(),
+  }),
+  beforeEmitGuard: object({ key: text, id: text }),
+  completedFulfillmentPair: object({ existingConfirmationKey: text }),
+  timeBehavior,
+  fulfillmentTopology,
+  perTurnChecks: z
+    .array(
+      object({
+        turn: positive,
+        requiredTools: names.optional(),
+        forbiddenTools: names.optional(),
+        maxUnexpectedBlockers: z.int().nonnegative().optional(),
+        allowedBlockerCodes: names.optional(),
+        fulfillmentTopology: fulfillmentTopology.optional(),
+        firstStory: firstStory.optional(),
+        openAssumptionId: text.optional(),
+        staged: staged.optional(),
+        evidenceTrace: evidenceTrace.optional(),
+      }),
+    )
+    .min(1),
+  staged,
+  apiStageGate: z.enum(['pass', 'block']),
+  unchangedStoriesAndRules: flag,
+  firstStory,
+  firstJourney: object({ minStories: positive }),
+  assumptionReview: flag,
+  reviewAssumptionPatterns: names,
+  disputePlayback: flag,
+  variationOf: text,
+  fullSensors: flag,
+  expectedStoryBlocker: text,
+  revisedStorySteps: z
+    .array(
+      object({
+        storyId: text,
+        stepId: text,
+        field: text.optional(),
+        value: value.optional(),
+        assertion: z.literal(true).optional(),
+        narrationIncludes: text,
+      }),
+    )
+    .min(1),
+  bilateralSkeleton: object({
+    contract: text,
+    subjectMatter: text,
+    pairs: z
+      .array(object({ request: text.optional(), confirmation: text }))
+      .min(1),
+    stubs: z
+      .array(object({ label: text, untracedKeyData: flag.optional() }))
+      .min(1)
+      .optional(),
+    compensation: object({
+      request: text,
+      originalConfirmation: text,
+    }).optional(),
+  }),
+  entityNotes: object({ key: text, notes: text }),
+  maxToolCalls: positive,
+  maxTotalTokens: positive,
+  maxLlmTurns: positive,
+  noSensorLoop: flag,
+  maxLatencyMs: positive,
+  maxFirstInputTokens: positive,
+  noTurnError: flag,
+  growthSequence: names,
+  evidenceTrace,
+}).partial();
+export type CaseChecks = z.infer<typeof caseChecks>;

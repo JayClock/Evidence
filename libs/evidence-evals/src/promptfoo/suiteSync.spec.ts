@@ -1,3 +1,4 @@
+import { caseChecks } from '../graders/caseChecks.js';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { parse } from 'yaml';
@@ -158,6 +159,9 @@ it.each([
     expect(provider.config.suite).toBe(suite.tags.suite);
   for (const ref of suite.tests) {
     expect(ref).toMatch(/^file:\/\/cases\/.*\.yaml$/);
-    expect(yaml(ref.slice(7, -5))).toBeInstanceOf(Array);
+    const cases = yaml(ref.slice(7, -5));
+    expect(cases).toBeInstanceOf(Array);
+    if (name !== 'grader-calibration')
+      for (const item of cases) caseChecks.parse(item.vars.checks ?? {});
   }
 });

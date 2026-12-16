@@ -1,0 +1,45 @@
+import { expect, it } from 'vitest';
+import { caseChecks } from './caseChecks.js';
+import EvidenceProvider from '../promptfoo/evidenceProvider.js';
+
+it.each([
+  { typo: true },
+  { fulfillmentTopology: { minTimeWindowRules: 1 } },
+  {
+    perTurnChecks: [
+      {
+        turn: 1,
+        staged: {
+          assumptionDecision: {
+            id: 'x',
+            status: 'user_confirmed',
+            choice: 'x',
+            extra: 1,
+          },
+        },
+      },
+    ],
+  },
+  { requiredTools: [] },
+  { timeBehavior: { mode: 'freeChange', hours: 24, actions: [] } },
+  {
+    timeBehavior: {
+      mode: 'freeChange',
+      hours: 24,
+      actions: ['cancel', 'cancel'],
+    },
+  },
+  { timeBehavior: { mode: 'month' } },
+  { timeBehavior: { mode: 'dailyArrears', hours: 24 } },
+])('rejects unsupported checks %j', (checks) =>
+  expect(caseChecks.safeParse(checks).success).toBe(false),
+);
+it('validates nested checks before invoking the agent', async () => {
+  const provider = new EvidenceProvider({ config: { captureTrace: false } });
+  await expect(
+    provider.callApi('fixture', {
+      prompt: { raw: 'fixture', label: 'test' },
+      vars: { checks: { perTurnChecks: [{ turn: 1, typo: true }] } },
+    }),
+  ).rejects.toThrow('typo');
+});

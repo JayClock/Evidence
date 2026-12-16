@@ -16,116 +16,19 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
-import { stagedIssues, type StagedChecks } from './stagedAssertions.js';
+import { stagedIssues } from './stagedAssertions.js';
+
+import type { CaseChecks } from './caseChecks.js';
+import { dailyArrearsIssues } from './dailyArrears.js';
+import { freeChangeIssues } from './freeChange.js';
+import { escrowDeadlineIssues } from './escrowDeadline.js';
 
 type ToolCall = Extract<
   EvidenceMetadata['toolCalls'][number],
   { sessionUpdate: 'tool_call' }
 >;
-type Identity = { entityId: string; label: string; name: string; key: string };
-export interface CaseChecks {
-  readBeforeWrite?: string;
-  requiredTools?: string[];
-  forbiddenTools?: string[];
-  noWriteToolsCalled?: boolean;
-  readOnlyTurns?: number[];
-  uuidPreservedOnRename?: Identity & {
-    parameter?: { from: string; to: string };
-  };
-  createdKeys?: string[];
-  createdThenDeletedKey?: string;
-  reference?: { from: string; to: string };
-  attributeLabel?: { key: string; name: string; label: string };
-  capabilityOutput?: {
-    entityKey: string;
-    attribute: string;
-    roleKey: string;
-    operation: string;
-    output: string;
-    required?: boolean;
-  };
-  beforeEmitGuard?: { key: string; id: string };
-  completedFulfillmentPair?: { existingConfirmationKey: string };
-  fulfillmentTopology?: {
-    minExclusiveCollections?: number;
-    minChainedConfirmations?: number;
-    minSharedConfirmations?: number;
-    minSingletonPairs?: number;
-    minReceiptGuards?: number;
-    minTimeWindowRules?: number;
-    minBreachObligors?: number;
-    minCompensationPairs?: number;
-    minSubjectMatters?: number;
-    minBoundaryCapabilityOutputs?: number;
-    minProofRoles?: number;
-    minContractContexts?: number;
-    singleContract?: boolean;
-    /** Completed RFP/proposal exchanges along one connected negotiation. */
-    minPreContractRounds?: number;
-    terminalProposalKey?: string;
-    minReadStoriesWithDenial?: number;
-    requireSubjectMatterSnapshot?: boolean;
-  };
-  perTurnChecks?: {
-    turn: number;
-    requiredTools?: string[];
-    forbiddenTools?: string[];
-    maxUnexpectedBlockers?: number;
-    allowedBlockerCodes?: string[];
-    fulfillmentTopology?: CaseChecks['fulfillmentTopology'];
-    firstStory?: CaseChecks['firstStory'];
-    openAssumptionId?: string;
-    staged?: StagedChecks;
-    evidenceTrace?: CaseChecks['evidenceTrace'];
-  }[];
-  staged?: StagedChecks;
-  apiStageGate?: 'pass' | 'block';
-  unchangedStoriesAndRules?: boolean;
-  firstStory?: { orderedReceipts?: string[]; excludedReceipts?: string[] };
-  firstJourney?: { minStories: number };
-  assumptionReview?: boolean;
-  /** Case-specific patterns matched together in one open assumption. */
-  reviewAssumptionPatterns?: string[];
-  disputePlayback?: boolean;
-  variationOf?: string;
-  fullSensors?: boolean;
-  expectedStoryBlocker?: string;
-  revisedStorySteps?: {
-    storyId: string;
-    stepId: string;
-    field?: string;
-    value?: string | number;
-    assertion?: true;
-    narrationIncludes: string;
-  }[];
-  bilateralSkeleton?: {
-    contract: string;
-    subjectMatter: string;
-    pairs: { request?: string; confirmation: string }[];
-    stubs?: { label: string; untracedKeyData?: boolean }[];
-    compensation?: { request: string; originalConfirmation: string };
-  };
-  entityNotes?: { key: string; notes: string };
-  maxToolCalls?: number;
-  /** Model token budget excluding prompt cache reads. */
-  maxTotalTokens?: number;
-  maxLlmTurns?: number;
-  noSensorLoop?: boolean;
-  maxLatencyMs?: number;
-  maxFirstInputTokens?: number;
-  noTurnError?: boolean;
-  growthSequence?: string[];
-  evidenceTrace?: {
-    anchorKey: string;
-    roleKey: string;
-    supportingKey: string;
-    supportingField: string;
-    referenceField: string;
-    derivedField: string;
-    allowStoryRehearsalRepair?: boolean;
-  };
-}
 
+export type { CaseChecks } from './caseChecks.js';
 const object = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === 'object' && !Array.isArray(v);
 const objects = (v: unknown) => (Array.isArray(v) ? v.filter(object) : []);
@@ -459,25 +362,6 @@ function fulfillmentTopologyIssues(
               (binding) =>
                 'ref' in binding &&
                 isFulfillmentConfirmation(graph.getEntity(binding.ref)),
-            ),
-        ).length,
-    minTimeWindowRules: () =>
-      graph
-        .rules()
-        .filter(
-          ({ kind, bindings, expression }) =>
-            (kind === 'precondition' ||
-              kind === 'eligibility' ||
-              kind === 'breach') &&
-            Object.entries(bindings).some(
-              ([alias, binding]) =>
-                'ref' in binding &&
-                graph
-                  .attributesOf(binding.ref)
-                  .some(
-                    ({ timeRole, name }) =>
-                      timeRole && expression.includes(`${alias}.${name}`),
-                  ),
             ),
         ).length,
     minBreachObligors: () =>
@@ -1252,6 +1136,26 @@ export function gradeSensors(
         (field && sample !== value)
       )
         failures.push(`revisedStorySteps: ${storyId}#${stepId}`);
+    }
+  }
+  const time = checks.timeBehavior;
+  if (time) {
+    try {
+      switch (time.mode) {
+        case 'freeChange':
+          failures.push(
+            ...freeChangeIssues(finalDocument, time.hours, time.actions),
+          );
+          break;
+        case 'escrowDeadline':
+          failures.push(...escrowDeadlineIssues(finalDocument, time.hours));
+          break;
+        case 'dailyArrears':
+          failures.push(...dailyArrearsIssues(finalDocument));
+          break;
+      }
+    } catch (error) {
+      failures.push(time.mode + ' unsupported: ' + String(error));
     }
   }
   if (checks.fulfillmentTopology)

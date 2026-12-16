@@ -12,39 +12,7 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 
-export interface StagedChecks {
-  assumptionDecision?: {
-    id: string;
-    status: 'user_confirmed' | 'user_overridden';
-    choice: string;
-  };
-  sharedSubject?: { contractKeys: string[]; subjectKey: string };
-  proofProvider?: {
-    anchorKey: string;
-    confirmationKey: string;
-    variationOf?: string;
-  };
-  disputeEvidence?: {
-    storyId: string;
-    stepId: string;
-    field: string;
-    value: string | number;
-    missingField: string;
-  };
-  domainAutonomy?: {
-    contextKey: string;
-    rootKey: string;
-    writerKey: string;
-    storyId: string;
-  };
-  readDenial?: {
-    storyId: string;
-    readerKey: string;
-    deniedKey: string;
-    targetKey: string;
-  };
-}
-
+import type { StagedChecks } from './caseChecks.js';
 export function stagedIssues(
   before: DomainModelDocument,
   document: DomainModelDocument,

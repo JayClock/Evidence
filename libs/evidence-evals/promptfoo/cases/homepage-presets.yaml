@@ -57,13 +57,10 @@
       readBeforeWrite: get_modeling_bootstrap_context
       firstStory: {}
       assumptionReview: true
+      timeBehavior:
+        { mode: freeChange, hours: 24, actions: [reschedule, cancel] }
       fulfillmentTopology:
-        {
-          singleContract: true,
-          minSubjectMatters: 1,
-          minTimeWindowRules: 1,
-          minCompensationPairs: 1,
-        }
+        { singleContract: true, minSubjectMatters: 1, minCompensationPairs: 1 }
       noSensorLoop: true
 - description: HP04 设备分批交付验收
   metadata: { presetId: batch_delivery }
@@ -93,12 +90,12 @@
       readBeforeWrite: get_modeling_bootstrap_context
       firstStory: {}
       assumptionReview: true
+      timeBehavior: { mode: dailyArrears }
       fulfillmentTopology:
         {
           singleContract: true,
           minSharedConfirmations: 1,
           requireSubjectMatterSnapshot: true,
-          minTimeWindowRules: 1,
         }
       noSensorLoop: true
 - description: HP06 第三方担保发货
@@ -111,12 +108,12 @@
       readBeforeWrite: get_modeling_bootstrap_context
       firstStory: {}
       assumptionReview: true
+      timeBehavior: { mode: escrowDeadline, hours: 48 }
       fulfillmentTopology:
         {
           singleContract: true,
           minBoundaryCapabilityOutputs: 1,
           minSingletonPairs: 1,
           minCompensationPairs: 1,
-          minTimeWindowRules: 1,
         }
       noSensorLoop: true

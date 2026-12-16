@@ -1,3 +1,4 @@
+import { caseChecks } from '../graders/caseChecks.js';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -206,6 +207,7 @@ export default class EvidenceProvider implements ApiProvider {
     telemetry?: HarnessTelemetry,
   ): Promise<ProviderResponse> {
     const vars = context?.vars ?? {};
+    caseChecks.parse(vars.checks ?? {});
     const turns = vars.turns ?? [];
     if (
       !Array.isArray(turns) ||

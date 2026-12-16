@@ -558,12 +558,12 @@ it('grades contract roots, proof roles and authored denial examples', async () =
   );
 });
 
-it('grades homepage guards, time windows, remedies and gateway outputs on existing graphs', async () => {
+it('grades homepage guards, remedies and gateway outputs on existing graphs', async () => {
   const membership = await topologyFixture('video-vip-membership');
   const deliveryChecks = {
     minSingletonPairs: 1,
     minReceiptGuards: 1,
-    minTimeWindowRules: 1,
+
     minSubjectMatters: 1,
     minBoundaryCapabilityOutputs: 1,
   };
@@ -605,32 +605,6 @@ it('grades homepage guards, time windows, remedies and gateway outputs on existi
       breachChecks,
     ).reason,
   ).toContain('minCompensationPairs: 0 < 1');
-});
-
-it('counts eligibility rules only when they reference a time-role field', async () => {
-  const document = await topologyFixture('video-vip-membership');
-  const eligibility = document.rules.find(
-    ({ id }) => id === 'rule.refund-eligible',
-  )!;
-  const checks = { minTimeWindowRules: 1 };
-
-  expect(
-    gradeTopology({ ...document, rules: [eligibility] }, checks).pass,
-  ).toBe(true);
-  expect(
-    gradeTopology(
-      {
-        ...document,
-        rules: [
-          {
-            ...eligibility,
-            expression: 'request.recharge_id == payment.recharge_id',
-          },
-        ],
-      },
-      checks,
-    ).reason,
-  ).toContain('minTimeWindowRules: 0 < 1');
 });
 
 it('counts connected negotiation rounds rather than parallel quotes', async () => {
