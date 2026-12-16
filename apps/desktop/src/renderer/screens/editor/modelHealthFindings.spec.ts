@@ -93,6 +93,13 @@ it('translates route, rule and sample blockers into actionable business findings
                   message: '',
                   fieldName: 'requested_minor_units',
                 },
+                {
+                  ...gapBase,
+                  kind: 'missing_required_observation' as const,
+                  category: 'example' as const,
+                  message: '',
+                  fieldName: 'receipt_number',
+                },
               ],
             },
           ],
@@ -110,6 +117,10 @@ it('translates route, rule and sample blockers into actionable business findings
       expect.objectContaining({
         label: expect.stringContaining(document.rules[0]!.label),
         repair: 'rule',
+      }),
+      expect.objectContaining({
+        label: expect.stringContaining('缺少必填的模拟服务输出'),
+        repair: 'example',
       }),
       expect.objectContaining({
         label: expect.stringContaining('示例单据缺少必填值'),

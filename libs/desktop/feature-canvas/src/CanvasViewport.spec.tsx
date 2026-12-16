@@ -288,7 +288,12 @@ describe('CanvasViewport', () => {
     );
     model.rules.push(
       ...Array.from({ length: 6 }, (_, i) => ({
-        ...model.rules[0]!,
+        type: 'rule' as const,
+        contextRef: model.rules[0]!.contextRef,
+        description: '计算自定义字段。',
+        bindings: { request: { ref: id } },
+        expression: String(i),
+        resultType: 'int' as const,
         id: `rule.schema.${i}`,
         kind: 'derivation' as const,
         label: `派生规则 ${i}`,

@@ -34,7 +34,12 @@ describe('business card summaries', () => {
       },
     );
     document.rules.push({
-      ...document.rules[0]!,
+      type: 'rule',
+      contextRef: document.rules[0]!.contextRef,
+      description: '计算请求金额。',
+      bindings: { request: { ref: request.id } },
+      expression: '500',
+      resultType: 'int',
       id: 'rule.amount',
       kind: 'derivation',
       label: '金额派生',

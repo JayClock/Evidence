@@ -197,6 +197,7 @@ export function modelHealthFindings({
   const gaps = {
     missing_as_of: '缺少演练时间。',
     missing_required_input: '示例单据缺少必填值。',
+    missing_required_observation: '示例单据缺少必填的模拟服务输出。',
     invalid_example_attribute: '示例单据包含无效的字段值。',
     missing_causal_dependency: '缺少作为业务依据的前置单据。',
     unbound_route: '找不到支持这一步的交付接口。',
@@ -232,6 +233,7 @@ export function modelHealthFindings({
           repair: [
             'missing_as_of',
             'missing_required_input',
+            'missing_required_observation',
             'invalid_example_attribute',
             'missing_causal_dependency',
             'unbound_route',
