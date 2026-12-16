@@ -83,6 +83,11 @@ jobs:
           VITEST_MAX_WORKERS: '2'
         run: pnpm nx run-many -t test --all --parallel=1
 
+      - name: Check fixed replay and release isolation on loopback
+        run: |
+          pnpm nx build evidence-evals
+          node --test tools/evals/*.test.mjs libs/evidence-evals/scripts/p5/*.test.mjs
+
       # cli:test already builds the CLI binary.
       - name: Smoke test the built CLI
         run: |

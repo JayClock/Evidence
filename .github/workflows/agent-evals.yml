@@ -88,7 +88,7 @@ jobs:
           if [[ "$SUITE" == release-formal ]]; then
             args+=(--stage formal --authorize --budget "$BUDGET" --archive "$ARCHIVE" --human "$HUMAN")
           fi
-          node libs/evidence-evals/scripts/p5/run.mjs "${args[@]}"
+          node tools/evals/release-gate.mjs "${args[@]}"
       - name: Summarize without uploading native reports
         if: always()
         run: |

@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { evidence, indexTrials, targeted } from './trials.mjs';
+import {
+  evidence,
+  indexTrials,
+  targeted,
+} from '../../libs/evidence-evals/scripts/p5/trials.mjs';
 export const model = 'krill/gpt-6.2-sol';
 export const grader = 'openai:chat:' + model;
 const range = (prefix, n) =>

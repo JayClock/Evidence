@@ -17,7 +17,7 @@ import {
   journal,
   verifyReviews,
   approvedConfig,
-} from './run.mjs';
+} from './release-gate.mjs';
 import { batches, command, grader, model } from './batches.mjs';
 function setup(t) {
   const dir = mkdtempSync(join(tmpdir(), 'p5-gate-'));

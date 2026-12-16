@@ -23,7 +23,11 @@ import {
   preflight,
   validateReport,
 } from './batches.mjs';
-import { sha256, readArchive, key } from './trials.mjs';
+import {
+  sha256,
+  readArchive,
+  key,
+} from '../../libs/evidence-evals/scripts/p5/trials.mjs';
 
 const projects =
   'evidence-schema,evidence-cel,evidence-model-core,evidence-model-session,evidence-fulfillment,evidence-api,evidence-acceptance-compiler,evidence-sensors,evidence-mcp,evidence-agent,evidence-evals,evidence-delivery-pipeline,cli';
@@ -280,12 +284,14 @@ export async function main(options, signal) {
   if (
     !revision ||
     !options.output ||
-    !['local', 'formal'].includes(stage) ||
+    !['local', 'replay', 'formal'].includes(stage) ||
     !!checkout === !!worktree
   )
     throw new Error(
       'Expected --revision SHA --output NEW_DIR and either --worktree NEW_DIR or --checkout',
     );
+  if (checkout && process.env.GITHUB_ACTIONS !== 'true')
+    throw new Invalid('Use a detached --worktree for local runs');
   const dir = resolve(options.output);
   const { run } = journal(dir, revision, stage, signal);
   await run(async (batch, status) => {
@@ -295,10 +301,14 @@ export async function main(options, signal) {
       worktree && resolve(worktree),
     );
     const check = () => checkRevision(root, revision);
-    for (const file of ['run.mjs', 'batches.mjs', 'trials.mjs'])
+    for (const file of [
+      'tools/evals/release-gate.mjs',
+      'tools/evals/batches.mjs',
+      scripts + '/trials.mjs',
+    ])
       if (
-        !readFileSync(join(root, scripts, file)).equals(
-          readFileSync(join(import.meta.dirname, file)),
+        !readFileSync(join(root, file)).equals(
+          readFileSync(join(import.meta.dirname, '../..', file)),
         )
       )
         throw new Invalid('Run the entry point from the specified revision');
@@ -363,6 +373,16 @@ export async function main(options, signal) {
       check,
     );
     const extra = reference ? [reference.file, resolve(options.human)] : [];
+    if (stage !== 'local') {
+      if (!options.archive) throw new Invalid('Missing frozen archive');
+      readArchive(options.archive);
+      for (const file of [
+        'A-regression.json',
+        'B-homepage.json',
+        'status.json',
+      ])
+        extra.push(resolve(options.archive, file));
+    }
     status.inputDigests = snapshot(root, revision, extra);
     const checkInputs = () => {
       if (
@@ -383,11 +403,33 @@ export async function main(options, signal) {
         env,
         checkInputs,
       );
+    if (stage === 'replay') {
+      const file = join(dir, 'fixed.json');
+      await batch(
+        'fixed-local',
+        root,
+        [
+          process.execPath,
+          scripts + '/replay.mjs',
+          '--archive',
+          resolve(options.archive),
+          '--output',
+          file,
+        ],
+        env,
+        checkInputs,
+        (item) => {
+          item.report = 'fixed.json';
+          item.sha256 = sha256(readFileSync(file));
+          item.summary = json(file).summary;
+        },
+      );
+    }
     if (!reference) return;
     preflight(root, require('yaml').parse);
     const archive = resolve(options.archive),
       human = resolve(options.human);
-    readArchive(archive);
+
     const fixed = join(dir, 'fixed.json');
     const paid = { ...env, ...reference.env };
     status.budget = options.budget;
@@ -411,6 +453,7 @@ export async function main(options, signal) {
       checkInputs,
       (item) => {
         item.report = 'fixed.json';
+        item.sha256 = sha256(readFileSync(fixed));
         const { results, summary } = json(fixed);
         item.summary = summary;
         verifyReviews(results);

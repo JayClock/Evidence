@@ -98,7 +98,7 @@ Before switching the default model or upgrading `@earendil-works/pi-coding-agent
 Keep the two native reports and status.json from the 20261216-163609 run in a private read-only directory. The source hashes live in [trials.mjs](scripts/p5/trials.mjs). A missing file, a byte change or a missing trial stops replay. The original run started on 0de1923ae3 and drifted, so its 13/21 is diagnostic only.
 
     pnpm nx build evidence-evals
-    node --test libs/evidence-evals/scripts/p5/*.test.mjs
+    node --test tools/evals/*.test.mjs libs/evidence-evals/scripts/p5/*.test.mjs
     node libs/evidence-evals/scripts/p5/replay.mjs --archive "$ARCHIVE" --output "$NEW_FILE"
 
 Replay resolves current criteria by case ID and passes the entire frozen provider response to the structural grader offline. To reproduce the historical JS verdicts, build revision de3c2b279e and run its replay script in a separate checkout. Later checks intentionally reject retired case keys. The output retains source references, token counts, ordered tool statuses, both old verdicts and the new structural verdict. Null means unreviewed. To attach independent labels, supply --human with a private JSON array keyed by suite, caseId and repeatIndex, with boolean pass and a reason. Only with a separate budget and approval, --judge NEW_DIRECTORY --authorize sends the fixed answers to the pinned judge via OPENAI_API_BASE_URL and OPENAI_API_KEY. This adds judge usage and never generates new agent replies. Keep all outputs local.
@@ -120,7 +120,9 @@ The original S07 and HP02 controls each passed all three repeats. No human label
 
 Run the committed entry point from the repository root. Choose a full reviewed SHA, a new checkout outside the development directory and a new private output directory. The default local stage installs frozen dependencies, builds and tests 13 projects and verifies the exact 15 tracked example roots. Local success covers only that stage.
 
-    node libs/evidence-evals/scripts/p5/run.mjs --revision "$REV" --worktree "$VERIFY_DIR" --output "$RUN_DIR"
+    node tools/evals/release-gate.mjs --revision "$REV" --worktree "$VERIFY_DIR" --output "$RUN_DIR"
+
+Add --stage replay --archive "$ARCHIVE" to include local structural replay after the examples. This stage never calls a judge.
 
 The manual release-local and release-formal jobs use --checkout in an isolated CI checkout. Use a protected release-formal environment and an approved self-hosted runner with private archive and review paths (P5_ARCHIVE and P5_REVIEWS). Archive the run directory on controlled storage before runner cleanup. CI summarizes counts only.
 
