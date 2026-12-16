@@ -16,6 +16,7 @@ import {
   loadFixtureModel,
   requireParticipant,
 } from '../../tests/support/fixtures.js';
+import { standardTimes } from '../../tests/support/strictValidation.js';
 
 const step: StoryStepAST = {
   id: 'pay',
@@ -186,6 +187,88 @@ describe('domain story validation', () => {
       }).valid,
     ).toBe(false);
   });
+  it('reserves other_evidence write steps for terminal escalation hand-offs', () => {
+    const model = loadFixtureModel();
+    const evidenceRef = '1bc5264d-d2f2-5ef5-ac18-304e9ee476fc';
+    model.entities.push({
+      type: 'entity',
+      category: 'evidence',
+      kind: 'other_evidence',
+      id: evidenceRef,
+      key: 'evidence.receipt-copy',
+      name: 'Receipt Copy',
+      label: '回执留存',
+      contextRef: parent.primaryContextRef,
+      responsibleRoleRef: step.actorRef,
+      attributes: standardTimes('other_evidence'),
+    });
+    const handOff = {
+      ...child,
+      steps: [
+        {
+          ...step,
+          id: 'handoff',
+          workObjectRef: evidenceRef,
+          asOf: '2026-03-31T11:01:00Z',
+          basedOn: ['payment#pay'],
+          values: {},
+        },
+      ],
+    };
+    const issue = expect.objectContaining({
+      code: 'story.reference',
+      objectId: handOff.id,
+      path: 'stories[1].steps[0].workObjectRef',
+      message: expect.stringContaining('fulfillment_confirmation'),
+    });
+    model.stories = [{ ...parent, steps: [step] }, handOff];
+    expect(strictValidateDomainModel(model).issues).toContainEqual(issue);
+
+    model.relationships.push({
+      type: 'relationship',
+      id: 'relation.handoff',
+      kind: 'references',
+      label: '移交法务',
+      notes: '将未付款争议移交法务。',
+      sourceRef: evidenceRef,
+      targetRef: step.workObjectRef,
+      flowKind: 'escalation',
+    });
+    // An escalation edge alone is not projected as a terminal hand-off.
+    expect(strictValidateDomainModel(model).issues).toContainEqual(issue);
+    model.relationships.at(-1)!.terminalRemedyKind = 'lawsuit';
+    expect(strictValidateDomainModel(model).issues).toEqual([]);
+
+    // Ordinary evidence is still allowed as an input and in read stories.
+    model.relationships.pop();
+    model.stories = [
+      {
+        ...parent,
+        inputs: [{ id: 'receipt', entityRef: evidenceRef }],
+        steps: [{ ...step, basedOn: ['receipt'] }],
+      },
+    ];
+    model.readStories = [
+      {
+        type: 'read_story',
+        id: 'read-receipt',
+        origin: 'authored',
+        title: '查阅回执',
+        primaryContextRef: parent.primaryContextRef,
+        steps: [
+          {
+            id: 'receipt',
+            sequence: 1,
+            actorRef: step.actorRef,
+            readKind: 'top_level_collection',
+            targetEntityRef: evidenceRef,
+          },
+        ],
+      },
+    ];
+    expect(strictValidateDomainModel(model).issues).toEqual([]);
+  });
+
   it('requires unique story and step identities and sequence numbers', () => {
     expect(validate(parent, parent).valid).toBe(false);
     for (const extra of [

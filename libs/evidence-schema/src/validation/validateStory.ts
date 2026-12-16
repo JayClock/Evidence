@@ -115,6 +115,17 @@ export function validateStories(
       )
       .map((edge) => edge.sourceRef),
   );
+  const escalationSources = new Set(
+    document.relationships
+      .filter(
+        (edge) =>
+          edge.kind === 'references' &&
+          edge.flowKind === 'escalation' &&
+          edge.terminalRemedyKind !== undefined &&
+          isFulfillmentRequest(entities.get(edge.targetRef)),
+      )
+      .map((edge) => edge.sourceRef),
+  );
   const dependencyGraph = buildStoryDependencyGraph(document.stories);
   for (const [position, story] of document.stories.entries()) {
     const report: Report = (code, path, message) =>
@@ -273,6 +284,16 @@ export function validateStories(
             'story.reference',
             ['workObjectRef'],
             `expected evidence or an evidence role at '${step.workObjectRef}'`,
+          );
+        else if (
+          entity.category === 'evidence' &&
+          entity.kind === 'other_evidence' &&
+          !escalationSources.has(entity.id)
+        )
+          issue(
+            'story.reference',
+            ['workObjectRef'],
+            `other_evidence '${entity.id}' cannot be a standalone story step unless it is an escalation hand-off; model independently emitted confirmations as fulfillment_confirmation, or keep external/supporting originals as referenced evidence without a story step`,
           );
         else {
           const inputs = deriveStoryStepInputs(

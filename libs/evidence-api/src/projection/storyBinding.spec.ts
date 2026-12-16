@@ -210,6 +210,34 @@ it('selects the proposal from the signing dependency and binds each call to its 
   ]);
 });
 
+it('diagnoses a standalone supporting receipt in an unvalidated draft', () => {
+  const model = createAcceptanceModel();
+  const story = model.stories[0]!;
+  const confirmation = story.steps.at(-1)!;
+  const original = model.entities.find(
+    ({ id }) => id === confirmation.workObjectRef,
+  )!;
+  if (original.category !== 'evidence') throw new Error('Expected evidence');
+  const ref = '0151f678-7d58-54de-aa51-4765f84d66f8';
+  model.entities.push({
+    ...original,
+    id: ref,
+    key: 'evidence.receipt-copy',
+    kind: 'other_evidence',
+    label: '回执留存',
+  });
+  confirmation.workObjectRef = ref;
+  expect(
+    bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model))[0]!.steps.at(-1),
+  ).toMatchObject({
+    workObjectRef: ref,
+    route: null,
+    bindingError: expect.stringMatching(
+      /other_evidence.*escalation hand-off.*fulfillment_confirmation.*without a story step/,
+    ),
+  });
+});
+
 it('keeps gaps for missing routes, ambiguous commands, unauthorized callers and broken draft lineage', () => {
   const model = createAcceptanceModel();
   const story = model.stories[0]!;

@@ -99,6 +99,16 @@ function bindStep(
     };
 
   const matches = selectStepRoute(step, candidates, preceding);
+  if (
+    matches.length === 0 &&
+    candidates.length === 0 &&
+    graph.getEntity(step.workObjectRef)?.kind === 'other_evidence'
+  )
+    return {
+      route: null,
+      bindingError:
+        'other_evidence has no command route unless modeled as a terminal escalation hand-off; use fulfillment_confirmation for an independently issued result, or reference the supporting evidence without a story step',
+    };
   if (matches.length !== 1)
     return {
       route: null,
