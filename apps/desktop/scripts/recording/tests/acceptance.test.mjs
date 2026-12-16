@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
+  desktopOrder,
   negativeFlow,
   purchaseResult,
   withService,
@@ -99,4 +100,11 @@ test('close the dedicated loopback service on failure', async () => {
     /abort case/,
   );
   assert.equal(server.listening, false);
+});
+
+test('a displayed result without an actual request cannot prove a desktop backend run', async () => {
+  await assert.rejects(
+    desktopOrder(201, async () => ({ status: 201, total: 4500 })),
+    /Unexpected order requests/,
+  );
 });

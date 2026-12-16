@@ -34,7 +34,7 @@ export function journeyLinks({ projection, stepDefinitions }, id, expected) {
       );
     links[ref] = actual;
   }
-  return { target: '仅清单', id, links };
+  return { target: ['仅清单'], id, links };
 }
 
 export async function selectJourney(d, id, title, expected) {
@@ -138,7 +138,7 @@ export function prepaidDeadline({ projection, stepDefinitions }) {
     ),
   );
   return {
-    target: '仅清单',
+    target: ['仅清单'],
     id,
     ...derivation,
     expectedStatus: reject.status,

@@ -13,7 +13,8 @@ export default {
       evidence: ['E11'],
       snapshot: 'F0',
       flows: [baseline, late, journey],
-      target: '结算参考服务，运单和撮合使用上游替身',
+      target: ['本地推演', '混合'],
+      scope: '结算参考服务，运单和撮合使用上游替身',
     };
     for (const [flow, title, payable, penalty] of [
       [baseline, '按期送达后的运费结算与开票', 850, 0],

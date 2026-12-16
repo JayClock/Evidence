@@ -51,6 +51,27 @@ export async function purchaseServer(run) {
   return withService(createReferenceServer(), run);
 }
 
+// The UI may still display a previous Stub response during a target switch.
+// Observe the real service's own HTTP status without changing the request.
+export async function desktopOrder(expectedStatus, action) {
+  const { createReferenceServer } = await rfp();
+  const server = createReferenceServer();
+  const statuses = [];
+  server.on('request', (request, response) => {
+    if (request.method === 'POST' && request.url === '/commodity-orders')
+      response.once('finish', () => statuses.push(response.statusCode));
+  });
+  return withService(server, async (endpoint) => {
+    const result = await action(endpoint);
+    assert.deepEqual(
+      statuses,
+      [expectedStatus],
+      'Unexpected order requests at the selected reference service',
+    );
+    return { ...result, target: ['真实服务'], endpoint, status: statuses[0] };
+  });
+}
+
 export async function desktopSigner() {
   const { fixtureActor } = await rfp();
   const story = JSON.parse(
@@ -167,6 +188,8 @@ async function runCase(d, target, flow, tier, extra, profiles, validate) {
     profiles,
   );
   return {
+    target: [extra.includes('--stub-map') ? '混合' : '真实服务'],
+    endpoint: target,
     ...validate(JSON.parse(stdout)),
     reportDigest: createHash('sha256').update(stdout).digest('hex'),
   };
@@ -233,6 +256,7 @@ export async function freightCheck(d, flow, payable) {
             steps: steps.length,
             payableMinor: checkValue(step, '["payable_minor"]', payable),
             targetContext: settlementContext,
+            stubEndpoint: upstream,
             stubContexts: upstreamContexts,
           };
         },

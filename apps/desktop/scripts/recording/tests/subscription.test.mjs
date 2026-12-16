@@ -37,7 +37,7 @@ test('a royalty request must use two distinct earlier payment confirmations', ()
 test('the exported deadline rejection is a prepaid expectation only', async () => {
   const report = JSON.parse(await readFile(file, 'utf8'));
   const result = prepaidDeadline(report);
-  assert.equal(result.target, '仅清单');
+  assert.deepEqual(result.target, ['仅清单']);
   assert.equal(result.sourceFlowId, 'journey-subscribe-prepaid');
   assert.equal(result.expectedStatus, 409);
   assert.equal(result.expectedCode, 'state.conflict');

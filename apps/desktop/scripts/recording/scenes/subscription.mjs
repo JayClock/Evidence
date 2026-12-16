@@ -279,9 +279,9 @@ function scene(id, evidence, journeys, run) {
       d.manifest.source = {
         task: 'R2',
         snapshot: 'S0',
-        evidence,
+        evidence: [evidence],
         journeys,
-        target: '本地推演',
+        target: ['本地推演', '仅清单'],
       };
       await run(d);
     },

@@ -3,7 +3,7 @@ import { focusStep, selectStory } from '../actions/story.mjs';
 import {
   desktopSigner,
   purchaseChecks,
-  purchaseServer,
+  desktopOrder,
   verifyExport,
 } from '../runtime/acceptance.mjs';
 
@@ -26,14 +26,14 @@ async function runOrder(d, chain, target) {
   const passed = await panel
     .getByRole('tab', { name: /断言与漂移/ })
     .innerText();
-  assert.match(passed, /([1-9]\d*)\/\1$/);
+  assert.match(passed, /(?:^|\s)([1-9]\d*)\/\1$/);
   const response = JSON.parse(
     await panel.getByRole('tabpanel', { name: '响应体' }).innerText(),
   );
   assert.equal(response.total_amount_minor, 4500);
   await d.hold(2000);
   return {
-    target,
+    target: [target === '内置 Stub' ? 'Stub' : '真实服务'],
     status: 201,
     total: response.total_amount_minor,
     assertions: passed,
@@ -64,7 +64,8 @@ export default {
       snapshot: 'A1',
       story: 'direct-order',
       step: 'sign',
-      target: ['内置 Stub', '本地参考服务'],
+      target: ['Stub', '真实服务'],
+      scope: '内置 Stub 与本地采购参考服务',
     };
     await d.check('导出同步', () => verifyExport(d));
     await purchaseChecks(d);
@@ -104,21 +105,21 @@ export default {
         runOrder(d, chain, '内置 Stub'),
       );
     });
-    let previous = '内置 Stub';
-    await purchaseServer(async (target) => {
-      await d.shot('sign', async () => {
-        await setTarget(d, chain, previous, target);
-        await d.check('桌面签约 · 本地参考服务', () =>
-          runOrder(d, chain, target),
-        );
-      });
-      previous = target;
+    let previous;
+    await d.shot('sign', async () => {
+      await d.check('桌面签约 · 本地参考服务', () =>
+        desktopOrder(201, async (target) => {
+          await setTarget(d, chain, '内置 Stub', target);
+          previous = target;
+          return runOrder(d, chain, target);
+        }),
+      );
     });
-    await purchaseServer(async (target) => {
-      await d.shot('reject-total', async () => {
-        await setTarget(d, chain, previous, target);
-        await d.click(chain.getByRole('tab', { name: /负向用例/ }));
-        await d.check('桌面拒绝提交只读总价 · 本地参考服务', async () => {
+    await d.shot('reject-total', async () => {
+      await d.check('桌面拒绝提交只读总价 · 本地参考服务', () =>
+        desktopOrder(422, async (target) => {
+          await setTarget(d, chain, previous, target);
+          await d.click(chain.getByRole('tab', { name: /负向用例/ }));
           await d.click(
             chain.getByRole('button', {
               name: '运行：提交只读字段「total_amount_minor」',
@@ -129,10 +130,10 @@ export default {
               name: /提交只读字段「total_amount_minor」 自动派生 通过/,
             })
             .waitFor({ timeout: 30000 });
-          return { target, field: 'total_amount_minor' };
-        });
-        await d.hold(2000);
-      });
+          await d.hold(2000);
+          return { field: 'total_amount_minor' };
+        }),
+      );
     });
     await d.click(chain.getByRole('button', { name: '关闭', exact: true }));
     await d.shot('delivery', async () => {

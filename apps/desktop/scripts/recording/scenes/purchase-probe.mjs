@@ -28,7 +28,7 @@ export default {
       snapshot: 'A1',
       story: 'direct-order',
       step: 'ship',
-      target: '本地推演',
+      target: ['本地推演'],
     };
     await d.check('交付回执原始件数', () => deliveredQuantity(d));
     await focusStep(d, '采购方提交《商品交付申请》');
