@@ -7,6 +7,9 @@ sources:
   css: apps/desktop/src/renderer/styles.css
   dev_tokens: libs/desktop/ui-kit/src/tokens/dev-mode.css
   domain_tokens: libs/desktop/ui-kit/src/tokens/categoryVisuals.ts
+  flow_tokens: libs/desktop/ui-kit/src/tokens/flowVisuals.ts
+  http_tokens: libs/desktop/ui-kit/src/tokens/httpMethodVisuals.ts
+  library: docs/ui.lib.pen
   canvas: docs/workbench.pen
 fonts:
   sans: "'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif"
@@ -60,6 +63,80 @@ colors:
   dev_border: "#bfdbfe"
   canvas_dev_bg: "#f3f6fa"
   canvas_dev_grid: "#cbd5e1"
+  flow_primary: "#2563eb"
+  flow_shared: "#64748b"
+  flow_breach: "#c2410c"
+  edge_stroke: "#475569"
+  edge_engineering_stroke: "#94a3b8"
+  domain_context_business: "#f8fafc"
+  domain_context_border_muted: "#64748b59"
+  domain_evidence_business: "#fff5f7"
+  domain_evidence_border_muted: "#e11d485c"
+  domain_participant_business: "#f2fbf5"
+  domain_participant_border_muted: "#2f855a5c"
+  domain_role_business: "#fffbeb"
+  domain_role_border_muted: "#b4530961"
+  http_get_text: "#1d4ed8"
+  http_get_bg: "#eff6ff"
+  http_get_border: "#bfdbfe"
+  http_post_text: "#15803d"
+  http_post_bg: "#ecfdf5"
+  http_post_border: "#a7f3d0"
+  http_put_text: "#b45309"
+  http_put_bg: "#fffbeb"
+  http_put_border: "#fde68a"
+  http_delete_text: "#b91c1c"
+  http_delete_bg: "#fef2f2"
+  http_delete_border: "#fecaca"
+  ring: "#2f5d8f59"
+  story_shadow: "#0f172a0a"
+# Alias identity matters even when two colors happen to match.
+css_aliases:
+  popover: surface
+  card: surface
+  card-foreground: foreground
+  popover-foreground: foreground
+  secondary: muted
+  input: border-strong
+  accent-foreground: foreground
+cel_overrides:
+  muted: code-surface
+  foreground: code-foreground
+  secondary-foreground: code-foreground
+  muted-foreground: code-foreground
+  primary: code-key
+  code-keyword: code-key
+  success: code-string
+  warning: code-literal
+  destructive: code-literal
+design_colors:
+  flow-negative: "#dc2626"
+  debug-ready: "#2563eb"
+  debug-passed: "#16a34a"
+  debug-async: "#7c3aed"
+  debug-async-border: "#c4b5fd"
+  debug-breach: "#d97706"
+  modal-scrim: "#0f172a59"
+  sheet-scrim: "#0f172a2e"
+  overlay-shadow: "#0f172a24"
+  segment-shadow: "#0f172a0d"
+  progress-track: "#ffffff26"
+  clear: "#00000000"
+  brand-wash: "#2f5d8f1a"
+  route-selection: "#2f5d8f0d"
+design_aliases:
+  domain-evidence-simplified: domain-evidence-business
+  domain-participant-simplified: domain-participant-business
+  domain-role-simplified: domain-role-business
+# Shared lengths use CSS px and unitless Pencil numbers.
+metrics:
+  text-control: 12
+  spacing-control: 28
+  spacing-control-md: 32
+  spacing-control-xs: 24
+  spacing-control-gap: 6
+  spacing-card: 12
+  story-shadow-blur: 2
 radii:
   evidence_node: 2
   xs: 4
@@ -72,6 +149,8 @@ layout:
   dashboard_navbar_height: 56
   dashboard_footer_height: 32
   flow_rail_width: 264
+  companion_width: 460
+  settings_modal_height: 680
   delivery_sheet_max_width: 1180
   chain_debug_sheet_width: 760
   settings_modal_width: 960
@@ -199,7 +278,8 @@ These 4 colors encode Peter Coad's 4-color archetype model across both the **Com
 ## 4. Layout & Spacing Principles
 
 - **Base Grid**: `4px` micro-unit, `8px` standard rhythm (`gap: 4 / 6 / 8 / 12 / 16 / 20 / 24`).
-- **Workbench Shell (`1440 × 900` reference viewport)**:
+- **Dashboard**: `1024 × 680` default, `900 × 600` minimum. Header 56, footer 32. Scroll the template list; do not scale the page to fit.
+- **Workbench Shell (`1440 × 900` reference viewport)**: `264 / 716 / 460` (`264 / 456 / 460` at `1180 × 760`). Splitters overlay the column boundaries. Changing lenses moves no boundary.
   - **TopBar (`WorkbenchTopBar`)**: Fixed `44px` height (`h-11`), `bg-surface`, `1px` bottom `$border`, macOS traffic-light safe inset (`86px` left). Three-column grid:
     1. Left: `[◧ SidebarToggle]` + `ProjectName` + `SaveStatus` (+ optional `保存到本地项目…` for drafts)
     2. Center: Segmented `ToggleGroup` (`业务视角` | `工程视角 ⇧D`)
@@ -216,9 +296,9 @@ These 4 colors encode Peter Coad's 4-color archetype model across both the **Com
     - Header (`32px`): `伴随四色图` + `[⊞ 台账 ⌘1]` button.
     - Overlays: Top-left `CanvasScopeLegendPill` (`[全部 ⌄] [?]`), floating `FlowActiveBanner`, bottom-center `FloatingCanvasDock` (`- 100% + ⛶ 🗺`).
 - **Sheets & Modals**:
-  - **Delivery Sheet (`DeliverySheet`)**: Slides from right below TopBar (`top-11`), width `min(84vw, 1180px)`, 3 tabs (`OpenAPI 3.1 契约` | `会话变更 (Diff)` | `Bruno 黑盒验收`) + collapsible `DeliveryPreflightBar` at top of scroll area.
-  - **Chain Debug Drawer (`ChainDebugDrawer`)**: Non-modal sheet from right (`top-11`), width `min(94vw, 760px)`, tabs `正向联调` | `负向用例`.
-  - **Unified Settings (`SettingsModal`)**: Centered modal (`960 × 680` / `max-w-4xl`), left sidebar grouped into `项目与交付 · 当前工作区` (`交付与契约`, `验收与门禁`) and `本机与应用 · 仅本机生效` (`AI 模型服务`, `本地 CLI 助手`, `工作台与通用`), sticky footer with context-aware left action (`预览 config.json` on workspace tabs, `刷新配置` on AI tabs) and right `取消` / `保存并应用`.
+  - **Delivery Sheet (`DeliverySheet`)**: Slides from right below TopBar (`top-11`), width `min(94vw, 1180px)` below `xl`, then `min(84vw, 1180px)` (1279 → 1280 jumps from 1180 to 1075.2), 3 tabs (`OpenAPI 3.1 契约` | `会话变更 (Diff)` | `Bruno 黑盒验收`) + collapsible `DeliveryPreflightBar` at top of scroll area.
+  - **Chain Debug Drawer (`ChainDebugDrawer`)**: Non-modal sheet from right (`top-11`), width `min(94vw, 760px)`, tabs `正向联调` | `负向用例`. Opening below 1360 collapses the rail; closing leaves it collapsed until manually reopened.
+  - **Unified Settings (`SettingsModal`)**: Centered modal (`960 × 680` maximum with 16px viewport gutters; `960 × 648` / `868 × 568` on Dashboard), left sidebar grouped into `项目与交付 · 当前工作区` (`交付与契约`, `验收与门禁`) and `本机与应用 · 仅本机生效` (`AI 模型服务`, `本地 CLI 助手`, `工作台与通用`), scrollable content, fixed footer with independent actions (`预览 config.json` whenever a workspace draft exists, **plus** `刷新配置` on AI/CLI). Open on delivery in a workspace; on Dashboard show only the three local tabs, starting on AI. Keep `取消` / `保存并应用`.
   - **Entity Ledger (`DomainLedgerTable` Dialog)**: Centered modal (`max-w-[1120px]`, `h-[min(80vh,720px)]`), title `实体总台账` + `导出 CSV`, filter tabs (`全部对象` | `业务凭证` | `已绑定接口`), `显示技术列` checkbox, search input, 5-column table with `在画布定位`.
 
 ---
@@ -291,6 +371,8 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 
 ## 8. Interaction States & Keyboard Shortcuts
 
+- **Draft**: an unconfigured composer opens an unsent local draft with the original text. Only explicit saving invokes the system directory picker.
+- **Independent indicators**: hide successful autosaves. `待确认 N` counts pending assumptions only, alongside delivery progress. Hide the button at zero; disputes live independently in the inbox. Story-local `待拍板` remains valid.
 - **Focus Ring**: `2px solid rgb(47 93 143 / 35%)` (`--color-ring`) with `focus-visible` only.
 - **Paired States**: If an element has hover motion or tint, provide matching `focus-visible` and `:active` feedback (`active:scale-[0.985]` only on tactile primary CTAs, never on dense list rows or cards).
 - **Canonical Keyboard Shortcuts**:
@@ -321,11 +403,11 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 ## 10. Agent Implementation & Sync Guide
 
 1. **CSS & Tailwind v4 (`apps/desktop/src/renderer/styles.css`)**: All semantic color and motion tokens live in `@theme static`. Domain 4-color tokens live in `libs/desktop/ui-kit/src/tokens/categoryVisuals.ts`; engineering canvas tokens live in `libs/desktop/ui-kit/src/tokens/dev-mode.css`.
-2. **Design Canvas (`docs/workbench.pen`)**: Semantic color variables map to `--color-*` in `styles.css`. `motion-duration-*-ms` uses numeric milliseconds; `motion-ease-*` stores the exact timing function.
+2. **Design Canvas (`docs/workbench.pen`)**: Use `ui` → `ui.lib.pen` beside the canvas. Keep shared styles on masters. Instances may set copy, icon, state, position, dimensions or slot content, not style. Shared `colors` map underscores to hyphens (`--color-*`, `$ui:*`); `domain_*_business` / `*_border_muted`, edges, flows and HTTP method roles follow the respective TypeScript sources above (PATCH uses PUT). `css_aliases` and `cel_overrides` are code-only; `design_*` is illustration-only. `metrics` map directly, `radii.sm/md` to `radius-control/card`, `layout` to `spacing-*` except the two JS pane defaults. `motion-duration-*-ms` uses numeric milliseconds; `motion-ease-*` stores the exact timing function.
    - Row 0: `00 · Design System & Tokens (DESIGN.md)`
    - Row 1 (`01a`–`01e`): Dashboard states & Create Project / Drop Overlay
    - Row 2 (`02a`–`02f`): Core Workbench Views (Business Lens, Engineering Lens, Delivery Sheet, Overlays, Domain Zoom, Variation Comparison)
    - Row 3 (`03a`–`03e`): Unified Settings (5 Tabs)
    - Row 4 (`04a`–`04f`): Core Feature State Specs
-3. **Verification**: `workspace:docs-check` compares the motion contract in this file, renderer CSS and Pencil. `workspace:desktop-motion-check` rejects legacy motion classes. Packaged Chromium smoke tests run both motion preferences.
-4. **Sync Rule**: When updating a visual or motion token, update `DESIGN.md`, `styles.css` (or `categoryVisuals.ts` / `dev-mode.css`), and `docs/workbench.pen` variables together.
+3. **Verification**: `workspace:docs-check` checks references, overrides and literal paints, and compares the token contract in this file, renderer CSS and Pencil. `workspace:desktop-motion-check` rejects legacy motion classes. Packaged Chromium smoke tests run both motion preferences.
+4. **Sync Rule**: When updating a visual or motion token, update `DESIGN.md`, `styles.css` (or `categoryVisuals.ts` / `dev-mode.css`), and `docs/ui.lib.pen` variables together. Reopen a relocated copy with the consumer before replacing a pair; verify both changed styles and unchanged local labels.

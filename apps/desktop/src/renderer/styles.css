@@ -67,6 +67,25 @@
     }
   }
 
+  /* Workbench scale. Keep these distinct even when two sizes coincide. */
+  --text-control: 12px;
+  --text-control--line-height: 1rem;
+  --spacing-control: 28px;
+  --spacing-control-md: 32px;
+  --spacing-control-xs: 24px;
+  --spacing-control-gap: 6px;
+  --spacing-card: 12px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --spacing-topbar-height: 44px;
+  --spacing-dashboard-navbar-height: 56px;
+  --spacing-dashboard-footer-height: 32px;
+  --spacing-settings-modal-height: 680px;
+  --spacing-settings-modal-width: 960px;
+  --spacing-delivery-sheet-max-width: 1180px;
+  --spacing-chain-debug-sheet-width: 760px;
+  --spacing-ledger-dialog-max-width: 1120px;
+
   --color-background: #f8fafc;
   --color-surface: #ffffff;
   --color-popover: var(--color-surface);
@@ -125,7 +144,9 @@
     0 1px 2px rgb(15 23 42 / 0.05), 0 4px 10px -2px rgb(15 23 42 / 0.06);
   --shadow-card-engineering:
     0 1px 2px rgb(15 23 42 / 0.06), 0 2px 6px -1px rgb(15 23 42 / 0.04);
-  --shadow-story-card: 0 1px 2px rgb(15 23 42 / 0.04);
+  --story-shadow-blur: 2px;
+  --color-story-shadow: rgb(15 23 42 / 0.04);
+  --shadow-story-card: 0 1px var(--story-shadow-blur) var(--color-story-shadow);
 }
 
 :root {
