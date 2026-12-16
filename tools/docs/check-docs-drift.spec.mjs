@@ -4,6 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { checkPencil } from './check-pencil.mjs';
+import { color, designContract, checkDesignTokens } from './design-tokens.mjs';
 import {
   checkMotionTokens,
   evaluateDocsDrift,
@@ -138,13 +140,153 @@ function sampleInputs() {
   };
 }
 
+const read = (file) =>
+  readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+
+function pair() {
+  const library = {
+    variables: {
+      ink: { type: 'color', value: '#fff' },
+      body: { type: 'color', value: '$ink' },
+    },
+    children: [
+      {
+        type: 'frame',
+        id: 'btn',
+        reusable: true,
+        children: [
+          { type: 'text', id: 'label', fill: '$body', content: '#fff' },
+        ],
+      },
+    ],
+  };
+  const instance = {
+    type: 'ref',
+    id: 'cta',
+    ref: 'ui:btn',
+    descendants: { 'ui:label': { content: '$sample #eee' } },
+  };
+  const canvas = {
+    imports: { ui: 'ui.lib.pen' },
+    variables: { accent: { type: 'color', value: '$ui:ink' } },
+    children: [
+      {
+        type: 'frame',
+        id: 'home',
+        name: 'Dashboard',
+        fill: '$accent',
+        children: [instance],
+      },
+    ],
+  };
+  return { canvas, library, instance };
+}
+
+test('resolves local and imported bindings, rejects cycles, shadowing, missing libraries and stale IDs', () => {
+  const { canvas, library, instance } = pair();
+  const check = () => checkPencil(canvas, library).errors.join('\n');
+  assert.equal(check(), '');
+  assert.match(checkPencil(canvas).errors.join('\n'), /missing ui.lib.pen/);
+  library.variables.ink.value = '$body';
+  assert.match(check(), /cyclic alias/);
+  canvas.variables.ink = { type: 'color', value: '#fff' };
+  assert.match(check(), /shadowed/);
+  canvas.children[0].fill = '$ui:absent';
+  assert.match(check(), /Dashboard.*home.*absent.*missing/);
+  instance.ref = 'ui:deleted';
+  assert.match(check(), /unknown descendant/);
+  library.variables.ink = { type: 'number', value: 42 };
+  assert.match(check(), /number, expected color/);
+});
+
+test('rejects relocated paints, gradients, shadows, transparent and visual instance overrides but not examples', () => {
+  const { canvas, library, instance } = pair();
+  const root = canvas.children[0];
+  const baseline = ['workbench.pen|old|fill|#fff'];
+  root.children.push({
+    type: 'text',
+    id: 'new',
+    fill: '#fff',
+    stroke: 'transparent',
+    effect: [{ color: 'rgb(0 0 0 / 0)' }],
+    content: 'sample #fff',
+  });
+  root.fill = [{ type: 'gradient', colors: [{ color: 'red' }] }];
+  instance.cornerRadius = 3;
+  instance.descendants['ui:label'].fontSize = 11;
+  const { errors } = checkPencil(canvas, library, baseline);
+  for (const pattern of [
+    /new.*fill.*#fff/,
+    /stroke.*transparent/,
+    /effect.*rgb/,
+    /colors.*red/,
+    /cta.*cornerRadius/,
+    /label.*fontSize/,
+  ])
+    assert.match(errors.join('\n'), pattern);
+  assert.equal(errors.length, 6);
+});
+
+test('compares semantic alias targets and scoped overrides, not only resolved colors', () => {
+  assert.equal(color('#fff'), color('#ffffffff'));
+  assert.equal(color('#64748b59'), color('rgb(100 116 139 / 35%)'));
+  const contract = designContract(read('DESIGN.md'));
+  const css =
+    read('apps/desktop/src/renderer/styles.css') +
+    '\n' +
+    read('libs/desktop/ui-kit/src/tokens/dev-mode.css');
+  const check = (value) =>
+    checkDesignTokens(
+      contract,
+      value,
+      read('apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts'),
+      contract.variables,
+    );
+  assert.deepEqual(check(css), []);
+  assert.match(
+    check(
+      css.replace(
+        '--color-card: var(--color-surface)',
+        '--color-card: var(--color-primary-foreground)',
+      ),
+    )[0],
+    /color-card/,
+  );
+  assert.match(
+    check(
+      css.replace(
+        '--color-primary: var(--color-code-key)',
+        '--color-primary: #fff',
+      ),
+    )[0],
+    /contract-cel/,
+  );
+  assert.match(
+    check(
+      css.replace(
+        'theme(categoryVisuals.context.stroke)',
+        'theme(categoryVisuals.context.text)',
+      ),
+    )[0],
+    /context-border/,
+  );
+});
+
 test('detects a motion token drifting from the design contract', () => {
-  const read = (file) =>
-    readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
   const design = read('DESIGN.md');
   const css = read('apps/desktop/src/renderer/styles.css');
-  const { variables } = JSON.parse(read('docs/workbench.pen'));
+  const canvas = JSON.parse(read('docs/workbench.pen'));
+  const { variables } = checkPencil(
+    canvas,
+    canvas.imports && JSON.parse(read('docs/ui.lib.pen')),
+  );
   assert.deepEqual(checkMotionTokens(design, css, variables), []);
+  const missing = { ...variables };
+  delete missing['motion-duration-state-ms'];
+  assert.match(
+    checkMotionTokens(design, css, missing)[0],
+    /motion-duration-state/,
+  );
   assert.match(
     checkMotionTokens(
       design,

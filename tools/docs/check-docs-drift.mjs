@@ -9,7 +9,7 @@
  *  4. `covers` file/glob liveness against repository files.
  *  5. Fenced code block `nx` command liveness against the live Nx graph.
  *  6. Bilingual (`zh`/`en`) mirror parity and VitePress sidebar registration.
- *  7. Design motion tokens agree across DESIGN.md, renderer CSS and Pencil.
+ *  7. Design roles, motion and component bindings agree across code and Pencil.
  */
 import { execFileSync } from 'node:child_process';
 import {
@@ -24,6 +24,8 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { loadNxGraph } from '../architecture/check-c4-drift.mjs';
+import { checkPencil } from './check-pencil.mjs';
+import { checkDesignTokens, designContract } from './design-tokens.mjs';
 
 export const DOCS_DIR = path.join('apps', 'docs');
 export const VITEPRESS_CONFIG_PATH = path.join(
@@ -897,13 +899,31 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
   });
   if (repoMarkdownPaths.includes('DESIGN.md')) {
     const read = (file) => readFileSync(path.join(rootDir, file), 'utf8');
-    errors.push(
-      ...checkMotionTokens(
-        read('DESIGN.md'),
-        read('apps/desktop/src/renderer/styles.css'),
-        JSON.parse(read('docs/workbench.pen')).variables,
-      ),
-    );
+    try {
+      const design = read('DESIGN.md');
+      const css = read('apps/desktop/src/renderer/styles.css');
+      const library = existsSync(path.join(rootDir, 'docs/ui.lib.pen'))
+        ? JSON.parse(read('docs/ui.lib.pen'))
+        : undefined;
+      const pencil = checkPencil(
+        JSON.parse(read('docs/workbench.pen')),
+        library,
+        JSON.parse(read('tools/docs/workbench-paints.json')),
+      );
+      errors.push(
+        ...pencil.errors,
+        ...checkMotionTokens(design, css, pencil.variables),
+        ...checkDesignTokens(
+          designContract(design),
+          css + '\n' + read('libs/desktop/ui-kit/src/tokens/dev-mode.css'),
+          read('apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts'),
+          pencil.variables,
+          !library,
+        ),
+      );
+    } catch (error) {
+      errors.push(`Design contract: ${error.message}`);
+    }
   }
   return errors;
 }
