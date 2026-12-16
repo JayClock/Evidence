@@ -212,5 +212,91 @@ export function checkWorkbench(canvas, library) {
       triage.fail(id, describe(toolbar), 'Toolbar');
     checkActions(triage, toolbar, id === 'studio516');
   }
+  const chat = region('N1Js7');
+  chat.row(
+    chat.part(chat.board, 'y7o4C'),
+    'inline/clear-close',
+    controls.ghostXs,
+    controls.ghostXs,
+  );
+  chat.row(
+    chat.part(chat.board, 'kPfkY'),
+    'composer/collapse',
+    null,
+    controls.ghostIconXs,
+  );
+
+  const chain = region('fAkV7');
+  const request = controls.defaultXs;
+  chain.row(
+    chain.part(chain.board, 'studio907'),
+    'Stub/address',
+    'BadgeSuccess',
+    null,
+    request,
+  );
+  chain.row(
+    chain.part(chain.board, 'hMKk5'),
+    'busy',
+    null,
+    controls.disabledDefaultXs,
+    controls.disabledOutlineXs,
+  );
+  for (const [slot, role, ref] of [
+    ['p7ydN', 'run-to', 'ButtonXs'],
+    ['JENYa', 'ready', request],
+    ['C9nAxO', 'passed', 'ButtonXs'],
+    ['M2P05w', 'async', 'ButtonXs'],
+    ['wgPi9', 'breach', request],
+    ['ZSi7r', 'guard', 'ButtonXs'],
+    ['HeO9N', 'address/run', request],
+    ['d5JjP', 'address/rerun', request],
+    ['bZ2YR', 'negative/rerun', 'ButtonXs'],
+    ['V32qtE', 'negative/run', 'ButtonXs'],
+    ['rDvJ3', 'negative/all', 'ButtonXs'],
+  ])
+    chain.row(
+      chain.part(chain.board, slot),
+      `chain/${slot}/${role}`,
+      null,
+      ref,
+    );
+
+  const review = region('E42tn1');
+  const exceptions = review.part(review.board, 'WHKEz');
+  review.row(
+    review.part(exceptions, 'studio927'),
+    'review/tabs',
+    null,
+    'Tab',
+    'TabActive',
+  );
+  review.row(
+    review.part(exceptions, 'gm9Mi'),
+    'status/copy',
+    null,
+    null,
+    'ButtonXs',
+  );
+  review.row(review.part(exceptions, 'cFXOR'), 'exceptions/heading', null);
+  for (const id of ['wGgXO', 'LLcVE'])
+    review.row(review.part(review.board, id), `illustration/${id}`, null);
+  const selected = review.part(review.board, 'B0GA2');
+  review.row(selected, 'route/selected', 'TabActive', null, 'ButtonXs', null);
+  // Only exact action labels, never prose about the legacy UI or system dialogs.
+  const focus = '定位到画布实体';
+  for (const node of walk(review.board)) {
+    if (node.type !== 'text') continue;
+    const label = node.content?.trim();
+    if (
+      label === '在实体检查器查看' ||
+      (label === focus && ![...walk(selected)].includes(node))
+    )
+      review.fail(
+        `review/${node.id}`,
+        label,
+        'entity action only in selected route example',
+      );
+  }
   return errors;
 }

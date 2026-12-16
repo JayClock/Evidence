@@ -16,6 +16,7 @@ function show(
   initial: string | null = null,
   stale = false,
   analysis = flowReviewPreview(),
+  canFocus = true,
 ) {
   const focus = vi.fn();
   function Workspace() {
@@ -38,7 +39,7 @@ function show(
           setFocusSelectedRoute(focus);
         }}
         stale={stale}
-        onFocusEntity={focus}
+        onFocusEntity={canFocus ? focus : undefined}
       />
     );
   }
@@ -54,6 +55,13 @@ function show(
   };
 }
 afterEach(() => vi.unstubAllGlobals());
+
+it('hides entity navigation for a selected route without a focus callback', () => {
+  const { inspector } = show('refund', false, flowReviewPreview(), false);
+  expect(
+    inspector().queryByRole('button', { name: '定位到画布实体' }),
+  ).toBeNull();
+});
 
 it('shows only authored stories in the story bar and previews derived checks by route', () => {
   const analysis = flowReviewPreview();
@@ -83,7 +91,10 @@ it('shows only authored stories in the story bar and previews derived checks by 
   const derived = screen.getByRole('tab', {
     name: '异常校验 · 自动派生 1 · 规则反例 1',
   });
+  const focus = { name: '定位到画布实体' };
+  expect(inspector().getByRole('button', focus)).toBeEnabled();
   fireEvent.mouseDown(derived, { button: 0 });
+  expect(screen.queryByRole('button', focus)).toBeNull();
   expect(derived).toHaveAttribute('aria-selected', 'true');
   expect(
     screen.getByRole('navigation', { name: '含自动派生校验的接口' }),

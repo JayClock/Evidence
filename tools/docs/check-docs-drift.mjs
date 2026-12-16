@@ -906,6 +906,7 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
       const canvas = JSON.parse(read('docs/workbench.pen'));
       const library = JSON.parse(read('docs/ui.lib.pen'));
       const pencil = checkPencil(canvas, library);
+      for (const warning of pencil.warnings) console.warn(warning);
       errors.push(
         ...pencil.errors,
         ...checkWorkbench(canvas, library),

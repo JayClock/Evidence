@@ -14,16 +14,6 @@ const instanceFields = new Set([
   'variant',
   'layoutPosition',
 ]);
-// The fully qualified ID is the semantic identity. Equal current colors do
-// not make the dark delivery action and the form primary interchangeable.
-const masterRoles = {
-  ButtonDefault: { fill: '$primary', cornerRadius: '$radius-control' },
-  ButtonOutline: { fill: '$surface', cornerRadius: '$radius-control' },
-  Delivery: { fill: '$foreground', cornerRadius: '$radius-control' },
-  Card: { cornerRadius: '$radius-card' },
-  Story: { cornerRadius: '$radius-card' },
-  SelectedStory: { cornerRadius: '$radius-card' },
-};
 // Pen assigns opaque IDs to new masters. Keep semantic aliases in one place.
 export const controls = {
   outlineMd: 'HYbAf',
@@ -36,6 +26,24 @@ export const controls = {
   disabledDefaultXs: 'x1CA3J',
   pressedXs: 'lW4vO',
   disabledOutlineXs: 'O9q4BT',
+};
+// Equal resolved colors do not make delivery and primary interchangeable.
+const masterRoles = {
+  ButtonDefault: { fill: '$primary', cornerRadius: '$radius-control' },
+  ButtonOutline: { fill: '$surface', cornerRadius: '$radius-control' },
+  ButtonMd: { fill: '$primary' },
+  ButtonXs: { fill: '$surface' },
+  [controls.outlineMd]: { fill: '$surface', stroke: '$border' },
+  [controls.disabledMd]: { fill: '$primary', opacity: 0.4 },
+  [controls.loadingMd]: { fill: '$primary', opacity: 0.4 },
+  [controls.defaultXs]: { fill: '$primary' },
+  [controls.disabledDefaultXs]: { fill: '$primary', opacity: 0.4 },
+  [controls.disabledOutlineXs]: { fill: '$surface', opacity: 0.4 },
+  [controls.pressedXs]: { fill: '$accent' },
+  Delivery: { fill: '$foreground', cornerRadius: '$radius-control' },
+  Card: { cornerRadius: '$radius-card' },
+  Story: { cornerRadius: '$radius-card' },
+  SelectedStory: { cornerRadius: '$radius-card' },
 };
 const sizes = {
   md: ['ButtonMd', controls.outlineMd, controls.disabledMd, controls.loadingMd],
@@ -78,6 +86,7 @@ const styleTypes = {
 
 export function checkPencil(canvas, library) {
   const errors = [];
+  const warnings = [];
   const variables = Object.create(null);
   const docs = { 'workbench.pen': canvas };
   if (library) docs['ui.lib.pen'] = library;
@@ -158,6 +167,13 @@ export function checkPencil(canvas, library) {
 
   function inspect(file, frame, node) {
     const here = `${file} ${frame.name} [${frame.id}] ${node.name ?? node.type} [${node.id}]`;
+    if (
+      file === 'workbench.pen' &&
+      node.type === 'frame' &&
+      typeof node.cornerRadius === 'number' &&
+      /button|btn|SearchInput|FilterSelect|按钮/i.test(node.name ?? '')
+    )
+      warnings.push(`${here}: review possible hand-drawn control`);
     function style(value, path, key) {
       if (Array.isArray(value)) {
         value.forEach((v, i) => style(v, `${path}[${i}]`, key));
@@ -316,5 +332,5 @@ export function checkPencil(canvas, library) {
     for (const page of doc.children)
       for (const frame of page.type === 'page' ? page.children : [page])
         inspect(file, frame, frame);
-  return { errors, variables };
+  return { errors, variables, warnings };
 }

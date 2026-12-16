@@ -1125,6 +1125,19 @@
               "alignItems": "center",
               "children": [
                 {
+                  "type": "icon",
+                  "id": "NRhIa",
+                  "x": 0,
+                  "y": 0,
+                  "name": "可选前置图标",
+                  "enabled": false,
+                  "width": 14,
+                  "height": 14,
+                  "library": "lucide",
+                  "icon": "maximize-2",
+                  "fill": "$muted-foreground"
+                },
+                {
                   "type": "text",
                   "id": "SKde4",
                   "name": "Label",

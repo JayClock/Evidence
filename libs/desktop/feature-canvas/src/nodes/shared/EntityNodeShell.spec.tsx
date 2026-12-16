@@ -163,7 +163,9 @@ it('renders the live step state and runs the selected step without selecting the
   expect(within(card).queryByRole('button')).toBeNull();
   expect(card).toHaveAttribute('data-chain-status', 'ready');
   expect(screen.getByText('可运行')).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: '▶ 运行' }));
+  const run = screen.getByRole('button', { name: '▶ 运行' });
+  expect(run).toHaveClass('h-control-xs', 'bg-primary');
+  fireEvent.click(run);
   expect(focusStep).toHaveBeenCalledExactlyOnceWith(step.ref, id);
   expect(runTo).toHaveBeenCalledExactlyOnceWith(step.ref);
   expect(onSelect).not.toHaveBeenCalled();

@@ -45,7 +45,6 @@ export function LiveChainBar({
       </span>
       <Button
         size="xs"
-        className="h-5"
         variant={step.receipt || !step.url ? 'outline' : 'default'}
         disabled={chain.busy}
         onClick={(event) => {

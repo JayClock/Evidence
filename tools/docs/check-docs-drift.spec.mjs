@@ -361,6 +361,31 @@ test('requires the pending action separately from delivery, only before confirma
   assert.equal(check().match(/vhH3v.*Toolbar\/Actions/g)?.length, 2);
 });
 
+test('keeps inline chat, chain run states and route-only actions distinct', () => {
+  const { board, check } = shippedPair();
+  board('E42tn1').children.push(
+    {
+      id: 'illustration',
+      type: 'text',
+      content: '系统对话框示意：在实体检查器查看（已移除）',
+    },
+    { id: 'connector', type: 'line' },
+  );
+  assert.equal(check(), '');
+  board('y7o4C').children.push({ id: 'read', type: 'frame' });
+  board('HeO9N').children[1].ref = 'ui:ButtonXs';
+  board('WHKEz').children.push({
+    ...structuredClone(board('T5PZ7u')),
+    id: 'misplaced',
+  });
+  board('T5PZ7u').descendants['ui:ButtonXsLabel'].content = '在实体检查器查看';
+  const errors = check();
+  assert.match(errors, /N1Js7.*clear-close/);
+  assert.match(errors, /fAkV7.*address\/run/);
+  assert.match(errors, /E42tn1.*在实体检查器查看/);
+  assert.match(errors, /E42tn1.*定位到画布实体/);
+});
+
 test('retains the shared shells, unsent source and settings actions on the shipped boards', () => {
   const canvas = JSON.parse(read('docs/workbench.pen'));
   const boards = canvas.children.flatMap((p) => p.children);

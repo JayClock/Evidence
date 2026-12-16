@@ -1717,7 +1717,7 @@
                       "fontSize": "$ui:text-control",
                       "fontWeight": "normal",
                       "lineHeight": 1.45,
-                      "content": "⌘L 从输入栏向上展开。下方为示例会话，流式生成、检查点和撤回待夹具复测。",
+                      "content": "⌘L 展开内联会话。下方是已有消息、空闲时的示例；流式生成、检查点及撤回待实测。",
                       "textGrowth": "fixed-width"
                     }
                   ]
@@ -1843,67 +1843,40 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "frame",
-                              "id": "ubXfg",
-                              "name": "BtnExpandHeight",
-                              "stroke": "$ui:border",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "fill": "$ui:surface",
-                              "cornerRadius": 6,
-                              "gap": 4,
-                              "padding": [
-                                4,
-                                8
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "GcrTd",
-                                  "name": "BtnExpandHeightTxt",
-                                  "fill": "$ui:secondary-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10,
-                                  "fontWeight": "500",
-                                  "content": "展开阅读"
+                              "id": "CqUua",
+                              "type": "ref",
+                              "ref": "ui:DiaNr",
+                              "name": "清空会话",
+                              "descendants": {
+                                "ui:NRhIa": {
+                                  "enabled": true,
+                                  "icon": "trash-2"
+                                },
+                                "ui:SKde4": {
+                                  "content": "清空会话"
+                                },
+                                "ui:Oz8R6": {
+                                  "enabled": false
                                 }
-                              ]
+                              }
                             },
                             {
-                              "type": "frame",
-                              "id": "CeSMw",
-                              "name": "BtnNewThread",
-                              "cornerRadius": 6,
-                              "gap": 6,
-                              "padding": [
-                                4,
-                                8
-                              ],
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "Tha1E",
-                                  "name": "BtnNewThreadIcon",
-                                  "width": 13,
-                                  "height": 13,
-                                  "library": "lucide",
-                                  "icon": "rotate-ccw",
-                                  "fill": "$ui:muted-foreground"
+                              "id": "EkABO",
+                              "type": "ref",
+                              "ref": "ui:DiaNr",
+                              "name": "收起  Esc",
+                              "descendants": {
+                                "ui:NRhIa": {
+                                  "enabled": true,
+                                  "icon": "chevron-down"
                                 },
-                                {
-                                  "type": "text",
-                                  "id": "MfQMS",
-                                  "name": "BtnNewThreadTxt",
-                                  "fill": "$ui:muted-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal",
-                                  "content": "清空会话"
+                                "ui:SKde4": {
+                                  "content": "收起  Esc"
+                                },
+                                "ui:Oz8R6": {
+                                  "enabled": false
                                 }
-                              ]
+                              }
                             }
                           ]
                         }
@@ -2611,53 +2584,33 @@
                                       "alignItems": "center",
                                       "children": [
                                         {
-                                          "type": "frame",
-                                          "id": "Y3KD7",
-                                          "name": "RevertBtn",
-                                          "stroke": "$ui:destructive-border",
-                                          "strokeWidth": 1,
-                                          "strokeAlignment": "inner",
-                                          "fill": "$ui:destructive-subtle",
-                                          "cornerRadius": 6,
-                                          "padding": [
-                                            4,
-                                            10
-                                          ],
-                                          "children": [
-                                            {
-                                              "type": "text",
-                                              "id": "I3F1z",
-                                              "name": "RevertTxt",
-                                              "fill": "$ui:destructive",
-                                              "fontFamily": "Inter",
-                                              "fontSize": 10,
-                                              "fontWeight": "500",
-                                              "content": "撤回本轮"
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "type": "frame",
-                                          "id": "G9zJKP",
+                                          "id": "cPRBw",
+                                          "type": "ref",
+                                          "ref": "ui:ButtonXs",
                                           "name": "查看故事变化",
-                                          "fill": "$ui:primary",
-                                          "cornerRadius": 6,
-                                          "padding": [
-                                            4,
-                                            10
-                                          ],
-                                          "children": [
-                                            {
-                                              "type": "text",
-                                              "id": "EvQMF",
-                                              "name": "查看故事变化",
-                                              "fill": "$ui:primary-foreground",
-                                              "fontFamily": "Inter",
-                                              "fontSize": 10,
-                                              "fontWeight": "500",
+                                          "descendants": {
+                                            "ui:ButtonXsLabel": {
                                               "content": "查看故事变化"
                                             }
-                                          ]
+                                          }
+                                        },
+                                        {
+                                          "id": "BQm3s",
+                                          "type": "ref",
+                                          "ref": "ui:DiaNr",
+                                          "name": "撤回本轮",
+                                          "descendants": {
+                                            "ui:NRhIa": {
+                                              "enabled": true,
+                                              "icon": "rotate-ccw"
+                                            },
+                                            "ui:SKde4": {
+                                              "content": "撤回本轮"
+                                            },
+                                            "ui:Oz8R6": {
+                                              "enabled": false
+                                            }
+                                          }
                                         }
                                       ]
                                     }
@@ -2773,29 +2726,15 @@
                           ]
                         },
                         {
-                          "type": "frame",
-                          "id": "R7Lcl",
-                          "name": "BtnCollapseThread",
-                          "cornerRadius": 6,
-                          "gap": 6,
-                          "padding": [
-                            3,
-                            8
-                          ],
-                          "justifyContent": "center",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "xeo81",
-                              "name": "BtnCollapseThreadTxt",
-                              "fill": "$ui:muted-foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "normal",
-                              "content": "收起对话 ▾"
+                          "id": "Y5rL2",
+                          "type": "ref",
+                          "ref": "ui:H9eZ9",
+                          "name": "收起对话",
+                          "descendants": {
+                            "ui:E53nVS": {
+                              "icon": "message-square"
                             }
-                          ]
+                          }
                         }
                       ]
                     },
@@ -4043,52 +3982,24 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "frame",
-                                  "id": "kr9pj",
-                                  "name": "PrimaryBtn",
-                                  "fill": "$ui:foreground",
-                                  "cornerRadius": 6,
-                                  "padding": [
-                                    6,
-                                    12
-                                  ],
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "kDiNZ",
-                                      "name": "T",
-                                      "fill": "$ui:primary-foreground",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 11.5,
-                                      "fontWeight": "600",
-                                      "content": "定位第 3 步拍板 ↗"
-                                    }
-                                  ]
+                                  "type": "text",
+                                  "id": "x0GveJ",
+                                  "name": "非交互说明",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "content": "举证示意 · 核对第 3 步的签收数量"
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "r9dEr",
-                                  "name": "OutlineBtn",
-                                  "stroke": "$ui:border",
-                                  "strokeWidth": 1,
-                                  "fill": "$ui:surface",
-                                  "cornerRadius": 6,
-                                  "padding": [
-                                    6,
-                                    12
-                                  ],
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "oyXVA",
-                                      "name": "T",
-                                      "fill": "$ui:foreground",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 11.5,
-                                      "fontWeight": "500",
-                                      "content": "凭证足够自证"
-                                    }
-                                  ]
+                                  "type": "text",
+                                  "id": "r7WFYR",
+                                  "name": "非交互说明",
+                                  "fill": "$ui:muted-foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": "$ui:text-control",
+                                  "fontWeight": "normal",
+                                  "content": "待判断：凭证是否足以自证"
                                 }
                               ]
                             }
@@ -4813,13 +4724,13 @@
                               "content": "/commodity-orders"
                             },
                             {
-                              "id": "studio906",
+                              "id": "a1BNhm",
                               "type": "ref",
-                              "ref": "ui:ButtonOutline",
-                              "name": "重跑",
+                              "ref": "ui:ONSWB",
+                              "name": "↻ 重跑",
                               "descendants": {
-                                "ui:ButtonOutlineLabel": {
-                                  "content": "重跑"
+                                "ui:svccW": {
+                                  "content": "↻ 重跑"
                                 }
                               }
                             }
@@ -4927,6 +4838,42 @@
                       "lineHeight": 1.45,
                       "content": "视口小于 1360 时打开会收起流程导航。关闭后手动展开。",
                       "textGrowth": "fixed-width"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "hMKk5",
+                      "name": "联调中 · 禁用示例",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "j2MfDn",
+                          "name": "联调中 · 请求栏与负向用例均禁用",
+                          "fill": "$ui:muted-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": "$ui:text-control",
+                          "fontWeight": "normal",
+                          "content": "联调中 · 请求栏与负向用例均禁用"
+                        },
+                        {
+                          "id": "BjtCa",
+                          "type": "ref",
+                          "ref": "ui:x1CA3J",
+                          "name": "请求运行中"
+                        },
+                        {
+                          "id": "VfN1r",
+                          "type": "ref",
+                          "ref": "ui:O9q4BT",
+                          "name": "负向重跑禁用",
+                          "descendants": {
+                            "ui:j1ZCr": {
+                              "content": "↻ 重跑"
+                            }
+                          }
+                        }
+                      ]
                     }
                   ]
                 }
@@ -5027,7 +4974,7 @@
                           "fontFamily": "Inter",
                           "fontSize": 11.5,
                           "fontWeight": "normal",
-                          "content": "锁定节点不可运行。可跃迁时运行，通过后可以重跑；异步受理和负向命中各有状态提示。",
+                          "content": "未到达时先运行上游；已有正向回执时重跑。负向命中显示防线结果。",
                           "textGrowth": "fixed-width"
                         }
                       ]
@@ -5121,35 +5068,20 @@
                                       "fontFamily": "JetBrains Mono",
                                       "fontSize": 10,
                                       "fontWeight": "600",
-                                      "content": "锁定"
+                                      "content": "未到达"
                                     }
                                   ]
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "Q87Alq",
-                                  "name": "Btn",
-                                  "stroke": "$ui:border-strong",
-                                  "strokeWidth": 1,
-                                  "strokeAlignment": "inner",
-                                  "fill": "$ui:muted",
-                                  "cornerRadius": 5,
-                                  "padding": [
-                                    3,
-                                    8
-                                  ],
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "b8bsN",
-                                      "name": "Txt",
-                                      "fill": "$ui:muted-foreground",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 10.5,
-                                      "fontWeight": "600",
-                                      "content": "锁定"
+                                  "id": "rQ9CF",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "▶ 运行至此",
+                                  "descendants": {
+                                    "ui:ButtonXsLabel": {
+                                      "content": "▶ 运行至此"
                                     }
-                                  ]
+                                  }
                                 }
                               ]
                             }
@@ -5189,7 +5121,7 @@
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
                                   "fontWeight": "600",
-                                  "content": "Ready（可跃迁）"
+                                  "content": "Ready（可运行）"
                                 },
                                 {
                                   "type": "text",
@@ -5232,35 +5164,20 @@
                                       "fontFamily": "JetBrains Mono",
                                       "fontSize": 10,
                                       "fontWeight": "600",
-                                      "content": "可跃迁"
+                                      "content": "可运行"
                                     }
                                   ]
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "OCXFF",
-                                  "name": "Btn",
-                                  "stroke": "$ui:primary",
-                                  "strokeWidth": 1,
-                                  "strokeAlignment": "inner",
-                                  "fill": "$ui:primary",
-                                  "cornerRadius": 5,
-                                  "padding": [
-                                    3,
-                                    8
-                                  ],
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "wgWf2",
-                                      "name": "Txt",
-                                      "fill": "$ui:primary-foreground",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 10.5,
-                                      "fontWeight": "600",
+                                  "id": "M1Fzkg",
+                                  "type": "ref",
+                                  "ref": "ui:ONSWB",
+                                  "name": "▶ 运行",
+                                  "descendants": {
+                                    "ui:svccW": {
                                       "content": "▶ 运行"
                                     }
-                                  ]
+                                  }
                                 }
                               ]
                             }
@@ -5348,30 +5265,15 @@
                                   ]
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "S0F1i",
-                                  "name": "Btn",
-                                  "stroke": "$ui:border-strong",
-                                  "strokeWidth": 1,
-                                  "strokeAlignment": "inner",
-                                  "fill": "$ui:surface",
-                                  "cornerRadius": 5,
-                                  "padding": [
-                                    3,
-                                    8
-                                  ],
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "W71H86",
-                                      "name": "Txt",
-                                      "fill": "$ui:primary",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 10.5,
-                                      "fontWeight": "600",
+                                  "id": "rCaZd",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "↻ 重跑",
+                                  "descendants": {
+                                    "ui:ButtonXsLabel": {
                                       "content": "↻ 重跑"
                                     }
-                                  ]
+                                  }
                                 }
                               ]
                             }
@@ -5459,30 +5361,15 @@
                                   ]
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "bHNL2",
-                                  "name": "Btn",
-                                  "stroke": "$ui:border-strong",
-                                  "strokeWidth": 1,
-                                  "strokeAlignment": "inner",
-                                  "fill": "$ui:surface",
-                                  "cornerRadius": 5,
-                                  "padding": [
-                                    3,
-                                    8
-                                  ],
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "ZmStc",
-                                      "name": "Txt",
-                                      "fill": "$ui:primary",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 10.5,
-                                      "fontWeight": "600",
+                                  "id": "VtVSF",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "↻ 重跑",
+                                  "descendants": {
+                                    "ui:ButtonXsLabel": {
                                       "content": "↻ 重跑"
                                     }
-                                  ]
+                                  }
                                 }
                               ]
                             }
@@ -5574,30 +5461,15 @@
                                   ]
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "k1njD",
-                                  "name": "Btn",
-                                  "stroke": "$ui:border-strong",
-                                  "strokeWidth": 1,
-                                  "strokeAlignment": "inner",
-                                  "fill": "$ui:surface",
-                                  "cornerRadius": 5,
-                                  "padding": [
-                                    3,
-                                    8
-                                  ],
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "wWuXX",
-                                      "name": "Txt",
-                                      "fill": "$ui:warning",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 10.5,
-                                      "fontWeight": "600",
+                                  "id": "GI7Ac",
+                                  "type": "ref",
+                                  "ref": "ui:ONSWB",
+                                  "name": "▶ 运行",
+                                  "descendants": {
+                                    "ui:svccW": {
                                       "content": "▶ 运行"
                                     }
-                                  ]
+                                  }
                                 }
                               ]
                             }
@@ -5685,30 +5557,15 @@
                                   ]
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "eCsOQ",
-                                  "name": "Btn",
-                                  "stroke": "$ui:border-strong",
-                                  "strokeWidth": 1,
-                                  "strokeAlignment": "inner",
-                                  "fill": "$ui:surface",
-                                  "cornerRadius": 5,
-                                  "padding": [
-                                    3,
-                                    8
-                                  ],
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "a47Nz6",
-                                      "name": "Txt",
-                                      "fill": "$ui:destructive",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 10.5,
-                                      "fontWeight": "600",
+                                  "id": "LxLPk",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "↻ 重跑",
+                                  "descendants": {
+                                    "ui:ButtonXsLabel": {
                                       "content": "↻ 重跑"
                                     }
-                                  ]
+                                  }
                                 }
                               ]
                             }
@@ -5918,27 +5775,15 @@
                               "textGrowth": "fixed-width"
                             },
                             {
-                              "type": "frame",
-                              "id": "MgDu6",
-                              "name": "RunBtn",
-                              "fill": "$ui:primary",
-                              "cornerRadius": 5,
-                              "padding": [
-                                4,
-                                10
-                              ],
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "dAcD6",
-                                  "name": "Txt",
-                                  "fill": "$ui:primary-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "600",
+                              "id": "MFUPk",
+                              "type": "ref",
+                              "ref": "ui:ONSWB",
+                              "name": "▶ 运行",
+                              "descendants": {
+                                "ui:svccW": {
                                   "content": "▶ 运行"
                                 }
-                              ]
+                              }
                             }
                           ]
                         },
@@ -6158,30 +6003,15 @@
                               "textGrowth": "fixed-width"
                             },
                             {
-                              "type": "frame",
-                              "id": "RAZPf",
-                              "name": "RunBtn",
-                              "stroke": "$ui:primary",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "fill": "$ui:surface",
-                              "cornerRadius": 5,
-                              "padding": [
-                                4,
-                                10
-                              ],
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "ZXP8D",
-                                  "name": "Txt",
-                                  "fill": "$ui:primary",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "600",
+                              "id": "iHnjl",
+                              "type": "ref",
+                              "ref": "ui:ONSWB",
+                              "name": "↻ 重跑",
+                              "descendants": {
+                                "ui:svccW": {
                                   "content": "↻ 重跑"
                                 }
-                              ]
+                              }
                             }
                           ]
                         },
@@ -6465,27 +6295,15 @@
                               ]
                             },
                             {
-                              "type": "frame",
-                              "id": "jWWW0",
-                              "name": "RunAllNegBtn",
-                              "fill": "$ui:primary",
-                              "cornerRadius": 5,
-                              "padding": [
-                                4,
-                                10
-                              ],
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "t3lCl6",
-                                  "name": "Txt",
-                                  "fill": "$ui:primary-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "600",
+                              "id": "PfRqC",
+                              "type": "ref",
+                              "ref": "ui:ButtonXs",
+                              "name": "▶ 运行全部",
+                              "descendants": {
+                                "ui:ButtonXsLabel": {
                                   "content": "▶ 运行全部"
                                 }
-                              ]
+                              }
                             }
                           ]
                         },
@@ -6598,30 +6416,15 @@
                               ]
                             },
                             {
-                              "type": "frame",
-                              "id": "fpm6b",
-                              "name": "Btn",
-                              "stroke": "$ui:primary",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "fill": "$ui:surface",
-                              "cornerRadius": 5,
-                              "padding": [
-                                3,
-                                8
-                              ],
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "v4A8l",
-                                  "name": "Txt",
-                                  "fill": "$ui:primary",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10.5,
-                                  "fontWeight": "600",
+                              "id": "f3vdj",
+                              "type": "ref",
+                              "ref": "ui:ButtonXs",
+                              "name": "↻ 重跑",
+                              "descendants": {
+                                "ui:ButtonXsLabel": {
                                   "content": "↻ 重跑"
                                 }
-                              ]
+                              }
                             }
                           ]
                         },
@@ -6734,30 +6537,15 @@
                               ]
                             },
                             {
-                              "type": "frame",
-                              "id": "YDiAR",
-                              "name": "Btn",
-                              "stroke": "$ui:primary",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "fill": "$ui:primary",
-                              "cornerRadius": 5,
-                              "padding": [
-                                3,
-                                8
-                              ],
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "Kx8NK",
-                                  "name": "Txt",
-                                  "fill": "$ui:primary-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10.5,
-                                  "fontWeight": "600",
+                              "id": "gaHGG",
+                              "type": "ref",
+                              "ref": "ui:ButtonXs",
+                              "name": "▶ 运行",
+                              "descendants": {
+                                "ui:ButtonXsLabel": {
                                   "content": "▶ 运行"
                                 }
-                              ]
+                              }
                             }
                           ]
                         }
@@ -9527,7 +9315,7 @@
                   "fontFamily": "Inter",
                   "fontSize": 13,
                   "fontWeight": "normal",
-                  "content": "按业务流审核。接口与异常校验分别切换，步骤筛选限定当前业务流。"
+                  "content": "下图为异常校验。仅在分析有效且模糊测试就绪时显示复制命令。"
                 }
               ]
             },
@@ -9746,7 +9534,7 @@
                                   "fontFamily": "Inter",
                                   "fontSize": 10.5,
                                   "fontWeight": "600",
-                                  "content": "✓ 模糊测试就绪 · ErrorResponse + 400 已声明"
+                                  "content": "✓ 模糊测试就绪 · ProblemDetails + 400 已声明"
                                 }
                               ]
                             }
@@ -9774,28 +9562,15 @@
                           ]
                         },
                         {
-                          "type": "frame",
-                          "id": "NoutB",
-                          "name": "Button",
-                          "stroke": "$ui:border-strong",
-                          "fill": "$ui:surface",
-                          "cornerRadius": 6,
-                          "padding": [
-                            4,
-                            10
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "J7f1i",
-                              "fill": "$ui:foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 11,
-                              "fontWeight": "500",
-                              "content": "复制命令"
+                          "id": "zKgRA",
+                          "type": "ref",
+                          "ref": "ui:ButtonXs",
+                          "name": "复制模糊测试命令",
+                          "descendants": {
+                            "ui:ButtonXsLabel": {
+                              "content": "复制模糊测试命令"
                             }
-                          ]
+                          }
                         }
                       ]
                     },
@@ -9922,65 +9697,6 @@
                                   "fontSize": 10.5,
                                   "fontWeight": "600",
                                   "content": "↳ 专栏断更退款 · 违约"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "aHpas",
-                          "stroke": "$ui:border",
-                          "fill": "$ui:muted",
-                          "cornerRadius": 6,
-                          "gap": 2,
-                          "padding": 2,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "SvS8i",
-                              "name": "Pill",
-                              "stroke": "$ui:border-strong",
-                              "fill": "$ui:surface",
-                              "cornerRadius": 999,
-                              "padding": [
-                                2,
-                                8
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "tRSQw",
-                                  "fill": "$ui:primary",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10.5,
-                                  "fontWeight": "600",
-                                  "content": "按接口浏览"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "YjVjR",
-                              "name": "Pill",
-                              "stroke": "$ui:muted",
-                              "fill": "$ui:muted",
-                              "cornerRadius": 999,
-                              "padding": [
-                                2,
-                                8
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "fJoIJ",
-                                  "fill": "$ui:muted-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10.5,
-                                  "fontWeight": "600",
-                                  "content": "异常校验"
                                 }
                               ]
                             }
@@ -10146,7 +9862,7 @@
                         {
                           "type": "frame",
                           "id": "XWkrV",
-                          "name": "Center Pane (RouteContractInspector)",
+                          "name": "异常校验 · 校验清单",
                           "width": "fill_container",
                           "fill": "$ui:surface",
                           "layout": "vertical",
@@ -10189,30 +9905,6 @@
                                           "content": "正常履约 · 订阅款到账确认"
                                         }
                                       ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "J0ToAF",
-                                  "name": "Button",
-                                  "stroke": "$ui:border-strong",
-                                  "fill": "$ui:surface",
-                                  "cornerRadius": 6,
-                                  "padding": [
-                                    4,
-                                    10
-                                  ],
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "Dd4Af",
-                                      "fill": "$ui:foreground",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 11,
-                                      "fontWeight": "500",
-                                      "content": "在实体检查器查看"
                                     }
                                   ]
                                 }
@@ -10799,6 +10491,57 @@
             },
             {
               "type": "frame",
+              "id": "B0GA2",
+              "name": "按接口浏览 · 已选路由",
+              "gap": 10,
+              "alignItems": "center",
+              "children": [
+                {
+                  "id": "s2gtA0",
+                  "type": "ref",
+                  "ref": "ui:TabActive",
+                  "name": "按接口浏览",
+                  "descendants": {
+                    "ui:TabActiveLabel": {
+                      "content": "按接口浏览"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "id": "rjl6v",
+                  "name": "独立示例 · 选中「登记订阅款到账确认」，分析有效且支持定位",
+                  "fill": "$ui:muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$ui:text-control",
+                  "fontWeight": "normal",
+                  "content": "独立示例 · 选中「登记订阅款到账确认」，分析有效且支持定位"
+                },
+                {
+                  "id": "T5PZ7u",
+                  "type": "ref",
+                  "ref": "ui:ButtonXs",
+                  "name": "定位到画布实体",
+                  "descendants": {
+                    "ui:ButtonXsLabel": {
+                      "content": "定位到画布实体"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "id": "FdLOX",
+                  "name": "无定位回调、加载中、过期或出错时隐藏",
+                  "fill": "$ui:muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": "$ui:text-control",
+                  "fontWeight": "normal",
+                  "content": "无定位回调、加载中、过期或出错时隐藏"
+                }
+              ]
+            },
+            {
+              "type": "frame",
               "id": "JSYyg",
               "name": "Row 2 (Story, Inspector, Diagnostics)",
               "width": "fill_container",
@@ -10844,7 +10587,7 @@
                           "fontSize": "$ui:text-control",
                           "fontWeight": "normal",
                           "lineHeight": 1.45,
-                          "content": "从故事进入 What-If；拒收场景直达动作待样例复测。",
+                          "content": "以下为故事与异常探问的非交互示意，不提供跳转或发起会话。",
                           "textGrowth": "fixed-width"
                         }
                       ]
@@ -11019,30 +10762,6 @@
                               "fontSize": 11.5,
                               "fontWeight": "500",
                               "content": "超时后才确认（试演拒收 409）· ✓ 已记录对应的拒收场景"
-                            },
-                            {
-                              "type": "frame",
-                              "id": "TXQe8",
-                              "name": "Button",
-                              "stroke": "$ui:primary",
-                              "fill": "$ui:primary",
-                              "cornerRadius": 6,
-                              "padding": [
-                                4,
-                                10
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "WneYs",
-                                  "fill": "$ui:primary-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "500",
-                                  "content": "查看拒收场景 →"
-                                }
-                              ]
                             }
                           ]
                         },
@@ -11065,30 +10784,6 @@
                               "fontSize": 11.5,
                               "fontWeight": "500",
                               "content": "到期仍未支付（触发违约规则 rule.payment-expired）"
-                            },
-                            {
-                              "type": "frame",
-                              "id": "xGUYj",
-                              "name": "Button",
-                              "stroke": "$ui:border-strong",
-                              "fill": "$ui:surface",
-                              "cornerRadius": 6,
-                              "padding": [
-                                4,
-                                10
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "r27oAz",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "500",
-                                  "content": "与 AI 讨论处理方式"
-                                }
-                              ]
                             }
                           ]
                         }
@@ -17731,31 +17426,19 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "frame",
-                              "id": "JiNDj",
-                              "name": "RecheckBtn",
-                              "height": 24,
-                              "stroke": "$ui:border",
-                              "strokeWidth": 1,
-                              "fill": "$ui:surface",
-                              "cornerRadius": 6,
-                              "padding": [
-                                0,
-                                8
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "mwTJ8",
-                                  "name": "Label",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "500",
+                              "id": "YfdFy",
+                              "type": "ref",
+                              "ref": "ui:ButtonXs",
+                              "name": "重新检查",
+                              "descendants": {
+                                "ui:DDIkd": {
+                                  "enabled": true,
+                                  "icon": "refresh-cw"
+                                },
+                                "ui:ButtonXsLabel": {
                                   "content": "重新检查"
                                 }
-                              ]
+                              }
                             },
                             {
                               "type": "text",
@@ -19448,27 +19131,14 @@
                           "content": "交付前检查区分阻断与非阻断事项。"
                         },
                         {
-                          "type": "frame",
-                          "id": "RLxiu",
-                          "name": "JumpBtn",
-                          "fill": "$ui:primary",
-                          "cornerRadius": 6,
-                          "padding": [
-                            4,
-                            10
-                          ],
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "J5DR7",
-                              "name": "Label",
-                              "fill": "$ui:primary-foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 11,
-                              "fontWeight": "500",
-                              "content": "回到画布 ↗"
-                            }
-                          ]
+                          "type": "text",
+                          "id": "Y830w",
+                          "name": "非交互说明",
+                          "fill": "$ui:muted-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": "$ui:text-control",
+                          "fontWeight": "normal",
+                          "content": "验收步骤示意 · 非交互"
                         }
                       ]
                     },
