@@ -404,10 +404,35 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 
 1. **CSS & Tailwind v4 (`apps/desktop/src/renderer/styles.css`)**: All semantic color and motion tokens live in `@theme static`. Domain 4-color tokens live in `libs/desktop/ui-kit/src/tokens/categoryVisuals.ts`; engineering canvas tokens live in `libs/desktop/ui-kit/src/tokens/dev-mode.css`.
 2. **Design Canvas (`docs/workbench.pen`)**: Use `ui` → `ui.lib.pen` beside the canvas. Keep shared styles on masters. Instances may set copy, icon, state, position, dimensions or slot content, not style. Shared `colors` map underscores to hyphens (`--color-*`, `$ui:*`); `domain_*_business` / `*_border_muted`, edges, flows and HTTP method roles follow the respective TypeScript sources above (PATCH uses PUT). `css_aliases` and `cel_overrides` are code-only; `design_*` is illustration-only. `metrics` map directly, `radii.sm/md` to `radius-control/card`, `layout` to `spacing-*` except the two JS pane defaults. `motion-duration-*-ms` uses numeric milliseconds; `motion-ease-*` stores the exact timing function.
-   - Row 0: `00 · Design System & Tokens (DESIGN.md)`
+   - Row 0: `00 · Evidence Studio / Design System & Tokens`
    - Row 1 (`01a`–`01e`): Dashboard states & Create Project / Drop Overlay
    - Row 2 (`02a`–`02f`): Core Workbench Views (Business Lens, Engineering Lens, Delivery Sheet, Overlays, Domain Zoom, Variation Comparison)
    - Row 3 (`03a`–`03e`): Unified Settings (5 Tabs)
-   - Row 4 (`04a`–`04f`): Core Feature State Specs
+   - Row 4 (`04a`–`04f`): Local draft & save, conversation, confirmation, provenance, chain debug and Bruno review. `04c` uses the procurement assumption fixture, not the `02a` story. Example counts are not product constants.
 3. **Verification**: `workspace:docs-check` checks references, overrides and literal paints, and compares the token contract in this file, renderer CSS and Pencil. `workspace:desktop-motion-check` rejects legacy motion classes. Packaged Chromium smoke tests run both motion preferences.
 4. **Sync Rule**: When updating a visual or motion token, update `DESIGN.md`, `styles.css` (or `categoryVisuals.ts` / `dev-mode.css`), and `docs/ui.lib.pen` variables together. Reopen a relocated copy with the consumer before replacing a pair; verify both changed styles and unchanged local labels.
+
+### Pencil 2.28 sizing and review
+
+`width` and `height` accept numbers or sizing modes, **not** `$variables`: a binding can silently collapse a pane to zero. `metadata: { type: "studioSize", height: "spacing-control" }` records the intended metric on the master. Change the numeric fallback together with its variable, never on each instance. For example, after changing the library variable, run this in Pen **on a copy of the library**, save and reopen the pair:
+
+```js
+const values = GetVariables().variables;
+for (const n of Get((node) => (node.metadata?.type === "studioSize" ? node : undefined))) {
+  for (const dim of ["width", "height"]) {
+    const key = n.metadata[dim];
+    if (key && values[key]?.type === "number" && n[dim] !== values[key].value) {
+      Update(n.id, { [dim]: values[key].value });
+    }
+  }
+}
+```
+
+| Library family                                          | Code and state owner                                                                                                          | Instance content                                                                           |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Button, inputs, Select, Badge, Alert, Kbd, Tabs, Toggle | UI Kit controls (rest, focus, pressed, disabled, busy, selected and feedback examples); `Delivery` is the dark button variant | Label, icon, state variant. Choose a size master instead of pinning the instance height.   |
+| Toolbar, Workbench, Nav, Tools, Dock                    | `WorkbenchTopBar`, `EditorScreen`, `FlowNavigatorRail`, `FloatingCanvasDock`, `EditorAiComposer`                              | Project/save state, independent progress and pending actions, pane slots, zoom and prompt. |
+| Composer, Card, Story, SelectedStory, Term              | `DashboardAiComposer`, UI Kit `Card`, `StoryScriptView`, `SemanticTermChip`                                                   | Business data and step content slots; preserve domain roles.                               |
+| Settings, Dialog, Sheet                                 | `SettingsModal`, `WorkbenchDialog`, `DeliverySheet`, `ChainDebugDrawer`                                                       | Viewport bounds, navigation, scroll body and independent action slots.                     |
+
+Use the packaged motion smoke for the dashboard draft, both settings scopes, both lenses, sheet focus, 1279/1280 and 1359/1360 boundaries, and the final assumption. The desktop team must separately verify system file drops and native dialogs on macOS/Windows, live AI streaming/rollback with a configured provider, dispute-only evidence and negative runs against a test service. The `04b`, `04e` and `04f` illustrations are not evidence of those runs.

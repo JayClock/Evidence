@@ -841,7 +841,7 @@ export function checkMotionTokens(design, css, pencilVariables) {
             normalize(pen.value) !== normalize(expected)
       )
         errors.push(
-          `workbench.pen: motion-${name} must match DESIGN.md motion.${token} (${expected}).`,
+          `Pencil: motion-${name} got ${pen?.type} ${pen?.value}, expected DESIGN.md motion.${token} (${expected}).`,
         );
     }
   }
@@ -902,13 +902,9 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
     try {
       const design = read('DESIGN.md');
       const css = read('apps/desktop/src/renderer/styles.css');
-      const library = existsSync(path.join(rootDir, 'docs/ui.lib.pen'))
-        ? JSON.parse(read('docs/ui.lib.pen'))
-        : undefined;
       const pencil = checkPencil(
         JSON.parse(read('docs/workbench.pen')),
-        library,
-        JSON.parse(read('tools/docs/workbench-paints.json')),
+        JSON.parse(read('docs/ui.lib.pen')),
       );
       errors.push(
         ...pencil.errors,
@@ -918,7 +914,6 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
           css + '\n' + read('libs/desktop/ui-kit/src/tokens/dev-mode.css'),
           read('apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts'),
           pencil.variables,
-          !library,
         ),
       );
     } catch (error) {

@@ -82,13 +82,7 @@ export function designContract(design) {
   return { spec, variables, metrics };
 }
 
-export function checkDesignTokens(
-  contract,
-  css,
-  layout,
-  variables,
-  legacy = false,
-) {
+export function checkDesignTokens(contract, css, layout, variables) {
   const { spec, metrics } = contract;
   const errors = [];
   const theme = declarations(css, '@theme static', errors);
@@ -156,8 +150,20 @@ export function checkDesignTokens(
         decls.get(`color-${key}`),
         `var(--color-${target})`,
       );
-      if (!theme.has(`color-${target}`))
-        errors.push(`${scope}: missing target --color-${target}`);
+      // Resolve each link in its declaration scope. A self-reference in
+      // .contract-cel is cyclic, even if the root theme has a valid value.
+      let current = key;
+      const chain = new Set();
+      while (!chain.has(current)) {
+        chain.add(current);
+        const declaration =
+          decls.get(`color-${current}`) ?? theme.get(`color-${current}`);
+        if (!declaration)
+          errors.push(`${scope}: missing target --color-${current}`);
+        current = /^var\(--color-([\w-]+)\)$/.exec(declaration)?.[1];
+        if (!current) break;
+      }
+      if (current) errors.push(`${scope}: cyclic alias --color-${current}`);
     }
     for (const key of decls.keys())
       if (
@@ -188,16 +194,9 @@ export function checkDesignTokens(
   );
   for (const [key, { type, value }] of Object.entries(contract.variables)) {
     const actual = variables[key];
-    if (legacy && !actual) continue;
     compare(`Pencil $${key}.type`, actual?.type, type);
-    if (type === 'color' && (!value.startsWith('$') || legacy))
-      compareColor(
-        `Pencil $${key}`,
-        actual?.value,
-        value.startsWith('$')
-          ? contract.variables[value.slice(1)].value
-          : value,
-      );
+    if (type === 'color' && !value.startsWith('$'))
+      compareColor(`Pencil $${key}`, actual?.value, value);
     else compare(`Pencil $${key}`, actual?.value, value);
   }
   for (const key of Object.keys(variables))

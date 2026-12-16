@@ -14,6 +14,16 @@ const instanceFields = new Set([
   'variant',
   'layoutPosition',
 ]);
+// The fully qualified ID is the semantic identity. Equal current colors do
+// not make the dark delivery action and the form primary interchangeable.
+const masterRoles = {
+  ButtonDefault: { fill: '$primary', cornerRadius: '$radius-control' },
+  ButtonOutline: { fill: '$surface', cornerRadius: '$radius-control' },
+  Delivery: { fill: '$foreground', cornerRadius: '$radius-control' },
+  Card: { cornerRadius: '$radius-card' },
+  Story: { cornerRadius: '$radius-card' },
+  SelectedStory: { cornerRadius: '$radius-card' },
+};
 const overrides = new Set([
   'content',
   'icon',
@@ -33,10 +43,9 @@ const styleTypes = {
   clip: 'boolean',
 };
 
-export function checkPencil(canvas, library, baseline = []) {
-  const errors = [],
-    paints = [];
-  const variables = {};
+export function checkPencil(canvas, library) {
+  const errors = [];
+  const variables = Object.create(null);
   const docs = { 'workbench.pen': canvas };
   if (library) docs['ui.lib.pen'] = library;
   if (
@@ -45,25 +54,28 @@ export function checkPencil(canvas, library, baseline = []) {
       Object.keys(canvas.imports).length !== 1)
   )
     errors.push('workbench.pen: expected relative import ui → ui.lib.pen');
-  if (!library && canvas.imports)
-    errors.push('workbench.pen: missing ui.lib.pen');
+  if (!library) errors.push('workbench.pen: missing ui.lib.pen');
   if (Object.keys(library?.imports ?? {}).length)
     errors.push('ui.lib.pen: expected independent library');
   const qualify = (file, key) => (file === 'ui.lib.pen' ? `ui:${key}` : key);
-  const nodes = new Map(),
-    definitions = new Map();
+  const nodes = new Map();
+  const definitions = new Map();
   for (const [file, doc] of Object.entries(docs)) {
     for (const [key, definition] of Object.entries(doc.variables ?? {})) {
       if (key.includes(':') || Object.hasOwn(variables, key))
         errors.push(`${file}: duplicate or shadowed variable $${key}`);
       variables[key] = definition;
-      definitions.set(qualify(file, key), { file, ...definition });
+      definitions.set(qualify(file, key), { ...definition, file });
     }
     const index = (node) => {
       const id = qualify(file, node.id);
       if (!node.id || nodes.has(id))
         errors.push(`${file}: missing or duplicate ID ${node.id}`);
       nodes.set(id, node);
+      if (file === 'workbench.pen' && node.reusable)
+        errors.push(
+          `${file} [${node.id}]: reusable masters belong in ui.lib.pen`,
+        );
       node.children?.forEach(index);
       for (const change of Object.values(node.descendants ?? {}))
         change.children?.forEach(index);
@@ -128,18 +140,38 @@ export function checkPencil(canvas, library, baseline = []) {
         const type = styleTypes[key] ?? 'number';
         if (value.startsWith('$'))
           binding(`${here}.${path}`, qualify(file, value.slice(1)), type);
-        else if (type === 'color') {
-          const identity = [file, node.id, path, value].join('|');
-          paints.push(identity);
-          if (!baseline.includes(identity))
-            errors.push(
-              `${here}.${path}: got ${value}, expected a color variable`,
-            );
-        }
+        else if (type === 'color')
+          errors.push(
+            `${here}.${path}: got ${value}, expected a color variable`,
+          );
       }
     }
     for (const [key, value] of Object.entries(node))
       if (key !== 'children' && key !== 'descendants') style(value, key, key);
+    if (file === 'ui.lib.pen' && node.reusable) {
+      const domain = /^Term(role|participant|evidence|context)$/.exec(
+        node.id,
+      )?.[1];
+      const roles = domain
+        ? {
+            fill: `$domain-${domain}-subtle`,
+            stroke: `$domain-${domain}-border-muted`,
+          }
+        : masterRoles[node.id];
+      for (const [field, expected] of Object.entries(roles ?? {})) {
+        if (node[field] !== expected)
+          errors.push(
+            `${here}.${field}: got ${node[field]}, expected ${expected}`,
+          );
+      }
+      if (
+        /^(Button|Input|Select$|Invalid$|Nav|Tab|Toggle|Delivery$|Toolbar$|Settings$)/.test(
+          node.id,
+        ) &&
+        !node.metadata?.height
+      )
+        errors.push(`${here}.height: expected a studioSize metric`);
+    }
     // In 2.28, width/height accept numbers or sizing strings, NOT $variables.
     // A $variable here silently turns a fixed-size pane into fit_content(0).
     for (const dim of ['width', 'height']) {
@@ -156,10 +188,23 @@ export function checkPencil(canvas, library, baseline = []) {
           `${here}.${dim}: got ${node[dim]}, expected numeric size or layout mode`,
         );
     }
+    for (const id of node.slot || []) {
+      if (!nodes.get(qualify(file, id))?.reusable)
+        errors.push(`${here}.slot: ${id} is not a reusable master`);
+    }
     if (node.type === 'ref') {
       const master = nodes.get(qualify(file, node.ref));
       if (!master?.reusable)
         errors.push(`${here}: ${node.ref} is not a reusable master`);
+      for (const dim of ['width', 'height']) {
+        if (
+          node[dim] !== undefined &&
+          master?.metadata?.[dim]?.startsWith('spacing-control')
+        )
+          errors.push(
+            `${here}.${dim}: ${node[dim]} overrides the control size variant`,
+          );
+      }
       for (const field of Object.keys(node))
         if (!instanceFields.has(field))
           errors.push(
@@ -186,7 +231,12 @@ export function checkPencil(canvas, library, baseline = []) {
           else {
             if (
               !overrides.has(field) ||
-              (field === 'content' && target?.type !== 'text')
+              (field === 'content' &&
+                (target?.type !== 'text' || typeof value !== 'string')) ||
+              (field === 'icon' && target?.type !== 'icon') ||
+              (['width', 'height'].includes(field) &&
+                typeof value === 'string' &&
+                value.startsWith('$'))
             )
               errors.push(
                 `${here}.${path}.${field}: ${value} is not a content, state or slot override`,
@@ -202,5 +252,5 @@ export function checkPencil(canvas, library, baseline = []) {
     for (const page of doc.children)
       for (const frame of page.type === 'page' ? page.children : [page])
         inspect(file, frame, frame);
-  return { errors, variables, paints };
+  return { errors, variables };
 }

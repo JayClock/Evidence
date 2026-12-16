@@ -202,7 +202,9 @@ test('resolves local and imported bindings, rejects cycles, shadowing, missing l
 test('rejects relocated paints, gradients, shadows, transparent and visual instance overrides but not examples', () => {
   const { canvas, library, instance } = pair();
   const root = canvas.children[0];
-  const baseline = ['workbench.pen|old|fill|#fff'];
+  // Moving an existing literal is not remediation. No per-node exemptions remain.
+  root.fill = '#fff';
+  assert.match(checkPencil(canvas, library).errors[0], /home.*fill.*#fff/);
   root.children.push({
     type: 'text',
     id: 'new',
@@ -214,7 +216,7 @@ test('rejects relocated paints, gradients, shadows, transparent and visual insta
   root.fill = [{ type: 'gradient', colors: [{ color: 'red' }] }];
   instance.cornerRadius = 3;
   instance.descendants['ui:label'].fontSize = 11;
-  const { errors } = checkPencil(canvas, library, baseline);
+  const { errors } = checkPencil(canvas, library);
   for (const pattern of [
     /new.*fill.*#fff/,
     /stroke.*transparent/,
@@ -225,6 +227,98 @@ test('rejects relocated paints, gradients, shadows, transparent and visual insta
   ])
     assert.match(errors.join('\n'), pattern);
   assert.equal(errors.length, 6);
+});
+
+test('checks slot content across layout wrappers, including numeric size fallbacks', () => {
+  const { canvas, library, instance } = pair();
+  library.variables.control = { type: 'number', value: 28 };
+  library.children[0].children.push({
+    id: 'layout',
+    type: 'frame',
+    children: [{ id: 'slot', type: 'frame', slot: [] }],
+  });
+  const child = {
+    id: 'child',
+    type: 'frame',
+    fill: '$accent',
+    height: 28,
+    metadata: { type: 'studioSize', height: 'control' },
+  };
+  instance.descendants['ui:slot'] = { children: [child] };
+  assert.deepEqual(checkPencil(canvas, library).errors, []);
+  child.stroke = 'transparent';
+  child.height = 32;
+  library.children[0].width = '$control';
+  const errors = checkPencil(canvas, library).errors.join('\n');
+  assert.match(errors, /child.*stroke.*transparent/);
+  assert.match(errors, /child.*height.*32.*28/);
+  assert.match(errors, /btn.*width.*numeric/);
+});
+
+test('rejects same-valued semantic substitutions and fixed control overrides', () => {
+  const { canvas, library, instance } = pair();
+  library.variables.foreground = { type: 'color', value: '#fff' };
+  library.variables['spacing-control'] = { type: 'number', value: 28 };
+  library.variables['radius-control'] = { type: 'number', value: 6 };
+  Object.assign(library.children[0], {
+    id: 'Delivery',
+    fill: '$ink',
+    height: 28,
+    cornerRadius: '$radius-control',
+    metadata: { type: 'studioSize', height: 'spacing-control' },
+  });
+  instance.ref = 'ui:Delivery';
+  instance.height = 28;
+  const errors = checkPencil(canvas, library).errors.join('\n');
+  assert.match(errors, /Delivery.*fill.*ink.*foreground/);
+  assert.match(errors, /cta.*height.*control size/);
+});
+
+test('retains the shared shells, unsent source and settings actions on the shipped boards', () => {
+  const canvas = JSON.parse(read('docs/workbench.pen'));
+  const boards = canvas.children.flatMap((p) => p.children);
+  function instances(node) {
+    return [
+      node,
+      ...(node.children ?? []).flatMap(instances),
+      ...Object.values(node.descendants ?? {}).flatMap((change) =>
+        (change.children ?? []).flatMap(instances),
+      ),
+    ];
+  }
+  const on = (id) => instances(boards.find((n) => n.id === id));
+  const find = (id, master) => on(id).find((n) => n.ref === `ui:${master}`);
+  for (const id of [
+    'FCNn1',
+    'l31VsX',
+    'DLhc4',
+    'storyFirst331',
+    'storyFirst417',
+    'localDraft',
+  ]) {
+    const shell = find(id, 'Workbench');
+    for (const slot of ['Bar', 'Rail', 'Stage', 'Graph'])
+      assert(
+        shell?.descendants[`ui:${slot}`]?.children.length,
+        `${id} missing ${slot}`,
+      );
+  }
+  const source = (id) =>
+    find(id, 'Textarea').descendants['ui:TextareaLabel'].content;
+  assert(source('B2l59').length > 0);
+  assert.equal(source('localDraft'), source('B2l59'));
+  for (const id of ['pBmYf', 'R1yB5n', 'I3Nm0w', 'f1hGyz', 'J4xECm']) {
+    const actions = find(id, 'Settings').descendants['ui:SettingsActions']
+      .children;
+    const labels = actions.map(
+      (action) => action.descendants['ui:ButtonOutlineLabel'].content,
+    );
+    assert.equal(labels.includes('预览 config.json'), id !== 'I3Nm0w');
+    assert.equal(
+      labels.includes('刷新配置'),
+      id === 'I3Nm0w' || id === 'f1hGyz',
+    );
+  }
 });
 
 test('compares semantic alias targets and scoped overrides, not only resolved colors', () => {
@@ -243,6 +337,24 @@ test('compares semantic alias targets and scoped overrides, not only resolved co
       contract.variables,
     );
   assert.deepEqual(check(css), []);
+  assert.match(
+    check(
+      css.replace(
+        '--color-card: var(--color-surface)',
+        '--color-card: var(--color-card)',
+      ),
+    ).join('\n'),
+    /cyclic alias/,
+  );
+  assert.match(
+    check(
+      css.replace(
+        '--color-card: var(--color-surface)',
+        '--color-card: var(--color-missing)',
+      ),
+    ).join('\n'),
+    /color-missing/,
+  );
   assert.match(
     check(
       css.replace(
