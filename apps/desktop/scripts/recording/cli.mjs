@@ -11,7 +11,9 @@ import { checkEncoder } from './runtime/media.mjs';
 import { copyExample, root, treeDigest } from './runtime/workspace.mjs';
 import purchaseProbe from './scenes/purchase-probe.mjs';
 
-const scenes = [purchaseProbe];
+import { scenes as subscription } from './scenes/subscription.mjs';
+
+const scenes = [purchaseProbe, ...subscription];
 
 export function options([command, ...args]) {
   const {
