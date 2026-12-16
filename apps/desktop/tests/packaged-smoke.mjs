@@ -339,6 +339,12 @@ async function checkAssumptionMotion(editor, context) {
   }
 }
 
+let lastCompleted;
+function checkpoint(stage) {
+  lastCompleted = stage;
+  console.log('Packaged smoke:', stage);
+}
+
 async function run() {
   await cp(source, bundle, {
     recursive: true,
@@ -678,7 +684,7 @@ async function run() {
     );
     assert.equal(receipt.body.id, instanceId);
   }
-  console.log('Packaged HATEOAS response validation passed');
+  checkpoint('HATEOAS response validation passed');
 
   const config = JSON.parse(
     await readFile(path.join(temp, '.cursor/mcp.json'), 'utf8'),
@@ -698,6 +704,8 @@ async function run() {
     EVIDENCE_MCP_HTTP_URL: entry.url,
     EVIDENCE_MCP_BEARER_TOKEN: auth.slice('Bearer '.length),
   };
+  const storyId = 'smoke-signing';
+  const assumptionId = 'assumption.packaged-smoke';
   await withRpc([headless, '--mcp-stdio'], proxyEnv, async (request, send) => {
     const info = await request('initialize', {
       protocolVersion: '2025-03-26',
@@ -731,14 +739,17 @@ async function run() {
         `Missing MCP tool ${name}`,
       );
     }
-    const read = async (name, args = {}) => {
-      const result = await request('tools/call', { name, arguments: args });
+    const callTool = async (name, args = {}) => {
+      const response = request('tools/call', { name, arguments: args });
+      if (name === 'upsert_stories' || name === 'record_assumptions')
+        checkpoint(name + ' submitted');
+      const result = await response;
       assert(!result.isError, `${name}: ${result.content[0].text}`);
       return JSON.parse(result.content[0].text);
     };
-    assert.equal((await read('get_app_state')).isRunning, true);
-    assert.ok((await read('get_focus_context')).selection);
-    const index = await read('search_model_entities', {
+    assert.equal((await callTool('get_app_state')).isRunning, true);
+    assert.ok((await callTool('get_focus_context')).selection);
+    const index = await callTool('search_model_entities', {
       category: 'context',
       limit: 1,
     });
@@ -746,7 +757,7 @@ async function run() {
     const [context] = index.items;
     assert.equal(
       (
-        await read('get_focus_context', {
+        await callTool('get_focus_context', {
           target: { kind: 'entities', nodeRefs: [context.id] },
         })
       ).entity.id,
@@ -754,15 +765,17 @@ async function run() {
     );
     assert(
       Array.isArray(
-        (await read('inspect_story', { includeDrift: false })).stories,
+        (await callTool('inspect_story', { includeDrift: false })).stories,
       ),
     );
     assert.equal(
-      (await read('run_sensors', { includeKeyDataDetails: true })).keyDataAudit
-        .producedBy,
+      (await callTool('run_sensors', { includeKeyDataDetails: true }))
+        .keyDataAudit.producedBy,
       'native',
     );
-    const storyId = 'smoke-signing';
+    checkpoint(
+      'MCP bridge and model reads passed (' + tools.length + ' tools)',
+    );
     const stepId = 'signed';
     const asOf = '2026-03-31T10:00:00Z';
     assert(contract.contextRef && contract.roleRefs?.length >= 2);
@@ -819,7 +832,8 @@ async function run() {
         rejected.content[0].text,
       );
     }
-    const written = await read('upsert_stories', signing());
+    checkpoint('procurement input rejections verified');
+    const written = await callTool('upsert_stories', signing());
     assert.equal(written.saveStatus, 'saved');
     assert(written.createdIds.includes(storyId));
     assert(
@@ -831,12 +845,12 @@ async function run() {
           kind === 'offline-replay',
       ),
     );
-    console.log('Procurement input rejection and signing replay passed');
-    await read('record_assumptions', {
+    checkpoint('signing saved and replayed at revision ' + written.revision);
+    const recorded = await callTool('record_assumptions', {
       assumptions: [
         {
           type: 'assumption',
-          id: 'assumption.packaged-smoke',
+          id: assumptionId,
           impact: 'high',
           status: 'ai_assumed',
           category: 'pricing_and_derivation',
@@ -854,51 +868,129 @@ async function run() {
         },
       ],
     });
-    const navigation = editor.getByRole('complementary', { name: '业务流' });
-    if (!(await navigation.isVisible()))
-      await topBar.getByRole('button', { name: '展开流程导航' }).click();
-    const inbox = navigation.getByRole('region', { name: '待确认收件箱' });
-    await inbox.getByRole('button', { name: /现付不计折扣/ }).click();
-    await review.getByText('本故事待确认 1 项').waitFor();
-    await review.getByRole('heading', { name: '现付不计折扣' }).waitFor();
-    await review.getByRole('button', { name: /^确认当前口径/ }).click();
-    await review.getByRole('button', { name: /已拍板.*不计折扣/ }).waitFor();
-    await inbox.getByText('暂无待确认项').waitFor();
-    await editor.keyboard.press('ControlOrMeta+Z');
-    await inbox.getByRole('button', { name: /现付不计折扣/ }).waitFor();
-    await editor.keyboard.press('ControlOrMeta+Z');
-    await inbox.getByText('暂无待确认项').waitFor();
-    await review.getByText('本故事待确认 1 项').waitFor({ state: 'hidden' });
-    await editor.keyboard.press('ControlOrMeta+Z');
-    console.log(
-      `Registered MCP bridge and direct triage passed (${tools.length} tools)`,
-    );
+    assert.equal(recorded.saveStatus, 'saved');
+    assert(recorded.createdIds.includes(assumptionId));
+    assert(recorded.revision > written.revision);
+    checkpoint('assumption saved at revision ' + recorded.revision);
   });
 
+  // Renderer and delivery waits are independent of the stdio session timeout.
+  const navigation = editor.getByRole('complementary', { name: '业务流' });
+  if (!(await navigation.isVisible()))
+    await topBar.getByRole('button', { name: '展开流程导航' }).click();
+  const story = navigation.getByRole('treeitem', { name: /签署采购协议/ });
+  await story.waitFor();
+  checkpoint('editor synchronized the signing story');
+  const inbox = navigation.getByRole('region', { name: '待确认收件箱' });
+  const pending = inbox.getByRole('button', { name: /现付不计折扣/ });
+  const empty = inbox.getByText('暂无待确认项');
+  const count = review.getByText('本故事待确认 1 项');
+  await pending.click();
+  await count.waitFor();
+  await review.getByRole('heading', { name: '现付不计折扣' }).waitFor();
+  checkpoint('pending assumption visible in the story');
+
   const delivery = path.join(workspace, '.evidence', 'delivery', 'release');
-  const deadline = AbortSignal.timeout(30000);
-  let status;
-  for (;;) {
-    deadline.throwIfAborted();
-    try {
-      status = JSON.parse(
-        await readFile(path.join(delivery, 'delivery-status.json'), 'utf8'),
-      );
-      break;
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
+  const readStatus = () =>
+    readJson(path.join(delivery, 'delivery-status.json'));
+  const readContract = () => readJson(path.join(delivery, 'openapi.json'));
+  const nextDelivery = (kind, after = -1) =>
+    until(
+      editor.evaluate(
+        ({ kind, after }) =>
+          new Promise((resolve) => {
+            const unsubscribe = window.evidenceAPI.projects.onArtifactStatus(
+              ({ revision, delivery }) => {
+                if (revision <= after || delivery.kind !== kind) return;
+                unsubscribe();
+                resolve({ revision, delivery });
+              },
+            );
+          }),
+        { kind, after },
+      ),
+      30000,
+      'delivery ' + kind,
+    );
+  const waitForPending = async () => {
+    const deadline = AbortSignal.timeout(30000);
+    let status;
+    while (!deadline.aborted) {
+      try {
+        status = await readStatus();
+        if (
+          status.pendingAssumptions.some(
+            ({ id, storyIds }) =>
+              id === assumptionId && storyIds.includes(storyId),
+          )
+        ) {
+          assert.equal(status.status, 'synced', JSON.stringify(status.issues));
+          assert.equal(status.modelId, document.manifest.id);
+          return status;
+        }
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+      }
+      await delay(100);
     }
-    await delay(100);
-  }
-  assert.equal(status.status, 'synced', JSON.stringify(status.issues));
-  assert.equal(status.modelId, document.manifest.id);
-  assert(Array.isArray(status.pendingAssumptions));
-  const openapi = JSON.parse(
-    await readFile(path.join(delivery, 'openapi.json'), 'utf8'),
-  );
+    assert.fail(
+      'Timed out waiting for pending delivery: ' + JSON.stringify(status),
+    );
+  };
+  // Observe the intermediate revision so a stale initial manifest cannot pass.
+  const changed = await waitForPending();
+  assert.notEqual(changed.modelDigest, preview.analysis.modelDigest);
+  checkpoint('pending assumption persisted in delivery');
+  await review.getByRole('button', { name: /^确认当前口径/ }).click();
+  await review.getByRole('button', { name: /已拍板.*不计折扣/ }).waitFor();
+  await empty.waitFor();
+  checkpoint('assumption confirmed');
+  await editor.keyboard.press('ControlOrMeta+Z');
+  await pending.waitFor();
+  await count.waitFor();
+  checkpoint('confirmation undone');
+  const [saved] = await Promise.all([
+    nextDelivery('synced'),
+    editor.keyboard.press('ControlOrMeta+Z'),
+    pending.waitFor({ state: 'detached' }),
+    empty.waitFor(),
+    count.waitFor({ state: 'hidden' }),
+  ]);
+  checkpoint('assumption undone');
+  const signed = await readStatus();
+  assert.deepEqual(signed.pendingAssumptions, []);
+  assert.notEqual(signed.modelDigest, changed.modelDigest);
+  assert.notEqual(signed.modelDigest, preview.analysis.modelDigest);
+  const openapi = await readContract();
   assert.equal(openapi.openapi, '3.1.0');
+  assert(openapi.paths['/procurements']);
+  checkpoint('signed delivery synchronized without pending assumptions');
+
+  // Removing the last story retires published routes. The old synced manifest
+  // must survive this blocked revision and cannot itself prove recovery.
+  const [removal] = await Promise.all([
+    nextDelivery('blocked', saved.revision),
+    editor.keyboard.press('ControlOrMeta+Z'),
+    story.waitFor({ state: 'detached' }),
+  ]);
+  assert.match(
+    removal.delivery.error,
+    /API_CONTRACT_STORY_REMOVED: .*POST \/procurements/,
+  );
+  assert.deepEqual(await readStatus(), signed);
+  assert.deepEqual(await readContract(), openapi);
+  checkpoint('signing story undone and published routes protected');
+  const [restored] = await Promise.all([
+    nextDelivery('synced', removal.revision),
+    editor.keyboard.press('ControlOrMeta+Shift+Z'),
+    story.waitFor(),
+  ]);
+  checkpoint(
+    'signing story redone and delivery synced at revision ' + restored.revision,
+  );
+  assert.deepEqual(await readStatus(), signed);
   assert.deepEqual(errors, []);
-  console.log('Live delivery, bundled oasdiff and persisted manifests passed');
+  checkpoint('Live delivery, bundled oasdiff and persisted manifests passed');
   // Quit Electron explicitly instead of relying on the last window closing.
   const cdp = await browser.newBrowserCDPSession();
   await cdp.send('Browser.close').catch(() => undefined);
@@ -908,6 +1000,9 @@ async function run() {
 
 try {
   await until(run(), 120000, 'packaged smoke');
+} catch (error) {
+  if (lastCompleted) console.error('Last completed stage:', lastCompleted);
+  throw error;
 } finally {
   for (const child of children.keys())
     if (child.exitCode === null && child.signalCode === null)
