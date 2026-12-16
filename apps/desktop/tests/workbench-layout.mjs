@@ -41,7 +41,7 @@ async function snapshot(page, name) {
   await page.screenshot({
     path: path.join(dir, `${name}.png`),
     animations: 'disabled',
-    mask: [page.locator('time')],
+    mask: [page.locator('time:visible')],
   });
 }
 
@@ -217,10 +217,16 @@ export async function checkDirectOrder(editor, context, temp) {
   await sheet.getByRole('tab', { name: 'Bruno 黑盒验收' }).click();
   const routes = sheet.getByRole('tab', { name: '按接口浏览' });
   const focus = sheet.getByRole('button', { name: '定位到画布实体' });
-  await focus.waitFor();
+  // The preflight panel can put the selected route below the fold. A
+  // visible locator alone does not mean it appears in the viewport.
+  await focus.scrollIntoViewIfNeeded();
+  await checkControl(focus, 'xs');
   await snapshot(page, 'bruno-route');
   await sheet.getByRole('tab', { name: /^异常校验/ }).click();
   await focus.waitFor({ state: 'detached' });
+  await sheet
+    .getByRole('region', { name: '自动派生校验清单' })
+    .scrollIntoViewIfNeeded();
   await snapshot(page, 'bruno-checks');
   await routes.click();
   await focus.click();
