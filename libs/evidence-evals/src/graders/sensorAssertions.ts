@@ -84,6 +84,8 @@ export interface CaseChecks {
   firstStory?: { orderedReceipts?: string[]; excludedReceipts?: string[] };
   firstJourney?: { minStories: number };
   assumptionReview?: boolean;
+  /** Case-specific patterns matched together in one open assumption. */
+  reviewAssumptionPatterns?: string[];
   disputePlayback?: boolean;
   variationOf?: string;
   fullSensors?: boolean;
@@ -1155,6 +1157,29 @@ export function gradeSensors(
     failures.push(
       'assumptionReview: expected an open high-impact assumption with a distinct alternative',
     );
+  const reviewPatterns = checks.reviewAssumptionPatterns;
+  if (
+    reviewPatterns &&
+    !(finalDocument.assumptions ?? []).some((item) => {
+      const content = [
+        item.summary,
+        item.currentChoice,
+        ...item.alternatives.flatMap(({ label, businessEffect }) => [
+          label,
+          businessEffect,
+        ]),
+      ].join('\n');
+      return (
+        openAssumption(finalDocument, item.id) &&
+        reviewPatterns.every((pattern) =>
+          new RegExp(pattern, 'iu').test(content),
+        )
+      );
+    })
+  )
+    failures.push(
+      'reviewAssumptionPatterns: expected the applicability and exceptions in one open review record',
+    );
   if (checks.disputePlayback) {
     const review = indexStoryReview(finalDocument);
     if (
@@ -1170,17 +1195,35 @@ export function gradeSensors(
         'disputePlayback: expected a concrete claim and supporting receipt value',
       );
   }
-  if (
-    checks.variationOf &&
-    !finalDocument.stories.some(
-      ({ id, tags }) =>
-        !beforeDocument.stories.some((item) => item.id === id) &&
-        tags?.includes(`variation:${checks.variationOf}`),
-    )
-  )
-    failures.push(
-      'variationOf: expected a new short story linked to the source',
+  if (checks.variationOf) {
+    const source = beforeDocument.stories.find(
+      ({ id }) => id === checks.variationOf,
     );
+    if (
+      !source ||
+      !isDeepStrictEqual(
+        source,
+        finalDocument.stories.find(({ id }) => id === source.id),
+      )
+    )
+      failures.push('variationOf: original story must remain unchanged');
+    if (
+      !finalDocument.stories.some(
+        ({ id, tags }) =>
+          !beforeDocument.stories.some((item) => item.id === id) &&
+          tags?.includes(`variation:${checks.variationOf}`),
+      )
+    )
+      failures.push(
+        'variationOf: expected a new short story linked to the source',
+      );
+    if (
+      !(['entities', 'relationships', 'rules'] as const).every((key) =>
+        isDeepStrictEqual(beforeDocument[key], finalDocument[key]),
+      )
+    )
+      failures.push('variationOf: an example must not alter the model graph');
+  }
   if (
     checks.fullSensors &&
     !calls.some((call) => call.name === 'run_sensors' && completed(call))

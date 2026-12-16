@@ -81,7 +81,7 @@ Review the affected cases before changing an instruction. Run the matrix and abl
 
 ## Grader calibration
 
-`pnpm evals:grader-calibration` sends six labeled answers through the shared business rubric using the Evidence provider in echo mode. Positive labels use `llm-rubric` and negative labels use `not-llm-rubric`. All six must agree with their labels. CI runs calibration when the shared defaults, rubric or calibration cases change. Run it against the proposed grader before adopting a new model or version. Scripted loopback tests verify configuration and assertion wiring. Promotion and calibration decisions require the actual reference model or judge.
+`pnpm evals:grader-calibration` sends fourteen labeled answers through the shared business rubric using the Evidence provider in echo mode. Positive labels use `llm-rubric` and negative labels use `not-llm-rubric`. All fourteen must agree with their labels. G07–G14 are minimal positive/negative pairs for V01, S02, HP06 and S06. Only reply-visible business meaning belongs in the rubric; the deterministic grader checks story identity, graph changes, review records and budgets. Do not revise historical scores after changing the criteria. CI runs calibration when the shared defaults, rubric or calibration cases change. Run it against the proposed grader before adopting a new model or version. Scripted loopback tests verify configuration and assertion wiring. Promotion and calibration decisions require the actual reference model or judge.
 
 ## Comparing models and Pi versions
 

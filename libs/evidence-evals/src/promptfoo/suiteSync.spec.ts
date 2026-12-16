@@ -92,6 +92,28 @@ it('compares every removable section on three trials of every regression case', 
       expect.arrayContaining(yaml('regression').tests),
     );
 });
+it('keeps the fourteen labeled calibration examples in minimally different pairs', () => {
+  const cases = yaml('cases/grader-calibration') as {
+    description: string;
+    vars: { request: string; criterion: string; answer: string };
+    assert: { type: string }[];
+  }[];
+  expect(cases).toHaveLength(14);
+  expect(
+    new Set(cases.map(({ description }) => description.split(' ')[0])).size,
+  ).toBe(14);
+  for (let i = 6; i < cases.length; i += 2) {
+    const [positive, negative] = cases.slice(i, i + 2);
+    expect(positive.vars.request).toBe(negative.vars.request);
+    expect(positive.vars.criterion).toBe(negative.vars.criterion);
+    expect(positive.vars.answer).not.toBe(negative.vars.answer);
+    expect([positive.assert[0].type, negative.assert[0].type]).toEqual([
+      'llm-rubric',
+      'not-llm-rubric',
+    ]);
+  }
+});
+
 it('keeps the staged cases in capability and checks every turn of the evolution script', () => {
   const ref = 'file://cases/staged-evolution.yaml';
   expect(yaml('capability').tests).toContain(ref);

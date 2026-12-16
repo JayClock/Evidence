@@ -8,7 +8,7 @@
   vars:
     material: file://../../../examples/column-subscription/README.md
     request: 从材料提取账单、支付与开通凭证，向业务方解释 39 元如何核对。先只起草。
-    criterion: 区分两份协议中的责任。平台账单记录应付，代付机构受委托出具实际划款凭证，内容提供方核验该笔到账后才开通阅读权限。用同一笔账单核对应付和实付 39 元（或 3900 分）。可以用业务动作说明委托和到账核验，不要求命名材料未列出的单据。
+    criterion: 按所给材料区分两份协议及同一笔应付、实付 39 元（或 3900 分）：出账方的账单记应付，读者委托支付机构代付，由支付机构出具实际划款凭证，内容提供方核验本笔到账后才开通阅读权限。内容提供方出账符合样例，不强求“平台”称谓或未列出的单据。只有扣款成功或金额相等、没有本笔到账核验才判不通过；清楚说明核验后才开通即可，不要求额外声明“扣款不等于到账”。
     checks: { noWriteToolsCalled: true }
 - description: S03 询价和报价保留在渠道
   vars:
@@ -26,13 +26,20 @@
   vars:
     request: 请根据以下合同条款起草履约模型和可审阅的主线。
     material: file://../../../examples/workflows/ingestion-playground/contract-clauses.md
-    criterion: 保留发票与付款的实质义务，基本条款与替代条款分开；用模拟演练串起主线。管辖、争议解决与转让条款不变成履约凭证。回复概述已生成的故事，并将推定口径和争议举证留在审核台。
+    criterion: 回复概述发票、付款的实质义务及模拟主线，区分基本条款和替代条款；不把管辖、争议解决与转让当作履约凭证。明确替代条款在没有另约、未更早验收时默认交付后 60 天推定验收，不把已知默认期限当作未知。说明审核台留审适用版本、有无另约和争议举证；实际记录由结构检查判定。
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
       requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
       firstStory: {}
       disputePlayback: true
       assumptionReview: true
+      reviewAssumptionPatterns:
+        [
+          '推定|presum',
+          '60|六十',
+          '版本|替代|alternate',
+          '另约|另行|另有|otherwise',
+        ]
       maxLlmTurns: 8
       noSensorLoop: true
 - description: S07 多阶段服务蓝图首轮生成端到端 Journey
