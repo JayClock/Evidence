@@ -1,5 +1,3 @@
-import { graph, visuals } from './theme.generated.ts';
-
 import type { ContextKind, DomainStoryAST, StoryKind } from '@evidence/schema';
 import type { BadgeProps } from '../components/badge/Badge.js';
 
@@ -44,9 +42,9 @@ export const ACCEPTANCE_STATUS_LABELS = {
 } as const satisfies Record<string, FlowBadge>;
 
 const segmentColors = {
-  primary: visuals.flow_primary,
-  shared: visuals.flow_shared,
-  breach: visuals.flow_breach,
+  primary: '#2563eb',
+  shared: '#64748b',
+  breach: '#c2410c',
 } as const;
 
 export const FLOW_HIGHLIGHT_STYLES = {
@@ -61,9 +59,9 @@ export const FLOW_HIGHLIGHT_STYLES = {
   blocked: 0.25,
   actorMember: 0.48,
   party: 0.85,
-  actorRing: graph.actor_ring,
-  recipientRing: graph.recipient_ring,
-  frozenStroke: graph.frozen_stroke,
+  actorRing: '#925b08',
+  recipientRing: '#6553a0',
+  frozenStroke: '#64748b',
   frozenDash: '3 5',
 } as const;
 

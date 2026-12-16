@@ -1,7 +1,6 @@
 {
   "extends": "../../../tsconfig.lib-react.json",
   "compilerOptions": {
-    "rewriteRelativeImportExtensions": true,
     "emitDeclarationOnly": false
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],

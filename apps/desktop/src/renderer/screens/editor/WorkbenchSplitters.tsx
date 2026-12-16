@@ -1,10 +1,14 @@
-import { Separator, WORKSPACE_PANES } from '@evidence/desktop-ui-kit';
+import { Separator } from '@evidence/desktop-ui-kit';
 import { useRef } from 'react';
+import {
+  DEFAULT_COMPANION_WIDTH,
+  DEFAULT_NAVIGATOR_WIDTH,
+} from '../../state/useWorkspaceLayoutState';
 
 type Side = 'navigator' | 'companion';
 const limits = {
-  navigator: { min: 190, defaultWidth: WORKSPACE_PANES.navigator },
-  companion: { min: 260, defaultWidth: WORKSPACE_PANES.companion },
+  navigator: { min: 190, defaultWidth: DEFAULT_NAVIGATOR_WIDTH },
+  companion: { min: 260, defaultWidth: DEFAULT_COMPANION_WIDTH },
 };
 
 export function WorkbenchSplitter({

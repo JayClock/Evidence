@@ -83,7 +83,6 @@ export {
   CATEGORY_TOKENS,
   ROLE_BADGE_STYLE,
 } from './tokens/categoryVisuals.js';
-export { WORKSPACE_PANES } from './tokens/theme.generated.js';
 export {
   HTTP_METHOD_STYLES,
   httpMethodStyle,

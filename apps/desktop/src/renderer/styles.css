@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import '../../../../libs/desktop/ui-kit/src/tokens/theme.generated.css';
+@import '../../../../libs/desktop/ui-kit/src/tokens/dev-mode.css';
 @config '../../../../libs/desktop/ui-kit/tailwind.config.ts';
 
 /*
@@ -18,6 +18,17 @@
 @source '../../../../libs/desktop/feature-delivery/src';
 
 @theme static {
+  /* Motion: DESIGN.md §7. Use semantic durations even for color-only feedback. */
+  --duration-state: 100ms;
+  --duration-disclosure: 180ms;
+  --duration-panel: 200ms;
+  --duration-enter: 240ms;
+  --duration-exit: 160ms;
+  --duration-flow: 1100ms;
+  --ease-state: ease-out;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-flow: linear;
   --default-transition-duration: var(--duration-state);
   --default-transition-timing-function: var(--ease-state);
   --animate-confirmation: evidence-confirmation var(--duration-disclosure)
@@ -55,12 +66,96 @@
       opacity: 1;
     }
   }
+
+  /* Workbench scale. Keep these distinct even when two sizes coincide. */
+  --text-control-xs: 11px;
+  --text-control: 12px;
+  --text-control-md: 13px;
   --text-control--line-height: 1rem;
+  --spacing-control: 28px;
+  --spacing-control-md: 32px;
+  --spacing-control-xs: 24px;
+  --spacing-control-gap: 6px;
+  --spacing-card: 12px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --spacing-topbar-height: 44px;
+  --spacing-dashboard-navbar-height: 56px;
+  --spacing-dashboard-footer-height: 32px;
+  --spacing-settings-modal-height: 680px;
+  --spacing-settings-modal-width: 960px;
+  --spacing-delivery-sheet-max-width: 1180px;
+  --spacing-chain-debug-sheet-width: 760px;
+  --spacing-ledger-dialog-max-width: 1120px;
+
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-popover: var(--color-surface);
+  --color-card: var(--color-surface);
+  --color-foreground: #0f172a;
+  --color-card-foreground: var(--color-foreground);
+  --color-popover-foreground: var(--color-foreground);
+  --color-muted: #f1f5f9;
+  --color-secondary: var(--color-muted);
+  --color-secondary-foreground: #334155;
+  --color-muted-foreground: #64748b;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-input: var(--color-border-strong);
+  --color-primary: #2f5d8f;
+  --color-primary-foreground: #fff;
+  --color-primary-hover: #274c76;
+  --color-accent: #e8eef6;
+  --color-accent-foreground: var(--color-foreground);
+  --color-ring: rgb(47 93 143 / 35%);
+  --color-destructive: #b42318;
+  --color-destructive-subtle: #fef2f2;
+  --color-destructive-border: #fecaca;
+  --color-warning: #92400e;
+  --color-warning-subtle: #fffbeb;
+  --color-warning-border: #fde68a;
+  --color-success: #166534;
+  --color-success-subtle: #ecfdf5;
+  --color-success-border: #a7f3d0;
+  --color-info: #1e40af;
+  --color-info-subtle: #eff6ff;
+  --color-info-border: #bfdbfe;
+  --color-neutral-dot: #94a3b8;
+  --color-code-surface: #1e293b;
+  --color-code-foreground: #e2e8f0;
+  --color-code-key: #7dd3fc;
+  --color-code-string: #6ee7b7;
+  --color-code-literal: #fcd34d;
+  --color-code-keyword: #8250df;
+  --color-domain-context: theme(categoryVisuals.context.text);
+  --color-domain-context-subtle: theme(categoryVisuals.context.tint);
+  --color-domain-context-border: theme(categoryVisuals.context.stroke);
+  --color-domain-evidence: theme(categoryVisuals.evidence.text);
+  --color-domain-evidence-subtle: theme(categoryVisuals.evidence.tint);
+  --color-domain-evidence-border: theme(categoryVisuals.evidence.stroke);
+  --color-domain-participant: theme(categoryVisuals.participant.text);
+  --color-domain-participant-subtle: theme(categoryVisuals.participant.tint);
+  --color-domain-participant-border: theme(categoryVisuals.participant.stroke);
+  --color-domain-role: theme(categoryVisuals.role.text);
+  --color-domain-role-subtle: theme(categoryVisuals.role.tint);
+  --color-domain-role-border: theme(categoryVisuals.role.stroke);
+  --shadow-overlay:
+    0 10px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-hud: 0 4px 12px 0 rgb(0 0 0 / 0.08);
+  --shadow-card-business:
+    0 1px 2px rgb(15 23 42 / 0.05), 0 4px 10px -2px rgb(15 23 42 / 0.06);
+  --shadow-card-engineering:
+    0 1px 2px rgb(15 23 42 / 0.06), 0 2px 6px -1px rgb(15 23 42 / 0.04);
+  --story-shadow-blur: 2px;
+  --color-story-shadow: rgb(15 23 42 / 0.04);
+  --shadow-story-card: 0 1px var(--story-shadow-blur) var(--color-story-shadow);
 }
 
 :root {
   --evidence-traffic-light-space: 86px;
-  font-family: var(--font-studio);
+  font-family:
+    'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
+    sans-serif;
   color: var(--color-foreground);
   background-color: transparent;
 }
@@ -273,4 +368,17 @@ body[data-evidence-capture='true'] [data-evidence-capture-hide] {
   to {
     stroke-dashoffset: 0;
   }
+}
+
+/* Keep the CEL viewer legible on the dark contract code surface. */
+.contract-cel {
+  --color-muted: var(--color-code-surface);
+  --color-foreground: var(--color-code-foreground);
+  --color-secondary-foreground: var(--color-code-foreground);
+  --color-muted-foreground: var(--color-code-foreground);
+  --color-primary: var(--color-code-key);
+  --color-code-keyword: var(--color-code-key);
+  --color-success: var(--color-code-string);
+  --color-warning: var(--color-code-literal);
+  --color-destructive: var(--color-code-literal);
 }

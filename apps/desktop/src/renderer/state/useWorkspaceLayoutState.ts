@@ -1,5 +1,7 @@
-import { WORKSPACE_PANES } from '@evidence/desktop-ui-kit';
 import { useCallback, useLayoutEffect, useState } from 'react';
+
+export const DEFAULT_NAVIGATOR_WIDTH = 264;
+export const DEFAULT_COMPANION_WIDTH = 460;
 
 const NARROW_WORKSPACE = '(width < 1180px)';
 const NARROW_CHAIN_WORKSPACE = '(width < 1360px)';
@@ -24,12 +26,8 @@ export const useWorkspaceLayoutState = (chainDebugOpen = false) => {
   const narrowWithChain =
     useViewportMatch(NARROW_CHAIN_WORKSPACE) && chainDebugOpen;
   const [companionGraphOpen, setCompanionGraphOpen] = useState(true);
-  const [navigatorWidth, setNavigatorWidth] = useState<number>(
-    WORKSPACE_PANES.navigator,
-  );
-  const [companionWidth, setCompanionWidth] = useState<number>(
-    WORKSPACE_PANES.companion,
-  );
+  const [navigatorWidth, setNavigatorWidth] = useState(DEFAULT_NAVIGATOR_WIDTH);
+  const [companionWidth, setCompanionWidth] = useState(DEFAULT_COMPANION_WIDTH);
   const [sidebarOpen, setSidebarOpen] = useState(
     () => !narrow && !narrowWithChain,
   );
