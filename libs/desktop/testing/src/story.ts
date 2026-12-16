@@ -48,11 +48,34 @@ export const storyFlow = (flowId = 'procurement'): FlowScenarioTrace => ({
         ? '60db6e9d-fb72-5844-a565-ecfdfeabe61b'
         : 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
     asOf: '2026-11-11T08:00:00Z',
-    values: { amount: 500 },
+    values:
+      entityKind === 'fulfillment_request'
+        ? { expired_at: '2026-11-11T09:00:00Z' }
+        : {},
     gaps: index === 1 ? ['待补确认责任'] : [],
     basedOn: index === 0 ? [] : [`${flowId}#step-${index}`],
   })),
 });
+
+export const deliveryTimeoutRule = {
+  id: 'rule.delivery-timeout',
+  trigger: {
+    event: 'on_deadline',
+    subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+  },
+  label: '未按期交付',
+  description: '未在期限内取得交付确认。',
+  bindings: {
+    request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
+    confirmations: {
+      ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+      cardinality: 'many',
+    },
+    now: { type: 'timestamp' },
+  },
+  expression:
+    'now > request.expired_at && !confirmations.exists(c, c.confirmed_at <= request.expired_at)',
+} as const;
 
 export const createDesktopStoryFixture = ({ withFixture = false } = {}) => {
   const document = createDesktopFixture();
@@ -95,7 +118,7 @@ export const createDesktopStoryFixture = ({ withFixture = false } = {}) => {
       targetActorRef: step.targetActorRef,
       workObjectRef: step.entityId,
       asOf: step.asOf,
-      values: {},
+      values: { ...step.values },
       basedOn: [...step.basedOn],
     })),
   });

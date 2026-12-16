@@ -93,6 +93,7 @@ it('keeps the packaged modeling instructions aligned with the MCP tool names', (
       'breach_branch',
       'pre_contract',
       'signed_at',
+      'expired_at',
     ]);
     for (const name of prompt.match(/(?<!\.)\b[a-z]+(?:_[a-z]+)+\b/g) ?? [])
       if (!modelKeywords.has(name)) expect(evidenceToolNames).toContain(name);

@@ -1615,7 +1615,7 @@ describe('Editor modeling and patch review', () => {
     expect(story.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付请求',
     );
-    expect(story.getByRole('button', { name: /未收到履约确认/ })).toBeVisible();
+    expect(story.getByRole('button', { name: '到期仍未履约' })).toBeVisible();
     expect(api.calls.prompt).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: '返回单据' }));
     drawer = await radar();
@@ -2073,7 +2073,7 @@ describe('Editor modeling and patch review', () => {
                         activity: '请款',
                         workObjectRef: idOf('request.payment'),
                         asOf,
-                        values: { started_at: asOf, expired_at: deadline },
+                        values: { expired_at: deadline },
                         basedOn: ['sign'],
                       },
                     ],
@@ -2324,7 +2324,7 @@ describe('Editor modeling and patch review', () => {
         steps: [
           expect.objectContaining({
             asOf: breachAsOf,
-            values: { started_at: breachAsOf, expired_at: refundDeadline },
+            values: { expired_at: refundDeadline },
           }),
         ],
       }),

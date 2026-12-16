@@ -9,6 +9,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import {
   createDesktopStoryFixture,
+  deliveryTimeoutRule,
   storySnapshot,
 } from '@evidence/desktop-testing/story';
 import {
@@ -84,7 +85,6 @@ describe('Editor playback', () => {
                       {
                         ...step,
                         asOf,
-                        values: { signed_at: asOf },
                         narration: '模拟演练样本，仅用于规则试算与验收测试',
                       },
                     ],
@@ -665,12 +665,7 @@ describe('Editor playback', () => {
   it('evaluates an overdue request offline and can play its previously modeled branch', async () => {
     let document = createDesktopStoryFixture();
     const [, requestStep, confirmationStep] = document.stories[0]!.steps;
-    requestStep.values = {
-      started_at: requestStep.asOf,
-      expired_at: '2026-11-11T09:00:00Z',
-    };
     confirmationStep.asOf = '2026-11-11T10:00:00Z';
-    confirmationStep.values = { confirmed_at: confirmationStep.asOf };
     document = executeOperator(document, {
       operator: 'grow_fulfillment',
       input: {
@@ -679,25 +674,7 @@ describe('Editor playback', () => {
           {
             requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
             condition: '请求过期且未交付',
-            breachRule: {
-              id: 'rule.delivery-timeout',
-              trigger: {
-                event: 'on_deadline',
-                subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-              },
-              label: '未按期交付',
-              description: '未在期限内取得交付确认。',
-              bindings: {
-                request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
-                confirmations: {
-                  ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
-                  cardinality: 'many',
-                },
-                now: { type: 'timestamp' },
-              },
-              expression:
-                'now > request.expired_at && !confirmations.exists(c, c.confirmed_at <= request.expired_at)',
-            },
+            breachRule: deliveryTimeoutRule,
             forkSource: {
               storyId: 'procurement',
               stepId: requestStep.id,
@@ -813,10 +790,6 @@ describe('Editor playback', () => {
   it('sends an open-ended exception with the current request and no deterministic trigger', async () => {
     const document = createDesktopStoryFixture();
     const request = document.stories[0]!.steps[1]!;
-    request.values = {
-      started_at: request.asOf,
-      expired_at: '2026-11-11T09:00:00Z',
-    };
     const api = readyProject(document);
     api.story.load = async () => storySnapshot(resolveStoryTraces(document));
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -861,11 +834,8 @@ describe('Editor playback', () => {
     const document = createDesktopStoryFixture();
     document.rules = [];
     const [, request, receipt] = document.stories[0]!.steps;
-    const deadline = '2026-11-11T09:00:00Z';
     const breachAsOf = '2026-11-12T09:00:00.000Z';
-    request.values = { started_at: request.asOf, expired_at: deadline };
     receipt.asOf = '2026-11-11T08:30:00Z';
-    receipt.values = { confirmed_at: receipt.asOf };
     const label = '双方逐项复核后共同签署的用户故事交付验收凭证';
     document.entities.find(({ id }) => id === receipt.workObjectRef)!.label =
       label;
@@ -911,6 +881,7 @@ describe('Editor playback', () => {
               {
                 requestRef: request.workObjectRef,
                 condition,
+                breachRule: deliveryTimeoutRule,
                 forkSource: {
                   storyId: 'procurement',
                   stepId: request.id,
@@ -1011,7 +982,9 @@ describe('Editor playback', () => {
     ).toHaveAttribute('aria-current', 'step');
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
     const saved = api.calls.persistence[0]!.document;
-    expect(saved.rules.some(({ kind }) => kind === 'breach')).toBe(false);
+    expect(saved.rules.filter(({ kind }) => kind === 'breach')).toEqual([
+      expect.objectContaining(deliveryTimeoutRule),
+    ]);
     expect(saved.stories[0]).toEqual(document.stories[0]);
     expect(saved.stories.at(-1)).toMatchObject({
       kind: 'breach_branch',
@@ -1024,7 +997,7 @@ describe('Editor playback', () => {
       steps: [
         {
           asOf: breachAsOf,
-          values: { started_at: breachAsOf, expired_at: breachAsOf },
+          values: { expired_at: breachAsOf },
         },
       ],
     });
@@ -1033,7 +1006,7 @@ describe('Editor playback', () => {
     ).toMatchObject([
       {
         kind: 'compensation_pair',
-        edge: { notes: condition },
+        edge: { notes: condition, breachRuleRef: deliveryTimeoutRule.id },
         compensation: {
           request: { label: '补验申请' },
           confirmations: [{ label: '补验回执' }],
@@ -1056,12 +1029,7 @@ describe('Editor playback', () => {
 
   it('reviews a correction to the current rule in the shared conversation and recalculates the story', async () => {
     const document = createDesktopStoryFixture();
-    const [, request, receipt] = document.stories[0]!.steps;
-    request.values = {
-      started_at: request.asOf,
-      expired_at: '2026-11-11T09:00:00Z',
-    };
-    receipt.values = { confirmed_at: receipt.asOf };
+    const request = document.stories[0]!.steps[1]!;
     const rule = document.rules[0]!;
     const expression =
       'confirmation.confirmed_at <= request.expired_at + duration("24h")';

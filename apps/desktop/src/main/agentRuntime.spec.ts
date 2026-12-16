@@ -20,7 +20,10 @@ import {
   commandPatch,
   healthyReport,
 } from '@evidence/desktop-testing/desktopApi';
-import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
+import {
+  createDesktopStoryFixture,
+  deliveryTimeoutRule,
+} from '@evidence/desktop-testing/story';
 import type { SensorsEngine } from '@evidence/sensors';
 import {
   createAgentRuntime,
@@ -808,13 +811,7 @@ describe('ACP editor runtime', () => {
     async (explicitAsOf) => {
       const { runtime, fake, token, patches } = setup();
       const document = createDesktopStoryFixture();
-      const [sign, request, confirmation] = document.stories[0].steps;
-      sign.values = { signed_at: sign.asOf };
-      request.values = {
-        started_at: request.asOf,
-        expired_at: '2026-11-11T09:00:00Z',
-      };
-      confirmation.values = { confirmed_at: confirmation.asOf };
+      const request = document.stories[0].steps[1];
       runtime.notifyModelChanged({
         rootPath,
         revision: 2,
@@ -868,6 +865,7 @@ describe('ACP editor runtime', () => {
                     {
                       requestRef: focus.entityId,
                       condition: '未按期收到交付确认',
+                      breachRule: deliveryTimeoutRule,
                       forkSource: {
                         storyId: focus.storyId,
                         stepId: focus.stepId,

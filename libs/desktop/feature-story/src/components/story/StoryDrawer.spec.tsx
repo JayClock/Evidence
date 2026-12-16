@@ -13,18 +13,20 @@ import {
   resolveStoryTraces,
 } from '@evidence/model-core';
 import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
-import { storyFlow } from '@evidence/desktop-testing/story';
+import {
+  storyFlow,
+  createDesktopStoryFixture,
+  deliveryTimeoutRule,
+} from '@evidence/desktop-testing/story';
 import {
   STORY_REFRESH_DELAY,
   useStoryPlayback,
   type StoryPlaybackController,
 } from '../../state/useStoryPlayback';
-import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 import { StoryDrawer } from './StoryDrawer';
 
 const setup = async ({
   empty = false,
-  breach = false,
   noRules = false,
   withDeadline = true,
   aiConfigured = true,
@@ -43,22 +45,16 @@ const setup = async ({
   const api = installDesktopApi();
   const flow = {
     ...initialFlow,
-    steps: initialFlow.steps.map((step) =>
-      step.entityKind === 'fulfillment_confirmation'
-        ? {
-            ...step,
-            values: { ...step.values, confirmed_at: '2026-11-11T08:00:00Z' },
-          }
-        : step.entityKind === 'fulfillment_request' && withDeadline
-          ? {
-              ...step,
-              values: {
-                ...step.values,
-                expired_at: '2026-11-11T18:00:00+08:00',
-              },
-            }
-          : step,
-    ),
+    steps: initialFlow.steps.map((step) => {
+      const values = { ...step.values };
+      if (step.entityKind === 'fulfillment_confirmation')
+        values.confirmed_at = step.asOf;
+      if (step.entityKind === 'fulfillment_request') {
+        if (withDeadline) values.expired_at = '2026-11-11T18:00:00+08:00';
+        else delete values.expired_at;
+      }
+      return { ...step, values };
+    }),
   };
   api.story.load = vi.fn(async ({ document, preferredFlowId }) => {
     const branches = document
@@ -94,26 +90,6 @@ const setup = async ({
           (attr) => attr.timeRole !== 'deadline',
         );
   if (noRules) document.rules = [];
-  if (breach) {
-    const completion = document.rules[0];
-    if (completion?.kind !== 'completion')
-      throw new Error('Expected completion rule');
-    document.rules.push({
-      ...completion,
-      id: 'rule.late',
-      label: '逾期未交付',
-      kind: 'breach',
-      trigger: {
-        event: 'on_deadline',
-        subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-      },
-      bindings: {
-        request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
-        now: { type: 'timestamp' },
-      },
-      expression: 'now > request.expired_at',
-    });
-  }
   const onOpenBranchEntity = vi.fn();
   const onDiscussWhatIf = vi.fn();
   const onConfigureAi = vi.fn();
@@ -511,7 +487,16 @@ describe('StoryDrawer', () => {
           },
         });
     }
-    await setup({ model });
+    await setup({
+      model,
+      initialFlow: {
+        ...flow,
+        steps: flow.steps.map((step) => ({
+          ...step,
+          values: { ...step.values, amount: 500 },
+        })),
+      },
+    });
     const next = screen.getByRole('button', { name: '下一步' });
     fireEvent.click(next);
     const card = within(screen.getByRole('article', { name: '业务单据' }));
@@ -594,7 +579,27 @@ describe('StoryDrawer', () => {
   });
 
   it('starts discussion without a deterministic trigger', async () => {
+    // An empty request is a structural walkthrough, not an authored example.
+    const model = createDesktopStoryFixture();
+    const request = model.stories[0]!.steps[1]!;
+    const entity = model.entities.find(
+      ({ id }) => id === request.workObjectRef,
+    )!;
+    entity.attributes = [
+      ...entity.attributes!.filter(({ timeRole }) => timeRole !== 'deadline'),
+      {
+        name: 'amount',
+        label: '金额',
+        meaning: '请求金额',
+        valueType: 'int',
+        required: true,
+      },
+    ];
+    request.values = { amount: 500 };
+    model.rules = [];
     const { onDiscussWhatIf } = await setup({
+      model,
+      initialFlow: resolveStoryTraces(model)[0],
       withDeadline: false,
     });
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
@@ -660,6 +665,7 @@ describe('StoryDrawer', () => {
           {
             requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
             condition: '未按期交付',
+            breachRule: deliveryTimeoutRule,
             forkSource: {
               storyId: 'procurement',
               stepId: 'step-2',
@@ -676,7 +682,6 @@ describe('StoryDrawer', () => {
     });
     await setup({
       model: structuredClone(document),
-      breach: true,
       aiConfigured: false,
     });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));

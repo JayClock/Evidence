@@ -60,7 +60,7 @@ describe('What-If capability', () => {
           category: 'missing_confirmation',
           targetedRuleId: rule.id,
           triggerSummary: expect.not.stringMatching(/[？?]/u),
-          hypothesis: { asOf: '2026-11-12T08:00:00.000Z' },
+          hypothesis: { asOf: '2026-11-13T00:00:00.000Z' },
         },
         { category: 'late_confirmation' },
       ],
@@ -72,7 +72,7 @@ describe('What-If capability', () => {
     const [contract, request, confirmation] = steps;
     const current = {
       ...request!,
-      values: { started_at: request!.asOf, expired_at: '2026-11-12T08:00:00Z' },
+      values: { expired_at: '2026-11-12T08:00:00Z' },
     };
     const flow = { ...baseFlow, steps: [contract!, current, confirmation!] };
     for (const other of [contract!, confirmation!]) {
@@ -93,7 +93,15 @@ describe('What-If capability', () => {
   });
 
   it('reads the local completion gap to decide whether to block', () => {
-    const graph = createDomainGraph(createDesktopFixture());
+    const model = createDesktopFixture();
+    // No receipt exists in this trial. A collection can decide false on an
+    // empty set; a single missing confirmation cannot supply a CEL binding.
+    const rule = model.rules[0]!;
+    rule.bindings = {
+      receipts: { ref: steps[2]!.entityId, cardinality: 'many' },
+    };
+    rule.expression = 'size(receipts) > 0';
+    const graph = createDomainGraph(model);
     const current = {
       ...steps[1]!,
       values: { expired_at: '2026-11-11T08:00:00Z' },
