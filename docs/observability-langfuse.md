@@ -41,11 +41,11 @@ cp .env.example .env.local
 
 内置 Pi 根据 MCP 的 `readOnlyHint` 识别写工具。直连 Langfuse 时，下列信号在根 observation 上附加 `eval-candidate`，并按 `traceId` 和信号名写入幂等的数值 0 分。导出到自定义 OTLP collector 时可以读取 `evidence.auto_failures`。
 
-| 信号                    | 触发条件                                                                                                         |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `sensor_loop`           | 同一轮相邻两次 `run_sensors` 返回相同的阻塞码                                                                    |
-| `turn_error`            | 建模轮次报错、已结束的工具调用失败，或后台 L2 模型请求报错                                                       |
-| `write_without_sensors` | 发起过写调用，轮次结束时仍有写调用未完成，或最后一次写调用结束后未成功运行 `run_sensors`。失败的写调用也需要体检 |
+| 信号                    | 触发条件                                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `sensor_loop`           | 同一轮相邻两次 `run_sensors` 返回相同的阻塞码                                                                                  |
+| `turn_error`            | 建模轮次报错、已结束的工具调用失败，或后台 L2 模型请求报错                                                                     |
+| `write_without_sensors` | 发起过写调用，轮次结束时仍有写调用未完成，或最后一次写调用既无有效内联检查，也无后续成功的 `run_sensors`。失败的写调用仍需体检 |
 
 一次工具报错后即使恢复并完成任务，仍会保留该信号，供排查失败原因。用户主动取消本身不会产生 `turn_error`。已发生的写入仍参与写后体检检查。
 
@@ -53,8 +53,8 @@ cp .env.example .env.local
 
 1. 在 Langfuse 筛选零分或带 `eval-candidate` 标签的轨迹，打开完整调用树。按 session 查看上下文；没有采集或已被截断的内容无法还原。
 2. 在相关 observation 上选择 [**Add to → Dataset**](https://langfuse.com/docs/evaluation/experiments/datasets#create-items-from-production-data)，例如加入 `eval-candidates`。脱敏并复核预填字段。历史输出和工具调用只是诊断证据，不是预期结果。
-3. 审定的样本可留在 Langfuse Dataset 供其支持的实验任务使用。要纳入 Evidence 回归门禁，手写最小可复现的 Promptfoo 用例：为 `criterion` 补写可判 0/1 的业务标准，用 `checks` 明确所需工具、模型结果和预算。建模用例先放入 `capability.yaml`，后台补丁用例放入 `hardening.yaml`。
-4. 用 `pnpm evals:capability --filter-pattern '^T01' --repeat 3 --no-cache` 回放。经参考模型和实际裁判稳定通过后，再推广到回归、消融和模型矩阵。
+3. 审定的样本可留在 Langfuse Dataset 供其支持的实验任务使用。要纳入 Evidence 回归门禁，手写最小可复现的 Promptfoo 用例：为 `criterion` 补写可判 0/1 的业务标准，用 `checks` 明确所需工具、模型结果和预算。建模用例先加入 `capability.yaml` 引用的用例集。
+4. 用 `pnpm evals:capability --filter-pattern '^W01' --repeat 3 --no-cache` 回放。经参考模型和实际裁判稳定通过后，再推广到回归、消融和模型矩阵。
 
 ## 查看和比较评测运行
 

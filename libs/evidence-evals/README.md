@@ -92,3 +92,26 @@ The reference column uses `EVIDENCE_EVAL_PROVIDER` and `EVIDENCE_EVAL_MODEL`. Th
 Use the Promptfoo viewer to compare columns or select earlier matrix runs in Langfuse Experiments. The native `dist/evals/models.json` records each trial, its tool calls and the separately accounted grading tokens.
 
 Before switching the default model or upgrading `@earendil-works/pi-coding-agent`, run the complete matrix and record the Langfuse run link or archive the native JSON with the change. For a runtime upgrade, keep the cases, model IDs, thinking levels and grader fixed across the two revisions. Record the revision and installed Pi version with each report. Review all injection controls, repeat stability, latency and token cost before approving the upgrade.
+
+## Frozen P5 diagnostics
+
+Keep the two native reports and status.json from the 20261216-163609 run in a private read-only directory. The source hashes live in [trials.mjs](scripts/p5/trials.mjs). A missing file, a byte change or a missing trial stops replay. The original run started on 0de1923ae3 and drifted, so its 13/21 is diagnostic only.
+
+    pnpm nx build evidence-evals
+    node --test libs/evidence-evals/scripts/p5/*.test.mjs
+    node libs/evidence-evals/scripts/p5/replay.mjs --archive "$ARCHIVE" --output "$NEW_FILE"
+
+By default replay uses the original checks and the complete provider response offline. Use --current for the current checks and criteria. The output retains source references, token counts, ordered tool statuses, both old verdicts and the new structural verdict. Null means unreviewed. To attach independent labels, supply --human with a private JSON array keyed by suite, caseId and repeatIndex, with boolean pass and a reason. Only with a separate budget and approval, --judge NEW_DIRECTORY --authorize sends the fixed answers to the pinned judge via OPENAI_API_BASE_URL and OPENAI_API_KEY. This adds judge usage and never generates new agent replies. Keep all outputs local.
+
+### Review notes for the frozen sample
+
+The 21 structural verdicts reproduce three failures (S06 repeats 1 and 2, HP03 repeat 2). There are 25 failed tool receipts across the sample and zero evaluation errors. A later successful call alone does not establish that it resolved the original rejection.
+
+| Evidence     | Question and counterexample                                                                                                                                                                   | Owner and missing evidence                                                                                                                                  |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HP03/2       | Timestamp comparisons for both actions were missed. Remove only the reschedule guard while retaining the absence timestamp. Compare against repeats 0 and 1.                                  | Evaluation maintainer to replay the actual boundaries and a different booking duration. Field counts cannot establish free eligibility.                     |
+| S02/0 and /2 | Does the provider confirm receipt for this bill before access? Hold the parties and amount fixed and substitute debit success. Compare /1 for delegation without the literal agreement title. | Business reviewer to label /1 and an independent first-payment case. An approval-based counterexample must remain valid.                                    |
+| V01/0        | 14 turns and 62,180 uncached tokens versus 5 and 10,126 on /1. Three model reads and a variation attempt failed. Which additional reads changed the decision?                                 | Agent maintainer to compare returned scope, recovery and incremental evidence before prescribing a shorter path. /2 still needs independent wording review. |
+| HP06/2       | Four tool rejections preceded later successes for those tools. Distinguish receipt arrival, overdue unshipped goods and the initiation of a refund. Late delivery alone is insufficient.      | Runtime reviewer to test the 48-hour boundary. Business reviewer to separate receiver ambiguity from a missing start event.                                 |
+
+The original S07 and HP02 controls each passed all three repeats. No human labels, new judge verdicts or agent improvement claims are implied.
