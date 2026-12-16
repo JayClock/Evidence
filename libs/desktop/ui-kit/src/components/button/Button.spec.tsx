@@ -29,8 +29,40 @@ describe('Button', () => {
     const button = screen.getByRole('button', { name: '保存' });
 
     expect(button).toHaveClass('bg-primary');
-    expect(button).toHaveClass('h-control-md');
+    expect(button).toHaveClass(
+      'h-control-md',
+      'text-control-md',
+      'text-primary-foreground',
+    );
   });
+
+  it.each([
+    ['xs', 'h-control-xs', 'text-control-xs'],
+    ['sm', 'h-control', 'text-control'],
+    ['md', 'h-control-md', 'text-control-md'],
+    ['icon', 'size-control', 'rounded-control'],
+    ['icon-xs', 'size-control-xs', 'rounded'],
+  ] as const)(
+    'preserves %s sizing through focus, disabled and busy',
+    (size, dimension, style) => {
+      const { rerender } = render(<Button size={size}>执行</Button>);
+      const button = screen.getByRole('button');
+      button.focus();
+      expect(button).toHaveClass(dimension, style);
+      rerender(
+        <Button size={size} disabled>
+          执行
+        </Button>,
+      );
+      expect(button).toHaveClass(dimension, style);
+      rerender(
+        <Button size={size} loading>
+          执行
+        </Button>,
+      );
+      expect(button).toHaveClass(dimension, style);
+    },
+  );
 
   it('uses the destructive status palette for destructive actions', () => {
     render(<Button variant="destructive">放弃</Button>);

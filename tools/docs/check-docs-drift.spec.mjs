@@ -274,6 +274,25 @@ test('rejects same-valued semantic substitutions and fixed control overrides', (
   assert.match(errors, /cta.*height.*control size/);
 });
 
+test('rejects font drift and fixed dimensions hidden in nested instances', () => {
+  const canvas = JSON.parse(read('docs/workbench.pen'));
+  const library = JSON.parse(read('docs/ui.lib.pen'));
+  const nodes = (node) => [node, ...(node.children ?? []).flatMap(nodes)];
+  nodes(library).find((n) => n.id === 'ButtonMdLabel').fontSize =
+    '$text-control';
+  const shell = nodes(library).find((n) => n.id === 'Toolbar');
+  shell.children.push({ id: 'testControl', type: 'ref', ref: 'ButtonMd' });
+  canvas.children[0].children[0].children.push({
+    id: 'injected',
+    type: 'ref',
+    ref: 'ui:Toolbar',
+    descendants: { 'ui:testControl': { height: 32 } },
+  });
+  const errors = checkPencil(canvas, library).errors.join('\n');
+  assert.match(errors, /ButtonMd.*label.fontSize.*expected \$text-control-md/);
+  assert.match(errors, /injected.*ui:testControl.height.*control size/);
+});
+
 test('retains the shared shells, unsent source and settings actions on the shipped boards', () => {
   const canvas = JSON.parse(read('docs/workbench.pen'));
   const boards = canvas.children.flatMap((p) => p.children);

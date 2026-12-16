@@ -19,7 +19,7 @@ export function SelectTrigger({
       className={cn(
         'inline-flex min-w-0 items-center justify-between gap-control-gap border border-input bg-surface text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-invalid:border-destructive [&>span:first-child]:truncate',
         size === 'xs'
-          ? 'h-control-xs rounded px-1.5 text-[11px]'
+          ? 'h-control-xs rounded px-1.5 text-control-xs'
           : 'h-control rounded-control px-2 text-control',
         className,
       )}

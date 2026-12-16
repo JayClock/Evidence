@@ -24,6 +24,39 @@ const masterRoles = {
   Story: { cornerRadius: '$radius-card' },
   SelectedStory: { cornerRadius: '$radius-card' },
 };
+// Pen assigns opaque IDs to new masters. Keep semantic aliases in one place.
+export const controls = {
+  outlineMd: 'HYbAf',
+  disabledMd: 'aMeJH',
+  loadingMd: 'pj6QM',
+  ghostXs: 'DiaNr',
+  ghostIcon: 'zuvfI',
+  ghostIconXs: 'H9eZ9',
+  defaultXs: 'ONSWB',
+  disabledDefaultXs: 'x1CA3J',
+  pressedXs: 'lW4vO',
+  disabledOutlineXs: 'O9q4BT',
+};
+const sizes = {
+  md: ['ButtonMd', controls.outlineMd, controls.disabledMd, controls.loadingMd],
+  sm: [
+    'ButtonOutline',
+    'ButtonDefault',
+    'Input',
+    'Select',
+    'Delivery',
+    controls.ghostIcon,
+  ],
+  xs: [
+    'ButtonXs',
+    controls.ghostXs,
+    controls.ghostIconXs,
+    controls.defaultXs,
+    controls.disabledDefaultXs,
+    controls.pressedXs,
+    controls.disabledOutlineXs,
+  ],
+};
 const overrides = new Set([
   'content',
   'icon',
@@ -149,6 +182,28 @@ export function checkPencil(canvas, library) {
     for (const [key, value] of Object.entries(node))
       if (key !== 'children' && key !== 'descendants') style(value, key, key);
     if (file === 'ui.lib.pen' && node.reusable) {
+      for (const [size, ids] of Object.entries(sizes)) {
+        if (!ids.includes(node.id)) continue;
+        const suffix = size === 'sm' ? '' : `-${size}`;
+        const metric = `spacing-control${suffix}`;
+        const expected = {
+          'metadata.height': metric,
+          cornerRadius: size === 'xs' ? 4 : '$radius-control',
+          ...(node.id === controls.ghostIcon || node.id === controls.ghostIconXs
+            ? { 'metadata.width': metric }
+            : { 'label.fontSize': `$text-control${suffix}` }),
+        };
+        const label = node.children?.find(
+          (child) => child.type === 'text' && child.content !== '●',
+        );
+        for (const [field, value] of Object.entries(expected)) {
+          const actual = field
+            .split('.')
+            .reduce((obj, key) => obj?.[key], { ...node, label });
+          if (actual !== value)
+            errors.push(`${here}.${field}: got ${actual}, expected ${value}`);
+        }
+      }
       const domain = /^Term(role|participant|evidence|context)$/.exec(
         node.id,
       )?.[1];
@@ -229,6 +284,15 @@ export function checkPencil(canvas, library) {
           )
             value.forEach((child) => inspect(file, frame, child));
           else {
+            const source =
+              target?.type === 'ref' ? nodes.get(prefix + target.ref) : target;
+            if (
+              ['height', 'width'].includes(field) &&
+              source?.metadata?.[field]?.startsWith('spacing-control')
+            )
+              errors.push(
+                `${here}.${path}.${field}: ${value} overrides the control size variant`,
+              );
             if (
               !overrides.has(field) ||
               (field === 'content' &&

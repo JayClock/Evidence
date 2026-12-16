@@ -36,9 +36,9 @@ export const controlVariants = cva(
           'border-destructive-border bg-destructive-subtle text-destructive hover:bg-destructive-border/60 active:bg-destructive-border/60 motion-safe:active:scale-[0.985]',
       },
       size: {
-        xs: 'h-control-xs rounded px-1.5 text-[11px]',
+        xs: 'h-control-xs rounded px-1.5 text-control-xs',
         sm: 'h-control rounded-control px-2 text-control',
-        md: 'h-control-md rounded-control px-2.5 text-[13px]',
+        md: 'h-control-md rounded-control px-2.5 text-control-md',
         icon: 'size-control rounded-control p-0',
         'icon-xs': 'size-control-xs rounded p-0',
       },

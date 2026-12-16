@@ -595,7 +595,7 @@ export function FlowNavigatorRail({
           type="search"
           aria-label="搜索流程或步骤"
           placeholder="搜索流程…"
-          className="h-7 min-w-0 flex-1 text-xs"
+          className="min-w-0 flex-1"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -620,7 +620,7 @@ export function FlowNavigatorRail({
           aria-label="流程类型"
           value={filter}
           size="sm"
-          className="max-w-20 shrink-0 px-1 text-xs"
+          className="max-w-20 shrink-0 px-1"
           onValueChange={(value) => {
             setFilter(value as Filter);
             resetDisclosure();

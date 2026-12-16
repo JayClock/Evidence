@@ -68,7 +68,9 @@
   }
 
   /* Workbench scale. Keep these distinct even when two sizes coincide. */
+  --text-control-xs: 11px;
   --text-control: 12px;
+  --text-control-md: 13px;
   --text-control--line-height: 1rem;
   --spacing-control: 28px;
   --spacing-control-md: 32px;

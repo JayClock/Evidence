@@ -130,7 +130,9 @@ design_aliases:
   domain-role-simplified: domain-role-business
 # Shared lengths use CSS px and unitless Pencil numbers.
 metrics:
+  text-control-xs: 11
   text-control: 12
+  text-control-md: 13
   spacing-control: 28
   spacing-control-md: 32
   spacing-control-xs: 24
@@ -326,6 +328,7 @@ These 4 colors encode Peter Coad's 4-color archetype model across both the **Com
 
 - **Primary CTA (Delivery)**: High-contrast dark pill/button (`fill: $foreground`, `text: $primary-foreground`, status dot `6px` in `$success` / `$warning` / `$destructive`, tabular progress chip `bg-primary-foreground/15`).
 - **Primary CTA (Forms / Modals)**: Steel blue (`fill: $primary`, hover `$primary-hover`, `text: $primary-foreground`, `radius: 6px`).
+- **Control sizes**: `xs` uses `spacing-control-xs` / `text-control-xs` (24/11, compact radius 4); `sm` uses `spacing-control` / `text-control` (28/12); `md` uses `spacing-control-md` / `text-control-md` (32/13). `icon` and `icon-xs` are square sm and xs targets. Focus, loading and disabled states retain the size. Dashboard open is outline/md and submit is default/md; both share the standard radius with sm, not its height.
 - **Secondary / Outline Button**: `fill: $surface`, `border: $border`, `text: $foreground`, hover `$muted`, `radius: 6px`.
 - **Ghost / Icon Button**: Transparent resting, hover `$muted`, active/expanded `fill: $accent`, `text: $primary`.
 - **Kbd Chord**: `height: 18px`, `padding: 0 4px`, `radius: 4px`, `fill: $muted`, `border: $border`, `10px–11px` mono/sans `$muted-foreground`.

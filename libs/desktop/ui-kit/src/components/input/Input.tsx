@@ -6,7 +6,10 @@ const inputVariants = cva(
   'min-w-0 rounded-control border border-input bg-surface px-2 text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/30',
   {
     variants: {
-      size: { sm: 'h-control text-control', md: 'h-control-md text-[13px]' },
+      size: {
+        sm: 'h-control text-control',
+        md: 'h-control-md text-control-md',
+      },
     },
     defaultVariants: { size: 'sm' },
   },
