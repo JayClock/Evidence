@@ -95,9 +95,6 @@ export function ruleRejectionContract(
 }
 
 export const RULE_KINDS = vocabularyIds(RULE_KIND_DEFINITIONS);
-export const RuleKindSchema = z.enum(
-  RULE_KINDS as unknown as [RuleKind, ...RuleKind[]],
-);
 
 export const RULE_TRIGGER_EVENTS_BY_KIND: Record<
   Exclude<RuleKind, 'derivation'>,
