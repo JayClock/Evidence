@@ -244,13 +244,25 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('keeps evidence extraction in the read-only route and respects the agreed release condition', () => {
+    expect(WORKFLOW_PROMPT).toMatch(/仅提取材料[^。]+旁白[^。]+不得尝试写入/);
+    expect(WORKFLOW_PROMPT).toMatch(/范围和篇幅[^。]+一句旁白只写一句/);
+    expect(WORKFLOW_PROMPT).toMatch(
+      /协议双方[^。]+委托[^。]+签发[^。]+证明[^。]+核验/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(/缺证[^。]+不代签/);
+    expect(WORKFLOW_PROMPT).toMatch(/同一笔业务[^。]+应付、申请、实付和到账/);
+    expect(WORKFLOW_PROMPT).toMatch(
+      /核验本笔到账[^。]+扣款成功[^。]+不足以证明到账/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(/批准[^。]+不附加到账条件/);
+    expect(L1_STORY_DRAFTING_PROMPT).not.toContain('只读提取');
+    expect(composeEvidenceSystemPrompt({ omit: ['workflow'] })).not.toContain(
+      '只读提取',
+    );
+  });
+
   it('checks business replies against the actual receipts and agreed rate', () => {
-    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /只读提取或澄清时[^。]+签发方、委托关系和到账核验依据/,
-    );
-    expect(L1_STORY_DRAFTING_PROMPT).toContain(
-      '支付平台签发回执、仓库核实后发货',
-    );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /争议举证时点名主张方[^。]+实际演练回执与字段值[^。]+费率或扣款标准及计费单位/,
     );
@@ -261,9 +273,6 @@ describe('evidence modeling instructions', () => {
       /至少提前一天可免费改期或取消、按日扣尾款[^。]+只把未明示的计算细节列为待定/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(/pendingReview[^。]+留在审核台/);
-    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /账单与回执的签发主体[^。]+受托方[^。]+核验到账后才开通或放行/,
-    );
     expect(L1_STORY_DRAFTING_PROMPT).toContain(
       '用 sourceStoryTitle 点名原主线',
     );

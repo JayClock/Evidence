@@ -1180,7 +1180,7 @@ describe('createEvidenceTools', () => {
       /daily deductions[^.]+only unspecified details as undecided/,
     );
     expect(SERVER_INSTRUCTIONS).toMatch(
-      /bill and receipt issuer[^.]+delegation[^.]+verified receipt of funds before activation or release/,
+      /read-only extraction[^\n]+delegation[^\n]+issuer[^\n]+funds received[^\n]+approval controls release/,
     );
   });
 
