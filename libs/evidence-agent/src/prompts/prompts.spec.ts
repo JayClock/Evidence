@@ -265,6 +265,7 @@ describe('evidence modeling instructions', () => {
     expect(WORKFLOW_PROMPT).toMatch(
       /账单与实付凭证[^。]+签发方和对应金额[^。]+缺少实付证据[^。]+待核金额/,
     );
+    expect(WORKFLOW_PROMPT).toMatch(/实付凭证所载金额[^。]+首款、分期或余额/);
     expect(WORKFLOW_PROMPT).toMatch(/多渠道共用放行条件[^。]+满足同一条件/);
     expect(L1_STORY_DRAFTING_PROMPT).not.toContain('只读提取');
     expect(composeEvidenceSystemPrompt({ omit: ['workflow'] })).not.toContain(
@@ -290,6 +291,9 @@ describe('evidence modeling instructions', () => {
   });
 
   it('keeps recurring settlements separate and explains each version’s payment obligations', () => {
+    expect(STORMING_PROMPT).toMatch(
+      /每个上下文用一次 grow_fulfillment[^。]+主线和附带义务/,
+    );
     expect(STORMING_PROMPT).toMatch(/每个条款版本演练一笔完整履约[^。]+交接/);
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /逐版交代谁提交[^。]+谁核准[^。]+什么条件付款/,
