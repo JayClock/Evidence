@@ -1,0 +1,43 @@
+{
+  "base": "cf1ca6bc1ad7e7f252f97785947c3328cef9e3c1",
+  "auditRange": "11922b0996..cf1ca6bc1a",
+  "auditCommits": 60,
+  "promptBaseline": "5a270ec813",
+  "controls": { "testTarget": "evidence-agent:test", "passed": 65 },
+  "trials": [
+    {
+      "source": "cf1ca6bc1a",
+      "branch": "p5/try-s07",
+      "commit": "dc9e4c9f8b9a59545cb045aad8e35aa8f930ce61",
+      "passed": 64,
+      "disposition": "pending",
+      "reason": "Compare changes to overdue liability, changes to recordkeeping only and the absence of an actual decision."
+    },
+    {
+      "source": "55c2bbeeeb",
+      "branch": "p5/try-homepage",
+      "commit": "c1626035ddceed08035cdb814f81f0421eda0016",
+      "passed": 64,
+      "disposition": "pending",
+      "reason": "Compare duplicate revision claims, the booking subject and original-route refunds in focused runs."
+    }
+  ],
+  "retained": [
+    {
+      "sources": ["db47992687", "6a66909866", "8dea3a39fb"],
+      "reason": "Retain same-transaction evidence, contract exceptions and request/confirmation boundaries pending behavior comparison."
+    },
+    {
+      "sources": ["76c1b725dc", "bda334007e", "49f4a3731e"],
+      "reason": "Retain payment-party roles, clocks, reconciliation and the distinction between payment and receipt pending a comparison with approvals that do not depend on receipt."
+    },
+    {
+      "sources": ["4fc73d30ef"],
+      "reason": "Retain guidance for duplicate requests until duplicate rejection is confirmed on a comparable candidate."
+    },
+    {
+      "sources": ["8b22b97475", "ea841c14a7"],
+      "reason": "Retain prompt behavior pending comparison. Preserve the confirmation-chain handler and current-choice tool receipts."
+    }
+  ]
+}
