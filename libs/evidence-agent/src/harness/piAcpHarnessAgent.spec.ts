@@ -15,6 +15,7 @@ import {
   createFauxCore,
   fauxAssistantMessage,
   fauxToolCall,
+  getCurrentTools,
   normalizeContext,
 } from '@earendil-works/pi-ai';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -378,12 +379,20 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
     openai: 'fixture-key',
   });
   const faux = createFauxCore({});
+  const toolSets: string[][] = [];
   vi.spyOn(modelRuntime, 'streamSimple').mockImplementation(
-    (model, context, options) =>
-      faux.streamSimple(model, normalizeContext(context), options),
+    (model, context, options) => {
+      const transcript = normalizeContext(context);
+      toolSets.push(
+        getCurrentTools(transcript.messages).map((tool) => tool.name),
+      );
+      return faux.streamSimple(model, transcript, options);
+    },
   );
 
   const readFocus = 'get_focus_context';
+  const bootstrap = 'get_modeling_bootstrap_context';
+  const growth = ['grow_domain', 'grow_contract'];
   const rebind = 'upsert_entities';
   const readOnly = { readOnlyHint: true };
   const mcp = new Server(
@@ -392,6 +401,11 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
   );
   mcp.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: [
+      ...[bootstrap, ...growth, 'update_model_manifest'].map((name) => ({
+        name,
+        annotations: { readOnlyHint: name === bootstrap },
+        inputSchema: { type: 'object' as const, properties: {} },
+      })),
       {
         name: readFocus,
         annotations: readOnly,
@@ -538,6 +552,8 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
     );
 
     const beforeDraft = onCall.mock.calls.length;
+    const normalTools = toolSets[0];
+    const firstDraft = toolSets.length;
     faux.setResponses([
       fauxAssistantMessage(fauxToolCall(readFocus, {}, { id: 'initial-read' })),
       fauxAssistantMessage(callRebind(5)),
@@ -555,6 +571,13 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
         .slice(beforeDraft)
         .map(([request]) => request.params.name),
     ).toEqual([readFocus, rebind]);
+    expect(normalTools).toEqual(expect.arrayContaining([...growth, rebind]));
+    expect(toolSets[firstDraft]).toEqual([
+      bootstrap,
+      'update_model_manifest',
+      readFocus,
+    ]);
+    expect(new Set(toolSets[firstDraft + 1])).toEqual(new Set(normalTools));
   } finally {
     connection.close();
     await harness.close();

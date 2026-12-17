@@ -327,18 +327,22 @@ export const createPiAcpHarnessAgent = ({
         let previousTools = emptyModel
           ? session.getActiveToolNames()
           : undefined;
-        if (previousTools)
+        if (previousTools) {
+          // An empty canvas starts with a bootstrap read. Defer the large
+          // growth schemas until that read, unless the server lacks the tool.
+          const canBootstrap = previousTools.includes(
+            'get_modeling_bootstrap_context',
+          );
           session.setActiveToolsByName(
             previousTools.filter(
               (name) =>
                 !entry.writeTools.has(name) ||
-                [
-                  'grow_domain',
-                  'grow_contract',
-                  'update_model_manifest',
-                ].includes(name),
+                name === 'update_model_manifest' ||
+                (!canBootstrap &&
+                  ['grow_domain', 'grow_contract'].includes(name)),
             ),
           );
+        }
         const restoreTools = () => {
           if (!previousTools) return;
           session.setActiveToolsByName(previousTools);
