@@ -16,7 +16,9 @@ import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import {
-  batches,
+  groupViews,
+  scheduledBatches,
+  taskKeys,
   command,
   grader,
   model,
@@ -26,9 +28,14 @@ import {
 import {
   sha256,
   readArchive,
-  key,
 } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
 
+import {
+  judgeFingerprint,
+  knownRoute,
+  sameRoute,
+  verifyCalibration,
+} from './calibration.mjs';
 const projects =
   'evidence-schema,evidence-cel,evidence-model-core,evidence-model-session,evidence-fulfillment,evidence-api,evidence-acceptance-compiler,evidence-sensors,evidence-mcp,evidence-agent,evidence-evals,evidence-delivery-pipeline,cli';
 const examples =
@@ -45,10 +52,11 @@ const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const scripts = 'libs/evidence-evals/scripts/p5';
 const now = () => new Date().toISOString();
 class Invalid extends Error {}
+class Blocked extends Error {}
 export function checkRevision(root, rev) {
   if (
     git(root, 'rev-parse', 'HEAD') !== rev ||
-    git(root, 'status', '--porcelain', '--untracked-files=no')
+    git(root, 'status', '--porcelain')
   )
     throw new Invalid('Verification checkout changed');
 }
@@ -121,7 +129,7 @@ export function journal(dir, revision, stage, signal) {
     renameSync(file + '.tmp', file);
   };
   save();
-  async function batch(name, cwd, args, env, check, inspect) {
+  async function execute(name, cwd, args, env, check) {
     signal.throwIfAborted();
     check();
     const item = {
@@ -152,6 +160,8 @@ export function journal(dir, revision, stage, signal) {
       signal.addEventListener('abort', stop, { once: true });
       try {
         [item.exitCode, item.signal] = await once(child, 'close');
+      } catch (error) {
+        item.executionError = error.code ?? error.name;
       } finally {
         signal.removeEventListener('abort', stop);
       }
@@ -160,30 +170,30 @@ export function journal(dir, revision, stage, signal) {
       item.finishedAt = now();
       save();
     }
-    try {
-      if (inspect) inspect(item);
-    } catch (error) {
-      item.invalid = error.message;
-    }
-    save();
     signal.throwIfAborted();
-    if (item.signal) throw new Error('Interrupted ' + name);
     check();
-    if (item.invalid) throw new Invalid(name + ': ' + item.invalid);
-    if (item.exitCode !== 0 || item.counts?.failed || item.counts?.errors)
-      throw new Error('Failed batch: ' + name);
+    return item;
+  }
+  async function batch(name, cwd, args, env, check, inspect) {
+    const item = await execute(name, cwd, args, env, check);
+    if (item.signal || item.executionError || item.exitCode !== 0)
+      throw new Error('Failed engineering batch: ' + name);
+    if (inspect) inspect(item);
+    save();
+    return item;
   }
   async function run(fn) {
     try {
-      await fn(batch, status);
+      const outcome = await fn(batch, status, execute, save);
       signal.throwIfAborted();
-      status.gate = 'passed';
+      status.gate = outcome ?? 'completed';
     } catch (error) {
-      status.gate =
-        signal.aborted || status.batches.at(-1)?.signal
-          ? 'interrupted'
-          : error instanceof Invalid
-            ? 'invalid'
+      status.gate = signal.aborted
+        ? 'interrupted'
+        : error instanceof Invalid
+          ? 'invalid'
+          : error instanceof Blocked
+            ? 'blocked'
             : 'failed';
       status.reason = error.message;
       throw error;
@@ -230,7 +240,7 @@ export function judgeUsage(report) {
     routes: [...routes.values()],
   };
 }
-export function inspectReport(file, batch) {
+export function inspectReport(file, batch, frozen) {
   return (item) => {
     item.report = basename(file);
     const raw = readFileSync(file);
@@ -244,7 +254,17 @@ export function inspectReport(file, batch) {
         errors: stats.errors ?? null,
       };
     item.judgeUsage = judgeUsage(report);
-    item.counts = validateReport(report, batch);
+    const { results, calibration, ...counts } = validateReport(
+      report,
+      batch,
+      frozen,
+      item.exitCode,
+    );
+    item.counts = counts;
+    item.results = results;
+    item.calibration = calibration;
+    if (results?.some(({ reply }) => reply.verdict === 'invalid'))
+      throw new Error('Invalid judge result');
   };
 }
 export function approvedConfig(options, environment = process.env) {
@@ -256,14 +276,12 @@ export function approvedConfig(options, environment = process.env) {
   if (
     !options.authorize ||
     !options.budget?.trim() ||
-    !options.archive ||
-    !options.human ||
     !apiKey ||
     !url ||
     (options.stage !== 'calibration' && !dir)
   )
-    throw new Invalid(
-      'Judge access requires approval, budget, archive, reviews and pinned configuration',
+    throw new Blocked(
+      'Model access requires explicit approval, budget and pinned configuration',
     );
   const endpoint = new URL(url);
   // A local Magpie installation exposes an OpenAI-compatible loopback API.
@@ -305,37 +323,74 @@ export function approvedConfig(options, environment = process.env) {
     },
   };
 }
-export function verifyReviews(results) {
-  if (results.length !== 21 || new Set(results.map(key)).size !== 21)
-    throw new Error('Incomplete fixed results');
-  const unexplained = [];
-  for (const r of results) {
-    const review = r.review ?? r.human;
-    if (
-      r.status !== 'scored' ||
-      !review ||
-      (review.source
-        ? !['ai-consensus', 'human-adjudicated'].includes(review.source) ||
-          typeof review.pass !== 'boolean'
-        : !review.reviewer?.trim() || !review.reason?.trim()) ||
-      !r.judge ||
-      !r.js
-    )
-      throw new Error('Missing review: ' + key(r));
-    for (const field of ['js', 'judge'])
+export async function runSuites({
+  specs,
+  dir,
+  status,
+  execute,
+  root,
+  env,
+  check,
+  frozen,
+  save,
+}) {
+  const expected = specs.flatMap(taskKeys);
+  const completed = new Set();
+  status.expectedTasks = expected.length;
+  status.unexecuted = expected;
+  for (const spec of specs) {
+    const file = join(dir, spec.name + '.json');
+    const item = await execute(
+      spec.name,
+      root,
+      command(spec, file),
+      env,
+      check,
+    );
+    try {
       if (
-        r.original[field].pass !== r[field].pass &&
-        (!review[field]?.explanation?.trim() ||
-          review[field].pass !== r[field].pass)
+        item.signal ||
+        item.executionError ||
+        ![0, 100].includes(item.exitCode)
       )
-        unexplained.push(key(r) + ' ' + field);
+        throw new Error('Evaluation subprocess failed');
+      inspectReport(file, spec, frozen)(item);
+    } catch (error) {
+      item.invalid = error.message;
+    }
+    if (item.results || item.calibration)
+      for (const id of taskKeys(spec)) completed.add(id);
+    status.unexecuted = expected.filter((id) => !completed.has(id));
+    save();
+    if (
+      item.invalid &&
+      status.stage !== 'diagnostic' &&
+      status.stage !== 'focused'
+    )
+      throw new Invalid(spec.name + ': ' + item.invalid);
   }
-  if (unexplained.length)
-    throw new Error('Unexplained flip: ' + unexplained.join(', '));
+  return status.batches.flatMap((item) =>
+    (item.results ?? []).map((trial) => ({
+      ...trial,
+      report: item.report,
+      reportSha256: item.sha256,
+    })),
+  );
 }
-export function scheduledBatches(stage) {
-  if (stage === 'calibration') return batches.filter((batch) => batch.echo);
-  return stage === 'formal' ? batches : [];
+
+function failedCases(file) {
+  const { stage, batches, finishedAt } = json(file);
+  if (
+    !['focused', 'diagnostic', 'formal'].includes(stage) ||
+    !finishedAt ||
+    !Array.isArray(batches)
+  )
+    throw new Invalid('Expected a completed evaluation journal for --previous');
+  return batches.flatMap((batch) =>
+    (batch.results ?? [])
+      .filter((trial) => !trial.success)
+      .map(({ suite, caseId }) => `${suite}/${caseId}`),
+  );
 }
 
 export async function main(options, signal) {
@@ -343,7 +398,15 @@ export async function main(options, signal) {
   if (
     !revision ||
     !options.output ||
-    !['local', 'replay', 'calibration', 'formal'].includes(stage) ||
+    ![
+      'local',
+      'replay',
+      'calibration',
+      'focused',
+      'diagnostic',
+      'formal',
+    ].includes(stage) ||
+    (stage !== 'focused' && (options.case?.length || options.previous)) ||
     !!checkout === !!worktree
   )
     throw new Error(
@@ -352,19 +415,29 @@ export async function main(options, signal) {
   if (checkout && process.env.GITHUB_ACTIONS !== 'true')
     throw new Invalid('Use a detached --worktree for local runs');
   const dir = resolve(options.output);
-  const { run } = journal(dir, revision, stage, signal);
-  await run(async (batch, status) => {
+  const { run, status: journalStatus } = journal(dir, revision, stage, signal);
+  await run(async (batch, status, execute, save) => {
+    const online = ['formal', 'calibration', 'focused', 'diagnostic'].includes(
+      stage,
+    );
+    const reference = online ? approvedConfig({ ...options, stage }) : null;
+    const specs = scheduledBatches(stage, {
+      cases: options.case,
+      previous: options.previous ? failedCases(options.previous) : [],
+      concurrency:
+        options.concurrency === undefined
+          ? undefined
+          : Number(options.concurrency),
+    });
     const root = isolated(
       process.cwd(),
       revision,
       worktree && resolve(worktree),
     );
     const check = () => checkRevision(root, revision);
-    for (const file of [
-      'tools/evals/release-gate.mjs',
-      'tools/evals/batches.mjs',
-      scripts + '/trials.mjs',
-    ])
+    for (const file of git(root, 'ls-files', 'tools/evals', scripts)
+      .split('\n')
+      .filter((name) => name.endsWith('.mjs') || name.endsWith('/checks.json')))
       if (
         !readFileSync(join(root, file)).equals(
           readFileSync(join(import.meta.dirname, '../..', file)),
@@ -391,10 +464,6 @@ export async function main(options, signal) {
       PROMPTFOO_DISABLE_UPDATE: '1',
       HUSKY: '0',
     };
-    const reference =
-      stage === 'formal' || stage === 'calibration'
-        ? approvedConfig(options)
-        : null;
     await batch(
       'install',
       root,
@@ -434,17 +503,65 @@ export async function main(options, signal) {
       env,
       check,
     );
-    const extra = reference?.file ? [reference.file] : [];
-    if (stage !== 'local' && options.human) extra.push(resolve(options.human));
-    if (stage !== 'local') {
+    const extra = [reference?.file, options.previous, options.calibration]
+      .filter(Boolean)
+      .map((file) => resolve(file));
+    if (stage === 'replay') {
       if (!options.archive) throw new Invalid('Missing frozen archive');
       readArchive(options.archive);
+      if (options.human) extra.push(resolve(options.human));
       for (const file of [
         'A-regression.json',
         'B-homepage.json',
         'status.json',
       ])
         extra.push(resolve(options.archive, file));
+    }
+    const eligibility = {};
+    if (online) {
+      const build = pathToFileURL(join(root, 'libs/evidence-evals/dist') + '/');
+      const { caseChecks } = await import(
+        new URL('graders/caseChecks.js', build)
+      );
+      const { replyRequirements } = await import(
+        new URL('promptfoo/judgeAssert.js', build)
+      );
+      eligibility.frozen = preflight(root, require('yaml').parse, {
+        parseChecks: (value) => caseChecks.parse(value),
+        parseRequirements: replyRequirements,
+      });
+      eligibility.fingerprint = judgeFingerprint(root, {
+        endpoint: reference.env.OPENAI_API_BASE_URL,
+        grader,
+        promptfooVersion: versions.promptfoo,
+      });
+      status.judgeFingerprint = eligibility.fingerprint;
+      status.budget = options.budget;
+      status.selection = specs.map(({ suite, ids, repeat, concurrency }) => ({
+        suite,
+        ids,
+        repeat,
+        concurrency,
+      }));
+      status.unexecuted = specs.flatMap(taskKeys);
+      if (stage === 'formal') {
+        try {
+          if (!options.calibration)
+            throw new Error(
+              'Formal evaluation requires independently approved calibration',
+            );
+          eligibility.calibration = verifyCalibration(
+            json(resolve(options.calibration)),
+            eligibility.fingerprint,
+          );
+        } catch (error) {
+          throw new Blocked(error.message);
+        }
+        status.calibration = {
+          runId: eligibility.calibration.runId,
+          sha256: sha256(readFileSync(resolve(options.calibration))),
+        };
+      }
     }
     status.inputDigests = snapshot(root, revision, extra);
     const checkInputs = () => {
@@ -466,53 +583,79 @@ export async function main(options, signal) {
         env,
         checkInputs,
       );
-    if (stage === 'local') return;
-    if (reference) {
-      preflight(root, require('yaml').parse);
-      status.budget = options.budget;
-    }
-    const fixed = join(dir, 'fixed.json');
-    const executionEnv = { ...env, ...reference?.env };
-    await batch(
-      reference ? 'fixed' : 'fixed-local',
-      root,
-      [
-        process.execPath,
-        scripts + '/replay.mjs',
-        '--archive',
-        resolve(options.archive),
-        '--output',
-        fixed,
-        ...(options.human ? ['--human', resolve(options.human)] : []),
-        ...(reference ? ['--judge', join(dir, 'echo'), '--authorize'] : []),
-      ],
-      executionEnv,
-      checkInputs,
-      (item) => {
-        item.report = 'fixed.json';
-        item.sha256 = sha256(readFileSync(fixed));
-        const { results, summary } = json(fixed);
-        item.summary = summary;
-        if (reference) {
-          const echo = readFileSync(join(dir, 'echo/echo.json'));
-          item.echoSha256 = sha256(echo);
-          item.judgeUsage = judgeUsage(JSON.parse(echo));
-          verifyReviews(results);
-        }
-      },
-    );
-    for (const spec of scheduledBatches(stage)) {
-      const file = join(dir, spec.name + '.json');
+    if (stage === 'local') return 'completed';
+    if (stage === 'replay') {
+      const fixed = join(dir, 'fixed.json');
       await batch(
-        spec.name,
+        'fixed-local',
         root,
-        command(spec, file),
-        executionEnv,
+        [
+          process.execPath,
+          scripts + '/replay.mjs',
+          '--archive',
+          resolve(options.archive),
+          '--output',
+          fixed,
+          ...(options.human ? ['--human', resolve(options.human)] : []),
+        ],
+        env,
         checkInputs,
-        inspectReport(file, spec),
+        (item) => {
+          item.report = 'fixed.json';
+          item.sha256 = sha256(readFileSync(fixed));
+          item.summary = json(fixed).summary;
+        },
       );
+      return 'completed';
     }
+    const results = await runSuites({
+      specs,
+      dir,
+      status,
+      execute,
+      root,
+      env: { ...env, ...reference.env },
+      check: checkInputs,
+      frozen: eligibility.frozen,
+      save,
+    });
+    if (stage === 'calibration') {
+      const calibration = status.batches.filter((item) => item.calibration);
+      const routes = calibration.flatMap((item) => item.judgeUsage.routes);
+      const route = routes[0];
+      status.calibrationEvidence = {
+        version: 1,
+        runId: status.runId,
+        fingerprint: eligibility.fingerprint,
+        route:
+          knownRoute(route) && routes.every((entry) => sameRoute(entry, route))
+            ? {
+                provider: route.provider,
+                model: route.model,
+                version: route.version,
+              }
+            : null,
+        ...Object.fromEntries(
+          calibration.map(({ name, sha256, calibration: counts }) => [
+            name,
+            { sha256, counts },
+          ]),
+        ),
+      };
+      if (calibration.some((item) => item.calibration.invalid))
+        return 'invalid';
+      if (calibration.some((item) => item.counts.failed)) return 'failed';
+      return status.calibrationEvidence.route ? 'completed' : 'blocked';
+    }
+    status.groups = groupViews(results);
+    if (status.batches.some((item) => item.invalid)) return 'invalid';
+    if (stage === 'formal') {
+      status.reason = 'Release policy has not been enabled';
+      return 'blocked';
+    }
+    return 'completed';
   });
+  return journalStatus;
 }
 if (
   process.argv[1] &&
@@ -527,19 +670,25 @@ if (
       'archive',
       'human',
       'budget',
+      'calibration',
+      'previous',
+      'concurrency',
     ].map((k) => [k, { type: 'string' }]),
   );
   const control = new AbortController();
   for (const event of ['SIGINT', 'SIGTERM'])
     process.once(event, () => control.abort());
-  await main(
+  process.umask(0o077);
+  const status = await main(
     parseArgs({
       options: {
         ...options,
+        case: { type: 'string', multiple: true },
         authorize: { type: 'boolean' },
         checkout: { type: 'boolean' },
       },
     }).values,
     control.signal,
   );
+  if (!['completed', 'passed'].includes(status.gate)) process.exitCode = 1;
 }

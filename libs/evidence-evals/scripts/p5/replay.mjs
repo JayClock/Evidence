@@ -87,7 +87,19 @@ export function currentCriteria() {
               'utf8',
             ).trim()
           : vars.criterion;
-        cases.set(id, { ...vars, criterion });
+        cases.set(id, {
+          ...vars,
+          criterion,
+          ...(vars.material?.startsWith('file://') && {
+            material: readFileSync(
+              new URL(
+                vars.material.slice(7),
+                new URL('../../promptfoo/', import.meta.url),
+              ),
+              'utf8',
+            ).trim(),
+          }),
+        });
       }
     }
   }
@@ -127,7 +139,7 @@ export async function replay({
       );
     const { replayEcho } = await import('./echo.mjs');
     const inputs = trials.map(({ suite, caseId, repeatIndex, row }) => {
-      const { request, turns, material } = row.vars;
+      const { request, turns, material } = criteria.get(caseId);
       const { criterion } = criteria.get(caseId);
       return {
         suite,

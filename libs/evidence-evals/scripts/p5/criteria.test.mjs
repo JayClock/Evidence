@@ -11,7 +11,8 @@ import { promisify } from 'node:util';
 import { parse } from 'yaml';
 import { currentCriteria } from './replay.mjs';
 import {
-  batches,
+  calibrationBatches,
+  fullBatches,
   command,
   grader,
   model,
@@ -19,16 +20,24 @@ import {
   validateReport,
 } from '../../../../tools/evals/batches.mjs';
 
+import { targeted } from './trials.mjs';
+import { replyRequirements } from '../../dist/promptfoo/judgeAssert.js';
 const root = resolve(import.meta.dirname, '../../../..');
 const cli = fileURLToPath(
   new URL('entrypoint.js', import.meta.resolve('promptfoo')),
 );
 const run = promisify(execFile);
+const inputMatches = (input, row, expected) =>
+  input.answer === row.response.output &&
+  input.request === expected.vars.request &&
+  input.material === expected.vars.material;
 
 test('native Promptfoo preserves structured judgments for all configured calibration cases and production criteria', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'criteria-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  preflight(root, parse);
+  const frozen = preflight(root, parse, {
+    parseRequirements: replyRequirements,
+  });
   const criteria = currentCriteria();
   const seen = [];
   const negatives = new Set();
@@ -89,7 +98,15 @@ test('native Promptfoo preserves structured judgments for all configured calibra
   }`,
   );
   const byCase = new Map();
-  for (const batch of batches.filter((b) => b.echo || b.filter)) {
+  const probes = fullBatches
+    .filter((batch) => targeted[batch.suite])
+    .map((batch) => ({
+      ...batch,
+      name: `fixture-${batch.suite}`,
+      ids: targeted[batch.suite],
+      filter: true,
+    }));
+  for (const batch of [...calibrationBatches, ...probes]) {
     const output = join(dir, batch.name + '.json');
     const args = command(batch, output).slice(3);
     const start = seen.length;
@@ -118,7 +135,10 @@ test('native Promptfoo preserves structured judgments for all configured calibra
     }
     const report = JSON.parse(await readFile(output, 'utf8'));
     if (batch.echo)
-      assert.equal(validateReport(report, batch).passed, batch.ids.length);
+      assert.equal(
+        validateReport(report, batch, frozen, 0).passed,
+        batch.ids.length,
+      );
     const rows = report.results.results;
     assert.equal(rows.length, batch.ids.length * batch.repeat);
     const calls = seen.slice(start);
@@ -134,8 +154,13 @@ test('native Promptfoo preserves structured judgments for all configured calibra
       const original = criteria.get(id);
       const input = calls.find(
         (item) =>
-          item.answer === row.response.output &&
-          item.request === row.vars.request &&
+          inputMatches(
+            item,
+            row,
+            frozen.get(
+              `${batch.suite}/${row.testCase.description.split(' ')[0]}`,
+            ),
+          ) &&
           item.requirements.map(({ requirement }) => requirement).join('\n') ===
             grade.metadata.replyJudgment.checks
               .map(

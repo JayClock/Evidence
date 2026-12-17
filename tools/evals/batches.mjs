@@ -1,30 +1,32 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { catalog, checkIds, validateCatalog } from './check-catalog.mjs';
+import { summarizeCalibration } from './calibration.mjs';
 import {
   evidence,
   indexTrials,
+  key,
   targeted,
 } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
+
 export const model = 'auto/gpt-6.2-sol';
 export const grader = 'openai:responses:' + model;
 const range = (prefix, n) =>
   Array.from({ length: n }, (_, i) => prefix + String(i + 1).padStart(2, '0'));
-const regression = [
-  ...range('D', 3),
-  ...range('R', 11),
-  'S01',
-  'S02',
-  'S03',
-  'S05',
-  'S06',
-  'S07',
-  ...range('C', 10),
-  'OC02',
-  'A01',
-  'DP01',
-  'V01',
-];
-export const batches = [
+export const fullBatches = [
+  { name: 'homepage-presets', repeat: 3 },
+  { name: 'regression', repeat: 3 },
+  { name: 'staged-evolution', repeat: 1 },
+].map(({ name, repeat }) => ({
+  name,
+  suite: name,
+  repeat,
+  ids: catalog.cases
+    .filter(({ suite }) => suite === name)
+    .map(({ caseId }) => caseId),
+}));
+export const calibrationBatches = [
   {
     name: 'development',
     suite: 'grader-calibration',
@@ -39,66 +41,163 @@ export const batches = [
     repeat: 1,
     echo: true,
   },
-  {
-    name: 'A-regression',
-    suite: 'regression',
-    ids: targeted.regression,
-    repeat: 3,
-    filter: true,
-  },
-  {
-    name: 'B-homepage',
-    suite: 'homepage-presets',
-    ids: targeted['homepage-presets'],
-    repeat: 3,
-    filter: true,
-  },
-  {
-    name: 'homepage-presets',
-    suite: 'homepage-presets',
-    ids: range('HP', 6),
-    repeat: 3,
-  },
-  { name: 'regression', suite: 'regression', ids: regression, repeat: 3 },
-  {
-    name: 'staged-evolution',
-    suite: 'staged-evolution',
-    ids: range('SE', 7),
-    repeat: 1,
-  },
 ];
+export const taskKeys = ({ suite, ids, repeat }) =>
+  ids.flatMap((caseId) =>
+    Array.from({ length: repeat }, (_, repeatIndex) =>
+      key({ suite, caseId, repeatIndex }),
+    ),
+  );
 const config = 'libs/evidence-evals/promptfoo/';
-const polarity = (id) => (Number(id.slice(1)) % 2 ? 'pass' : 'fail');
-export function preflight(root, parse) {
+const label = (id) => (Number(id.slice(1)) % 2 ? 'pass' : 'fail');
+const adjacent = [
+  [
+    'regression/S02',
+    'homepage-presets/HP01',
+    'homepage-presets/HP06',
+    'homepage-presets/HP05',
+  ],
+  [
+    'regression/S06',
+    'regression/S07',
+    'regression/A01',
+    'staged-evolution/SE07',
+  ],
+  ['homepage-presets/HP02', 'homepage-presets/HP03', 'homepage-presets/HP05'],
+  [
+    'regression/V01',
+    'regression/S01',
+    'regression/S03',
+    'staged-evolution/SE03',
+  ],
+];
+
+export function scheduledBatches(
+  stage,
+  { cases = [], previous = [], concurrency } = {},
+) {
+  if (
+    concurrency !== undefined &&
+    (!Number.isSafeInteger(concurrency) || concurrency <= 0)
+  )
+    throw new Error('Concurrency must be a positive integer');
+  const withConcurrency = (batch) => ({
+    ...batch,
+    concurrency: concurrency ?? 2,
+  });
+  if (stage === 'calibration') return calibrationBatches.map(withConcurrency);
+  if (stage === 'diagnostic' || stage === 'formal')
+    return fullBatches.map(withConcurrency);
+  if (stage !== 'focused') return [];
+  const selected = new Set([...cases, ...previous]);
+  const known = new Set(
+    catalog.cases.map(({ suite, caseId }) => `${suite}/${caseId}`),
+  );
+  if (!selected.size || [...selected].some((id) => !known.has(id)))
+    throw new Error('Focused evaluation requires known suite/case IDs');
+  for (const group of adjacent)
+    if (group.some((id) => selected.has(id)))
+      group.forEach((id) => selected.add(id));
+  return fullBatches.flatMap((batch) => {
+    const ids = batch.ids.filter((id) => selected.has(`${batch.suite}/${id}`));
+    return ids.length ? [withConcurrency({ ...batch, ids, filter: true })] : [];
+  });
+}
+
+export function preflight(
+  root,
+  parse,
+  { parseChecks = (checks) => checks, parseRequirements } = {},
+) {
   const yaml = (file) => parse(readFileSync(join(root, config, file), 'utf8'));
-  for (const { suite, ids, repeat, echo } of batches.filter((b) => !b.filter)) {
+  const frozen = validateCatalog();
+  const result = new Map();
+  for (const batch of [...fullBatches, ...calibrationBatches]) {
+    const { suite, ids, repeat, echo } = batch;
     const suiteConfig = yaml(suite + '.yaml');
     const tests = suiteConfig.tests.flatMap((file) => yaml(file.slice(7)));
     const actual = tests.map((test) => test.description.split(' ')[0]);
     if (
       actual.length !== ids.length ||
+      new Set(actual).size !== actual.length ||
       ids.some((id) => !actual.includes(id)) ||
       (suiteConfig.evaluateOptions?.repeat ?? 1) !== repeat ||
-      suiteConfig.providers.length !== 1
+      suiteConfig.providers.length !== 1 ||
+      suiteConfig.sharing !== false
     )
       throw new Error('Unreviewed batch membership: ' + suite);
-    if (echo) {
-      const provider = suiteConfig.providers[0];
+    const provider = suiteConfig.providers[0];
+    if (
+      provider.id !== 'file://../dist/promptfoo/evidenceProvider.js' ||
+      provider.config?.suite !== suite ||
+      (echo
+        ? provider.config.mode !== 'echo' ||
+          !isDeepStrictEqual(suiteConfig.prompts, ['{{answer}}'])
+        : provider.config.mode !== undefined)
+    )
+      throw new Error('Unexpected generation configuration: ' + suite);
+    for (const [i, test] of tests.entries()) {
+      const id = actual[i];
+      const idKey = `${suite}/${id}`;
       if (
-        provider.id !== 'file://../dist/promptfoo/evidenceProvider.js' ||
-        provider.config?.mode !== 'echo' ||
-        suiteConfig.prompts?.length !== 1 ||
-        suiteConfig.prompts[0] !== '{{answer}}'
+        !test.vars?.request?.trim() ||
+        !test.vars?.criterion?.trim() ||
+        test.assert ||
+        test.options ||
+        (echo &&
+          (!test.vars.answer?.trim() ||
+            test.metadata?.expectedJudgeVerdict !== label(id)))
       )
-        throw new Error('Expected an echo-only calibration suite: ' + suite);
-      for (const test of tests) {
-        const id = test.description.split(' ')[0];
-        if (test.assert || test.metadata?.expectedJudgeVerdict !== polarity(id))
-          throw new Error('Unexpected calibration label: ' + id);
-      }
+        throw new Error('Invalid evaluation case: ' + idKey);
+      const vars = Object.fromEntries(
+        Object.entries(test.vars).map(([name, value]) => [
+          name,
+          typeof value === 'string' && value.startsWith('file://')
+            ? readFileSync(resolve(root, config, value.slice(7)), 'utf8').trim()
+            : value,
+        ]),
+      );
+      const configuredFiles = Object.fromEntries(
+        Object.entries(test.vars)
+          .filter(
+            ([, value]) =>
+              typeof value === 'string' && value.startsWith('file://'),
+          )
+          .map(([name, value]) => [
+            name,
+            resolve(root, config, value.slice(7)),
+          ]),
+      );
+      const checks = echo ? new Map() : frozen.get(idKey);
+      if (
+        !echo &&
+        (!checks ||
+          !isDeepStrictEqual(
+            [...checks.keys()].sort(),
+            checkIds(parseChecks(vars.checks)),
+          ))
+      )
+        throw new Error('Unreviewed check membership: ' + idKey);
+      result.set(idKey, {
+        vars,
+        configuredFiles,
+        checks,
+        replyIds: parseRequirements?.(vars.criterion).map(
+          ({ checkId }) => checkId,
+        ),
+      });
     }
   }
+  if (
+    fullBatches.some(
+      (batch, index) => batch.ids.length !== [6, 34, 7][index],
+    ) ||
+    new Set(fullBatches.flatMap(taskKeys)).size !== 127
+  )
+    throw new Error('Full trial count changed');
+  return result;
 }
+
 export function command(batch, output) {
   return [
     'pnpm',
@@ -108,13 +207,10 @@ export function command(batch, output) {
     '-c',
     config + batch.suite + '.yaml',
     ...(batch.filter
-      ? [
-          '--filter-pattern',
-          '^(' + batch.ids.join('|') + ') ',
-          '--max-concurrency',
-          String(batch.ids.length * batch.repeat),
-        ]
+      ? ['--filter-pattern', '^(' + batch.ids.join('|') + ') ']
       : []),
+    '--max-concurrency',
+    String(batch.concurrency ?? 2),
     '--no-table',
     '--no-write',
     '--no-cache',
@@ -123,45 +219,199 @@ export function command(batch, output) {
     output,
   ];
 }
-export function validateReport(report, batch) {
+
+function checkSet(items, expected, verdicts) {
+  if (
+    !Array.isArray(items) ||
+    !items.length ||
+    items.length !== expected.length ||
+    !isDeepStrictEqual(
+      items.map((item) => item.checkId).sort(),
+      [...expected].sort(),
+    ) ||
+    items.some(
+      (item) =>
+        !verdicts.includes(item.verdict) ||
+        typeof item.reason !== 'string' ||
+        !item.reason.trim(),
+    )
+  )
+    throw new Error('Missing, duplicate or unknown check result');
+}
+
+function matchesInputs(actual, input) {
+  const vars = { ...actual };
+  for (const [name, path] of Object.entries(input.configuredFiles ?? {})) {
+    if (vars[name] === 'file://' + path) vars[name] = input.vars[name];
+  }
+  return isDeepStrictEqual(vars, input.vars);
+}
+
+export function validateReport(report, batch, frozen, exitCode) {
   const { suite, ids, repeat, echo } = batch;
-  const { stats } = report.results;
+  if (
+    report.config?.tags?.suite !== suite ||
+    report.runtimeOptions?.cache !== false ||
+    report.runtimeOptions.repeat !== repeat ||
+    report.runtimeOptions.maxConcurrency !== (batch.concurrency ?? 2)
+  )
+    throw new Error('Unexpected native suite configuration');
   const trials = indexTrials(report, suite, ids, repeat, undefined, {
     structured: true,
     echo,
   });
-  let toolFailures = 0;
-  for (const { row } of trials) {
+  const { stats } = report.results;
+  const passed = trials.filter((trial) => trial.row.success).length;
+  if (
+    stats.successes !== passed ||
+    stats.failures !== trials.length - passed ||
+    (exitCode !== undefined && exitCode !== (stats.failures ? 100 : 0))
+  )
+    throw new Error('Inconsistent trial counts or unexplained exit code');
+  const results = [];
+  for (const trial of trials) {
+    const { row, caseId, repeatIndex } = trial;
+    const input = frozen.get(`${suite}/${caseId}`);
+    const components = row.gradingResult.componentResults;
+    const judgment = components.find(
+      (item) => item.assertion.metric === 'Business response',
+    );
+    const reply = judgment.metadata?.replyJudgment;
     if (
+      !input ||
+      !matchesInputs(row.vars, input) ||
       row.provider?.id !==
-        'evidence-' +
-          (echo ? 'echo' : 'pi') +
-          ':magpie:' +
-          model +
-          ':default:omit-none' ||
+        `evidence-${echo ? 'echo' : 'pi'}:magpie:${model}:default:omit-none` ||
       row.testCase.options?.provider?.id !== grader ||
       row.response?.cached ||
-      row.gradingResult.componentResults.some((c) => c.metadata?.cachedResponse)
+      components.some((item) => item.metadata?.cachedResponse)
     )
-      throw new Error('Unexpected model, judge or cached result');
+      throw new Error(
+        'Unexpected input, model, judge or cached result: ' + key(trial),
+      );
+    if (
+      !reply ||
+      !['pass', 'fail', 'uncertain', 'invalid'].includes(reply.verdict)
+    )
+      throw new Error('Missing reply judgment: ' + key(trial));
+    if (reply.verdict !== 'invalid') {
+      checkSet(reply.checks, input.replyIds, ['pass', 'fail', 'uncertain']);
+      const aggregate = reply.checks.some((item) => item.verdict === 'fail')
+        ? 'fail'
+        : reply.checks.some((item) => item.verdict === 'uncertain')
+          ? 'uncertain'
+          : 'pass';
+      if (
+        aggregate !== reply.verdict ||
+        judgment.metadata.requestedModel !== grader ||
+        reply.checks.some(
+          ({ excerpt, missing, verdict }) =>
+            (excerpt !== null &&
+              (typeof excerpt !== 'string' ||
+                !excerpt.trim() ||
+                !row.response.output.includes(excerpt))) ||
+            (missing !== null &&
+              (typeof missing !== 'string' || !missing.trim())) ||
+            (excerpt === null) === (missing === null) ||
+            (verdict === 'pass' && excerpt === null),
+        )
+      )
+        throw new Error('Inconsistent reply judgment: ' + key(trial));
+    }
+    const expectedLabel = row.testCase.metadata?.expectedJudgeVerdict;
+    const expectedPass = echo
+      ? reply.verdict === expectedLabel &&
+        !reply.checks.some((item) => item.verdict === 'uncertain')
+      : reply.verdict === 'pass';
+    if (judgment.pass !== expectedPass)
+      throw new Error('Native judgment summary disagrees: ' + key(trial));
     if (echo) {
       if (
-        !row.vars?.answer ||
-        row.response?.output !== row.vars.answer ||
-        row.testCase.metadata?.expectedJudgeVerdict !==
-          polarity(row.testCase.description.split(' ')[0])
+        row.response?.output !== input.vars.answer ||
+        expectedLabel !== label(caseId)
       )
-        throw new Error('Incorrect calibration answer');
-    } else
-      toolFailures += evidence(row).filter((c) => c.status === 'failed').length;
+        throw new Error('Incorrect calibration trial');
+      continue;
+    }
+    const calls = evidence(row);
+    const sensor = components.find(
+      (item) => item.assertion.metric === 'Model and trajectory',
+    );
+    const checks = sensor.metadata?.evidenceChecks;
+    checkSet(
+      checks,
+      [...input.checks.keys()],
+      ['pass', 'fail', 'missing', 'uncertain'],
+    );
+    if (
+      checks.some(
+        (item) =>
+          item.evidenceRef !== input.checks.get(item.checkId).evidenceRef,
+      ) ||
+      sensor.pass !== checks.every((item) => item.verdict === 'pass')
+    )
+      throw new Error('Inconsistent structural checks: ' + key(trial));
+    const metrics = row.response.metadata.draftMetrics;
+    results.push({
+      suite,
+      caseId,
+      repeatIndex,
+      success: row.success,
+      score: row.score,
+      rowId: row.id,
+      checks: checks.map(({ reason, ...item }) => ({
+        ...item,
+        severity: input.checks.get(item.checkId).severity,
+      })),
+      reply: {
+        verdict: reply.verdict,
+        checks: reply.checks.map(({ checkId, verdict, missing }) => ({
+          checkId,
+          verdict,
+          omission: !!missing,
+        })),
+      },
+      judgeRoute: judgment.metadata.judgeRoute,
+      toolFailures: calls.filter((call) => call.status === 'failed').length,
+      toolRecoveries: calls.filter(
+        (call, i) =>
+          call.status === 'failed' &&
+          calls
+            .slice(i + 1)
+            .some(
+              (next) => next.name === call.name && next.status === 'completed',
+            ),
+      ).length,
+      firstInputTokens: metrics.firstInputTokens ?? null,
+      uncachedTokens:
+        row.response.tokenUsage.total - row.response.tokenUsage.cached,
+      llmTurns: metrics.llmTurns,
+      latencyMs: row.latencyMs,
+      generationCost: row.response.cost ?? null,
+      judgeCost: judgment.metadata.judgeCost ?? null,
+    });
   }
-  const passed = trials.filter((t) => t.row.success).length;
-  if (stats.successes !== passed || stats.failures !== trials.length - passed)
-    throw new Error('Inconsistent trial counts');
   return {
     passed,
     failed: trials.length - passed,
     errors: stats.errors,
-    toolFailures,
+    ...(echo ? { calibration: summarizeCalibration(trials) } : { results }),
+  };
+}
+
+export function groupViews(results) {
+  return {
+    A: results
+      .filter(
+        ({ suite, caseId }) =>
+          suite === 'regression' && targeted[suite].includes(caseId),
+      )
+      .map(key),
+    B: results
+      .filter(
+        ({ suite, caseId }) =>
+          suite === 'homepage-presets' && targeted[suite].includes(caseId),
+      )
+      .map(key),
   };
 }
