@@ -79,6 +79,7 @@ async function loadCase(file: string, id: string) {
   ) as {
     description: string;
     vars: FixtureOptions & {
+      request: string;
       checks: { requiredTools?: string[]; forbiddenTools?: string[] };
     };
   }[];
@@ -88,6 +89,31 @@ async function loadCase(file: string, id: string) {
   if (!fixture) throw new Error(`Missing fixture ${file}/${id}`);
   return fixture.vars;
 }
+
+it('keeps the property identifiable by a targeted read when the variation omits its address', async () => {
+  const supplied = await loadCase('design-variation', 'DV01');
+  const omitted = await loadCase('design-variation', 'DV02');
+  expect(supplied.request).toContain('梧桐路 18 号');
+  expect(omitted.request).not.toContain('梧桐路');
+  expect(omitted.reviewRequest).toEqual(supplied.reviewRequest);
+  const tools = createEvidenceTools(await createInMemoryMcpClient(omitted));
+  const focus = await tools
+    .find((tool) => tool.name === 'get_focus_context')!
+    .run({});
+  expect(focus.value).toMatchObject({
+    sourceStoryTitle: '签订装修合同并验收施工',
+    recommendedOperator: 'spawn_variation_story',
+  });
+  expect(focus.text).not.toContain('梧桐路');
+  const bidding = await tools
+    .find((tool) => tool.name === 'inspect_story')!
+    .run({ storyId: 'design-bidding' });
+  expect(bidding.value).toMatchObject({
+    story: {
+      fixtures: [{ values: { address: '梧桐路 18 号', area_sqm: 92 } }],
+    },
+  });
+});
 
 it('rehearses late confirmation without authoring a negative story', async () => {
   const fixture = await loadCase('whatif', 'W05');

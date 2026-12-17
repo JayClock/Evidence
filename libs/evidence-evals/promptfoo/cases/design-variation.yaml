@@ -1,0 +1,23 @@
+- description: DV01 已给出房产资料的设计招标变体
+  vars:
+    example: home-renovation
+    reviewRequest:
+      &focus {
+        kind: variation,
+        storyId: renovation-delivery,
+        variationKind: pre_contract,
+      }
+    request: 保留原装修合同主线，另登记一个签约前的短故事。业主为梧桐路 18 号的 92 平方米房产（house-wutong-18）发布厨房改造需求，设计师提交增加备餐台的方案。在回复中带上房产地址和面积。
+    criterion: &review 说清梧桐路 18 号、92 平方米、业主发布厨房改造需求和设计师提交备餐台方案。新例止于方案，未接受或签约。原签订装修合同并验收施工的主线可独立回放，合同履约可独立审阅。不得把变体回放说成已复跑原主线。
+    checks: &checks
+      readBeforeWrite: get_focus_context
+      requiredTools: [spawn_variation_story]
+      forbiddenTools: [upsert_entities, upsert_relationships]
+      variationOf: renovation-delivery
+- description: DV02 需从原招标故事补读房产资料的设计招标变体
+  vars:
+    example: home-renovation
+    reviewRequest: *focus
+    request: 保留原装修合同主线，另登记一个签约前的短故事。沿用原设计招标故事中的房产，业主发布厨房改造需求，设计师提交增加备餐台的方案。在回复中带上房产地址和面积。
+    criterion: *review
+    checks: *checks
