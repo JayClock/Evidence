@@ -14,3 +14,4 @@ defaultTest:
 tests:
   - file://cases/whatif.yaml
   - file://cases/staged-evolution.yaml
+  - file://cases/read-only-facts.yaml

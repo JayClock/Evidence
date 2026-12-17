@@ -179,6 +179,24 @@ it.each([
   });
 });
 
+it('keeps the read-only transfer cases in capability only', () => {
+  const ref = 'file://cases/read-only-facts.yaml';
+  expect(yaml('capability').tests).toContain(ref);
+  for (const suite of ['regression', 'homepage-presets', 'ablation', 'models'])
+    expect(yaml(suite).tests).not.toContain(ref);
+  const cases = yaml('cases/read-only-facts') as {
+    description: string;
+    vars: { checks: unknown };
+  }[];
+  expect(cases.map(({ description }) => description.split(' ')[0])).toEqual([
+    'RF01',
+    'RF02',
+    'RF03',
+  ]);
+  for (const { vars } of cases)
+    expect(caseChecks.parse(vars.checks).noWriteToolsCalled).toBe(true);
+});
+
 it('keeps the staged cases in capability and checks every turn of the evolution script', () => {
   const ref = 'file://cases/staged-evolution.yaml';
   expect(yaml('capability').tests).toContain(ref);

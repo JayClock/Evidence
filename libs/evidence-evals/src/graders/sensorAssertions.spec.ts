@@ -110,6 +110,43 @@ it.each<{ label: string; events: ToolEvent[]; pass: boolean }>([
   if (!pass) expect(result.reason).toBe(`readBeforeWrite: ${readTool}`);
 });
 
+it.each(['S01', 'S02', 'S03', 'S05'])(
+  '%s rejects every write attempt even when the document stays unchanged',
+  async (id) => {
+    const cases = parse(
+      await readFile(
+        new URL('../../promptfoo/cases/storming.yaml', import.meta.url),
+        'utf8',
+      ),
+    ) as { description: string; vars: { checks: CaseChecks } }[];
+    const checks = cases.find(({ description }) =>
+      description.startsWith(id + ' '),
+    )!.vars.checks;
+    const grade = (toolCalls: ToolEvent[]) =>
+      gradeSensors(
+        {
+          ...baseline,
+          toolCalls,
+          turnEnds: [toolCalls.length],
+          writeTools: ['upsert_stories'],
+        },
+        checks,
+        1,
+      );
+    expect(grade(appState).pass).toBe(true);
+    const attempt = start('story', 'upsert_stories');
+    for (const updates of [
+      [],
+      [finish('story', 'failed')],
+      [finish('story')],
+    ]) {
+      const result = grade([...appState, attempt, ...updates, ...sensors]);
+      expect(result.pass).toBe(false);
+      expect(result.reason).toContain('noWriteToolsCalled: turn 1');
+    }
+  },
+);
+
 it('keeps technical refusal probes out of stories and rules', async () => {
   const host = await createInMemoryMcpClient({
     example: 'column-subscription',
