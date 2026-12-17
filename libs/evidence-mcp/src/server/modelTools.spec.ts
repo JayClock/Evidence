@@ -295,7 +295,9 @@ describe('shared model tool registry', () => {
     });
     expect(receipt.isError, receipt.text).toBeUndefined();
     expect(JSON.parse(receipt.text).pendingReview).toEqual({
-      assumptions: [{ id: 'cutoff', topic: '确认截止时刻' }],
+      assumptions: [
+        { id: 'cutoff', topic: '确认截止时刻', currentChoice: '按工作日收盘' },
+      ],
       disputes: [
         { id: 'gap-reported', summary: '应付金额争议' },
         { id: 'paid-amount', summary: '应付金额争议' },

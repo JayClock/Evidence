@@ -295,6 +295,9 @@ describe('evidence modeling instructions', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /适用版本和有无另约[^。]+分别关联签约和受影响的步骤/,
     );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /pendingReview 的 topic 和 currentChoice[^。]+样本假设[^。]+。适用版本和有无另约需分别说明/,
+    );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(/pendingReview[^。]+留在审核台/);
     expect(L1_STORY_DRAFTING_PROMPT).not.toMatch(/39 元|60 天|48 小时/);
   });

@@ -205,7 +205,11 @@ function writtenStoryIds(command: OperatorCommand): Set<string> {
 function pendingReviewFor(document: DomainModelDocument) {
   const assumptions = (document.assumptions ?? [])
     .filter(({ status }) => status === 'ai_assumed')
-    .map(({ id, summary }) => ({ id, topic: summary }));
+    .map(({ id, summary, currentChoice }) => ({
+      id,
+      topic: summary,
+      currentChoice,
+    }));
   const disputes = (document.disputes ?? [])
     .filter(({ status }) => status !== 'accepted')
     .map(({ id, title }) => ({ id, summary: title }));
