@@ -243,6 +243,9 @@ describe('evidence modeling instructions', () => {
       /核实前序确认或回执[^\n]+grow_fulfillment\.rules 同批写入 before_emit 的 precondition[^\n]+只写 tracesTo 或故事先后不构成门禁/,
     );
     expect(MODELING_PROMPT).toMatch(
+      /每轮建独立履约对[^。]+request\.tracesTo 引用根合同凭证[^。]+sourceCardinality: \{ min: 0, max: 1 \}[^。]+重复申请同一轮/,
+    );
+    expect(MODELING_PROMPT).toMatch(
       /grow_fulfillment\.evidences[^\n]+fulfillment_confirmation[^\n]+tracesTo[^\n]+sourceCardinality[^\n]+fulfillmentPairs[^\n]+completionRule[^\n]+responsibleRoleRef 只用根合同绑定的两个角色/,
     );
   });
