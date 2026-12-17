@@ -42,29 +42,13 @@ export function requireStory(
   return story;
 }
 
-/** Validate the prospective document before changing the transaction draft. */
-function publish(draft: DomainModelDocument, stories: DomainStoryAST[]) {
-  assertValidDomainModel({ ...draft, stories });
-  draft.stories = stories;
-}
-
 export function createStory(
   draft: DomainModelDocument,
   input: DomainStoryAST,
 ): void {
-  publish(draft, [...draft.stories, DomainStoryASTSchema.parse(input)]);
-}
-
-export function replaceStory(
-  draft: DomainModelDocument,
-  input: DomainStoryAST,
-): void {
-  requireStory(draft, input.id);
-  const next = DomainStoryASTSchema.parse(input);
-  publish(
-    draft,
-    draft.stories.map((story) => (story.id === next.id ? next : story)),
-  );
+  const stories = [...draft.stories, DomainStoryASTSchema.parse(input)];
+  assertValidDomainModel({ ...draft, stories });
+  draft.stories = stories;
 }
 
 export function forkStory(

@@ -5,6 +5,7 @@ import {
   DisputePlaybackSchema,
   DomainIdSchema,
   DomainJourneyASTSchema,
+  DomainStoryASTSchema,
   DomainStoryASTSyntaxSchema,
   DomainStoryStepSchema,
   ReadStorySchema,
@@ -18,19 +19,8 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import { EntityRefSchema, entityIdOf } from './resolveRef.js';
-import {
-  createStory,
-  deleteStory,
-  deleteJourney,
-  forkStory,
-  replaceStory,
-  requireStory,
-  upsertJourney,
-} from './storyMutations.js';
-import {
-  upsertDomainStory,
-  deleteDomainStory,
-} from './domainStoryMutations.js';
+import { deleteStory, deleteJourney, requireStory } from './storyMutations.js';
+import { deleteDomainStory } from './domainStoryMutations.js';
 import {
   recordAssumptions,
   upsertDisputePlaybacks,
@@ -177,12 +167,28 @@ function editSteps(
       order.some((key) => !steps.has(key)))
   )
     throw new Error('Step order must include each local step exactly once');
-  replaceStory(draft, {
+  return DomainStoryASTSchema.parse({
     ...story,
     steps: order
       ? order.map((key, index) => ({ ...steps.get(key)!, sequence: index + 1 }))
       : [...steps.values()].sort((a, b) => a.sequence - b.sequence),
   });
+}
+
+// Stories and assumptions can reference each other. Validate cross-references
+// once all items have been staged in the operator's transaction.
+function stageById<T extends { id: string }>(
+  items: T[],
+  next: T,
+  createdIds: string[],
+) {
+  const index = items.findIndex(({ id }) => id === next.id);
+  if (index >= 0) {
+    items[index] = next;
+    return;
+  }
+  items.push(next);
+  createdIds.push(next.id);
 }
 
 export function upsertStories(
@@ -191,10 +197,10 @@ export function upsertStories(
 ) {
   const createdIds: string[] = [];
   for (const item of input.stories ?? []) {
-    const story = item.story;
     if (item.kind === 'fulfillment') {
       if (!item.story) {
-        editSteps(draft, item.storyId!, item.steps!);
+        const edited = editSteps(draft, item.storyId!, item.steps!);
+        stageById(draft.stories, edited, createdIds);
         continue;
       }
       const source = item.story;
@@ -215,22 +221,18 @@ export function upsertStories(
         }),
         steps: source.steps.map((step) => resolveStep(draft, step)),
       };
-      if (draft.stories.some(({ id }) => id === next.id)) {
-        replaceStory(
-          draft,
-          item.forkFrom
-            ? { ...next, kind: 'breach_branch', forkedFrom: item.forkFrom }
-            : next,
-        );
-        continue;
-      }
-      if (item.forkFrom)
-        forkStory(draft, { ...next, forkedFrom: item.forkFrom });
-      else createStory(draft, next);
+      const story = DomainStoryASTSchema.parse(
+        item.forkFrom
+          ? { ...next, kind: 'breach_branch', forkedFrom: item.forkFrom }
+          : next,
+      );
+      stageById(draft.stories, story, createdIds);
     } else if (item.kind === 'domain') {
       const source = item.story;
-      createdIds.push(
-        ...upsertDomainStory(draft, {
+      draft.domainStories ??= [];
+      stageById(
+        draft.domainStories,
+        {
           ...source,
           contextRef: entityIdOf(draft, source.contextRef),
           rootEntityRef: entityIdOf(draft, source.rootEntityRef),
@@ -239,9 +241,9 @@ export function upsertStories(
             actingRoleRef: entityIdOf(draft, step.actingRoleRef),
             entityRef: entityIdOf(draft, step.entityRef),
           })),
-        }).createdIds,
+        },
+        createdIds,
       );
-      continue;
     } else {
       const source = item.story;
       const next = {
@@ -258,20 +260,11 @@ export function upsertStories(
           }),
         })),
       };
-      const index = draft.readStories.findIndex(({ id }) => id === source.id);
-      if (index >= 0) {
-        draft.readStories[index] = next;
-        continue;
-      }
-      draft.readStories.push(next);
+      stageById(draft.readStories, next, createdIds);
     }
-    createdIds.push(story!.id);
   }
-  for (const journey of input.journeys ?? []) {
-    if (!draft.journeys.some(({ id }) => id === journey.id))
-      createdIds.push(journey.id);
-    upsertJourney(draft, journey);
-  }
+  for (const journey of input.journeys ?? [])
+    stageById(draft.journeys, journey, createdIds);
   if (input.assumptions?.length)
     createdIds.push(...recordAssumptions(draft, input.assumptions).createdIds);
   if (input.disputePlaybacks?.length)
