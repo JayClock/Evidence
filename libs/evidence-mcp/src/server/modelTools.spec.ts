@@ -60,17 +60,24 @@ const setup = (
     document,
   });
   const loadDocument = vi.fn(async () => session.getDocument());
+  let revision = 0;
   const commitOperator = vi.fn(
-    async (patch: ModelPatchRequest): Promise<ModelPatchResult> => {
+    async (
+      patch: ModelPatchRequest,
+    ): Promise<ModelPatchResult & { revision?: number }> => {
       try {
         const { transaction, operatorResult } = prepareCommittedTransaction(
           session.getDocument(),
           patch,
           'agent',
         );
-        if (transaction) session.applyCommittedTransaction(transaction);
+        if (transaction) {
+          session.applyCommittedTransaction(transaction);
+          revision++;
+        }
         return {
           success: true,
+          revision,
           appliedCommands: transaction ? [transaction.operator] : [],
           createdIds: transaction?.createdIds ?? [],
           createdEntities: transaction?.createdEntities ?? [],
@@ -162,6 +169,43 @@ describe('shared model tool registry', () => {
       else expect(result.value).not.toHaveProperty('rehearsals');
     },
   );
+
+  it('does not extend a complete mainline replay to its unreported branch', async () => {
+    const mainline = createPaymentStory();
+    const branch = {
+      ...mainline,
+      id: 'review',
+      title: '核对付款',
+      kind: 'breach_branch',
+      forkedFrom: { storyId: mainline.id, stepId: 'request' },
+      steps: [
+        { ...mainline.steps[2], sequence: 1, basedOn: ['payment#request'] },
+      ],
+    };
+    const { tool } = setup(createProcurementModel(), async () => ({
+      blockCount: 0,
+      issues: [],
+      documentRevision: 1,
+      storyRehearsals: [
+        { storyId: mainline.id, compiledPrefixLength: 3, totalSteps: 3 },
+      ],
+    }));
+    const receipt = await tool(names.upsert_stories).run({
+      stories: [
+        { kind: 'fulfillment', story: mainline },
+        { kind: 'fulfillment', story: branch },
+      ],
+    });
+    expect(receipt.isError, receipt.text).toBeUndefined();
+    expect(JSON.parse(receipt.text).rehearsals).toEqual([
+      {
+        storyId: mainline.id,
+        totalSteps: 3,
+        documentRevision: 1,
+        kind: 'offline-replay',
+      },
+    ]);
+  });
 
   it('returns the required rehearsal inputs for newly grown evidence', async () => {
     const model = createProcurementModel();
@@ -664,43 +708,118 @@ describe('shared model tool registry', () => {
     expect(commitOperator).not.toHaveBeenCalled();
   });
 
-  it('preserves the signing channel, rules, fields and compensation through growth tools', async () => {
-    const { tool, session } = setup(createProcurementModel());
-    const contractContextRef = 'context.subscription';
-    const result = await tool('grow_contract').run({
-      preContract: {
-        key: 'context.negotiation',
-        label: '报价渠道',
-        roles: [{ key: 'role.sales', label: '销售方' }],
-        evidences: [
-          {
-            key: 'rfp.quote',
-            kind: 'rfp',
-            label: '询价',
-            responsibleRoleRef: 'role.sales',
-          },
-          {
-            key: 'proposal.quote',
-            kind: 'proposal',
-            label: '方案',
-            responsibleRoleRef: 'role.sales',
-            tracesTo: [{ targetRef: 'rfp.quote' }],
-          },
-        ],
-      },
-      contracts: [
+  const contractContextRef = 'context.subscription';
+  const subscriptionDraft = {
+    preContract: {
+      key: 'context.negotiation',
+      label: '报价渠道',
+      roles: [
+        { key: 'role.sales', label: '销售方' },
+        { key: 'role.inquirer', label: '询价方' },
+      ],
+      evidences: [
         {
-          key: contractContextRef,
-          label: '订阅',
-          roles: [
-            { key: 'role.subscriber', label: '订阅方' },
-            { key: 'role.publisher', label: '发行方' },
-          ],
-          contractEvidence: { key: 'evidence.subscription', label: '订阅合同' },
-          signedFromProposalRef: 'proposal.quote',
+          key: 'rfp.quote',
+          kind: 'rfp',
+          label: '询价',
+          responsibleRoleRef: 'role.inquirer',
+        },
+        {
+          key: 'proposal.quote',
+          kind: 'proposal',
+          label: '方案',
+          responsibleRoleRef: 'role.sales',
+          tracesTo: [{ targetRef: 'rfp.quote' }],
         },
       ],
+    },
+    contracts: [
+      {
+        key: contractContextRef,
+        label: '订阅',
+        roles: [
+          { key: 'role.subscriber', label: '订阅方' },
+          { key: 'role.publisher', label: '发行方' },
+        ],
+        contractEvidence: { key: 'evidence.subscription', label: '订阅合同' },
+        signedFromProposalRef: 'proposal.quote',
+      },
+    ],
+  };
+
+  it('replays a variation ending at the proposal without signing or certifying the original story', async () => {
+    const mainline = createPaymentStory();
+    const model = createProcurementModel();
+    model.stories = [mainline];
+    const { tool, session } = setup(model, async () => ({
+      blockCount: 0,
+      issues: [],
+      documentRevision: 2,
+      storyRehearsals: [
+        { storyId: mainline.id, compiledPrefixLength: 3, totalSteps: 3 },
+        { storyId: 'quote', compiledPrefixLength: 2, totalSteps: 2 },
+      ],
+    }));
+    const growth = await tool(names.grow_contract).run(subscriptionDraft);
+    expect(growth.isError, growth.text).toBeUndefined();
+    const before = session.getDocument();
+    const idOf = (key: string) =>
+      before.entities.find((entity) => entity.key === key)?.id;
+    const inquiry = {
+      id: 'inquiry',
+      sequence: 1,
+      actorRef: idOf('role.inquirer'),
+      targetActorRef: idOf('role.sales'),
+      activity: '询价',
+      workObjectRef: idOf('rfp.quote'),
+      asOf: '2026-01-01T00:00:00Z',
+      values: { expired_at: '2026-01-02T00:00:00Z' },
+      basedOn: [],
+    };
+    const proposal = {
+      ...inquiry,
+      id: 'offer',
+      sequence: 2,
+      actorRef: inquiry.targetActorRef,
+      targetActorRef: inquiry.actorRef,
+      activity: '报价',
+      workObjectRef: idOf('proposal.quote'),
+      asOf: '2026-01-01T01:00:00Z',
+      basedOn: [inquiry.id],
+    };
+    const receipt = await tool(names.spawn_variation_story).run({
+      sourceStoryId: mainline.id,
+      variationKind: 'pre_contract',
+      title: '签约前询报价',
+      description: '采购方先询价，销售方给出报价。',
+      story: {
+        type: 'story',
+        id: 'quote',
+        kind: 'primary',
+        title: '签约前询报价',
+        primaryContextRef: idOf('context.negotiation'),
+        steps: [inquiry, proposal],
+      },
     });
+    expect(receipt.isError, receipt.text).toBeUndefined();
+    expect(session.getDocument().stories).toMatchObject([
+      mainline,
+      { id: 'quote', tags: ['variation:payment'], steps: [inquiry, proposal] },
+    ]);
+    expect(session.getDocument().journeys).toEqual(before.journeys);
+    expect(JSON.parse(receipt.text).rehearsals).toEqual([
+      {
+        storyId: 'quote',
+        totalSteps: 2,
+        documentRevision: 2,
+        kind: 'offline-replay',
+      },
+    ]);
+  });
+
+  it('preserves the signing channel, rules, fields and compensation through growth tools', async () => {
+    const { tool, session } = setup(createProcurementModel());
+    const result = await tool('grow_contract').run(subscriptionDraft);
     expect(result.isError, result.text).toBeUndefined();
     const next = await tool('grow_fulfillment').run({
       contractContextRef,

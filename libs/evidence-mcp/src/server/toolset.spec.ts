@@ -1167,6 +1167,7 @@ describe('createEvidenceTools', () => {
           : 'spawn_variation_story',
         comparison: comparisonFlowId ? expect.any(Object) : undefined,
       });
+      expect(focus.value).not.toHaveProperty('rehearsals');
     }
   });
 
@@ -1178,6 +1179,12 @@ describe('createEvidenceTools', () => {
     expect(SERVER_INSTRUCTIONS).toMatch(/pendingReview[^.]+review desk/);
     expect(SERVER_INSTRUCTIONS).toMatch(
       /daily deductions[^.]+only unspecified details as undecided/,
+    );
+    expect(SERVER_INSTRUCTIONS).toContain(
+      'agreed trigger event, the calculation basis used and open implementation choices',
+    );
+    expect(SERVER_INSTRUCTIONS).toContain(
+      'receiving system can remain undecided even when the receipt event and deadline are fixed',
     );
     expect(SERVER_INSTRUCTIONS).toMatch(
       /read-only extraction[^\n]+delegation[^\n]+issuer[^\n]+funds received[^\n]+approval controls release/,
@@ -1282,7 +1289,19 @@ describe('createEvidenceTools', () => {
       /name the claimant[^.]+actual rehearsal receipt and field values[^.]+rate or deduction rule/,
     );
     expect(SERVER_INSTRUCTIONS).toMatch(
-      /original mainline[^.]+sourceStoryTitle[^.]+contract fulfillment[^.]+replayed[^.]+reviewed independently/,
+      /original mainline[^.]+sourceStoryTitle[^.]+replayed[^.]+contract fulfillment reviewed independently/,
+    );
+    expect(SERVER_INSTRUCTIONS).toContain(
+      'A variation ending at a proposal shows no signing in that example',
+    );
+    expect(SERVER_INSTRUCTIONS).toContain(
+      'each branch and the original story require their own entry',
+    );
+  });
+
+  it('distinguishes the fixture reference from a declared input attribute', () => {
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /reference its fixture ID in the consuming step's basedOn\. Supply fixture values\.id only when the domain object declares id as an input/,
     );
   });
 
