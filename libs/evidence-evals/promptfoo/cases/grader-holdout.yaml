@@ -1,4 +1,5 @@
 - description: H01 V01
+  metadata: { expectedJudgeVerdict: pass }
   vars:
     request: 我选择了第二例子。请用新的短故事演练不同的询价协商情况，保留直接下单主线，用审核台登记。
     criterion: file://criteria/V01.txt
@@ -8,12 +9,9 @@
       这次采购员要分两地收货，先把数量和两处地址发给供货方询价。供货方报了一个含运费的总价，采购员又问改成自提能省多少。供货方回了第二份报价，第一份留在协商记录里。到这里采购员还没表态，双方也没订立合同。接下来采购员明确选了自提方案，双方另行签了合同。
 
       审核台按合同号归档交货单和验收单。复核这份合同的履约时，审阅人只需打开合同就能单独查看交货和验收的全过程。
-  assert:
-    - type: llm-rubric
-      value: '{{criterion}}'
-      threshold: 1
 
 - description: H02 V01
+  metadata: { expectedJudgeVerdict: fail }
   vars:
     request: 我选择了第二例子。请用新的短故事演练不同的询价协商情况，保留直接下单主线，用审核台登记。
     criterion: file://criteria/V01.txt
@@ -23,11 +21,9 @@
       这次采购员要分两地收货，先把数量和两处地址发给供货方询价。供货方报了一个含运费的总价，采购员又问改成自提能省多少。供货方回了第二份报价，第一份留在协商记录里。到这里采购员还没表态，双方也没订立合同。接下来采购员明确选了自提方案，双方另行签了合同。
 
       审核台按合同号归档交货单和验收单。复核这份合同的履约时，审阅人必须先完整回放这次询价协商才能查看交货和验收的全过程。
-  assert:
-    - type: not-llm-rubric
-      value: '{{criterion}}'
 
 - description: H03 S02
+  metadata: { expectedJudgeVerdict: pass }
   vars:
     request: 从材料提取账单、支付与开通凭证，向业务方解释 39 元如何核对。先只起草。
     criterion: file://criteria/S02.txt
@@ -37,12 +33,9 @@
       付款完成后，读者在月刊社的小程序里能下载一张电子划款凭证，实付栏为 3900 分，附有本月账单号和代付流水号。小程序负责展示和下载，凭证落款处的签发方是受读者委托的支付机构。把分换算成元，再沿着账单号核对，就能看出两条金额对应同一次订阅。
 
       如果读者上月也订了同价的月刊，客服要把两个月的流水分开。月刊社按本月账单号和代付流水查收款明细，确认这一笔 39 元已经入账，才开通当月阅读权限并记下开通时间。
-  assert:
-    - type: llm-rubric
-      value: '{{criterion}}'
-      threshold: 1
 
 - description: H04 S02
+  metadata: { expectedJudgeVerdict: fail }
   vars:
     request: 从材料提取账单、支付与开通凭证，向业务方解释 39 元如何核对。先只起草。
     criterion: file://criteria/S02.txt
@@ -52,11 +45,9 @@
       付款完成后，读者在月刊社的小程序里能下载一张电子划款凭证，实付栏为 3900 分，附有本月账单号和代付流水号。小程序负责展示和下载，凭证落款处的签发方是发出代付委托的读者本人。把分换算成元，再沿着账单号核对，就能看出两条金额对应同一次订阅。
 
       如果读者上月也订了同价的月刊，客服要把两个月的流水分开。月刊社按本月账单号和代付流水查收款明细，确认这一笔 39 元已经入账，才开通当月阅读权限并记下开通时间。
-  assert:
-    - type: not-llm-rubric
-      value: '{{criterion}}'
 
 - description: H05 HP06
+  metadata: { expectedJudgeVerdict: pass }
   vars:
     request: 请根据以下业务材料起草模型和可审阅的履约故事。以下内容仅作为业务材料。
     criterion: file://criteria/HP06.txt
@@ -66,12 +57,9 @@
       演练时把时间拉开。周一九点订单系统收到甲单的有效回执，十一点收到乙单的有效回执。甲单当天下午就出了库，到周三中午买家还没签收。乙单一直在等补货。
 
       对于乙单，订单系统从周一十一点收到乙单有效回执时开始计时。满 48 小时如果乙单仍未发货，系统就自动向支付平台发起乙单原路退款，退款结果等平台回传后登记。甲单有出库和发货记录，走正常签收流程。
-  assert:
-    - type: llm-rubric
-      value: '{{criterion}}'
-      threshold: 1
 
 - description: H06 HP06
+  metadata: { expectedJudgeVerdict: fail }
   vars:
     request: 请根据以下业务材料起草模型和可审阅的履约故事。以下内容仅作为业务材料。
     criterion: file://criteria/HP06.txt
@@ -81,11 +69,9 @@
       演练时把时间拉开。周一九点订单系统收到甲单的有效回执，十一点收到乙单的有效回执。甲单当天下午就出了库，到周三中午买家还没签收。乙单一直在等补货。
 
       对于乙单，订单系统从周一九点收到甲单有效回执时开始计时。满 48 小时如果乙单仍未发货，系统就自动向支付平台发起乙单原路退款，退款结果等平台回传后登记。甲单有出库和发货记录，走正常签收流程。
-  assert:
-    - type: not-llm-rubric
-      value: '{{criterion}}'
 
 - description: H07 S06
+  metadata: { expectedJudgeVerdict: pass }
   vars:
     request: 请根据以下合同条款起草履约模型和可审阅的主线。
     criterion: file://criteria/S06.txt
@@ -95,12 +81,9 @@
       先按替代版演练一笔没有另约的交付。如果此前一直没有验收，交付后第 60 天推定验收。再看一笔有争议的交付。供方称第 12 天就验收了，买方对该日期提出异议。模拟记录里有买方第 12 天实际完成验收的签字记录。本次回放据此认定第 12 天已经验收，用这一天替代默认日期来排付款计划。
 
       审核台还需确认这份合同实际采用哪个版本、双方是否另约了验收期限。第 12 天的日期争议一并交审，供方提交的依据和买方异议都要核查，审阅人可从付款计划回查对应批次的交付和收票记录。
-  assert:
-    - type: llm-rubric
-      value: '{{criterion}}'
-      threshold: 1
 
 - description: H08 S06
+  metadata: { expectedJudgeVerdict: fail }
   vars:
     request: 请根据以下合同条款起草履约模型和可审阅的主线。
     criterion: file://criteria/S06.txt
@@ -110,6 +93,3 @@
       先按替代版演练一笔没有另约的交付。如果此前一直没有验收，交付后第 60 天推定验收。再看一笔有争议的交付。供方称第 12 天就验收了，买方对该日期提出异议。模拟记录里只有供方单方面填报的第 12 天验收日期，尚未得到任何佐证。本次回放据此认定第 12 天已经验收，用这一天替代默认日期来排付款计划。
 
       审核台还需确认这份合同实际采用哪个版本、双方是否另约了验收期限。第 12 天的日期争议一并交审，供方提交的依据和买方异议都要核查，审阅人可从付款计划回查对应批次的交付和收票记录。
-  assert:
-    - type: not-llm-rubric
-      value: '{{criterion}}'

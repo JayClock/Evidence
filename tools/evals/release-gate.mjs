@@ -199,18 +199,21 @@ export function journal(dir, revision, stage, signal) {
 export function judgeUsage(report) {
   const routes = new Map();
   for (const row of report.results.results) {
-    const grade = row.gradingResult?.componentResults?.find((component) =>
-      ['llm-rubric', 'not-llm-rubric'].includes(component.assertion?.type),
+    const grade = row.gradingResult?.componentResults?.find(
+      (component) => component.assertion?.metric === 'Business response',
     );
     if (!grade) continue;
     const { metadata, tokensUsed } = grade;
-    const headers = metadata?.http?.headers;
-    const provider = headers?.['x-magpie-provider'] ?? null;
-    const model = headers?.['x-magpie-model'] ?? metadata?.model ?? null;
-    const id = JSON.stringify([provider, model]);
+    const {
+      provider = null,
+      model = null,
+      version = null,
+    } = metadata?.judgeRoute ?? {};
+    const id = JSON.stringify([provider, model, version]);
     const usage = routes.get(id) ?? {
       provider,
       model,
+      version,
       judgments: 0,
       tokens: 0,
     };

@@ -6,12 +6,10 @@ options:
       temperature: 0
       store: false
       maxRetries: 0
-  rubricPrompt: file://rubric-prompt.txt
 assert:
   - type: javascript
     value: file://../dist/promptfoo/sensorAssert.js
     metric: Model and trajectory
-  - type: llm-rubric
-    value: '{{criterion}}'
-    threshold: 1
+  - type: javascript
+    value: file://../dist/promptfoo/judgeAssert.js
     metric: Business response

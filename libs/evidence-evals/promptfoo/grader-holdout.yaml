@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
-description: Evidence binary business rubric holdout
+description: Evidence structured business rubric holdout
 tags: { suite: &suite grader-holdout }
 prompts: ['{{answer}}']
 providers:
@@ -10,4 +10,6 @@ sharing: false
 defaultTest:
   options:
     $ref: libs/evidence-evals/promptfoo/defaults.yaml#/options
+  assert:
+    - $ref: libs/evidence-evals/promptfoo/defaults.yaml#/assert/1
 tests: [file://cases/grader-holdout.yaml]

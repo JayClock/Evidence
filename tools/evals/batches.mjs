@@ -68,8 +68,7 @@ export const batches = [
   },
 ];
 const config = 'libs/evidence-evals/promptfoo/';
-const polarity = (id) =>
-  Number(id.slice(1)) % 2 ? 'llm-rubric' : 'not-llm-rubric';
+const polarity = (id) => (Number(id.slice(1)) % 2 ? 'pass' : 'fail');
 export function preflight(root, parse) {
   const yaml = (file) => parse(readFileSync(join(root, config, file), 'utf8'));
   for (const { suite, ids, repeat, echo } of batches.filter((b) => !b.filter)) {
@@ -94,7 +93,7 @@ export function preflight(root, parse) {
         throw new Error('Expected an echo-only calibration suite: ' + suite);
       for (const test of tests) {
         const id = test.description.split(' ')[0];
-        if (test.assert?.length !== 1 || test.assert[0].type !== polarity(id))
+        if (test.assert || test.metadata?.expectedJudgeVerdict !== polarity(id))
           throw new Error('Unexpected calibration label: ' + id);
       }
     }
@@ -127,13 +126,10 @@ export function command(batch, output) {
 export function validateReport(report, batch) {
   const { suite, ids, repeat, echo } = batch;
   const { stats } = report.results;
-  const trials = indexTrials(
-    report,
-    suite,
-    ids,
-    repeat,
-    echo ? new Map(ids.map((id) => [id, polarity(id)])) : undefined,
-  );
+  const trials = indexTrials(report, suite, ids, repeat, undefined, {
+    structured: true,
+    echo,
+  });
   let toolFailures = 0;
   for (const { row } of trials) {
     if (
@@ -149,7 +145,12 @@ export function validateReport(report, batch) {
     )
       throw new Error('Unexpected model, judge or cached result');
     if (echo) {
-      if (!row.vars?.answer || row.response?.output !== row.vars.answer)
+      if (
+        !row.vars?.answer ||
+        row.response?.output !== row.vars.answer ||
+        row.testCase.metadata?.expectedJudgeVerdict !==
+          polarity(row.testCase.description.split(' ')[0])
+      )
         throw new Error('Incorrect calibration answer');
     } else
       toolFailures += evidence(row).filter((c) => c.status === 'failed').length;

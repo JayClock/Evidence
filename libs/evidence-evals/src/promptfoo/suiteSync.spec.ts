@@ -102,7 +102,7 @@ it('checks calibration and independent holdout IDs, polarity and production inpu
       turns?: string[];
       answer: string;
     };
-    assert: { type: string; value: string; threshold?: number }[];
+    metadata?: { expectedJudgeVerdict: string };
   };
   const production = new Map<string, Case>();
   for (const file of [
@@ -124,11 +124,9 @@ it('checks calibration and independent holdout IDs, polarity and production inpu
     for (const [i, item] of cases.entries()) {
       const [id, target] = item.description.split(' ');
       expect(id).toBe(prefix + String(i + 1).padStart(2, '0'));
-      expect(item.assert).toEqual([
-        i % 2 === 0
-          ? { type: 'llm-rubric', value: '{{criterion}}', threshold: 1 }
-          : { type: 'not-llm-rubric', value: '{{criterion}}' },
-      ]);
+      expect(item.metadata?.expectedJudgeVerdict).toBe(
+        i % 2 === 0 ? 'pass' : 'fail',
+      );
       const { answer, criterion, request, turns } = item.vars;
       expect(answer.trim()).toBeTruthy();
       expect(answers.has(answer)).toBe(false);

@@ -56,6 +56,7 @@ function fixture(fail = false) {
     return {
       testCase: {
         description: id + ' fixture',
+        metadata: { expectedJudgeVerdict: i === 0 ? 'pass' : 'fail' },
         options: { provider: { id: grader } },
       },
       provider: { id: 'evidence-echo:magpie:' + model + ':default:omit-none' },
@@ -66,7 +67,7 @@ function fixture(fail = false) {
       gradingResult: {
         componentResults: [
           {
-            assertion: { type: i ? 'not-llm-rubric' : 'llm-rubric' },
+            assertion: { type: 'javascript', metric: 'Business response' },
             pass: success,
             reason: 'test',
           },
@@ -146,13 +147,10 @@ test('attributes positive and negative judgments to their actual routes', () => 
     const grade = row.gradingResult.componentResults[0];
     const provider = i === 0 ? 'krill' : 'codex';
     grade.metadata = {
-      model: 'group/auto-gpt-6-2-sol',
-      http: {
-        headers: {
-          'x-magpie-provider': provider,
-          'x-magpie-model': provider + '/gpt-6.2-sol',
-          'x-request-id': 'private',
-        },
+      judgeRoute: {
+        provider,
+        model: provider + '/gpt-6.2-sol',
+        version: 'fixture-v1',
       },
     };
     grade.tokensUsed = { total: i === 0 ? 30 : 20 };
@@ -165,14 +163,26 @@ test('attributes positive and negative judgments to their actual routes', () => 
   assert.equal(usage.requests, 3);
   assert.equal(usage.tokens, 80);
   assert.deepEqual(usage.routes, [
-    { provider: 'krill', model: 'krill/gpt-6.2-sol', judgments: 2, tokens: 60 },
-    { provider: 'codex', model: 'codex/gpt-6.2-sol', judgments: 1, tokens: 20 },
+    {
+      provider: 'krill',
+      model: 'krill/gpt-6.2-sol',
+      version: 'fixture-v1',
+      judgments: 2,
+      tokens: 60,
+    },
+    {
+      provider: 'codex',
+      model: 'codex/gpt-6.2-sol',
+      version: 'fixture-v1',
+      judgments: 1,
+      tokens: 20,
+    },
   ]);
   const missing = judgeUsage(fixture());
   assert.equal(missing.tokens, null);
   assert.equal(missing.requests, null);
   assert.deepEqual(missing.routes, [
-    { provider: null, model: null, judgments: 2, tokens: null },
+    { provider: null, model: null, version: null, judgments: 2, tokens: null },
   ]);
 });
 test('native scheduling and full group sizes', () => {

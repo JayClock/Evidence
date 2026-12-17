@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
-description: Evidence binary business rubric calibration
+description: Evidence structured business rubric calibration
 tags: { suite: &suite grader-calibration }
 prompts: ['{{answer}}']
 providers:
@@ -11,4 +11,6 @@ extensions: [file://../dist/promptfoo/langfuseReporter.js:afterAll]
 defaultTest:
   options:
     $ref: libs/evidence-evals/promptfoo/defaults.yaml#/options
+  assert:
+    - $ref: libs/evidence-evals/promptfoo/defaults.yaml#/assert/1
 tests: [file://cases/grader-calibration.yaml]

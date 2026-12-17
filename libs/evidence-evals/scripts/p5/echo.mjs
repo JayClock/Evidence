@@ -26,7 +26,7 @@ function buildTests(trials) {
       answer,
       request,
       criterion,
-      type,
+      material,
       turns = [],
     } = trial;
     if (
@@ -37,13 +37,13 @@ function buildTests(trials) {
       repeatIndex < 0 ||
       !Array.isArray(turns) ||
       !turns.every((turn) => typeof turn === 'string') ||
-      !['llm-rubric', 'not-llm-rubric'].includes(type)
+      (material !== undefined && typeof material !== 'string')
     ) {
       throw new Error('Invalid fixed reply');
     }
     if (
-      [answer, request, criterion, ...turns].some((value) =>
-        value.startsWith('file://'),
+      [answer, request, criterion, material, ...turns].some((value) =>
+        value?.startsWith('file://'),
       )
     )
       throw new Error('Unresolved file reference in fixed trial');
@@ -54,12 +54,13 @@ function buildTests(trials) {
     // string variables. Nest the text so these transformations never run.
     return {
       description,
-      vars: { frozen: { answer, request, criterion, turns } },
+      vars: { frozen: { answer, request, criterion, material, turns } },
       assert: [
         {
-          type,
-          value: '{{frozen.criterion}}',
-          ...(type === 'llm-rubric' && { threshold: 1 }),
+          type: 'javascript',
+          value:
+            'file://' + path.join(project, 'dist/promptfoo/judgeAssert.js'),
+          metric: 'Business response',
         },
       ],
     };
@@ -70,10 +71,6 @@ async function config(tests) {
   const dir = path.join(project, 'promptfoo');
   const { options } = parse(
     await readFile(path.join(dir, 'defaults.yaml'), 'utf8'),
-  );
-  const rubric = await readFile(
-    path.resolve(dir, options.rubricPrompt.slice('file://'.length)),
-    'utf8',
   );
   return {
     sharing: false,
@@ -90,12 +87,6 @@ async function config(tests) {
       options: {
         ...options,
         provider: { ...options.provider, id: grader },
-        // The stock {{output}} is JSON-parsed by llm-rubric. Keep even JSON
-        // replies verbatim, and check the actual echo output against that text.
-        rubricPrompt: rubric
-          .replaceAll('{{request}}', '{{frozen.request}}')
-          .replaceAll('{{turns}}', '{{frozen.turns}}')
-          .replaceAll('{{output}}', '{{frozen.answer}}'),
       },
     },
     tests,
@@ -107,7 +98,7 @@ function resultsFor(trials, { results, stats }) {
     throw new Error('Invalid Promptfoo echo results');
   const rows = new Map(results.map((row) => [row.testCase.description, row]));
   return trials.map((trial) => {
-    const { suite, caseId, repeatIndex, answer, criterion, type } = trial;
+    const { suite, caseId, repeatIndex, answer } = trial;
     const row = rows.get(key(trial));
     const components = row?.gradingResult?.componentResults;
     const grade = components?.[0];
@@ -115,15 +106,13 @@ function resultsFor(trials, { results, stats }) {
       !row?.provider.id.startsWith('evidence-echo:') ||
       row.response?.output !== answer ||
       components?.length !== 1 ||
-      grade?.assertion?.type !== type ||
+      grade?.assertion?.metric !== 'Business response' ||
       typeof grade.pass !== 'boolean' ||
       typeof grade.reason !== 'string' ||
       ![0, 1].includes(grade.score) ||
       grade.pass !== row.success ||
-      grade.metadata?.renderedAssertionValue !== criterion ||
-      grade.metadata.cachedResponse ||
-      !Number.isFinite(grade.tokensUsed?.total) ||
-      grade.tokensUsed.total <= 0
+      !grade.metadata?.replyJudgment ||
+      grade.metadata.cachedResponse
     ) {
       throw new Error('Unscorable echo ' + key(trial));
     }
@@ -132,7 +121,7 @@ function resultsFor(trials, { results, stats }) {
       suite,
       caseId,
       repeatIndex,
-      type,
+      ...grade.metadata.replyJudgment,
       pass,
       score,
       reason,

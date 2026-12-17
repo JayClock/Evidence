@@ -127,7 +127,7 @@ export async function replay({
       );
     const { replayEcho } = await import('./echo.mjs');
     const inputs = trials.map(({ suite, caseId, repeatIndex, row }) => {
-      const { request, turns } = row.vars;
+      const { request, turns, material } = row.vars;
       const { criterion } = criteria.get(caseId);
       return {
         suite,
@@ -136,8 +136,8 @@ export async function replay({
         request,
         turns,
         criterion,
+        material,
         answer: row.response.output,
-        type: 'llm-rubric',
       };
     });
     merge(

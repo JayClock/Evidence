@@ -10,8 +10,6 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { parse } from 'yaml';
 import { currentCriteria } from './replay.mjs';
-import { replayEcho } from './echo.mjs';
-import { sha256 } from './trials.mjs';
 import {
   batches,
   command,
@@ -27,24 +25,29 @@ const cli = fileURLToPath(
 );
 const run = promisify(execFile);
 
-test('native Promptfoo sends the same resolved rubric on production, calibration, holdout and frozen paths', async (t) => {
+test('native Promptfoo preserves structured judgments for all configured calibration cases and production criteria', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'criteria-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   preflight(root, parse);
   const criteria = currentCriteria();
-  const requests = [];
+  const seen = [];
   const negatives = new Set();
   const server = createServer(async (req, res) => {
     let body = '';
-    req.setEncoding('utf8');
     for await (const chunk of req) body += chunk;
     const { model: requested, input: messages } = JSON.parse(body);
-    assert.equal(requested, 'auto/gpt-6.2-sol');
+    assert.equal(requested, model);
     assert.equal(req.url, '/v1/responses');
-    requests.push(messages);
-    const pass = !negatives.has(
-      messages.at(-1).content.split('待评回复：').at(-1),
-    );
+    const input = JSON.parse(messages.at(-1).content);
+    assert.ok(input.requirements.length);
+    seen.push(input);
+    const checks = input.requirements.map(({ checkId }, i) => ({
+      checkId,
+      verdict: i === 0 && negatives.has(input.answer) ? 'fail' : 'pass',
+      excerpt: input.answer,
+      missing: null,
+      reason: 'fixture',
+    }));
     res.setHeader('content-type', 'application/json');
     res.end(
       JSON.stringify({
@@ -55,14 +58,7 @@ test('native Promptfoo sends the same resolved rubric on production, calibration
             type: 'message',
             role: 'assistant',
             content: [
-              {
-                type: 'output_text',
-                text: JSON.stringify({
-                  pass,
-                  score: Number(pass),
-                  reason: 'fixture',
-                }),
-              },
+              { type: 'output_text', text: JSON.stringify({ checks }) },
             ],
           },
         ],
@@ -73,104 +69,88 @@ test('native Promptfoo sends the same resolved rubric on production, calibration
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
-  const baseUrl = 'http://127.0.0.1:' + server.address().port + '/v1';
   const env = {
     HOME: dir,
     PATH: process.env.PATH,
     OPENAI_API_KEY: 'fixture',
-    OPENAI_API_BASE_URL: baseUrl,
+    OPENAI_API_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`,
     EVIDENCE_EVAL_GRADER: grader,
     EVIDENCE_EVAL_PROVIDER: 'magpie',
     EVIDENCE_EVAL_MODEL: model,
     PROMPTFOO_DISABLE_UPDATE: '1',
     PROMPTFOO_DISABLE_TELEMETRY: '1',
   };
-  const expected = [];
-  const system = JSON.parse(
-    await readFile(
-      join(root, 'libs/evidence-evals/promptfoo/rubric-prompt.txt'),
-      'utf8',
-    ),
-  )[0];
-  const add = ({ criterion, request, answer }) =>
-    expected.push(
-      '评分标准：' +
-        criterion +
-        '\n用户本轮请求：' +
-        request +
-        '\n后续输入：\n待评回复：' +
-        answer,
-    );
   const fixture = join(dir, 'fixture.mjs');
   await writeFile(
     fixture,
     `export default class Fixture {
-      id() { return 'fixture'; }
-      async callApi() { return { output: 'fixture' }; }
-    }`,
+    id() { return 'fixture'; }
+    async callApi() { return { output: 'fixture' }; }
+  }`,
   );
+  const byCase = new Map();
   for (const batch of batches.filter((b) => b.echo || b.filter)) {
     const output = join(dir, batch.name + '.json');
     const args = command(batch, output).slice(3);
+    const start = seen.length;
     if (batch.echo) {
       const cases = parse(
         await readFile(
           join(
             root,
-            'libs/evidence-evals/promptfoo/cases/' + batch.suite + '.yaml',
+            'libs/evidence-evals/promptfoo/cases',
+            batch.suite + '.yaml',
           ),
           'utf8',
         ),
       );
       for (const item of cases) {
-        const source =
-          criteria.get(item.description.split(' ')[1]) ?? item.vars;
-        add({ ...source, answer: item.vars.answer });
-        if (item.assert[0].type === 'not-llm-rubric')
+        if (item.metadata.expectedJudgeVerdict === 'fail')
           negatives.add(item.vars.answer);
+        const target = item.description.split(' ')[1];
+        if (criteria.has(target)) byCase.set(item.vars.answer, target);
       }
-    } else {
-      // Keep the suite, cases and assertions. Replace only generation.
-      args.push('--providers', 'file://' + fixture);
-      for (const id of batch.ids)
-        for (let i = 0; i < batch.repeat; i++)
-          add({ ...criteria.get(id), answer: 'fixture' });
-    }
+    } else args.push('--providers', 'file://' + fixture);
     try {
       await run(process.execPath, [cli, ...args], { cwd: root, env });
-    } catch (e) {
-      // The synthetic answer has no model snapshot, so native sensors must reject it.
-      if (batch.echo || e.code !== 100) throw e;
+    } catch (error) {
+      if (batch.echo || error.code !== 100) throw error;
     }
     const report = JSON.parse(await readFile(output, 'utf8'));
     if (batch.echo)
       assert.equal(validateReport(report, batch).passed, batch.ids.length);
-    else
-      assert.ok(
-        report.results.results.every(
-          (r) => r.response?.output === 'fixture' && !r.success,
-        ),
+    const rows = report.results.results;
+    assert.equal(rows.length, batch.ids.length * batch.repeat);
+    const calls = seen.slice(start);
+    assert.equal(calls.length, rows.length);
+    for (const row of rows) {
+      const grade = row.gradingResult.componentResults.find(
+        (c) => c.assertion.metric === 'Business response',
       );
+      assert.ok(grade.metadata.replyJudgment.checks.length);
+      const id = batch.echo
+        ? byCase.get(row.response.output)
+        : row.testCase.description.split(' ')[0];
+      const original = criteria.get(id);
+      const input = calls.find(
+        (item) =>
+          item.answer === row.response.output &&
+          item.request === row.vars.request &&
+          item.requirements.map(({ requirement }) => requirement).join('\n') ===
+            grade.metadata.replyJudgment.checks
+              .map(
+                ({ checkId }) =>
+                  item.requirements.find((r) => r.checkId === checkId)
+                    ?.requirement,
+              )
+              .join('\n') &&
+          (!original ||
+            item.requirements.every(({ requirement }) =>
+              original.criterion.includes(requirement),
+            )),
+      );
+      assert.ok(input, id ?? row.testCase.description);
+      if (original) assert.equal(input.request, original.request);
+    }
   }
-  const trials = [...criteria.entries()].map(
-    ([caseId, { criterion, request }]) => ({
-      caseId,
-      suite: 'fixed',
-      repeatIndex: 0,
-      answer: 'fixed ' + caseId,
-      criterion,
-      request,
-      type: 'llm-rubric',
-    }),
-  );
-  trials.forEach(add);
-  await replayEcho(trials, { outputDir: join(dir, 'fixed'), baseUrl });
-  for (const messages of requests) {
-    assert.equal(messages.length, 2);
-    assert.deepEqual(messages[0], system);
-  }
-  assert.deepEqual(
-    requests.map((m) => sha256(m[1].content)).sort(),
-    expected.map(sha256).sort(),
-  );
 });

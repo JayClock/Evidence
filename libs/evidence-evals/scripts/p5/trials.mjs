@@ -42,7 +42,14 @@ export function readArchive(directory) {
 }
 
 // Promptfoo can finish concurrent repeats out of order. Never zip by index.
-export function indexTrials(report, suite, ids, repeat, polarity) {
+export function indexTrials(
+  report,
+  suite,
+  ids,
+  repeat,
+  polarity,
+  { structured = false, echo = false } = {},
+) {
   const expected = new Set(
     ids.flatMap((caseId) =>
       Array.from({ length: repeat }, (_, repeatIndex) =>
@@ -66,9 +73,13 @@ export function indexTrials(report, suite, ids, repeat, polarity) {
     if (!Number.isInteger(trial.repeatIndex) || !expected.delete(id))
       throw new Error('Unexpected or duplicate trial: ' + id);
     const components = row.gradingResult?.componentResults;
-    const types = polarity
-      ? [polarity.get(caseId)]
-      : ['javascript', 'llm-rubric'];
+    const types = structured
+      ? echo
+        ? ['Business response']
+        : ['Model and trajectory', 'Business response']
+      : polarity
+        ? [polarity.get(caseId)]
+        : ['javascript', 'llm-rubric'];
     if (
       !Array.isArray(components) ||
       components.length !== types.length ||
@@ -77,7 +88,10 @@ export function indexTrials(report, suite, ids, repeat, polarity) {
           !type ||
           !components.some(
             (c) =>
-              c.assertion?.type === type &&
+              (structured
+                ? c.assertion?.type === 'javascript' &&
+                  c.assertion?.metric === type
+                : c.assertion?.type === type) &&
               typeof c.pass === 'boolean' &&
               typeof c.reason === 'string',
           ),

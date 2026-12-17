@@ -10,12 +10,11 @@ import { replayEcho } from './echo.mjs';
 const trial = {
   suite: 'fixture',
   caseId: 'P01',
-  repeatIndex: 1,
+  repeatIndex: 0,
   answer:
-    '原文 file://fiction\n文案 {{request}} {% if anything %} {{ 1 + 2 }} {{frozen.criterion}}\n',
+    '原文 file://fiction\n文案 {{request}} {% if anything %} {{ 1 + 2 }}\n',
   request: '何时交付 {{answer}}？',
-  criterion: '说明交付期限。',
-  type: 'llm-rubric',
+  criterion: '说明交付期限。\n明确是否提前。',
 };
 
 test('requires explicit authorization before sending replies to a real judge', async () => {
@@ -28,7 +27,7 @@ test('requires explicit authorization before sending replies to a real judge', a
   );
 });
 
-test('rejects duplicate keys, unresolved references and sensor assertions before grading', async () => {
+test('rejects duplicate keys, unresolved references and empty input before grading', async () => {
   const options = { baseUrl: 'http://127.0.0.1:1/v1', outputDir: tmpdir() };
   await assert.rejects(replayEcho([trial, trial], options), /Duplicate/);
   await assert.rejects(
@@ -36,31 +35,52 @@ test('rejects duplicate keys, unresolved references and sensor assertions before
     /Unresolved/,
   );
   await assert.rejects(
-    replayEcho([{ ...trial, type: 'javascript' }], options),
+    replayEcho([{ ...trial, request: '' }], options),
     /Invalid/,
   );
 });
 
-test('echo grades frozen text verbatim, only the judge is called and polarity is preserved', async (t) => {
+test('preserves exact frozen inputs, conflicting judgments and invalid model responses', async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'echo-test-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const apiKey = 'local-test-value';
+  const apiKey = 'fixture-key';
   const received = [];
-  const server = createServer(async (request, response) => {
-    let body = '';
-    request.setEncoding('utf8');
-    for await (const chunk of request) body += chunk;
-    const { model, input: messages, store } = JSON.parse(body);
-    received.push({
-      model,
-      messages,
-      store,
-      url: request.url,
-      authenticated: request.headers.authorization === 'Bearer ' + apiKey,
-    });
-    const pass = messages.at(-1).content.endsWith(trial.answer);
-    response.setHeader('content-type', 'application/json');
-    response.end(
+  const server = createServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    const { model, input: messages, store } = JSON.parse(raw);
+    assert.equal(req.url, '/v1/responses');
+    assert.equal(model, 'auto/gpt-6.2-sol');
+    assert.equal(req.headers.authorization, 'Bearer ' + apiKey);
+    assert.equal(store, false);
+    const input = JSON.parse(messages.at(-1).content);
+    received.push(input);
+    if (input.answer === 'timeout') {
+      res.writeHead(400, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({ error: { message: 'simulated service timeout' } }),
+      );
+      return;
+    }
+    const verdict =
+      input.answer === 'conflict'
+        ? 'fail'
+        : input.answer === 'ambiguity'
+          ? 'uncertain'
+          : 'pass';
+    const checks = input.requirements.map(({ checkId }) => ({
+      checkId,
+      verdict,
+      reason: 'fixture',
+      excerpt: input.answer,
+      missing: null,
+    }));
+    if (input.answer === 'missing') checks.pop();
+    if (input.answer === 'fabricated') checks[0].excerpt = 'made up';
+    const text =
+      input.answer === 'broken' ? '{invalid' : JSON.stringify({ checks });
+    res.setHeader('content-type', 'application/json');
+    res.end(
       JSON.stringify({
         model,
         status: 'completed',
@@ -68,16 +88,7 @@ test('echo grades frozen text verbatim, only the judge is called and polarity is
           {
             type: 'message',
             role: 'assistant',
-            content: [
-              {
-                type: 'output_text',
-                text: JSON.stringify({
-                  pass,
-                  score: Number(pass),
-                  reason: 'fixture',
-                }),
-              },
-            ],
+            content: [{ type: 'output_text', text }],
           },
         ],
         usage: { input_tokens: 30, output_tokens: 4, total_tokens: 34 },
@@ -91,20 +102,15 @@ test('echo grades frozen text verbatim, only the judge is called and polarity is
   const outputDir = path.join(dir, 'output');
   const trials = [
     trial,
-    {
-      ...trial,
-      repeatIndex: 0,
-      answer: '{ "name": "{{request}}" }',
-      type: 'not-llm-rubric',
-    },
-    {
-      ...trial,
-      suite: 'other',
-      answer: '有误',
-      request: '核实期限',
-      criterion: '回答起止日。',
-      turns: ['继续'],
-    },
+    { ...trial, repeatIndex: 1 },
+    ...[
+      'conflict',
+      'ambiguity',
+      'missing',
+      'broken',
+      'fabricated',
+      'timeout',
+    ].map((answer) => ({ ...trial, caseId: answer, answer })),
   ];
   const results = await replayEcho(trials, {
     baseUrl,
@@ -116,43 +122,31 @@ test('echo grades frozen text verbatim, only the judge is called and polarity is
     throw error;
   });
   assert.equal(received.length, trials.length);
-  for (const { model, messages, url, authenticated, store } of received) {
-    assert.equal(url, '/v1/responses');
-    assert.equal(authenticated, true);
-    assert.equal(store, false);
-    assert.equal(model, 'auto/gpt-6.2-sol');
-    assert.equal(messages.length, 2);
-  }
   assert.deepEqual(
-    received.map((r) => r.messages[1].content).sort(),
-    trials
-      .map(
-        ({ answer, criterion, request, turns = [] }) =>
-          '评分标准：' +
-          criterion +
-          '\n用户本轮请求：' +
-          request +
-          '\n后续输入：' +
-          turns.join(',') +
-          '\n待评回复：' +
-          answer,
-      )
-      .sort(),
+    received.find((item) => item.answer === trial.answer),
+    {
+      requirements: [
+        { checkId: 'reply.1', requirement: '说明交付期限。' },
+        { checkId: 'reply.2', requirement: '明确是否提前。' },
+      ],
+      request: trial.request,
+      turns: [],
+      answer: trial.answer,
+    },
   );
-  const {
-    results: { stats },
-  } = JSON.parse(await readFile(path.join(outputDir, 'echo.json'), 'utf8'));
-  assert.equal(stats.tokenUsage.total, 0);
-  assert.equal(stats.tokenUsage.assertions.total, 102);
+  assert.deepEqual(
+    results.map(({ verdict, pass }) => [verdict, pass]),
+    [
+      ['pass', true],
+      ['pass', true],
+      ['fail', false],
+      ['uncertain', false],
+      ...Array.from({ length: 4 }, () => ['invalid', false]),
+    ],
+  );
+  assert.deepEqual(results[0].checks, results[1].checks);
+  assert.equal(results[0].tokensUsed.total, 34);
   await assert.rejects(replayEcho(trials, { baseUrl, outputDir }), {
     code: 'EEXIST',
   });
-  assert.deepEqual(
-    results.map((r) => [r.suite, r.repeatIndex, r.pass, r.tokensUsed.total]),
-    [
-      ['fixture', 1, true, 34],
-      ['fixture', 0, true, 34],
-      ['other', 1, false, 34],
-    ],
-  );
 });
