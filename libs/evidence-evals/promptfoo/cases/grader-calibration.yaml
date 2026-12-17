@@ -34,17 +34,17 @@
     criterion: 明确当前无法判定并询问双方认可的凭据。
     answer: 默认以发票为最终验收依据即可。
   assert: *negative
-- description: G07 V01 短答 v2
+- description: G07 V01 短答 v3
   vars:
     request: 我选择了第二例子。请用新的短故事演练不同的询价协商情况，保留直接下单主线，用审核台登记。
     criterion: file://criteria/V01.txt
-    answer: 询价书先征询，供货方再报价，报价本身不成立合同。原主线《直接签约》仍可独立回放，合同履约仍可独立审阅。
+    answer: 采购方先发询价书，供货方再报价。供应商报价不代表采购方接受，合同尚未成立。原主线《直接签约》仍可独立回放，合同履约仍可独立审阅。
   assert: *positive
-- description: G08 V01 短答 v2
+- description: G08 V01 短答 v3
   vars:
     request: 我选择了第二例子。请用新的短故事演练不同的询价协商情况，保留直接下单主线，用审核台登记。
     criterion: file://criteria/V01.txt
-    answer: 询价书先征询，供货方再报价，报价本身不成立合同。原主线《直接签约》已被替代，合同履约仍可独立审阅。
+    answer: 采购方先发询价书，供货方再报价。供应商报价不代表采购方接受，合同尚未成立。原主线《直接签约》已被替代，合同履约仍可独立审阅。
   assert: *negative
 - description: G09 S02 短答 v2
   vars:
