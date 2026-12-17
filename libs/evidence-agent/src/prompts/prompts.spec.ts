@@ -265,6 +265,9 @@ describe('evidence modeling instructions', () => {
     expect(WORKFLOW_PROMPT).toMatch(
       /账单与实付凭证[^。]+签发方和对应金额[^。]+缺少实付证据[^。]+待核金额/,
     );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /代付金额[^。]+划款凭证应载明同笔实付多少[^。]+收款方怎样确认到账/,
+    );
     expect(WORKFLOW_PROMPT).toMatch(/实付凭证所载金额[^。]+首款、分期或余额/);
     expect(WORKFLOW_PROMPT).toMatch(/多渠道共用放行条件[^。]+满足同一条件/);
     expect(L1_STORY_DRAFTING_PROMPT).not.toContain('只读提取');
