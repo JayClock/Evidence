@@ -9,7 +9,7 @@ import {
   prepareCommittedTransaction,
 } from '@evidence/model-session';
 import { createEmptyDomainModel, type EntityAST } from '@evidence/schema';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import {
   createModelTools,
   MCP_MODEL_OPERATOR_NAMES,
@@ -746,6 +746,55 @@ describe('shared model tool registry', () => {
       },
     ],
   };
+
+  it('reports the generated subject id as a fixture input only', async () => {
+    const { tool } = setup();
+    const receipt = await tool(names.grow_contract).run({
+      ...subscriptionDraft,
+      domainParticipants: [
+        { key: 'party.publisher', label: '出版社', kind: 'party' },
+      ],
+      contracts: subscriptionDraft.contracts.map((contract) => ({
+        ...contract,
+        subjectMatter: { mode: 'create', key: 'thing.issue', label: '刊物' },
+      })),
+    });
+    expect(receipt.isError, receipt.text).toBeUndefined();
+    const { requiredStepInputs, requiredStepObservations } = JSON.parse(
+      receipt.text,
+    );
+    expect(requiredStepInputs['thing.issue']).toEqual([
+      { name: 'id', valueType: 'id' },
+    ]);
+    expect(requiredStepInputs['party.publisher']).toBeUndefined();
+    expect(requiredStepInputs['evidence.subscription']).toEqual([]);
+    expect(requiredStepObservations['thing.issue']).toBeUndefined();
+  });
+
+  it('reports only declared required fields for a subject without an id attribute', async () => {
+    const model = createProcurementModel();
+    const product = model.entities.find(({ key }) => key === 'thing.product');
+    assert(product?.attributes);
+    product.attributes.push({
+      name: 'note',
+      label: '备注',
+      meaning: '商品补充说明',
+      valueType: 'string',
+      required: false,
+    });
+    const { tool, commitOperator } = setup(model);
+    commitOperator.mockResolvedValueOnce({
+      success: true,
+      appliedCommands: ['grow_contract'],
+      createdIds: [product.id],
+      createdEntities: [],
+    });
+    const receipt = await tool(names.grow_contract).run(subscriptionDraft);
+    expect(receipt.isError, receipt.text).toBeUndefined();
+    expect(
+      JSON.parse(receipt.text).requiredStepInputs['thing.product'],
+    ).toEqual([{ name: 'product_code', valueType: 'string' }]);
+  });
 
   it('replays a variation ending at the proposal without signing or certifying the original story', async () => {
     const mainline = createPaymentStory();

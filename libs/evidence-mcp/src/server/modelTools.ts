@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   DomainModelValidationError,
   deriveStoryStepInputs,
+  isDomainParticipant,
   storyStepObservations,
   timeAttributeOf,
   type DomainModelDocument,
@@ -136,24 +137,37 @@ function stepRequirementsFor(
   createdIds: readonly string[],
 ) {
   const graph = createDomainGraph(document);
+  const entities = { get: graph.getEntity };
   const entries = createdIds.flatMap((id) => {
     const entity = graph.getEntity(id);
-    if (entity?.category !== 'evidence') return [];
-    const fields = deriveStoryStepInputs(
-      entity,
-      graph.rules(),
-      graph.outgoing(id),
-      { get: graph.getEntity },
+    if (
+      entity?.category !== 'evidence' &&
+      !(isDomainParticipant(entity, entities) && entity.kind === 'thing')
     )
+      return [];
+    // seedDomainFact validates the complete fixture, including any declared id.
+    const inputs =
+      entity.category === 'evidence'
+        ? deriveStoryStepInputs(
+            entity,
+            graph.rules(),
+            graph.outgoing(id),
+            entities,
+          )
+        : graph.attributesOf(id);
+    const fields = inputs
       .filter(({ required }) => required)
       .map(({ name, valueType }) => ({ name, valueType }));
     return [
       {
         key: entity.key,
         fields,
-        observations: storyStepObservations(entity, graph.rules()).filter(
-          ({ required }) => required,
-        ),
+        observations:
+          entity.category === 'evidence'
+            ? storyStepObservations(entity, graph.rules()).filter(
+                ({ required }) => required,
+              )
+            : undefined,
       },
     ];
   });
@@ -162,7 +176,9 @@ function stepRequirementsFor(
       entries.map(({ key, fields }) => [key, fields]),
     ),
     requiredStepObservations: Object.fromEntries(
-      entries.map(({ key, observations }) => [key, observations]),
+      entries.flatMap(({ key, observations }) =>
+        observations ? [[key, observations]] : [],
+      ),
     ),
   };
 }
