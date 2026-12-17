@@ -25,6 +25,15 @@
     ],
     "targets": {
       "test": {
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "workspace"
+            ],
+            "target": "api-setup"
+          }
+        ],
         "inputs": [
           "...",
           "{workspaceRoot}/apps/desktop/src/renderer/components/dashboard/presets.ts",

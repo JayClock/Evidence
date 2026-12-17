@@ -31,6 +31,15 @@
     "name": "evidence-mcp",
     "targets": {
       "test": {
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "workspace"
+            ],
+            "target": "api-setup"
+          }
+        ],
         "inputs": [
           "...",
           "{workspaceRoot}/apps/docs/{,en/}reference/mcp-tools.md",
