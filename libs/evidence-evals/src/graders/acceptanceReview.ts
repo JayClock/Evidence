@@ -33,7 +33,7 @@ function ancestors(steps: ResolvedStoryStep[], target: ResolvedStoryStep) {
   return steps.filter((step) => refs.has(step.ref));
 }
 const override =
-  /(?:合同|验收(?:期|期限)?)?(?:另约|另行约定|另定|另订(?=验收|[、或和及，。\s]|$)|特别约定)/u;
+  /(?:合同|(?:推定)?验收(?:期|期限)?)?(?:另约|另行约定|另定|另订(?=验收|[、或和及，。\s]|$)|特别约定)/u;
 const earlierAcceptance =
   /(?:更早|提前|较早|在先|先行|事先)(?:实际)?(?:验收|接受(?:或|、|和)拒收)/u;
 
@@ -58,7 +58,7 @@ function excluded(condition: RegExp, english: string) {
 const noException = excluded(override, 'no override');
 const noEarlier = excluded(earlierAcceptance, 'no earlier acceptance');
 const noAcceptanceDuringTerm =
-  /交付后\s*(?:60|六十)\s*(?:日|天)内[，,]?\s*(?:无|没有|未有)(?:实际|明确)?验收/u;
+  /(?:交付后\s*(?:60|六十)\s*(?:日|天)内|(?:^|[，。；\s]|在|验收)期限届满前)[，,]?\s*(?:无|没有|未有)(?:实际|明确)?验收/u;
 
 function excludesEarlyAcceptance(text: string) {
   return noEarlier.test(text) || noAcceptanceDuringTerm.test(text);

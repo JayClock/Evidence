@@ -278,6 +278,18 @@ it.each(['付款后60日内', '交付后30日内', '交付后60日外'])(
   },
 );
 
+it('scopes the override and expiry to the deemed acceptance period', () => {
+  const { document, terms, dispute } = fixture();
+  terms.currentChoice = '没有推定验收另约，采用60日。';
+  dispute.verdict = '期限届满前没有实际验收或拒收，交付后60日推定验收。';
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+  dispute.verdict = '付款期限届满前没有实际验收，交付后60日推定验收。';
+  expect(acceptanceReviewIssues(document)).not.toEqual([]);
+  terms.currentChoice = '没有付款另约，采用60日。';
+  dispute.verdict = '样本在期限届满前没有实际验收，交付后60日推定验收。';
+  expect(acceptanceReviewIssues(document)).not.toEqual([]);
+});
+
 it('recognizes an explicit acceptance term in the selected decision', () => {
   const { document, terms, acceptance } = fixture();
   acceptance.narration = '交付满60天推定验收。';
