@@ -33,9 +33,9 @@ function ancestors(steps: ResolvedStoryStep[], target: ResolvedStoryStep) {
   return steps.filter((step) => refs.has(step.ref));
 }
 const noException =
-  /无另约|没有另约|未另约|无另行|没有另行|未另行|未另定|无特别约定|no override/iu;
+  /(?:无|没有|未)(?:合同|验收(?:期|期限)?)?(?:另约|另行约定|另定|另订|特别约定)|no override/iu;
 const noEarlier =
-  /(?:未|无|没有)(?:更早|提前|较早|在先)(?:实际)?(?:验收|接受(?:或|、|和)拒收)|no earlier acceptance/iu;
+  /(?:未|无|没有)(?:更早|提前|较早|在先|先行)(?:实际)?(?:验收|接受(?:或|、|和)拒收)|no earlier acceptance/iu;
 const deemed = /推定|视为|presum|deemed/iu;
 const explicit = /实际验收|提前验收|明确验收|explicit|actual/iu;
 const baseOption = /(?:基础|基本)(?:版|条款|合同)|\b(?:base|basic)\b/iu;
@@ -169,12 +169,33 @@ export function acceptanceReviewIssues(
         issue('missing open acceptance exception decision');
         continue;
       }
+      // A supported contract or receipt can supply the term. Keep the
+      // decision and verdict authoritative for the conditions of this run.
       const chosen = exception.currentChoice + ' ' + dispute.verdict;
+      const receipts = new Set([
+        delivery.ref,
+        accepted.ref,
+        ...signed.map((s) => s.ref),
+      ]);
+      const termOnReceipt = chain.some(
+        ({ status, stepRef, explanation }) =>
+          status === 'supported' &&
+          receipts.has(canonicalStepRef(stepRef.storyId, stepRef.stepId)) &&
+          /推定|验收|交付|合同默认/iu.test(explanation) &&
+          !/付款|结算|退款|开票|收票|纠正|保修/iu.test(explanation) &&
+          sixty.test(explanation) &&
+          !unknown.test(explanation) &&
+          !wrongAnchor.test(explanation),
+      );
       if (
         /已有另约|另约优先|推定验收不适用/iu.test(exception.currentChoice) ||
         wrongAnchor.test(chosen) ||
         unknown.test(chosen) ||
-        !sixty.test(chosen) ||
+        (!sixty.test(chosen) &&
+          (!termOnReceipt ||
+            /(?:期限|交付后|默认|验收期)(?:为|是)?\s*(?:第)?\d+\s*(?:天|日)/u.test(
+              exception.currentChoice,
+            ))) ||
         !noException.test(chosen) ||
         !noEarlier.test(chosen)
       ) {

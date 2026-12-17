@@ -233,6 +233,40 @@ it('accepts a verdict supplying the known default on that same chain', () => {
   expect(acceptanceReviewIssues(document)).toEqual([]);
 });
 
+it('checks the stated term on a supported receipt for this acceptance', () => {
+  const { document, terms, dispute, sign, story } = fixture();
+  terms.currentChoice = '样本无验收另约、无提前验收。';
+  dispute.verdict = '没有合同另约时，本笔到期推定验收。';
+  const proof = dispute.evidenceChain[1];
+  proof.explanation = '本批交付后满60天推定验收。';
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+  terms.currentChoice += '默认期限为59日。';
+  expect(acceptanceReviewIssues(document)).not.toEqual([]);
+  terms.currentChoice = '样本无验收另约、无提前验收。';
+  proof.explanation = '政府认定时间';
+  dispute.evidenceChain.push({
+    stepRef: { storyId: story.id, stepId: sign.id },
+    evidenceLabel: '合同',
+    proofField: 'asOf',
+    proofValue: sign.asOf,
+    explanation: '适用合同默认60天。',
+  });
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+  dispute.evidenceChain[2].explanation = '付款默认60天。';
+  expect(acceptanceReviewIssues(document)).not.toEqual([]);
+  dispute.evidenceChain[2].explanation = '适用合同默认60天。';
+  dispute.evidenceChain[2].proofValue = day60;
+  expect(acceptanceReviewIssues(document)).not.toEqual([]);
+});
+
+it('distinguishes absent acceptance overrides from other contract terms', () => {
+  const { document, terms } = fixture();
+  terms.currentChoice = '无验收期限另约，无提前验收，交付60天后推定验收。';
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+  terms.currentChoice = '无付款期限另约，无提前验收，交付60天后推定验收。';
+  expect(acceptanceReviewIssues(document)).not.toEqual([]);
+});
+
 it('respects an actual earlier acceptance instead of enforcing the default date', () => {
   const { document, acceptance, dispute } = fixture();
   acceptance.asOf = day59;
