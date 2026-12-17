@@ -256,6 +256,10 @@ describe('evidence modeling instructions', () => {
       /核验本笔到账[^。]+扣款成功[^。]+不足以证明到账/,
     );
     expect(WORKFLOW_PROMPT).toMatch(/批准[^。]+不附加到账条件/);
+    expect(WORKFLOW_PROMPT).toMatch(
+      /账单与实付凭证[^。]+签发方和对应金额[^。]+缺少实付证据[^。]+待核金额/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(/多渠道共用放行条件[^。]+满足同一条件/);
     expect(L1_STORY_DRAFTING_PROMPT).not.toContain('只读提取');
     expect(composeEvidenceSystemPrompt({ omit: ['workflow'] })).not.toContain(
       '只读提取',
@@ -273,10 +277,22 @@ describe('evidence modeling instructions', () => {
       /触发事件和默认期限不能列为未知[^。]+接收系统仍待选择/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /仅登记会改变权责、金额、时限或证明力[^。]+适用版本和有无另约可分别登记/,
+      /适用版本和有无另约[^。]+分别关联签约和受影响的步骤/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(/pendingReview[^。]+留在审核台/);
     expect(L1_STORY_DRAFTING_PROMPT).not.toMatch(/39 元|60 天|48 小时/);
+  });
+
+  it('grounds presumptions in the same delivery and accounts for an earlier acceptance', () => {
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /推定验收条款[^。]+验收时点争议。[^。]+evidenceChain[^。]+同笔交付与验收的 asOf/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /无另约且未提前验收[^。]+默认期限[^。]+提前实际验收/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /首稿保存后无阻断就直接总结[^。]+逐故事复跑/,
+    );
   });
 
   it('reuses valid evidence and targets missing facts without retrying a rejected reference', () => {
