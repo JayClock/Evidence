@@ -195,6 +195,39 @@ export function journal(dir, revision, stage, signal) {
   }
   return { run, status };
 }
+// A single requested model alias may resolve to different backends within a batch.
+// Keep only model identifiers and usage in the journal, never entire HTTP headers.
+export function judgeUsage(report) {
+  const routes = new Map();
+  for (const row of report.results.results) {
+    const grade = row.gradingResult?.componentResults?.find((component) =>
+      ['llm-rubric', 'not-llm-rubric'].includes(component.assertion?.type),
+    );
+    if (!grade) continue;
+    const { metadata, tokensUsed } = grade;
+    const headers = metadata?.http?.headers;
+    const provider = headers?.['x-magpie-provider'] ?? null;
+    const model = headers?.['x-magpie-model'] ?? metadata?.model ?? null;
+    const id = JSON.stringify([provider, model]);
+    const usage = routes.get(id) ?? {
+      provider,
+      model,
+      judgments: 0,
+      tokens: 0,
+    };
+    usage.judgments++;
+    if (usage.tokens !== null && Number.isFinite(tokensUsed?.total))
+      usage.tokens += tokensUsed.total;
+    else usage.tokens = null;
+    routes.set(id, usage);
+  }
+  const totals = report.results.stats?.tokenUsage?.assertions;
+  return {
+    requests: totals?.numRequests ?? null,
+    tokens: totals?.total ?? null,
+    routes: [...routes.values()],
+  };
+}
 export function inspectReport(file, batch) {
   return (item) => {
     item.report = basename(file);
@@ -208,6 +241,7 @@ export function inspectReport(file, batch) {
         failed: stats.failures ?? null,
         errors: stats.errors ?? null,
       };
+    item.judgeUsage = judgeUsage(report);
     item.counts = validateReport(report, batch);
   };
 }
@@ -275,6 +309,7 @@ export function approvedConfig(options, environment = process.env) {
 export function verifyReviews(results) {
   if (results.length !== 21 || new Set(results.map(key)).size !== 21)
     throw new Error('Incomplete fixed results');
+  const unexplained = [];
   for (const r of results) {
     const review = r.review ?? r.human;
     if (
@@ -294,8 +329,10 @@ export function verifyReviews(results) {
         (!review[field]?.explanation?.trim() ||
           review[field].pass !== r[field].pass)
       )
-        throw new Error('Unexplained flip: ' + key(r) + ' ' + field);
+        unexplained.push(key(r) + ' ' + field);
   }
+  if (unexplained.length)
+    throw new Error('Unexplained flip: ' + unexplained.join(', '));
 }
 export function scheduledBatches(stage) {
   if (stage === 'calibration') return batches.filter((batch) => batch.echo);
@@ -457,7 +494,12 @@ export async function main(options, signal) {
         item.sha256 = sha256(readFileSync(fixed));
         const { results, summary } = json(fixed);
         item.summary = summary;
-        if (reference) verifyReviews(results);
+        if (reference) {
+          const echo = readFileSync(join(dir, 'echo/echo.json'));
+          item.echoSha256 = sha256(echo);
+          item.judgeUsage = judgeUsage(JSON.parse(echo));
+          verifyReviews(results);
+        }
       },
     );
     for (const spec of scheduledBatches(stage)) {

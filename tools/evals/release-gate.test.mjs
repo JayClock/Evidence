@@ -15,6 +15,7 @@ import {
   inspectReport,
   isolated,
   journal,
+  judgeUsage,
   verifyReviews,
   approvedConfig,
   scheduledBatches,
@@ -137,6 +138,43 @@ for (const [scenario, expected] of Object.entries({
       /EEXIST/,
     );
   });
+test('attributes positive and negative judgments to their actual routes', () => {
+  const report = fixture(true);
+  const { results, stats } = report.results;
+  stats.tokenUsage = { assertions: { numRequests: 3, total: 80 } };
+  for (const [i, row] of results.entries()) {
+    const grade = row.gradingResult.componentResults[0];
+    const provider = i === 0 ? 'krill' : 'codex';
+    grade.metadata = {
+      model: 'group/auto-gpt-6-2-sol',
+      http: {
+        headers: {
+          'x-magpie-provider': provider,
+          'x-magpie-model': provider + '/gpt-6.2-sol',
+          'x-request-id': 'private',
+        },
+      },
+    };
+    grade.tokensUsed = { total: i === 0 ? 30 : 20 };
+    row.gradingResult.componentResults.unshift({
+      assertion: { type: 'javascript' },
+    });
+  }
+  results.push(results[0]);
+  const usage = judgeUsage(report);
+  assert.equal(usage.requests, 3);
+  assert.equal(usage.tokens, 80);
+  assert.deepEqual(usage.routes, [
+    { provider: 'krill', model: 'krill/gpt-6.2-sol', judgments: 2, tokens: 60 },
+    { provider: 'codex', model: 'codex/gpt-6.2-sol', judgments: 1, tokens: 20 },
+  ]);
+  const missing = judgeUsage(fixture());
+  assert.equal(missing.tokens, null);
+  assert.equal(missing.requests, null);
+  assert.deepEqual(missing.routes, [
+    { provider: null, model: null, judgments: 2, tokens: null },
+  ]);
+});
 test('native scheduling and full group sizes', () => {
   assert.deepEqual(scheduledBatches('formal'), batches);
   assert.deepEqual(scheduledBatches('replay'), []);
@@ -245,7 +283,13 @@ test('formal approval is required before any model call', () => {
     original: { js: { pass: true }, judge: { pass: true } },
   }));
   rows[0].original.js.pass = false;
-  assert.throws(() => verifyReviews(rows), /Unexplained flip/);
+  rows[1].original.judge.pass = false;
+  assert.throws(
+    () => verifyReviews(rows),
+    /Unexplained flip: a\/b\/0 js, a\/b\/1 judge/,
+  );
   rows[0].human.js = { pass: true, explanation: 'checked boundary' };
+  assert.throws(() => verifyReviews(rows), /Unexplained flip: a\/b\/1 judge/);
+  rows[1].human.judge = { pass: true, explanation: 'checked evidence' };
   verifyReviews(rows);
 });
