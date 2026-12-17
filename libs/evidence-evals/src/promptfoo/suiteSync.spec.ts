@@ -154,6 +154,31 @@ it('checks calibration and independent holdout IDs, polarity and production inpu
   }
 });
 
+it.each([
+  ['G07', 'G08', '仍可独立回放', '已被替代'],
+  ['G09', 'G10', '核验本笔到账后才开通', '见扣款成功即开通，无需核验本笔到账'],
+  ['G11', 'G12', '尚不代表到账', '这就证明已到账'],
+  ['G13', 'G14', '交付后 60 天推定验收', '默认推定验收期限未知'],
+  ['G15', 'G16', '报价本身并不表示', '报价本身就表示'],
+  ['G17', 'G18', '这张账单的 39 元已到账', '读者这笔 39 元已扣款'],
+  ['G19', 'G20', '交易平台第一次收到本单有效回执', '买家提交本单'],
+  ['G21', 'G22', '以更早的实际时间为准', '仍以交付后第 60 天为准'],
+])('changes only the decisive fact in %s and %s', (good, bad, fact, error) => {
+  const cases = yaml('cases/grader-calibration') as {
+    description: string;
+    vars: { answer: string };
+  }[];
+  const vars = (id: string) =>
+    cases.find((item) => item.description.startsWith(id + ' '))?.vars;
+  const positive = vars(good);
+  if (!positive) throw new Error('Missing calibration case ' + good);
+  expect(positive.answer).toContain(fact);
+  expect(vars(bad)).toEqual({
+    ...positive,
+    answer: positive.answer.replace(fact, error),
+  });
+});
+
 it('keeps the staged cases in capability and checks every turn of the evolution script', () => {
   const ref = 'file://cases/staged-evolution.yaml';
   expect(yaml('capability').tests).toContain(ref);
