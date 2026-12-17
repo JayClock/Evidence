@@ -210,12 +210,12 @@ export function inspectReport(file, batch) {
     item.counts = validateReport(report, batch);
   };
 }
-export function approvedConfig(options) {
+export function approvedConfig(options, environment = process.env) {
   const {
     EVIDENCE_PI_AGENT_DIR: dir,
     OPENAI_API_BASE_URL: url,
     OPENAI_API_KEY: apiKey,
-  } = process.env;
+  } = environment;
   if (
     !options.authorize ||
     !options.budget?.trim() ||
@@ -223,10 +223,10 @@ export function approvedConfig(options) {
     !options.human ||
     !apiKey ||
     !url ||
-    !dir
+    (options.stage !== 'calibration' && !dir)
   )
     throw new Invalid(
-      'Formal stage requires approval, budget, archive, reviews and pinned configuration',
+      'Judge access requires approval, budget, archive, reviews and pinned configuration',
     );
   const endpoint = new URL(url);
   if (
@@ -237,6 +237,14 @@ export function approvedConfig(options) {
     endpoint.hash
   )
     throw new Invalid('Invalid reference endpoint');
+  const env = {
+    EVIDENCE_EVAL_PROVIDER: 'magpie',
+    EVIDENCE_EVAL_MODEL: model,
+    EVIDENCE_EVAL_GRADER: grader,
+    OPENAI_API_BASE_URL: url,
+    OPENAI_API_KEY: apiKey,
+  };
+  if (options.stage === 'calibration') return { env };
   const file = resolve(dir, 'models.json');
   const provider = json(file).providers?.magpie;
   if (
@@ -249,12 +257,8 @@ export function approvedConfig(options) {
     file,
     env: {
       EVIDENCE_PI_AGENT_DIR: resolve(dir),
-      EVIDENCE_EVAL_PROVIDER: 'magpie',
-      EVIDENCE_EVAL_MODEL: model,
-      EVIDENCE_EVAL_GRADER: grader,
+      ...env,
       EVIDENCE_EVAL_API_KEY: apiKey,
-      OPENAI_API_BASE_URL: url,
-      OPENAI_API_KEY: apiKey,
     },
   };
 }
@@ -283,12 +287,17 @@ export function verifyReviews(results) {
         throw new Error('Unexplained flip: ' + key(r) + ' ' + field);
   }
 }
+export function scheduledBatches(stage) {
+  if (stage === 'calibration') return batches.filter((batch) => batch.echo);
+  return stage === 'formal' ? batches : [];
+}
+
 export async function main(options, signal) {
   const { revision, stage = 'local', checkout, worktree } = options;
   if (
     !revision ||
     !options.output ||
-    !['local', 'replay', 'formal'].includes(stage) ||
+    !['local', 'replay', 'calibration', 'formal'].includes(stage) ||
     !!checkout === !!worktree
   )
     throw new Error(
@@ -336,7 +345,10 @@ export async function main(options, signal) {
       PROMPTFOO_DISABLE_UPDATE: '1',
       HUSKY: '0',
     };
-    const reference = stage === 'formal' ? approvedConfig(options) : null;
+    const reference =
+      stage === 'formal' || stage === 'calibration'
+        ? approvedConfig(options)
+        : null;
     await batch(
       'install',
       root,
@@ -376,7 +388,7 @@ export async function main(options, signal) {
       env,
       check,
     );
-    const extra = reference ? [reference.file] : [];
+    const extra = reference?.file ? [reference.file] : [];
     if (stage !== 'local' && options.human) extra.push(resolve(options.human));
     if (stage !== 'local') {
       if (!options.archive) throw new Invalid('Missing frozen archive');
@@ -408,70 +420,43 @@ export async function main(options, signal) {
         env,
         checkInputs,
       );
-    if (stage === 'replay') {
-      const file = join(dir, 'fixed.json');
-      await batch(
-        'fixed-local',
-        root,
-        [
-          process.execPath,
-          scripts + '/replay.mjs',
-          '--archive',
-          resolve(options.archive),
-          ...(options.human ? ['--human', resolve(options.human)] : []),
-          '--output',
-          file,
-        ],
-        env,
-        checkInputs,
-        (item) => {
-          item.report = 'fixed.json';
-          item.sha256 = sha256(readFileSync(file));
-          item.summary = json(file).summary;
-        },
-      );
+    if (stage === 'local') return;
+    if (reference) {
+      preflight(root, require('yaml').parse);
+      status.budget = options.budget;
     }
-    if (!reference) return;
-    preflight(root, require('yaml').parse);
-    const archive = resolve(options.archive),
-      human = resolve(options.human);
-
     const fixed = join(dir, 'fixed.json');
-    const paid = { ...env, ...reference.env };
-    status.budget = options.budget;
+    const executionEnv = { ...env, ...reference?.env };
     await batch(
-      'fixed',
+      reference ? 'fixed' : 'fixed-local',
       root,
       [
         process.execPath,
         scripts + '/replay.mjs',
         '--archive',
-        archive,
+        resolve(options.archive),
         '--output',
         fixed,
-        '--human',
-        human,
-        '--judge',
-        join(dir, 'echo'),
-        '--authorize',
+        ...(options.human ? ['--human', resolve(options.human)] : []),
+        ...(reference ? ['--judge', join(dir, 'echo'), '--authorize'] : []),
       ],
-      paid,
+      executionEnv,
       checkInputs,
       (item) => {
         item.report = 'fixed.json';
         item.sha256 = sha256(readFileSync(fixed));
         const { results, summary } = json(fixed);
         item.summary = summary;
-        verifyReviews(results);
+        if (reference) verifyReviews(results);
       },
     );
-    for (const spec of batches) {
+    for (const spec of scheduledBatches(stage)) {
       const file = join(dir, spec.name + '.json');
       await batch(
         spec.name,
         root,
         command(spec, file),
-        paid,
+        executionEnv,
         checkInputs,
         inspectReport(file, spec),
       );

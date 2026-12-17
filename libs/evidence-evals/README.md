@@ -133,7 +133,11 @@ Run the committed entry point from the repository root. Choose a full reviewed S
 
     node tools/evals/release-gate.mjs --revision "$REV" --worktree "$VERIFY_DIR" --output "$RUN_DIR"
 
-Add --stage replay --archive "$ARCHIVE" to include local structural replay after the examples. This stage never calls a judge.
+Add --stage replay --archive "$ARCHIVE" to include local structural replay after the examples. Add --human "$REVIEWS" to compare the historical judge with accepted reviews. This stage never calls a judge.
+
+Once authorized for judge-only calibration, set OPENAI_API_BASE_URL and OPENAI_API_KEY for the approved HTTPS endpoint. The following stage schedules 21 fixed replies, 22 development cases and eight holdout cases with the pinned judge. The provider enforces the spending limit. Missing flip explanations stop the run and leave the fixed report for review. Use a fresh run for formal acceptance.
+
+    node tools/evals/release-gate.mjs --revision "$REV" --worktree "$VERIFY_DIR" --output "$RUN_DIR" --stage calibration --archive "$ARCHIVE" --human "$REVIEWS" --authorize --budget "$APPROVED_BUDGET"
 
 The manual release-local and release-formal jobs use --checkout in an isolated CI checkout. Use a protected release-formal environment and an approved self-hosted runner with private archive and review paths (P5_ARCHIVE and P5_REVIEWS). Archive the run directory on controlled storage before runner cleanup. CI summarizes counts only.
 

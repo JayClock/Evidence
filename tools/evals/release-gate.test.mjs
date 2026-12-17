@@ -17,6 +17,7 @@ import {
   journal,
   verifyReviews,
   approvedConfig,
+  scheduledBatches,
 } from './release-gate.mjs';
 import { batches, command, grader, model } from './batches.mjs';
 function setup(t) {
@@ -137,6 +138,12 @@ for (const [scenario, expected] of Object.entries({
     );
   });
 test('native scheduling and full group sizes', () => {
+  assert.deepEqual(scheduledBatches('formal'), batches);
+  assert.deepEqual(scheduledBatches('replay'), []);
+  assert.deepEqual(
+    scheduledBatches('calibration').map((b) => b.name),
+    ['development', 'holdout'],
+  );
   assert.deepEqual(
     batches.map((b) => b.ids.length * b.repeat),
     [22, 8, 12, 9, 18, 102, 7],
@@ -146,6 +153,32 @@ test('native scheduling and full group sizes', () => {
     assert.ok(!args.includes('--repeat'));
     assert.ok(args.includes('--no-share') && args.includes('--no-cache'));
   }
+});
+test('calibration requires its own authorization and exposes only judge credentials', () => {
+  const options = {
+    stage: 'calibration',
+    archive: 'frozen',
+    human: 'reviews',
+    budget: 'approved',
+    authorize: true,
+  };
+  const environment = {
+    OPENAI_API_KEY: 'fixture',
+    OPENAI_API_BASE_URL: 'https://judge.example/v1',
+  };
+  for (const missing of ['authorize', 'budget', 'archive', 'human'])
+    assert.throws(
+      () => approvedConfig({ ...options, [missing]: undefined }, environment),
+      /requires approval/,
+    );
+  const { env } = approvedConfig(options, environment);
+  assert.equal(env.EVIDENCE_EVAL_GRADER, grader);
+  assert.equal(env.EVIDENCE_PI_AGENT_DIR, undefined);
+  assert.equal(env.EVIDENCE_EVAL_API_KEY, undefined);
+  assert.throws(
+    () => approvedConfig({ ...options, stage: 'formal' }, environment),
+    /requires approval/,
+  );
 });
 test('formal approval is required before any model call', () => {
   assert.throws(

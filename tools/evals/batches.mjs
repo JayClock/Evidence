@@ -83,12 +83,21 @@ export function preflight(root, parse) {
       suiteConfig.providers.length !== 1
     )
       throw new Error('Unreviewed batch membership: ' + suite);
-    if (echo)
+    if (echo) {
+      const provider = suiteConfig.providers[0];
+      if (
+        provider.id !== 'file://../dist/promptfoo/evidenceProvider.js' ||
+        provider.config?.mode !== 'echo' ||
+        suiteConfig.prompts?.length !== 1 ||
+        suiteConfig.prompts[0] !== '{{answer}}'
+      )
+        throw new Error('Expected an echo-only calibration suite: ' + suite);
       for (const test of tests) {
         const id = test.description.split(' ')[0];
         if (test.assert?.length !== 1 || test.assert[0].type !== polarity(id))
           throw new Error('Unexpected calibration label: ' + id);
       }
+    }
   }
 }
 export function command(batch, output) {
