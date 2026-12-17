@@ -35,7 +35,7 @@ function ancestors(steps: ResolvedStoryStep[], target: ResolvedStoryStep) {
 const override =
   /(?:合同|验收(?:期|期限)?)?(?:另约|另行约定|另定|另订(?=验收|[、或和及，。\s]|$)|特别约定)/u;
 const earlierAcceptance =
-  /(?:更早|提前|较早|在先|先行)(?:实际)?(?:验收|接受(?:或|、|和)拒收)/u;
+  /(?:更早|提前|较早|在先|先行|事先)(?:实际)?(?:验收|接受(?:或|、|和)拒收)/u;
 
 // A single negation may govern several coordinated exclusions. Only carry
 // it over explicitly named exceptions, never over a new clause or claim.
@@ -57,6 +57,12 @@ function excluded(condition: RegExp, english: string) {
 }
 const noException = excluded(override, 'no override');
 const noEarlier = excluded(earlierAcceptance, 'no earlier acceptance');
+const noAcceptanceDuringTerm =
+  /交付后\s*(?:60|六十)\s*(?:日|天)内[，,]?\s*(?:无|没有|未有)(?:实际|明确)?验收/u;
+
+function excludesEarlyAcceptance(text: string) {
+  return noEarlier.test(text) || noAcceptanceDuringTerm.test(text);
+}
 const deemed = /推定|视为|presum|deemed/iu;
 const explicit = /实际验收|提前验收|明确验收|explicit|actual/iu;
 const baseOption = /(?:基础|基本)(?:版|条款|合同)|\b(?:base|basic)\b/iu;
@@ -218,7 +224,7 @@ export function acceptanceReviewIssues(
               exception.currentChoice,
             ))) ||
         !noException.test(chosen) ||
-        !noEarlier.test(chosen)
+        !excludesEarlyAcceptance(chosen)
       ) {
         issue(
           'missing known 60-day default, no override or no earlier acceptance',
@@ -238,7 +244,7 @@ export function acceptanceReviewIssues(
         elapsed > defaultTime ||
         (elapsed < defaultTime &&
           (!explicit.test(basis) ||
-            noEarlier.test(basis) ||
+            excludesEarlyAcceptance(basis) ||
             deemed.test(basis))) ||
         (elapsed === defaultTime && !deemed.test(basis + chosen))
       ) {

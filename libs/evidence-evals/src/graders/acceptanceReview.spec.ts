@@ -259,6 +259,25 @@ it('checks the stated term on a supported receipt for this acceptance', () => {
   expect(acceptanceReviewIssues(document)).not.toEqual([]);
 });
 
+it.each([
+  '无另约且无事先实际验收或拒收，交付后60天推定验收。',
+  '无验收另约，交付后60日内无实际验收或拒收，届满推定验收。',
+])('recognizes earlier acceptance excluded for the delivery (%s)', (choice) => {
+  const { document, terms } = fixture();
+  terms.currentChoice = choice;
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+});
+
+it.each(['付款后60日内', '交付后30日内', '交付后60日外'])(
+  'rejects an unrelated exclusion window (%s)',
+  (period) => {
+    const { document, terms } = fixture();
+    terms.currentChoice =
+      '无另约，交付后60日推定验收。' + period + '无实际验收。';
+    expect(acceptanceReviewIssues(document)).not.toEqual([]);
+  },
+);
+
 it('recognizes an explicit acceptance term in the selected decision', () => {
   const { document, terms, acceptance } = fixture();
   acceptance.narration = '交付满60天推定验收。';
