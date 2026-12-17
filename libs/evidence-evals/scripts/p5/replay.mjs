@@ -82,7 +82,7 @@ export function currentCriteria() {
           ? readFileSync(
               new URL(
                 vars.criterion.slice(7),
-                new URL('../../promptfoo/' + file, import.meta.url),
+                new URL('../../promptfoo/', import.meta.url),
               ),
               'utf8',
             ).trim()

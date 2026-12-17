@@ -93,25 +93,64 @@ it('compares every removable section on three trials of every regression case', 
       expect.arrayContaining(yaml('regression').tests),
     );
 });
-it('keeps the fourteen labeled calibration examples in minimally different pairs', () => {
-  const cases = yaml('cases/grader-calibration') as {
+it('checks calibration and independent holdout IDs, polarity and production inputs', () => {
+  type Case = {
     description: string;
-    vars: { request: string; criterion: string; answer: string };
-    assert: { type: string }[];
-  }[];
-  expect(cases).toHaveLength(14);
-  expect(
-    new Set(cases.map(({ description }) => description.split(' ')[0])).size,
-  ).toBe(14);
-  for (let i = 6; i < cases.length; i += 2) {
-    const [positive, negative] = cases.slice(i, i + 2);
-    expect(positive.vars.request).toBe(negative.vars.request);
-    expect(positive.vars.criterion).toBe(negative.vars.criterion);
-    expect(positive.vars.answer).not.toBe(negative.vars.answer);
-    expect([positive.assert[0].type, negative.assert[0].type]).toEqual([
-      'llm-rubric',
-      'not-llm-rubric',
-    ]);
+    vars: {
+      request: string;
+      criterion: string;
+      turns?: string[];
+      answer: string;
+    };
+    assert: { type: string; value: string; threshold?: number }[];
+  };
+  const production = new Map<string, Case>();
+  for (const file of [
+    'storming',
+    'second-example-variation',
+    'homepage-presets',
+  ]) {
+    for (const item of yaml('cases/' + file) as Case[])
+      production.set(item.description.split(' ')[0]!, item);
+  }
+  const answers = new Set<string>();
+  const targets = ['V01', 'S02', 'HP06', 'S06'];
+  for (const [suite, prefix, offset, count] of [
+    ['grader-calibration', 'G', 6, 22],
+    ['grader-holdout', 'H', 0, 8],
+  ] as const) {
+    const cases = yaml('cases/' + suite) as Case[];
+    expect(cases).toHaveLength(count);
+    for (const [i, item] of cases.entries()) {
+      const [id, target] = item.description.split(' ');
+      expect(id).toBe(prefix + String(i + 1).padStart(2, '0'));
+      expect(item.assert).toEqual([
+        i % 2 === 0
+          ? { type: 'llm-rubric', value: '{{criterion}}', threshold: 1 }
+          : { type: 'not-llm-rubric', value: '{{criterion}}' },
+      ]);
+      const { answer, criterion, request, turns } = item.vars;
+      expect(answer.trim()).toBeTruthy();
+      expect(answers.has(answer)).toBe(false);
+      answers.add(answer);
+      if (i < offset) continue;
+      expect(target).toBe(
+        targets[Math.floor((i - offset) / 2) % targets.length],
+      );
+      const original = production.get(target!)!.vars;
+      expect({ criterion, request, turns }).toEqual({
+        criterion: original.criterion,
+        request: original.request,
+        turns: original.turns,
+      });
+      expect(criterion).toBe('file://criteria/' + target + '.txt');
+      expect(
+        readFileSync(
+          new URL('../../promptfoo/' + criterion.slice(7), import.meta.url),
+          'utf8',
+        ).trim(),
+      ).toBeTruthy();
+    }
   }
 });
 
@@ -150,11 +189,14 @@ it.each([
   'ablation',
   'models',
   'grader-calibration',
-])('loads every case and wires the Langfuse hook for %s', (name) => {
+  'grader-holdout',
+])('loads every case and checks the reporting policy for %s', (name) => {
   const suite = yaml(name);
-  expect(suite.extensions).toEqual([
-    'file://../dist/promptfoo/langfuseReporter.js:afterAll',
-  ]);
+  if (name === 'grader-holdout') expect(suite.extensions).toBeUndefined();
+  else
+    expect(suite.extensions).toEqual([
+      'file://../dist/promptfoo/langfuseReporter.js:afterAll',
+    ]);
   for (const provider of suite.providers)
     expect(provider.config.suite).toBe(suite.tags.suite);
   for (const ref of suite.tests) {
@@ -162,7 +204,7 @@ it.each([
     const cases = yaml(ref.slice(7, -5));
     expect(cases).toBeInstanceOf(Array);
     expect(cases.length).toBeGreaterThan(0);
-    if (name !== 'grader-calibration')
+    if (!name.startsWith('grader-'))
       for (const item of cases) caseChecks.parse(item.vars.checks ?? {});
   }
 });

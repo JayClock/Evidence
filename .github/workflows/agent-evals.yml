@@ -3,6 +3,7 @@ name: Agent evaluations
 on:
   pull_request:
     paths:
+      - 'tools/evals/**'
       - 'libs/evidence-agent/**'
       - 'libs/evidence-sensors/**'
       - 'libs/evidence-mcp/**'
@@ -124,7 +125,7 @@ jobs:
               evaluate=false
               echo 'Skipped model calls for an unrelated lockfile update.' >> "$GITHUB_STEP_SUMMARY"
             fi
-            if grep -Eq '^libs/evidence-evals/promptfoo/(defaults.yaml|rubric-prompt.txt|(cases/)?grader-calibration.yaml)$' <<< "$files"; then calibrate=true; fi
+            if grep -Eq '^(tools/evals/|libs/evidence-evals/(scripts/p5/|src/(graders|promptfoo)/|promptfoo/(criteria/|defaults.yaml|rubric-prompt.txt|(cases/)?grader-(calibration|holdout).yaml|cases/(storming|second-example-variation|homepage-presets).yaml)))' <<< "$files"; then calibrate=true; fi
           fi
           echo "evaluate=$evaluate" >> "$GITHUB_OUTPUT"
           echo "calibrate=$calibrate" >> "$GITHUB_OUTPUT"
