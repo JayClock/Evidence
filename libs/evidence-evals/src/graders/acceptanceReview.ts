@@ -35,9 +35,10 @@ function ancestors(steps: ResolvedStoryStep[], target: ResolvedStoryStep) {
 const noException =
   /无另约|没有另约|未另约|无另行|没有另行|未另行|未另定|无特别约定|no override/iu;
 const noEarlier =
-  /未(?:更早|提前|较早)验收|无(?:更早|提前|较早)验收|没有(?:更早|提前|较早)验收|no earlier acceptance/iu;
+  /(?:未|无|没有)(?:更早|提前|较早)(?:实际)?验收|no earlier acceptance/iu;
 const deemed = /推定|视为|presum|deemed/iu;
 const explicit = /实际验收|提前验收|明确验收|explicit|actual/iu;
+const baseOption = /(?:基础|基本)(?:版|条款|合同)|\b(?:base|basic)\b/iu;
 const alternate = /替代|备选版|alternate|工料|工时材料/iu;
 const sixty = /(?:^|[^0-9])(?:60|六十) *(?:日|天|days)/iu;
 const unknown =
@@ -134,7 +135,12 @@ export function acceptanceReviewIssues(
       const version = [...records, ...signed.flatMap(decisions)].find((a) => {
         const decision = a.summary + ' ' + a.currentChoice;
         return (
-          /基础|基本|base|basic/iu.test(decision) &&
+          // Only the unselected base version may come from an option.
+          (/基础|基本|base|basic/iu.test(decision) ||
+            a.alternatives.some(
+              ({ label, businessEffect }) =>
+                baseOption.test(label) && businessEffect.trim().length > 0,
+            )) &&
           alternate.test(a.currentChoice) &&
           !/不适用替代|不采用替代/iu.test(a.currentChoice) &&
           /版本|适用|条款|采用|版|version/iu.test(decision)
@@ -186,7 +192,9 @@ export function acceptanceReviewIssues(
         elapsed < 0 ||
         elapsed > defaultTime ||
         (elapsed < defaultTime &&
-          (!explicit.test(basis) || deemed.test(basis))) ||
+          (!explicit.test(basis) ||
+            noEarlier.test(basis) ||
+            deemed.test(basis))) ||
         (elapsed === defaultTime && !deemed.test(basis + chosen))
       ) {
         issue(

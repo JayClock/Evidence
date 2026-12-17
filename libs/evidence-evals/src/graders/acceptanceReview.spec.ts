@@ -147,6 +147,27 @@ it('accepts separate open decisions at signing and acceptance tied to the same d
   expect(acceptanceReviewIssues(document)).toEqual([]);
 });
 
+it('allows the unselected base version in the same open decision’s options', () => {
+  const { document, version } = fixture();
+  version.summary = '实际合同采用哪个版本';
+  version.currentChoice = '演练采用工时材料合同的替代条款';
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+  version.alternatives[0].label = '改用按件计价';
+  expect(acceptanceReviewIssues(document).join(' ')).toContain(
+    'missing open version decision',
+  );
+});
+
+it('recognizes an explicit absence of earlier actual acceptance', () => {
+  const { document, terms } = fixture();
+  terms.currentChoice = '无另约、无提前实际验收或拒收，交付后第60天推定验收。';
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+  terms.currentChoice = '无另约、无提前付款，交付后第60天推定验收。';
+  expect(acceptanceReviewIssues(document).join(' ')).toContain(
+    'no earlier acceptance',
+  );
+});
+
 it('accepts one complete decision covering both steps', () => {
   const { document, version, terms } = fixture();
   version.targetRefs.push(...terms.targetRefs);
@@ -292,6 +313,14 @@ const invalid: Record<string, (example: Example) => void> = {
     };
     story.steps.splice(2, 0, earlier);
     acceptance.sequence = 4;
+  },
+  'a denial of early acceptance used to justify an early date': ({
+    dispute,
+    acceptance,
+  }) => {
+    acceptance.asOf = day59;
+    acceptance.narration = '本批无提前实际验收。';
+    dispute.evidenceChain[1].proofValue = day59;
   },
   'prior acceptance condition omitted': ({ terms }) => {
     terms.currentChoice = '无另约时，交付后 60 天推定验收。';
