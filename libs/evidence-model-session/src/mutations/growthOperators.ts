@@ -618,21 +618,24 @@ export function growFulfillment(
     const entity = resolveEntityInDraft(draft, evidence.key);
     if (isFulfillmentRequest(entity)) attachRootContract(draft, entity);
   }
-  // Pair completion must see the confirmation chain declared in this batch.
-  const evidenceEdges: GrowthEdge[] = [];
-  const edges: GrowthEdge[] = [];
-  for (const { key, tracesTo } of evidences) {
-    for (const edge of referenceEdges(key, tracesTo)) {
-      // Embedded pairs and breach outcomes can still create targets below.
-      if (findEntityByRef(draft, edge.targetRef)) evidenceEdges.push(edge);
-      else edges.push(edge);
+  // Each rule must see its confirmation chain. Embedded pairs and remedies
+  // can introduce targets later in this same transaction.
+  let edges = evidences.flatMap(({ key, tracesTo }) =>
+    referenceEdges(key, tracesTo),
+  );
+  function linkAvailableReferences() {
+    const ready: GrowthEdge[] = [];
+    const deferred: typeof edges = [];
+    for (const edge of edges) {
+      if (findEntityByRef(draft, edge.targetRef)) ready.push(edge);
+      else deferred.push(edge);
     }
-  }
-  if (evidenceEdges.length)
     createdIds.push(
-      ...upsertRelationships(draft, { relationships: evidenceEdges })
-        .createdIds,
+      ...upsertRelationships(draft, { relationships: ready }).createdIds,
     );
+    edges = deferred;
+  }
+  linkAvailableReferences();
   const sourceUpdates: SourceUpdate[] = evidences.map(
     ({ key, keyDataSources }) => ({ ref: key, keyDataSources }),
   );
@@ -753,10 +756,12 @@ export function growFulfillment(
       });
     }
   }
-  for (const breach of breachOutcomes)
+  for (const breach of breachOutcomes) {
+    linkAvailableReferences();
     createdIds.push(
       ...growBreach(draft, contextRef, breach, edges, sourceUpdates),
     );
+  }
   createdIds.push(
     ...upsertRelationships(draft, { relationships: edges }).createdIds,
   );
@@ -788,7 +793,7 @@ function growBreach(
   draft: DomainModelDocument,
   contextRef: string,
   input: z.output<typeof BreachOutcomeDraftSchema>,
-  edges: GrowthEdge[],
+  edges: ReturnType<typeof referenceEdges>,
   sourceUpdates: SourceUpdate[],
 ) {
   const { condition, breachRule, outcome, forkSource } = input;

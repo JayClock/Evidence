@@ -361,6 +361,97 @@ describe('model growth', () => {
     });
   });
 
+  function growWithRejection(targetRef: string) {
+    const requestRef = 'request.delivery';
+    const subjectRef = 'confirmation.rejection';
+    return executeOperator(sign(), {
+      operator: 'grow_fulfillment',
+      input: {
+        contractContextRef: contract.key,
+        evidences: [
+          {
+            key: subjectRef,
+            label: '拒收单',
+            kind: 'fulfillment_confirmation',
+            responsibleRoleRef: 'role.client',
+            tracesTo: [{ targetRef }],
+          },
+          {
+            key: 'evidence.refund-log',
+            label: '退款记录',
+            kind: 'other_evidence',
+            responsibleRoleRef: 'role.vendor',
+            tracesTo: [{ targetRef: 'confirmation.refund' }],
+          },
+        ],
+        fulfillmentPairs: [
+          {
+            request: {
+              key: requestRef,
+              label: '交付申请',
+              deadlineMeaning: '按合同约定的交付期限',
+            },
+            result: {
+              kind: 'confirmation',
+              key: 'confirmation.delivery',
+              label: '签收单',
+              responsibleRoleRef: 'role.client',
+            },
+          },
+        ],
+        breachOutcomes: [
+          {
+            requestRef,
+            breachRule: {
+              id: 'rule.rejected',
+              label: '交付遭拒',
+              description: '客户拒收后发起退款。',
+              trigger: { event: 'on_emit', subjectRef, requestRef },
+              bindings: { rejection: { ref: subjectRef } },
+              expression: 'has(rejection.confirmed_at)',
+            },
+            outcome: {
+              kind: 'remedy_pair',
+              remedyRequest: {
+                key: 'request.refund',
+                label: '退款申请',
+                deadlineMeaning: '按合同约定的退款期限',
+              },
+              remedyConfirmation: {
+                key: 'confirmation.refund',
+                label: '退款回执',
+              },
+            },
+          },
+        ],
+      },
+    });
+  }
+
+  it('links a rejection to the embedded request before checking its breach trigger', () => {
+    const { document } = growWithRejection('request.delivery');
+    const graph = createDomainGraph(document);
+    const request = resolveEntityInDraft(document, 'request.delivery');
+    const rejection = resolveEntityInDraft(document, 'confirmation.rejection');
+    expect(graph.fulfillmentPair(request.id)?.breachRules).toMatchObject([
+      {
+        id: 'rule.rejected',
+        trigger: { subjectRef: rejection.id, requestRef: request.id },
+      },
+    ]);
+    const log = resolveEntityInDraft(document, 'evidence.refund-log');
+    const refund = resolveEntityInDraft(document, 'confirmation.refund');
+    expect(graph.outgoing(log.id)).toContainEqual(
+      expect.objectContaining({ kind: 'references', targetRef: refund.id }),
+    );
+  });
+
+  it('rejects a breach when its confirmation only references the contract', () => {
+    expect(() => growWithRejection('evidence.agreement')).toThrow(
+      expect.objectContaining({ code: 'rule.context' }),
+    );
+  });
+
   it('uses a local proof role instead of creating a local confirmation', () => {
     const before = executeOperator(sign(), {
       operator: 'trace_evidence',
