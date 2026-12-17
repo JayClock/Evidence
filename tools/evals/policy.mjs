@@ -1,0 +1,370 @@
+import { isDeepStrictEqual } from 'node:util';
+import { fullBatches, taskKeys } from './batches.mjs';
+import { sameRoute } from './calibration.mjs';
+import { key } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
+
+const nonempty = (value) => typeof value === 'string' && !!value.trim();
+const digest = (value) =>
+  typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const integer = (value) => Number.isSafeInteger(value) && value >= 0;
+const finite = (value) => Number.isFinite(value) && value >= 0;
+const allKeys = fullBatches.flatMap(taskKeys).sort();
+const caseKeys = new Set(
+  fullBatches.flatMap(({ suite, ids }) => ids.map((id) => `${suite}/${id}`)),
+);
+const redlineReplies = {
+  'regression/S02': ['reply.3'],
+  'regression/S06': ['reply.2'],
+  'homepage-presets/HP06': ['reply.1', 'reply.3', 'reply.4'],
+};
+const casesOf = (trial) => `${trial.suite}/${trial.caseId}`;
+
+export function meetsMinimum(passed, total, minimumBasisPoints) {
+  return passed * 10_000 >= total * minimumBasisPoints;
+}
+
+export function validatePolicy(policy, { baseline, inputs }) {
+  if (
+    policy?.version !== 1 ||
+    !nonempty(policy.id) ||
+    !nonempty(policy.approvedBy?.business) ||
+    !nonempty(policy.approvedBy?.engineering) ||
+    policy.approvedBy.business === policy.approvedBy.engineering ||
+    !Number.isFinite(Date.parse(policy.approvedAt)) ||
+    !nonempty(policy.baselineRunId) ||
+    policy.baselineRunId !== baseline?.runId ||
+    !digest(policy.baselineSha256) ||
+    !isDeepStrictEqual(baseline.inputs, inputs) ||
+    !isDeepStrictEqual(policy.inputs, inputs) ||
+    !Array.isArray(policy.criticalCases) ||
+    !policy.criticalCases.length ||
+    new Set(policy.criticalCases).size !== policy.criticalCases.length ||
+    policy.criticalCases.some((id) => !caseKeys.has(id)) ||
+    !finite(policy.maxCost) ||
+    policy.maxCost === 0 ||
+    !integer(policy.calibrationMaxAgeHours) ||
+    policy.calibrationMaxAgeHours === 0
+  )
+    throw new Error(
+      'Missing policy approval, comparable baseline or required limits',
+    );
+  if (Object.keys(policy.suites ?? {}).length !== fullBatches.length)
+    throw new Error('Missing suite policy');
+  for (const { suite, ids, repeat } of fullBatches) {
+    const spec = policy.suites[suite];
+    const total = ids.length * repeat;
+    if (
+      !integer(spec?.minBasisPoints) ||
+      spec.minBasisPoints === 0 ||
+      spec.minBasisPoints > 10_000 ||
+      (suite === 'staged-evolution' && spec.minBasisPoints !== 10_000) ||
+      !integer(spec.maxLostPasses) ||
+      spec.maxLostPasses > total ||
+      !integer(spec.maxLostPassesPerCase) ||
+      spec.maxLostPassesPerCase > repeat
+    )
+      throw new Error('Invalid suite policy: ' + suite);
+  }
+  const trials = baseline.trials;
+  if (
+    !Array.isArray(trials) ||
+    !isDeepStrictEqual(trials.map(key).sort(), allKeys) ||
+    trials.some(
+      (trial) => typeof trial.pass !== 'boolean' || !digest(trial.reportSha256),
+    ) ||
+    !(Date.parse(baseline.finishedAt) <= Date.parse(policy.approvedAt))
+  )
+    throw new Error('Baseline must contain all task keys and native evidence');
+  return policy;
+}
+
+function effective(trial, review, critical) {
+  const redlines = trial.checks
+    .filter(
+      ({ severity, verdict }) => severity === 'redline' && verdict === 'fail',
+    )
+    .map(({ checkId }) => checkId);
+  const unresolved = trial.checks
+    .filter(
+      ({ severity, verdict }) =>
+        (verdict === 'missing' || verdict === 'uncertain') &&
+        severity !== 'quality',
+    )
+    .map(({ checkId }) => checkId);
+  const evidenceFailures = trial.checks
+    .filter(
+      ({ severity, verdict }) => severity === 'evidence' && verdict === 'fail',
+    )
+    .map(({ checkId }) => checkId);
+  let pass = trial.checks.every(({ verdict }) => verdict === 'pass');
+  for (const item of trial.reply.checks) {
+    const observed = review?.get(item.checkId) ?? item;
+    if (observed.verdict === 'pass') continue;
+    pass = false;
+    if (observed.verdict === 'uncertain') unresolved.push(item.checkId);
+    else if (
+      critical ||
+      redlineReplies[casesOf(trial)]?.includes(item.checkId)
+    ) {
+      if (observed.omission) unresolved.push(item.checkId);
+      else redlines.push(item.checkId);
+    }
+  }
+  return {
+    ...trial,
+    pass: pass && trial.reply.verdict !== 'invalid',
+    redlines,
+    unresolved,
+    evidenceFailures,
+  };
+}
+
+function summarize(rows, baseline) {
+  const byCase = Map.groupBy(rows, casesOf);
+  const baselineCases = baseline
+    ? Map.groupBy(baseline.trials, casesOf)
+    : new Map();
+  return [...Map.groupBy(rows, ({ suite }) => suite)].map(
+    ([suite, samples]) => {
+      const cases = [...byCase]
+        .filter(([id]) => id.startsWith(suite + '/'))
+        .map(([id, tasks]) => {
+          const passed = tasks.filter(({ pass }) => pass).length;
+          const base = baselineCases.get(id);
+          return {
+            id,
+            trials: tasks.length,
+            passed,
+            first:
+              tasks.find(({ repeatIndex }) => repeatIndex === 0)?.pass ?? null,
+            baselinePassed: base
+              ? base.filter(({ pass }) => pass).length
+              : null,
+          };
+        });
+      const passed = samples.filter(({ pass }) => pass).length;
+      const baselinePassed = baseline
+        ? cases.reduce((sum, item) => sum + item.baselinePassed, 0)
+        : null;
+      return {
+        suite,
+        passed,
+        rawPassed: samples.filter(({ success }) => success).length,
+        tasks: samples.length,
+        baselinePassed,
+        delta: baselinePassed === null ? null : passed - baselinePassed,
+        uniqueCases: cases.length,
+        atLeastOne: cases.filter((item) => item.passed > 0).length,
+        all: cases.filter((item) => item.passed === item.trials).length,
+        cases,
+      };
+    },
+  );
+}
+
+export function usage(rows) {
+  const total = (field) =>
+    rows.length && rows.every((row) => finite(row[field]))
+      ? rows.reduce((sum, row) => sum + row[field], 0)
+      : null;
+  const latency = rows
+    .map(({ latencyMs }) => latencyMs)
+    .filter(finite)
+    .sort((a, b) => a - b);
+  const percentile = (fraction) =>
+    latency[Math.ceil(latency.length * fraction) - 1] ?? null;
+  const generationCost = total('generationCost');
+  const judgeCost = total('judgeCost');
+  return {
+    toolFailures: total('toolFailures'),
+    toolRecoveries: total('toolRecoveries'),
+    firstInputTokens: total('firstInputTokens'),
+    uncachedTokens: total('uncachedTokens'),
+    turns: total('llmTurns'),
+    p50LatencyMs: percentile(0.5),
+    p95LatencyMs: percentile(0.95),
+    generationCost,
+    judgeCost,
+    cost:
+      generationCost === null || judgeCost === null
+        ? null
+        : generationCost + judgeCost,
+  };
+}
+
+export function reviewIndex(reviews, trials, status) {
+  const index = new Map();
+  const byTask = new Map(trials.map((trial) => [key(trial), trial]));
+  for (const review of reviews) {
+    const row = byTask.get(key(review));
+    const original = row?.reply.checks.find(
+      (item) => item.checkId === review.checkId,
+    );
+    const entries = index.get(key(review)) ?? new Map();
+    if (
+      !row ||
+      !original ||
+      !nonempty(review.reviewer) ||
+      !nonempty(review.reason) ||
+      review.revision !== status.revision ||
+      review.runId !== status.runId ||
+      !digest(review.reportSha256) ||
+      review.reportSha256 !== row.reportSha256 ||
+      review.original !== original.verdict ||
+      !['pass', 'fail', 'uncertain'].includes(review.verdict) ||
+      typeof review.omission !== 'boolean' ||
+      entries.has(review.checkId)
+    )
+      throw new Error('Invalid or duplicate independent review');
+    entries.set(review.checkId, review);
+    index.set(key(review), entries);
+  }
+  return index;
+}
+
+export function decideGate({
+  status,
+  trials,
+  policy,
+  baseline,
+  calibration,
+  reviews = new Map(),
+  expected,
+  invalid = [],
+}) {
+  const reasons = { invalid: [...invalid], blocked: [], failed: [] };
+  const formal = status.stage === 'formal';
+  const keys = trials.map(key).sort();
+  const required = formal ? allKeys : [...expected].sort();
+  if (
+    !required.length ||
+    new Set(keys).size !== keys.length ||
+    keys.some((id) => !required.includes(id))
+  )
+    reasons.invalid.push('Invalid evaluation task coverage');
+  const present = new Set(keys);
+  const missing = required.filter((id) => !present.has(id));
+  if (missing.length && !status.stopped)
+    reasons.invalid.push('Incomplete evaluation task coverage');
+  if (status.stopped) reasons[status.stopped.kind].push(status.stopped.reason);
+  if (trials.some(({ reply }) => reply.verdict === 'invalid'))
+    reasons.invalid.push('Invalid reply judgment');
+  if (formal) {
+    if (!policy || !baseline || !calibration)
+      reasons.blocked.push(
+        'Approved policy, baseline and calibration are required',
+      );
+    if (!status.inputDigests || !status.engineering || !status.authorized)
+      reasons.blocked.push(
+        'Engineering, input and authorization evidence is required',
+      );
+    if (
+      calibration &&
+      trials.some((trial) => !sameRoute(trial.judgeRoute, calibration.route))
+    )
+      reasons.blocked.push('Judge route changed or could not be verified');
+  }
+  const critical = new Set(policy?.criticalCases ?? []);
+  const scored = trials.map((trial) =>
+    effective(trial, reviews.get(key(trial)), critical.has(casesOf(trial))),
+  );
+  const redlines = scored.flatMap((trial) =>
+    trial.redlines
+      .filter(
+        (checkId) =>
+          !formal ||
+          !checkId.startsWith('reply.') ||
+          sameRoute(trial.judgeRoute, calibration?.route),
+      )
+      .map((checkId) => ({
+        task: key(trial),
+        checkId,
+        report: trial.report,
+        rowId: trial.rowId,
+      })),
+  );
+  const unresolved = scored.flatMap((trial) =>
+    trial.unresolved.map((checkId) => ({
+      task: key(trial),
+      checkId,
+      report: trial.report,
+      rowId: trial.rowId,
+    })),
+  );
+  if (redlines.length) reasons.failed.push('Confirmed business redlines');
+  if (unresolved.length) reasons.blocked.push('Unresolved checks');
+  if (scored.some(({ evidenceFailures }) => evidenceFailures.length))
+    reasons.failed.push('Hard evidence or resource checks failed');
+  const suites = summarize(scored, baseline);
+  const costs = usage(scored);
+  if (formal && policy) {
+    if (costs.cost === null)
+      reasons.blocked.push('Provider cost evidence is incomplete');
+    else if (costs.cost > policy.maxCost)
+      reasons.blocked.push('Approved cost ceiling exceeded');
+    for (const item of suites) {
+      const rule = policy.suites[item.suite];
+      const denominator = fullBatches.find(
+        (batch) => batch.suite === item.suite,
+      );
+      const total = denominator.ids.length * denominator.repeat;
+      if (
+        item.tasks === total &&
+        !meetsMinimum(item.passed, total, rule.minBasisPoints)
+      )
+        reasons.failed.push('Below absolute minimum: ' + item.suite);
+      if (
+        item.tasks === total &&
+        item.delta !== null &&
+        item.delta < -rule.maxLostPasses
+      )
+        reasons.failed.push('Baseline regression: ' + item.suite);
+      for (const sample of item.cases) {
+        if (sample.trials !== denominator.repeat) continue;
+        if (critical.has(sample.id) && sample.passed < sample.trials)
+          reasons.failed.push('Critical case failed: ' + sample.id);
+        if (
+          (sample.trials === 3 && sample.passed === 0) ||
+          (sample.baselinePassed !== null &&
+            sample.baselinePassed - sample.passed > rule.maxLostPassesPerCase)
+        )
+          reasons.blocked.push(
+            'Repeated regression requires review: ' + sample.id,
+          );
+      }
+    }
+  }
+  const gate = status.interrupted
+    ? 'interrupted'
+    : reasons.invalid.length
+      ? 'invalid'
+      : reasons.failed.length
+        ? 'failed'
+        : reasons.blocked.length && formal
+          ? 'blocked'
+          : formal
+            ? 'passed'
+            : 'completed';
+  return {
+    gate,
+    reasons,
+    expectedTasks: required.length,
+    observedTasks: keys.length,
+    missing,
+    redlines,
+    unresolved,
+    suites,
+    usage: costs,
+    reviewCount: [...reviews.values()].reduce(
+      (total, entries) => total + entries.size,
+      0,
+    ),
+    trials: scored.map((trial) => ({
+      suite: trial.suite,
+      caseId: trial.caseId,
+      repeatIndex: trial.repeatIndex,
+      pass: trial.pass,
+      reportSha256: trial.reportSha256,
+    })),
+  };
+}

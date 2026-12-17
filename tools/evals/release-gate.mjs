@@ -36,6 +36,7 @@ import {
   sameRoute,
   verifyCalibration,
 } from './calibration.mjs';
+import { decideGate, usage, validatePolicy } from './policy.mjs';
 const projects =
   'evidence-schema,evidence-cel,evidence-model-core,evidence-model-session,evidence-fulfillment,evidence-api,evidence-acceptance-compiler,evidence-sensors,evidence-mcp,evidence-agent,evidence-evals,evidence-delivery-pipeline,cli';
 const examples =
@@ -333,11 +334,20 @@ export async function runSuites({
   check,
   frozen,
   save,
+  stopAfterBatch,
 }) {
   const expected = specs.flatMap(taskKeys);
   const completed = new Set();
   status.expectedTasks = expected.length;
   status.unexecuted = expected;
+  const collected = () =>
+    status.batches.flatMap((item) =>
+      (item.results ?? []).map((trial) => ({
+        ...trial,
+        report: item.report,
+        reportSha256: item.sha256,
+      })),
+    );
   for (const spec of specs) {
     const file = join(dir, spec.name + '.json');
     const item = await execute(
@@ -362,20 +372,16 @@ export async function runSuites({
       for (const id of taskKeys(spec)) completed.add(id);
     status.unexecuted = expected.filter((id) => !completed.has(id));
     save();
-    if (
-      item.invalid &&
-      status.stage !== 'diagnostic' &&
-      status.stage !== 'focused'
-    )
+    if (item.invalid && status.stage === 'calibration')
       throw new Invalid(spec.name + ': ' + item.invalid);
+    const stop = stopAfterBatch?.(collected());
+    if (stop) {
+      status.stopped = stop;
+      save();
+      break;
+    }
   }
-  return status.batches.flatMap((item) =>
-    (item.results ?? []).map((trial) => ({
-      ...trial,
-      report: item.report,
-      reportSha256: item.sha256,
-    })),
-  );
+  return collected();
 }
 
 function failedCases(file) {
@@ -407,6 +413,9 @@ export async function main(options, signal) {
       'formal',
     ].includes(stage) ||
     (stage !== 'focused' && (options.case?.length || options.previous)) ||
+    (stage !== 'formal' &&
+      (options.policy || options.baseline || options.calibration)) ||
+    (stage !== 'replay' && (options.archive || options.human)) ||
     !!checkout === !!worktree
   )
     throw new Error(
@@ -503,7 +512,13 @@ export async function main(options, signal) {
       env,
       check,
     );
-    const extra = [reference?.file, options.previous, options.calibration]
+    const extra = [
+      reference?.file,
+      options.previous,
+      options.calibration,
+      options.policy,
+      options.baseline,
+    ]
       .filter(Boolean)
       .map((file) => resolve(file));
     if (stage === 'replay') {
@@ -535,6 +550,28 @@ export async function main(options, signal) {
         grader,
         promptfooVersion: versions.promptfoo,
       });
+      eligibility.inputs = {
+        judge: eligibility.fingerprint,
+        promptfoo: digestTree(root, ['libs/evidence-evals/promptfoo']),
+        examples: digestTree(root, ['examples']),
+        checks: sha256(readFileSync(join(root, 'tools/evals/checks.json'))),
+        graders: digestTree(root, ['libs/evidence-evals/dist/graders']),
+        sensorAssert: sha256(
+          readFileSync(
+            join(root, 'libs/evidence-evals/dist/promptfoo/sensorAssert.js'),
+          ),
+        ),
+        generation: sha256(
+          JSON.stringify({
+            model,
+            thinking: 'default',
+            catalog: reference.file
+              ? sha256(readFileSync(reference.file))
+              : null,
+          }),
+        ),
+      };
+      status.comparableInputs = eligibility.inputs;
       status.judgeFingerprint = eligibility.fingerprint;
       status.budget = options.budget;
       status.selection = specs.map(({ suite, ids, repeat, concurrency }) => ({
@@ -546,14 +583,58 @@ export async function main(options, signal) {
       status.unexecuted = specs.flatMap(taskKeys);
       if (stage === 'formal') {
         try {
-          if (!options.calibration)
+          if (!options.policy || !options.baseline || !options.calibration)
             throw new Error(
-              'Formal evaluation requires independently approved calibration',
+              'Formal evaluation requires an approved policy, baseline and calibration',
             );
-          eligibility.calibration = verifyCalibration(
+          const baselineStatus = json(resolve(options.baseline));
+          const calibration = verifyCalibration(
             json(resolve(options.calibration)),
             eligibility.fingerprint,
           );
+          const policyBytes = readFileSync(resolve(options.policy));
+          const policy = JSON.parse(policyBytes);
+          const baseline = {
+            runId: baselineStatus.runId,
+            inputs: baselineStatus.comparableInputs,
+            finishedAt: baselineStatus.finishedAt,
+            trials: baselineStatus.decision?.trials,
+          };
+          if (
+            baselineStatus.stage !== 'diagnostic' ||
+            !['completed', 'failed'].includes(baselineStatus.gate) ||
+            baselineStatus.batches
+              .filter((item) => item.results)
+              .some((item) =>
+                item.judgeUsage.routes.some(
+                  (route) => !sameRoute(route, calibration.route),
+                ),
+              ) ||
+            baselineStatus.decision?.reasons.invalid.length !== 0 ||
+            baselineStatus.decision?.unresolved.length !== 0 ||
+            policy.baselineSha256 !==
+              sha256(readFileSync(resolve(options.baseline))) ||
+            !(Date.parse(policy.approvedAt) <= Date.parse(status.startedAt))
+          )
+            throw new Error(
+              'Baseline is invalid or policy was not approved before the run',
+            );
+          eligibility.baseline = baseline;
+          eligibility.policy = validatePolicy(policy, {
+            baseline,
+            inputs: eligibility.inputs,
+          });
+          status.policy = {
+            id: policy.id,
+            sha256: sha256(policyBytes),
+            baselineRunId: baseline.runId,
+          };
+          eligibility.calibration = calibration;
+          if (
+            Date.now() - Date.parse(eligibility.calibration.approvedAt) >
+            policy.calibrationMaxAgeHours * 3_600_000
+          )
+            throw new Error('Calibration exceeds the approved validity period');
         } catch (error) {
           throw new Blocked(error.message);
         }
@@ -583,6 +664,7 @@ export async function main(options, signal) {
         env,
         checkInputs,
       );
+    status.engineering = true;
     if (stage === 'local') return 'completed';
     if (stage === 'replay') {
       const fixed = join(dir, 'fixed.json');
@@ -608,6 +690,7 @@ export async function main(options, signal) {
       );
       return 'completed';
     }
+    status.authorized = true;
     const results = await runSuites({
       specs,
       dir,
@@ -618,6 +701,28 @@ export async function main(options, signal) {
       check: checkInputs,
       frozen: eligibility.frozen,
       save,
+      stopAfterBatch:
+        eligibility.policy &&
+        ((rows) => {
+          const costs = usage(rows);
+          if (costs.cost !== null && costs.cost > eligibility.policy.maxCost)
+            return {
+              kind: 'blocked',
+              reason: 'Approved cost ceiling exceeded',
+            };
+          if (
+            rows.some((row) =>
+              row.checks.some(
+                (check) =>
+                  check.severity === 'redline' && check.verdict === 'fail',
+              ),
+            )
+          )
+            return {
+              kind: 'failed',
+              reason: 'Stopped after a confirmed structural redline',
+            };
+        }),
     });
     if (stage === 'calibration') {
       const calibration = status.batches.filter((item) => item.calibration);
@@ -648,12 +753,16 @@ export async function main(options, signal) {
       return status.calibrationEvidence.route ? 'completed' : 'blocked';
     }
     status.groups = groupViews(results);
-    if (status.batches.some((item) => item.invalid)) return 'invalid';
-    if (stage === 'formal') {
-      status.reason = 'Release policy has not been enabled';
-      return 'blocked';
-    }
-    return 'completed';
+    status.decision = decideGate({
+      status,
+      trials: results,
+      ...eligibility,
+      expected: specs.flatMap(taskKeys),
+      invalid: status.batches
+        .filter((item) => item.invalid)
+        .map((item) => item.name + ': ' + item.invalid),
+    });
+    return status.decision.gate;
   });
   return journalStatus;
 }
@@ -671,6 +780,8 @@ if (
       'human',
       'budget',
       'calibration',
+      'policy',
+      'baseline',
       'previous',
       'concurrency',
     ].map((k) => [k, { type: 'string' }]),

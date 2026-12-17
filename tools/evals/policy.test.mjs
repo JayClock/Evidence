@@ -1,0 +1,250 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fullBatches, taskKeys } from './batches.mjs';
+import {
+  decideGate,
+  meetsMinimum,
+  reviewIndex,
+  validatePolicy,
+} from './policy.mjs';
+
+const sha = 'a'.repeat(64);
+const route = { provider: 'fixture', model: 'judge', version: 'v1' };
+const expected = fullBatches.flatMap(taskKeys);
+const trials = expected.map((id) => {
+  const [suite, caseId, repeatIndex] = id.split('/');
+  return {
+    suite,
+    caseId,
+    repeatIndex: Number(repeatIndex),
+    success: true,
+    score: 1,
+    rowId: id,
+    report: suite + '.json',
+    reportSha256: sha,
+    checks: [{ checkId: 'readOnly', severity: 'redline', verdict: 'pass' }],
+    reply: {
+      verdict: 'pass',
+      checks: [{ checkId: 'reply.1', verdict: 'pass', omission: false }],
+    },
+    judgeRoute: route,
+    latencyMs: 100,
+    generationCost: 0.01,
+    judgeCost: 0.001,
+    toolFailures: 0,
+    toolRecoveries: 0,
+    firstInputTokens: 100,
+    uncachedTokens: 150,
+    llmTurns: 1,
+  };
+});
+const inputs = { judge: sha };
+const baseline = {
+  runId: 'baseline',
+  inputs,
+  finishedAt: '2025-01-01T00:00:00Z',
+  trials: trials.map((row) => ({ ...row, pass: true })),
+};
+const policy = {
+  version: 1,
+  id: 'fixture-policy',
+  approvedBy: { business: 'business', engineering: 'engineering' },
+  approvedAt: '2025-01-02T00:00:00Z',
+  baselineRunId: baseline.runId,
+  baselineSha256: sha,
+  inputs,
+  criticalCases: ['regression/S06'],
+  maxCost: 10,
+  calibrationMaxAgeHours: 48,
+  suites: {
+    regression: {
+      minBasisPoints: 9800,
+      maxLostPasses: 2,
+      maxLostPassesPerCase: 1,
+    },
+    'homepage-presets': {
+      minBasisPoints: 9500,
+      maxLostPasses: 1,
+      maxLostPassesPerCase: 1,
+    },
+    'staged-evolution': {
+      minBasisPoints: 10000,
+      maxLostPasses: 0,
+      maxLostPassesPerCase: 0,
+    },
+  },
+};
+const status = {
+  stage: 'formal',
+  runId: 'run',
+  revision: 'candidate',
+  inputDigests: inputs,
+  authorized: true,
+  engineering: true,
+};
+const options = {
+  status,
+  baseline,
+  policy,
+  expected,
+  trials,
+  calibration: { route },
+};
+const fail = (row, omission = true) => ({
+  ...row,
+  success: false,
+  reply: {
+    verdict: 'fail',
+    checks: [{ checkId: 'reply.1', verdict: 'fail', omission }],
+  },
+});
+const update = (ids, fn) =>
+  trials.map((row) => (ids.includes(row.rowId) ? fn(row) : row));
+
+test('uses the frozen denominators and compares unrounded integer boundaries', () => {
+  assert.equal(validatePolicy(policy, { baseline, inputs }), policy);
+  for (const [pass, total, bp, meets] of [
+    [99, 102, 9800, false],
+    [100, 102, 9800, true],
+    [17, 18, 9500, false],
+    [18, 18, 9500, true],
+  ])
+    assert.equal(meetsMinimum(pass, total, bp), meets);
+  const decline = ['regression/S07/1', 'regression/V01/1', 'regression/D01/1'];
+  const decision = (ids) =>
+    decideGate({ ...options, trials: update(ids, fail) });
+  assert.equal(decision([]).gate, 'passed');
+  assert.equal(decision(decline.slice(0, 2)).gate, 'passed');
+  assert.equal(decision(decline).gate, 'failed');
+  assert.equal(decision(['homepage-presets/HP02/1']).gate, 'failed');
+  assert.equal(decision(['staged-evolution/SE01/0']).gate, 'failed');
+  assert.equal(
+    decision(decline).suites.find(({ suite }) => suite === 'regression').tasks,
+    102,
+  );
+});
+
+test('preserves distinct failure, unavailable evidence and interruption reasons', () => {
+  const redline = (row) => ({
+    ...row,
+    checks: [{ checkId: 'readOnly', severity: 'redline', verdict: 'fail' }],
+  });
+  const none = decideGate({ ...options, trials: [] });
+  assert.equal(none.expectedTasks, 127);
+  assert.equal(none.gate, 'invalid');
+  assert.equal(
+    decideGate({ ...options, trials: update(['regression/S07/1'], redline) })
+      .gate,
+    'failed',
+  );
+  const blocked = decideGate({
+    ...options,
+    calibration: { route: { ...route, version: 'changed' } },
+  });
+  assert.equal(blocked.gate, 'blocked');
+  assert.match(blocked.reasons.blocked.join(), /route/);
+  assert.equal(decideGate({ ...options, policy: undefined }).gate, 'blocked');
+  const uncertainty = (row) => ({
+    ...row,
+    success: false,
+    reply: {
+      verdict: 'uncertain',
+      checks: [{ checkId: 'reply.1', verdict: 'uncertain' }],
+    },
+  });
+  assert.equal(
+    decideGate({
+      ...options,
+      trials: update(['regression/S07/1'], uncertainty),
+    }).gate,
+    'blocked',
+  );
+  assert.equal(
+    decideGate({
+      ...options,
+      status: { ...status, interrupted: true },
+      trials: [],
+    }).gate,
+    'interrupted',
+  );
+  const stopped = decideGate({
+    ...options,
+    status: {
+      ...status,
+      stopped: { kind: 'blocked', reason: 'Budget exhausted' },
+    },
+    trials: trials.slice(0, 18),
+  });
+  assert.equal(stopped.gate, 'blocked');
+  assert.equal(stopped.missing.length, 109);
+  assert.match(stopped.reasons.blocked.join(), /Budget exhausted/);
+  assert.equal(
+    decideGate({
+      ...options,
+      status: { ...status, stage: 'focused' },
+      trials: trials.slice(0, 3),
+      expected: expected.slice(0, 3),
+    }).gate,
+    'completed',
+  );
+});
+
+test('stores original and independent review while recomputing the same frozen reply', () => {
+  const id = 'regression/S06/0';
+  const altered = update([id], fail);
+  const row = altered.find((trial) => trial.rowId === id);
+  const review = {
+    suite: row.suite,
+    caseId: row.caseId,
+    repeatIndex: 0,
+    checkId: 'reply.1',
+    original: 'fail',
+    verdict: 'pass',
+    omission: false,
+    runId: status.runId,
+    revision: status.revision,
+    reportSha256: sha,
+    reviewer: 'reviewer',
+    reason: 'Same answer confirms the original terms.',
+  };
+  const reviews = reviewIndex([review], altered, status);
+  const result = decideGate({ ...options, trials: altered, reviews });
+  assert.equal(result.gate, 'passed');
+  assert.equal(result.reviewCount, 1);
+  const regression = result.suites.find(({ suite }) => suite === 'regression');
+  assert.equal(regression.rawPassed, 101);
+  assert.equal(regression.passed, 102);
+  assert.equal(row.reply.verdict, 'fail');
+  assert.throws(
+    () => reviewIndex([review, review], altered, status),
+    /duplicate/,
+  );
+  assert.throws(
+    () =>
+      reviewIndex(
+        [{ ...review, reportSha256: 'b'.repeat(64) }],
+        altered,
+        status,
+      ),
+    /Invalid/,
+  );
+});
+
+test('rejects absent approvals and baseline drift before a paid run', () => {
+  assert.throws(
+    () => validatePolicy({ ...policy, approvedBy: {} }, { baseline, inputs }),
+    /Missing policy/,
+  );
+  assert.throws(
+    () => validatePolicy(policy, { baseline, inputs: { judge: 'different' } }),
+    /comparable baseline/,
+  );
+  assert.throws(
+    () =>
+      validatePolicy(policy, {
+        baseline: { ...baseline, trials: trials.slice(1) },
+        inputs,
+      }),
+    /all task keys/,
+  );
+});
