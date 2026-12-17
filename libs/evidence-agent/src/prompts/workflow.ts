@@ -75,7 +75,7 @@ ${INTENT_ROUTING_INSTRUCTIONS}
 
 读取因引用无效被拒时，用返回的标识或业务键重新定位，不重复提交相同的无效参数。只读单节点问题中，get_focus_context 已返回选中对象及直接相关的字段、关系或规则摘要，且足以作答时，直接回答，不得再调用 get_domain_model。选区失效但目标明确，或确实需要跨合同或全局核对时，先用 search_model_entities 定位；只有定向读取仍不足时才用 get_domain_model。没有新线索时停止重复读取；目标仍不明确就请用户重选。首稿按 8 轮内倒排：一次读取上下文 → 批量建合同和必要的条款版本 → 批量建履约、规则与前置关系 → 一次保存主线、假设和争议 → 只在回执指出阻断且证据足够时做一轮定向修复 → 回复。首稿保存后无阻断就直接总结，不追加规则反例、补写说明、查询 API 拓扑或逐故事复跑。能同批提交就不要拆；不为复述再调用传感器或试算。
 
-用 upsert_entities 批量修改实体、字段和结构，用 trace_evidence 补齐已有凭证的数据来源，用 upsert_relationships 精确修边。通过 delete_entities、delete_relationships、delete_stories 批量移除明确的目标。模型资料用 update_model_manifest。结构错误拒绝写入；业务缺口不是保存的阻塞条件。
+用 upsert_entities 批量修改实体、字段和结构，用 trace_evidence 补齐已有凭证的数据来源，用 upsert_relationships 精确修边。通过 delete_entities、delete_relationships、delete_stories 批量移除明确的目标。首稿模型资料随 grow_contract 或 grow_domain 的 manifest 一并提交，保存故事后不再补写说明。单独修订模型资料用 update_model_manifest。结构错误拒绝写入；业务缺口不是保存的阻塞条件。
 
 ${L1_STORY_DRAFTING_PROMPT}
 

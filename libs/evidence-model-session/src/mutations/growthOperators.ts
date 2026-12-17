@@ -203,7 +203,9 @@ const ConfirmationDraftSchema = NamedDraftSchema.extend({
     .optional(),
   attributes,
   keyDataSources,
-  tracesTo,
+  tracesTo: tracesTo.describe(
+    '指向另一确认会组成同一履约的确认链。独立义务之间的前置核验用 rules 绑定前序确认，勿让后续确认再次关闭上游请求。',
+  ),
   callbackRoleRefs: z.array(EntityRefSchema).min(1).optional(),
 });
 const ConfirmationPairDraftSchema = z.strictObject({
