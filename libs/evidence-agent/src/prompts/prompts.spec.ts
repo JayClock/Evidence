@@ -283,6 +283,16 @@ describe('evidence modeling instructions', () => {
     expect(L1_STORY_DRAFTING_PROMPT).not.toMatch(/39 元|60 天|48 小时/);
   });
 
+  it('keeps recurring settlements separate and explains each version’s payment obligations', () => {
+    expect(STORMING_PROMPT).toMatch(/每个条款版本演练一笔完整履约[^。]+交接/);
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /逐版交代谁提交[^。]+谁核准[^。]+什么条件付款/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /currentChoice[^。]+基础版和替代版[^。]+本次演练采用哪版/,
+    );
+  });
+
   it('grounds presumptions in the same delivery and accounts for an earlier acceptance', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /推定验收条款[^。]+验收时点争议。[^。]+evidenceChain[^。]+同笔交付与验收的 asOf/,
@@ -291,7 +301,7 @@ describe('evidence modeling instructions', () => {
       /无另约且未提前验收[^。]+默认期限[^。]+提前实际验收/,
     );
     expect(WORKFLOW_PROMPT).toMatch(
-      /首稿保存后无阻断就直接总结[^。]+逐故事复跑/,
+      /首稿保存后无阻断就直接总结[^。]+不追加规则反例[^。]+逐故事复跑/,
     );
   });
 
@@ -313,7 +323,7 @@ describe('evidence modeling instructions', () => {
       /sourceStoryTitle 点名原主线[^。]+新增凭证和动作[^。]+原主线能否独立回放、合同履约能否独立审阅/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /止于提案或报价[^。]+不称已接受或签约。[^。]+不能证明本轮已复跑/,
+      /止于提案或报价[^。]+尚未接受[^。]+尚未签约。[^。]+不能证明本轮已复跑/,
     );
   });
 

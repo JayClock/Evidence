@@ -14,7 +14,7 @@ export const STORY_NARRATION_INSTRUCTIONS = `创建或修改故事步骤时，�
 
 依据本步事实、模拟演练数据、上述直接关联和 \`basedOn\` 直接引用的前置单据，写清本步的业务动作。首稿每步只用一句中文（最多 30 字），数值和时标留在演练字段；审阅补写时按需说明谁在何时凭哪份单据、向谁做了什么，并用本步 values 说明关键金额、数量或期限。不要在旁白中提及 \`role.domain\`：不写内部实现角色名或计算动作，只写业务结果。后续动作留给实际发生的步骤，不把时间相邻写成因果，模拟金额和日期按样本展示，正式条款与规则结果遵循模型。凭证名称用中文书名号，不加标签或格式强调；正文严禁 UUID、字段名、JSON、哈希、规则 ID 等开发术语。`;
 
-export const RULE_COUNTEREXAMPLE_INSTRUCTIONS = `仅在 upsert_stories 保存正向故事后，用 mutate_rules 给 precondition、eligibility、invariant 补 counterexamples。completion、breach、derivation 没有反例字段，grow_domain 或 grow_fulfillment 阶段不写反例。每条反例只写业务样本，填 id、title、storyId、atStepId，用 inputs 改变输入或用 basedOn 改变前置依据。expect 可补充业务响应断言。禁止填写 expectedStatus 或协议错误码，禁止在 expect 中写 $.status、$.code、$.failedRuleRef。验收按 rule.kind 自动推导 HTTP 状态码（${Object.entries(
+export const RULE_COUNTEREXAMPLE_INSTRUCTIONS = `修订规则或用户要求补充反例时，仅在 upsert_stories 保存正向故事后，用 mutate_rules 给 precondition、eligibility、invariant 补 counterexamples。completion、breach、derivation 没有反例字段，grow_domain 或 grow_fulfillment 阶段不写反例。每条反例只写业务样本，填 id、title、storyId、atStepId，用 inputs 改变输入或用 basedOn 改变前置依据。expect 可补充业务响应断言。禁止填写 expectedStatus 或协议错误码，禁止在 expect 中写 $.status、$.code、$.failedRuleRef。验收按 rule.kind 自动推导 HTTP 状态码（${Object.entries(
   RULE_REJECTION_CONTRACT,
 )
   .map(([kind, { status }]) => `${kind} → ${status}`)
