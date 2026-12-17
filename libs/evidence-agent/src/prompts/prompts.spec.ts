@@ -282,6 +282,19 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('preserves service scope, entitlement limits and refund routing in the reply', () => {
+    expect(MODELING_PROMPT).toMatch(/完整的服务单元[^。]+预约凭证/);
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /预约标的[^。]+服务人员、时段和扣减的权益/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /免费次数上限[^。]+样本实际使用量/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /退款[^。]+退回路径[^。]+处理阶段/,
+    );
+  });
+
   it('checks business replies against the actual receipts and agreed rate', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /争议举证时点名主张方[^。]+实际演练回执与字段值[^。]+费率或扣款标准及计费单位/,

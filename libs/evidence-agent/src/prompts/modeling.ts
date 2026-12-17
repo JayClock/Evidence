@@ -26,7 +26,7 @@ export const MODELING_PROMPT = `# 业务模型约束
 - 创建实体传唯一业务 key、英文 name 与中文 label，由系统生成 UUID。引用、定位和复用接受 key 或 UUID；同批尽量用 key。用 upsert_entities 更名，保留 UUID 并迁移衍生路由与故事 pathParameters。
 - ${BUSINESS_TIME_INSTRUCTIONS}
 - 询价与报价的责任由各自所属前期上下文的参与方角色（\`role.party\`）承担。合同的 \`roleRefs\` 绑定本合同上下文的两位签约角色。同一参与方可以在多个上下文各自扮演角色。
-- 用 grow_contract 一次声明双方、签前渠道、合同标的和核心条款。即使是服务、会员或约课合同，只要有明确的可预约、可核销、可扣减或待交付标的（如课包、教练时段、会员权益），就在 grow_contract.contracts[].subjectMatter 声明 Thing 并关联到合同。自研参与方与标的物归属 context.domain，在 grow_domain 中登记根、子实体、写规则和本地角色。在角色上用 playedBy 指明扮演方，在下游凭证或 Thing 上用 tracesTo 指向上游。
+- 用 grow_contract 一次声明双方、签前渠道、合同标的和核心条款。即使是服务、会员或约课合同，只要有明确的可预约、可核销、可扣减或待交付标的（如课包、教练时段、会员权益），就在 grow_contract.contracts[].subjectMatter 声明 Thing 并关联到合同。预约类服务用完整的服务单元命名标的，把选定的服务人员、时段和扣减数量落实到预约凭证。自研参与方与标的物归属 context.domain，在 grow_domain 中登记根、子实体、写规则和本地角色。在角色上用 playedBy 指明扮演方，在下游凭证或 Thing 上用 tracesTo 指向上游。
 - 先梳理业务承诺，再建自研持久化领域聚合。未持有领域上下文 contextRef 时，先用 inspect_context_map 定位目标 context.domain，再传入 contextRef 调用 get_aggregate_tree 或 list_domain_stories 核对聚合根与领域生命周期；查看全部时省略 contextRef，不猜 key。业务 stories 只读领域预置数据或调用能力。外采服务保留 role.third_party 或只读接口，不能推断本地写权限。成交定价留在业务合同和渠道。
 - 只有故事引用的操作才会发布。业务步骤只写事实。工作台在保存业务、违约或领域故事时同步自动生成的查阅故事。需要单独限定读者、查询参数或拒绝角色时，用 upsert_stories 的 read 条目提交独立 authored 查阅故事，引用已有 prerequisites 和 sourceStepRef，禁止将 GET 插进业务步骤。删除故事前解释依赖并确认连带影响。
 - 仅对明确自研的领域实体，用 upsert_entities 的 roleRefs 授权同一 context.domain 内的 role.party，禁止复用合同角色。根通过本地角色的扮演关系限定归属，子实体继承。immutable 为 true 的字段由服务维护。用 before_write 检查 previous 与 next，用 on_write 校验聚合子集合。通过 upsert_stories 的 domain 条目 独立记录建档和变更，用 journeys 的 prerequisites 引用其 ID。
