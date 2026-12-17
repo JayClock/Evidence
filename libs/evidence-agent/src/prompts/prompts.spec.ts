@@ -316,6 +316,9 @@ describe('evidence modeling instructions', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /推定验收条款[^。]+验收时点争议。[^。]+evidenceChain[^。]+同笔交付与验收的 asOf/,
     );
+    expect(L1_STORY_DRAFTING_PROMPT).toContain(
+      '在 currentChoice 明示本笔样本有无另约及是否提前验收',
+    );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /无另约且未提前验收[^。]+默认期限[^。]+提前实际验收/,
     );
