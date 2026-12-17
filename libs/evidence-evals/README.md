@@ -14,7 +14,7 @@ pnpm evals:grader-calibration
 pnpm evals:view
 ```
 
-The Vitest tests run entirely on loopback with scripted model responses. The modeling suites run the built-in Pi agent and a separate `llm-rubric` grading call. The defaults use `openai/gpt-4.1-mini` for modeling and `openai:chat:gpt-4.1-mini-2025-04-14` for grading. Supply `OPENAI_API_KEY` to use them. Set `EVIDENCE_EVAL_GRADER` to a Promptfoo provider ID to override the pinned judge in both grading and calibration. Reports and snapshots are stored locally. Model endpoints receive the case inputs and model or grading prompts.
+Vitest and the native Promptfoo fixtures use local scripted responses. The modeling suites call the Pi agent and a separate structured reply judge. The exploration commands default to `openai/gpt-4.1-mini` for modeling and `openai:chat:gpt-4.1-mini-2025-04-14` for judging. Set `OPENAI_API_KEY` to use them or configure a local provider. `EVIDENCE_EVAL_GRADER` overrides the judge for exploration. The release runner pins both configurations. Model endpoints receive the case inputs and their respective prompts.
 
 ## Run with local models
 
@@ -45,9 +45,9 @@ pnpm evals:capability --grader openai:chat:my-model
 
 ## Reading a run
 
-Each suite writes its native Promptfoo JSON under `dist/evals/` (`models.json` for the model matrix). Every modeling trial must pass both the deterministic checks and the binary business rubric. Promptfoo prints pass, failure, and error counts along with repeat stability for repeated cases.
+Each exploration suite writes its native Promptfoo JSON under `dist/evals/` (`models.json` for the model matrix). The two native assertions summarize structural checks and reply judgments. The underlying results stay in component metadata. Structural results record the check ID, evidence path, verdict and reason. Reply judgments record a verdict and excerpt or missing requirement per item. Release decisions use these results and the approved policy.
 
-In `pnpm evals:view`, press **Cmd+K** (**Ctrl+K** on Windows/Linux) to switch runs and filter by **Failed**. Open a result's **Evaluation** tab for assertion reasons and **Metadata** for the raw ACP `tool_call` and `tool_call_update` events, turn boundaries, before/after documents and final native sensor report. Tool IDs pair requests with their results. A `failed` status includes rejected calls. `turnEnds` gives the exclusive end index in `toolCalls` for each user turn. The table shows latency and separate provider and grading token totals. Provider cost uses the Pi model's configured price schedule. To view a report downloaded from CI, import it first with `pnpm exec promptfoo import dist/evals/regression.json`.
+In `pnpm evals:view`, press **Cmd+K** (**Ctrl+K** on Windows/Linux) to switch runs and filter by **Failed**. Open a result's **Evaluation** tab for assertion reasons and **Metadata** for the raw ACP `tool_call` and `tool_call_update` events, turn boundaries, before/after documents and final native sensor report. Tool IDs pair requests with their results. A `failed` status includes rejected calls. `turnEnds` gives the exclusive end index in `toolCalls` for each user turn. The table shows latency and separate provider and grading token totals. Provider cost uses the Pi model's configured price schedule. Import a native report from controlled local storage with `pnpm exec promptfoo import <report.json>`.
 
 With both `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` configured, new trials are traced as [Langfuse Experiments](https://langfuse.com/docs/evaluation/experiments/compare-experiments). Set `LANGFUSE_BASE_URL` to match your region or self-hosted v4 instance; `LANGFUSE_TRACING_ENVIRONMENT` defaults to `evaluation`. Use `--no-cache` for fresh traces. Each trial has one trace with all turns, model generations, and MCP calls. The two modeling assertion scores and redacted reasons are attached to its root observation. Without keys, Promptfoo produces the local results without Langfuse export.
 
@@ -55,7 +55,7 @@ Eval traces include redacted input, output and tool data by default when both ke
 
 Add cases under `promptfoo/cases/`. The `request` and optional `material` form the first message. `turns` contains subsequent messages in the same session. Put expected tool names and model changes under `checks` and describe the business answer in `criterion`. The `bilateralSkeleton` check is for single-contract drafts from an empty canvas: it verifies the root and two party roles, subject, specified pairs and stubs, and an optional request-only compensation branch. Extra evidence fails the check. All cases check native blockers, identity and patch safety, post-write sensors, and budgets of 18 calls and 200,000 model tokens excluding prompt cache reads unless overridden. Required calls must succeed. Set `readBeforeWrite` to the tool that must complete successfully before the first write attempt across the session. Other reads may come first. In a read-only session, the expected tool must still complete successfully. Use `pnpm evals:regression --filter-pattern '^C02' --repeat 1` to replay a single case.
 
-CI uses Promptfoo’s exit code at a 100% threshold and posts its native results and any Langfuse Experiment links to the PR. The workflow retains the native JSON artifacts. Optional repository secrets `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` enable reporting; set the `LANGFUSE_BASE_URL` repository variable for a different region or self-hosted instance. CI does not rerun the base revision: use Langfuse Experiments to select a previous run of the same suite as baseline. A lockfile-only change skips model calls unless it changes Pi or Promptfoo. On manual dispatch, select the suite to run.
+The pull-request job runs the local engineering, contract, example and evaluation fixtures and reports the scope it exercised. Protected manual jobs run the selected stage. CI summaries include the run identity, stage, coverage and counts. Native evidence stays on controlled storage.
 
 ## Desktop homepage drafts
 
@@ -81,7 +81,7 @@ Review the affected cases before changing an instruction. Run the matrix and abl
 
 ## Grader calibration
 
-`pnpm evals:grader-calibration` checks 22 development answers using the Evidence echo provider. G01–G06 cover the original controls. G07–G14 retain the original polarities with updated short replies. G15–G22 cover longer replies. Shared criteria in `promptfoo/criteria/` serve production, calibration, independent holdout and fixed replay. Each positive uses `llm-rubric`, each negative uses `not-llm-rubric`. Only reply-visible requirements belong in the rubric. Native checks cover the underlying model and receipts.
+The calibration stage checks 22 development answers using the Evidence echo provider. The case metadata contains the expected pass or fail label, which stays outside the judge input. The shared criteria in `promptfoo/criteria/` cover reply-visible facts. Native checks cover the model, write receipts and actual replay. A negative sample counts as correct only when the judge returns a definite failure. Uncertain verdicts, malformed responses and service errors have separate counts.
 
 The independent H01–H08 pairs are reserved for a frozen decision. Replace any holdout used for tuning. CI checks mapping, polarity and rendered requests against a local fixture. The fixture checks wiring only. With an authorized reference judge, require 22/22 development and 8/8 holdout. Keep historical scores with their original revisions.
 
@@ -116,7 +116,7 @@ Pass the completed file to replay or the pinned replay stage using --human. The 
 
 ### Review notes for the frozen sample
 
-The 21 structural verdicts reproduce three failures (S06 repeats 1 and 2, HP03 repeat 2). There are 25 failed tool receipts across the sample and zero evaluation errors. A later successful call alone does not establish that it resolved the original rejection.
+The initial archive reproduced three structural failures under the previous checker (S06 repeats 1 and 2, HP03 repeat 2). The current replay reports each change against its original verdict. It also finds two HP02 repeats that accept a second request for the same round and one HP02 repeat whose available evidence cannot establish the two-round constraint. There are 25 failed tool receipts across the sample. A later successful receipt for the same tool is counted as a possible recovery.
 
 | Evidence     | Question and counterexample                                                                                                                                                                   | Owner and missing evidence                                                                                                                                  |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -127,20 +127,31 @@ The 21 structural verdicts reproduce three failures (S06 repeats 1 and 2, HP03 r
 
 The original S07 and HP02 controls each passed all three repeats. No human labels, new judge verdicts or agent improvement claims are implied.
 
-## Pinned gate
+## Pinned evaluation runner
 
-Run the committed entry point from the repository root. Choose a full reviewed SHA, a new checkout outside the development directory and a new private output directory. The default local stage installs frozen dependencies, builds and tests 13 projects and verifies the exact 15 tracked example roots. Local success covers only that stage.
+Run the committed entry point from the repository root with the full candidate SHA, a new verification worktree outside the development checkout, and a fresh private output directory.
 
-    node tools/evals/release-gate.mjs --revision "$REV" --worktree "$VERIFY_DIR" --output "$RUN_DIR"
+```sh
+node tools/evals/release-gate.mjs --revision "$REV" --worktree "$VERIFY_DIR" --output "$RUN_DIR"
+```
 
-Add --stage replay --archive "$ARCHIVE" to include local structural replay after the examples. Add --human "$REVIEWS" to compare the historical judge with accepted reviews. This stage never calls a judge.
+| Stage         | Scope                                                                                                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `local`       | Build, tests, example verification and offline evaluation fixtures.                                                                                                                    |
+| `replay`      | Replay the 21 frozen answers offline using `--archive "$ARCHIVE"`. Use `--human "$LABELS"` to attach historical labels.                                                                |
+| `calibration` | Judge the 22 development and eight holdout answers independently of the Agent.                                                                                                         |
+| `focused`     | Select `--case regression/S06` and any additional `--case` flags, or use `--previous "$PRIOR_STATUS"`. The runner records the included related cases and runs every configured repeat. |
+| `diagnostic`  | Evaluate the full task manifest and retain evidence from independent suites through local batch failures.                                                                              |
+| `formal`      | Evaluate a pinned candidate against the full manifest, an approved policy, baseline and valid calibration. Only this stage can produce a G1 `passed`.                                  |
 
-Once authorized for judge-only calibration, set OPENAI_API_BASE_URL and OPENAI_API_KEY for the approved HTTPS endpoint. Local Magpie over HTTP on 127.0.0.1 additionally requires EVIDENCE_PI_AGENT_DIR pointing at the matching model catalog. The pinned judge is `openai:responses:auto/gpt-6.2-sol`. The following stage schedules 21 fixed replies, 22 development cases and eight holdout cases with the pinned judge. The provider enforces the spending limit. Missing flip explanations stop the run and leave the fixed report for review. Use a fresh run for formal acceptance.
+The full manifest contains 47 cases and 127 trials across homepage presets (18), regression (102) and staged evolution (7). A and B list 12 and nine trial keys from those same results. The runner validates native output and its exact inputs, task keys, cache state and assertion counts. Exit 100 is a valid ordinary failure only when the native report accounts for it. Missing or corrupt evidence remains visible in `status.json`. Repeats of one case are reported together.
 
-    node tools/evals/release-gate.mjs --revision "$REV" --worktree "$VERIFY_DIR" --output "$RUN_DIR" --stage calibration --archive "$ARCHIVE" --human "$REVIEWS" --authorize --budget "$APPROVED_BUDGET"
+For a controlled online stage, supply `--authorize --budget "$APPROVED_BUDGET"`. Configure the provider-side spending limit before the run. The runner records the approval reference and applies the approved formal cost ceiling after each suite. Set `OPENAI_API_BASE_URL` and `OPENAI_API_KEY` for the approved endpoint. Generation and loopback HTTP calibration also need `EVIDENCE_PI_AGENT_DIR` with the matching Magpie `openai-responses` catalog. The pinned grader is `openai:responses:auto/gpt-6.2-sol`. Use fresh paths for each invocation. `--concurrency` controls the number of simultaneous tasks per suite and defaults to two.
 
-The manual release-local and release-formal jobs use --checkout in an isolated CI checkout. Use a protected release-formal environment and an approved self-hosted runner with private archive and review paths (P5_ARCHIVE and P5_REVIEWS). Archive the run directory on controlled storage before runner cleanup. CI summarizes counts only.
+First collect `calibrationEvidence` from a controlled calibration run. The domain reviewer approves a copy with `reviewer`, `approvedAt`, `expiresAt` and `drift: false`. The fingerprint binds the judge implementation, projection, configuration, endpoint, criteria and labeled datasets. Reuse requires the same verified provider, backend model and version in the native responses. A changed dependency, unverified route, expired record or detected drift blocks reuse.
 
-For an authorized run add --stage formal --authorize --budget "$APPROVED_BUDGET" --archive "$ARCHIVE" --human "$LABELS". The budget records external approval. Enforce the spending limit at the provider. Set EVIDENCE_PI_AGENT_DIR to an isolated models.json directory with the Magpie model `auto/gpt-6.2-sol` configured for `openai-responses` at OPENAI_API_BASE_URL. Both generation and judging use that model in separate requests. Supply OPENAI_API_KEY separately. Use the completed review file above or human labels with a reviewer and reason. For each changed js or judge verdict include a matching nested object with pass and explanation. The runner checks the full 22 and 8 calibration case lists before spending, then runs fixed replay, calibration, targeted and full suites in order. Missing calibration inputs block the formal stage. The formal runner schedules all 12 targeted A trials concurrently, waits for a passing batch, then schedules all 9 targeted B trials concurrently. Full suites start after B passes and use their own concurrency settings.
+A formal run takes `--calibration "$CALIBRATION" --baseline "$BASELINE_STATUS" --policy "$POLICY"`. Use a complete diagnostic status with comparable inputs for the baseline. The policy JSON records `version: 1`, `id`, `approvedBy.business`, `approvedBy.engineering`, `approvedAt`, `baselineRunId`, `baselineSha256`, `inputs` copied from the diagnostic `comparableInputs`, `criticalCases` as `suite/caseId`, `maxCost`, and `calibrationMaxAgeHours`. Each entry in `suites` specifies `minBasisPoints`, `maxLostPasses` and `maxLostPassesPerCase`. Reviewers freeze these values before the formal run. Keep the approved file and evidence in the protected release environment. CI reads their paths from `P5_CALIBRATION`, `P5_BASELINE` and `P5_POLICY`.
 
-Review status.json, logs and report digests before explicitly removing the dedicated worktree. A failed, invalid or interrupted run must keep its own directory. Choose fresh paths for a retry.
+For a disputed reply, use `--stage replay --review-run "$SOURCE_RUN_DIR" --review-file "$REVIEWS"` with the same candidate SHA. Each review entry identifies the source `runId`, `revision`, `suite`, `caseId`, `repeatIndex`, `checkId`, `reportSha256`, `original` verdict, revised `verdict`, boolean `omission`, `reviewer` and `reason`. The output records both results against the same native report and never regenerates an answer.
+
+Keep run directories private, including native reports, logs and any review records. `status.json` records report hashes and row IDs for tracing each finding. The generated CI summary excludes raw answers, documents, receipts and HTTP headers. Preserve the original directories for incomplete and interrupted runs. Rerun formal in a fresh worktree after fixing a failure. Desktop G2 remains a separate decision.

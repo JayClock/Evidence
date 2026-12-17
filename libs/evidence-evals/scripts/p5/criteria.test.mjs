@@ -92,10 +92,21 @@ test('native Promptfoo preserves structured judgments for all configured calibra
   const fixture = join(dir, 'fixture.mjs');
   await writeFile(
     fixture,
-    `export default class Fixture {
-    id() { return 'fixture'; }
-    async callApi() { return { output: 'fixture' }; }
-  }`,
+    `const document = {
+      manifest: { type: 'fm_model', id: 'untitled', name: 'Untitled model', ruleLanguage: 'CEL', entryContextRefs: [] },
+      entities: [], relationships: [], rules: [], stories: [], readStories: [], journeys: [],
+    };
+    export default class Fixture {
+      id() { return 'evidence-pi:magpie:${model}:default:omit-none'; }
+      async callApi() {
+        return { output: 'fixture', tokenUsage: { total: 3, cached: 0 }, cost: 0,
+          metadata: { beforeDocument: document, finalDocument: document, sensorOutcome: { report: { issues: [] } },
+            toolCalls: [], writeTools: [], turnEnds: [0], turnOutputs: ['fixture'],
+            turnSnapshots: [{ turn: 1, document }], draftMetrics: { llmTurns: 1 }
+          }
+        };
+      }
+    }`,
   );
   const byCase = new Map();
   const probes = fullBatches
@@ -128,17 +139,18 @@ test('native Promptfoo preserves structured judgments for all configured calibra
         if (criteria.has(target)) byCase.set(item.vars.answer, target);
       }
     } else args.push('--providers', 'file://' + fixture);
+    let exitCode = 0;
     try {
       await run(process.execPath, [cli, ...args], { cwd: root, env });
     } catch (error) {
       if (batch.echo || error.code !== 100) throw error;
+      exitCode = error.code;
     }
     const report = JSON.parse(await readFile(output, 'utf8'));
-    if (batch.echo)
-      assert.equal(
-        validateReport(report, batch, frozen, 0).passed,
-        batch.ids.length,
-      );
+    const validated = validateReport(report, batch, frozen, exitCode);
+    if (batch.echo) assert.equal(validated.passed, batch.ids.length);
+    else
+      assert.equal(validated.results.length, batch.ids.length * batch.repeat);
     const rows = report.results.results;
     assert.equal(rows.length, batch.ids.length * batch.repeat);
     const calls = seen.slice(start);

@@ -7,64 +7,93 @@ on:
       - 'libs/evidence-agent/**'
       - 'libs/evidence-sensors/**'
       - 'libs/evidence-mcp/**'
+      - 'libs/evidence-schema/**'
       - 'libs/evidence-model-core/**'
       - 'libs/evidence-fulfillment/**'
       - 'libs/evidence-model-session/**'
       - 'libs/evidence-evals/**'
-      - 'examples/**/.evidence/model/**'
-      - 'examples/*/README.md'
+      - 'examples/**'
       - '.github/workflows/agent-evals.yml'
       - 'pnpm-lock.yaml'
   workflow_dispatch:
     inputs:
-      suite:
-        description: Evaluation suite
+      stage:
+        description: Evaluation stage
         type: choice
         required: true
-        default: regression
-        options:
-          [
-            regression,
-            capability,
-            ablation,
-            matrix,
-            grader-calibration,
-            release-local,
-            release-formal,
-          ]
+        default: local
+        options: [local, replay, calibration, focused, diagnostic, formal]
       revision:
-        description: Full approved commit for release runs
+        description: Full candidate SHA, required for controlled runs
+        type: string
+      cases:
+        description: Space-separated suite/case IDs for focused evaluation
         type: string
       budget:
-        description: Approved formal evaluation budget and review reference
+        description: Approved provider budget reference
         type: string
       authorize:
-        description: Authorize fixed judging, calibration and fresh generation
+        description: Authorize paid calls within the approved provider budget
         type: boolean
         default: false
 
 permissions:
   contents: read
-  pull-requests: write
+
+defaults:
+  run:
+    shell: bash
 
 concurrency:
-  group: agent-evals-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  NX_DAEMON: 'false'
-  PROMPTFOO_DISABLE_TELEMETRY: '1'
-  PROMPTFOO_DISABLE_UPDATE: '1'
+  group: agent-evals-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  release:
-    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.suite, 'release-') && (inputs.suite == 'release-local' || (inputs.authorize && inputs.budget != ''))
-    runs-on: ${{ inputs.suite == 'release-formal' && 'self-hosted' || 'ubuntu-latest' }}
-    environment: ${{ inputs.suite }}
-    permissions:
-      contents: read
+  local:
+    if: github.event_name == 'pull_request' || inputs.stage == 'local'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Run offline evaluation checks
+        env:
+          REVISION: ${{ inputs.revision || github.sha }}
+        run: >-
+          node tools/evals/release-gate.mjs --checkout --revision "$REVISION"
+          --output "$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --stage local
+      - name: Summarize the PR scope
+        if: always()
+        run: |
+          file="$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/status.json"
+          if [[ -f "$file" ]]; then
+            jq '{runId, revision, stage, gate, batches: [.batches[] | {name, exitCode}]}' "$file" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  controlled:
+    if: github.event_name == 'workflow_dispatch' && inputs.stage != 'local'
+    runs-on: self-hosted
+    environment: ${{ inputs.stage == 'formal' && 'release-formal' || 'evaluation-controlled' }}
     timeout-minutes: 360
     steps:
+      - name: Check the requested scope
+        env:
+          REVISION: ${{ inputs.revision }}
+          STAGE: ${{ inputs.stage }}
+          AUTHORIZED: ${{ inputs.authorize }}
+          BUDGET: ${{ inputs.budget }}
+        run: |
+          [[ "$REVISION" =~ ^[a-f0-9]{40}$ ]]
+          if [[ "$STAGE" != replay ]]; then
+            [[ "$AUTHORIZED" == true && -n "$BUDGET" ]]
+          fi
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.revision }}
@@ -74,126 +103,44 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Run the pinned gate
+      - name: Run the pinned evaluation
         env:
           REVISION: ${{ inputs.revision }}
-          SUITE: ${{ inputs.suite }}
+          STAGE: ${{ inputs.stage }}
+          CASES: ${{ inputs.cases }}
           BUDGET: ${{ inputs.budget }}
           ARCHIVE: ${{ vars.P5_ARCHIVE }}
-          HUMAN: ${{ vars.P5_REVIEWS }}
+          REVIEWS: ${{ vars.P5_REVIEWS }}
+          CALIBRATION: ${{ vars.P5_CALIBRATION }}
+          BASELINE: ${{ vars.P5_BASELINE }}
+          POLICY: ${{ vars.P5_POLICY }}
           EVIDENCE_PI_AGENT_DIR: ${{ vars.EVIDENCE_PI_AGENT_DIR }}
           OPENAI_API_BASE_URL: ${{ vars.OPENAI_API_BASE_URL }}
-          OPENAI_API_KEY: ${{ inputs.suite == 'release-formal' && secrets.OPENAI_API_KEY || '' }}
+          OPENAI_API_KEY: ${{ inputs.stage != 'replay' && secrets.OPENAI_API_KEY || '' }}
         run: |
-          args=(--checkout --revision "$REVISION" --output "$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT")
-          if [[ "$SUITE" == release-formal ]]; then
-            args+=(--stage formal --authorize --budget "$BUDGET" --archive "$ARCHIVE" --human "$HUMAN")
+          file="$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          args=(--checkout --revision "$REVISION" --stage "$STAGE" --output "$file")
+          if [[ "$STAGE" == replay ]]; then
+            args+=(--archive "$ARCHIVE")
+            if [[ -n "$REVIEWS" ]]; then args+=(--human "$REVIEWS"); fi
+          else
+            args+=(--authorize --budget "$BUDGET")
+          fi
+          if [[ "$STAGE" == focused ]]; then
+            read -r -a ids <<< "$CASES"
+            for id in "${ids[@]}"; do args+=(--case "$id"); done
+          fi
+          if [[ "$STAGE" == formal ]]; then
+            args+=(--calibration "$CALIBRATION" --baseline "$BASELINE" --policy "$POLICY")
           fi
           node tools/evals/release-gate.mjs "${args[@]}"
-      - name: Summarize without uploading native reports
+          if [[ "$STAGE" == formal ]]; then
+            jq -e --arg revision "$REVISION" '.stage == "formal" and .revision == $revision and .gate == "passed" and .decision.gate == "passed" and .decision.expectedTasks == 127 and .decision.observedTasks == 127 and (.runId | length > 0) and (.policy.sha256 | length == 64) and (.calibration.sha256 | length == 64)' "$file/status.json"
+          fi
+      - name: Summarize the evaluated scope
         if: always()
         run: |
           file="$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/status.json"
           if [[ -f "$file" ]]; then
-            jq '{runId, revision, stage, gate, batches: [.batches[] | {name, exitCode, counts}]}' "$file" >> "$GITHUB_STEP_SUMMARY"
+            jq '{runId, revision, stage, gate, policy, calibration, selection, batches: [.batches[] | {name, exitCode, counts, calibration}], decision: (.decision | if . then {expectedTasks, observedTasks, usage, suites, redlines: (.redlines | length), unresolved: (.unresolved | length)} else null end)}' "$file" >> "$GITHUB_STEP_SUMMARY"
           fi
-
-  select:
-    if: "!startsWith(inputs.suite, 'release-')"
-    runs-on: ubuntu-latest
-    outputs:
-      evaluate: ${{ steps.changes.outputs.evaluate }}
-      calibrate: ${{ steps.changes.outputs.calibrate }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - id: changes
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          evaluate=true
-          calibrate=false
-          if [[ -n "$BASE_SHA" ]]; then
-            files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
-            lock=$(git diff --unified=0 "$BASE_SHA...$HEAD_SHA" -- pnpm-lock.yaml)
-            if grep -Eq '^[-+].*(@earendil-works/pi-(coding-agent|ai)|promptfoo)' <<< "$lock"; then
-              echo 'Pi or Promptfoo changed. Run the model matrix before upgrading.' >> "$GITHUB_STEP_SUMMARY"
-            elif [[ "$files" == pnpm-lock.yaml ]]; then
-              evaluate=false
-              echo 'Skipped model calls for an unrelated lockfile update.' >> "$GITHUB_STEP_SUMMARY"
-            fi
-            if grep -Eq '^(tools/evals/|libs/evidence-evals/(scripts/p5/|src/(graders|promptfoo)/|promptfoo/(criteria/|defaults.yaml|rubric-prompt.txt|(cases/)?grader-(calibration|holdout).yaml|cases/(storming|second-example-variation|homepage-presets).yaml)))' <<< "$files"; then calibrate=true; fi
-          fi
-          echo "evaluate=$evaluate" >> "$GITHUB_OUTPUT"
-          echo "calibrate=$calibrate" >> "$GITHUB_OUTPUT"
-
-  evaluate:
-    needs: select
-    if: needs.select.outputs.evaluate == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm api:setup
-      - name: Verify model access is configured
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: test -n "$OPENAI_API_KEY" || { echo 'Set the OPENAI_API_KEY repository secret.' >&2; exit 1; }
-      - name: Run Promptfoo suites
-        shell: bash
-        env:
-          SUITE: ${{ inputs.suite || 'regression' }}
-          CALIBRATE: ${{ needs.select.outputs.calibrate }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
-          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
-          LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
-          PROMPTFOO_PASS_RATE_THRESHOLD: '100'
-          FORCE_COLOR: '0'
-        run: |
-          suites=("$SUITE")
-          if [[ "$CALIBRATE" == true ]]; then suites+=(grader-calibration); fi
-          summary="$RUNNER_TEMP/agent-evals.md"
-          printf '## Agent evaluations\n' > "$summary"
-          failed=0
-          for suite in "${suites[@]}"; do
-            log="$RUNNER_TEMP/agent-eval-$suite.log"
-            status=0
-            pnpm "evals:$suite" --no-table --no-cache 2>&1 | tee "$log" || status=$?
-            if (( status != 0 )); then failed=1; fi
-            {
-              printf '\n### %s (exit %s)\n\n' "$suite" "$status"
-              printf '```text\n'
-              awk '/^Results:$/ { n=3; print; next } n > 0 { print; n-- }' "$log"
-              printf '```\n\n'
-              grep -E '^Langfuse Experiment: https?://[^[:space:]]+$' "$log" || true
-            } >> "$summary"
-          done
-          tee -a "$GITHUB_STEP_SUMMARY" < "$summary"
-          exit "$failed"
-      - name: Comment with Promptfoo results
-        if: "!cancelled() && github.event_name == 'pull_request'"
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('node:fs');
-            const summary = process.env.RUNNER_TEMP + '/agent-evals.md';
-            if (!fs.existsSync(summary)) return;
-            const body = fs.readFileSync(summary, 'utf8');
-            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
-      - uses: actions/upload-artifact@v4
-        if: "!cancelled() && hashFiles('dist/evals/*.json') != ''"
-        with:
-          name: agent-evals
-          path: dist/evals/*.json

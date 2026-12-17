@@ -36,7 +36,7 @@ import {
   sameRoute,
   verifyCalibration,
 } from './calibration.mjs';
-import { decideGate, usage, validatePolicy } from './policy.mjs';
+import { decideGate, reviewIndex, usage, validatePolicy } from './policy.mjs';
 const projects =
   'evidence-schema,evidence-cel,evidence-model-core,evidence-model-session,evidence-fulfillment,evidence-api,evidence-acceptance-compiler,evidence-sensors,evidence-mcp,evidence-agent,evidence-evals,evidence-delivery-pipeline,cli';
 const examples =
@@ -150,21 +150,28 @@ export function journal(dir, revision, stage, signal) {
         detached: true,
         stdio: ['ignore', fd, fd],
       });
+      let forceStop;
+      const kill = (signal) => {
+        if (!child.pid) return;
+        try {
+          process.kill(-child.pid, signal);
+        } catch (error) {
+          if (error.code !== 'ESRCH') throw error;
+        }
+      };
       const stop = () => {
-        if (child.pid)
-          try {
-            process.kill(-child.pid, 'SIGTERM');
-          } catch (error) {
-            if (error.code !== 'ESRCH') throw error;
-          }
+        kill('SIGTERM');
+        forceStop = setTimeout(() => kill('SIGKILL'), 5_000).unref();
       };
       signal.addEventListener('abort', stop, { once: true });
+      if (signal.aborted) stop();
       try {
         [item.exitCode, item.signal] = await once(child, 'close');
       } catch (error) {
         item.executionError = error.code ?? error.name;
       } finally {
         signal.removeEventListener('abort', stop);
+        clearTimeout(forceStop);
       }
     } finally {
       closeSync(fd);
@@ -399,6 +406,73 @@ function failedCases(file) {
   );
 }
 
+function inspectReviewedRun(directory, reviewFile, status, context) {
+  const prior = json(join(directory, 'status.json'));
+  if (
+    !['focused', 'diagnostic', 'formal'].includes(prior.stage) ||
+    prior.revision !== status.revision ||
+    !prior.finishedAt ||
+    !prior.inputDigests ||
+    !Array.isArray(prior.selection) ||
+    !prior.selection.length
+  )
+    throw new Invalid('Review requires a finished journal for this revision');
+  const specs = scheduledBatches(prior.stage, {
+    cases: prior.selection.flatMap(({ suite, ids }) =>
+      ids.map((id) => `${suite}/${id}`),
+    ),
+    concurrency: prior.selection[0].concurrency,
+  });
+  if (
+    !isDeepStrictEqual(
+      prior.selection,
+      specs.map(({ suite, ids, repeat, concurrency }) => ({
+        suite,
+        ids,
+        repeat,
+        concurrency,
+      })),
+    )
+  )
+    throw new Invalid('Review selection does not match the frozen manifest');
+  const expected = specs.flatMap(taskKeys);
+  const trials = [];
+  for (const spec of specs) {
+    const item = prior.batches.find((entry) => entry.name === spec.name);
+    if (!item?.results) continue;
+    const file = join(directory, spec.name + '.json');
+    const bytes = readFileSync(file);
+    if (sha256(bytes) !== item.sha256)
+      throw new Invalid('Reviewed native report has changed');
+    const { results } = validateReport(
+      JSON.parse(bytes),
+      spec,
+      context,
+      item.exitCode,
+    );
+    trials.push(
+      ...results.map((trial) => ({
+        ...trial,
+        report: item.report,
+        reportSha256: item.sha256,
+      })),
+    );
+  }
+  const reviews = json(reviewFile);
+  if (!Array.isArray(reviews) || !reviews.length)
+    throw new Invalid('Expected independent reply reviews');
+  const indexed = reviewIndex(reviews, trials, prior);
+  const input = { status, trials, expected };
+  return {
+    sourceRunId: prior.runId,
+    sourceStage: prior.stage,
+    originalGate: prior.gate,
+    reviews,
+    original: decideGate(input),
+    reviewed: decideGate({ ...input, reviews: indexed }),
+  };
+}
+
 export async function main(options, signal) {
   const { revision, stage = 'local', checkout, worktree } = options;
   if (
@@ -415,7 +489,13 @@ export async function main(options, signal) {
     (stage !== 'focused' && (options.case?.length || options.previous)) ||
     (stage !== 'formal' &&
       (options.policy || options.baseline || options.calibration)) ||
-    (stage !== 'replay' && (options.archive || options.human)) ||
+    (stage !== 'replay' &&
+      (options.archive ||
+        options.human ||
+        options.reviewRun ||
+        options.reviewFile)) ||
+    !!options.reviewRun !== !!options.reviewFile ||
+    (options.reviewRun && (options.archive || options.human)) ||
     !!checkout === !!worktree
   )
     throw new Error(
@@ -518,10 +598,12 @@ export async function main(options, signal) {
       options.calibration,
       options.policy,
       options.baseline,
+      options.reviewFile,
+      options.reviewRun && join(options.reviewRun, 'status.json'),
     ]
       .filter(Boolean)
       .map((file) => resolve(file));
-    if (stage === 'replay') {
+    if (stage === 'replay' && !options.reviewRun) {
       if (!options.archive) throw new Invalid('Missing frozen archive');
       readArchive(options.archive);
       if (options.human) extra.push(resolve(options.human));
@@ -533,7 +615,7 @@ export async function main(options, signal) {
         extra.push(resolve(options.archive, file));
     }
     const eligibility = {};
-    if (online) {
+    if (online || options.reviewRun) {
       const build = pathToFileURL(join(root, 'libs/evidence-evals/dist') + '/');
       const { caseChecks } = await import(
         new URL('graders/caseChecks.js', build)
@@ -545,6 +627,8 @@ export async function main(options, signal) {
         parseChecks: (value) => caseChecks.parse(value),
         parseRequirements: replyRequirements,
       });
+    }
+    if (online) {
       eligibility.fingerprint = judgeFingerprint(root, {
         endpoint: reference.env.OPENAI_API_BASE_URL,
         grader,
@@ -664,8 +748,43 @@ export async function main(options, signal) {
         env,
         checkInputs,
       );
+    if (stage === 'local') {
+      const fixtures = git(
+        root,
+        'ls-files',
+        'tools/evals/*.test.mjs',
+        scripts + '/*.test.mjs',
+      ).split('\n');
+      await batch(
+        'eval-fixtures',
+        root,
+        [process.execPath, '--test', ...fixtures],
+        env,
+        checkInputs,
+      );
+    }
     status.engineering = true;
     if (stage === 'local') return 'completed';
+    if (options.reviewRun) {
+      const review = inspectReviewedRun(
+        resolve(options.reviewRun),
+        resolve(options.reviewFile),
+        status,
+        eligibility.frozen,
+      );
+      const bytes = JSON.stringify(review, null, 2);
+      writeFileSync(join(dir, 'review.json'), bytes, {
+        flag: 'wx',
+        mode: 0o600,
+      });
+      status.review = {
+        sourceRunId: review.sourceRunId,
+        sha256: sha256(bytes),
+        count: review.reviews.length,
+      };
+      checkInputs();
+      return review.reviewed.gate;
+    }
     if (stage === 'replay') {
       const fixed = join(dir, 'fixed.json');
       await batch(
@@ -777,6 +896,8 @@ if (
       'output',
       'worktree',
       'archive',
+      'review-run',
+      'review-file',
       'human',
       'budget',
       'calibration',
@@ -790,15 +911,20 @@ if (
   for (const event of ['SIGINT', 'SIGTERM'])
     process.once(event, () => control.abort());
   process.umask(0o077);
+  const {
+    'review-run': reviewRun,
+    'review-file': reviewFile,
+    ...values
+  } = parseArgs({
+    options: {
+      ...options,
+      case: { type: 'string', multiple: true },
+      authorize: { type: 'boolean' },
+      checkout: { type: 'boolean' },
+    },
+  }).values;
   const status = await main(
-    parseArgs({
-      options: {
-        ...options,
-        case: { type: 'string', multiple: true },
-        authorize: { type: 'boolean' },
-        checkout: { type: 'boolean' },
-      },
-    }).values,
+    { ...values, reviewRun, reviewFile },
     control.signal,
   );
   if (!['completed', 'passed'].includes(status.gate)) process.exitCode = 1;
