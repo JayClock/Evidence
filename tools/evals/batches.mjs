@@ -109,7 +109,12 @@ export function command(batch, output) {
     '-c',
     config + batch.suite + '.yaml',
     ...(batch.filter
-      ? ['--filter-pattern', '^(' + batch.ids.join('|') + ') ']
+      ? [
+          '--filter-pattern',
+          '^(' + batch.ids.join('|') + ') ',
+          '--max-concurrency',
+          String(batch.ids.length * batch.repeat),
+        ]
       : []),
     '--no-table',
     '--no-write',

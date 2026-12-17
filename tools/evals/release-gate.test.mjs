@@ -186,8 +186,17 @@ test('native scheduling and full group sizes', () => {
     batches.map((b) => b.ids.length * b.repeat),
     [22, 8, 12, 9, 18, 102, 7],
   );
+  const targetedConcurrency = new Map([
+    ['A-regression', '12'],
+    ['B-homepage', '9'],
+  ]);
   for (const b of batches) {
     const args = command(b, 'out');
+    const option = args.indexOf('--max-concurrency');
+    assert.equal(
+      option === -1 ? undefined : args[option + 1],
+      targetedConcurrency.get(b.name),
+    );
     assert.ok(!args.includes('--repeat'));
     assert.ok(args.includes('--no-share') && args.includes('--no-cache'));
   }
