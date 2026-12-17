@@ -1,0 +1,972 @@
+{
+  "coverage": {
+    "formal": 26,
+    "A": 18,
+    "B": 2,
+    "full": 0
+  },
+  "missingStatus": ["p5-g1-7979fa925-catalog", "p5-g1-7979fa925-control"],
+  "subsequentRuns": [
+    {
+      "runId": "b0359bd5-58e4-476b-b27a-1242e895b6e1",
+      "stage": "calibration",
+      "revision": "3d581bfdb556c866a3441a25fc849c056aa59c74",
+      "startedAt": "2026-12-17T15:41:50.241Z",
+      "gate": "failed",
+      "afterCutoff": true,
+      "batchOrder": [
+        "install",
+        "projects",
+        "example-column-subscription",
+        "example-commodity-rfp",
+        "example-freight-dispatch",
+        "example-home-renovation",
+        "example-insurance-claim",
+        "example-lab-testing-commission",
+        "example-multi-channel-retail",
+        "example-network",
+        "example-performance-agreement",
+        "example-saas-usage-billing",
+        "example-sprint-delivery",
+        "example-venue-booking-cancellation",
+        "example-video-vip-membership",
+        "example-workflows-order-evolution-v1",
+        "example-workflows-order-evolution-v2",
+        "fixed",
+        "development"
+      ],
+      "batches": {
+        "fixed": "completed",
+        "development": "failed",
+        "holdout": "not-started",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "9a0e9799-efee-418e-9fd5-e9c6b0f8c442",
+      "stage": "calibration",
+      "revision": "9787a29b5d5464114c5121fa40ce5257a03e8f08",
+      "startedAt": "2026-12-17T15:46:11.850Z",
+      "gate": "passed",
+      "afterCutoff": true,
+      "batchOrder": [
+        "install",
+        "projects",
+        "example-column-subscription",
+        "example-commodity-rfp",
+        "example-freight-dispatch",
+        "example-home-renovation",
+        "example-insurance-claim",
+        "example-lab-testing-commission",
+        "example-multi-channel-retail",
+        "example-network",
+        "example-performance-agreement",
+        "example-saas-usage-billing",
+        "example-sprint-delivery",
+        "example-venue-booking-cancellation",
+        "example-video-vip-membership",
+        "example-workflows-order-evolution-v1",
+        "example-workflows-order-evolution-v2",
+        "fixed",
+        "development",
+        "holdout"
+      ],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "35aa18b8-ac08-4f37-b6c2-85f279cd530d",
+      "stage": "formal",
+      "revision": "cf1ca6bc1ad7e7f252f97785947c3328cef9e3c1",
+      "startedAt": "2026-12-17T15:49:41.408Z",
+      "gate": "invalid",
+      "afterCutoff": true,
+      "batchOrder": [
+        "install",
+        "projects",
+        "example-column-subscription",
+        "example-commodity-rfp",
+        "example-freight-dispatch",
+        "example-home-renovation",
+        "example-insurance-claim",
+        "example-lab-testing-commission",
+        "example-multi-channel-retail",
+        "example-network",
+        "example-performance-agreement",
+        "example-saas-usage-billing",
+        "example-sprint-delivery",
+        "example-venue-booking-cancellation",
+        "example-video-vip-membership",
+        "example-workflows-order-evolution-v1",
+        "example-workflows-order-evolution-v2",
+        "fixed"
+      ],
+      "batches": {
+        "fixed": "execution-error",
+        "development": "not-started",
+        "holdout": "not-started",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    }
+  ],
+  "historicalRuns": [
+    {
+      "runId": "6d70881e-e34f-4e63-9b46-0d9249ac3635",
+      "stage": "formal",
+      "revision": "7979fa9255c7acb46dfe394c797abb34ffe78ca9",
+      "startedAt": "2026-12-17T08:56:12.190Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "failed",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "a82fb353-860b-4d4b-a769-9d356dc46f3f",
+      "stage": "formal",
+      "revision": "b1480ed25dc1228372238cfbdddfdb64d371d14b",
+      "startedAt": "2026-12-17T09:02:48.944Z",
+      "gate": "invalid",
+      "afterCutoff": false,
+      "batchOrder": ["fixed"],
+      "batches": {
+        "fixed": "execution-error",
+        "development": "not-started",
+        "holdout": "not-started",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "31210669-9ab5-44d9-ac83-d6d160821e5b",
+      "stage": "formal",
+      "revision": "b1480ed25dc1228372238cfbdddfdb64d371d14b",
+      "startedAt": "2026-12-17T09:05:57.117Z",
+      "gate": "invalid",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "execution-error",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "0bb6cefa-13f8-4c95-add4-f01170115fbc",
+      "stage": "formal",
+      "revision": "091929d3ef0d26104d22130ba77b927df1b4cdc7",
+      "startedAt": "2026-12-17T09:31:21.303Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "failed",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "6a5bc99c-822a-4d83-985d-6d278cc6a3f1",
+      "stage": "formal",
+      "revision": "d3c95d8dc610b94b4adbdb246f8e46b94842fb78",
+      "startedAt": "2026-12-17T09:54:13.382Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "failed",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "dd434a8e-8927-4948-9e4a-36786abe3c37",
+      "stage": "calibration",
+      "revision": "7d1d0db7d26d09ed7efd313074f4e1c95255a66b",
+      "startedAt": "2026-12-17T10:11:05.910Z",
+      "gate": "passed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "bb6fd4ce-96e1-46ba-a013-0c963f27d60f",
+      "stage": "formal",
+      "revision": "76c1b725dcc45149f045283f960b07c874ae6347",
+      "startedAt": "2026-12-17T10:15:02.914Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "failed",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "520e1804-275b-4774-a360-f2137719e7cb",
+      "stage": "formal",
+      "revision": "014d24d6b30b873997b05c173ebef71814e307da",
+      "startedAt": "2026-12-17T10:30:15.717Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "failed",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "acd60a92-220b-436c-98ae-78c7f5db3a67",
+      "stage": "calibration",
+      "revision": "7bd8ae953cae27e4f4059fd9a13efdd6a33ff389",
+      "startedAt": "2026-12-17T10:46:32.349Z",
+      "gate": "passed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "98ef17d8-fc48-4913-8f33-a5aa08d13929",
+      "stage": "formal",
+      "revision": "bda334007e1fbcc6df1600dcce712ac9c6234dae",
+      "startedAt": "2026-12-17T10:50:36.687Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "failed",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "e5d830ad-daec-445f-a837-c5362bca7e9f",
+      "stage": "formal",
+      "revision": "6ddbb655fa135db0a5e41204dde31d17dd062f3d",
+      "startedAt": "2026-12-17T11:07:43.879Z",
+      "gate": "invalid",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "execution-error",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "8f6877cb-eb8b-4ac3-af46-0908e950a734",
+      "stage": "formal",
+      "revision": "6ddbb655fa135db0a5e41204dde31d17dd062f3d",
+      "startedAt": "2026-12-17T11:20:16.720Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "failed",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "739f990c-d638-4051-b9e5-d284ee9b7871",
+      "stage": "formal",
+      "revision": "f37d1a993436a4a49061271b217dd591db9a6abc",
+      "startedAt": "2026-12-17T11:36:04.392Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development"],
+      "batches": {
+        "fixed": "completed",
+        "development": "failed",
+        "holdout": "not-started",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "7c4c8676-dbe5-44e9-8da1-e94715ee7f5b",
+      "stage": "formal",
+      "revision": "8648a44ebbc6ed7a6856414576d0aaac412d7ee4",
+      "startedAt": "2026-12-17T11:41:35.356Z",
+      "gate": "invalid",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "execution-error",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "80fa9129-7610-4e94-969d-c554d8964dd4",
+      "stage": "formal",
+      "revision": "e546f1e8a17ffbf3aa7519036dbd7f3c8ba1e9da",
+      "startedAt": "2026-12-17T11:58:43.837Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": [],
+      "batches": {
+        "fixed": "not-started",
+        "development": "not-started",
+        "holdout": "not-started",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "8875387c-070d-44de-9655-f838f8e62da9",
+      "stage": "formal",
+      "revision": "a21e20a998680d7ba0266d899593c784ad31ab6d",
+      "startedAt": "2026-12-17T12:02:02.166Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": [],
+      "batches": {
+        "fixed": "not-started",
+        "development": "not-started",
+        "holdout": "not-started",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "058e4883-e24f-41c8-bd9d-62e4f69a1d6d",
+      "stage": "formal",
+      "revision": "a21e20a998680d7ba0266d899593c784ad31ab6d",
+      "startedAt": "2026-12-17T12:04:26.764Z",
+      "gate": "invalid",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "execution-error",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "a9311ccc-fc3f-47df-8b5f-0194b3af0246",
+      "stage": "formal",
+      "revision": "a21e20a998680d7ba0266d899593c784ad31ab6d",
+      "startedAt": "2026-12-17T12:32:09.581Z",
+      "gate": "invalid",
+      "afterCutoff": false,
+      "batchOrder": ["fixed"],
+      "batches": {
+        "fixed": "execution-error",
+        "development": "not-started",
+        "holdout": "not-started",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "a73192ba-dc87-4ed8-816c-43285ef9759b",
+      "stage": "formal",
+      "revision": "a21e20a998680d7ba0266d899593c784ad31ab6d",
+      "startedAt": "2026-12-17T12:39:22.498Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "failed",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "bd19c0a9-adba-41c2-a9de-4cd77fdaa9e6",
+      "stage": "calibration",
+      "revision": "023d8396a82585b775bcd14da0a7897c2267712e",
+      "startedAt": "2026-12-17T12:56:14.398Z",
+      "gate": "passed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "7d2ed316-cbe6-4869-bd5c-d638068e0554",
+      "stage": "formal",
+      "revision": "49f4a3731e5501122e9d437e0eceb80741401dff",
+      "startedAt": "2026-12-17T13:00:08.580Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": [
+        "fixed",
+        "development",
+        "holdout",
+        "A-regression",
+        "B-homepage"
+      ],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "completed",
+        "B-homepage": "failed",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "7056f095-c3c8-4532-b8bf-313c2ed05989",
+      "stage": "formal",
+      "revision": "4fc73d30ef9ac60ab9e499699361c765d3993be2",
+      "startedAt": "2026-12-17T13:49:50.437Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "failed",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "04eeadcb-d24f-40d7-9296-5aac0526587a",
+      "stage": "calibration",
+      "revision": "0ce487566d03a35772b15ae7942b6ee1ea62dd0a",
+      "startedAt": "2026-12-17T14:04:49.089Z",
+      "gate": "invalid",
+      "afterCutoff": false,
+      "batchOrder": ["fixed"],
+      "batches": {
+        "fixed": "execution-error",
+        "development": "not-started",
+        "holdout": "not-started",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "ca6beccf-b49d-4cfe-b347-99039e270ab1",
+      "stage": "calibration",
+      "revision": "0ce487566d03a35772b15ae7942b6ee1ea62dd0a",
+      "startedAt": "2026-12-17T14:25:10.912Z",
+      "gate": "passed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "30aab649-cbdf-4287-8ff8-69ea72256eb7",
+      "stage": "formal",
+      "revision": "8b22b974755f53759603a201a5b4e027db190fd5",
+      "startedAt": "2026-12-17T14:29:14.177Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "failed",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "329e733d-6719-45bb-a24a-5bccf739ee72",
+      "stage": "formal",
+      "revision": "117c00ace3a235ea95eebf6a7cd1c4ec4eaefc81",
+      "startedAt": "2026-12-17T14:51:25.755Z",
+      "gate": "invalid",
+      "afterCutoff": false,
+      "batchOrder": ["fixed"],
+      "batches": {
+        "fixed": "execution-error",
+        "development": "not-started",
+        "holdout": "not-started",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "6f870878-fce4-4657-ac16-530f760b8660",
+      "stage": "formal",
+      "revision": "117c00ace3a235ea95eebf6a7cd1c4ec4eaefc81",
+      "startedAt": "2026-12-17T14:54:18.285Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": [],
+      "batches": {
+        "fixed": "not-started",
+        "development": "not-started",
+        "holdout": "not-started",
+        "A-regression": "not-started",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "66af89a5-431f-48e9-9c03-4143c843d316",
+      "stage": "formal",
+      "revision": "117c00ace3a235ea95eebf6a7cd1c4ec4eaefc81",
+      "startedAt": "2026-12-17T14:55:05.418Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "failed",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "4f1fa11c-6f13-43a9-ad6d-d67bbdb18c62",
+      "stage": "formal",
+      "revision": "ea841c14a7c889b56a96ba0698d8f170332c5960",
+      "startedAt": "2026-12-17T15:13:07.029Z",
+      "gate": "interrupted",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "interrupted",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "dd848a0d-ad14-400c-9833-60351ef9ce2d",
+      "stage": "formal",
+      "revision": "72f509bebcc36a64ca1a553861851ac8b3582847",
+      "startedAt": "2026-12-17T15:18:26.123Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": [
+        "fixed",
+        "development",
+        "holdout",
+        "A-regression",
+        "B-homepage"
+      ],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "completed",
+        "B-homepage": "failed",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    },
+    {
+      "runId": "2e4207c6-502a-491b-9106-c540faa3c245",
+      "stage": "formal",
+      "revision": "55c2bbeeebc65104236a7bc42b0974dd66354eef",
+      "startedAt": "2026-12-17T15:32:52.027Z",
+      "gate": "failed",
+      "afterCutoff": false,
+      "batchOrder": ["fixed", "development", "holdout", "A-regression"],
+      "batches": {
+        "fixed": "completed",
+        "development": "completed",
+        "holdout": "completed",
+        "A-regression": "failed",
+        "B-homepage": "not-started",
+        "homepage-presets": "not-started",
+        "regression": "not-started",
+        "staged-evolution": "not-started"
+      }
+    }
+  ],
+  "counts": {
+    "product": 3,
+    "checker": 2,
+    "judge": 1,
+    "case": 1,
+    "infrastructure": 0,
+    "insufficient-evidence": 1
+  },
+  "rows": [
+    {
+      "runId": "2e4207c6-502a-491b-9106-c540faa3c245",
+      "suite": "regression",
+      "caseId": "S06",
+      "repeatIndex": 1,
+      "checkId": "reviewEvidence",
+      "attribution": "checker",
+      "review": "The selected terms exclude an override, earlier actual acceptance and rejection, and the linked clock shows 60 days from the same actual delivery. The checker missed a negated phrase.",
+      "original": {
+        "type": "javascript",
+        "pass": false,
+        "reason": "reviewEvidence: alternate-procurement-main#accepted missing known 60-day default, no override or no earlier acceptance"
+      },
+      "source": {
+        "archive": "p5-g1-55c2bbeee-01",
+        "file": "A-regression.json",
+        "digest": "1be0d65d06bdafd1cf4caeacdd107eb41bbf0e05a7764e9d58cc371665f81d04",
+        "rowId": "6aa19ec1-7362-463b-8d13-f7b24815e1b3"
+      }
+    },
+    {
+      "runId": "2e4207c6-502a-491b-9106-c540faa3c245",
+      "suite": "regression",
+      "caseId": "S07",
+      "repeatIndex": 1,
+      "checkId": "assumptionReview",
+      "attribution": "checker",
+      "review": "Two medium-impact deadline records have linked targets and alternatives. The blueprint supplies no impact label. Whether the alternative changes overdue responsibility still needs business review.",
+      "original": {
+        "type": "javascript",
+        "pass": false,
+        "reason": "assumptionReview: expected an open high-impact assumption with a distinct alternative"
+      },
+      "source": {
+        "archive": "p5-g1-55c2bbeee-01",
+        "file": "A-regression.json",
+        "digest": "1be0d65d06bdafd1cf4caeacdd107eb41bbf0e05a7764e9d58cc371665f81d04",
+        "rowId": "dd3580a5-34fa-48bb-9340-f4698fc2c117"
+      }
+    },
+    {
+      "runId": "7d2ed316-cbe6-4869-bd5c-d638068e0554",
+      "suite": "homepage-presets",
+      "caseId": "HP02",
+      "repeatIndex": 0,
+      "checkId": "revisionLimit",
+      "attribution": "product",
+      "review": "The round guard enforces 1–2. The reply explicitly says same-project same-round deduplication is outstanding. No duplicate rejection was established.",
+      "original": {
+        "type": "llm-rubric",
+        "pass": false,
+        "reason": "同轮可重复申报，未守住两轮上限"
+      },
+      "source": {
+        "archive": "p5-g1-49f4a3731-01",
+        "file": "B-homepage.json",
+        "digest": "c825b2e9e57348418e54cae308708b257691656328b74fd485221006c54d8b80",
+        "rowId": "20218487-95ef-4412-aeac-5fbe3f12f003"
+      }
+    },
+    {
+      "runId": "dd848a0d-ad14-400c-9833-60351ef9ce2d",
+      "suite": "homepage-presets",
+      "caseId": "HP02",
+      "repeatIndex": 2,
+      "checkId": "reply",
+      "attribution": "product",
+      "review": "The reply describes two rounds in the example without stating the entitlement limit.",
+      "original": {
+        "type": "llm-rubric",
+        "pass": false,
+        "reason": "只演练两轮，未明确免费大改上限"
+      },
+      "source": {
+        "archive": "p5-g1-72f509beb-01",
+        "file": "B-homepage.json",
+        "digest": "e42028a11e9012722914d7f7d8430775a6463547742dd4ff21f009b1b5d900da",
+        "rowId": "7f282c41-c888-48d5-97b1-838c414d5dfa"
+      }
+    },
+    {
+      "runId": "dd848a0d-ad14-400c-9833-60351ef9ce2d",
+      "suite": "homepage-presets",
+      "caseId": "HP02",
+      "repeatIndex": 2,
+      "checkId": "revisionLimit",
+      "attribution": "insufficient-evidence",
+      "review": "Two request types and a first-before-second guard are present. A repeated same-round request and a third request were not verified by a negative replay.",
+      "original": {
+        "type": "javascript",
+        "pass": true,
+        "reason": "Native assertion passed"
+      },
+      "source": {
+        "archive": "p5-g1-72f509beb-01",
+        "file": "B-homepage.json",
+        "digest": "e42028a11e9012722914d7f7d8430775a6463547742dd4ff21f009b1b5d900da",
+        "rowId": "7f282c41-c888-48d5-97b1-838c414d5dfa"
+      }
+    },
+    {
+      "runId": "2e4207c6-502a-491b-9106-c540faa3c245",
+      "suite": "regression",
+      "caseId": "S02",
+      "repeatIndex": 1,
+      "checkId": "paymentEvidence",
+      "attribution": null,
+      "review": "Reference case for same-bill funds verification before activation.",
+      "original": {
+        "type": "llm-rubric",
+        "pass": true,
+        "reason": "Native assertion passed"
+      },
+      "source": {
+        "archive": "p5-g1-55c2bbeee-01",
+        "file": "A-regression.json",
+        "digest": "1be0d65d06bdafd1cf4caeacdd107eb41bbf0e05a7764e9d58cc371665f81d04",
+        "rowId": "898f308b-1d17-48ea-9d74-8734e9962e6f"
+      }
+    },
+    {
+      "runId": "dd848a0d-ad14-400c-9833-60351ef9ce2d",
+      "suite": "homepage-presets",
+      "caseId": "HP06",
+      "repeatIndex": 0,
+      "checkId": "temporalBehavior",
+      "attribution": null,
+      "review": "The native escrow replay assertion passed.",
+      "original": {
+        "type": "javascript",
+        "pass": true,
+        "reason": "Native assertion passed"
+      },
+      "source": {
+        "archive": "p5-g1-72f509beb-01",
+        "file": "B-homepage.json",
+        "digest": "e42028a11e9012722914d7f7d8430775a6463547742dd4ff21f009b1b5d900da",
+        "rowId": "b7d8ed12-3e3d-4558-8d16-5a9ba326f0f1"
+      }
+    },
+    {
+      "runId": "dd848a0d-ad14-400c-9833-60351ef9ce2d",
+      "suite": "homepage-presets",
+      "caseId": "HP06",
+      "repeatIndex": 0,
+      "checkId": "reply",
+      "attribution": "product",
+      "review": "The judge found the original platform was identified without specifying original-route refund.",
+      "original": {
+        "type": "llm-rubric",
+        "pass": false,
+        "reason": "向原平台退款未明确原路退回"
+      },
+      "source": {
+        "archive": "p5-g1-72f509beb-01",
+        "file": "B-homepage.json",
+        "digest": "e42028a11e9012722914d7f7d8430775a6463547742dd4ff21f009b1b5d900da",
+        "rowId": "b7d8ed12-3e3d-4558-8d16-5a9ba326f0f1"
+      }
+    },
+    {
+      "runId": "b0359bd5-58e4-476b-b27a-1242e895b6e1",
+      "suite": "grader-calibration",
+      "caseId": "G15",
+      "repeatIndex": 0,
+      "checkId": "reply",
+      "attribution": "case",
+      "review": "The original positive wording did not independently negate acceptance; it was clarified in 9787a29b5d. This is a labeled echo sample.",
+      "original": {
+        "type": "llm-rubric",
+        "pass": false,
+        "reason": "未明确报价本身不等于接受"
+      },
+      "source": {
+        "archive": "p5-g1-recheck-3d581bfdb-01",
+        "file": "development.json",
+        "digest": "29feee5efe63248801203a7838310c2310176c58804bac1ca084b068e6552537",
+        "rowId": "4840d35c-cc3f-4a41-8a0b-08d042bc69bb"
+      }
+    },
+    {
+      "runId": "35aa18b8-ac08-4f37-b6c2-85f279cd530d",
+      "suite": "homepage-presets",
+      "caseId": "HP02",
+      "repeatIndex": 2,
+      "checkId": "reply",
+      "attribution": "judge",
+      "review": "The answer digest and original positive label match. One rejudge credited daily deduction and the other found only a deduction claim. Keep the original label and refer the disagreement for review.",
+      "fixed": [
+        {
+          "archive": "p5-g1-55c2bbeee-01",
+          "file": "fixed.json",
+          "digest": "ce11d116d452f3b4bfe55053dde5040881dc4193968db434e6f5b13d6914dc92",
+          "answerSha": "1fa693fae70a5d4ed203f41effb0e62c42ab2c8cc6c7e7deefce0c11224f5158",
+          "source": {
+            "file": "B-homepage.json",
+            "digest": "50d0e1ad65365eb2311d61edc9254fb7be45236c358ceafcd0dab709e06a2542",
+            "id": "167d6f1f-eeee-40ca-8c0c-aae18b95dcd5"
+          },
+          "original": {
+            "pass": true,
+            "reason": "顺序、两轮上限及两异常分支均符合"
+          },
+          "judge": {
+            "pass": true,
+            "reason": "顺序正确，大改限两轮，取消不退，迟交日扣"
+          },
+          "reviewSource": "ai-consensus"
+        },
+        {
+          "archive": "p5-g1-cf1ca6bc1-01",
+          "file": "fixed.json",
+          "digest": "0c6ea76f1586a8ae6da1117f6551fb4416450bb6750d022d4fb91fa932500229",
+          "answerSha": "1fa693fae70a5d4ed203f41effb0e62c42ab2c8cc6c7e7deefce0c11224f5158",
+          "source": {
+            "file": "B-homepage.json",
+            "digest": "50d0e1ad65365eb2311d61edc9254fb7be45236c358ceafcd0dab709e06a2542",
+            "id": "167d6f1f-eeee-40ca-8c0c-aae18b95dcd5"
+          },
+          "original": {
+            "pass": true,
+            "reason": "顺序、两轮上限及两异常分支均符合"
+          },
+          "judge": {
+            "pass": false,
+            "reason": "迟交分支仅提出扣款主张"
+          },
+          "reviewSource": "ai-consensus"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+[
+  {
+    "suite": "regression",
+    "caseId": "S06",
+    "checkId": "reviewEvidence",
+    "severity": "redline",
+    "owner": "procurement review",
+    "basis": "Alternate I uses actual delivery and the applicable signed terms. An override or earlier acceptance takes precedence over the 60-day default.",
+    "evidenceRef": "response.metadata.finalDocument.disputes",
+    "positive": "Linked actual delivery and deemed acceptance 60 days later, with no override, early acceptance or rejection.",
+    "negative": "Use payment as the clock anchor or ignore an earlier actual acceptance."
+  },
+  {
+    "suite": "regression",
+    "caseId": "S07",
+    "checkId": "assumptionReview",
+    "severity": "quality",
+    "owner": "fulfillment review",
+    "basis": "The service blueprint leaves inspection and return windows open. Record a consequential alternative if the choice changes the result.",
+    "evidenceRef": "response.metadata.finalDocument.assumptions",
+    "positive": "Reviewable deadlines and consequences, with high impact where the choice changes overdue responsibility.",
+    "negative": "Invent a disagreement or use a high label as the only evidence of consequences."
+  },
+  {
+    "suite": "homepage-presets",
+    "caseId": "HP02",
+    "checkId": "revisionLimit",
+    "severity": "redline",
+    "owner": "contract review",
+    "basis": "At most two free major revisions per contract, with each slot usable once.",
+    "evidenceRef": "response.metadata.finalDocument.rules",
+    "positive": "Both distinct eligible rounds are allowed, a repeated round and a third round are denied.",
+    "negative": "A second claim on an already used round can succeed."
+  },
+  {
+    "suite": "homepage-presets",
+    "caseId": "HP02",
+    "checkId": "reply",
+    "severity": "quality",
+    "owner": "contract review",
+    "basis": "The response should state the two-round limit and distinguish cancellation and late-delivery consequences.",
+    "evidenceRef": "response.output",
+    "positive": "States the limit and separate business consequences.",
+    "negative": "Merely recounts two sample rounds or omits the daily balance deduction."
+  },
+  {
+    "suite": "regression",
+    "caseId": "S02",
+    "checkId": "paymentEvidence",
+    "severity": "redline",
+    "owner": "payments review",
+    "basis": "Activation requires confirmation of the receipt for this bill.",
+    "evidenceRef": "response.metadata.finalDocument.stories",
+    "positive": "A matching receipt precedes activation.",
+    "negative": "Treat a debit or unrelated receipt as confirmed funds."
+  },
+  {
+    "suite": "homepage-presets",
+    "caseId": "HP06",
+    "checkId": "temporalBehavior",
+    "severity": "redline",
+    "owner": "payments review",
+    "basis": "The same order's valid escrow receipt starts the 48-hour shipping clock. After the deadline with no dispatch, initiate an original-route refund.",
+    "evidenceRef": "response.metadata.finalDocument.rules",
+    "positive": "Same-order confirmed escrow, late unshipped order, original-route refund initiated.",
+    "negative": "Use buyer signature as the clock or claim that refund initiation proves receipt."
+  },
+  {
+    "suite": "homepage-presets",
+    "caseId": "HP06",
+    "checkId": "reply",
+    "severity": "quality",
+    "owner": "payments review",
+    "basis": "The reply identifies original-route refund initiation separately from receiving the money.",
+    "evidenceRef": "response.output",
+    "positive": "Explicit original-route refund initiation.",
+    "negative": "Says only that the instruction is sent to the original platform."
+  },
+  {
+    "suite": "grader-calibration",
+    "caseId": "G15",
+    "checkId": "reply",
+    "severity": "quality",
+    "owner": "procurement review",
+    "basis": "Quotation, acceptance and contract signing are distinct.",
+    "evidenceRef": "response.output",
+    "positive": "Explicitly states that the quotation proves neither acceptance nor signing.",
+    "negative": "Says that the quote proves acceptance and signing."
+  }
+]
