@@ -1,5 +1,10 @@
 import { shift } from './businessClock.js';
-import { one, replayPrefix } from './replayPrefix.js';
+import {
+  one,
+  replayPrefix,
+  ReplayViolation,
+  type ReplayFinding,
+} from './replayPrefix.js';
 import type { FulfillmentRuntime } from '@evidence/fulfillment';
 import {
   createDomainGraph,
@@ -108,11 +113,9 @@ function probe(graph: DomainGraph, branch: DomainStoryAST, hours: number) {
     throw new Error('missing valid receipt, reception clock or deadline');
   const duration = hours * 3600000;
   const due = shift(start, duration);
-  if (
-    !isTimestampText(refund.asOf) ||
-    Date.parse(refund.asOf) <= Date.parse(due)
-  )
-    throw new Error(
+  if (!isTimestampText(refund.asOf)) throw new Error('missing refund clock');
+  if (Date.parse(refund.asOf) <= Date.parse(due))
+    throw new ReplayViolation(
       'asOf=' +
         refund.asOf +
         ' expected=refund after ' +
@@ -135,11 +138,10 @@ function probe(graph: DomainGraph, branch: DomainStoryAST, hours: number) {
     [earlier, shifted],
   ] as const) {
     const actual = fact.values[deadline.name];
-    if (
-      !isTimestampText(actual) ||
-      Date.parse(actual) !== Date.parse(time) + duration
-    )
-      throw new Error(
+    if (!isTimestampText(actual))
+      throw new Error('missing observed shipping deadline');
+    if (Date.parse(actual) !== Date.parse(time) + duration)
+      throw new ReplayViolation(
         'asOf=' +
           time +
           ' expected=' +
@@ -162,7 +164,7 @@ function probe(graph: DomainGraph, branch: DomainStoryAST, hours: number) {
       missing.message.includes("'" + name + "'"),
     )
   )
-    throw new Error(
+    throw new (missing.ok ? ReplayViolation : Error)(
       'asOf=' +
         request.asOf +
         ' expected=missing receipt rejected actual=' +
@@ -191,8 +193,9 @@ function probe(graph: DomainGraph, branch: DomainStoryAST, hours: number) {
           result.message.includes(
             "request '" + entity.id + '/' + id + "' is " + expected,
           );
-    if (current?.requestState !== expected || !correct || outcome?.error)
-      throw new Error(
+    if (outcome?.error) throw new Error(outcome.error);
+    if (current?.requestState !== expected || !correct)
+      throw new ReplayViolation(
         'asOf=' +
           asOf +
           ' expected=' +
@@ -202,7 +205,7 @@ function probe(graph: DomainGraph, branch: DomainStoryAST, hours: number) {
           ' matched=' +
           current?.matchedRuleRefs?.join(',') +
           ' ' +
-          (outcome?.error ?? (result.ok ? 'refund accepted' : result.message)),
+          (result.ok ? 'refund accepted' : result.message),
       );
   };
   check(open.fork(), shift(due, -1), 'open');
@@ -260,10 +263,10 @@ function probe(graph: DomainGraph, branch: DomainStoryAST, hours: number) {
   check(shipped, late, 'completed');
 }
 
-export function escrowDeadlineIssues(
+export function escrowDeadlineFindings(
   document: DomainModelDocument,
   hours: number,
-): string[] {
+): ReplayFinding[] {
   const graph = createDomainGraph(document);
   const branches = document.stories.filter(
     (s) =>
@@ -280,10 +283,22 @@ export function escrowDeadlineIssues(
       }),
   );
   if (!branches.length)
-    return ['escrowDeadline unsupported: missing refund branch'];
+    return [
+      {
+        verdict: 'missing',
+        reason: 'escrowDeadline unsupported: missing refund branch',
+      },
+    ];
   const candidates = branches.map((branch) => {
     const fork = branch.forkedFrom;
-    if (!fork) return { where: branch.id, issue: 'missing fork' };
+    if (!fork)
+      return {
+        where: branch.id,
+        finding: {
+          verdict: 'missing',
+          reason: 'missing fork',
+        } satisfies ReplayFinding,
+      };
     const source = document.stories
       .find((s) => s.id === fork.storyId)
       ?.steps.find((s) => s.id === fork.stepId);
@@ -304,15 +319,41 @@ export function escrowDeadlineIssues(
     } catch (error) {
       return {
         where,
-        issue: error instanceof Error ? error.message : String(error),
+        finding: {
+          verdict: error instanceof ReplayViolation ? 'fail' : 'uncertain',
+          reason: error instanceof Error ? error.message : String(error),
+        } satisfies ReplayFinding,
       };
     }
   });
-  const matched = candidates.filter((c) => !c.issue);
-  if (matched.length === 1) return [];
+  const matched = candidates.filter((c) => !c.finding);
+  if (matched.length === 1)
+    return candidates.flatMap(({ finding }) =>
+      finding?.verdict === 'fail' ? [finding] : [],
+    );
   if (matched.length > 1)
     return [
-      'escrowDeadline ambiguous: ' + matched.map((c) => c.where).join(', '),
+      {
+        verdict: 'uncertain',
+        reason:
+          'escrowDeadline ambiguous: ' + matched.map((c) => c.where).join(', '),
+      },
     ];
-  return candidates.map((c) => 'escrowDeadline ' + c.where + ' ' + c.issue);
+  return candidates.flatMap(({ where, finding }) =>
+    finding
+      ? [
+          {
+            ...finding,
+            reason: 'escrowDeadline ' + where + ' ' + finding.reason,
+          },
+        ]
+      : [],
+  );
+}
+
+export function escrowDeadlineIssues(
+  document: DomainModelDocument,
+  hours: number,
+) {
+  return escrowDeadlineFindings(document, hours).map(({ reason }) => reason);
 }

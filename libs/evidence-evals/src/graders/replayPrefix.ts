@@ -13,6 +13,13 @@ import {
   type resolveStory,
 } from '@evidence/model-core';
 import { isTimestampText } from '@evidence/schema';
+export type ReplayFinding = {
+  verdict: 'fail' | 'missing' | 'uncertain';
+  reason: string;
+};
+
+export class ReplayViolation extends Error {}
+
 export function one<T>(items: T[], expected: string) {
   if (items.length !== 1 || items[0] === undefined)
     throw new Error(

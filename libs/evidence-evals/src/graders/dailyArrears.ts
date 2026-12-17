@@ -1,4 +1,4 @@
-import { replayPrefix } from './replayPrefix.js';
+import { replayPrefix, type ReplayFinding } from './replayPrefix.js';
 import { shift } from './businessClock.js';
 import {
   createDomainGraph,
@@ -19,9 +19,15 @@ const overdueDays =
 
 // Simulate settlement at different instants. Use whole days so the probe does
 // not decide whether a partial billing day rounds up or down.
-export function dailyArrearsIssues(document: DomainModelDocument): string[] {
+export function dailyArrearsFindings(
+  document: DomainModelDocument,
+): ReplayFinding[] {
   const graph = createDomainGraph(document);
-  const issues: string[] = [];
+  const issues: ReplayFinding[] = [];
+  const issue = (
+    reason: string,
+    verdict: ReplayFinding['verdict'] = 'uncertain',
+  ) => issues.push({ reason, verdict });
   const pending = document.assumptions?.some(
     (a) =>
       a.status === 'ai_assumed' &&
@@ -29,8 +35,9 @@ export function dailyArrearsIssues(document: DomainModelDocument): string[] {
       /待|未定|未约定|未给|未提供|另议|pending|unknown/iu.test(a.currentChoice),
   );
   if (!pending)
-    issues.push(
+    issue(
       'dailyArrears: unspecified daily rate must remain under review',
+      'missing',
     );
   if (
     document.rules.some(
@@ -44,7 +51,7 @@ export function dailyArrearsIssues(document: DomainModelDocument): string[] {
       s.steps.some((t) => Object.keys(t.values).some((k) => rate.test(k))),
     )
   )
-    issues.push('dailyArrears: unsupported fixed rate');
+    issue('dailyArrears: unsupported fixed rate', 'fail');
   let tested = 0;
   for (const story of document.stories) {
     const main = resolveStory(document, story.id);
@@ -68,9 +75,7 @@ export function dailyArrearsIssues(document: DomainModelDocument): string[] {
       if (!rules.length) continue;
       const where = 'dailyArrears storyId=' + story.id + ' stepId=' + step.id;
       if (rules.length !== 1) {
-        issues.push(
-          where + ' ambiguous rules ' + rules.map((r) => r.id).join(','),
-        );
+        issue(where + ' ambiguous rules ' + rules.map((r) => r.id).join(','));
         continue;
       }
       const [rule] = rules;
@@ -97,7 +102,7 @@ export function dailyArrearsIssues(document: DomainModelDocument): string[] {
         ' requestRef=' +
         parents.map((s) => s.ref).join(',');
       if (!parents.length) {
-        issues.push(prefix + ' no bound due date');
+        issue(prefix + ' no bound due date', 'missing');
         continue;
       }
       tested++;
@@ -164,7 +169,10 @@ export function dailyArrearsIssues(document: DomainModelDocument): string[] {
               (r) => r.ruleRef === rule.id && r.value === expected,
             )
           ) {
-            issues.push(detail);
+            issue(
+              detail,
+              result.ok && typeof actual === 'number' ? 'fail' : 'uncertain',
+            );
             continue;
           }
           branch.advanceClock(shift(asOf, day));
@@ -174,10 +182,13 @@ export function dailyArrearsIssues(document: DomainModelDocument): string[] {
             ) ||
             branch.get(result.instance.instanceId)?.values[target] !== expected
           )
-            issues.push(detail + ' settlement did not close the same balance');
+            issue(
+              detail + ' settlement did not close the same balance',
+              'fail',
+            );
         }
       } catch (error) {
-        issues.push(
+        issue(
           prefix +
             ' ' +
             (error instanceof Error ? error.message : String(error)),
@@ -186,8 +197,13 @@ export function dailyArrearsIssues(document: DomainModelDocument): string[] {
     }
   }
   if (!tested)
-    issues.push(
+    issue(
       'dailyArrears: unsupported or missing settlement with derived overdue days',
+      'missing',
     );
   return issues;
+}
+
+export function dailyArrearsIssues(document: DomainModelDocument) {
+  return dailyArrearsFindings(document).map(({ reason }) => reason);
 }

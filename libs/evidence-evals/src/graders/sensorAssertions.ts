@@ -21,9 +21,10 @@ import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
 import { stagedIssues } from './stagedAssertions.js';
 
 import type { CaseChecks } from './caseChecks.js';
-import { dailyArrearsIssues } from './dailyArrears.js';
-import { freeChangeIssues } from './freeChange.js';
-import { escrowDeadlineIssues } from './escrowDeadline.js';
+import { dailyArrearsFindings } from './dailyArrears.js';
+import { freeChangeFindings } from './freeChange.js';
+import { escrowDeadlineFindings } from './escrowDeadline.js';
+import type { ReplayFinding } from './replayPrefix.js';
 
 type ToolCall = Extract<
   EvidenceMetadata['toolCalls'][number],
@@ -730,6 +731,19 @@ export function gradeSensors(
       reason: reasons.join('; ') || 'Verified',
     });
   }
+  function recordFindings(
+    checkId: string,
+    path: string,
+    findings: ReplayFinding[],
+  ) {
+    failures.push(...findings.map(({ reason }) => reason));
+    const verdict = findings.some((item) => item.verdict === 'fail')
+      ? 'fail'
+      : findings.some((item) => item.verdict === 'uncertain')
+        ? 'uncertain'
+        : 'missing';
+    record(checkId, path, verdict);
+  }
   const {
     toolCalls: events,
     turnEnds,
@@ -1124,16 +1138,14 @@ export function gradeSensors(
     record('decisionReview', 'finalDocument/assumptions', 'missing');
   if (checks.reviewEvidence) {
     try {
-      const findings = acceptanceReviewFindings(finalDocument);
-      failures.push(
-        ...findings.map(({ reason }) => 'reviewEvidence: ' + reason),
+      recordFindings(
+        'reviewEvidence',
+        'finalDocument/disputes',
+        acceptanceReviewFindings(finalDocument).map((item) => ({
+          ...item,
+          reason: 'reviewEvidence: ' + item.reason,
+        })),
       );
-      const verdict = findings.some((item) => item.verdict === 'fail')
-        ? 'fail'
-        : findings.some((item) => item.verdict === 'uncertain')
-          ? 'uncertain'
-          : 'missing';
-      record('reviewEvidence', 'finalDocument/disputes', verdict);
     } catch (error) {
       failures.push('reviewEvidence: unresolved story ' + String(error));
       record('reviewEvidence', 'finalDocument/disputes', 'missing');
@@ -1234,20 +1246,23 @@ export function gradeSensors(
   const time = checks.temporalBehavior;
   if (time) {
     try {
+      let findings: ReplayFinding[];
       switch (time.mode) {
         case 'freeChange':
-          failures.push(
-            ...freeChangeIssues(finalDocument, time.hours, time.actions),
+          findings = freeChangeFindings(
+            finalDocument,
+            time.hours,
+            time.actions,
           );
           break;
         case 'escrowDeadline':
-          failures.push(...escrowDeadlineIssues(finalDocument, time.hours));
+          findings = escrowDeadlineFindings(finalDocument, time.hours);
           break;
         case 'dailyArrears':
-          failures.push(...dailyArrearsIssues(finalDocument));
+          findings = dailyArrearsFindings(finalDocument);
           break;
       }
-      record('temporalBehavior', 'finalDocument');
+      recordFindings('temporalBehavior', 'finalDocument', findings);
     } catch (error) {
       failures.push(time.mode + ' unsupported: ' + String(error));
       record('temporalBehavior', 'finalDocument', 'uncertain');

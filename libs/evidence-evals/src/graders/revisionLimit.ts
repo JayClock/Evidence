@@ -27,32 +27,25 @@ export function revisionLimitFinding(document: DomainModelDocument) {
     .filter(
       (flow) =>
         flow.steps.filter(({ workObjectRef }) => requests.has(workObjectRef))
-          .length === 2,
+          .length > 0,
     );
   const main = flows[0];
   if (!main || flows.length !== 1)
-    throw new Error('Need a rehearsal exercising both free revision slots');
+    throw new Error(
+      'Need one rehearsal with an identifiable free revision request',
+    );
   const revisions = main.steps.filter(({ workObjectRef }) =>
     requests.has(workObjectRef),
   );
   const [first, second] = revisions;
-  if (!first || !second)
-    throw new Error('Missing the two free revision requests');
+  if (!first) throw new Error('Missing free revision request');
   const round = Object.keys(first.values).find((field) =>
     /^(?:revision_)?round(?:_number)?$/u.test(field),
   );
-  if (
-    requests.size === 1
-      ? !round || first.values[round] !== 1 || second.values[round] !== 2
-      : first.workObjectRef === second.workObjectRef
-  )
-    throw new Error(
-      'Cannot verify that the two requests exercise distinct free revision slots',
-    );
-
   const run = replayPrefix(graph, main, first);
   let unresolved: string | undefined;
-  for (const step of main.steps.slice(run.at, main.steps.indexOf(second) + 1)) {
+  const last = revisions.at(-1)!;
+  for (const step of main.steps.slice(run.at, main.steps.indexOf(last) + 1)) {
     run.emit(run.prefix, step);
     if (!requests.has(step.workObjectRef) || !isTimestampText(step.asOf))
       continue;
@@ -81,5 +74,15 @@ export function revisionLimitFinding(document: DomainModelDocument) {
     }
   }
   if (unresolved) throw new Error(unresolved);
+  if (
+    revisions.length !== 2 ||
+    !second ||
+    (requests.size === 1
+      ? !round || first.values[round] !== 1 || second.values[round] !== 2
+      : first.workObjectRef === second.workObjectRef)
+  )
+    throw new Error(
+      'Cannot verify that the rehearsal exercises two distinct free revision slots',
+    );
   return undefined;
 }

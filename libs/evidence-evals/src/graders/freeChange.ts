@@ -1,4 +1,5 @@
 import { shift } from './businessClock.js';
+import type { ReplayFinding } from './replayPrefix.js';
 import { evaluateScenario } from '@evidence/fulfillment';
 import {
   createDomainGraph,
@@ -144,11 +145,11 @@ function probe(
   });
 }
 
-export function freeChangeIssues(
+export function freeChangeFindings(
   document: DomainModelDocument,
   hours: number,
   actions: Action[],
-): string[] {
+): ReplayFinding[] {
   const graph = createDomainGraph(document);
   return actions.flatMap((action) => {
     const candidates = document.stories.flatMap((story) =>
@@ -194,17 +195,39 @@ export function freeChangeIssues(
       }),
     );
     const prefix = 'freeChange ' + action + ': ';
-    if (!candidates.length) return [prefix + 'no matching request step'];
+    if (!candidates.length)
+      return [
+        { verdict: 'missing', reason: prefix + 'no matching request step' },
+      ];
     // Select by valid evidence, never by which branch happens to pass.
     const matched = candidates.filter((c) => c.viable);
     if (matched.length > 1)
       return [
-        prefix +
-          'ambiguous candidates: ' +
-          matched.map((c) => c.where).join(', '),
+        {
+          verdict: 'uncertain',
+          reason:
+            prefix +
+            'ambiguous candidates: ' +
+            matched.map((c) => c.where).join(', '),
+        },
       ];
     return (matched.length ? matched : candidates).flatMap((c) =>
-      c.issues.map((issue) => prefix + c.where + ' ' + issue),
+      c.issues.map(
+        (issue): ReplayFinding => ({
+          verdict: c.viable ? 'fail' : 'uncertain',
+          reason: prefix + c.where + ' ' + issue,
+        }),
+      ),
     );
   });
+}
+
+export function freeChangeIssues(
+  document: DomainModelDocument,
+  hours: number,
+  actions: Action[],
+) {
+  return freeChangeFindings(document, hours, actions).map(
+    ({ reason }) => reason,
+  );
 }

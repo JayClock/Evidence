@@ -28,6 +28,12 @@ it.each([
       },
     ],
   },
+  {
+    perTurnChecks: [
+      { turn: 1, openAssumptionId: 'one' },
+      { turn: 1, openAssumptionId: 'two' },
+    ],
+  },
   { requiredTools: [] },
   { temporalBehavior: { mode: 'freeChange', hours: 24, actions: [] } },
   {

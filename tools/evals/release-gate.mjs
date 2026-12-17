@@ -11,7 +11,15 @@ import {
   writeFileSync,
   existsSync,
 } from 'node:fs';
-import { basename, join, relative, resolve, sep } from 'node:path';
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
@@ -406,6 +414,8 @@ function failedCases(file) {
   );
 }
 
+const nonemptyPath = (value) => typeof value === 'string' && isAbsolute(value);
+
 function inspectReviewedRun(directory, reviewFile, status, context) {
   const prior = json(join(directory, 'status.json'));
   if (
@@ -436,6 +446,22 @@ function inspectReviewedRun(directory, reviewFile, status, context) {
   )
     throw new Invalid('Review selection does not match the frozen manifest');
   const expected = specs.flatMap(taskKeys);
+  if (!nonemptyPath(prior.checkout) || !nonemptyPath(status.checkout))
+    throw new Invalid('Review journal has no checkout provenance');
+  const reviewedContext = new Map(
+    [...context].map(([id, input]) => [
+      id,
+      {
+        ...input,
+        configuredFiles: Object.fromEntries(
+          Object.entries(input.configuredFiles).map(([name, file]) => [
+            name,
+            resolve(prior.checkout, relative(status.checkout, file)),
+          ]),
+        ),
+      },
+    ]),
+  );
   const trials = [];
   for (const spec of specs) {
     const item = prior.batches.find((entry) => entry.name === spec.name);
@@ -447,7 +473,7 @@ function inspectReviewedRun(directory, reviewFile, status, context) {
     const { results } = validateReport(
       JSON.parse(bytes),
       spec,
-      context,
+      reviewedContext,
       item.exitCode,
     );
     trials.push(
@@ -523,6 +549,7 @@ export async function main(options, signal) {
       revision,
       worktree && resolve(worktree),
     );
+    status.checkout = root;
     const check = () => checkRevision(root, revision);
     for (const file of git(root, 'ls-files', 'tools/evals', scripts)
       .split('\n')
@@ -703,6 +730,27 @@ export async function main(options, signal) {
             throw new Error(
               'Baseline is invalid or policy was not approved before the run',
             );
+          const directory = dirname(resolve(options.baseline));
+          for (const spec of specs) {
+            const file = spec.name + '.json';
+            const batch = baselineStatus.batches.find(
+              (item) => item.name === spec.name,
+            );
+            const source = join(directory, file);
+            if (
+              batch?.report !== file ||
+              sha256(readFileSync(source)) !== batch.sha256 ||
+              baseline.trials?.some(
+                (trial) =>
+                  trial.suite === spec.suite &&
+                  trial.reportSha256 !== batch.sha256,
+              )
+            )
+              throw new Error(
+                'Baseline report digest does not match: ' + spec.suite,
+              );
+            extra.push(source);
+          }
           eligibility.baseline = baseline;
           eligibility.policy = validatePolicy(policy, {
             baseline,

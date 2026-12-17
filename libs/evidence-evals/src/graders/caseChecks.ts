@@ -137,7 +137,11 @@ export const caseChecks = object({
         evidenceTrace: evidenceTrace.optional(),
       }),
     )
-    .min(1),
+    .min(1)
+    .refine(
+      (items) => new Set(items.map(({ turn }) => turn)).size === items.length,
+      'Duplicate turn checks',
+    ),
   staged,
   apiStageGate: z.enum(['pass', 'block']),
   unchangedStoriesAndRules: flag,
