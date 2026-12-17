@@ -268,15 +268,37 @@ describe('evidence modeling instructions', () => {
     );
   });
 
-  it('grounds replies in settled terms, the responsibility chain and review receipts', () => {
+  it('keeps the event and default deadline settled even with an open implementation choice', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /至少提前一天可免费改期或取消、按日扣尾款[^。]+只把未明示的计算细节列为待定/,
+      /触发事件和默认期限不能列为未知[^。]+接收系统仍待选择/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /仅登记会改变权责、金额、时限或证明力[^。]+适用版本和有无另约可分别登记/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(/pendingReview[^。]+留在审核台/);
-    expect(L1_STORY_DRAFTING_PROMPT).toContain(
-      '用 sourceStoryTitle 点名原主线',
+    expect(L1_STORY_DRAFTING_PROMPT).not.toMatch(/39 元|60 天|48 小时/);
+  });
+
+  it('reuses valid evidence and targets missing facts without retrying a rejected reference', () => {
+    expect(WORKFLOW_PROMPT).toMatch(
+      /引用无效[^。]+标识或业务键[^。]+不重复提交相同的无效参数/,
     );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /已有渠道故事[^。]+模拟输出[^。]+缺项时定向补读/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /basedOn 引用夹具自身的 id。仅当标的声明了 id 输入时才填 values\.id/,
+    );
+  });
+
+  it('distinguishes an unsigned proposal and independent review from an actual replay', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toContain('recommendedOperator');
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /sourceStoryTitle 点名原主线[^。]+新增凭证和动作[^。]+原主线能否独立回放、合同履约能否独立审阅/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /止于提案或报价[^。]+不称已接受或签约。[^。]+不能证明本轮已复跑/,
+    );
   });
 
   it('separates registering a variation from comparing two existing examples', () => {
@@ -324,25 +346,25 @@ describe('evidence modeling instructions', () => {
       /概括业务结果[^\n]+生效前提、放行门禁和实付金额依据[^\n]+拍板的假设/,
     );
     expect(WORKFLOW_PROMPT).toMatch(
-      /saveStatus=saved[^\n]+同一修订的 rehearsals[^\n]+检查无阻断不等于故事已回放/,
+      /saveStatus=saved[^\n]+仅当同一修订的 rehearsals 列出指定故事[^。]+完成离线回放/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /仅列主线时不能声称分支已演练[^。]+不可沿用旧回执。检查无阻断不等于故事已回放/,
     );
     expect(WORKFLOW_PROMPT).toMatch(
       /按 8 轮内倒排[^\n]+一次保存主线、假设和争议[^\n]+不为复述再调用传感器或试算/,
     );
   });
 
-  it('reports separate replays, missing approval evidence and the non-blocking assumption gate', () => {
-    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /新增变体或第二例子时[^。]+原主线可独立回放和合同履约可独立审阅[^。]+不声称已复跑/,
-    );
+  it('reports missing approval evidence and the non-blocking assumption gate', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /缺少批准[^。]+补查能够对应本笔业务的批准凭证；口头批准不算举证/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /待拍板口径不阻断 OpenAPI 和 Bruno 产出，只有严格检查或发版卡口要求全部确认/,
     );
-    expect(L1_STORY_DRAFTING_PROMPT).toContain(
-      '不要把产出验收用例说成已通过 HTTP 验收',
+    expect(WORKFLOW_PROMPT).toContain(
+      '离线回放或生成验收用例都不能证明真实 HTTP 验收通过',
     );
   });
 
