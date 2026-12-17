@@ -218,7 +218,7 @@ test('calibration requires its own authorization and exposes only judge credenti
     /requires approval/,
   );
 });
-test('local calibration pins the Magpie endpoint and Responses judge', (t) => {
+test('local calibration and formal runs pin the same Magpie Responses model', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'judge-catalog-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const options = {
@@ -245,6 +245,11 @@ test('local calibration pins the Magpie endpoint and Responses judge', (t) => {
   save();
   const { env } = approvedConfig(options, environment);
   assert.equal(env.EVIDENCE_EVAL_GRADER, 'openai:responses:auto/gpt-6.2-sol');
+  const formal = { ...options, stage: 'formal' };
+  const generation = approvedConfig(formal, environment).env;
+  assert.equal(generation.EVIDENCE_EVAL_MODEL, 'auto/gpt-6.2-sol');
+  assert.equal(generation.EVIDENCE_EVAL_GRADER, env.EVIDENCE_EVAL_GRADER);
+  assert.equal(generation.EVIDENCE_PI_AGENT_DIR, dir);
   assert.throws(
     () =>
       approvedConfig(options, {
@@ -264,6 +269,10 @@ test('local calibration pins the Magpie endpoint and Responses judge', (t) => {
   magpie.models[0].api = 'openai-completions';
   save();
   assert.throws(() => approvedConfig(options, environment), /mismatch/);
+  assert.throws(() => approvedConfig(formal, environment), /mismatch/);
+  magpie.models = [];
+  save();
+  assert.throws(() => approvedConfig(formal, environment), /mismatch/);
 });
 
 test('formal approval is required before any model call', () => {

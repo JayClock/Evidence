@@ -5,9 +5,8 @@ import {
   indexTrials,
   targeted,
 } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
-export const model = 'krill/gpt-6.2-sol';
-export const judgeModel = 'auto/gpt-6.2-sol';
-export const grader = 'openai:responses:' + judgeModel;
+export const model = 'auto/gpt-6.2-sol';
+export const grader = 'openai:responses:' + model;
 const range = (prefix, n) =>
   Array.from({ length: n }, (_, i) => prefix + String(i + 1).padStart(2, '0'));
 const regression = [

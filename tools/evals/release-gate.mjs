@@ -19,7 +19,6 @@ import {
   batches,
   command,
   grader,
-  judgeModel,
   model,
   preflight,
   validateReport,
@@ -286,14 +285,11 @@ export function approvedConfig(options, environment = process.env) {
   if (options.stage === 'calibration' && !localMagpie) return { env };
   const file = resolve(dir, 'models.json');
   const provider = json(file).providers?.magpie;
-  const judge = provider?.models?.find((m) => m.id === judgeModel);
-  const agent = provider?.models?.find((m) => m.id === model);
+  const reference = provider?.models?.find((m) => m.id === model);
   if (
     provider?.baseUrl !== url ||
-    !judge ||
-    (judge.api ?? provider.api) !== 'openai-responses' ||
-    (options.stage !== 'calibration' &&
-      (!agent || (agent.api ?? provider.api) !== 'openai-completions'))
+    !reference ||
+    (reference.api ?? provider.api) !== 'openai-responses'
   )
     throw new Invalid('Reference model unavailable or endpoint mismatch');
   if (options.stage === 'calibration') return { file, env };
