@@ -39,7 +39,7 @@ test('native Promptfoo sends the same resolved rubric on production, calibration
     req.setEncoding('utf8');
     for await (const chunk of req) body += chunk;
     const { model: requested, input: messages } = JSON.parse(body);
-    assert.equal(requested, 'codex/gpt-6.2-sol');
+    assert.equal(requested, 'auto/gpt-6.2-sol');
     assert.equal(req.url, '/v1/responses');
     requests.push(messages);
     const pass = !negatives.has(

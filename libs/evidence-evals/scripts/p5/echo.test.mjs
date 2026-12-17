@@ -120,7 +120,7 @@ test('echo grades frozen text verbatim, only the judge is called and polarity is
     assert.equal(url, '/v1/responses');
     assert.equal(authenticated, true);
     assert.equal(store, false);
-    assert.equal(model, 'codex/gpt-6.2-sol');
+    assert.equal(model, 'auto/gpt-6.2-sol');
     assert.equal(messages.length, 2);
   }
   assert.deepEqual(

@@ -197,7 +197,7 @@ test('local calibration pins the Magpie endpoint and Responses judge', (t) => {
   };
   const magpie = {
     baseUrl: environment.OPENAI_API_BASE_URL,
-    models: [{ id: 'codex/gpt-6.2-sol', api: 'openai-responses' }],
+    models: [{ id: 'auto/gpt-6.2-sol', api: 'openai-responses' }],
   };
   const save = () =>
     writeFileSync(
@@ -206,7 +206,7 @@ test('local calibration pins the Magpie endpoint and Responses judge', (t) => {
     );
   save();
   const { env } = approvedConfig(options, environment);
-  assert.equal(env.EVIDENCE_EVAL_GRADER, 'openai:responses:codex/gpt-6.2-sol');
+  assert.equal(env.EVIDENCE_EVAL_GRADER, 'openai:responses:auto/gpt-6.2-sol');
   assert.throws(
     () =>
       approvedConfig(options, {
