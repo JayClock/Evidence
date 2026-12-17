@@ -747,10 +747,14 @@ describe('shared model tool registry', () => {
     ],
   };
 
-  it('explains the completion rule bindings available after growing a contract', async () => {
+  it('explains fulfillment batching and completion bindings after growing a contract', async () => {
     const { tool, session } = setup();
     const contract = await tool(names.grow_contract).run(subscriptionDraft);
-    expect(JSON.parse(contract.text).fulfillmentHint).toMatch(
+    const { fulfillmentHint } = JSON.parse(contract.text);
+    expect(fulfillmentHint).toMatch(
+      /按 contractContextRef 分组，每组一次 grow_fulfillment.*独立请求.*fulfillmentPairs.*违约处置.*breachOutcomes/,
+    );
+    expect(fulfillmentHint).toMatch(
       /request.*集合 confirmations.*完整 bindings.*ref.*tracesTo/,
     );
     const fulfillment = await tool(names.grow_fulfillment).run({

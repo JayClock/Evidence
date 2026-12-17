@@ -383,7 +383,7 @@ export const createModelTools = (
             ...(rehearsals.length && { rehearsals }),
             ...(def.name === 'grow_contract' && {
               fulfillmentHint:
-                'grow_fulfillment 的 completionRule 省略 bindings 时只预置 request 和集合 confirmations。使用单条确认别名时，显式声明完整 bindings，将该别名的 ref 指向确认凭证的 key。确认之间的 tracesTo 会形成确认链，独立义务的前置核验用规则绑定同笔上游凭证。',
+                '首稿按 contractContextRef 分组，每组一次 grow_fulfillment。将同一合同已明确的主线、补救、终止和结算义务合在一批，独立请求放入 fulfillmentPairs，依附请求的违约处置放入 breachOutcomes。completionRule 省略 bindings 时只预置 request 和集合 confirmations。使用单条确认别名时，显式声明完整 bindings，将该别名的 ref 指向确认凭证的 key。确认之间的 tracesTo 会形成确认链，独立义务的前置核验用规则绑定同笔上游凭证。',
             }),
             ...(growth &&
               (stepRequirements ?? {
