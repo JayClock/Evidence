@@ -3,7 +3,7 @@ import {
   RULE_REJECTION_CONTRACT,
 } from '@evidence/schema';
 
-export const BUSINESS_TIME_INSTRUCTIONS = `询价、报价和履约请求用 ${EVIDENCE_TIME_ATTRIBUTES.rfp.start}（timeRole 为 start）和 ${EVIDENCE_TIME_ATTRIBUTES.rfp.deadline}（deadline）记录时段。合同、履约确认和其他凭证的 timeRole 都是 occurrence，对应字段名依次是 ${EVIDENCE_TIME_ATTRIBUTES.contract.occurrence}、${EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation.occurrence} 和 ${EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence}。生长算子默认创建必填的关键 timestamp；只在业务含义有区别时自定义 label 和 meaning。自定义字段要明确 valueType 和 required。缺少期限起算、确认方式或金额来源的口径时，提出可讨论的方案，在起草故事时把最重要的假设绑定到受影响步骤，请业务方拍板。`;
+export const BUSINESS_TIME_INSTRUCTIONS = `询价、报价和履约请求用 ${EVIDENCE_TIME_ATTRIBUTES.rfp.start}（timeRole 为 start）和 ${EVIDENCE_TIME_ATTRIBUTES.rfp.deadline}（deadline）记录时段。合同、履约确认和其他凭证的 timeRole 都是 occurrence，对应字段名依次是 ${EVIDENCE_TIME_ATTRIBUTES.contract.occurrence}、${EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation.occurrence} 和 ${EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence}。生长算子默认创建必填的关键 timestamp；截止时间的含义用 deadlineMeaning 说明。显式声明标准时标时保留 required: true、keyData: true 及对应 timeRole，派生时标也一样。自定义字段要明确 valueType 和 required。缺少期限起算、确认方式或金额来源的口径时，提出可讨论的方案，在起草故事时把最重要的假设绑定到受影响步骤，请业务方拍板。`;
 
 export const STORY_NARRATION_INSTRUCTIONS = `创建或修改故事步骤时，为每个受影响的步骤写入或更新 \`narration\`，随步骤事实一起提交。\`activity\` 只写简短动词，如“发出”或“签署”；\`workObjectRef\` 填本上下文的具体凭证；中途委托使用本地 \`role.evidence\` 槽位，不为映射或单纯提供佐证的凭证增设步骤。发起和接收都以角色为主，可按已绑定的参与方注明“角色（参与方）”。
 

@@ -211,6 +211,9 @@ describe('evidence modeling instructions', () => {
   });
 
   it('keeps first-draft narration and assumptions concise without losing samples or disputes', () => {
+    expect(MODELING_PROMPT).toMatch(
+      /标准时标[^。]+keyData: true[^。]+派生时标/,
+    );
     expect(MODELING_PROMPT).toContain('首稿每步只用一句中文（最多 30 字）');
     expect(STORY_SAMPLE_INSTRUCTIONS).toContain(
       'money 用 { minorUnits: 整数, currency: "CNY" }',
@@ -251,6 +254,9 @@ describe('evidence modeling instructions', () => {
       /协议双方[^。]+委托[^。]+签发[^。]+证明[^。]+核验/,
     );
     expect(WORKFLOW_PROMPT).toMatch(/缺证[^。]+不代签/);
+    expect(WORKFLOW_PROMPT).toMatch(
+      /代收、代付[^。]+主交易的双方[^。]+谁另行委托谁[^。]+回执签发人/,
+    );
     expect(WORKFLOW_PROMPT).toMatch(/同一笔业务[^。]+应付、申请、实付和到账/);
     expect(WORKFLOW_PROMPT).toMatch(
       /核验本笔到账[^。]+扣款成功[^。]+不足以证明到账/,
