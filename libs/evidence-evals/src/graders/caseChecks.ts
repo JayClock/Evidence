@@ -25,6 +25,14 @@ const fulfillmentTopology = object({
   minReadStoriesWithDenial: positive,
   requireSubjectMatterSnapshot: flag,
 }).partial();
+const decisionReview = object({
+  id: text.optional(),
+  step: z
+    .union([z.literal(true), object({ storyId: text, stepId: text })])
+    .optional(),
+  alternative: z.literal(true).optional(),
+  impact: z.literal('high').optional(),
+});
 const firstStory = object({
   orderedReceipts: names,
   excludedReceipts: names,
@@ -111,6 +119,7 @@ export const caseChecks = object({
   beforeEmitGuard: object({ key: text, id: text }),
   completedFulfillmentPair: object({ existingConfirmationKey: text }),
   temporalBehavior,
+  revisionLimit: z.literal(2),
   fulfillmentTopology,
   perTurnChecks: z
     .array(
@@ -123,6 +132,7 @@ export const caseChecks = object({
         fulfillmentTopology: fulfillmentTopology.optional(),
         firstStory: firstStory.optional(),
         openAssumptionId: text.optional(),
+        decisionReview: decisionReview.optional(),
         staged: staged.optional(),
         evidenceTrace: evidenceTrace.optional(),
       }),
@@ -133,7 +143,7 @@ export const caseChecks = object({
   unchangedStoriesAndRules: flag,
   firstStory,
   firstJourney: object({ minStories: positive }),
-  assumptionReview: flag,
+  decisionReview,
   reviewEvidence: object({ mode: z.literal('alternateAcceptance') }),
   disputePlayback: flag,
   variationOf: text,

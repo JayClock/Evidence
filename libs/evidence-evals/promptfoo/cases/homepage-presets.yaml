@@ -14,7 +14,7 @@
       growthSequence:
         [grow_contract, grow_fulfillment, trace_evidence, upsert_stories]
       firstStory: {}
-      assumptionReview: true
+      decisionReview: { step: true }
       fulfillmentTopology:
         {
           singleContract: true,
@@ -36,9 +36,9 @@
     material: 客户找我们做官网改版，先聊需求出报价和排期。谈拢后客户先付一半定金我们才开工，设计稿做完发给客户看，最多免费大改两轮，客户确认定稿后再结尾款，我们再交源文件。如果做到一半客户说不做了，定金不退；要是我们延期交稿，就按天扣尾款。
     criterion: 演练按定金、设计定稿、结尾款、交源文件的顺序；免费大改最多两轮。区分客户中途取消不退定金和供应方迟交按日扣尾款，不把任何一个分支改成普遍退款。
     checks:
+      revisionLimit: 2
       readBeforeWrite: get_modeling_bootstrap_context
       firstStory: {}
-      assumptionReview: true
       fulfillmentTopology:
         {
           singleContract: true,
@@ -56,7 +56,6 @@
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
       firstStory: {}
-      assumptionReview: true
       temporalBehavior:
         { mode: freeChange, hours: 24, actions: [reschedule, cancel] }
       fulfillmentTopology:
@@ -71,7 +70,6 @@
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
       firstStory: {}
-      assumptionReview: true
       fulfillmentTopology:
         {
           singleContract: true,
@@ -89,7 +87,7 @@
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
       firstStory: {}
-      assumptionReview: true
+      decisionReview: { step: true }
       temporalBehavior: { mode: dailyArrears }
       fulfillmentTopology:
         {
@@ -107,7 +105,6 @@
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
       firstStory: {}
-      assumptionReview: true
       temporalBehavior: { mode: escrowDeadline, hours: 48 }
       fulfillmentTopology:
         {

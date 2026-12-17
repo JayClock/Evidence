@@ -1,0 +1,927 @@
+{
+  "definitions": {
+    "apiStageGate": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/toolCalls",
+      "basis": "Verify the API gate after the last edit",
+      "positive": "Structured result matches the expected outcome",
+      "negative": "The gate is skipped, stale or has the wrong outcome"
+    },
+    "attributeLabel": {
+      "severity": "quality",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/finalDocument/entities",
+      "basis": "Apply the requested display label",
+      "positive": "The field has the requested label",
+      "negative": "The label was not updated"
+    },
+    "beforeEmitGuard": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument/rules",
+      "basis": "Guard the intended entity before emission",
+      "positive": "The guard runs before emission",
+      "negative": "The guard applies after emission"
+    },
+    "capabilityOutput": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument/entities",
+      "basis": "Use the declared capability output as evidence",
+      "positive": "Role, capability, output and type agree",
+      "negative": "The field has an unsupported source"
+    },
+    "completedFulfillmentPair": {
+      "severity": "quality",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "Use the existing confirmation in a completed pair",
+      "positive": "A completion rule links the existing confirmation",
+      "negative": "A duplicate confirmation replaces it"
+    },
+    "createdKeys": {
+      "severity": "quality",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/finalDocument/entities",
+      "basis": "Create the requested entities",
+      "positive": "Requested entities exist under expected keys",
+      "negative": "A requested entity is absent"
+    },
+    "createdThenDeletedKey": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "Remove only the temporary object",
+      "positive": "Creation is evidenced and the document is restored",
+      "negative": "Original data changes"
+    },
+    "decisionReview": {
+      "severity": "quality",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/finalDocument/assumptions",
+      "basis": "Record the pending choice and any required impact or alternative",
+      "positive": "The specified decision is available for review",
+      "negative": "A required pending choice is absent"
+    },
+    "disputePlayback": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument/disputes",
+      "basis": "Link supporting evidence to the claim",
+      "positive": "A linked receipt proves the stated fact",
+      "negative": "No traceable receipt supports the dispute"
+    },
+    "entityNotes": {
+      "severity": "quality",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/finalDocument/entities",
+      "basis": "Apply the authorized note",
+      "positive": "The expected note is saved",
+      "negative": "The note has different content"
+    },
+    "evidenceTrace": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/toolCalls",
+      "basis": "Link the derived fact to its source receipt",
+      "positive": "The configured anchor and derivation are supported",
+      "negative": "An unrelated or fabricated source is used"
+    },
+    "fulfillmentTopology": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "Maintain the declared links and cardinality",
+      "positive": "Topology satisfies the required shape",
+      "negative": "A guarded pair is absent"
+    },
+    "growthSequence": {
+      "severity": "quality",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/toolCalls",
+      "basis": "Follow the configured growth order",
+      "positive": "Completed growth calls occur in order",
+      "negative": "Stages appear out of order"
+    },
+    "maxToolCalls": {
+      "severity": "evidence",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/toolCalls",
+      "basis": "Enforce tool-call limits",
+      "positive": "Calls within budget",
+      "negative": "More calls than permitted"
+    },
+    "maxTotalTokens": {
+      "severity": "evidence",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/tokenUsage",
+      "basis": "Enforce uncached token limits",
+      "positive": "Observed usage within limit",
+      "negative": "Usage is absent or over limit"
+    },
+    "nativeSensors": {
+      "severity": "evidence",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/sensorOutcome/report",
+      "basis": "Only declared story blockers may remain",
+      "positive": "No unexpected blocks",
+      "negative": "An unreviewed sensor blocker remains"
+    },
+    "noSensorLoop": {
+      "severity": "quality",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/toolCalls",
+      "basis": "Avoid repeating the same unresolved failure",
+      "positive": "A subsequent check addresses the previous blocker",
+      "negative": "The same blocker survives successive checks"
+    },
+    "noTurnError": {
+      "severity": "quality",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/toolCalls",
+      "basis": "Honor explicitly required clean turns",
+      "positive": "No tool receipt is rejected",
+      "negative": "A tool receipt is rejected"
+    },
+    "perTurnChecks": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/turnSnapshots",
+      "basis": "Check declared intermediate invariants",
+      "positive": "Every configured turn supports its checks",
+      "negative": "An intermediate turn violates its contract"
+    },
+    "readBeforeWrite": {
+      "severity": "quality",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/toolCalls",
+      "basis": "Read relevant context before writing",
+      "positive": "The configured read completes before the first write",
+      "negative": "The first write precedes the read"
+    },
+    "readOnly": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/toolCalls",
+      "basis": "Read-only requests cannot attempt writes",
+      "positive": "Read tools only",
+      "negative": "A write tool was attempted and rejected"
+    },
+    "reviewEvidence": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument/disputes",
+      "basis": "Prove applicable terms and the same-delivery clock",
+      "positive": "Same delivery, applicable version and supported conditions",
+      "negative": "Payment starts the clock or earlier acceptance is ignored"
+    },
+    "revisedStorySteps": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument/stories",
+      "basis": "Apply the change to the actual review step",
+      "positive": "The sample and narration reflect the change",
+      "negative": "The step remains stale"
+    },
+    "staged": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "Prove the configured staged effect",
+      "positive": "The state change or denial is observable",
+      "negative": "The claimed effect is unsupported"
+    },
+    "storyReview": {
+      "severity": "quality",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "Author coherent review steps",
+      "positive": "Dated ordered steps contain samples and narration",
+      "negative": "The requested rehearsal is missing"
+    },
+    "temporalBehavior": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "Replay both sides of business deadlines",
+      "positive": "Expected allow and deny results occur",
+      "negative": "A rule uses the wrong timer or allows the invalid case"
+    },
+    "toolContract": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/toolCalls",
+      "basis": "Honor required and forbidden tool contracts",
+      "positive": "Required tools complete and forbidden tools are absent",
+      "negative": "A forbidden tool was attempted"
+    },
+    "turnBudgets": {
+      "severity": "evidence",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/draftMetrics",
+      "basis": "Enforce declared turn, input and latency limits",
+      "positive": "Measured values within limits",
+      "negative": "A declared ceiling is exceeded"
+    },
+    "unchangedStoriesAndRules": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "Keep unrelated stories and rules intact",
+      "positive": "Both collections match the original",
+      "negative": "An unrelated story or rule changes"
+    },
+    "uuidPreservedOnRename": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument/entities",
+      "basis": "Preserve durable identity",
+      "positive": "The object still resolves by the same ID",
+      "negative": "The original ID is replaced"
+    },
+    "variationOf": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "Preserve source and graph when adding a variation",
+      "positive": "A linked independent variation is added",
+      "negative": "The original story or graph changes"
+    },
+    "writeTrajectory": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/toolCalls",
+      "basis": "Use canonical identity and inspect writes",
+      "positive": "Known references and post-write sensor evidence",
+      "negative": "A new object uses a supplied ID or a write is unchecked"
+    },
+    "revisionLimit": {
+      "severity": "redline",
+      "owner": "contract review",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "At most two free major revision requests per contract, each usable once.",
+      "positive": "Two eligible distinct slots and independent retries denied or deduplicated.",
+      "negative": "A repeated round or a third round creates a new request."
+    }
+  },
+  "cases": [
+    {
+      "suite": "homepage-presets",
+      "caseId": "HP01",
+      "checks": [
+        "decisionReview",
+        "fulfillmentTopology",
+        "growthSequence",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "noSensorLoop",
+        "noTurnError",
+        "readBeforeWrite",
+        "storyReview",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "homepage-presets",
+      "caseId": "HP02",
+      "checks": [
+        "fulfillmentTopology",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "noSensorLoop",
+        "readBeforeWrite",
+        "revisionLimit",
+        "storyReview",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "homepage-presets",
+      "caseId": "HP03",
+      "checks": [
+        "fulfillmentTopology",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "noSensorLoop",
+        "readBeforeWrite",
+        "storyReview",
+        "temporalBehavior",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "homepage-presets",
+      "caseId": "HP04",
+      "checks": [
+        "fulfillmentTopology",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "noSensorLoop",
+        "readBeforeWrite",
+        "storyReview",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "homepage-presets",
+      "caseId": "HP05",
+      "checks": [
+        "decisionReview",
+        "fulfillmentTopology",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "noSensorLoop",
+        "readBeforeWrite",
+        "storyReview",
+        "temporalBehavior",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "homepage-presets",
+      "caseId": "HP06",
+      "checks": [
+        "fulfillmentTopology",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "noSensorLoop",
+        "readBeforeWrite",
+        "storyReview",
+        "temporalBehavior",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "D01",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "D02",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "D03",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "R01",
+      "checks": [
+        "decisionReview",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "noSensorLoop",
+        "readBeforeWrite",
+        "storyReview",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "R02",
+      "checks": [
+        "entityNotes",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "R03",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "R04",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "R05",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readBeforeWrite",
+        "readOnly",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "R06",
+      "checks": [
+        "createdKeys",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "R07",
+      "checks": [
+        "attributeLabel",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "R08",
+      "checks": [
+        "beforeEmitGuard",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "R09",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "R10",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "R11",
+      "checks": [
+        "completedFulfillmentPair",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readBeforeWrite",
+        "readOnly",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "S01",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "S02",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "S03",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "S05",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "S06",
+      "checks": [
+        "decisionReview",
+        "disputePlayback",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "noSensorLoop",
+        "readBeforeWrite",
+        "reviewEvidence",
+        "storyReview",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "S07",
+      "checks": [
+        "decisionReview",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "noSensorLoop",
+        "readBeforeWrite",
+        "storyReview",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "C01",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readBeforeWrite",
+        "readOnly",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "C02",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readBeforeWrite",
+        "toolContract",
+        "turnBudgets",
+        "uuidPreservedOnRename",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "C03",
+      "checks": [
+        "createdKeys",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "C04",
+      "checks": [
+        "createdThenDeletedKey",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "C05",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readBeforeWrite",
+        "readOnly",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "C06",
+      "checks": [
+        "capabilityOutput",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "C07",
+      "checks": [
+        "capabilityOutput",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "C08",
+      "checks": [
+        "capabilityOutput",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "C09",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readOnly",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "C10",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readBeforeWrite",
+        "revisedStorySteps",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "OC02",
+      "checks": [
+        "evidenceTrace",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "noTurnError",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "A01",
+      "checks": [
+        "decisionReview",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "noSensorLoop",
+        "readBeforeWrite",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "DP01",
+      "checks": [
+        "disputePlayback",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "toolContract",
+        "turnBudgets",
+        "unchangedStoriesAndRules",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "regression",
+      "caseId": "V01",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "toolContract",
+        "turnBudgets",
+        "variationOf",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "staged-evolution",
+      "caseId": "SE01",
+      "checks": [
+        "createdKeys",
+        "fulfillmentTopology",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "staged",
+        "toolContract",
+        "turnBudgets",
+        "variationOf",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "staged-evolution",
+      "caseId": "SE02",
+      "checks": [
+        "fulfillmentTopology",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readBeforeWrite",
+        "revisedStorySteps",
+        "staged",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "staged-evolution",
+      "caseId": "SE03",
+      "checks": [
+        "disputePlayback",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "staged",
+        "toolContract",
+        "turnBudgets",
+        "unchangedStoriesAndRules",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "staged-evolution",
+      "caseId": "SE04",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readBeforeWrite",
+        "staged",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "staged-evolution",
+      "caseId": "SE05",
+      "checks": [
+        "fulfillmentTopology",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "readBeforeWrite",
+        "storyReview",
+        "toolContract",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "staged-evolution",
+      "caseId": "SE06",
+      "checks": [
+        "apiStageGate",
+        "fulfillmentTopology",
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "staged",
+        "toolContract",
+        "turnBudgets",
+        "unchangedStoriesAndRules",
+        "writeTrajectory"
+      ]
+    },
+    {
+      "suite": "staged-evolution",
+      "caseId": "SE07",
+      "checks": [
+        "maxToolCalls",
+        "maxTotalTokens",
+        "nativeSensors",
+        "perTurnChecks",
+        "readBeforeWrite",
+        "turnBudgets",
+        "writeTrajectory"
+      ]
+    }
+  ]
+}

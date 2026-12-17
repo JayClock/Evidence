@@ -7,7 +7,7 @@
       readBeforeWrite: get_modeling_bootstrap_context
       requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
       firstStory: {}
-      assumptionReview: true
+      decisionReview: { step: true, alternative: true }
       maxLlmTurns: 8
       noSensorLoop: true
 - description: R02 已确认的字段修改直接落图

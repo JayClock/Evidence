@@ -4,6 +4,9 @@ import EvidenceProvider from '../promptfoo/evidenceProvider.js';
 
 it.each([
   { reviewAssumptionPatterns: ['test'] },
+  { assumptionReview: true },
+  { decisionReview: true },
+  { decisionReview: { impact: 'critical' } },
   { reviewEvidence: {} },
   { reviewEvidence: { mode: 'unknown' } },
   { reviewEvidence: { mode: 'alternateAcceptance', extra: true } },

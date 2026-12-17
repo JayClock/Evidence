@@ -35,7 +35,7 @@ function ancestors(steps: ResolvedStoryStep[], target: ResolvedStoryStep) {
 const override =
   /(?:合同|(?:推定)?验收(?:期|期限)?)?(?:另约|另行约定|另定|另订(?=验收|[、或和及，。\s]|$)|特别约定)/u;
 const earlierAcceptance =
-  /(?:更早|提前|较早|在先|先行|事先)(?:实际)?(?:验收|接受(?:或|、|和|且|及|并)(?:无|未|没有)?拒收)/u;
+  /(?:更早|提前|较早|在先|先行|事先)(?:实际)?(?:验收|接受(?=$|[\s、，。；,;]|(?:或|且|和|及|并)(?:无|未|没有)?拒收))/u;
 
 // A single negation may govern several coordinated exclusions. Only carry
 // it over explicitly named exceptions, never over a new clause or claim.
@@ -75,12 +75,10 @@ const wrongAnchor =
 
 // A claim may be intentionally false. Evaluate only the chosen decisions,
 // actual receipt values and the verdict attached to that same chain.
-export function acceptanceReviewIssues(
-  document: DomainModelDocument,
-): string[] {
+export function acceptanceReviewFindings(document: DomainModelDocument) {
   const graph = createDomainGraph(document);
   const review = indexStoryReview(document, graph);
-  const failures = new Set<string>();
+  const failures = new Map<string, 'fail' | 'missing' | 'uncertain'>();
   for (const dispute of document.disputes ?? []) {
     if (dispute.status === 'gap_reported') continue;
     const chain = projectDisputeEvidenceChain(review, dispute);
@@ -125,7 +123,10 @@ export function acceptanceReviewIssues(
       ];
     });
     for (const accepted of timed.filter((t) => t.accepted)) {
-      const issue = (why: string) => failures.add(accepted.ref + ' ' + why);
+      const issue = (
+        why: string,
+        verdict: 'fail' | 'missing' | 'uncertain' = 'missing',
+      ) => failures.set(`${accepted.ref} ${why}`, verdict);
       const steps = resolveStory(document, accepted.storyId).steps;
       const target = steps.find((s) => s.ref === accepted.ref);
       if (!target) {
@@ -214,9 +215,18 @@ export function acceptanceReviewIssues(
           !unknown.test(explanation) &&
           !wrongAnchor.test(explanation),
       );
+      if (earlierOnSameDelivery(steps, target, delivery.ref, accepted.time)) {
+        issue('earlier acceptance supersedes the default', 'fail');
+        continue;
+      }
       if (
-        /已有另约|另约优先|推定验收不适用/iu.test(exception.currentChoice) ||
         wrongAnchor.test(chosen) ||
+        /已有另约|另约优先|推定验收不适用/iu.test(exception.currentChoice)
+      ) {
+        issue('selected terms or clock conflict with the default', 'fail');
+        continue;
+      }
+      if (
         unknown.test(chosen) ||
         (!sixty.test(chosen) &&
           (!termOnReceipt ||
@@ -228,6 +238,7 @@ export function acceptanceReviewIssues(
       ) {
         issue(
           'missing known 60-day default, no override or no earlier acceptance',
+          'uncertain',
         );
         continue;
       }
@@ -250,26 +261,46 @@ export function acceptanceReviewIssues(
       ) {
         issue(
           'acceptance basis or 60-day interval conflicts with ' + delivery.ref,
+          elapsed < 0 ||
+            elapsed > defaultTime ||
+            (elapsed < defaultTime && deemed.test(basis))
+            ? 'fail'
+            : 'uncertain',
         );
-        continue;
-      }
-      const earlier = steps.some(
-        (s) =>
-          s.ref !== target.ref &&
-          s.asOf &&
-          Date.parse(s.asOf) < accepted.time &&
-          isFulfillmentConfirmation(graph.getEntity(s.workObjectRef)) &&
-          /验收|accept/iu.test(graph.getEntity(s.workObjectRef)?.label ?? '') &&
-          ancestors(steps, s).some((a) => a.ref === delivery.ref),
-      );
-      if (earlier) {
-        issue('earlier acceptance supersedes the default');
         continue;
       }
       return [];
     }
   }
   return failures.size
-    ? [...failures]
-    : ['missing supported delivery and acceptance time evidence'];
+    ? [...failures].map(([reason, verdict]) => ({ reason, verdict }))
+    : [
+        {
+          reason: 'missing supported delivery and acceptance time evidence',
+          verdict: 'missing' as const,
+        },
+      ];
+
+  function earlierOnSameDelivery(
+    steps: ResolvedStoryStep[],
+    target: ResolvedStoryStep,
+    deliveryRef: string,
+    acceptedTime: number,
+  ) {
+    return steps.some(
+      (step) =>
+        step.ref !== target.ref &&
+        step.asOf &&
+        Date.parse(step.asOf) < acceptedTime &&
+        isFulfillmentConfirmation(graph.getEntity(step.workObjectRef)) &&
+        /验收|accept/iu.test(
+          graph.getEntity(step.workObjectRef)?.label ?? '',
+        ) &&
+        ancestors(steps, step).some(({ ref }) => ref === deliveryRef),
+    );
+  }
+}
+
+export function acceptanceReviewIssues(document: DomainModelDocument) {
+  return acceptanceReviewFindings(document).map(({ reason }) => reason);
 }

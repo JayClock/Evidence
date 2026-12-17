@@ -32,7 +32,7 @@
       requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
       firstStory: {}
       disputePlayback: true
-      assumptionReview: true
+      decisionReview: { step: true, alternative: true, impact: high }
       reviewEvidence: { mode: alternateAcceptance }
       maxLlmTurns: 8
       noSensorLoop: true
@@ -45,6 +45,6 @@
       readBeforeWrite: get_modeling_bootstrap_context
       requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
       firstJourney: { minStories: 2 }
-      assumptionReview: true
+      decisionReview: { step: true, alternative: true }
       maxLlmTurns: 8
       noSensorLoop: true

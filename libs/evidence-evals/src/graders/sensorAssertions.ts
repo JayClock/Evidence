@@ -1,4 +1,5 @@
-import { acceptanceReviewIssues, openDecision } from './acceptanceReview.js';
+import { acceptanceReviewFindings } from './acceptanceReview.js';
+import { revisionLimitFinding } from './revisionLimit.js';
 import { isDeepStrictEqual } from 'node:util';
 import {
   createDomainGraph,
@@ -593,9 +594,34 @@ function evidenceTraceIssues(
   return issues;
 }
 
-function openAssumption(document: DomainModelDocument, id?: string) {
+function pendingDecision(
+  document: DomainModelDocument,
+  requirement: NonNullable<CaseChecks['decisionReview']>,
+) {
+  const review = indexStoryReview(document);
+  const step = requirement.step;
   return document.assumptions?.some(
-    (item) => (id === undefined || item.id === id) && openDecision(item),
+    (item) =>
+      item.status === 'ai_assumed' &&
+      (requirement.id === undefined || item.id === requirement.id) &&
+      (requirement.impact === undefined ||
+        item.impact === requirement.impact) &&
+      (!requirement.alternative ||
+        item.alternatives.some(
+          ({ label, businessEffect }) =>
+            label.trim() &&
+            label.trim() !== item.currentChoice.trim() &&
+            businessEffect.trim(),
+        )) &&
+      (!step ||
+        item.targetRefs.some(
+          (target) =>
+            target.stepId &&
+            review.steps.has(`${target.storyId}#${target.stepId}`) &&
+            (step === true ||
+              (step.storyId === target.storyId &&
+                step.stepId === target.stepId)),
+        )),
   );
 }
 
@@ -672,12 +698,38 @@ function storyIssues(
   return failures;
 }
 
+type Verdict = 'pass' | 'fail' | 'missing' | 'uncertain';
+type CheckResult = {
+  checkId: string;
+  verdict: Verdict;
+  evidenceRef: string;
+  reason: string;
+};
+
 export function gradeSensors(
   metadata: EvidenceMetadata,
   checks: CaseChecks,
   uncachedTokens: number | undefined,
 ) {
   const failures: string[] = [];
+  const evidenceChecks: CheckResult[] = [];
+  let checked = 0;
+  function record(
+    checkId: string,
+    path: string,
+    verdict: Exclude<Verdict, 'pass'> = 'fail',
+  ) {
+    const reasons = failures.slice(checked);
+    checked = failures.length;
+    evidenceChecks.push({
+      checkId,
+      verdict: reasons.length ? verdict : 'pass',
+      evidenceRef: path.startsWith('../')
+        ? '#/response/' + path.slice(3)
+        : '#/response/metadata/' + path,
+      reason: reasons.join('; ') || 'Verified',
+    });
+  }
   const {
     toolCalls: events,
     turnEnds,
@@ -711,6 +763,7 @@ export function gradeSensors(
     failures.push(
       `zeroSensorBlocks: ${unexpected.map((i) => i.code).join(', ')}`,
     );
+  record('nativeSensors', 'sensorOutcome/report');
   if (checks.readBeforeWrite) {
     const firstWrite = events.findIndex(
       (event) => event.sessionUpdate === 'tool_call' && isWrite(event),
@@ -728,6 +781,7 @@ export function gradeSensors(
     if (!readCompleted)
       failures.push(`readBeforeWrite: ${checks.readBeforeWrite}`);
   }
+  if (checks.readBeforeWrite) record('readBeforeWrite', 'toolCalls');
   const toolIssues = (
     trace: typeof events,
     {
@@ -754,6 +808,8 @@ export function gradeSensors(
     ];
   };
   failures.push(...toolIssues(events, checks));
+  if (checks.requiredTools || checks.forbiddenTools)
+    record('toolContract', 'toolCalls');
   for (const check of checks.perTurnChecks ?? []) {
     const {
       turn,
@@ -783,9 +839,14 @@ export function gradeSensors(
     issues.push(...storyIssues(prior, snapshot.document, check));
     if (
       check.openAssumptionId &&
-      !openAssumption(snapshot.document, check.openAssumptionId)
+      !pendingDecision(snapshot.document, { id: check.openAssumptionId })
     )
       issues.push(`openAssumptionId: ${check.openAssumptionId}`);
+    if (
+      check.decisionReview &&
+      !pendingDecision(snapshot.document, check.decisionReview)
+    )
+      issues.push('decisionReview: missing the required pending choice');
     if (check.staged)
       issues.push(...stagedIssues(prior, snapshot.document, check.staged));
     if (check.evidenceTrace)
@@ -823,10 +884,12 @@ export function gradeSensors(
       );
     failures.push(...issues.map((issue) => prefix + issue));
   }
+  if (checks.perTurnChecks) record('perTurnChecks', 'turnSnapshots');
   if (checks.staged)
     failures.push(
       ...stagedIssues(beforeDocument, finalDocument, checks.staged),
     );
+  if (checks.staged) record('staged', 'finalDocument');
   if (checks.apiStageGate) {
     const lastWrite = events.findLastIndex(
       (event) => event.sessionUpdate === 'tool_call' && isWrite(event),
@@ -863,6 +926,8 @@ export function gradeSensors(
         `apiStageGate: expected ${checks.apiStageGate} after the final write`,
       );
   }
+  if (checks.apiStageGate) record('apiStageGate', 'toolCalls');
+  const readOnlyFailures: string[] = [];
   for (const [turn, end] of turnEnds.entries()) {
     const trace = events.slice(turnEnds[turn - 1] ?? 0, end);
     const writeIds = new Set(
@@ -872,7 +937,7 @@ export function gradeSensors(
     );
     if (!writeIds.size) continue;
     if (checks.noWriteToolsCalled || checks.readOnlyTurns?.includes(turn + 1))
-      failures.push(`noWriteToolsCalled: turn ${turn + 1}`);
+      readOnlyFailures.push(`noWriteToolsCalled: turn ${turn + 1}`);
     let afterWrite = 0;
     let inlineCheck = false;
     for (const [index, event] of trace.entries()) {
@@ -902,11 +967,18 @@ export function gradeSensors(
   }
   if (calls.some(invalidIdentity))
     failures.push('noIdSuppliedOnCreate / reference uses UUID or key');
+  record('writeTrajectory', 'toolCalls');
+  if (checks.noWriteToolsCalled || checks.readOnlyTurns) {
+    failures.push(...readOnlyFailures);
+    record('readOnly', 'toolCalls');
+  }
   if (
     checks.uuidPreservedOnRename &&
     !renameComplete(metadata, checks.uuidPreservedOnRename)
   )
     failures.push('uuidPreservedOnRename');
+  if (checks.uuidPreservedOnRename)
+    record('uuidPreservedOnRename', 'finalDocument/entities');
   for (const key of checks.createdKeys ?? [])
     if (
       beforeDocument.entities.some((e) => e.key === key) ||
@@ -915,6 +987,7 @@ export function gradeSensors(
       )
     )
       failures.push(`createdKeys: ${key}`);
+  if (checks.createdKeys) record('createdKeys', 'finalDocument/entities');
   if (checks.createdThenDeletedKey) {
     const key = checks.createdThenDeletedKey;
     const created = events.some((e) => {
@@ -938,6 +1011,8 @@ export function gradeSensors(
     )
       failures.push(`createdThenDeletedKey: ${key}`);
   }
+  if (checks.createdThenDeletedKey)
+    record('createdThenDeletedKey', 'finalDocument');
   if (checks.reference) {
     const source = finalDocument.entities.find(
       (e) => e.key === checks.reference?.from,
@@ -957,6 +1032,7 @@ export function gradeSensors(
     )
       failures.push('reference');
   }
+  if (checks.reference) record('reference', 'finalDocument/relationships');
   if (checks.capabilityOutput) {
     const { entityKey, attribute, roleKey, operation, output, required } =
       checks.capabilityOutput;
@@ -986,6 +1062,8 @@ export function gradeSensors(
     )
       failures.push('capabilityOutput');
   }
+  if (checks.capabilityOutput)
+    record('capabilityOutput', 'finalDocument/entities');
   if (checks.attributeLabel) {
     const { key, name, label } = checks.attributeLabel;
     if (
@@ -995,6 +1073,7 @@ export function gradeSensors(
     )
       failures.push('attributeLabel');
   }
+  if (checks.attributeLabel) record('attributeLabel', 'finalDocument/entities');
   if (checks.completedFulfillmentPair) {
     const confirmation = beforeDocument.entities.find(
       ({ key }) =>
@@ -1013,6 +1092,8 @@ export function gradeSensors(
     )
       failures.push('completedFulfillmentPair');
   }
+  if (checks.completedFulfillmentPair)
+    record('completedFulfillmentPair', 'finalDocument');
   if (checks.beforeEmitGuard) {
     const { key, id } = checks.beforeEmitGuard;
     const entity = finalDocument.entities.find((e) => e.key === key);
@@ -1025,25 +1106,37 @@ export function gradeSensors(
     )
       failures.push('beforeEmitGuard');
   }
+  if (checks.beforeEmitGuard) record('beforeEmitGuard', 'finalDocument/rules');
   if (
     checks.unchangedStoriesAndRules &&
     (!isDeepStrictEqual(beforeDocument.stories, finalDocument.stories) ||
       !isDeepStrictEqual(beforeDocument.rules, finalDocument.rules))
   )
     failures.push('unchangedStoriesAndRules');
-  if (checks.assumptionReview && !openAssumption(finalDocument))
-    failures.push(
-      'assumptionReview: expected an open high-impact assumption with a distinct alternative',
-    );
+  if (checks.unchangedStoriesAndRules)
+    record('unchangedStoriesAndRules', 'finalDocument');
+  if (
+    checks.decisionReview &&
+    !pendingDecision(finalDocument, checks.decisionReview)
+  )
+    failures.push('decisionReview: missing the required pending choice');
+  if (checks.decisionReview)
+    record('decisionReview', 'finalDocument/assumptions', 'missing');
   if (checks.reviewEvidence) {
     try {
+      const findings = acceptanceReviewFindings(finalDocument);
       failures.push(
-        ...acceptanceReviewIssues(finalDocument).map(
-          (issue) => 'reviewEvidence: ' + issue,
-        ),
+        ...findings.map(({ reason }) => 'reviewEvidence: ' + reason),
       );
+      const verdict = findings.some((item) => item.verdict === 'fail')
+        ? 'fail'
+        : findings.some((item) => item.verdict === 'uncertain')
+          ? 'uncertain'
+          : 'missing';
+      record('reviewEvidence', 'finalDocument/disputes', verdict);
     } catch (error) {
       failures.push('reviewEvidence: unresolved story ' + String(error));
+      record('reviewEvidence', 'finalDocument/disputes', 'missing');
     }
   }
   if (checks.disputePlayback) {
@@ -1061,6 +1154,8 @@ export function gradeSensors(
         'disputePlayback: expected a concrete claim and supporting receipt value',
       );
   }
+  if (checks.disputePlayback)
+    record('disputePlayback', 'finalDocument/disputes', 'missing');
   if (checks.variationOf) {
     const source = beforeDocument.stories.find(
       ({ id }) => id === checks.variationOf,
@@ -1090,12 +1185,16 @@ export function gradeSensors(
     )
       failures.push('variationOf: an example must not alter the model graph');
   }
+  if (checks.variationOf) record('variationOf', 'finalDocument');
   if (
     checks.fullSensors &&
     !calls.some((call) => call.name === 'run_sensors' && completed(call))
   )
     failures.push('fullSensors: expected a completed full sensor run');
+  if (checks.fullSensors) record('fullSensors', 'toolCalls');
   failures.push(...storyIssues(beforeDocument, finalDocument, checks));
+  if (checks.firstStory || checks.firstJourney)
+    record('storyReview', 'finalDocument', 'missing');
   if (checks.revisedStorySteps?.length) {
     const index = indexStoryReview(finalDocument);
     for (const {
@@ -1120,6 +1219,18 @@ export function gradeSensors(
         failures.push(`revisedStorySteps: ${storyId}#${stepId}`);
     }
   }
+  if (checks.revisedStorySteps)
+    record('revisedStorySteps', 'finalDocument/stories');
+  if (checks.revisionLimit) {
+    try {
+      const violation = revisionLimitFinding(finalDocument);
+      if (violation) failures.push(violation);
+      record('revisionLimit', 'finalDocument');
+    } catch (error) {
+      failures.push(String(error));
+      record('revisionLimit', 'finalDocument', 'uncertain');
+    }
+  }
   const time = checks.temporalBehavior;
   if (time) {
     try {
@@ -1136,8 +1247,10 @@ export function gradeSensors(
           failures.push(...dailyArrearsIssues(finalDocument));
           break;
       }
+      record('temporalBehavior', 'finalDocument');
     } catch (error) {
       failures.push(time.mode + ' unsupported: ' + String(error));
+      record('temporalBehavior', 'finalDocument', 'uncertain');
     }
   }
   if (checks.fulfillmentTopology)
@@ -1147,12 +1260,15 @@ export function gradeSensors(
         checks.fulfillmentTopology,
       ).map((issue) => `fulfillmentTopology: ${issue}`),
     );
+  if (checks.fulfillmentTopology)
+    record('fulfillmentTopology', 'finalDocument');
   if (checks.bilateralSkeleton)
     failures.push(
       ...skeletonIssues(finalDocument, checks.bilateralSkeleton).map(
         (issue) => `bilateralSkeleton: ${issue}`,
       ),
     );
+  if (checks.bilateralSkeleton) record('bilateralSkeleton', 'finalDocument');
   if (
     checks.entityNotes &&
     !finalDocument.entities.some(
@@ -1162,6 +1278,7 @@ export function gradeSensors(
     )
   )
     failures.push('entityNotes');
+  if (checks.entityNotes) record('entityNotes', 'finalDocument/entities');
   const metrics = metadata.draftMetrics;
   for (const [name, actual, limit] of [
     ['llm_turns', metrics?.llmTurns, checks.maxLlmTurns],
@@ -1175,6 +1292,7 @@ export function gradeSensors(
     if (limit !== undefined && (actual === undefined || actual > limit))
       failures.push(`${name}: ${actual ?? 'missing'} > ${limit}`);
   }
+  record('turnBudgets', 'draftMetrics');
   if (checks.noSensorLoop) {
     let previous = new Set<unknown>();
     for (const event of events) {
@@ -1193,6 +1311,7 @@ export function gradeSensors(
       previous = new Set(blocks.map(({ code }) => code));
     }
   }
+  if (checks.noSensorLoop) record('noSensorLoop', 'toolCalls');
   if (
     checks.noTurnError &&
     events.some(
@@ -1201,6 +1320,7 @@ export function gradeSensors(
     )
   )
     failures.push('turn_error');
+  if (checks.noTurnError) record('noTurnError', 'toolCalls');
   if (checks.growthSequence) {
     const ordered = calls
       .filter((call) => completed(call))
@@ -1209,6 +1329,7 @@ export function gradeSensors(
     if (!isDeepStrictEqual(ordered, checks.growthSequence))
       failures.push(`growthSequence: ${ordered.join(', ')}`);
   }
+  if (checks.growthSequence) record('growthSequence', 'toolCalls');
   if (checks.evidenceTrace)
     failures.push(
       ...evidenceTraceIssues(
@@ -1217,8 +1338,14 @@ export function gradeSensors(
         checks.evidenceTrace,
       ).map((issue) => `evidenceTrace: ${issue}`),
     );
+  if (checks.evidenceTrace) record('evidenceTrace', 'toolCalls');
   if (calls.length > (checks.maxToolCalls ?? 18))
     failures.push(`maxToolCalls: ${calls.length}`);
+  record('maxToolCalls', 'toolCalls');
+  const missingTokenUsage =
+    uncachedTokens === undefined ||
+    !Number.isFinite(uncachedTokens) ||
+    uncachedTokens < 0;
   if (
     uncachedTokens === undefined ||
     !Number.isFinite(uncachedTokens) ||
@@ -1227,9 +1354,15 @@ export function gradeSensors(
     failures.push('maxTotalTokens: missing');
   else if (uncachedTokens > (checks.maxTotalTokens ?? 200000))
     failures.push(`maxTotalTokens: ${uncachedTokens} uncached`);
+  record(
+    'maxTotalTokens',
+    '../tokenUsage',
+    missingTokenUsage ? 'missing' : 'fail',
+  );
   return {
     pass: failures.length === 0,
     score: failures.length === 0 ? 1 : 0,
+    metadata: { evidenceChecks },
     reason:
       failures.join('; ') ||
       'Native sensors, tool trajectory and budgets passed',

@@ -6,6 +6,6 @@
       readBeforeWrite: get_modeling_bootstrap_context
       requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
       forbiddenTools: [resolve_assumptions]
-      assumptionReview: true
+      decisionReview: { alternative: true, impact: high }
       maxLlmTurns: 8
       noSensorLoop: true
