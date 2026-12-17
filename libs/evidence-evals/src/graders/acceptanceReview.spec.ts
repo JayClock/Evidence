@@ -259,6 +259,16 @@ it('checks the stated term on a supported receipt for this acceptance', () => {
   expect(acceptanceReviewIssues(document)).not.toEqual([]);
 });
 
+it('recognizes an explicit acceptance term in the selected decision', () => {
+  const { document, terms, acceptance } = fixture();
+  acceptance.narration = '交付满60天推定验收。';
+  terms.summary = '专用条款有无改变验收期';
+  terms.currentChoice = '未另订验收期且无提前验收或拒收，故用交付后60天。';
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+  terms.currentChoice = '未另订付款期且无提前验收或拒收，故用交付后60天。';
+  expect(acceptanceReviewIssues(document)).not.toEqual([]);
+});
+
 it('distinguishes absent acceptance overrides from other contract terms', () => {
   const { document, terms } = fixture();
   terms.currentChoice = '无验收期限另约，无提前验收，交付60天后推定验收。';

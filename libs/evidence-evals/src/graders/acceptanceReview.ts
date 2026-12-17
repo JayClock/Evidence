@@ -33,7 +33,7 @@ function ancestors(steps: ResolvedStoryStep[], target: ResolvedStoryStep) {
   return steps.filter((step) => refs.has(step.ref));
 }
 const override =
-  /(?:合同|验收(?:期|期限)?)?(?:另约|另行约定|另定|另订|特别约定)/u;
+  /(?:合同|验收(?:期|期限)?)?(?:另约|另行约定|另定|另订(?=验收|[、或和及，。\s]|$)|特别约定)/u;
 const earlierAcceptance =
   /(?:更早|提前|较早|在先|先行)(?:实际)?(?:验收|接受(?:或|、|和)拒收)/u;
 
@@ -177,9 +177,9 @@ export function acceptanceReviewIssues(
       const exception = records.find(
         (a) =>
           /验收|accept/iu.test(a.summary + ' ' + a.currentChoice) &&
-          /另约|另定|另有|另行|特别约定|override/iu.test(
-            a.summary + ' ' + a.currentChoice,
-          ) &&
+          (override.test(a.summary) ||
+            override.test(a.currentChoice) ||
+            /另有|另行|override/iu.test(a.summary + ' ' + a.currentChoice)) &&
           a.alternatives.some((o) =>
             /验收|时点|推定|期限|约定|另约|窗口|accept/iu.test(
               o.label + ' ' + o.businessEffect,
