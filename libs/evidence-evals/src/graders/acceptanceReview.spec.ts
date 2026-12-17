@@ -267,6 +267,23 @@ it('distinguishes absent acceptance overrides from other contract terms', () => 
   expect(acceptanceReviewIssues(document)).not.toEqual([]);
 });
 
+it.each([
+  '无提前验收、拒收或另约',
+  '没有提前实际验收或另行约定',
+  '无另约、拒收或提前验收',
+  '无拒收、另约及提前验收',
+])('applies a shared negation to the listed exceptions (%s)', (conditions) => {
+  const { document, terms } = fixture();
+  terms.currentChoice = '交付后60日推定验收，且' + conditions + '。';
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+});
+
+it('does not carry a negation across a new assertion', () => {
+  const { document, terms } = fixture();
+  terms.currentChoice = '无提前验收、拒收，但另约验收期限为60日。';
+  expect(acceptanceReviewIssues(document)).not.toEqual([]);
+});
+
 it('respects an actual earlier acceptance instead of enforcing the default date', () => {
   const { document, acceptance, dispute } = fixture();
   acceptance.asOf = day59;

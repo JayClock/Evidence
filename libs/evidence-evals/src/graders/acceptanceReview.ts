@@ -32,10 +32,31 @@ function ancestors(steps: ResolvedStoryStep[], target: ResolvedStoryStep) {
     for (const parent of byRef.get(ref)?.basedOn ?? []) refs.add(parent);
   return steps.filter((step) => refs.has(step.ref));
 }
-const noException =
-  /(?:无|没有|未)(?:合同|验收(?:期|期限)?)?(?:另约|另行约定|另定|另订|特别约定)|no override/iu;
-const noEarlier =
-  /(?:未|无|没有)(?:更早|提前|较早|在先|先行)(?:实际)?(?:验收|接受(?:或|、|和)拒收)|no earlier acceptance/iu;
+const override =
+  /(?:合同|验收(?:期|期限)?)?(?:另约|另行约定|另定|另订|特别约定)/u;
+const earlierAcceptance =
+  /(?:更早|提前|较早|在先|先行)(?:实际)?(?:验收|接受(?:或|、|和)拒收)/u;
+
+// A single negation may govern several coordinated exclusions. Only carry
+// it over explicitly named exceptions, never over a new clause or claim.
+function excluded(condition: RegExp, english: string) {
+  const item = [
+    override.source,
+    earlierAcceptance.source,
+    '(?:有效|及时)?拒收',
+  ].join('|');
+  return new RegExp(
+    '(?:无|没有|未)(?:(?:' +
+      item +
+      ')[、或和及])*' +
+      condition.source +
+      '|' +
+      english,
+    'iu',
+  );
+}
+const noException = excluded(override, 'no override');
+const noEarlier = excluded(earlierAcceptance, 'no earlier acceptance');
 const deemed = /推定|视为|presum|deemed/iu;
 const explicit = /实际验收|提前验收|明确验收|explicit|actual/iu;
 const baseOption = /(?:基础|基本)(?:版|条款|合同)|\b(?:base|basic)\b/iu;
