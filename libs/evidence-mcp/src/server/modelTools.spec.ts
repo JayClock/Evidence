@@ -330,7 +330,7 @@ describe('shared model tool registry', () => {
           {
             ...issue,
             repairHint: expect.stringMatching(
-              /独立履约对.*尚未关闭.*终态确认.*completionRule/,
+              /tracesTo.*basedOn.*独立履约对.*尚未关闭.*终态确认.*completionRule/,
             ),
           },
           unrelated,
@@ -746,6 +746,49 @@ describe('shared model tool registry', () => {
       },
     ],
   };
+
+  it('explains the completion rule bindings available after growing a contract', async () => {
+    const { tool, session } = setup();
+    const contract = await tool(names.grow_contract).run(subscriptionDraft);
+    expect(JSON.parse(contract.text).fulfillmentHint).toMatch(
+      /request.*集合 confirmations.*完整 bindings.*ref.*tracesTo/,
+    );
+    const fulfillment = await tool(names.grow_fulfillment).run({
+      contractContextRef,
+      fulfillmentPairs: [
+        {
+          request: {
+            key: 'request.issue',
+            label: '发行要求',
+            deadlineMeaning: '约定发行时间',
+          },
+          result: {
+            kind: 'confirmation',
+            key: 'confirmation.issue',
+            label: '发行回执',
+            responsibleRoleRef: 'role.publisher',
+          },
+          completionRule: {
+            id: 'rule.issue',
+            label: '按时发行',
+            description: '发行时刻不晚于约定截止时间。',
+            expression:
+              'confirmations.exists(c, c.confirmed_at <= request.expired_at)',
+          },
+        },
+      ],
+    });
+    expect(fulfillment.isError, fulfillment.text).toBeUndefined();
+    expect(fulfillment.value).not.toHaveProperty('fulfillmentHint');
+    expect(
+      session.getDocument().rules.find(({ id }) => id === 'rule.issue'),
+    ).toMatchObject({
+      bindings: {
+        request: { ref: expect.any(String) },
+        confirmations: { ref: expect.any(String), cardinality: 'many' },
+      },
+    });
+  });
 
   it('reports the generated subject id as a fixture input only', async () => {
     const { tool } = setup();

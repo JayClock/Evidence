@@ -105,7 +105,7 @@ const frontierIssue = z.object({
   message: z.string(),
 });
 const closedRequestHint =
-  '该请求已被前序确认的 completionRule 关闭，不能再追加确认或违约。先后两段独立义务请拆成独立履约对，并将违约挂到尚未关闭的后续请求；同一请求的链式确认只在终态确认保留 completionRule。';
+  '该请求已被前序确认的 completionRule 关闭。核对确认的 tracesTo 是否把已闭环的另一履约对接入确认链。调整 basedOn 顺序不会改变模型关系。先后两段独立义务请拆成独立履约对，并将违约挂到尚未关闭的后续请求。同一请求的链式确认只在终态确认保留 completionRule。';
 
 function withRehearsalHints<T extends { issues: readonly unknown[] }>(
   report: T,
@@ -381,6 +381,10 @@ export const createModelTools = (
                   : sensorBlockers,
             }),
             ...(rehearsals.length && { rehearsals }),
+            ...(def.name === 'grow_contract' && {
+              fulfillmentHint:
+                'grow_fulfillment 的 completionRule 省略 bindings 时只预置 request 和集合 confirmations。使用单条确认别名时，显式声明完整 bindings，将该别名的 ref 指向确认凭证的 key。确认之间的 tracesTo 会形成确认链，独立义务的前置核验用规则绑定同笔上游凭证。',
+            }),
             ...(growth &&
               (stepRequirements ?? {
                 requiredStepInputs: {},
