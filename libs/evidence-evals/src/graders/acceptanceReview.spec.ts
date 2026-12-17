@@ -168,14 +168,16 @@ it('recognizes an explicit absence of earlier actual acceptance', () => {
   );
 });
 
-it.each(['无提前接受或拒收', '无提前实际接受或拒收', '无在先实际验收'])(
-  'recognizes a disposition of the same delivery (%s)',
-  (condition) => {
-    const { document, terms } = fixture();
-    terms.currentChoice = '无另约，' + condition + '，交付后60日推定验收。';
-    expect(acceptanceReviewIssues(document)).toEqual([]);
-  },
-);
+it.each([
+  '无提前接受或拒收',
+  '无提前实际接受或拒收',
+  '无提前实际接受且无拒收',
+  '无在先实际验收',
+])('recognizes a disposition of the same delivery (%s)', (condition) => {
+  const { document, terms } = fixture();
+  terms.currentChoice = '无另约，' + condition + '，交付后60日推定验收。';
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+});
 
 it('distinguishes a later submission for inspection from a second delivery', () => {
   const { document, story, delivery, acceptance, dispute } = fixture();
@@ -465,6 +467,10 @@ const invalid: Record<string, (example: Example) => void> = {
   },
   'an offer instead of the delivery was not accepted': ({ terms }) => {
     terms.currentChoice = '无另约，未提前接受报价，交付后60天推定验收。';
+  },
+  'a claim about an offer paired with no rejection': ({ terms }) => {
+    terms.currentChoice =
+      '无另约，未提前接受报价且无拒收，交付后60天推定验收。';
   },
   'prior acceptance condition omitted': ({ terms }) => {
     terms.currentChoice = '无另约时，交付后 60 天推定验收。';
