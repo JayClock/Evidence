@@ -44,32 +44,43 @@ test('rejects duplicate keys, unresolved references and sensor assertions before
 test('echo grades frozen text verbatim, only the judge is called and polarity is preserved', async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'echo-test-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
+  const apiKey = 'local-test-value';
   const received = [];
   const server = createServer(async (request, response) => {
     let body = '';
     request.setEncoding('utf8');
     for await (const chunk of request) body += chunk;
-    const { model, messages } = JSON.parse(body);
-    received.push({ model, messages });
+    const { model, input: messages, store } = JSON.parse(body);
+    received.push({
+      model,
+      messages,
+      store,
+      url: request.url,
+      authenticated: request.headers.authorization === 'Bearer ' + apiKey,
+    });
     const pass = messages.at(-1).content.endsWith(trial.answer);
     response.setHeader('content-type', 'application/json');
     response.end(
       JSON.stringify({
         model,
-        choices: [
+        status: 'completed',
+        output: [
           {
-            message: {
-              role: 'assistant',
-              content: JSON.stringify({
-                pass,
-                score: Number(pass),
-                reason: 'fixture',
-              }),
-            },
-            finish_reason: 'stop',
+            type: 'message',
+            role: 'assistant',
+            content: [
+              {
+                type: 'output_text',
+                text: JSON.stringify({
+                  pass,
+                  score: Number(pass),
+                  reason: 'fixture',
+                }),
+              },
+            ],
           },
         ],
-        usage: { prompt_tokens: 30, completion_tokens: 4, total_tokens: 34 },
+        usage: { input_tokens: 30, output_tokens: 4, total_tokens: 34 },
       }),
     );
   });
@@ -95,15 +106,21 @@ test('echo grades frozen text verbatim, only the judge is called and polarity is
       turns: ['继续'],
     },
   ];
-  const results = await replayEcho(trials, { baseUrl, outputDir }).catch(
-    async (error) => {
-      t.diagnostic(await readFile(path.join(outputDir, 'echo.log'), 'utf8'));
-      throw error;
-    },
-  );
+  const results = await replayEcho(trials, {
+    baseUrl,
+    outputDir,
+    authorized: true,
+    apiKey,
+  }).catch(async (error) => {
+    t.diagnostic(await readFile(path.join(outputDir, 'echo.log'), 'utf8'));
+    throw error;
+  });
   assert.equal(received.length, trials.length);
-  for (const { model, messages } of received) {
-    assert.equal(model, 'krill/gpt-6.2-sol');
+  for (const { model, messages, url, authenticated, store } of received) {
+    assert.equal(url, '/v1/responses');
+    assert.equal(authenticated, true);
+    assert.equal(store, false);
+    assert.equal(model, 'codex/gpt-6.2-sol');
     assert.equal(messages.length, 2);
   }
   assert.deepEqual(

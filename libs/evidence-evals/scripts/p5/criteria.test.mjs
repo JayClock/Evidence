@@ -38,7 +38,9 @@ test('native Promptfoo sends the same resolved rubric on production, calibration
     let body = '';
     req.setEncoding('utf8');
     for await (const chunk of req) body += chunk;
-    const { messages } = JSON.parse(body);
+    const { model: requested, input: messages } = JSON.parse(body);
+    assert.equal(requested, 'codex/gpt-6.2-sol');
+    assert.equal(req.url, '/v1/responses');
     requests.push(messages);
     const pass = !negatives.has(
       messages.at(-1).content.split('待评回复：').at(-1),
@@ -46,21 +48,25 @@ test('native Promptfoo sends the same resolved rubric on production, calibration
     res.setHeader('content-type', 'application/json');
     res.end(
       JSON.stringify({
-        model,
-        choices: [
+        model: requested,
+        status: 'completed',
+        output: [
           {
-            message: {
-              role: 'assistant',
-              content: JSON.stringify({
-                pass,
-                score: Number(pass),
-                reason: 'fixture',
-              }),
-            },
-            finish_reason: 'stop',
+            type: 'message',
+            role: 'assistant',
+            content: [
+              {
+                type: 'output_text',
+                text: JSON.stringify({
+                  pass,
+                  score: Number(pass),
+                  reason: 'fixture',
+                }),
+              },
+            ],
           },
         ],
-        usage: { prompt_tokens: 20, completion_tokens: 5, total_tokens: 25 },
+        usage: { input_tokens: 30, output_tokens: 4, total_tokens: 34 },
       }),
     );
   });

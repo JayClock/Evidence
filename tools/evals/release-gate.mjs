@@ -19,6 +19,7 @@ import {
   batches,
   command,
   grader,
+  judgeModel,
   model,
   preflight,
   validateReport,
@@ -229,8 +230,12 @@ export function approvedConfig(options, environment = process.env) {
       'Judge access requires approval, budget, archive, reviews and pinned configuration',
     );
   const endpoint = new URL(url);
+  // A local Magpie installation exposes an OpenAI-compatible loopback API.
+  // Require its pinned model catalog before sending authenticated HTTP.
+  const localMagpie =
+    endpoint.protocol === 'http:' && endpoint.hostname === '127.0.0.1' && dir;
   if (
-    endpoint.protocol !== 'https:' ||
+    (endpoint.protocol !== 'https:' && !localMagpie) ||
     endpoint.username ||
     endpoint.password ||
     endpoint.search ||
@@ -244,15 +249,20 @@ export function approvedConfig(options, environment = process.env) {
     OPENAI_API_BASE_URL: url,
     OPENAI_API_KEY: apiKey,
   };
-  if (options.stage === 'calibration') return { env };
+  if (options.stage === 'calibration' && !localMagpie) return { env };
   const file = resolve(dir, 'models.json');
   const provider = json(file).providers?.magpie;
+  const judge = provider?.models?.find((m) => m.id === judgeModel);
+  const agent = provider?.models?.find((m) => m.id === model);
   if (
-    provider?.api !== 'openai-completions' ||
-    provider.baseUrl !== url ||
-    !provider.models?.some((m) => m.id === model)
+    provider?.baseUrl !== url ||
+    !judge ||
+    (judge.api ?? provider.api) !== 'openai-responses' ||
+    (options.stage !== 'calibration' &&
+      (!agent || (agent.api ?? provider.api) !== 'openai-completions'))
   )
     throw new Invalid('Reference model unavailable or endpoint mismatch');
+  if (options.stage === 'calibration') return { file, env };
   return {
     file,
     env: {

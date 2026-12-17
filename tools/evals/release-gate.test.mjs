@@ -180,6 +180,54 @@ test('calibration requires its own authorization and exposes only judge credenti
     /requires approval/,
   );
 });
+test('local calibration pins the Magpie endpoint and Responses judge', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'judge-catalog-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const options = {
+    stage: 'calibration',
+    authorize: true,
+    budget: '51 judgments',
+    archive: 'archive',
+    human: 'reviews',
+  };
+  const environment = {
+    OPENAI_API_BASE_URL: 'http://127.0.0.1:3425/v1',
+    OPENAI_API_KEY: 'fixture',
+    EVIDENCE_PI_AGENT_DIR: dir,
+  };
+  const magpie = {
+    baseUrl: environment.OPENAI_API_BASE_URL,
+    models: [{ id: 'codex/gpt-6.2-sol', api: 'openai-responses' }],
+  };
+  const save = () =>
+    writeFileSync(
+      join(dir, 'models.json'),
+      JSON.stringify({ providers: { magpie } }),
+    );
+  save();
+  const { env } = approvedConfig(options, environment);
+  assert.equal(env.EVIDENCE_EVAL_GRADER, 'openai:responses:codex/gpt-6.2-sol');
+  assert.throws(
+    () =>
+      approvedConfig(options, {
+        ...environment,
+        OPENAI_API_BASE_URL: 'http://127.0.0.1:3434/v1',
+      }),
+    /mismatch/,
+  );
+  assert.throws(
+    () =>
+      approvedConfig(options, {
+        ...environment,
+        OPENAI_API_BASE_URL: 'http://example.org/v1',
+      }),
+    /Invalid reference/,
+  );
+  magpie.models[0].api = 'openai-completions';
+  save();
+  assert.throws(() => approvedConfig(options, environment), /mismatch/);
+});
+
 test('formal approval is required before any model call', () => {
   assert.throws(
     () => approvedConfig({ authorize: false }),

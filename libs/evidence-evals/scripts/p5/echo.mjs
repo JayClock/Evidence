@@ -4,12 +4,12 @@ import { mkdir, open, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
+import { grader } from '../../../../tools/evals/batches.mjs';
 
 const project = path.resolve(import.meta.dirname, '../..');
 const cli = fileURLToPath(
   new URL('entrypoint.js', import.meta.resolve('promptfoo')),
 );
-const grader = 'openai:chat:krill/gpt-6.2-sol';
 
 function key({ suite, caseId, repeatIndex }) {
   return JSON.stringify([suite, caseId, repeatIndex]);
@@ -155,11 +155,12 @@ export async function replayEcho(
     endpoint.password ||
     endpoint.search ||
     endpoint.hash ||
-    (!loopback &&
-      (authorized !== true || !apiKey || endpoint.protocol !== 'https:'))
+    (authorized === true
+      ? !apiKey || (!loopback && endpoint.protocol !== 'https:')
+      : !loopback)
   ) {
     throw new Error(
-      'Real judge requires explicit authorization, HTTPS and credentials',
+      'Real judge requires explicit authorization, credentials and HTTPS or loopback',
     );
   }
   if (!path.isAbsolute(outputDir))
@@ -196,7 +197,7 @@ export async function replayEcho(
           HOME: outputDir,
           PATH: process.env.PATH,
           OPENAI_API_BASE_URL: endpoint.href.replace(/\/$/, ''),
-          OPENAI_API_KEY: loopback ? 'fixture' : apiKey,
+          OPENAI_API_KEY: authorized === true ? apiKey : 'fixture',
           PROMPTFOO_DISABLE_TELEMETRY: '1',
           PROMPTFOO_DISABLE_UPDATE: '1',
           PROMPTFOO_DISABLE_TEMPLATE_ENV_VARS: '1',
