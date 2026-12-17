@@ -262,10 +262,14 @@ export function verifyReviews(results) {
   if (results.length !== 21 || new Set(results.map(key)).size !== 21)
     throw new Error('Incomplete fixed results');
   for (const r of results) {
+    const review = r.review ?? r.human;
     if (
       r.status !== 'scored' ||
-      !r.human?.reviewer?.trim() ||
-      !r.human.reason?.trim() ||
+      !review ||
+      (review.source
+        ? !['ai-consensus', 'human-adjudicated'].includes(review.source) ||
+          typeof review.pass !== 'boolean'
+        : !review.reviewer?.trim() || !review.reason?.trim()) ||
       !r.judge ||
       !r.js
     )
@@ -273,8 +277,8 @@ export function verifyReviews(results) {
     for (const field of ['js', 'judge'])
       if (
         r.original[field].pass !== r[field].pass &&
-        (!r.human[field]?.explanation?.trim() ||
-          r.human[field].pass !== r[field].pass)
+        (!review[field]?.explanation?.trim() ||
+          review[field].pass !== r[field].pass)
       )
         throw new Error('Unexplained flip: ' + key(r) + ' ' + field);
   }
@@ -372,7 +376,8 @@ export async function main(options, signal) {
       env,
       check,
     );
-    const extra = reference ? [reference.file, resolve(options.human)] : [];
+    const extra = reference ? [reference.file] : [];
+    if (stage !== 'local' && options.human) extra.push(resolve(options.human));
     if (stage !== 'local') {
       if (!options.archive) throw new Invalid('Missing frozen archive');
       readArchive(options.archive);
@@ -413,6 +418,7 @@ export async function main(options, signal) {
           scripts + '/replay.mjs',
           '--archive',
           resolve(options.archive),
+          ...(options.human ? ['--human', resolve(options.human)] : []),
           '--output',
           file,
         ],

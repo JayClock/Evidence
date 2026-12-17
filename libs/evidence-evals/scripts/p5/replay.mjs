@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { parse } from 'yaml';
 import { evidence, key, readArchive, targeted } from './trials.mjs';
+import { judgeErrors, validateReviews } from './reviews.mjs';
 
 function grade(row, type) {
   const { pass, reason } = row.gradingResult.componentResults.find(
@@ -50,7 +51,11 @@ export function merge(results, field, rows) {
   for (const row of rows) {
     const id = key(row),
       result = pending.get(id);
-    if (!result || typeof row.pass !== 'boolean' || !row.reason?.trim())
+    if (
+      !result ||
+      typeof row.pass !== 'boolean' ||
+      (field !== 'review' && !row.reason?.trim())
+    )
       throw new Error('Invalid or duplicate ' + field + ' review: ' + id);
     result[field] = row;
     pending.delete(id);
@@ -106,7 +111,15 @@ export async function replay({
   const flips = results
     .filter((r) => r.js && r.js.pass !== r.original.js.pass)
     .map(key);
-  if (human) merge(results, 'human', JSON.parse(readFileSync(human, 'utf8')));
+  if (human) {
+    const reviews = JSON.parse(readFileSync(human, 'utf8'));
+    validateReviews(trials, reviews);
+    merge(results, 'review', reviews);
+    for (const result of results) {
+      const review = result.review;
+      result.human = review.source ? (review.adjudication ?? null) : review;
+    }
+  }
   if (judge) {
     if (!authorize || invalid.length)
       throw new Error(
@@ -144,6 +157,10 @@ export async function replay({
     unscorable: invalid.map(key),
     jsFailures: results.filter((r) => r.js?.pass === false).map(key),
     flips,
+    ...(human && {
+      originalJudgeErrors: judgeErrors(results, 'original'),
+      currentJudgeErrors: judgeErrors(results, 'current'),
+    }),
     toolFailures: results
       .flatMap((r) => r.calls ?? [])
       .filter((c) => c.status === 'failed').length,

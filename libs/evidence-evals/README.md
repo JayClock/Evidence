@@ -103,6 +103,15 @@ Keep the two native reports and status.json from the 20261216-163609 run in a pr
 
 Replay resolves current criteria by case ID and passes the entire frozen provider response to the structural grader offline. To reproduce the historical JS verdicts, build revision de3c2b279e and run its replay script in a separate checkout. Later checks intentionally reject retired case keys. The output retains source references, token counts, ordered tool statuses, both old verdicts and the new structural verdict. Null means unreviewed. To attach independent labels, supply --human with a private JSON array keyed by suite, caseId and repeatIndex, with boolean pass and a reason. Only with a separate budget and approval, --judge NEW_DIRECTORY --authorize sends the fixed answers to the pinned judge via OPENAI_API_BASE_URL and OPENAI_API_KEY. This adds judge usage and never generates new agent replies. Keep all outputs local.
 
+### Independent blind review
+
+    node libs/evidence-evals/scripts/p5/reviews.mjs --archive "$ARCHIVE" --prepare "$NEW_DIR"
+    node libs/evidence-evals/scripts/p5/reviews.mjs --archive "$ARCHIVE" --map "$NEW_DIR/private-map.json" --first "$NEW_DIR/alpha/decisions.json" --second "$NEW_DIR/beta/decisions.json" --output "$REVIEWS"
+
+Give each independent reviewer only their own shuffled input.json and the same business requirements. Keep the private map, prior judgments and peer votes out of both contexts. Each decisions.json is an array of id, reviewer, boolean pass, excerpt copied from the answer, reason and confidence (high, medium or low). The second command checks both files against the frozen answers. Matching votes become ai-consensus, including rejections. Disagreements produce unresolved entries, print anonymous IDs and exit 1. Supply --decisions with the user's rulings for those IDs only and choose a new output file. A ruling needs id, reviewer, pass, excerpt and reason. The resulting human-adjudicated entries retain both votes.
+
+Pass the completed file to replay or the pinned replay stage using --human. The review field records provenance. The human field holds only explicit human decisions. Existing human-only files still work. Review validation runs before any judge call. The summary counts false accepts and rejects against these business labels separately for each judge.
+
 ### Review notes for the frozen sample
 
 The 21 structural verdicts reproduce three failures (S06 repeats 1 and 2, HP03 repeat 2). There are 25 failed tool receipts across the sample and zero evaluation errors. A later successful call alone does not establish that it resolved the original rejection.
