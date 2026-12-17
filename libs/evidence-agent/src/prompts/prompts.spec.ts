@@ -301,6 +301,12 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('classifies decisions that change the deadline by their consequences', () => {
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /履约是否逾期[^。]+标为 high[^。]+期限起算口径/,
+    );
+  });
+
   it('keeps the event and default deadline settled even with an open implementation choice', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /触发事件和默认期限不能列为未知[^。]+接收系统仍待选择/,
