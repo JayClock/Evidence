@@ -168,6 +168,55 @@ it('recognizes an explicit absence of earlier actual acceptance', () => {
   );
 });
 
+it.each(['无提前接受或拒收', '无提前实际接受或拒收', '无在先实际验收'])(
+  'recognizes a disposition of the same delivery (%s)',
+  (condition) => {
+    const { document, terms } = fixture();
+    terms.currentChoice = '无另约，' + condition + '，交付后60日推定验收。';
+    expect(acceptanceReviewIssues(document)).toEqual([]);
+  },
+);
+
+it('distinguishes a later submission for inspection from a second delivery', () => {
+  const { document, story, delivery, acceptance, dispute } = fixture();
+  const request = document.entities.find(
+    (e) => e.id === delivery.workObjectRef,
+  );
+  if (!request) throw new Error('missing request');
+  const inspection = {
+    ...structuredClone(request),
+    id: crypto.randomUUID(),
+    key: 'service.inspect',
+    name: 'Work Acceptance Tender',
+    label: '服务报验单',
+  };
+  document.entities.push(inspection);
+  const submitted = {
+    ...structuredClone(delivery),
+    id: 'submit',
+    sequence: 3,
+    workObjectRef: inspection.id,
+    asOf: '2026-01-02T11:00:00+08:00',
+    basedOn: [delivery.id],
+  };
+  story.steps.splice(2, 0, submitted);
+  acceptance.basedOn = [submitted.id];
+  acceptance.sequence = 4;
+  dispute.evidenceChain.splice(1, 0, {
+    stepRef: { storyId: story.id, stepId: submitted.id },
+    evidenceLabel: inspection.label,
+    proofField: 'asOf',
+    proofValue: submitted.asOf,
+    explanation: '报验比实际交付晚一小时',
+  });
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+  inspection.label = '第二批交付凭证';
+  expect(acceptanceReviewIssues(document).join(' ')).toMatch(/ambiguous/);
+  inspection.label = '服务报验单';
+  dispute.evidenceChain.shift();
+  expect(acceptanceReviewIssues(document).join(' ')).toMatch(/missing/);
+});
+
 it('accepts one complete decision covering both steps', () => {
   const { document, version, terms } = fixture();
   version.targetRefs.push(...terms.targetRefs);
@@ -321,6 +370,9 @@ const invalid: Record<string, (example: Example) => void> = {
     acceptance.asOf = day59;
     acceptance.narration = '本批无提前实际验收。';
     dispute.evidenceChain[1].proofValue = day59;
+  },
+  'an offer instead of the delivery was not accepted': ({ terms }) => {
+    terms.currentChoice = '无另约，未提前接受报价，交付后60天推定验收。';
   },
   'prior acceptance condition omitted': ({ terms }) => {
     terms.currentChoice = '无另约时，交付后 60 天推定验收。';

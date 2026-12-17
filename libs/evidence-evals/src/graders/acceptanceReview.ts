@@ -35,7 +35,7 @@ function ancestors(steps: ResolvedStoryStep[], target: ResolvedStoryStep) {
 const noException =
   /无另约|没有另约|未另约|无另行|没有另行|未另行|未另定|无特别约定|no override/iu;
 const noEarlier =
-  /(?:未|无|没有)(?:更早|提前|较早)(?:实际)?验收|no earlier acceptance/iu;
+  /(?:未|无|没有)(?:更早|提前|较早|在先)(?:实际)?(?:验收|接受(?:或|、|和)拒收)|no earlier acceptance/iu;
 const deemed = /推定|视为|presum|deemed/iu;
 const explicit = /实际验收|提前验收|明确验收|explicit|actual/iu;
 const baseOption = /(?:基础|基本)(?:版|条款|合同)|\b(?:base|basic)\b/iu;
@@ -73,7 +73,10 @@ export function acceptanceReviewIssues(
       const clock =
         proof.proofField === 'asOf' || attr?.timeRole === 'occurrence';
       const delivered =
-        (clock && /交付|交验|送达|deliver|tender/iu.test(label)) ||
+        (clock &&
+          (/交付|交验|送达|deliver/iu.test(label) ||
+            (/tender/iu.test(label) &&
+              !/报验|inspect|accept/iu.test(label)))) ||
         /交付时间|交付时点|delivered_at|delivery_at/iu.test(
           proof.proofField + ' ' + attr?.label,
         );
