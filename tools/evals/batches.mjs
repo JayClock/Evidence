@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { catalog, checkIds, validateCatalog } from './check-catalog.mjs';
-import { summarizeCalibration } from './calibration.mjs';
+import {
+  summarizeCalibration,
+  summarizeCalibrationRoutes,
+} from './calibration.mjs';
 import { judgeAttempts } from './judge-attempts.mjs';
 import {
   evidence,
@@ -523,7 +526,12 @@ export function validateReport(report, batch, frozen, exitCode, pending) {
     passed,
     failed: trials.length - passed,
     errors: stats.errors,
-    ...(echo ? { calibration: summarizeCalibration(trials) } : { results }),
+    ...(echo
+      ? {
+          calibration: summarizeCalibration(trials),
+          calibrationRoutes: summarizeCalibrationRoutes(trials),
+        }
+      : { results }),
   };
 }
 

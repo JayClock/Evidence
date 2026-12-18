@@ -4,24 +4,56 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
+  calibrationEvidence,
+  calibrationRoutes,
   judgeFingerprint,
+  knownRoute,
   sameRoute,
   summarizeCalibration,
+  summarizeCalibrationRoutes,
   verifyCalibration,
+  verifyRound,
 } from './calibration.mjs';
 
-const counts = (size) => ({
-  positive: size,
-  negative: size,
-  correct: size * 2,
+const counts = (positive, negative = positive) => ({
+  positive,
+  negative,
+  correct: positive + negative,
   falsePass: 0,
   falseFail: 0,
   invalid: 0,
   uncertain: 0,
 });
 const route = { provider: 'fixture', model: 'judge', version: '1.2' };
+const alternate = { provider: 'other', model: 'judge', version: null };
+const fingerprint = 'f'.repeat(64);
 
-test('reuses a signed calibration only for identical judge inputs and known routes', (t) => {
+function status() {
+  return {
+    runId: 'reference',
+    judgeFingerprint: fingerprint,
+    batches: [
+      { name: 'build' },
+      {
+        name: 'development',
+        sha256: 'a'.repeat(64),
+        calibration: counts(11),
+        calibrationRoutes: [
+          { ...route, counts: counts(11, 10) },
+          { ...alternate, counts: counts(0, 1) },
+        ],
+      },
+      {
+        name: 'holdout',
+        sha256: 'b'.repeat(64),
+        calibration: counts(4),
+        calibrationRoutes: [{ ...route, counts: counts(4) }],
+      },
+    ],
+  };
+}
+
+test('requires approval for the matching calibration fingerprint', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'evidence-calibration-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const lib = join(root, 'libs/evidence-evals');
@@ -39,16 +71,12 @@ test('reuses a signed calibration only for identical judge inputs and known rout
   };
   const fingerprint = judgeFingerprint(root, settings);
   const record = {
-    version: 1,
+    ...calibrationEvidence(status()),
     fingerprint,
-    route,
     reviewer: 'domain reviewer',
-    runId: 'reference',
     drift: false,
     approvedAt: '2025-01-01T00:00:00Z',
     expiresAt: '2025-02-01T00:00:00Z',
-    development: { sha256: 'a'.repeat(64), counts: counts(11) },
-    holdout: { sha256: 'b'.repeat(64), counts: counts(4) },
   };
   const date = Date.parse('2025-01-15');
   assert.equal(verifyCalibration(record, fingerprint, date), record);
@@ -73,6 +101,14 @@ test('reuses a signed calibration only for identical judge inputs and known rout
     () => verifyCalibration({ ...record, drift: true }, fingerprint, date),
     /changed/,
   );
+  for (const change of [
+    { version: 1, route },
+    { reviewer: ' ' },
+    { approvedAt: '2025-01-16' },
+  ])
+    assert.throws(() =>
+      verifyCalibration({ ...record, ...change }, fingerprint, date),
+    );
   assert.throws(
     () =>
       verifyCalibration(
@@ -93,6 +129,107 @@ test('reuses a signed calibration only for identical judge inputs and known rout
     () => verifyCalibration(record, judgeFingerprint(root, settings), date),
     /changed/,
   );
+});
+
+test('accepts a round with mixed routes and a backend observed in just one split', () => {
+  const journal = status();
+  const record = calibrationEvidence(journal);
+  assert.equal(record.version, 2);
+  assert.equal(record.runId, journal.runId);
+  assert.equal(record.build, undefined);
+  assert.equal(verifyRound(record, fingerprint), record);
+  assert.deepEqual(calibrationRoutes(record), [route, alternate]);
+  assert.throws(() => verifyCalibration(record, fingerprint));
+  assert.ok(knownRoute(alternate));
+  assert.ok(sameRoute(alternate, { ...alternate }));
+  for (const change of [
+    { provider: ' ' },
+    { model: null },
+    { version: undefined },
+    { version: '' },
+  ]) {
+    const unknown = { ...alternate, ...change };
+    assert.ok(!knownRoute(unknown));
+    assert.ok(!sameRoute(unknown, unknown));
+  }
+  journal.batches.push(journal.batches[2]);
+  assert.throws(() => calibrationEvidence(journal), /Duplicate/);
+});
+
+test('blocks changed labels, missing evidence, duplicate routes and inconsistent per-route totals', () => {
+  for (const mutate of [
+    (record) => (record.version = 1),
+    (record) => (record.runId = ''),
+    (record) => delete record.holdout,
+    (record) => (record.development.sha256 = 'bad'),
+    (record) => (record.holdout.counts = counts(4, 3)),
+    (record) => (record.holdout.routes = []),
+    (record) => (record.holdout.routes = null),
+    (record) => delete record.holdout.routes[0].version,
+    (record) => (record.development.routes[0].model = ' '),
+    (record) => (record.development.routes[1].provider = null),
+    (record) => Object.assign(record.development.routes[1], route),
+    (record) => (record.development.routes[1].counts = counts(1, 0)),
+    (record) => (record.development.routes[1].counts = counts(-1, 2)),
+    (record) => (record.development.routes[1].counts = counts(0.5, 0.5)),
+    (record) => (record.development.routes[1].counts.correct = 2),
+    (record) => record.holdout.routes.push({ ...alternate, counts: counts(0) }),
+    (record) =>
+      (record.holdout.routes[0].counts.consistency = {
+        repeated: 1,
+        unanimous: 0,
+      }),
+    ...['falsePass', 'falseFail', 'uncertain', 'invalid'].map(
+      (field) => (record) => record.holdout.routes[0].counts[field]++,
+    ),
+  ]) {
+    const record = calibrationEvidence(status());
+    mutate(record);
+    assert.throws(
+      () => verifyRound(record, fingerprint),
+      Error,
+      mutate.toString(),
+    );
+  }
+});
+
+test('reports per-backend labels and keeps unknown and versioned routes distinct', () => {
+  const unversioned = { ...route, version: null };
+  const trials = [
+    [route, 'pass', 'pass'],
+    [alternate, 'fail', 'pass'],
+    [route, 'fail', 'fail'],
+    [unversioned, 'pass', 'uncertain'],
+    [undefined, 'fail', 'invalid'],
+  ].map(([judgeRoute, expectedJudgeVerdict, verdict], i) => ({
+    caseId: 'case' + i,
+    row: {
+      testCase: { metadata: { expectedJudgeVerdict } },
+      gradingResult: {
+        componentResults: [
+          {
+            assertion: { metric: 'Business response' },
+            metadata: { judgeRoute, replyJudgment: { verdict } },
+          },
+        ],
+      },
+    },
+  }));
+  const groups = summarizeCalibrationRoutes(trials);
+  assert.deepEqual(groups, [
+    { ...route, counts: summarizeCalibration([trials[0], trials[2]]) },
+    { ...alternate, counts: summarizeCalibration([trials[1]]) },
+    { ...unversioned, counts: summarizeCalibration([trials[3]]) },
+    {
+      provider: null,
+      model: null,
+      version: null,
+      counts: summarizeCalibration([trials[4]]),
+    },
+  ]);
+  assert.equal(groups[1].counts.falsePass, 1);
+  assert.equal(groups[2].counts.uncertain, 1);
+  assert.equal(groups[3].counts.invalid, 1);
 });
 
 test('reports uncertain and invalid negatives without counting them as correct', () => {

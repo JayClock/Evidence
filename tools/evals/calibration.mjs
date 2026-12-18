@@ -28,6 +28,11 @@ export function judgeFingerprint(root, { endpoint, grader, promptfooVersion }) {
   );
 }
 
+const businessGrade = (row) =>
+  row.gradingResult.componentResults.find(
+    (component) => component.assertion?.metric === 'Business response',
+  );
+
 export function summarizeCalibration(trials) {
   if (!trials.length) throw new Error('Empty calibration results');
   const counts = {
@@ -45,9 +50,7 @@ export function summarizeCalibration(trials) {
     if (!['pass', 'fail'].includes(expected))
       throw new Error('Missing calibration label');
     counts[expected === 'pass' ? 'positive' : 'negative']++;
-    const grade = row.gradingResult.componentResults.find(
-      (component) => component.assertion?.metric === 'Business response',
-    );
+    const grade = businessGrade(row);
     const { verdict = 'invalid', checks = [] } =
       grade?.metadata?.replyJudgment ?? {};
     const item =
@@ -80,7 +83,9 @@ const nonempty = (value) => typeof value === 'string' && !!value.trim();
 const digest = (value) =>
   typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 export const knownRoute = (route) =>
-  [route?.provider, route?.model, route?.version].every(nonempty);
+  nonempty(route?.provider) &&
+  nonempty(route.model) &&
+  (route.version === null || nonempty(route.version));
 export function sameRoute(left, right) {
   return (
     knownRoute(left) &&
@@ -91,40 +96,128 @@ export function sameRoute(left, right) {
   );
 }
 
-export function verifyCalibration(record, fingerprint, at = Date.now()) {
-  const issued = Date.parse(record?.approvedAt);
-  const expires = Date.parse(record?.expiresAt);
+const suites = { development: 11, holdout: 4 };
+const routeId = ({ provider, model, version }) =>
+  JSON.stringify({ provider, model, version });
+
+export function summarizeCalibrationRoutes(trials) {
+  const groups = new Map();
+  for (const trial of trials) {
+    const route = businessGrade(trial.row)?.metadata?.judgeRoute ?? {
+      provider: null,
+      model: null,
+      version: null,
+    };
+    const id = routeId(route);
+    const group = groups.get(id) ?? { route, rows: [] };
+    group.rows.push(trial);
+    groups.set(id, group);
+  }
+  return [...groups.values()].map(
+    ({ route: { provider, model, version }, rows }) => ({
+      provider,
+      model,
+      version,
+      counts: summarizeCalibration(rows),
+    }),
+  );
+}
+
+export function calibrationEvidence(status) {
+  const record = {
+    version: 2,
+    runId: status.runId,
+    fingerprint: status.judgeFingerprint,
+  };
+  for (const item of status.batches) {
+    const { name, sha256, calibration, calibrationRoutes } = item;
+    if (!Object.hasOwn(suites, name)) continue;
+    if (Object.hasOwn(record, name))
+      throw new Error('Duplicate calibration suite: ' + name);
+    record[name] = { sha256, counts: calibration, routes: calibrationRoutes };
+  }
+  return record;
+}
+
+export function calibrationRoutes(record) {
+  const routes = new Map();
+  for (const suite of Object.keys(suites)) {
+    for (const route of record?.[suite]?.routes ?? []) {
+      const { provider, model, version } = route;
+      routes.set(routeId(route), { provider, model, version });
+    }
+  }
+  return [...routes.values()];
+}
+
+// All labels must agree. An individual route may receive just one polarity.
+function correctCounts(counts) {
+  return (
+    [counts?.positive, counts?.negative].every(
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    ) &&
+    counts.correct > 0 &&
+    counts.correct === counts.positive + counts.negative &&
+    ['falsePass', 'falseFail', 'invalid', 'uncertain'].every(
+      (key) => counts[key] === 0,
+    ) &&
+    (counts.consistency === undefined ||
+      (counts.consistency?.repeated === 0 &&
+        counts.consistency.unanimous === 0))
+  );
+}
+
+export function verifyRound(record, fingerprint) {
   if (
-    record?.version !== 1 ||
+    record?.version !== 2 ||
     record.fingerprint !== fingerprint ||
     !digest(record.fingerprint) ||
-    !nonempty(record.reviewer) ||
-    !nonempty(record.runId) ||
-    record.drift !== false ||
-    !(issued <= at && at < expires) ||
-    !knownRoute(record.route)
+    !nonempty(record.runId)
   )
-    throw new Error(
-      'Judge calibration is missing, changed, expired or has an unverified route',
-    );
-  for (const [suite, size] of [
-    ['development', 11],
-    ['holdout', 4],
-  ]) {
+    throw new Error('Judge calibration is missing or changed');
+  for (const [suite, size] of Object.entries(suites)) {
     const item = record[suite];
     const stats = item?.counts;
     if (
       !digest(item?.sha256) ||
-      stats?.positive !== size ||
+      !correctCounts(stats) ||
+      stats.positive !== size ||
       stats.negative !== size ||
-      stats.correct !== 2 * size ||
-      ['falsePass', 'falseFail', 'invalid', 'uncertain'].some(
-        (key) => stats[key] !== 0,
-      )
+      !Array.isArray(item.routes) ||
+      !item.routes.length
     )
       throw new Error(
         'Calibration evidence is incomplete or disagrees with labels: ' + suite,
       );
+    const seen = new Set();
+    let positive = 0;
+    let negative = 0;
+    for (const route of item.routes) {
+      if (!knownRoute(route) || seen.has(routeId(route)))
+        throw new Error('Unverified or duplicate calibration route: ' + suite);
+      seen.add(routeId(route));
+      if (!correctCounts(route.counts))
+        throw new Error('Calibration route disagrees with labels: ' + suite);
+      positive += route.counts.positive;
+      negative += route.counts.negative;
+    }
+    if (positive !== stats.positive || negative !== stats.negative)
+      throw new Error('Calibration route totals disagree: ' + suite);
   }
+  return record;
+}
+
+export function verifyCalibration(record, fingerprint, at = Date.now()) {
+  verifyRound(record, fingerprint);
+  const issued = Date.parse(record.approvedAt);
+  const expires = Date.parse(record.expiresAt);
+  if (
+    !nonempty(record.reviewer) ||
+    record.drift !== false ||
+    !(issued <= at && at < expires)
+  )
+    throw new Error(
+      'Judge calibration approval is missing, changed or expired',
+    );
   return record;
 }
