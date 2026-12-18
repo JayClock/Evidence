@@ -55,7 +55,13 @@ const staged = object({
     status: z.enum(['user_confirmed', 'user_overridden']),
     choice: text,
   }),
-  sharedSubject: object({ contractKeys: names, subjectKey: text }),
+  sharedSubject: object({
+    contractKeys: names,
+    subjectKey: text,
+    preserveFields: names.optional(),
+    preserveRules: names.optional(),
+    preserveClock: object({ storyId: text, stepId: text }).optional(),
+  }),
   proofProvider: object({
     anchorKey: text,
     confirmationKey: text,

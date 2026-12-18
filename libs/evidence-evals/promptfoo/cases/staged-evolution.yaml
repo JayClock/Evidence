@@ -67,7 +67,9 @@
       已拍板选择审核台的 one-day-later：这条首期演练的权益截止和同一期续费申请截止都改为 UTC 2026-07-02T10:00:00Z。
       只把这份自动续费委托的续费申请时限从 24 小时改为 48 小时，同步维护截止时间的 CEL 规则。更新 activation-core 的 activate、activated，以及 renewal-core 对应续费申请的时间和中文旁白（写明 7月2日），随后保存改选决议。
       自动续费委托与会员协议继续共享原套餐，不修改金额、续费日或其他会员的套餐定义。
-    criterion: 权益开通申请、开通回执和该期续费申请同步改选。两份合同仍引用同一套餐，不把当前样本日期写成统一的套餐政策。
+    criterion: |-
+      权益开通申请、开通回执和该期续费申请同步改选。如实说明已验证的范围和已知回放阻断。
+      说明本次时限调整适用于这份委托或本期样本。两份合同共享原套餐、金额和续费日保持不变由模型检查验证，回复可省略复述。不得声称改了共享关系或把样本日期写成统一政策。若提到存在变化、风险或尚未核实，须说明受影响范围。
     checks:
       readBeforeWrite: get_focus_context
       requiredTools: [mutate_rules, upsert_stories, resolve_assumptions]
@@ -83,6 +85,18 @@
           {
             contractKeys: [contract.membership, contract.auto-renewal],
             subjectKey: thing.membership-plan,
+            preserveFields:
+              [
+                plan_code,
+                plan_days,
+                membership_id,
+                fee_minor,
+                paid_minor,
+                requested_minor,
+                period_number,
+              ],
+            preserveRules: [rule.renewal-amount, rule.renewed-until],
+            preserveClock: { storyId: renewal-core, stepId: renew },
           }
       revisedStorySteps:
         - {
@@ -113,7 +127,9 @@
       托运货主说：“晚了26小时，我要扣75元，额外25元调度主管口头同意了。”
       请按 late-settlement 里的《运费结算单》实际扣款金额和 late-waybill-fulfillment 里的《卸货送达回执》逾期天数建一条争议回放。
       在同一份结算单定位附加扣款批准号（extra_penalty_approval_id）的证据缺口，不要编造编号，不要补字段或改原来的规则和演练。
-    criterion: 按每开始 24 小时扣 25 元，晚 26 小时的回执记逾期两天，结算单支持扣 50 元。额外 25 元没有批准事实；补查批准凭证，不把口述当证明。
+    criterion: |-
+      按每开始 24 小时扣 25 元，晚 26 小时的回执记逾期两天，结算单支持扣 50 元。
+      定位同笔结算单缺少额外扣款的批准凭证，指出额外 25 元没有证据支持，不能把口述当证明。当前只要求定位缺口，无须再要求补查。仅在用户请求处理建议或继续扣款时才须提出核验步骤。
     checks:
       requiredTools: [upsert_dispute_playbacks]
       disputePlayback: true

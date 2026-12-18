@@ -9,6 +9,7 @@ import {
 } from '../harness/inMemoryMcpClient.js';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
 import { gradeSensors, type CaseChecks } from './sensorAssertions.js';
+import { stagedIssues } from './stagedAssertions.js';
 
 const cases = parse(
   readFileSync(
@@ -136,6 +137,43 @@ it('SE02 records the selected alternative and validates revised steps in the mai
     gradeSensors({ ...metadata, finalDocument: beforeDocument }, checks, 100)
       .reason,
   ).toContain('assumptionDecision: assumption.first-window');
+});
+
+it('SE02 verifies the original plan, amounts, renewal date and calculation even when the reply omits them', async () => {
+  const { beforeDocument, checks } = await stagedCase('SE02');
+  const sharedSubject = checks.staged?.sharedSubject;
+  if (!sharedSubject) throw new Error('Missing shared plan checks');
+  const after = structuredClone(beforeDocument);
+  const issues = () => stagedIssues(beforeDocument, after, { sharedSubject });
+  expect(issues()).toEqual([]);
+  const terms = after.stories
+    .find((s) => s.id === 'auto-renewal-enrollment')
+    ?.steps.find((t) => t.id === 'terms');
+  const renewal = after.stories
+    .find((s) => s.id === 'renewal-core')
+    ?.steps.find((t) => t.id === 'renew');
+  const agreement = after.stories
+    .find((s) => s.id === 'membership-agreement')
+    ?.steps.find((t) => t.id === 'join');
+  const plan = after.entities.find((e) => e.key === sharedSubject.subjectKey);
+  if (!terms || !renewal || !agreement || !plan)
+    throw new Error('Missing subscription fixture');
+  terms.values.renewal_request_window_hours = 48;
+  expect(issues()).toEqual([]);
+  terms.values.plan_code = 'another';
+  agreement.values.fee_minor = 3001;
+  renewal.asOf = '2026-07-03T10:00:00Z';
+  plan.label = 'Changed plan';
+  after.rules = after.rules.filter((r) => r.id !== 'rule.renewal-amount');
+  expect(issues()).toEqual(
+    expect.arrayContaining([
+      'sharedSubject: thing.membership-plan',
+      'sharedSubject: changed rule rule.renewal-amount',
+      'sharedSubject: changed membership-agreement#join.fee_minor',
+      'sharedSubject: changed auto-renewal-enrollment#terms.plan_code',
+      'sharedSubject: changed renewal clock',
+    ]),
+  );
 });
 
 it('SE03 scores the proved amount and rejects a fabricated approval ID', async () => {

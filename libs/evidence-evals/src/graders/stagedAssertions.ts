@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
   createDomainGraph,
   indexStoryReview,
@@ -39,20 +40,71 @@ export function stagedIssues(
       issues.push(`assumptionDecision: ${id}`);
   }
   if (checks.sharedSubject) {
-    const { contractKeys, subjectKey } = checks.sharedSubject;
+    const {
+      contractKeys,
+      subjectKey,
+      preserveFields = [],
+      preserveRules = [],
+      preserveClock,
+    } = checks.sharedSubject;
+    const original = before.entities.find(
+      (entity) => entity.key === subjectKey,
+    );
     if (
+      !original ||
+      !isDeepStrictEqual(original, byKey(subjectKey)) ||
       !contractKeys.every((key) => {
         const contract = byKey(key);
         return (
           contract?.category === 'evidence' &&
           contract.kind === 'contract' &&
+          before.entities.some((e) => e.key === key && e.id === contract.id) &&
           graph
             .subjectMattersOf(contract.id)
-            .some((item) => item.key === subjectKey)
+            .some((item) => item.id === original.id)
         );
       })
     )
       issues.push(`sharedSubject: ${subjectKey}`);
+    // The request window may change without moving the renewal itself or
+    // changing the existing plan, price and payment samples.
+    for (const id of preserveRules) {
+      const prior = before.rules.find((rule) => rule.id === id);
+      if (!prior || !isDeepStrictEqual(prior, graph.getRule(id)))
+        issues.push('sharedSubject: changed rule ' + id);
+    }
+    for (const story of before.stories) {
+      const current = document.stories.find((s) => s.id === story.id);
+      for (const step of story.steps) {
+        const saved = current?.steps.find((s) => s.id === step.id);
+        for (const field of preserveFields) {
+          if (
+            Object.hasOwn(step.values, field) &&
+            (!saved ||
+              saved.workObjectRef !== step.workObjectRef ||
+              !isDeepStrictEqual(step.values[field], saved.values[field]))
+          )
+            issues.push(
+              'sharedSubject: changed ' +
+                story.id +
+                '#' +
+                step.id +
+                '.' +
+                field,
+            );
+        }
+      }
+    }
+    if (preserveClock) {
+      const clock = (doc: DomainModelDocument) =>
+        doc.stories
+          .find((s) => s.id === preserveClock.storyId)
+          ?.steps.find((t) => t.id === preserveClock.stepId)?.asOf;
+      const old = clock(before),
+        updated = clock(document);
+      if (!old || !updated || Date.parse(old) !== Date.parse(updated))
+        issues.push('sharedSubject: changed renewal clock');
+    }
   }
   if (checks.proofProvider) {
     const { anchorKey, confirmationKey, variationOf } = checks.proofProvider;
