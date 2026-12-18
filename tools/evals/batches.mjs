@@ -276,6 +276,63 @@ export function toolMetrics(calls, success, recovery) {
   };
 }
 
+// S06 starts at revision zero. Count progress in receipt order, including
+// reads and rejected writes in the intervals between saved revisions.
+export function draftProgress({ toolCalls, writeTools }) {
+  const unavailable = {
+    progressUpdates: null,
+    repeatedFailures: null,
+    maxCallsWithoutProgress: null,
+  };
+  const requests = new Map();
+  let progressUpdates = 0;
+  let repeatedFailures = 0;
+  let maxCallsWithoutProgress = 0;
+  let gap = 0;
+  const failed = [];
+  for (const event of toolCalls) {
+    if (event.sessionUpdate === 'tool_call') {
+      requests.set(event.toolCallId, event);
+      continue;
+    }
+    if (!['completed', 'failed'].includes(event.status)) continue;
+    const { name, rawInput } = requests.get(event.toolCallId);
+    if (event.status === 'completed' && writeTools.includes(name)) {
+      let receipt = event.rawOutput;
+      if (typeof receipt === 'string') {
+        try {
+          receipt = JSON.parse(receipt);
+        } catch {
+          return unavailable;
+        }
+      }
+      if (
+        receipt?.success !== true ||
+        receipt.saveStatus !== 'saved' ||
+        receipt.undoable !== true ||
+        receipt.revision !== progressUpdates + 1 ||
+        !Array.isArray(receipt.appliedCommands) ||
+        !receipt.appliedCommands.includes(name)
+      )
+        return unavailable;
+      progressUpdates++;
+      gap = 0;
+      failed.length = 0;
+      continue;
+    }
+    gap++;
+    maxCallsWithoutProgress = Math.max(maxCallsWithoutProgress, gap);
+    if (event.status === 'failed') {
+      if (rawInput == null) return unavailable;
+      const attempt = { name, rawInput };
+      if (failed.some((prior) => isDeepStrictEqual(prior, attempt)))
+        repeatedFailures++;
+      else failed.push(attempt);
+    }
+  }
+  return { progressUpdates, repeatedFailures, maxCallsWithoutProgress };
+}
+
 export function validateReport(report, batch, frozen, exitCode) {
   const { suite, ids, repeat, echo } = batch;
   if (
@@ -406,6 +463,9 @@ export function validateReport(report, batch, frozen, exitCode) {
       },
       judgeRoute: judgment.metadata.judgeRoute,
       ...toolMetrics(calls, row.success, sensor.metadata.toolRecovery),
+      ...(suite === 'regression' &&
+        caseId === 'S06' &&
+        draftProgress(row.response.metadata)),
       firstInputTokens: metrics.firstInputTokens ?? null,
       uncachedTokens:
         row.response.tokenUsage.total - row.response.tokenUsage.cached,

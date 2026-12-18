@@ -35,6 +35,9 @@ const trials = expected.map((id) => {
     judgeCost: 0.001,
     toolFailures: 0,
     toolRecoveries: 0,
+    progressUpdates: 4,
+    repeatedFailures: 0,
+    maxCallsWithoutProgress: 1,
     firstInputTokens: 100,
     uncachedTokens: 150,
     llmTurns: 1,
@@ -249,6 +252,76 @@ test('requires approved HP01 limits, complete timing and cost evidence, and reta
   const partial = decideGate({ ...options, trials: trials.slice(1) });
   assert.equal(partial.gate, 'invalid');
   assert.equal(partial.performance.gate, 'blocked');
+});
+
+test('reports S06 resource use and progress in repeat order without penalizing a productive ninth turn', () => {
+  const ids = [0, 1, 2].map((index) => 'regression/S06/' + index);
+  const observed = update(ids, (row) => ({
+    ...row,
+    llmTurns: [9, 7, 8][row.repeatIndex],
+    generationCost: [0.503, 0.512, 0.52][row.repeatIndex],
+    uncachedTokens: 48000,
+    progressUpdates: 6,
+    maxCallsWithoutProgress: 2,
+    toolFailures: 1,
+    toolRecoveries: 1,
+  })).reverse();
+  const result = decideGate({ ...options, trials: observed });
+  assert.equal(result.gate, 'passed');
+  assert.equal(result.performance.gate, 'passed');
+  assert.deepEqual(
+    result.performance.s06.map((row) => row.llmTurns),
+    [9, 7, 8],
+  );
+  assert.deepEqual(result.performance.s06[0], {
+    repeatIndex: 0,
+    llmTurns: 9,
+    generationCost: 0.503,
+    uncachedTokens: 48000,
+    progressUpdates: 6,
+    maxCallsWithoutProgress: 2,
+    repeatedFailures: 0,
+    toolFailures: 1,
+    toolRecoveries: 1,
+    reviewReasons: [],
+  });
+  const wrong = decideGate({ ...options, trials: update([ids[0]], fail) });
+  assert.equal(wrong.gate, 'failed');
+  assert.equal(wrong.performance.gate, 'passed');
+});
+
+test('flags repeated S06 failures and insufficient evidence for review independently of business scores', () => {
+  const id = 'regression/S06/2';
+  for (const [change, reason] of [
+    [
+      { toolFailures: 2, toolRecoveries: 2, repeatedFailures: 1 },
+      /Repeated tool failures/,
+    ],
+    [{ progressUpdates: 0 }, /No model revision/],
+    [{ progressUpdates: undefined }, /Incomplete/],
+    [{ repeatedFailures: null }, /Incomplete/],
+    [{ maxCallsWithoutProgress: -1 }, /Incomplete/],
+    [{ llmTurns: 0 }, /Incomplete/],
+    [{ generationCost: null }, /Incomplete/],
+    [{ uncachedTokens: 1.5 }, /Incomplete/],
+  ]) {
+    const rows = update([id], (row) => ({ ...row, ...change }));
+    const result = decideGate({ ...options, trials: rows });
+    assert.equal(result.gate, 'blocked');
+    assert.equal(result.performance.gate, 'blocked');
+    assert.match(result.performance.blocked[0], /^regression\/S06\/2:/);
+    assert.match(result.performance.blocked[0], reason);
+    assert.ok(result.trials.every((row) => row.pass));
+    const focused = decideGate({
+      status: { stage: 'focused' },
+      trials: rows.filter((row) => row.rowId === id),
+      expected: [id],
+    });
+    assert.equal(focused.gate, 'completed');
+    assert.equal(focused.performance.gate, 'observed');
+    assert.equal(focused.performance.s06.length, 1);
+    assert.match(focused.performance.s06[0].reviewReasons[0], reason);
+  }
 });
 
 test('counts tool first attempts per task and separates verified recovery from successful retries', () => {

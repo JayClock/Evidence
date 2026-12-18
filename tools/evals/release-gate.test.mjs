@@ -354,6 +354,61 @@ test('unified online manifest has 127 unique tasks and A/B are report views', ()
   assert.equal(fullBatches.length, 3);
 });
 
+test('S06 distinguishes new revisions and corrected inputs from identical failures in one revision', () => {
+  const spec = {
+    ...scheduledBatches('diagnostic')[1],
+    ids: ['S06'],
+    repeat: 1,
+  };
+  const { report, frozen } = fixture(spec);
+  const metadata = report.results.results[0].response.metadata;
+  metadata.writeTools = ['grow_contract'];
+  const events = metadata.toolCalls;
+  const add = (name, rawInput, status, rawOutput) => {
+    const toolCallId = String(events.length);
+    events.push(
+      { sessionUpdate: 'tool_call', toolCallId, name, rawInput },
+      { sessionUpdate: 'tool_call_update', toolCallId, status, rawOutput },
+    );
+    metadata.turnEnds[0] = events.length;
+  };
+  const save = (revision) => ({
+    success: true,
+    saveStatus: 'saved',
+    undoable: true,
+    revision,
+    appliedCommands: ['grow_contract'],
+  });
+  const read = () => validateReport(report, spec, frozen, 0).results[0];
+  const fail = (input) => add('grow_contract', input, 'failed', 'rejected');
+  fail({ a: 1, b: 2 });
+  add('read', {}, 'completed', 'seen');
+  fail({ b: 2, a: 1 });
+  fail({ a: 1, b: 3 });
+  add('grow_contract', { a: 2 }, 'completed', JSON.stringify(save(1)));
+  fail({ a: 1, b: 2 });
+  add('grow_contract', { a: 3 }, 'completed', save(2));
+  const row = read();
+  assert.equal(row.progressUpdates, 2);
+  assert.equal(row.toolFailures, 4);
+  assert.equal(row.repeatedFailures, 1);
+  assert.equal(row.maxCallsWithoutProgress, 4);
+  assert.equal(row.success, true);
+  for (const invalid of [
+    'bad JSON',
+    save(1),
+    save(3),
+    { ...save(2), saveStatus: 'pending' },
+    { ...save(2), appliedCommands: ['other'] },
+  ]) {
+    events.at(-1).rawOutput = invalid;
+    assert.equal(read().progressUpdates, null);
+  }
+  events.at(-1).rawOutput = save(2);
+  delete events[0].rawInput;
+  assert.equal(read().repeatedFailures, null);
+});
+
 test('requires explicit evidence to distinguish omissions from contradictions', () => {
   const spec = scheduledBatches('diagnostic')[1];
   const { report, frozen } = fixture(spec, 'regression/S06/0');

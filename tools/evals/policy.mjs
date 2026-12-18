@@ -225,6 +225,30 @@ export function usage(rows) {
   };
 }
 
+// S06 expects a new model. A successful retry by name alone cannot clear
+// repeated failures that made no progress. Turn count is observational.
+function s06Efficiency(row) {
+  const count = (value) => (integer(value) ? value : null);
+  const metrics = {
+    llmTurns: positive(row.llmTurns) ? row.llmTurns : null,
+    generationCost: finite(row.generationCost) ? row.generationCost : null,
+    uncachedTokens: count(row.uncachedTokens),
+    toolFailures: count(row.toolFailures),
+    toolRecoveries: count(row.toolRecoveries),
+    progressUpdates: count(row.progressUpdates),
+    repeatedFailures: count(row.repeatedFailures),
+    maxCallsWithoutProgress: count(row.maxCallsWithoutProgress),
+  };
+  const reviewReasons = [];
+  if (Object.values(metrics).includes(null))
+    reviewReasons.push('Incomplete efficiency evidence');
+  if (metrics.progressUpdates === 0)
+    reviewReasons.push('No model revision recorded');
+  if (metrics.repeatedFailures > 0)
+    reviewReasons.push('Repeated tool failures without progress');
+  return { repeatIndex: row.repeatIndex, ...metrics, reviewReasons };
+}
+
 // The HP01 draft clock excludes provider startup and evaluation overhead.
 // Include every repeat, even when the answer or the model is incorrect.
 function assessPerformance(rows, cost, formal, policy, baseline) {
@@ -250,6 +274,10 @@ function assessPerformance(rows, cost, formal, policy, baseline) {
   };
   const blocked = [];
   const failed = [];
+  const s06 = rows
+    .filter((row) => casesOf(row) === 'regression/S06')
+    .map(s06Efficiency)
+    .sort((a, b) => a.repeatIndex - b.repeatIndex);
   const limits = policy?.hp01MaxRegressionBp;
   const approved = validRegression(limits) && !('hp01LatencyMs' in policy);
   const changeBp = timing && reference ? {} : null;
@@ -271,6 +299,10 @@ function assessPerformance(rows, cost, formal, policy, baseline) {
     }
   }
   if (formal) {
+    for (const { repeatIndex, reviewReasons } of s06) {
+      for (const reason of reviewReasons)
+        blocked.push('regression/S06/' + repeatIndex + ': ' + reason);
+    }
     if (!approved) blocked.push('Missing relative HP01 latency policy');
     if (!reference) blocked.push('Incomplete HP01 baseline timing');
     if (Object.values(draft).includes(null))
@@ -298,6 +330,7 @@ function assessPerformance(rows, cost, formal, policy, baseline) {
           ? 'blocked'
           : 'passed',
     hp01: draft,
+    s06,
     hp01Baseline: reference,
     hp01ChangeBp: changeBp,
     hp01MaxRegressionBp: approved ? { p50: limits.p50, p95: limits.p95 } : null,
