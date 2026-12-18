@@ -7,6 +7,81 @@ import {
   verifyExport,
 } from '../runtime/acceptance.mjs';
 
+const cues = [
+  {
+    id: 'contract',
+    seconds: 18,
+    zh: [
+      '采购方能自己填写订单总价吗？',
+      '切到工程视角，核对商品、数量和单价。',
+      '总价由服务端计算，调用方只能读取。',
+    ],
+    en: [
+      'Can a buyer set the order total?',
+      'Check the SKU, quantity and unit price\nin the engineering view.',
+      'The server calculates the total.\nIt is read-only for the caller.',
+    ],
+  },
+  {
+    id: 'stub',
+    seconds: 18,
+    zh: [
+      '先用内置 Stub 试跑签约。',
+      '买 3 件，每件 1500 分，总价应为 4500 分。',
+      'Stub 返回 201，OpenAPI 校验和断言均通过。',
+    ],
+    en: [
+      'First, try the built-in stub.',
+      'Three items at ¥15 each\nshould cost ¥45.',
+      'The stub returns 201.\nOpenAPI and the assertions pass.',
+    ],
+  },
+  {
+    id: 'sign',
+    seconds: 18,
+    zh: [
+      '切换到本地采购参考服务。',
+      '按同一组参数发出真实 HTTP 请求。',
+      '服务返回 201，总价与预期一致，都是 4500 分。',
+    ],
+    en: [
+      'Switch to the local reference service.',
+      'Send the same order over HTTP.',
+      'The service returns 201.\nThe total matches the expected ¥45.',
+    ],
+  },
+  {
+    id: 'reject-total',
+    seconds: 18,
+    zh: [
+      '再试一次，这次提交只读总价。',
+      '服务返回 422，拒绝写入。',
+      '错误指针指向 /total_amount_minor。\n拒绝符合预期，用例通过。',
+    ],
+    en: [
+      'Now submit the read-only total.',
+      'The service rejects the request\nwith status 422.',
+      'The error points to /total_amount_minor.\nThis is the expected rejection.',
+    ],
+  },
+  {
+    id: 'delivery',
+    seconds: 18,
+    zh: [
+      '在交付中心打开 Bruno 黑盒验收。',
+      '找到签约接口的自动派生校验。',
+      '清单列出只读字段用例。\n另用 CLI 复核了签约和拒收两条流程。',
+    ],
+    en: [
+      'Open the Bruno black-box tests\nin the delivery panel.',
+      'Find the generated checks\nfor the signing endpoint.',
+      'The list includes the read-only case.\nA separate CLI run checked both flows.',
+    ],
+  },
+];
+
+const totalCase = '提交只读字段「total_amount_minor」';
+
 async function runOrder(d, chain, target) {
   await chain
     .getByRole('button', { name: '配置联调环境：' + target, exact: true })
@@ -20,6 +95,7 @@ async function runOrder(d, chain, target) {
     quantity: 3,
     unit_price_minor: 1500,
   });
+  await d.hold(5400);
   await d.click(panel.getByTitle('运行当前步骤', { exact: false }));
   await panel.getByText(/^201 · /).waitFor({ timeout: 30000 });
   await panel.getByText('OpenAPI 3.1 · 通过', { exact: true }).waitFor();
@@ -31,7 +107,12 @@ async function runOrder(d, chain, target) {
     await panel.getByRole('tabpanel', { name: '响应体' }).innerText(),
   );
   assert.equal(response.total_amount_minor, 4500);
-  await d.hold(2000);
+  await d.hold(4800);
+  await d.click(panel.getByRole('tab', { name: /断言与漂移/ }));
+  await panel
+    .getByRole('list', { name: '断言结果' })
+    .getByText(/total_amount_minor.*预期 4500，实际 4500/)
+    .scrollIntoViewIfNeeded();
   return {
     target: [target === '内置 Stub' ? 'Stub' : '真实服务'],
     status: 201,
@@ -57,6 +138,7 @@ export default {
   id: 'http-acceptance',
   example: 'commodity-rfp',
   desktopSigner,
+  cues,
   async run(d) {
     d.manifest.source = {
       task: 'R2',
@@ -71,7 +153,8 @@ export default {
     await purchaseChecks(d);
     await selectStory(d, 'direct-order', '直接签约');
     await focusStep(d, '采购方签署《商品订单合同》');
-    await d.shot('contract', async () => {
+    await d.take(cues[0], async () => {
+      await d.hold(3800);
       await d.page.keyboard.press('Shift+D');
       await d.page
         .getByRole('radio', { name: '工程视角', checked: true })
@@ -89,54 +172,80 @@ export default {
           const group = fields
             .getByRole('group')
             .filter({ has: d.page.getByText(key, { exact: true }) });
+          await group.scrollIntoViewIfNeeded();
           if (key === 'total_amount_minor') {
             await group.getByText('服务端派生', { exact: true }).waitFor();
             await group.getByText('只读', { exact: true }).waitFor();
-          } else await group.getByText('调用方入参', { exact: true }).waitFor();
+          } else {
+            await group.getByText('调用方入参', { exact: true }).waitFor();
+            await d.hold(2200);
+          }
         }
       });
-      await fields.scrollIntoViewIfNeeded();
-      await d.hold(2000);
     });
     const chain = d.page.getByRole('dialog', { name: '链式联调' });
-    await d.shot('stub', async () => {
+    await d.take(cues[1], async () => {
       await d.click(d.story.getByRole('button', { name: '链式联调' }));
       await d.check('桌面签约 · 内置 Stub', () =>
         runOrder(d, chain, '内置 Stub'),
       );
     });
+    // Configure each fresh ledger between takes. The URL is not part of the footage.
+    await d.click(chain.getByRole('tab', { name: '响应体', exact: true }));
     let previous;
-    await d.shot('sign', async () => {
-      await d.check('桌面签约 · 本地参考服务', () =>
-        desktopOrder(201, async (target) => {
-          await setTarget(d, chain, '内置 Stub', target);
-          previous = target;
-          return runOrder(d, chain, target);
-        }),
-      );
-    });
-    await d.shot('reject-total', async () => {
-      await d.check('桌面拒绝提交只读总价 · 本地参考服务', () =>
-        desktopOrder(422, async (target) => {
-          await setTarget(d, chain, previous, target);
+    await d.check('桌面签约 · 本地参考服务', () =>
+      desktopOrder(201, async (target) => {
+        await setTarget(d, chain, '内置 Stub', target);
+        previous = target;
+        let order;
+        await d.take(cues[2], async () => {
+          order = await runOrder(d, chain, target);
+        });
+        return order;
+      }),
+    );
+    await d.check('桌面拒绝提交只读总价 · 本地参考服务', () =>
+      desktopOrder(422, async (target) => {
+        await setTarget(d, chain, previous, target);
+        let rejection;
+        await d.take(cues[3], async () => {
           await d.click(chain.getByRole('tab', { name: /负向用例/ }));
-          await d.click(
-            chain.getByRole('button', {
-              name: '运行：提交只读字段「total_amount_minor」',
-            }),
-          );
-          await chain
-            .getByRole('button', {
-              name: /提交只读字段「total_amount_minor」 自动派生 通过/,
-            })
-            .waitFor({ timeout: 30000 });
-          await d.hold(2000);
-          return { field: 'total_amount_minor' };
-        }),
-      );
-    });
+          const row = chain
+            .getByRole('listitem')
+            .filter({ has: d.page.getByTitle(totalCase, { exact: true }) });
+          const run = row.getByRole('button', {
+            name: '运行：' + totalCase,
+            exact: true,
+          });
+          await run.scrollIntoViewIfNeeded();
+          await d.hold(4000);
+          await d.click(run);
+          const passed = row.getByRole('button', {
+            name: /提交只读字段「total_amount_minor」 自动派生 通过/,
+          });
+          await passed.waitFor({ timeout: 30000 });
+          await d.click(passed);
+          await row.getByText(/^422 · /).waitFor();
+          const body = row.getByRole('tabpanel', { name: '响应体' });
+          await body.scrollIntoViewIfNeeded();
+          const { code, errors, status } = JSON.parse(await body.innerText());
+          const pointer = errors[0].pointer;
+          assert.equal(status, 422);
+          assert.equal(code, 'input.forbiddenField');
+          assert.equal(pointer, '/total_amount_minor');
+          rejection = { field: 'total_amount_minor', code, pointer };
+          await d.hold(5200);
+          await d.click(row.getByRole('tab', { name: /断言与漂移/ }));
+          await row
+            .getByRole('list', { name: '断言结果' })
+            .getByText(/预期 \/total_amount_minor，实际 \/total_amount_minor/)
+            .scrollIntoViewIfNeeded();
+        });
+        return rejection;
+      }),
+    );
     await d.click(chain.getByRole('button', { name: '关闭', exact: true }));
-    await d.shot('delivery', async () => {
+    await d.take(cues[4], async () => {
       await d.click(
         d.page
           .getByRole('banner', { name: '工作台顶栏' })
@@ -144,11 +253,28 @@ export default {
       );
       const sheet = d.page.getByRole('dialog', { name: '交付', exact: true });
       await d.click(sheet.getByRole('tab', { name: 'Bruno 黑盒验收' }));
+      await d.hold(3800);
       await d.click(sheet.getByRole('tab', { name: /^异常校验/ }));
       await sheet
         .getByRole('region', { name: '自动派生校验清单' })
         .scrollIntoViewIfNeeded();
       await d.hold(2000);
+      await d.click(
+        sheet
+          .getByRole('navigation', { name: '含自动派生校验的接口' })
+          .getByRole('button')
+          .filter({
+            has: d.page.getByText('POST /commodity-orders', { exact: true }),
+          }),
+      );
+      await d.hold(2400);
+      const checks = sheet.getByRole('region', { name: '自动派生校验清单' });
+      await d.click(
+        checks.getByRole('button', { name: new RegExp(totalCase) }),
+      );
+      await checks
+        .getByRole('button', { name: new RegExp(totalCase), pressed: true })
+        .waitFor();
     });
   },
 };
