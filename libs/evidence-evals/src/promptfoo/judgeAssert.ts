@@ -57,9 +57,9 @@ export function parseReplyJudgment(
     checks.some(
       ({ checkId, verdict, excerpt, missing, failureKind }) =>
         !expected.delete(checkId) ||
-        (verdict === 'fail'
-          ? failureKind !== (missing ? 'omission' : 'contradiction')
-          : failureKind != null) ||
+        (verdict === 'fail' &&
+          failureKind != null &&
+          failureKind !== (missing ? 'omission' : 'contradiction')) ||
         (excerpt === null) === (missing === null) ||
         (excerpt !== null && !answer.includes(excerpt)) ||
         (verdict === 'pass' && excerpt === null),
