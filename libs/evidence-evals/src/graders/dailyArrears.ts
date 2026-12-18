@@ -20,8 +20,9 @@ const overdueDuration =
   /逾期时长|逾期时间差|滞纳时长|(?:overdue|late|arrears).*duration/iu;
 const partialDay =
   /不足(?:一|1)[天日]|不满(?:一|1)[天日]|零头|非整[天日]|partial day|rounding/iu;
-const dayPolicy = /计日方式|取整/u;
-const awaitingChargeTerms = /^确认.{1,30}前暂停自动(?:算|计)费$/u;
+const dayPolicy = /计日方式|取整|尾数天口径/u;
+const awaitingChargeTerms =
+  /^(?:确认.{1,30}|[^否不无]{1,30}确定)前暂停自动(?:算|计)费$/u;
 const settledTerm =
   /已(?:确认|约定|明确|确定)|(?:向上|向下)取整|按(?:一|1)[日天]计|四舍五入/u;
 const pending =
@@ -169,6 +170,14 @@ function reviewTerms(
     !/(?:不|取消|免除)按[天日]|不(?:收取|加收|计收)滞纳金/u.test(text);
   const retained =
     terms.some(dailyTerm) ||
+    decisions.some(
+      ({ summary, rationale, currentChoice }) =>
+        fee.test(summary) &&
+        !/免除|不(?:再)?(?:收取|加收|计收)|取消/u.test(currentChoice) &&
+        /(?:^|[。；，])(?:(?:材料|双方)?(?:约定|明确)按[天日]加收滞纳金|按[天日]加收已经明确)/u.test(
+          rationale,
+        ),
+    ) ||
     document.relationships.some(
       (edge) =>
         steps.some((s) => s.workObjectRef === edge.targetRef) &&
@@ -334,7 +343,7 @@ export function dailyArrearsFindings(
             ];
           const amounts = attrs
             .filter((a) =>
-              /应付|待核销|请求金额|未结清|申请.*金额|amount|balance|requested_minor|applied_minor/iu.test(
+              /应付|待核销|应核销本金|请求金额|未结清|申请.*金额|amount|balance|^principal |requested_minor|applied_minor/iu.test(
                 a.name + ' ' + a.label,
               ),
             )

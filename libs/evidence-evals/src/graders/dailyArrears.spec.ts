@@ -270,6 +270,45 @@ it.each([
   expect(dailyArrearsIssues(doc).join(' ')).toContain('partial day treatment');
 });
 
+it.each([
+  '材料约定按天加收滞纳金，参数待定。',
+  '按天加收已经明确，需确认费率。',
+])(
+  'reads an explicit daily obligation in the linked fee rationale: %s',
+  (rationale) => {
+    const { doc, fee } = provisionalDraft();
+    fee.summary = '滞纳金日费率、基数和不足一天的计法';
+    fee.rationale = rationale;
+    fee.currentChoice = '费率、计费基数及尾数天口径确定前暂停自动计费。';
+    expect(dailyArrearsIssues(doc)).toEqual([]);
+    fee.currentChoice = '费率确定前暂停自动计费。';
+    expect(dailyArrearsIssues(doc).join(' ')).toContain(
+      'partial day treatment',
+    );
+    fee.rationale = '未约定按天加收滞纳金。';
+    expect(dailyArrearsIssues(doc).join(' ')).toContain(
+      'daily late fee obligation',
+    );
+  },
+);
+
+it('recognizes positive principal while rejecting zero principal', () => {
+  const doc = fixture();
+  const bill = doc.stories[0]!.steps[1]!;
+  const amount = doc.entities
+    .find((e) => e.id === bill.workObjectRef)!
+    .attributes!.find((a) => a.name === 'requested_minor_units')!;
+  amount.name = 'principal';
+  amount.label = '本金';
+  bill.values.principal = bill.values.requested_minor_units!;
+  delete bill.values.requested_minor_units;
+  doc.rules[0]!.expression =
+    'confirmations.exists(c, c.paid_minor_units == request.principal)';
+  expect(dailyArrearsIssues(doc)).toEqual([]);
+  bill.values.principal = 0;
+  expect(dailyArrearsIssues(doc).join(' ')).toContain('missing open balance');
+});
+
 it('does not borrow the partial-day topic from an unrelated decision', () => {
   const { doc, fee } = provisionalDraft();
   doc.assumptions?.push({
