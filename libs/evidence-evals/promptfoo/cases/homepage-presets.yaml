@@ -109,6 +109,7 @@
       readBeforeWrite: get_modeling_bootstrap_context
       firstStory: {}
       temporalBehavior: { mode: escrowDeadline, hours: 48 }
+      escrowReceipt: true
       fulfillmentTopology:
         {
           singleContract: true,

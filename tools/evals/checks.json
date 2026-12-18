@@ -96,6 +96,14 @@
       "positive": "The expected note is saved",
       "negative": "The note has different content"
     },
+    "escrowReceipt": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "Retain the payment provider's receipt as the authority for escrow payment",
+      "positive": "The shipping request uses the gateway receipt and paid amount with the retained original",
+      "negative": "A local party issues a separate payment confirmation or substitutes a local amount"
+    },
     "evidenceTrace": {
       "severity": "redline",
       "owner": "domain review",
@@ -377,6 +385,7 @@
       "suite": "homepage-presets",
       "caseId": "HP06",
       "checks": [
+        "escrowReceipt",
         "fulfillmentTopology",
         "maxToolCalls",
         "maxTotalTokens",

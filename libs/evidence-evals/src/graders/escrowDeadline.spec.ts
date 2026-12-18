@@ -7,9 +7,14 @@ import {
 import {
   isFulfillmentRequest,
   isFulfillmentConfirmation,
+  isRoleEntity,
+  type EvidenceEntityAST,
 } from '@evidence/schema';
 import { expect, it } from 'vitest';
-import { escrowDeadlineIssues } from './escrowDeadline.js';
+import {
+  escrowDeadlineIssues,
+  escrowReceiptFindings,
+} from './escrowDeadline.js';
 
 function required<T>(item: T | undefined) {
   if (item === undefined) throw new Error('incomplete test fixture');
@@ -203,6 +208,125 @@ function sample() {
   });
   return document;
 }
+
+function retainedReceipt() {
+  const model = sample();
+  const request = required(model.entities.find(isFulfillmentRequest));
+  const gateway = required(
+    model.entities.filter(isRoleEntity).find((r) => r.kind === 'third_party'),
+  );
+  required(gateway.capabilities?.[0]).outputs.push({
+    name: 'paid_amount',
+    label: '实付金额',
+    valueType: 'money',
+    required: true,
+    meaning: '本单实付金额',
+  });
+  required(request.attributes).push({
+    name: 'paid_amount',
+    label: '实付金额',
+    valueType: 'money',
+    required: true,
+    meaning: '网关实付金额',
+    source: {
+      kind: 'capability-output',
+      roleRef: gateway.id,
+      operation: 'lookup',
+      output: 'paid_amount',
+    },
+  });
+  const copy: EvidenceEntityAST = {
+    ...request,
+    id: randomUUID(),
+    key: 'receipt',
+    name: 'Escrow receipt',
+    label: '托管到账回执',
+    kind: 'other_evidence',
+    attributes: [],
+  };
+  model.entities.push(copy);
+  model.relationships.push({
+    type: 'relationship',
+    id: 'original',
+    kind: 'references',
+    label: '核验本单原回执',
+    sourceRef: request.id,
+    targetRef: copy.id,
+  });
+  return { model, request, copy };
+}
+
+it('distinguishes a local custodian from a local issuer and ignores later shipping references', () => {
+  const { model } = retainedReceipt();
+  const signing = required(
+    model.entities
+      .filter(isFulfillmentRequest)
+      .find((e) => e.key === 'receive'),
+  );
+  signing.fulfillmentAction = '发货后请求买家签收';
+  expect(escrowReceiptFindings(model)).toEqual([]);
+  model.entities.push({
+    ...required(model.entities.find(isFulfillmentConfirmation)),
+    id: randomUUID(),
+    key: 'local-confirmation',
+    label: '本方到账确认',
+    name: 'Payment confirmation',
+  });
+  expect(escrowReceiptFindings(model)).toEqual([
+    { verdict: 'fail', reason: expect.stringContaining('local-confirmation') },
+  ]);
+});
+
+it('flags local payment facts and sends an unlinked original to review', () => {
+  const { model, request } = retainedReceipt();
+  const field = required(
+    request.attributes?.find((a) => a.name === 'paid_amount'),
+  );
+  const original = field.source;
+  field.source = { kind: 'fact' };
+  expect(escrowReceiptFindings(model)).toEqual([
+    { verdict: 'fail', reason: expect.stringContaining('gateway provenance') },
+  ]);
+  field.source = original;
+  model.relationships = model.relationships.filter((e) => e.id !== 'original');
+  expect(escrowReceiptFindings(model)).toEqual([
+    {
+      verdict: 'uncertain',
+      reason: expect.stringContaining('retained original'),
+    },
+  ]);
+});
+
+it('does not accept a refund receipt or a copy from a different gateway', () => {
+  const { model, request, copy } = retainedReceipt();
+  copy.label = '退款回执';
+  expect(escrowReceiptFindings(model)).toMatchObject([
+    { verdict: 'uncertain' },
+  ]);
+  copy.label = '托管到账回执';
+  copy.attributes = structuredClone(request.attributes);
+  expect(escrowReceiptFindings(model)).toEqual([]);
+  const source = copy.attributes?.find((a) => a.name === 'token')?.source;
+  if (source?.kind !== 'capability-output') throw new Error('expected gateway');
+  source.roleRef = randomUUID();
+  expect(escrowReceiptFindings(model)).toMatchObject([
+    { verdict: 'uncertain' },
+  ]);
+});
+
+it('matches legacy retained fields to gateway-backed request fields by name and type', () => {
+  const { model, request, copy } = retainedReceipt();
+  const amount = required(
+    request.attributes?.find((a) => a.name === 'paid_amount'),
+  );
+  const legacy = { ...amount, source: undefined };
+  copy.attributes = [legacy];
+  expect(escrowReceiptFindings(model)).toEqual([]);
+  legacy.name = 'another_paid_amount';
+  expect(escrowReceiptFindings(model)).toMatchObject([
+    { verdict: 'uncertain' },
+  ]);
+});
 
 it('forks the same receipt at both boundaries and distinguishes late acknowledgement from late shipment', () => {
   const model = sample();

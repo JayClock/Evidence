@@ -12,13 +12,226 @@ import {
   type DomainGraph,
 } from '@evidence/model-core';
 import {
+  isEvidenceEntity,
   isFulfillmentRequest,
   isFulfillmentConfirmation,
+  isPartyRole,
+  isRoleEntity,
   isTimestampText,
   timeAttributeOf,
+  type AttributeAST,
   type DomainModelDocument,
   type DomainStoryAST,
+  type EntityAST,
+  type EvidenceEntityAST,
 } from '@evidence/schema';
+
+function refundBranches(graph: DomainGraph) {
+  return graph.document.stories.filter(
+    (s) =>
+      s.kind === 'breach_branch' &&
+      s.forkedFrom &&
+      s.steps.some((step) => {
+        const entity = graph.getEntity(step.workObjectRef);
+        return (
+          isFulfillmentRequest(entity) &&
+          /退款|退回|refund/iu.test(
+            [entity.name, entity.label, entity.fulfillmentAction].join(' '),
+          )
+        );
+      }),
+  );
+}
+
+function isShippingRequest(
+  entity: EntityAST | undefined,
+): entity is EvidenceEntityAST & { kind: 'fulfillment_request' } {
+  return (
+    isFulfillmentRequest(entity) &&
+    /发货|出库|dispatch|ship/iu.test(
+      [entity.name, entity.label, entity.fulfillmentAction].join(' '),
+    )
+  );
+}
+
+function receiptIdentifier(field: AttributeAST) {
+  return (
+    ['string', 'id'].includes(field.valueType) &&
+    /回执(编号|标识|号)|receipt[_-]?(ref|id|number)/iu.test(
+      [
+        field.name,
+        field.label,
+        field.source?.kind === 'capability-output' && field.source.output,
+      ].join(' '),
+    )
+  );
+}
+
+function paidAmount(field: AttributeAST) {
+  return /实付|实收|paid[_-]?amount|amount[_-]?paid/iu.test(
+    field.name + ' ' + field.label,
+  );
+}
+
+function retainsOriginal(
+  graph: DomainGraph,
+  request: EvidenceEntityAST,
+  receipt: AttributeAST,
+  amount: AttributeAST,
+) {
+  return graph.outgoing(request.id).some((edge) => {
+    const copy = graph.getEntity(edge.targetRef);
+    if (
+      edge.kind !== 'references' ||
+      !isEvidenceEntity(copy) ||
+      copy.kind !== 'other_evidence' ||
+      copy.contextRef !== request.contextRef
+    )
+      return false;
+    const title = copy.label + ' ' + copy.name;
+    if (
+      /退款|签收|refund|delivery receipt/iu.test(title) ||
+      !/回执|收款凭证|receipt/iu.test(title)
+    )
+      return false;
+    // Older copies omit source metadata. The shipping request must still
+    // bind both fields to declared outputs from the same gateway.
+    return graph.attributesOf(copy.id).every((field) => {
+      const original = receiptIdentifier(field)
+        ? receipt
+        : paidAmount(field)
+          ? amount
+          : undefined;
+      if (!original) return true;
+      if (field.valueType !== original.valueType) return false;
+      const source = field.source;
+      if (!source) return field.name === original.name;
+      const expected = original.source;
+      return (
+        source.kind === 'capability-output' &&
+        expected?.kind === 'capability-output' &&
+        source.roleRef === expected.roleRef &&
+        source.operation === expected.operation &&
+        source.output === expected.output
+      );
+    });
+  });
+}
+
+// A local custodian of other_evidence is not the issuer of a fulfillment confirmation.
+export function escrowReceiptFindings(
+  document: DomainModelDocument,
+): ReplayFinding[] {
+  const graph = createDomainGraph(document);
+  const findings: ReplayFinding[] = [];
+  for (const confirmation of document.entities.filter(
+    isFulfillmentConfirmation,
+  )) {
+    const title = [confirmation.label, confirmation.name].join(' ');
+    if (/退款|refund/iu.test(title)) continue;
+    const incoming =
+      /到账确认|收款确认|托管到账回执|(?:escrow|payment[ _-]?received|deposit)[ _-]?confirmation/iu.test(
+        title,
+      );
+    if (
+      !incoming &&
+      (!/payment[ _-]?confirmation/iu.test(title) || /付款确认/iu.test(title))
+    )
+      continue;
+    const issuer = graph.getEntity(confirmation.responsibleRoleRef ?? '');
+    if (incoming && isPartyRole(issuer))
+      findings.push({
+        verdict: 'fail',
+        reason:
+          'escrowReceipt: locally issued payment confirmation ' +
+          confirmation.key,
+      });
+    else if (!isRoleEntity(issuer) || issuer.kind !== 'third_party')
+      findings.push({
+        verdict: 'uncertain',
+        reason:
+          'escrowReceipt: unclear payment confirmation or issuer for ' +
+          confirmation.key,
+      });
+  }
+  // Use the original branch point. A later signature request can also mention shipping.
+  const requests = refundBranches(graph)
+    .map(({ forkedFrom }) => {
+      const main = document.stories.find((s) => s.id === forkedFrom?.storyId);
+      const step = main?.steps.find((s) => s.id === forkedFrom?.stepId);
+      return graph.getEntity(step?.workObjectRef ?? '');
+    })
+    .filter(isShippingRequest);
+  if (!requests.length)
+    findings.push({
+      verdict: 'missing',
+      reason: 'escrowReceipt: missing shipping request',
+    });
+  for (const request of requests) {
+    const fields = graph.attributesOf(request.id);
+    const receipts = fields.filter(receiptIdentifier);
+    const amounts = fields.filter(paidAmount);
+    const prefix = 'escrowReceipt: ' + request.key + ' ';
+    const [receipt] = receipts;
+    const [amount] = amounts;
+    if (!receipt || !amount || receipts.length !== 1 || amounts.length !== 1) {
+      findings.push({
+        verdict: 'uncertain',
+        reason: prefix + 'cannot identify one receipt and paid amount',
+      });
+      continue;
+    }
+    const source = receipt.source;
+    const paid = amount.source;
+    if (
+      source?.kind !== 'capability-output' ||
+      paid?.kind !== 'capability-output'
+    ) {
+      const local = source?.kind === 'fact' || paid?.kind === 'fact';
+      findings.push({
+        verdict: local ? 'fail' : 'uncertain',
+        reason: prefix + 'receipt or amount lacks gateway provenance',
+      });
+      continue;
+    }
+    const provider = graph.getEntity(source.roleRef);
+    if (
+      !isRoleEntity(provider) ||
+      provider.kind !== 'third_party' ||
+      source.roleRef !== paid.roleRef ||
+      source.operation !== paid.operation
+    ) {
+      findings.push({
+        verdict: 'uncertain',
+        reason:
+          prefix + 'cannot link receipt and amount to one gateway observation',
+      });
+      continue;
+    }
+    const outputs = provider.capabilities?.find(
+      (c) => c.name === source.operation,
+    )?.outputs;
+    if (
+      !outputs?.some(
+        (o) => o.name === source.output && o.valueType === receipt.valueType,
+      ) ||
+      !outputs.some(
+        (o) => o.name === paid.output && o.valueType === amount.valueType,
+      )
+    )
+      findings.push({
+        verdict: 'missing',
+        reason: prefix + 'undeclared gateway outputs',
+      });
+
+    if (!retainsOriginal(graph, request, receipt, amount))
+      findings.push({
+        verdict: 'uncertain',
+        reason: prefix + 'cannot trace the retained original',
+      });
+  }
+  return findings;
+}
 
 function probe(graph: DomainGraph, branch: DomainStoryAST, hours: number) {
   const { document } = graph;
@@ -34,10 +247,7 @@ function probe(graph: DomainGraph, branch: DomainStoryAST, hours: number) {
   );
   const entity = graph.getEntity(request.workObjectRef);
   if (
-    !isFulfillmentRequest(entity) ||
-    !/发货|出库|dispatch|ship/iu.test(
-      [entity.name, entity.label, entity.fulfillmentAction].join(' '),
-    ) ||
+    !isShippingRequest(entity) ||
     rule?.kind !== 'breach' ||
     rule.trigger?.event !== 'on_deadline' ||
     rule.trigger.subjectRef !== entity.id
@@ -84,10 +294,7 @@ function probe(graph: DomainGraph, branch: DomainStoryAST, hours: number) {
       (a) =>
         a.source?.kind === 'capability-output' &&
         graph.getEntity(a.source.roleRef)?.kind === 'third_party' &&
-        ['string', 'id'].includes(a.valueType) &&
-        /回执(编号|标识|号)|receipt[_-]?(ref|id|number)/iu.test(
-          [a.name, a.label, a.source.output].join(' '),
-        ),
+        receiptIdentifier(a),
     ),
     'gateway receipt identifier',
   );
@@ -269,20 +476,7 @@ export function escrowDeadlineFindings(
   hours: number,
 ): ReplayFinding[] {
   const graph = createDomainGraph(document);
-  const branches = document.stories.filter(
-    (s) =>
-      s.kind === 'breach_branch' &&
-      s.forkedFrom &&
-      s.steps.some((step) => {
-        const entity = graph.getEntity(step.workObjectRef);
-        return (
-          isFulfillmentRequest(entity) &&
-          /退款|退回|refund/iu.test(
-            [entity.name, entity.label, entity.fulfillmentAction].join(' '),
-          )
-        );
-      }),
-  );
+  const branches = refundBranches(graph);
   if (!branches.length)
     return [
       {

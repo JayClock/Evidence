@@ -127,6 +127,7 @@ export const caseChecks = object({
   beforeEmitGuard: object({ key: text, id: text }),
   completedFulfillmentPair: object({ existingConfirmationKey: text }),
   temporalBehavior,
+  escrowReceipt: z.literal(true),
   revisionLimit: z.literal(2),
   fulfillmentTopology,
   perTurnChecks: z

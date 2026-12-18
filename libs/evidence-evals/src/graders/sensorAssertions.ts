@@ -26,7 +26,10 @@ import { stagedIssues } from './stagedAssertions.js';
 import type { CaseChecks } from './caseChecks.js';
 import { dailyArrearsFindings } from './dailyArrears.js';
 import { freeChangeFindings } from './freeChange.js';
-import { escrowDeadlineFindings } from './escrowDeadline.js';
+import {
+  escrowDeadlineFindings,
+  escrowReceiptFindings,
+} from './escrowDeadline.js';
 import type { ReplayFinding } from './replayPrefix.js';
 
 type ToolCall = Extract<
@@ -1420,6 +1423,12 @@ export function gradeSensors(
       record('revisionLimit', 'finalDocument', 'uncertain');
     }
   }
+  if (checks.escrowReceipt)
+    recordFindings(
+      'escrowReceipt',
+      'finalDocument',
+      escrowReceiptFindings(finalDocument),
+    );
   const time = checks.temporalBehavior;
   if (time) {
     try {
