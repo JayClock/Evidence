@@ -476,6 +476,52 @@ describe('evidence modeling instructions', () => {
     expect(MODELING_PROMPT).toContain('材料明确区分多阶段验收时才建确认链');
   });
 
+  it('checks the agreed event at the exact deadline before triggering a remedy', () => {
+    expect(MODELING_PROMPT).toMatch(
+      /on_deadline，subjectRef 指请求，省略 trigger\.requestRef。[^。]+asOf（timestamp）/,
+    );
+    expect(MODELING_PROMPT).toMatch(
+      /满时限仍未履约[^。]+asOf >= request\.expired_at[^。]+超过才触发[^。]+ >。[^。]+排除已按时履约/,
+    );
+    expect(MODELING_PROMPT).not.toContain('到期型补救在实际截止之后执行');
+    expect(STORMING_PROMPT).toMatch(
+      /起算事件[^。]+。[^。]+按时发货但签收晚不触发发货超时/,
+    );
+  });
+
+  it('keeps separate normal and replacement chains on batched inspection', () => {
+    expect(MODELING_PROMPT).toMatch(
+      /每批签收[^。]+同一请求[^。]+。终检确认引用本批签收。[^。]+completionRule[^。]+核齐约定批次且全部终检合格才关单/,
+    );
+    expect(MODELING_PROMPT).toMatch(
+      /breachOutcomes，breachRule\.trigger 用 on_emit，subjectRef 指向本批不合格确认，trigger\.requestRef 和外层 requestRef 都指原请求。[^。]+remedy_pair[^。]+。[^。]+换货签收和复检由补偿请求承接/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /已关单的 409[^。]+补偿错挂到原请求。不得删除约定的违约规则或救济来消警/,
+    );
+  });
+
+  it('batches fulfillment by the contract references returned by growth', () => {
+    expect(STORMING_PROMPT).toMatch(
+      /回执 fulfillmentRefs 取同组 contractContextRef、contractEvidenceRef 和 partyRoleRefs[^。]+一次 grow_fulfillment 同批提交/,
+    );
+    expect(WORKFLOW_PROMPT).toContain(
+      '简单首稿目标 6 轮内完成，复杂场景按 8 轮内倒排',
+    );
+  });
+
+  it('reports signing conditions, calculation lineage and distinct review actions', () => {
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /材料要求签约才生效[^。]+仅确认报价还不生效/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /解释换算[^。]+来源字段、本单引用字段和本地派生结果[^。]+单位与算法/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /请用户到剧情面板审阅[^。]+。有待决事项再另请用户到审核台拍板/,
+    );
+  });
+
   it('models service subjects and retains catalog snapshots and overdue windows', () => {
     expect(MODELING_PROMPT).toMatch(
       /服务、会员或约课合同[^\n]+grow_contract\.contracts\[\]\.subjectMatter 声明 Thing/,
