@@ -63,7 +63,9 @@ The pull-request job runs the local engineering, contract, example and evaluatio
 
 HP01 retains the growth sequence and performance gate from the original software subscription case, including at most six model generations, 135 seconds and 24,000 first-generation input tokens. These limits are gates, not previously achieved results. The original trace took 37 generations and 284.8 seconds; the latest recorded consolidated run took eight generations and 185.8 seconds and still had story acceptance gaps (trace `162d500894ed5a884a50fae9c13b0237`). Use the reference Pi profile when comparing its performance. When Langfuse reporting is enabled, `draftMetrics.traceId` identifies the full trial.
 
-OC02 now runs with the clarification cases in regression. It checks that one `trace_evidence` call saves the bank capability, supporting receipt, references, field sources and derivation together. Replay it with `pnpm evals:regression --filter-pattern '^OC02' --repeat 1`.
+OC02 requires a single committed `trace_evidence` transaction for the bank capability, receipt, references, field sources and yuan-to-cent conversion. A failed lookup or a confirmed rejected trace may precede the commit. Every attempt consumes budget. Repeated invalid requests, ambiguous writes, extra changes and missing receipts fail the check. The grader verifies the saved revision and runs the conversion against several amounts. Cases using `noTurnError` still require clean tool receipts.
+
+The gate reports `toolFirstSuccessRate` across the first call to each distinct tool in each task. It is null without calls. `toolRecoveries` counts subsequent successes by tool name as possible recoveries. `verifiedToolRecoveries` counts failed calls only in successful tasks with an explicit recovery check. Historical results without that check contribute zero verified recoveries.
 
 ## Staged evolution
 

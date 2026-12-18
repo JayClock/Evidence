@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fullBatches, taskKeys } from './batches.mjs';
+import { fullBatches, taskKeys, toolMetrics } from './batches.mjs';
 import {
   decideGate,
   meetsMinimum,
   reviewIndex,
+  usage,
   validatePolicy,
 } from './policy.mjs';
 
@@ -100,6 +101,45 @@ const fail = (row, omission = true) => ({
 });
 const update = (ids, fn) =>
   trials.map((row) => (ids.includes(row.rowId) ? fn(row) : row));
+
+test('counts tool first attempts per task and separates verified recovery from successful retries', () => {
+  const calls = [
+    { name: 'trace_evidence', status: 'failed' },
+    { name: 'search_model_entities', status: 'completed' },
+    { name: 'trace_evidence', status: 'completed' },
+  ];
+  const recovery = { recoveredFailures: 1 };
+  const corrected = toolMetrics(calls, true, recovery);
+  assert.deepEqual(corrected, {
+    toolFirstAttempts: 2,
+    toolFirstSuccesses: 1,
+    toolFirstSuccessRate: 0.5,
+    toolFailures: 1,
+    toolRecoveries: 1,
+    verifiedToolRecoveries: 1,
+  });
+  assert.equal(toolMetrics(calls, false, recovery).verifiedToolRecoveries, 0);
+  assert.equal(toolMetrics(calls, true).verifiedToolRecoveries, 0);
+  assert.equal(toolMetrics([], true).toolFirstSuccessRate, null);
+  for (const recoveredFailures of [2, -1, 0.5, '1'])
+    assert.throws(
+      () => toolMetrics(calls, true, { recoveredFailures }),
+      /recovery count/,
+    );
+  const task = { ...corrected, success: true };
+  const overall = usage([
+    task,
+    { ...toolMetrics(calls.slice(2), true), success: true },
+  ]);
+  assert.equal(overall.toolFirstAttempts, 3);
+  assert.equal(overall.toolFirstSuccesses, 2);
+  assert.equal(overall.toolFirstSuccessRate, 2 / 3);
+  assert.equal(overall.verifiedToolRecoveries, 1);
+  assert.equal(usage([{ ...task, pass: false }]).verifiedToolRecoveries, 0);
+  assert.equal(usage([toolMetrics([], true)]).toolFirstSuccessRate, null);
+  assert.equal(usage(trials).toolFirstSuccessRate, null);
+  assert.equal(usage(trials).verifiedToolRecoveries, 0);
+});
 
 test('uses the frozen denominators and compares unrounded integer boundaries', () => {
   assert.equal(validatePolicy(policy, { baseline, inputs }), policy);

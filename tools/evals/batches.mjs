@@ -247,6 +247,35 @@ function matchesInputs(actual, input) {
   return isDeepStrictEqual(vars, input.vars);
 }
 
+// Count each tool's first call once per trial, in request order.
+export function toolMetrics(calls, success, recovery) {
+  const first = new Map();
+  for (const { name, status } of calls)
+    if (!first.has(name)) first.set(name, status);
+  const successes = [...first.values()].filter((s) => s === 'completed').length;
+  const failures = calls.filter((call) => call.status === 'failed').length;
+  const verified = recovery === undefined ? 0 : recovery?.recoveredFailures;
+  if (!Number.isSafeInteger(verified) || verified < 0 || verified > failures)
+    throw new Error('Invalid verified tool recovery count');
+  return {
+    toolFirstAttempts: first.size,
+    toolFirstSuccesses: successes,
+    toolFirstSuccessRate: first.size ? successes / first.size : null,
+    toolFailures: failures,
+    // Historical metric: a later success by name alone is only a possible recovery.
+    toolRecoveries: calls.filter(
+      (call, i) =>
+        call.status === 'failed' &&
+        calls
+          .slice(i + 1)
+          .some(
+            (next) => next.name === call.name && next.status === 'completed',
+          ),
+    ).length,
+    verifiedToolRecoveries: success ? verified : 0,
+  };
+}
+
 export function validateReport(report, batch, frozen, exitCode) {
   const { suite, ids, repeat, echo } = batch;
   if (
@@ -376,16 +405,7 @@ export function validateReport(report, batch, frozen, exitCode) {
         })),
       },
       judgeRoute: judgment.metadata.judgeRoute,
-      toolFailures: calls.filter((call) => call.status === 'failed').length,
-      toolRecoveries: calls.filter(
-        (call, i) =>
-          call.status === 'failed' &&
-          calls
-            .slice(i + 1)
-            .some(
-              (next) => next.name === call.name && next.status === 'completed',
-            ),
-      ).length,
+      ...toolMetrics(calls, row.success, sensor.metadata.toolRecovery),
       firstInputTokens: metrics.firstInputTokens ?? null,
       uncachedTokens:
         row.response.tokenUsage.total - row.response.tokenUsage.cached,

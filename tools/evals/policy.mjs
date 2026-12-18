@@ -175,9 +175,23 @@ export function usage(rows) {
     latency[Math.ceil(latency.length * fraction) - 1] ?? null;
   const generationCost = total('generationCost');
   const judgeCost = total('judgeCost');
+  const toolFirstAttempts = total('toolFirstAttempts');
+  const toolFirstSuccesses = total('toolFirstSuccesses');
   return {
+    toolFirstAttempts,
+    toolFirstSuccesses,
+    toolFirstSuccessRate:
+      toolFirstAttempts && toolFirstSuccesses !== null
+        ? toolFirstSuccesses / toolFirstAttempts
+        : null,
     toolFailures: total('toolFailures'),
     toolRecoveries: total('toolRecoveries'),
+    verifiedToolRecoveries: rows.reduce(
+      (sum, row) =>
+        sum +
+        ((row.pass ?? row.success) ? (row.verifiedToolRecoveries ?? 0) : 0),
+      0,
+    ),
     firstInputTokens: total('firstInputTokens'),
     uncachedTokens: total('uncachedTokens'),
     turns: total('llmTurns'),
