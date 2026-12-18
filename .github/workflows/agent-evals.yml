@@ -135,12 +135,12 @@ jobs:
           fi
           node tools/evals/release-gate.mjs "${args[@]}"
           if [[ "$STAGE" == formal ]]; then
-            jq -e --arg revision "$REVISION" '.stage == "formal" and .revision == $revision and .gate == "passed" and .decision.gate == "passed" and .decision.expectedTasks == 127 and .decision.observedTasks == 127 and (.runId | length > 0) and (.policy.sha256 | length == 64) and (.calibration.sha256 | length == 64)' "$file/status.json"
+            jq -e --arg revision "$REVISION" '.stage == "formal" and .revision == $revision and .gate == "passed" and .decision.gate == "passed" and .decision.performance.gate == "passed" and .decision.expectedTasks == 127 and .decision.observedTasks == 127 and (.runId | length > 0) and (.policy.sha256 | length == 64) and (.calibration.sha256 | length == 64)' "$file/status.json"
           fi
       - name: Summarize the evaluated scope
         if: always()
         run: |
           file="$RUNNER_TEMP/gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/status.json"
           if [[ -f "$file" ]]; then
-            jq '{runId, revision, stage, gate, policy, calibration, selection, batches: [.batches[] | {name, exitCode, counts, calibration}], decision: (.decision | if . then {expectedTasks, observedTasks, usage, suites, redlines: (.redlines | length), unresolved: (.unresolved | length)} else null end)}' "$file" >> "$GITHUB_STEP_SUMMARY"
+            jq '{runId, revision, stage, gate, policy, calibration, selection, batches: [.batches[] | {name, exitCode, counts, calibration}], decision: (.decision | if . then {expectedTasks, observedTasks, usage, performance, suites, redlines: (.redlines | length), unresolved: (.unresolved | length)} else null end)}' "$file" >> "$GITHUB_STEP_SUMMARY"
           fi
