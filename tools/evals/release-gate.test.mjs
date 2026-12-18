@@ -15,6 +15,7 @@ import {
   baselineTrials,
   checkRevision,
   isolated,
+  inspectReviewedRun,
   journal,
   judgeUsage,
   runSuites,
@@ -407,6 +408,124 @@ test('S06 distinguishes new revisions and corrected inputs from identical failur
   events.at(-1).rawOutput = save(2);
   delete events[0].rawInput;
   assert.equal(read().repeatedFailures, null);
+});
+
+test('retains failed attempts and routes through blind consensus and human adjudication without regenerating', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'blind-integration-'));
+  t.after(() => rmSync(directory, { force: true, recursive: true }));
+  const specs = scheduledBatches('focused', { cases: ['regression/C09'] });
+  const [spec] = specs;
+  const { report, frozen } = fixture(spec, 'regression/C09/2');
+  const source = report.results.results.find((row) => !row.success);
+  const grade = source.gradingResult.componentResults[1];
+  const blindInput = {
+    messages: 'fixed',
+    requirements: [{ checkId: 'reply.1', requirement: 'required' }],
+    request: 'request',
+    turns: [],
+    answer: 'answer',
+  };
+  frozen.get('regression/C09').judgeInput = () => blindInput;
+  const replyJudgment = {
+    verdict: 'invalid',
+    checks: [],
+    raw: 'private judge text',
+  };
+  const attempts = [1, 2, 3].map((attempt) => ({
+    attempt,
+    replyJudgment,
+    requestedModel: grader,
+    judgeCost: 0.01,
+    cachedResponse: false,
+    judgeRoute: route,
+    inputSha256: sha256('fixed'),
+    errorKind: 'invalid-output',
+    tokensUsed: { total: 10 },
+  }));
+  Object.assign(grade.metadata, {
+    replyJudgment,
+    judgeAttempts: attempts,
+    judgeCost: 0.03,
+    cachedResponse: false,
+  });
+  attempts[0].inputSha256 = sha256('changed');
+  assert.throws(() => validateReport(report, spec, frozen, 100), /input/);
+  attempts[0].inputSha256 = sha256('fixed');
+  const status = {
+    stage: 'focused',
+    runId: 'prior',
+    checkout: directory,
+    inputDigests: {},
+    revision: 'pinned',
+    finishedAt: 'done',
+    batches: [],
+    selection: specs.map(({ suite, ids, repeat, concurrency }) => ({
+      suite,
+      ids,
+      repeat,
+      concurrency,
+    })),
+  };
+  await runSuites({
+    specs,
+    dir: directory,
+    status,
+    frozen,
+    save() {},
+    execute: async (name) => {
+      const item = { name, exitCode: 100 };
+      status.batches.push(item);
+      writeFileSync(join(directory, name + '.json'), JSON.stringify(report));
+      return item;
+    },
+  });
+  assert.equal(status.pendingBlindReviews, 1);
+  assert.equal(status.batches[0].judgeUsage.requests, 5);
+  assert.equal(status.batches[0].judgeUsage.tokens, 50);
+  assert.equal(status.batches[0].judgeUsage.finalInvalid, 1);
+  assert.ok(!JSON.stringify(status).includes('private judge text'));
+  writeFileSync(join(directory, 'status.json'), JSON.stringify(status));
+  const folder = join(directory, 'blind-review');
+  const [{ id }] = JSON.parse(readFileSync(join(folder, 'alpha/input.json')));
+  const review = () =>
+    inspectReviewedRun(
+      directory,
+      undefined,
+      { revision: 'pinned', checkout: directory, stage: 'replay' },
+      frozen,
+      folder,
+    );
+  const check = {
+    checkId: 'reply.1',
+    verdict: 'pass',
+    reason: 'verified',
+    excerpt: 'answer',
+    missing: null,
+  };
+  const vote = (reviewer, confirmation) =>
+    writeFileSync(
+      join(folder, reviewer, 'votes.json'),
+      JSON.stringify([{ reviewer, id, checks: [confirmation], costUsd: 0.1 }]),
+    );
+  vote('alpha', check);
+  vote('beta', check);
+  const result = review();
+  assert.equal(result.original.gate, 'invalid');
+  assert.equal(result.reviewed.gate, 'completed');
+  assert.equal(result.reviewed.suites[0].passed, 3);
+  assert.equal(result.reviewed.suites[0].rawPassed, 2);
+  assert.equal(result.reviewed.usage.reviewCost, 0.2);
+  assert.equal(result.reviewed.judgeReliability.finalInvalid, 1);
+  vote('beta', { ...check, verdict: 'uncertain' });
+  assert.equal(review().reviewed.gate, 'blocked');
+  assert.deepEqual(review().pendingHuman, [{ id, checkId: 'reply.1' }]);
+  writeFileSync(
+    join(folder, 'human.json'),
+    JSON.stringify([{ id, reviewer: 'domain', ...check }]),
+  );
+  assert.equal(review().reviewed.suites[0].passed, 3);
+  writeFileSync(join(directory, spec.name + '.json'), 'changed');
+  assert.throws(review, /changed/);
 });
 
 test('requires explicit evidence to distinguish omissions from contradictions', () => {

@@ -46,6 +46,8 @@ import {
   verifyCalibration,
 } from './calibration.mjs';
 import { decideGate, reviewIndex, usage, validatePolicy } from './policy.mjs';
+import { prepareBlindReview, collectBlindReview } from './blind-review.mjs';
+import { judgeAttempts, judgeReliability } from './judge-attempts.mjs';
 const projects =
   'evidence-schema,evidence-cel,evidence-model-core,evidence-model-session,evidence-fulfillment,evidence-api,evidence-acceptance-compiler,evidence-sensors,evidence-mcp,evidence-agent,evidence-evals,evidence-delivery-pipeline,cli';
 const examples =
@@ -225,39 +227,45 @@ export function journal(dir, revision, stage, signal) {
 // Keep only model identifiers and usage in the journal, never entire HTTP headers.
 export function judgeUsage(report) {
   const routes = new Map();
+  const trials = [];
+  const echo = ['grader-calibration', 'grader-holdout'].includes(
+    report.config?.tags?.suite,
+  );
   for (const row of report.results.results) {
     const grade = row.gradingResult?.componentResults?.find(
       (component) => component.assertion?.metric === 'Business response',
     );
     if (!grade) continue;
-    const { metadata, tokensUsed } = grade;
-    const {
-      provider = null,
-      model = null,
-      version = null,
-    } = metadata?.judgeRoute ?? {};
-    const id = JSON.stringify([provider, model, version]);
-    const usage = routes.get(id) ?? {
-      provider,
-      model,
-      version,
-      judgments: 0,
-      tokens: 0,
-    };
-    usage.judgments++;
-    if (usage.tokens !== null && Number.isFinite(tokensUsed?.total))
-      usage.tokens += tokensUsed.total;
-    else usage.tokens = null;
-    routes.set(id, usage);
+    const attempts = judgeAttempts(grade, { grader, echo });
+    trials.push({ judgeAttempts: attempts });
+    for (const { judgeRoute, tokensUsed } of attempts) {
+      const { provider = null, model = null, version = null } = judgeRoute;
+      const id = JSON.stringify([provider, model, version]);
+      const usage = routes.get(id) ?? {
+        provider,
+        model,
+        version,
+        judgments: 0,
+        tokens: 0,
+      };
+      usage.judgments++;
+      if (usage.tokens !== null && Number.isFinite(tokensUsed?.total))
+        usage.tokens += tokensUsed.total;
+      else usage.tokens = null;
+      routes.set(id, usage);
+    }
   }
-  const totals = report.results.stats?.tokenUsage?.assertions;
+  const totals = [...routes.values()].map((route) => route.tokens);
   return {
-    requests: totals?.numRequests ?? null,
-    tokens: totals?.total ?? null,
+    ...judgeReliability(trials),
+    tokens:
+      totals.length && totals.every(Number.isFinite)
+        ? totals.reduce((a, b) => a + b, 0)
+        : null,
     routes: [...routes.values()],
   };
 }
-export function inspectReport(file, batch, frozen) {
+export function inspectReport(file, batch, frozen, pending = []) {
   return (item) => {
     item.report = basename(file);
     const raw = readFileSync(file);
@@ -271,17 +279,20 @@ export function inspectReport(file, batch, frozen) {
         errors: stats.errors ?? null,
       };
     item.judgeUsage = judgeUsage(report);
+    const toReview = [];
     const { results, calibration, ...counts } = validateReport(
       report,
       batch,
       frozen,
       item.exitCode,
+      toReview,
     );
     item.counts = counts;
     item.results = results;
     item.calibration = calibration;
-    if (results?.some(({ reply }) => reply.verdict === 'invalid'))
-      throw new Error('Invalid judge result');
+    pending.push(
+      ...toReview.map((trial) => ({ ...trial, reportSha256: item.sha256 })),
+    );
   };
 }
 export function approvedConfig(options, environment = process.env) {
@@ -354,6 +365,7 @@ export async function runSuites({
 }) {
   const expected = specs.flatMap(taskKeys);
   const completed = new Set();
+  const pending = [];
   status.expectedTasks = expected.length;
   status.unexecuted = expected;
   const collected = () =>
@@ -380,7 +392,7 @@ export async function runSuites({
         ![0, 100].includes(item.exitCode)
       )
         throw new Error('Evaluation subprocess failed');
-      inspectReport(file, spec, frozen)(item);
+      inspectReport(file, spec, frozen, pending)(item);
     } catch (error) {
       item.invalid = error.message;
     }
@@ -396,6 +408,13 @@ export async function runSuites({
       save();
       break;
     }
+  }
+  if (pending.length) {
+    status.pendingBlindReviews = prepareBlindReview(
+      pending,
+      join(dir, 'blind-review'),
+    );
+    save();
   }
   return collected();
 }
@@ -500,7 +519,10 @@ export function baselineTrials({
         decision?.reportSha256 !== batch.sha256 ||
         decision.pass !== row.success ||
         row.reply.verdict === 'invalid' ||
-        !sameRoute(row.judgeRoute, route)
+        !sameRoute(row.judgeRoute, route) ||
+        row.judgeAttempts.some(
+          (attempt) => !sameRoute(attempt.judgeRoute, route),
+        )
       )
         throw new Invalid(
           'Baseline trial disagrees with native report: ' + key(row),
@@ -517,7 +539,13 @@ export function baselineTrials({
   });
 }
 
-function inspectReviewedRun(directory, reviewFile, status, context) {
+export function inspectReviewedRun(
+  directory,
+  reviewFile,
+  status,
+  context,
+  blindDirectory,
+) {
   const prior = json(join(directory, 'status.json'));
   if (
     !['focused', 'diagnostic', 'formal'].includes(prior.stage) ||
@@ -543,6 +571,7 @@ function inspectReviewedRun(directory, reviewFile, status, context) {
     prior.checkout,
   );
   const trials = [];
+  const pending = [];
   for (const spec of specs) {
     const item = prior.batches.find((entry) => entry.name === spec.name);
     if (!item?.results) continue;
@@ -550,11 +579,16 @@ function inspectReviewedRun(directory, reviewFile, status, context) {
     const bytes = readFileSync(file);
     if (sha256(bytes) !== item.sha256)
       throw new Invalid('Reviewed native report has changed');
+    const toReview = [];
     const { results } = validateReport(
       JSON.parse(bytes),
       spec,
       reviewedContext,
       item.exitCode,
+      toReview,
+    );
+    pending.push(
+      ...toReview.map((trial) => ({ ...trial, reportSha256: item.sha256 })),
     );
     trials.push(
       ...results.map((trial) => ({
@@ -564,17 +598,52 @@ function inspectReviewedRun(directory, reviewFile, status, context) {
       })),
     );
   }
+  const input = { status, trials, expected };
+  const original = {
+    sourceRunId: prior.runId,
+    sourceStage: prior.stage,
+    originalGate: prior.gate,
+    original: decideGate(input),
+  };
+  if (blindDirectory) {
+    if (!pending.length || pending.length !== prior.pendingBlindReviews)
+      throw new Invalid('Missing exhausted judge evidence');
+    const reviews = collectBlindReview(pending, blindDirectory);
+    const byTask = new Map(reviews.map((review) => [key(review), review]));
+    const reviewed = decideGate({
+      ...input,
+      trials: trials.map((trial) => {
+        const review = byTask.get(key(trial));
+        if (!review) return trial;
+        const { checks } = review;
+        const verdict = checks.some((check) => check.verdict === 'fail')
+          ? 'fail'
+          : checks.some((check) => check.verdict === 'uncertain')
+            ? 'uncertain'
+            : 'pass';
+        return {
+          ...trial,
+          reply: { verdict, checks },
+          reviewCost: review.reviewCost,
+        };
+      }),
+    });
+    const pendingHuman = reviews.flatMap((review) =>
+      review.checks
+        .filter((check) => check.source === 'unresolved')
+        .map((check) => ({ id: review.votes[0].id, checkId: check.checkId })),
+    );
+    if (pendingHuman.length && reviewed.gate === 'completed')
+      reviewed.gate = 'blocked';
+    return { ...original, reviews, reviewed, pendingHuman };
+  }
   const reviews = json(reviewFile);
   if (!Array.isArray(reviews) || !reviews.length)
     throw new Invalid('Expected independent reply reviews');
   const indexed = reviewIndex(reviews, trials, prior);
-  const input = { status, trials, expected };
   return {
-    sourceRunId: prior.runId,
-    sourceStage: prior.stage,
-    originalGate: prior.gate,
+    ...original,
     reviews,
-    original: decideGate(input),
     reviewed: decideGate({ ...input, reviews: indexed }),
   };
 }
@@ -599,8 +668,10 @@ export async function main(options, signal) {
       (options.archive ||
         options.human ||
         options.reviewRun ||
+        options.blindReview ||
         options.reviewFile)) ||
-    !!options.reviewRun !== !!options.reviewFile ||
+    !!options.reviewRun !== !!(options.reviewFile || options.blindReview) ||
+    (options.reviewFile && options.blindReview) ||
     (options.reviewRun && (options.archive || options.human)) ||
     !!checkout === !!worktree
   )
@@ -699,6 +770,8 @@ export async function main(options, signal) {
       env,
       check,
     );
+    const blindDirectory =
+      options.blindReview && join(resolve(options.reviewRun), 'blind-review');
     const extra = [
       reference?.file,
       options.previous,
@@ -707,6 +780,18 @@ export async function main(options, signal) {
       options.baseline,
       options.reviewFile,
       options.reviewRun && join(options.reviewRun, 'status.json'),
+      ...(blindDirectory
+        ? [
+            'private-map.json',
+            'alpha/input.json',
+            'beta/input.json',
+            'alpha/votes.json',
+            'beta/votes.json',
+            'human.json',
+          ]
+            .map((file) => join(blindDirectory, file))
+            .filter((file) => existsSync(file))
+        : []),
     ]
       .filter(Boolean)
       .map((file) => resolve(file));
@@ -727,12 +812,13 @@ export async function main(options, signal) {
       const { caseChecks } = await import(
         new URL('graders/caseChecks.js', build)
       );
-      const { replyRequirements } = await import(
+      const { replyRequirements, judgeInput } = await import(
         new URL('promptfoo/judgeAssert.js', build)
       );
       eligibility.frozen = preflight(root, require('yaml').parse, {
         parseChecks: (value) => caseChecks.parse(value),
         parseRequirements: replyRequirements,
+        judgeInput,
       });
     }
     if (online) {
@@ -881,9 +967,10 @@ export async function main(options, signal) {
     if (options.reviewRun) {
       const review = inspectReviewedRun(
         resolve(options.reviewRun),
-        resolve(options.reviewFile),
+        options.reviewFile && resolve(options.reviewFile),
         status,
         eligibility.frozen,
+        blindDirectory,
       );
       const bytes = JSON.stringify(review, null, 2);
       writeFileSync(join(dir, 'review.json'), bytes, {
@@ -894,6 +981,7 @@ export async function main(options, signal) {
         sourceRunId: review.sourceRunId,
         sha256: sha256(bytes),
         count: review.reviews.length,
+        pendingHuman: review.pendingHuman,
       };
       checkInputs();
       return review.reviewed.gate;
@@ -1027,17 +1115,19 @@ if (
   const {
     'review-run': reviewRun,
     'review-file': reviewFile,
+    'blind-review': blindReview,
     ...values
   } = parseArgs({
     options: {
       ...options,
       case: { type: 'string', multiple: true },
       authorize: { type: 'boolean' },
+      'blind-review': { type: 'boolean' },
       checkout: { type: 'boolean' },
     },
   }).values;
   const status = await main(
-    { ...values, reviewRun, reviewFile },
+    { ...values, reviewRun, reviewFile, blindReview },
     control.signal,
   );
   if (!['completed', 'passed'].includes(status.gate)) process.exitCode = 1;

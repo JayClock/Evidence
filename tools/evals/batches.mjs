@@ -3,10 +3,12 @@ import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { catalog, checkIds, validateCatalog } from './check-catalog.mjs';
 import { summarizeCalibration } from './calibration.mjs';
+import { judgeAttempts } from './judge-attempts.mjs';
 import {
   evidence,
   indexTrials,
   key,
+  sha256,
   targeted,
 } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
 
@@ -107,7 +109,7 @@ export function scheduledBatches(
 export function preflight(
   root,
   parse,
-  { parseChecks = (checks) => checks, parseRequirements } = {},
+  { parseChecks = (checks) => checks, parseRequirements, judgeInput } = {},
 ) {
   const yaml = (file) => parse(readFileSync(join(root, config, file), 'utf8'));
   const frozen = validateCatalog();
@@ -180,6 +182,7 @@ export function preflight(
         throw new Error('Unreviewed check membership: ' + idKey);
       result.set(idKey, {
         vars,
+        judgeInput,
         configuredFiles,
         checks,
         replyIds: parseRequirements?.(vars.criterion).map(
@@ -333,7 +336,7 @@ export function draftProgress({ toolCalls, writeTools }) {
   return { progressUpdates, repeatedFailures, maxCallsWithoutProgress };
 }
 
-export function validateReport(report, batch, frozen, exitCode) {
+export function validateReport(report, batch, frozen, exitCode, pending) {
   const { suite, ids, repeat, echo } = batch;
   if (
     report.config?.tags?.suite !== suite ||
@@ -370,7 +373,15 @@ export function validateReport(report, batch, frozen, exitCode) {
         `evidence-${echo ? 'echo' : 'pi'}:magpie:${model}:default:omit-none` ||
       row.testCase.options?.provider?.id !== grader ||
       row.response?.cached ||
-      components.some((item) => item.metadata?.cachedResponse)
+      components.some(
+        (item) =>
+          item.metadata?.cachedResponse &&
+          !(
+            item === judgment &&
+            reply?.verdict === 'invalid' &&
+            judgment.metadata.judgeAttempts?.length
+          ),
+      )
     )
       throw new Error(
         'Unexpected input, model, judge or cached result: ' + key(trial),
@@ -380,6 +391,14 @@ export function validateReport(report, batch, frozen, exitCode) {
       !['pass', 'fail', 'uncertain', 'invalid'].includes(reply.verdict)
     )
       throw new Error('Missing reply judgment: ' + key(trial));
+    const projected =
+      judgment.metadata.judgeAttempts &&
+      input.judgeInput?.(row.response.output, input.vars);
+    const attempts = judgeAttempts(judgment, {
+      grader,
+      echo,
+      inputSha256: projected ? sha256(projected.messages) : undefined,
+    });
     if (reply.verdict !== 'invalid') {
       checkSet(reply.checks, input.replyIds, ['pass', 'fail', 'uncertain']);
       const aggregate = reply.checks.some((item) => item.verdict === 'fail')
@@ -422,6 +441,20 @@ export function validateReport(report, batch, frozen, exitCode) {
         throw new Error('Incorrect calibration trial');
       continue;
     }
+    if (reply.verdict === 'invalid' && attempts.length === 3 && pending) {
+      if (!projected)
+        throw new Error('Missing frozen input for independent review');
+      const { request, material, turns, answer, requirements } = projected;
+      pending.push({
+        suite,
+        caseId,
+        repeatIndex,
+        rowId: row.id,
+        reply,
+        judgeAttempts: attempts,
+        blindInput: { request, material, turns, answer, requirements },
+      });
+    }
     const calls = evidence(row);
     const sensor = components.find(
       (item) => item.assertion.metric === 'Model and trajectory',
@@ -462,6 +495,11 @@ export function validateReport(report, batch, frozen, exitCode) {
         })),
       },
       judgeRoute: judgment.metadata.judgeRoute,
+      // Full judgments and excerpts stay in the protected native report.
+      judgeAttempts: attempts.map(({ replyJudgment, ...attempt }) => ({
+        ...attempt,
+        replyJudgment: { verdict: replyJudgment.verdict },
+      })),
       ...toolMetrics(calls, row.success, sensor.metadata.toolRecovery),
       ...(suite === 'regression' &&
         caseId === 'S06' &&

@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { fullBatches, taskKeys } from './batches.mjs';
 import { sameRoute } from './calibration.mjs';
+import { judgeReliability } from './judge-attempts.mjs';
 import { key } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
 
 const nonempty = (value) => typeof value === 'string' && !!value.trim();
@@ -195,6 +196,12 @@ export function usage(rows) {
       : null;
   const generationCost = total('generationCost');
   const judgeCost = total('judgeCost');
+  const reviewCost = rows.reduce((sum, row) => {
+    if (!Object.hasOwn(row, 'reviewCost')) return sum;
+    return sum === null || !finite(row.reviewCost)
+      ? null
+      : sum + row.reviewCost;
+  }, 0);
   const toolFirstAttempts = total('toolFirstAttempts');
   const toolFirstSuccesses = total('toolFirstSuccesses');
   return {
@@ -218,10 +225,11 @@ export function usage(rows) {
     ...latencyPercentiles(rows.map(({ latencyMs }) => latencyMs)),
     generationCost,
     judgeCost,
+    reviewCost,
     cost:
-      generationCost === null || judgeCost === null
+      generationCost === null || judgeCost === null || reviewCost === null
         ? null
-        : generationCost + judgeCost,
+        : generationCost + judgeCost + reviewCost,
   };
 }
 
@@ -409,7 +417,13 @@ export function decideGate({
       );
     if (
       calibration &&
-      trials.some((trial) => !sameRoute(trial.judgeRoute, calibration.route))
+      trials.some(
+        (trial) =>
+          !sameRoute(trial.judgeRoute, calibration.route) ||
+          trial.judgeAttempts?.some(
+            (attempt) => !sameRoute(attempt.judgeRoute, calibration.route),
+          ),
+      )
     )
       reasons.blocked.push('Judge route changed or could not be verified');
   }
@@ -509,6 +523,7 @@ export function decideGate({
     unresolved,
     suites,
     performance,
+    judgeReliability: judgeReliability(trials),
     usage: costs,
     reviewCount: [...reviews.values()].reduce(
       (total, entries) => total + entries.size,
