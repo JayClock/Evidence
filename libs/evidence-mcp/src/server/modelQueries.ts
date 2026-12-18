@@ -11,9 +11,12 @@ import {
   derivationDiagnostics,
   detectStoryDrift,
   evaluateScenario,
+  rehearseAggregate,
+  readResponsePath,
 } from '@evidence/fulfillment';
 import {
   DomainIdSchema,
+  equalJsonData,
   storyStepObservations,
   ownerContextOf,
   TimestampSchema,
@@ -229,7 +232,27 @@ export function evaluateRuleOrScenario(
   { mode, storyId, ruleId, inputs, asOf }: z.infer<typeof evaluationParameters>,
 ): RuleOrScenarioEvaluation {
   if (mode === 'scenario') {
-    const story = document.stories.find(({ id }) => id === storyId);
+    const domain = document.domainStories?.find(({ id }) => id === storyId);
+    if (domain)
+      return {
+        mode,
+        storyId: domain.id,
+        steps: rehearseAggregate(document, domain).map(({ step, result }) => ({
+          ref: domain.id + '#' + step.id,
+          status: result.status,
+          values: result.values,
+          rules: [],
+          nextAffordances: [],
+          gaps: Object.entries(step.expect ?? {}).flatMap(([path, expected]) =>
+            equalJsonData(readResponsePath(result.values, path), expected)
+              ? []
+              : [path + ' 与填写的预期值不一致。'],
+          ),
+        })),
+      };
+    const story = [...document.stories, ...document.journeys].find(
+      ({ id }) => id === storyId,
+    );
     if (!story) throw new Error(`没有找到故事 ${storyId}。`);
     return {
       mode,

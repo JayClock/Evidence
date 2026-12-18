@@ -433,9 +433,7 @@ export const createEvidenceTools = (
         const result = await tool.run(input);
         return {
           value: result.value,
-          text: result.isError
-            ? result.text
-            : JSON.stringify(result.value, null, 2),
+          text: result.isError ? result.text : JSON.stringify(result.value),
           ...(result.isError ? { isError: true } : {}),
         };
       },

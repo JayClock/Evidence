@@ -8,6 +8,7 @@ import {
   findAttribute,
   isChannelEvidence,
   isContextEntity,
+  isCapabilityRole,
   isEvidenceEntity,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
@@ -65,7 +66,7 @@ const SupportingEvidenceDraftSchema = NamedDraftSchema.extend({
     EntityRefSchema.optional().describe('覆盖批次锚点，可引用同批的新凭证。'),
   stage: EvidenceStageSchema.optional(),
   responsibleRoleRef: EntityRefSchema.optional().describe(
-    '本地当事方角色。缺省沿用锚点角色；从本合同的确认追溯请求时，改取合同对端角色。',
+    '本地当事方角色。留存外部回执时省略即沿用锚点角色，禁止填网关或能力角色。从本合同的确认追溯请求时缺省取合同对端角色。',
   ),
   deadlineMeaning: nonEmptyText.optional(),
   fulfillmentAction: FulfillmentActionSchema.optional(),
@@ -100,7 +101,12 @@ export const TraceEvidenceInputSchema = z
       '新增边界角色和支撑凭证的上下文。缺省为锚点凭证的上下文。',
     ),
     domainParticipants: z.array(ParticipantGrowthDraftSchema).default([]),
-    boundaryRoles: z.array(TraceBoundaryRoleDraftSchema).default([]),
+    boundaryRoles: z
+      .array(TraceBoundaryRoleDraftSchema)
+      .default([])
+      .describe(
+        '被凭证引用的 domain、third_party 角色须提供非空 capabilities 及操作输出。仅留存原件且无服务调用时无需创建能力角色。',
+      ),
     supportingEvidences: z
       .array(SupportingEvidenceDraftSchema)
       .default([])
@@ -184,6 +190,17 @@ function supportingPlacements(
       ? contextId
       : (anchor.contextRef ?? contextId);
     const anchorRole = anchor.responsibleRoleRef;
+    if (
+      item.responsibleRoleRef &&
+      isCapabilityRole(findEntityByRef(draft, item.responsibleRoleRef))
+    )
+      fail(
+        'operator.rejected',
+        item.key +
+          ' 的 responsibleRoleRef 须为本地当事方。若由锚点负责留存，省略该字段。将 ' +
+          item.responsibleRoleRef +
+          ' 绑定到 capability-output.roleRef，并在能力角色上声明对应的操作和输出。',
+      );
     const roleRef =
       item.responsibleRoleRef ??
       (item.kind === 'fulfillment_request' &&

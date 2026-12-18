@@ -119,7 +119,7 @@ const definitions = [
     name: 'grow_fulfillment',
     label: '履约生长',
     description:
-      '在既有合同下先定 result（确认签发方），再写 request；双边合同的请求角色可反推。用 breachOutcomes 从正常 requestRef 衍生违约救济。用 rules 同批声明守卫、不变量和派生规则；完成与违约规则分别用 fulfillmentPairs[].completionRule 和 breachOutcomes[].breachRule。',
+      '在既有合同下先定 result（确认签发方），再写 request，双边合同的请求角色可反推。用 breachOutcomes 从正常 requestRef 衍生违约救济。用 rules 同批声明守卫、不变量和派生规则，完成与违约规则分别用 fulfillmentPairs[].completionRule 和 breachOutcomes[].breachRule。CEL 时间戳直接比较，金额分量用 int(m.minorUnits)，集合用 all、exists、map、filter，不支持 list.sum()。',
     inputSchema: GrowFulfillmentInputSchema,
     apply: growFulfillment,
     summarize: ({ fulfillmentPairs, breachOutcomes }) =>

@@ -1,5 +1,6 @@
 import {
   createPaymentStory,
+  createCatalogModel,
   createProcurementModel,
 } from '@evidence/model-core/testing';
 import {
@@ -483,6 +484,28 @@ describe('shared model tool registry', () => {
       ).value,
     ).toEqual({ story });
     await expect(inspect.run({ storyId: 'absent' })).rejects.toThrow('absent');
+    expect(commitOperator).not.toHaveBeenCalled();
+  });
+
+  it('replays domain stories against a fresh aggregate without writing', async () => {
+    const model = createCatalogModel();
+    model.domainStories![0]!.steps[2]!.expect = { '$.status': 'draft' };
+    const original = structuredClone(model);
+    const { tool, commitOperator } = setup(model);
+    const evaluate = tool(names.evaluateRuleOrScenario);
+    const run = () => evaluate.run({ mode: 'scenario', storyId: 'publish' });
+    expect((await run()).value).toMatchObject({
+      steps: [
+        { ref: 'publish#new', values: { status: 'draft' } },
+        { ref: 'publish#add', values: { title: 'Intro' } },
+        {
+          ref: 'publish#release',
+          values: { status: 'published' },
+          gaps: [expect.stringContaining('$.status')],
+        },
+      ],
+    });
+    expect(model).toEqual(original);
     expect(commitOperator).not.toHaveBeenCalled();
   });
 

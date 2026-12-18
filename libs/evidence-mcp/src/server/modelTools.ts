@@ -605,7 +605,7 @@ export const createModelTools = (
       name: MODEL_TOOL_NAMES.evaluateRuleOrScenario,
       label: '查看规则或试算场景',
       description:
-        'rule 模式通过 ruleId 查看 CEL 规则与字段溯源，可传按绑定别名组织的 inputs 试算；scenario 模式通过 storyId 在内存中推演各步骤，不写入模型。',
+        'rule 模式通过 ruleId 查看 CEL 规则与字段溯源，可传按绑定别名组织的 inputs 试算。scenario 模式通过 storyId 回放履约故事、旅程或领域故事，不写入模型。',
       parameters: evaluationParameters,
       readOnly: true,
       run: async (input) =>
