@@ -543,7 +543,7 @@ describe('evidence modeling instructions', () => {
       /逾期仍须清偿的本金保持未结[^。]+原申请。[^。]+逾期时长或整天数/,
     );
     expect(MODELING_PROMPT).toMatch(
-      /逐笔关联高影响[^。]+占位。[^。]+暂停自动计费/,
+      /逐笔关联高影响[^。]+同一账期合并结算可暂用同一截止[^。]+占位。材料规定分笔到期时保留各自截止[^。]+暂停自动计费/,
     );
     expect(WORKFLOW_PROMPT).toContain('在 attributes 中声明必填的 id 字段');
     expect(WORKFLOW_PROMPT).toMatch(
@@ -552,7 +552,9 @@ describe('evidence modeling instructions', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /报价何时生效[^。]+。[^。]+本单哪张回执[^。]+截图只供核对/,
     );
-    expect(L1_STORY_DRAFTING_PROMPT).toContain('能否认定交付完成及由谁跟进');
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /代收授权不明时，先核实授权。若仍无法核实且影响履约结果，同批登记处理选项及后果，请业务方在审核台选择能否认定交付完成及由谁跟进/,
+    );
     expect(L1_STORY_DRAFTING_PROMPT).toContain(
       '变化、风险或无法核实时须说明受影响范围',
     );
