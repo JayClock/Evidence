@@ -416,6 +416,13 @@ describe('evidence modeling instructions', () => {
 
   it('reuses valid evidence and targets missing facts without retrying a rejected reference', () => {
     expect(WORKFLOW_PROMPT).toMatch(
+      /尚未建模的网关和回执[^。]+一次 trace_evidence[^。]+网关能力/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /确认未写入且能修正原因时[^。]+剩余预算[^。]+修正参数再提交/,
+    );
+    expect(WORKFLOW_PROMPT).toContain('写入状态不明时先核实结果');
+    expect(WORKFLOW_PROMPT).toMatch(
       /引用无效[^。]+标识或业务键[^。]+不重复提交相同的无效参数/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
