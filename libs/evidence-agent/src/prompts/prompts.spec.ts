@@ -488,6 +488,26 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('preserves principal, instance identity and the distinction between proof and release', () => {
+    expect(MODELING_PROMPT).toMatch(
+      /逾期仍须清偿的本金保持未结[^。]+原申请。[^。]+逾期时长或整天数/,
+    );
+    expect(MODELING_PROMPT).toMatch(
+      /逐笔关联高影响[^。]+占位。[^。]+暂停自动计费/,
+    );
+    expect(WORKFLOW_PROMPT).toContain('在 attributes 中声明必填的 id 字段');
+    expect(WORKFLOW_PROMPT).toMatch(
+      /最后一次写入回执缺检查结果[^。]+run_sensors/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /报价何时生效[^。]+。[^。]+本单哪张回执[^。]+截图只供核对/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toContain('能否认定交付完成及由谁跟进');
+    expect(L1_STORY_DRAFTING_PROMPT).toContain(
+      '变化、风险或无法核实时须说明受影响范围',
+    );
+  });
+
   it('reports the gates, unresolved assumptions and replay status in the business summary', () => {
     expect(WORKFLOW_PROMPT).toContain(L1_STORY_DRAFTING_PROMPT);
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
@@ -506,7 +526,7 @@ describe('evidence modeling instructions', () => {
 
   it('reports missing approval evidence and the non-blocking assumption gate', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /缺少批准[^。]+补查能够对应本笔业务的批准凭证；口头批准不算举证/,
+      /只定位缺口时[^。]+多少金额无据。口头批准不算举证。用户要求处理建议或继续扣款时[^。]+核验本笔批准凭证/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /待拍板口径不阻断 OpenAPI 和 Bruno 产出，只有严格检查或发版卡口要求全部确认/,
