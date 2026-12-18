@@ -58,6 +58,9 @@ describe('evidence modeling instructions', () => {
   });
 
   it('routes targeted model reads before asking for the full document', () => {
+    expect(WORKFLOW_PROMPT).toMatch(
+      /限定只读查询范围[^。]+只回答所问事项。指定故事 ID[^。]+inspect_story[^。]+storyId/,
+    );
     for (const tool of [
       'get_focus_context',
       'inspect_context_map',
