@@ -66,7 +66,7 @@ export async function documentStep(
   name,
   state,
   fields = {},
-  { time, heading, position } = {},
+  { time, heading, position, pauses = {} } = {},
 ) {
   let document;
   await d.check(name, async () => {
@@ -102,12 +102,17 @@ export async function documentStep(
         .getByText(expected, { exact: true })
         .innerText();
       assert.equal(observed[label], expected);
+      if (pauses[label]) {
+        if (d.manifest.mode !== 'verify') await field.hover({ steps: 16 });
+        await d.hold(pauses[label]);
+      }
     }
     const warnings = await card
       .getByRole('list', { name: '本步交付诊断' })
       .getByRole('listitem')
       .allInnerTexts();
-    await d.hold(Object.keys(fields).length ? 2200 : 800);
+    if (!Object.keys(pauses).length)
+      await d.hold(Object.keys(fields).length ? 2000 : 800);
     return { document, state, position, fields: observed, warnings };
   });
   return document;
