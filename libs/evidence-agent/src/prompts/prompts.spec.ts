@@ -317,6 +317,15 @@ describe('evidence modeling instructions', () => {
     expect(WORKFLOW_PROMPT).toContain('日常演练的时点和业务数据在面板查看');
   });
 
+  it('keeps responsibility and completion clear when summarizing handoffs', () => {
+    expect(WORKFLOW_PROMPT).toContain(
+      '上下文已明确交接责任和完成条件时，可合并叙述',
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /容易混淆时[^。]+谁负责交付、谁凭什么确认[^。]+何时才算完成/,
+    );
+  });
+
   it('explains the boundary with contract obligations when internal operations are ambiguous', () => {
     expect(WORKFLOW_PROMPT).toMatch(
       /已明确内部业务边界[^。]+业务语言[^。]+操作、有哪些限制及检查结果/,
