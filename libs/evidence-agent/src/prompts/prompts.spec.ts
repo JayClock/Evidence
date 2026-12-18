@@ -478,6 +478,10 @@ describe('evidence modeling instructions', () => {
 
   it('checks the agreed event at the exact deadline before triggering a remedy', () => {
     expect(MODELING_PROMPT).toMatch(
+      /收到回执起算[^。]+必填的回执接收时刻[^。]+无 timeRole[^。]+实际接收时刻[^。]+派生 expired_at[^。]+禁止用请求发起时间 started_at 或 asOf 代替/,
+    );
+    expect(STORMING_PROMPT).toContain('固定请求时刻，接收提前则截止同步提前');
+    expect(MODELING_PROMPT).toMatch(
       /on_deadline，subjectRef 指请求，省略 trigger\.requestRef。[^。]+asOf（timestamp）/,
     );
     expect(MODELING_PROMPT).toMatch(

@@ -5,6 +5,7 @@ import {
   isChannelEvidence,
   isContractContext,
   isDomainParticipant,
+  isFulfillmentRequest,
   storyStepObservations,
   timeAttributeOf,
   type DomainModelDocument,
@@ -126,6 +127,8 @@ const closedRequestHint =
   '该请求已被前序确认的 completionRule 关闭。核对确认的 tracesTo 是否把已闭环的另一履约对接入确认链。调整 basedOn 顺序不会改变模型关系。先后两段独立义务请拆成独立履约对，并将违约挂到尚未关闭的后续请求。同一请求的链式确认只在终态确认保留 completionRule。';
 const remedyHint =
   '原请求违约后即关闭。若约定补偿，保留违约规则和补偿关联，补偿请求引用触发违约的原请求，补偿签收、复验等后续确认沿补偿请求出具。检查 tracesTo 和故事 basedOn，避免复用原请求的确认链。';
+const receiptClockHint =
+  '约定从收到回执起算时，单列实际接收时刻 received_at（必填 timestamp，无 timeRole），用它派生 expired_at，勿用请求发起时刻 started_at 或 asOf 代替。';
 const deadlineHint =
   '按约定核对截止前、恰好截止、截止后三个时点。届满仍未履约时，声明 bindings.asOf = {"type":"timestamp"}，用 asOf >= request.expired_at 并排除截至该时刻已履约的同单凭证。严格超过期限时用 >。核对约定动作的实际时标。';
 
@@ -232,6 +235,22 @@ function stepRequirementsFor(
     ];
   });
   const created = new Set(createdIds);
+  const deadlineDerivations = document.rules.flatMap((rule) => {
+    if (rule.kind !== 'derivation' || !rule.target || !created.has(rule.id))
+      return [];
+    const request = graph.getEntity(rule.target.entityRef);
+    if (!isFulfillmentRequest(request)) return [];
+    const deadline = timeAttributeOf(request, 'deadline');
+    if (deadline?.name !== rule.target.attribute) return [];
+    return [
+      {
+        requestRef: request.key,
+        meaning: deadline.meaning,
+        ruleRef: rule.id,
+        expression: rule.expression,
+      },
+    ];
+  });
   const remedyPairs = document.relationships.flatMap((edge) => {
     if (edge.flowKind !== 'breach_compensation' || !created.has(edge.id))
       return [];
@@ -247,6 +266,10 @@ function stepRequirementsFor(
     ];
   });
   return {
+    ...(deadlineDerivations.length && {
+      deadlineDerivations,
+      receiptClockHint,
+    }),
     ...(remedyPairs.length && { remedyPairs, remedyHint }),
     ...(channelFixtures.size && {
       requiredChannelFixtures: Object.fromEntries(channelFixtures),
@@ -538,7 +561,8 @@ export const createModelTools = (
             ...(def.name === 'grow_contract' && {
               fulfillmentHint:
                 '从 fulfillmentRefs 选取同组 partyRoleRefs，按 contractContextRef 分组，每组一次 grow_fulfillment。独立请求放入 fulfillmentPairs，违约处置放入同级 breachOutcomes。请求与确认由双方分别负责。fulfillmentAction 仅填请求，callbackRoleRefs 仅供第三方回调。completionRule 默认绑定 request 和集合 confirmations。使用单条确认别名时声明完整 bindings，ref 指向确认 key。确认之间的 tracesTo 会形成确认链，独立义务的前置核验用规则绑定同笔上游凭证。' +
-                '一张确认核销多笔申请时，确认指向申请的 tracesTo 用 cardinality.max="many"，反向才用 sourceCardinality。逾期仍须清偿的本金不得用 on_deadline 关闭。同截止日按天计逾期时，给该履约对填 settlementClock（确认上必填的实收时间字段）和逐笔核销的 completionRule。',
+                '一张确认核销多笔申请时，确认指向申请的 tracesTo 用 cardinality.max="many"，反向才用 sourceCardinality。逾期仍须清偿的本金不得用 on_deadline 关闭。同截止日按天计逾期时，给该履约对填 settlementClock（确认上必填的实收时间字段）和逐笔核销的 completionRule。' +
+                receiptClockHint,
             }),
             ...(command.operator === 'grow_fulfillment' &&
               command.input.breachOutcomes?.some(

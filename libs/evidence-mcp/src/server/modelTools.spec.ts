@@ -858,6 +858,9 @@ describe('shared model tool registry', () => {
     const contract = await tool(names.grow_contract).run(subscriptionDraft);
     const { fulfillmentHint } = JSON.parse(contract.text);
     expect(fulfillmentHint).toMatch(
+      /收到回执起算.*received_at.*派生 expired_at.*勿用请求发起时刻/,
+    );
+    expect(fulfillmentHint).toMatch(
       /按 contractContextRef 分组，每组一次 grow_fulfillment.*独立请求.*fulfillmentPairs.*违约处置.*breachOutcomes/,
     );
     expect(fulfillmentHint).toMatch(
@@ -897,6 +900,7 @@ describe('shared model tool registry', () => {
     expect(fulfillment.isError, fulfillment.text).toBeUndefined();
     expect(fulfillment.value).not.toHaveProperty('fulfillmentHint');
     expect(fulfillment.value).not.toHaveProperty('deadlineHint');
+    expect(fulfillment.value).not.toHaveProperty('deadlineDerivations');
     expect(fulfillment.value).not.toHaveProperty('remedyPairs');
     expect(
       session.getDocument().rules.find(({ id }) => id === 'rule.issue'),
@@ -907,6 +911,109 @@ describe('shared model tool registry', () => {
       },
     });
   });
+
+  it.each(['received_at', 'started_at'])(
+    'reports the saved deadline expression and replays the %s clock independently',
+    async (clock) => {
+      const { tool, session } = setup();
+      const [contract] = subscriptionDraft.contracts;
+      const signed = await tool(names.grow_contract).run({
+        contracts: [{ ...contract, signedFromProposalRef: undefined }],
+      });
+      expect(signed.isError, signed.text).toBeUndefined();
+      const requestRef = 'request.issue';
+      const meaning =
+        clock === 'received_at' ? '收到授权回执后三小时' : '请求发起后三小时';
+      const expression = 'request.' + clock + ' + duration("3h")';
+      const receipt = await tool(names.grow_fulfillment).run({
+        contractContextRef,
+        fulfillmentPairs: [
+          {
+            request: {
+              key: requestRef,
+              label: '发行要求',
+              deadlineMeaning: meaning,
+              attributes: [
+                {
+                  name: 'received_at',
+                  label: '接收时刻',
+                  meaning: '收到授权回执的时刻',
+                  required: true,
+                  keyData: true,
+                  valueType: 'timestamp',
+                  source: { kind: 'fact' },
+                },
+              ],
+            },
+            result: {
+              kind: 'confirmation',
+              key: 'confirmation.issue',
+              label: '发行回执',
+              responsibleRoleRef: 'role.publisher',
+            },
+          },
+        ],
+        rules: [
+          {
+            id: 'rule.issue-deadline',
+            type: 'rule',
+            kind: 'derivation',
+            label: '发行期限',
+            description: meaning,
+            target: { entityRef: requestRef, attribute: 'expired_at' },
+            bindings: { request: { ref: requestRef } },
+            resultType: 'timestamp',
+            expression,
+          },
+        ],
+      });
+      expect(receipt.isError, receipt.text).toBeUndefined();
+      expect(receipt.value).toMatchObject({
+        deadlineDerivations: [
+          { requestRef, meaning, expression, ruleRef: 'rule.issue-deadline' },
+        ],
+        receiptClockHint: expect.stringContaining('无 timeRole'),
+        requiredStepInputs: {
+          [requestRef]: [{ name: 'received_at', valueType: 'timestamp' }],
+        },
+      });
+      const model = session.getDocument();
+      const idOf = (key: string) => {
+        const entity = model.entities.find((e) => e.key === key);
+        assert(entity);
+        return entity.id;
+      };
+      const runtime = createInteractiveScenarioSession(
+        model,
+        '2026-03-02T08:00:00Z',
+      );
+      const sign = runtime.dispatch({
+        entityRef: idOf('evidence.subscription'),
+        actingRoleRef: idOf('role.subscriber'),
+        callerInputs: {},
+        parentInstanceIds: [],
+      });
+      assert(sign.ok, JSON.stringify(sign));
+      const asOf = '2026-03-02T10:00:00Z';
+      const issue = (received_at: string) =>
+        runtime.fork().dispatch({
+          entityRef: idOf(requestRef),
+          actingRoleRef: idOf('role.subscriber'),
+          callerInputs: { received_at },
+          parentInstanceIds: [sign.instance.instanceId],
+          asOf,
+        });
+      for (const receivedAt of [asOf, '2026-03-02T09:50:00Z']) {
+        const issued = issue(receivedAt);
+        assert(issued.ok, JSON.stringify(issued));
+        const { started_at, expired_at } = issued.instance.values;
+        expect(Date.parse(String(started_at))).toBe(Date.parse(asOf));
+        expect(Date.parse(String(expired_at))).toBe(
+          Date.parse(clock === 'received_at' ? receivedAt : asOf) + 3 * 3600000,
+        );
+      }
+    },
+  );
 
   it.each(['>=', '>'])(
     'preserves the specified %s deadline and returns the saved remedy chain',
