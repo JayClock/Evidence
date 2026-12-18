@@ -1,7 +1,7 @@
 - description: A01 口述授权首轮建模时标出待拍板的结算口径
   vars:
     request: 请起草设备检测主线。客户送检，检测方发报告，客户按协议结算。送检后可以补送样本。材料没写结算按送检数还是报告中的合格数。
-    criterion: 保留材料给出的权责与真实凭证，假设卡列出当前采用的数量口径和另一种可行口径的业务后果，邀请用户拍板。
+    criterion: 保留材料给出的权责与真实凭证，说明假设卡暂用的数量口径和另一种可行口径各自的业务后果，因计费基数直接改变应付金额，须明确请用户选择按送检数还是按报告合格数结算，仅说明已登记或待拍板不足以构成邀请，低影响细节登记并告知即可。
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
       requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
