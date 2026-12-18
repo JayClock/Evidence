@@ -99,6 +99,42 @@ describe('writeModelDirectory', () => {
     );
   });
 
+  it('commits against the original bytes of unchanged domain stories', async () => {
+    const model = createCatalogModel();
+    const story = model.domainStories?.[0];
+    if (!story) throw new Error('Expected catalog domain story');
+    const file = 'domain-stories/domain-story--publish.json';
+    await writeModelDirectory(root, model);
+    const bytes = JSON.stringify(
+      Object.fromEntries(Object.entries(story).reverse()),
+    );
+    await writeFile(join(root, file), bytes);
+    const digest = async () =>
+      modelDigestOf((await readModelDirectory(root)).files);
+    model.manifest.name = 'First edit';
+    const first = await commitModelDirectory(root, model, {
+      expectedDigest: await digest(),
+    });
+    expect(first.unchanged).toContain(file);
+    expect(await readFile(join(root, file), 'utf8')).toBe(bytes);
+    expect(first.sourceDigest).toBe(await digest());
+    model.manifest.name = 'Second edit';
+    const second = await commitModelDirectory(root, model, {
+      expectedDigest: first.sourceDigest,
+    });
+    expect(second.sourceDigest).toBe(await digest());
+    await writeFile(join(root, file), bytes + ' ');
+    model.manifest.name = 'Must not overwrite';
+    await expect(
+      commitModelDirectory(root, model, {
+        expectedDigest: second.sourceDigest,
+      }),
+    ).rejects.toBeInstanceOf(ModelSourceChangedError);
+    expect((await readModelDirectory(root)).document.manifest.name).toBe(
+      'Second edit',
+    );
+  });
+
   it('preserves untouched domain story bytes and detects external changes', async () => {
     const model = createCatalogModel();
     const file = 'domain-stories/domain-story--publish.json';

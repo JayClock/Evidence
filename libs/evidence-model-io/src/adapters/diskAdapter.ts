@@ -236,10 +236,17 @@ export async function commitModelDirectory(
       'WORKSPACE_CHANGED: 磁盘上的模型已变更，请先从磁盘重新加载。',
     );
   }
-  const sourceDigest = modelDigestOf(serializeDomainModel(document));
+  const desired = serializeDomainModel(document);
   const result = await writeModelDirectory(modelDirectory, document, {
     expectedFiles: current.files,
   });
+  // Unedited domain stories keep their original formatting and key order.
+  // Verify those bytes against the pre-write snapshot, including whitespace.
+  const unchanged = new Set(result.unchanged);
+  const sourceDigest = modelDigestOf([
+    ...current.files.filter((file) => unchanged.has(file.path)),
+    ...desired.filter((file) => !unchanged.has(file.path)),
+  ]);
   const saved = await readModelDirectory(modelDirectory);
   if (saved.issues.length || modelDigestOf(saved.files) !== sourceDigest) {
     throw new ModelSourceChangedError(
