@@ -13,7 +13,7 @@ import test from 'node:test';
 import {
   approvedConfig,
   baselineTrials,
-  baselineRoutes,
+  baselineRound,
   runControlledRound,
   checkRevision,
   isolated,
@@ -248,8 +248,16 @@ function baselineFixture(t, changeReport) {
 
 test('baseline draft latency comes from all three native HP01 rows across checkouts, including failures', (t) => {
   const input = baselineFixture(t);
+  Object.assign(input.prior.decision.trials[0], {
+    generationCost: 100,
+    judgeCost: 10,
+    reviewCost: 10,
+  });
   const results = baselineTrials(input);
   assert.equal(results.length, 127);
+  assert.equal(results[0].generationCost, 0.1);
+  assert.equal(results[0].judgeCost, 0.01);
+  assert.equal(results[0].reviewCost, 0);
   assert.deepEqual(
     results
       .filter((row) => row.caseId === 'HP01')
@@ -734,7 +742,7 @@ function calibrationFixture(spec) {
     frozen.get(spec.suite + '/' + caseId).vars = row.vars;
     row.gradingResult.componentResults.shift();
     const { metadata } = row.gradingResult.componentResults[0];
-    metadata.judgeRoute = verdict === 'pass' ? route : secondRoute;
+    metadata.judgeRoute = route;
     metadata.replyJudgment.verdict = verdict;
     const check = metadata.replyJudgment.checks[0];
     check.verdict = verdict;
@@ -831,19 +839,17 @@ test('runs fresh calibration in each business round, verifies native baseline ca
     approval,
     fingerprint: prior.judgeFingerprint,
   };
-  const routes = baselineRoutes(args);
-  assert.deepEqual(routes, [secondRoute, route]);
+  prior.roundCalibration.judgeCost = 999;
+  const checked = baselineRound(args);
+  assert.deepEqual(checked.routes, [route]);
+  assert.equal(checked.judgeCost.toFixed(2), '0.30');
   const baseline = {
     trials: prior.decision.trials.map((row) => ({
       ...row,
       draftLatencyMs: 100,
     })),
   };
-  const formal = roundFixture(t, 'formal', (name, report) => {
-    if (name === 'regression')
-      report.results.results[0].gradingResult.componentResults[1].metadata.judgeRoute =
-        secondRoute;
-  });
+  const formal = roundFixture(t, 'formal');
   assert.equal(
     await runControlledRound(formal, {
       approval,
@@ -855,14 +861,54 @@ test('runs fresh calibration in each business round, verifies native baseline ca
   assert.equal(formal.status.expectedTasks, 127);
   assert.equal(formal.status.decision.observedTasks, 127);
   assert.equal(formal.status.roundCalibration.runId, formal.status.runId);
-  assert.equal(formal.status.roundCalibration.routes.length, 2);
+  assert.deepEqual(formal.status.roundCalibration.coverage, [
+    { ...route, development: 22, holdout: 8 },
+  ]);
   assert.equal(formal.status.decision.usage.calibrationCost.toFixed(2), '0.30');
   assert.equal(formal.status.decision.usage.cost.toFixed(2), '14.27');
   const copy = structuredClone(prior);
   copy.calibrationEvidence.development.routes[0].counts.negative++;
-  assert.throws(() => baselineRoutes({ ...args, prior: copy }), /disagrees/);
+  assert.throws(() => baselineRound({ ...args, prior: copy }), /disagrees/);
   writeFileSync(join(diagnostic.dir, 'holdout.json'), ' ', { flag: 'a' });
-  assert.throws(() => baselineRoutes(args), /digest/);
+  assert.throws(() => baselineRound(args), /digest/);
+});
+
+test('mixed perfect labels are diagnostic only and cannot authorize or start formal generation', async (t) => {
+  const mix = (name, report) => {
+    if (name === 'holdout')
+      for (const row of report.results.results)
+        row.gradingResult.componentResults[0].metadata.judgeRoute = secondRoute;
+  };
+  const reference = roundFixture(t, 'calibration', mix);
+  assert.equal(await runControlledRound(reference, {}), 'blocked');
+  const approval = reference.status.calibrationEvidence;
+  const diagnostic = roundFixture(t, 'diagnostic', mix);
+  assert.equal(await runControlledRound(diagnostic, {}), 'completed');
+  const prior = diagnostic.status;
+  assert.equal(prior.decision.observedTasks, 127);
+  assert.deepEqual(prior.roundCalibration.coverage, [
+    { ...route, development: 22, holdout: 0 },
+    { ...secondRoute, development: 0, holdout: 8 },
+  ]);
+  assert.throws(
+    () =>
+      baselineRound({
+        prior,
+        directory: diagnostic.dir,
+        checkout: diagnostic.dir,
+        frozen: diagnostic.frozen,
+        approval,
+        fingerprint: prior.judgeFingerprint,
+      }),
+    /22 development/,
+  );
+  const formal = roundFixture(t, 'formal', mix);
+  await assert.rejects(
+    runControlledRound(formal, { approval, policy: roundPolicy }),
+    /22 development/,
+  );
+  assert.equal(formal.status.unexecuted.length, 127);
+  assert.equal(formal.status.batches.length, 2);
 });
 
 test('formal stops before generation on a new calibration route, changed label outcome or missing cost', async (t) => {

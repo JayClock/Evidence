@@ -150,6 +150,50 @@ export function calibrationRoutes(record) {
   return [...routes.values()];
 }
 
+// Call only after verifyRound has checked both splits and their per-route totals.
+// Each native report has one trial per label. A split routed across backends
+// cannot prove full coverage for either of them, even if every verdict agrees.
+export function calibrationCoverage(record) {
+  return calibrationRoutes(record).map((route) => ({
+    ...route,
+    ...Object.fromEntries(
+      Object.keys(suites).map((suite) => [
+        suite,
+        record[suite].routes.find((entry) => sameRoute(route, entry))?.counts
+          .correct ?? 0,
+      ]),
+    ),
+  }));
+}
+
+export function completeCalibrationCoverage(round) {
+  const { routes, coverage } = round ?? {};
+  return (
+    Array.isArray(routes) &&
+    routes.length > 0 &&
+    routes.every(knownRoute) &&
+    new Set(routes.map(routeId)).size === routes.length &&
+    Array.isArray(coverage) &&
+    coverage.length === routes.length &&
+    routes.every((route) =>
+      coverage.some(
+        (entry) =>
+          sameRoute(route, entry) &&
+          Object.entries(suites).every(
+            ([suite, size]) => entry[suite] === 2 * size,
+          ),
+      ),
+    )
+  );
+}
+
+export function requireCompleteCoverage(round) {
+  if (!completeCalibrationCoverage(round))
+    throw new Error(
+      'Each judge route requires 22 development and 8 holdout judgments in the same round',
+    );
+}
+
 // All labels must agree. An individual route may receive just one polarity.
 function correctCounts(counts) {
   return (
@@ -209,6 +253,10 @@ export function verifyRound(record, fingerprint) {
 
 export function verifyCalibration(record, fingerprint, at = Date.now()) {
   verifyRound(record, fingerprint);
+  requireCompleteCoverage({
+    routes: calibrationRoutes(record),
+    coverage: calibrationCoverage(record),
+  });
   const issued = Date.parse(record.approvedAt);
   const expires = Date.parse(record.expiresAt);
   if (

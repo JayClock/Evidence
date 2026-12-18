@@ -140,6 +140,7 @@ jobs:
               and .roundCalibration.runId == .runId
               and .roundCalibration.fingerprint == .judgeFingerprint
               and (.roundCalibration.routes | length > 0)
+              and .roundCalibration.coverage == [.roundCalibration.routes[] | . + {development: 22, holdout: 8}]
               and .roundCalibration.unverifiedTasks == []
               and .calibrationEvidence.version == 2
               and .calibrationEvidence.runId == .runId

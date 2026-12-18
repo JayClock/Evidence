@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
+  calibrationCoverage,
   calibrationEvidence,
   calibrationRoutes,
+  completeCalibrationCoverage,
   judgeFingerprint,
   knownRoute,
   sameRoute,
@@ -70,8 +72,10 @@ test('requires approval for the matching calibration fingerprint', (t) => {
     promptfooVersion: '0.127.0',
   };
   const fingerprint = judgeFingerprint(root, settings);
+  const journal = status();
+  journal.batches[1].calibrationRoutes = [{ ...route, counts: counts(11) }];
   const record = {
-    ...calibrationEvidence(status()),
+    ...calibrationEvidence(journal),
     fingerprint,
     reviewer: 'domain reviewer',
     drift: false,
@@ -131,7 +135,7 @@ test('requires approval for the matching calibration fingerprint', (t) => {
   );
 });
 
-test('accepts a round with mixed routes and a backend observed in just one split', () => {
+test('diagnoses mixed routes but refuses approval even if all labels agree', () => {
   const journal = status();
   const record = calibrationEvidence(journal);
   assert.equal(record.version, 2);
@@ -139,7 +143,25 @@ test('accepts a round with mixed routes and a backend observed in just one split
   assert.equal(record.build, undefined);
   assert.equal(verifyRound(record, fingerprint), record);
   assert.deepEqual(calibrationRoutes(record), [route, alternate]);
-  assert.throws(() => verifyCalibration(record, fingerprint));
+  assert.deepEqual(calibrationCoverage(record), [
+    { ...route, development: 21, holdout: 8 },
+    { ...alternate, development: 1, holdout: 0 },
+  ]);
+  assert.throws(
+    () =>
+      verifyCalibration(
+        {
+          ...record,
+          reviewer: 'domain',
+          drift: false,
+          approvedAt: '2025-01-01',
+          expiresAt: '2025-02-01',
+        },
+        fingerprint,
+        Date.parse('2025-01-10'),
+      ),
+    /22 development and 8 holdout/,
+  );
   assert.ok(knownRoute(alternate));
   assert.ok(sameRoute(alternate, { ...alternate }));
   for (const change of [
@@ -154,6 +176,22 @@ test('accepts a round with mixed routes and a backend observed in just one split
   }
   journal.batches.push(journal.batches[2]);
   assert.throws(() => calibrationEvidence(journal), /Duplicate/);
+});
+
+test('requires both complete splits for every backend and version', () => {
+  const routes = [route, alternate];
+  const coverage = routes.map((r) => ({ ...r, development: 22, holdout: 8 }));
+  assert.ok(completeCalibrationCoverage({ routes, coverage }));
+  for (const faulty of [
+    undefined,
+    [],
+    [coverage[0]],
+    [coverage[0], coverage[0]],
+    [coverage[0], { ...coverage[1], development: 21 }],
+    [coverage[0], { ...coverage[1], holdout: 7 }],
+    [coverage[0], { ...coverage[1], version: 'other' }],
+  ])
+    assert.ok(!completeCalibrationCoverage({ routes, coverage: faulty }));
 });
 
 test('blocks changed labels, missing evidence, duplicate routes and inconsistent per-route totals', () => {

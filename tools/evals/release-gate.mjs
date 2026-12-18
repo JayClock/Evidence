@@ -41,8 +41,10 @@ import {
 
 import {
   judgeFingerprint,
+  calibrationCoverage,
   calibrationEvidence,
   calibrationRoutes,
+  requireCompleteCoverage,
   sameRoute,
   verifyCalibration,
   verifyRound,
@@ -456,6 +458,7 @@ function assessRound(status, approval) {
     runId: status.runId,
     fingerprint: status.judgeFingerprint,
     routes: [],
+    coverage: [],
     knownCost,
     missingCosts,
     judgeCost: missingCosts ? null : knownCost,
@@ -464,7 +467,10 @@ function assessRound(status, approval) {
   try {
     verifyRound(evidence, status.judgeFingerprint);
     round.routes = calibrationRoutes(evidence);
+    round.coverage = calibrationCoverage(evidence);
     if (approval) assertApprovedRoutes(round.routes, approval);
+    if (status.stage === 'formal' || status.stage === 'calibration')
+      requireCompleteCoverage(round);
   } catch (error) {
     round.gate = batches.some((item) => item.calibration.invalid)
       ? 'invalid'
@@ -586,12 +592,13 @@ function readRound({ prior, directory, frozen, checkout }) {
   return round;
 }
 
-export function baselineRoutes({ approval, fingerprint, ...context }) {
+export function baselineRound({ approval, fingerprint, ...context }) {
   const round = readRound(context);
   if (round.gate !== 'completed' || round.fingerprint !== fingerprint)
     throw new Invalid('Invalid or changed baseline calibration');
+  requireCompleteCoverage(round);
   assertApprovedRoutes(round.routes, approval);
-  return round.routes;
+  return round;
 }
 
 function failedCases(file) {
@@ -706,7 +713,15 @@ export function baselineTrials({
         (!Number.isSafeInteger(draftLatencyMs) || draftLatencyMs <= 0)
       )
         throw new Invalid('Invalid baseline draft latency: ' + key(row));
-      return { ...decision, draftLatencyMs };
+      // The diagnostic has no paid adjudication. Reconstruct spend from the
+      // native reports, ignoring any amounts copied into the decision journal.
+      return {
+        ...decision,
+        draftLatencyMs,
+        generationCost: row.generationCost,
+        judgeCost: row.judgeCost,
+        reviewCost: 0,
+      };
     });
   });
 }
@@ -1047,7 +1062,16 @@ export async function main(options, signal) {
               'Baseline is invalid or policy was not approved before the run',
             );
           const directory = dirname(resolve(options.baseline));
+          const round = baselineRound({
+            prior: baselineStatus,
+            directory,
+            frozen: eligibility.frozen,
+            checkout: status.checkout,
+            approval: calibration,
+            fingerprint: eligibility.fingerprint,
+          });
           const baseline = {
+            calibrationCost: round.judgeCost,
             runId: baselineStatus.runId,
             inputs: baselineStatus.comparableInputs,
             finishedAt: baselineStatus.finishedAt,
@@ -1057,14 +1081,7 @@ export async function main(options, signal) {
               specs,
               checkout: status.checkout,
               frozen: eligibility.frozen,
-              routes: baselineRoutes({
-                prior: baselineStatus,
-                directory,
-                frozen: eligibility.frozen,
-                checkout: status.checkout,
-                approval: calibration,
-                fingerprint: eligibility.fingerprint,
-              }),
+              routes: round.routes,
             }),
           };
           extra.push(
