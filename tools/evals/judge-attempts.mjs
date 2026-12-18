@@ -69,7 +69,10 @@ function validateReceipt(entry) {
 }
 
 /** Validate attempt order before using the final verdict or billing summary. */
-export function judgeAttempts(grade, { grader, echo, inputSha256 }) {
+export function judgeAttempts(
+  grade,
+  { grader, echo, inputSha256, maxAttempts },
+) {
   const metadata = grade?.metadata;
   if (!metadata?.replyJudgment) throw new Error('Missing reply judgment');
   if (!Object.hasOwn(metadata, 'judgeAttempts')) {
@@ -83,7 +86,9 @@ export function judgeAttempts(grade, { grader, echo, inputSha256 }) {
     return [attempt];
   }
   const attempts = metadata.judgeAttempts;
-  const limit = echo ? 1 : 3;
+  const limit = maxAttempts ?? (echo ? 1 : 3);
+  if (![1, 2, 3].includes(limit) || (echo && limit !== 1))
+    throw new Error('Invalid judge attempt limit');
   if (!Array.isArray(attempts) || !attempts.length || attempts.length > limit)
     throw new Error('Invalid judge attempt count');
   const digest = inputSha256 ?? attempts[0]?.inputSha256;

@@ -174,6 +174,31 @@ function takeVote({ inputs, votes }, input) {
 
 const decisionKey = ({ id, checkId }) => JSON.stringify([id, checkId]);
 
+export function applyBlindReview(trials, reviews) {
+  const byTask = new Map(reviews.map((review) => [key(review), review]));
+  const reviewed = trials.map((trial) => {
+    const review = byTask.get(key(trial));
+    if (!review) return trial;
+    const { checks } = review;
+    const verdict = checks.some((check) => check.verdict === 'fail')
+      ? 'fail'
+      : checks.some((check) => check.verdict === 'uncertain')
+        ? 'uncertain'
+        : 'pass';
+    return {
+      ...trial,
+      reply: { verdict, checks },
+      reviewCost: review.reviewCost,
+    };
+  });
+  const pendingHuman = reviews.flatMap((review) =>
+    review.checks
+      .filter((check) => check.source === 'unresolved')
+      .map((check) => ({ id: review.id, checkId: check.checkId })),
+  );
+  return { reviewed, pendingHuman };
+}
+
 export function collectBlindReview(trials, directory) {
   const eligible = exhausted(trials);
   const mapping = read(join(directory, 'private-map.json'));

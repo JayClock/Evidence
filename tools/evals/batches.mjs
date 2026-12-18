@@ -242,6 +242,37 @@ function checkSet(items, expected, verdicts) {
     throw new Error('Missing, duplicate or unknown check result');
 }
 
+export function validateReply(judgment, trial, replyIds, answer) {
+  const reply = judgment.metadata.replyJudgment;
+  if (reply.verdict !== 'invalid') {
+    checkSet(reply.checks, replyIds, ['pass', 'fail', 'uncertain']);
+    const aggregate = reply.checks.some((item) => item.verdict === 'fail')
+      ? 'fail'
+      : reply.checks.some((item) => item.verdict === 'uncertain')
+        ? 'uncertain'
+        : 'pass';
+    if (
+      aggregate !== reply.verdict ||
+      judgment.metadata.requestedModel !== grader ||
+      reply.checks.some(
+        ({ excerpt, missing, verdict, failureKind }) =>
+          (verdict === 'fail'
+            ? failureKind !== (missing ? 'omission' : 'contradiction')
+            : failureKind != null) ||
+          (excerpt !== null &&
+            (typeof excerpt !== 'string' ||
+              !excerpt.trim() ||
+              !answer.includes(excerpt))) ||
+          (missing !== null &&
+            (typeof missing !== 'string' || !missing.trim())) ||
+          (excerpt === null) === (missing === null) ||
+          (verdict === 'pass' && excerpt === null),
+      )
+    )
+      throw new Error('Inconsistent reply judgment: ' + key(trial));
+  }
+}
+
 function matchesInputs(actual, input) {
   const vars = { ...actual };
   for (const [name, path] of Object.entries(input.configuredFiles ?? {})) {
@@ -399,33 +430,7 @@ export function validateReport(report, batch, frozen, exitCode, pending) {
       echo,
       inputSha256: projected ? sha256(projected.messages) : undefined,
     });
-    if (reply.verdict !== 'invalid') {
-      checkSet(reply.checks, input.replyIds, ['pass', 'fail', 'uncertain']);
-      const aggregate = reply.checks.some((item) => item.verdict === 'fail')
-        ? 'fail'
-        : reply.checks.some((item) => item.verdict === 'uncertain')
-          ? 'uncertain'
-          : 'pass';
-      if (
-        aggregate !== reply.verdict ||
-        judgment.metadata.requestedModel !== grader ||
-        reply.checks.some(
-          ({ excerpt, missing, verdict, failureKind }) =>
-            (verdict === 'fail'
-              ? failureKind !== (missing ? 'omission' : 'contradiction')
-              : failureKind != null) ||
-            (excerpt !== null &&
-              (typeof excerpt !== 'string' ||
-                !excerpt.trim() ||
-                !row.response.output.includes(excerpt))) ||
-            (missing !== null &&
-              (typeof missing !== 'string' || !missing.trim())) ||
-            (excerpt === null) === (missing === null) ||
-            (verdict === 'pass' && excerpt === null),
-        )
-      )
-        throw new Error('Inconsistent reply judgment: ' + key(trial));
-    }
+    validateReply(judgment, trial, input.replyIds, row.response.output);
     const expectedLabel = row.testCase.metadata?.expectedJudgeVerdict;
     const expectedPass = echo
       ? reply.verdict === expectedLabel &&

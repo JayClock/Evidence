@@ -46,7 +46,11 @@ import {
   verifyCalibration,
 } from './calibration.mjs';
 import { decideGate, reviewIndex, usage, validatePolicy } from './policy.mjs';
-import { prepareBlindReview, collectBlindReview } from './blind-review.mjs';
+import {
+  applyBlindReview,
+  prepareBlindReview,
+  collectBlindReview,
+} from './blind-review.mjs';
 import { judgeAttempts, judgeReliability } from './judge-attempts.mjs';
 const projects =
   'evidence-schema,evidence-cel,evidence-model-core,evidence-model-session,evidence-fulfillment,evidence-api,evidence-acceptance-compiler,evidence-sensors,evidence-mcp,evidence-agent,evidence-evals,evidence-delivery-pipeline,cli';
@@ -609,30 +613,11 @@ export function inspectReviewedRun(
     if (!pending.length || pending.length !== prior.pendingBlindReviews)
       throw new Invalid('Missing exhausted judge evidence');
     const reviews = collectBlindReview(pending, blindDirectory);
-    const byTask = new Map(reviews.map((review) => [key(review), review]));
-    const reviewed = decideGate({
-      ...input,
-      trials: trials.map((trial) => {
-        const review = byTask.get(key(trial));
-        if (!review) return trial;
-        const { checks } = review;
-        const verdict = checks.some((check) => check.verdict === 'fail')
-          ? 'fail'
-          : checks.some((check) => check.verdict === 'uncertain')
-            ? 'uncertain'
-            : 'pass';
-        return {
-          ...trial,
-          reply: { verdict, checks },
-          reviewCost: review.reviewCost,
-        };
-      }),
-    });
-    const pendingHuman = reviews.flatMap((review) =>
-      review.checks
-        .filter((check) => check.source === 'unresolved')
-        .map((check) => ({ id: review.votes[0].id, checkId: check.checkId })),
+    const { reviewed: updated, pendingHuman } = applyBlindReview(
+      trials,
+      reviews,
     );
+    const reviewed = decideGate({ ...input, trials: updated });
     if (pendingHuman.length && reviewed.gate === 'completed')
       reviewed.gate = 'blocked';
     return { ...original, reviews, reviewed, pendingHuman };
