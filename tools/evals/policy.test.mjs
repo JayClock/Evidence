@@ -30,6 +30,7 @@ const trials = expected.map((id) => {
     },
     judgeRoute: route,
     latencyMs: 100,
+    draftLatencyMs: 90,
     generationCost: 0.01,
     judgeCost: 0.001,
     toolFailures: 0,
@@ -56,6 +57,7 @@ const policy = {
   inputs,
   criticalCases: ['regression/S06'],
   maxCost: 10,
+  hp01LatencyMs: { p50: 100, p95: 120 },
   calibrationMaxAgeHours: 48,
   suites: {
     regression: {
@@ -101,6 +103,95 @@ const fail = (row, omission = true) => ({
 });
 const update = (ids, fn) =>
   trials.map((row) => (ids.includes(row.rowId) ? fn(row) : row));
+
+test('scores HP01 draft percentiles across all repeats independently of business results', () => {
+  const ids = [0, 1, 2].map((n) => 'homepage-presets/HP01/' + n);
+  const decide = (latencies, extra = {}) =>
+    decideGate({
+      ...options,
+      trials: update(ids, (row) => ({
+        ...row,
+        latencyMs: 9999,
+        draftLatencyMs: latencies[row.repeatIndex],
+      })),
+      ...extra,
+    });
+  const exact = decide([120, 1, 100]);
+  assert.equal(exact.performance.gate, 'passed');
+  assert.equal(exact.performance.hp01.p50LatencyMs, 100);
+  assert.equal(exact.performance.hp01.p95LatencyMs, 120);
+  assert.equal(exact.performance.hp01.uncachedTokens, 450);
+  assert.equal(exact.gate, 'passed');
+  for (const [times, metric] of [
+    [[120, 1, 101], 'P50'],
+    [[121, 1, 100], 'P95'],
+  ]) {
+    const result = decide(times);
+    assert.equal(result.gate, 'failed');
+    assert.equal(result.performance.gate, 'failed');
+    assert.equal(result.performance.failed.length, 1);
+    assert.ok(result.performance.failed[0].includes(metric));
+    assert.equal(result.trials.filter((row) => row.pass).length, 127);
+    assert.equal(
+      result.suites.find((s) => s.suite === 'homepage-presets').passed,
+      18,
+    );
+  }
+  const wrong = decideGate({ ...options, trials: update([ids[0]], fail) });
+  assert.equal(wrong.gate, 'failed');
+  assert.equal(wrong.performance.gate, 'passed');
+  assert.equal(wrong.performance.hp01.samples, 3);
+  const diagnostic = decide([999, 1, 100], {
+    status: { ...status, stage: 'diagnostic' },
+    policy: undefined,
+  });
+  assert.equal(diagnostic.gate, 'completed');
+  assert.equal(diagnostic.performance.gate, 'observed');
+  assert.equal(diagnostic.performance.hp01.p95LatencyMs, 999);
+});
+
+test('requires approved HP01 limits, complete timing and cost evidence, and retains resource limits', () => {
+  for (const hp01LatencyMs of [
+    undefined,
+    { p50: 0, p95: 1 },
+    { p50: 3, p95: 2 },
+    { p50: 1 },
+    { p50: 1, p95: '5' },
+  ]) {
+    assert.throws(
+      () => validatePolicy({ ...policy, hp01LatencyMs }, { baseline, inputs }),
+      /HP01/,
+    );
+    assert.equal(
+      decideGate({ ...options, policy: { ...policy, hp01LatencyMs } }).gate,
+      'blocked',
+    );
+  }
+  for (const [patch, gate] of [
+    [{ draftLatencyMs: null }, 'blocked'],
+    [{ draftLatencyMs: -1 }, 'blocked'],
+    [{ firstInputTokens: null }, 'blocked'],
+    [{ llmTurns: 0 }, 'blocked'],
+    [{ judgeCost: null }, 'blocked'],
+    [{ generationCost: 11 }, 'blocked'],
+    [{ llmTurns: 7 }, 'failed'],
+    [{ firstInputTokens: 24001 }, 'failed'],
+  ]) {
+    const result = decideGate({
+      ...options,
+      trials: update(['homepage-presets/HP01/1'], (row) => ({
+        ...row,
+        ...patch,
+      })),
+    });
+    assert.equal(result.gate, gate);
+    assert.equal(result.performance.gate, gate);
+    assert.ok(result.trials.every((row) => row.pass));
+  }
+  const partial = decideGate({ ...options, trials: trials.slice(1) });
+  assert.equal(partial.gate, 'invalid');
+  assert.equal(partial.performance.gate, 'blocked');
+});
 
 test('counts tool first attempts per task and separates verified recovery from successful retries', () => {
   const calls = [

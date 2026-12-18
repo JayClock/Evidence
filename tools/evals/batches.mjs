@@ -410,6 +410,7 @@ export function validateReport(report, batch, frozen, exitCode) {
       uncachedTokens:
         row.response.tokenUsage.total - row.response.tokenUsage.cached,
       llmTurns: metrics.llmTurns,
+      draftLatencyMs: metrics.latencyMs ?? null,
       latencyMs: row.latencyMs,
       generationCost: row.response.cost ?? null,
       judgeCost: judgment.metadata.judgeCost ?? null,

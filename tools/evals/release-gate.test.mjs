@@ -117,7 +117,7 @@ function fixture(spec, failing) {
             turnSnapshots: [{ turn: 1, document }],
             turnEnds: [0],
             turnOutputs: ['answer'],
-            draftMetrics: { llmTurns: 1, firstInputTokens: 80 },
+            draftMetrics: { llmTurns: 1, firstInputTokens: 80, latencyMs: 100 },
           },
         },
         success,
@@ -190,6 +190,8 @@ test('unified online manifest has 127 unique tasks and A/B are report views', ()
       validateReport(fixture(spec).report, spec, fixture(spec).frozen, 0)
         .results,
   );
+  assert.equal(rows[0].draftLatencyMs, 100);
+  assert.equal(rows[0].latencyMs, 125);
   assert.deepEqual(
     Object.values(groupViews(rows)).map((v) => v.length),
     [12, 9],

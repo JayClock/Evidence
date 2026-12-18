@@ -18,6 +18,13 @@ const redlineReplies = {
   'homepage-presets/HP06': ['reply.1', 'reply.3', 'reply.4'],
 };
 const casesOf = (trial) => `${trial.suite}/${trial.caseId}`;
+const hp01 = 'homepage-presets/HP01';
+const hp01Keys = allKeys.filter((id) => id.startsWith(hp01 + '/'));
+const validLatencyLimits = (limits) =>
+  integer(limits?.p50) &&
+  limits.p50 > 0 &&
+  integer(limits.p95) &&
+  limits.p95 >= limits.p50;
 
 export function meetsMinimum(passed, total, minimumBasisPoints) {
   return passed * 10_000 >= total * minimumBasisPoints;
@@ -50,6 +57,8 @@ export function validatePolicy(policy, { baseline, inputs }) {
     );
   if (Object.keys(policy.suites ?? {}).length !== fullBatches.length)
     throw new Error('Missing suite policy');
+  if (!validLatencyLimits(policy.hp01LatencyMs))
+    throw new Error('Missing or invalid HP01 latency limits in milliseconds');
   for (const { suite, ids, repeat } of fullBatches) {
     const spec = policy.suites[suite];
     const total = ids.length * repeat;
@@ -162,17 +171,18 @@ function summarize(rows, baseline) {
   );
 }
 
+function latencyPercentiles(values) {
+  const sorted = values.filter(finite).sort((a, b) => a - b);
+  const percentile = (fraction) =>
+    sorted[Math.ceil(sorted.length * fraction) - 1] ?? null;
+  return { p50LatencyMs: percentile(0.5), p95LatencyMs: percentile(0.95) };
+}
+
 export function usage(rows) {
   const total = (field) =>
     rows.length && rows.every((row) => finite(row[field]))
       ? rows.reduce((sum, row) => sum + row[field], 0)
       : null;
-  const latency = rows
-    .map(({ latencyMs }) => latencyMs)
-    .filter(finite)
-    .sort((a, b) => a - b);
-  const percentile = (fraction) =>
-    latency[Math.ceil(latency.length * fraction) - 1] ?? null;
   const generationCost = total('generationCost');
   const judgeCost = total('judgeCost');
   const toolFirstAttempts = total('toolFirstAttempts');
@@ -195,14 +205,80 @@ export function usage(rows) {
     firstInputTokens: total('firstInputTokens'),
     uncachedTokens: total('uncachedTokens'),
     turns: total('llmTurns'),
-    p50LatencyMs: percentile(0.5),
-    p95LatencyMs: percentile(0.95),
+    ...latencyPercentiles(rows.map(({ latencyMs }) => latencyMs)),
     generationCost,
     judgeCost,
     cost:
       generationCost === null || judgeCost === null
         ? null
         : generationCost + judgeCost,
+  };
+}
+
+// The HP01 draft clock excludes provider startup and evaluation overhead.
+// Include every repeat, even when the answer or the model is incorrect.
+function assessPerformance(rows, cost, formal, policy) {
+  const samples = rows.filter((row) => casesOf(row) === hp01);
+  const complete = isDeepStrictEqual(samples.map(key).sort(), hp01Keys);
+  const latency = samples.map((row) => row.draftLatencyMs);
+  const valid = (values) =>
+    values.length > 0 && values.every((v) => integer(v) && v > 0);
+  const max = (field) => {
+    const values = samples.map((row) => row[field]);
+    return valid(values) ? Math.max(...values) : null;
+  };
+  const draft = {
+    samples: samples.length,
+    expectedSamples: hp01Keys.length,
+    ...latencyPercentiles(valid(latency) ? latency : []),
+    maxLlmTurns: max('llmTurns'),
+    maxFirstInputTokens: max('firstInputTokens'),
+    uncachedTokens: usage(samples).uncachedTokens,
+  };
+  const blocked = [];
+  const failed = [];
+  const limits = policy?.hp01LatencyMs;
+  if (formal) {
+    if (!validLatencyLimits(limits))
+      blocked.push('Missing HP01 latency policy');
+    if (!complete || Object.values(draft).includes(null))
+      blocked.push('Incomplete HP01 performance evidence');
+    else {
+      if (validLatencyLimits(limits)) {
+        if (draft.p50LatencyMs > limits.p50)
+          failed.push('HP01 P50 draft latency exceeded');
+        if (draft.p95LatencyMs > limits.p95)
+          failed.push('HP01 P95 draft latency exceeded');
+      }
+      if (draft.maxLlmTurns > 6) failed.push('HP01 model turn limit exceeded');
+      if (draft.maxFirstInputTokens > 24000)
+        failed.push('HP01 first input limit exceeded');
+    }
+    if (!finite(policy?.maxCost) || policy.maxCost === 0)
+      blocked.push('Missing approved cost ceiling');
+    else if (!finite(cost))
+      blocked.push('Provider cost evidence is incomplete');
+    else if (cost > policy.maxCost)
+      blocked.push('Approved cost ceiling exceeded');
+    else if (!isDeepStrictEqual(rows.map(key).sort(), allKeys))
+      blocked.push('Incomplete performance coverage');
+  }
+  return {
+    gate: !formal
+      ? 'observed'
+      : failed.length
+        ? 'failed'
+        : blocked.length
+          ? 'blocked'
+          : 'passed',
+    hp01: draft,
+    hp01LatencyMs: validLatencyLimits(limits)
+      ? { p50: limits.p50, p95: limits.p95 }
+      : null,
+    cost,
+    maxCost: policy?.maxCost ?? null,
+    failed,
+    blocked,
   };
 }
 
@@ -311,11 +387,10 @@ export function decideGate({
     reasons.failed.push('Hard evidence or resource checks failed');
   const suites = summarize(scored, baseline);
   const costs = usage(scored);
+  const performance = assessPerformance(scored, costs.cost, formal, policy);
+  reasons.failed.push(...performance.failed);
+  reasons.blocked.push(...performance.blocked);
   if (formal && policy) {
-    if (costs.cost === null)
-      reasons.blocked.push('Provider cost evidence is incomplete');
-    else if (costs.cost > policy.maxCost)
-      reasons.blocked.push('Approved cost ceiling exceeded');
     for (const item of suites) {
       const rule = policy.suites[item.suite];
       const denominator = fullBatches.find(
@@ -368,6 +443,7 @@ export function decideGate({
     redlines,
     unresolved,
     suites,
+    performance,
     usage: costs,
     reviewCount: [...reviews.values()].reduce(
       (total, entries) => total + entries.size,
