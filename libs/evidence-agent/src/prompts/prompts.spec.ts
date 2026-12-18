@@ -307,6 +307,13 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('summarizes saved stories in chat and directs the user to the story panel for details', () => {
+    expect(WORKFLOW_PROMPT).toMatch(
+      /保存故事后[^。]+故事名称或简短的路径描述[^。]+请用户到剧情面板审阅/,
+    );
+    expect(WORKFLOW_PROMPT).toContain('日常演练的时点和业务数据在面板查看');
+  });
+
   it('asks for a choice on high-impact assumptions while letting drafting continue', () => {
     expect(WORKFLOW_PROMPT).toMatch(
       /金额、权责或履约结果的高影响待定事项[^。]+替代方案及各自后果[^。]+请业务方在审核台选择/,
