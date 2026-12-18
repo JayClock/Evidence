@@ -215,6 +215,54 @@ it('times out a process without an ACP handshake', async () => {
   ).rejects.toThrow();
 });
 
+it('only projects complete numeric turn usage, excluding cumulative and private metadata', () => {
+  const publish = vi.fn();
+  const projector = createAcpEventProjector(publish);
+  const usage = {
+    llmTurns: 2,
+    inputTokens: 50,
+    outputTokens: 10,
+    cacheReadTokens: 20,
+    cacheWriteTokens: 1,
+    costUsd: 0.012,
+  };
+  const update = (value: unknown) =>
+    projector.update({
+      sessionId: 'test',
+      update: {
+        sessionUpdate: 'usage_update',
+        used: 200,
+        size: 1000,
+        cost: { amount: 7, currency: 'USD' },
+        _meta: {
+          'evidence/tokens': { input: 99 },
+          'evidence/turnUsage': value,
+          provider: 'private',
+        },
+      },
+    });
+  for (const invalid of [
+    undefined,
+    null,
+    {},
+    { ...usage, llmTurns: 0 },
+    { ...usage, inputTokens: -1 },
+    { ...usage, outputTokens: 1.5 },
+    { ...usage, cacheReadTokens: '5' },
+    { ...usage, cacheWriteTokens: undefined },
+    { ...usage, costUsd: -1 },
+    { ...usage, costUsd: Infinity },
+  ])
+    update(invalid);
+  expect(publish).not.toHaveBeenCalled();
+  update({ ...usage, private: 'hidden' });
+  update({ ...usage, costUsd: null });
+  expect(publish.mock.calls.flat()).toEqual([
+    { type: 'turn-usage', usage },
+    { type: 'turn-usage', usage: { ...usage, costUsd: null } },
+  ]);
+});
+
 it('projects sparse tool notifications without losing earlier call metadata', () => {
   const publish = vi.fn();
   const projector = createAcpEventProjector(publish);

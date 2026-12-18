@@ -71,6 +71,50 @@ const manifestPatch = {
 } as const;
 
 describe('agent transaction IPC', () => {
+  it('includes turn usage in the prompt result even if the live event is missed', async () => {
+    const owner = renderer();
+    const event = {
+      type: 'turn-usage',
+      usage: {
+        llmTurns: 2,
+        inputTokens: 10,
+        outputTokens: 9,
+        cacheReadTokens: 5,
+        cacheWriteTokens: 0,
+        costUsd: null,
+      },
+    } as const;
+    const binding = registerAgentIpc({
+      createRuntime: (options) => ({
+        ...createAgentRuntime(options),
+        notifyModelChanged: vi.fn(),
+        prompt: async () => {
+          options.transport.publishEvent(event);
+        },
+      }),
+    });
+    try {
+      invoke(channels.modelChanged, owner, initial);
+      const turnId = transaction.turnId;
+      await expect(
+        invoke(channels.prompt, owner, {
+          rootPath,
+          editorId: initial.editorId,
+          revision: 1,
+          text: 'model',
+          turnId,
+        }),
+      ).resolves.toEqual({ success: true, transactions: [], events: [event] });
+      expect(owner.send).toHaveBeenCalledWith(channels.events, {
+        rootPath,
+        event,
+        turnId,
+      });
+    } finally {
+      binding.dispose();
+    }
+  });
+
   it('consumes a staged MCP write once and only from the owning editor', async () => {
     const owner = renderer();
     const other = renderer();

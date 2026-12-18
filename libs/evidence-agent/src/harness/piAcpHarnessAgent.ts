@@ -18,6 +18,7 @@ import type {
   AgentSessionRuntime,
   SessionStats,
 } from '@earendil-works/pi-coding-agent';
+import type { AgentTurnUsage } from '../client/streamEvents.js';
 import type { EvidenceModelOptions } from '../completion/modelOptions.js';
 import { EVIDENCE_SYSTEM_PROMPT } from '../prompts/index.js';
 import {
@@ -322,7 +323,15 @@ export const createPiAcpHarnessAgent = ({
             })
             .catch(() => undefined);
         }
-        let llmTurns = 0;
+        const turnUsage: AgentTurnUsage = {
+          llmTurns: 0,
+          inputTokens: 0,
+          outputTokens: 0,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+          costUsd: 0,
+        };
+        let completeUsage = true;
         let firstInputTokens: number | undefined;
         let previousTools = emptyModel
           ? session.getActiveToolNames()
@@ -359,9 +368,25 @@ export const createPiAcpHarnessAgent = ({
             event.type === 'message_end' &&
             event.message.role === 'assistant'
           ) {
-            llmTurns++;
-            const { input, cacheRead, cacheWrite } = event.message.usage;
+            turnUsage.llmTurns++;
+            const { input, output, cacheRead, cacheWrite, cost } =
+              event.message.usage;
             firstInputTokens ??= input + cacheRead + cacheWrite;
+            // Pi uses all-zero counters when a provider omits usage. Never
+            // present a partial sum as the cost or token count of a full turn.
+            if (!(input || output || cacheRead || cacheWrite))
+              completeUsage = false;
+            turnUsage.inputTokens += input;
+            turnUsage.outputTokens += output;
+            turnUsage.cacheReadTokens += cacheRead;
+            turnUsage.cacheWriteTokens += cacheWrite;
+            // A zero catalog estimate also occurs for unpriced models.
+            if (turnUsage.costUsd !== null) {
+              turnUsage.costUsd =
+                cost?.totalFromProvider || cost?.total > 0
+                  ? turnUsage.costUsd + cost.total
+                  : null;
+            }
             restoreTools();
           }
           publishUpdate(event);
@@ -440,8 +465,12 @@ export const createPiAcpHarnessAgent = ({
                 cost: { amount: cost, currency: 'USD' },
                 _meta: {
                   'evidence/tokens': tokens,
-                  'evidence/llmTurns': llmTurns,
+                  'evidence/llmTurns': turnUsage.llmTurns,
                   'evidence/firstInputTokens': firstInputTokens ?? null,
+                  ...(completeUsage &&
+                    turnUsage.llmTurns > 0 && {
+                      'evidence/turnUsage': turnUsage,
+                    }),
                 },
               },
             });

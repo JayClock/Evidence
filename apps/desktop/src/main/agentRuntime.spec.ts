@@ -226,6 +226,36 @@ describe('ACP editor runtime', () => {
     expect(fake.prompt).toHaveBeenCalledOnce();
     runtime.dispose();
   });
+  it.each([launch, externalLaunch])(
+    'only accepts local Pi turn usage from the built-in agent ($agentId)',
+    async (selection) => {
+      const { runtime, fake, events, emit } = setup({
+        resolveLaunchSpec: async () => selection,
+      });
+      const usage = {
+        type: 'turn-usage',
+        usage: {
+          llmTurns: 1,
+          inputTokens: 5,
+          outputTokens: 4,
+          cacheReadTokens: 2,
+          cacheWriteTokens: 1,
+          costUsd: null,
+        },
+      } as const;
+      const settled = { type: 'agent-settled', aborted: false } as const;
+      fake.prompt.mockImplementation(async () => {
+        emit(usage);
+        emit(settled);
+      });
+      await runtime.prompt('核对', { kind: 'canvas' }, 1);
+      expect(events).toEqual(
+        selection.agentId === 'builtin' ? [usage, settled] : [settled],
+      );
+      runtime.dispose();
+    },
+  );
+
   it('prewarms a session and reuses it while pinning focus for each turn', async () => {
     const { runtime, fake, sessions, token, events, emit } = setup();
     await expect(runtime.warm()).resolves.toMatchObject({

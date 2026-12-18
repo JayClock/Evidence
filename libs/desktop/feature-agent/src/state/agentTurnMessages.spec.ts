@@ -11,6 +11,29 @@ const tool = (toolCallId: string) =>
   }) as const;
 
 describe('AgentTurnMessages', () => {
+  it('keeps usage out of the assistant transcript', () => {
+    const turn = new AgentTurnMessages();
+    turn.receive({
+      type: 'assistant-message',
+      parts: [text('已完成')],
+      done: false,
+    });
+    turn.receive({
+      type: 'turn-usage',
+      usage: {
+        llmTurns: 2,
+        inputTokens: 10,
+        outputTokens: 9,
+        cacheReadTokens: 5,
+        cacheWriteTokens: 0,
+        costUsd: null,
+      },
+    });
+    expect(turn.content()).toEqual([text('已完成')]);
+    expect(turn.failure).toBeNull();
+    expect(turn.interrupted).toBe(false);
+  });
+
   it.each([
     'mcp__evidence-mcp__inspect_story',
     'mcp__evidence_mcp__inspect_story',

@@ -53,6 +53,7 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
     readyToCancel = resolve;
   });
   let call = 0;
+  let omitUsage = false;
   let dropSocket: (() => void) | undefined;
   const partial = Promise.withResolvers<void>();
   const exported: ExportedSpan[] = [];
@@ -119,6 +120,10 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
       );
     } else res.write(event({ content: 'Finished.' }, null));
     res.write(event({}, round === 1 ? 'tool_calls' : 'stop'));
+    if (omitUsage) {
+      res.end('data: [DONE]\n\n');
+      return;
+    }
     res.write(
       `data: ${JSON.stringify({
         id: 'completion',
@@ -146,7 +151,13 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
         fixture: {
           api: 'openai-completions',
           baseUrl: `http://127.0.0.1:${port}/v1`,
-          models: [{ id: 'local', reasoning: true }],
+          models: [
+            {
+              id: 'local',
+              reasoning: true,
+              cost: { input: 1, output: 2, cacheRead: 0.5, cacheWrite: 1 },
+            },
+          ],
         },
       },
     }),
@@ -239,6 +250,22 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
       stopReason: 'end_turn',
     });
     expect(await readFile(log, 'utf8')).toBe('committed\n');
+    expect(
+      updates.find((update) => update.sessionUpdate === 'usage_update'),
+    ).toMatchObject({
+      _meta: {
+        'evidence/llmTurns': 2,
+        'evidence/firstInputTokens': 15,
+        'evidence/turnUsage': {
+          llmTurns: 2,
+          inputTokens: 20,
+          outputTokens: 12,
+          cacheReadTokens: 10,
+          cacheWriteTokens: 0,
+          costUsd: expect.closeTo(0.000049, 10),
+        },
+      },
+    });
     expect(updates).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -279,6 +306,7 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
       stopReason: 'end_turn',
     });
     await telemetry.shutdown();
+    expect(JSON.stringify(exported)).not.toContain('evidence/turnUsage');
     const attr = (span: ExportedSpan | undefined, key: string) =>
       span?.attributes.find((entry) => entry.key === key)?.value.stringValue;
     const turns = exported.filter(
@@ -363,6 +391,18 @@ it('exports Langfuse observations for MCP, cancellation and a disconnected model
         }),
       ]),
     );
+    updates.length = 0;
+    omitUsage = true;
+    await expect(
+      prompt('turn without provider counters'),
+    ).resolves.toMatchObject({
+      stopReason: 'end_turn',
+    });
+    const latest = updates.find(
+      (update) => update.sessionUpdate === 'usage_update',
+    );
+    expect(latest?._meta?.['evidence/tokens']).toBeDefined();
+    expect(latest?._meta).not.toHaveProperty('evidence/turnUsage');
   } finally {
     connection.close();
     await harness.close();
@@ -550,6 +590,20 @@ it('stops repeated MCP validation errors on the third attempt and resets the gua
     expect(output('rebind_4')).toBe(
       '履约请求与履约确认必须由不同参与方角色负责。',
     );
+    const [first, second] = updates.filter(
+      (update) => update.sessionUpdate === 'usage_update',
+    );
+    const before = first._meta?.['evidence/tokens'] as Record<string, number>;
+    const after = second._meta?.['evidence/tokens'] as Record<string, number>;
+    expect(after.cacheWrite).toBeGreaterThan(before.cacheWrite);
+    expect(second._meta?.['evidence/turnUsage']).toEqual({
+      llmTurns: 2,
+      inputTokens: after.input - before.input,
+      outputTokens: after.output - before.output,
+      cacheReadTokens: after.cacheRead - before.cacheRead,
+      cacheWriteTokens: after.cacheWrite - before.cacheWrite,
+      costUsd: null,
+    });
 
     const beforeDraft = onCall.mock.calls.length;
     const normalTools = toolSets[0];

@@ -339,6 +339,7 @@ export const createAgentRuntime = ({
       },
     });
     const unsubscribeEvents = client.subscribe((event) => {
+      if (event.type === 'turn-usage' && agentId !== BUILTIN_AGENT_ID) return;
       if (isCurrent(current) && activeTurn?.sessionToken === token)
         transport.publishEvent(event);
     });

@@ -43,6 +43,53 @@ export type AssistantPart =
   | { type: 'text' | 'reasoning'; text: string }
   | { type: 'tool-call'; toolCallId: string; toolName: string; input: unknown };
 
+/** Per prompt, with cache reads and writes excluded from inputTokens. */
+export type AgentTurnUsage = {
+  llmTurns: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  costUsd: number | null;
+};
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+
+function projectTurnUsage(value: unknown): AgentTurnUsage | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+  const {
+    llmTurns,
+    inputTokens,
+    outputTokens,
+    cacheReadTokens,
+    cacheWriteTokens,
+    costUsd,
+  } = value as Record<string, unknown>;
+  if (
+    !isCount(llmTurns) ||
+    !llmTurns ||
+    !isCount(inputTokens) ||
+    !isCount(outputTokens) ||
+    !isCount(cacheReadTokens) ||
+    !isCount(cacheWriteTokens) ||
+    !(inputTokens || outputTokens || cacheReadTokens || cacheWriteTokens) ||
+    !(
+      costUsd === null ||
+      (typeof costUsd === 'number' && Number.isFinite(costUsd) && costUsd >= 0)
+    )
+  )
+    return;
+  return {
+    llmTurns,
+    inputTokens,
+    outputTokens,
+    cacheReadTokens,
+    cacheWriteTokens,
+    costUsd,
+  };
+}
+
 /** Browser-safe snapshots without provider metadata or redacted reasoning. */
 export type AgentStreamEvent =
   | {
@@ -63,6 +110,7 @@ export type AgentStreamEvent =
       output: unknown;
       isError: boolean;
     }
+  | { type: 'turn-usage'; usage: AgentTurnUsage }
   | { type: 'agent-settled'; aborted: boolean }
   | { type: 'agent-error'; message: string };
 
@@ -85,6 +133,11 @@ export const createAcpEventProjector = (
   return {
     update({ update }: SessionNotification) {
       switch (update.sessionUpdate) {
+        case 'usage_update': {
+          const usage = projectTurnUsage(update._meta?.['evidence/turnUsage']);
+          if (usage) publish({ type: 'turn-usage', usage });
+          break;
+        }
         case 'agent_message_chunk':
         case 'agent_thought_chunk': {
           if (update.content.type !== 'text' || !update.content.text) return;
