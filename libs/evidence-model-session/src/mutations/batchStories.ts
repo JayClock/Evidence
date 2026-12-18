@@ -44,12 +44,34 @@ const FullStoryDraftSchema = DomainStoryASTSyntaxSchema.extend({
     ),
   steps: z.array(StepDraftSchema).min(1),
 });
+const StepValues = StepDraftSchema.shape.values.removeDefault();
 const StepPatchSchema = StepDraftSchema.partial()
   .required({ id: true })
   .extend({
     basedOn: StepDraftSchema.shape.basedOn.removeDefault().optional(),
-    values: StepDraftSchema.shape.values.removeDefault().optional(),
-  });
+    values: StepValues.optional().describe(
+      '按顶层字段合并样本值，省略的字段保留。',
+    ),
+    removeValues: z
+      .array(z.string().min(1))
+      .min(1)
+      .optional()
+      .describe('明确要从样本删除的字段名。'),
+    replaceValues: StepValues.optional().describe(
+      '明确重建时整体替换样本值，空对象清空。',
+    ),
+  })
+  .refine(
+    ({ values, removeValues, replaceValues }) =>
+      replaceValues === undefined ||
+      (values === undefined && removeValues === undefined),
+    'replaceValues 不能与 values 或 removeValues 同时使用。',
+  )
+  .refine(
+    ({ values, removeValues }) =>
+      !removeValues?.some((key) => Object.hasOwn(values ?? {}, key)),
+    '同一步骤不能同时修改和删除同一演练字段。',
+  );
 const FulfillmentStoryItemSchema = z
   .strictObject({
     kind: z.literal('fulfillment'),
@@ -148,14 +170,17 @@ function editSteps(
 ) {
   const story = requireStory(draft, id);
   const steps = new Map(story.steps.map((step) => [step.id, step]));
-  for (const patch of edits.upsert ?? [])
-    steps.set(
-      patch.id,
-      resolveStep(
-        draft,
-        StepDraftSchema.parse({ ...steps.get(patch.id), ...patch }),
-      ),
-    );
+  for (const { removeValues, replaceValues, ...patch } of edits.upsert ?? []) {
+    const existing = steps.get(patch.id);
+    const values = replaceValues ?? { ...existing?.values, ...patch.values };
+    for (const key of removeValues ?? []) {
+      if (!Object.hasOwn(values, key))
+        throw new Error(`找不到演练字段 ${id}#${patch.id}.${key}。`);
+      delete values[key];
+    }
+    const next = StepDraftSchema.parse({ ...existing, ...patch, values });
+    steps.set(patch.id, resolveStep(draft, next));
+  }
   for (const id of edits.remove ?? []) {
     if (!steps.delete(id)) throw new Error(`Unknown step '${id}'`);
   }

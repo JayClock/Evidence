@@ -178,7 +178,7 @@ const definitions = [
     name: 'upsert_stories',
     label: '保存故事演练',
     description:
-      '批量保存履约、领域和查阅故事，可一并保存旅程、假设和争议举证。basedOn 能唯一匹配返回 id 的上游步骤时，省略 pathParameters；有歧义时显式绑定。修改本地步骤时只发送允许变化的字段。',
+      '批量保存履约、领域和查阅故事，可一并保存旅程、假设和争议举证。basedOn 能唯一匹配返回 id 的上游步骤时，省略 pathParameters；有歧义时显式绑定。修改本地步骤时只发送允许变化的字段。steps.upsert 的 values 按顶层字段合并，仅在明确要求删除或重建时使用 removeValues 或 replaceValues。',
     inputSchema: UpsertStoriesInputSchema,
     apply: upsertStories,
     summarize: ({ stories = [], journeys = [] }) => {

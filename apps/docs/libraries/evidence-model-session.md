@@ -41,6 +41,8 @@ session.undo();
 
 实体引用接受业务键或 UUID。一个批次生成一个包含正向和逆向补丁的事务。单条实体或关系编辑使用只包含一项的数组。
 
+用 `upsert_stories` 的 `steps.upsert` 修改履约故事时，`values` 按顶层字段合并。只传 `{ payment_proof_id: 'trace-88' }` 会保留原有 `id`，传 `{}` 会保留全部样本值。对象和数组字段整体更新。用 `removeValues: ['memo']` 显式删除字段，可同时修改其他字段。需要整体替换时单独传 `replaceValues`，传 `replaceValues: {}` 可清空样本。删除和替换仍须满足模型的必填约束。提交完整 `story` 仍会整体替换该故事。
+
 `MODEL_OPERATORS` 和 `executeOperator` 用于服务侧编排与测试。私有变更函数和 `testing/runMutation.ts` 不对外导出。
 
 ```sh

@@ -41,6 +41,8 @@ Use `tracesTo` on a downstream record or domain `thing` to name the upstream `ta
 
 Entity references accept the key or UUID. A batch generates one transaction with forward and inverse patches. Editing a single entity or relationship uses a one-item array.
 
+When editing a fulfillment story with `upsert_stories`, `steps.upsert` merges `values` by top-level field. Sending only `{ payment_proof_id: 'trace-88' }` preserves the existing `id`. An empty `values` object preserves all sample values. Supply complete values for object and array fields. Use `removeValues: ['memo']` to delete a field while updating other fields. To replace all sample values, send `replaceValues` alone. Use `replaceValues: {}` to clear them. Required inputs still apply. Submitting a full `story` still replaces the whole story.
+
 `MODEL_OPERATORS` and `executeOperator` are for service-side orchestration and tests. Private mutators and `testing/runMutation.ts` are not package exports.
 
 ```sh

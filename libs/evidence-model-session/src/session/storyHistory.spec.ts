@@ -9,6 +9,120 @@ import { removeAttributeMutator } from '../mutations/attributeMutations.js';
 import { deleteRuleMutator } from '../mutations/ruleMutations.js';
 import { createModelSession } from './createModelSession.js';
 
+function paymentSession() {
+  const document = createProcurementModel();
+  const story = createPaymentStory();
+  const payment = document.entities.find((e) => e.key === 'request.payment')!;
+  payment.attributes!.push({
+    name: 'memo',
+    label: '备注',
+    meaning: '付款备注',
+    valueType: 'string',
+    required: false,
+  });
+  story.steps[1]!.values.memo = '首款';
+  document.stories.push(story);
+  const session = createModelSession({ document });
+  const request = () => session.getDocument().stories[0]!.steps[1]!;
+  const edit = (patch: {
+    values?: Record<string, unknown>;
+    removeValues?: string[];
+    replaceValues?: Record<string, unknown>;
+  }) =>
+    session.dispatch({
+      operator: 'upsert_stories',
+      input: {
+        stories: [
+          {
+            kind: 'fulfillment',
+            storyId: story.id,
+            steps: { upsert: [{ id: 'request', ...patch }] },
+          },
+        ],
+      },
+    });
+  return { session, request, edit };
+}
+
+it('merges local sample fields and makes explicit deletion and replacement reversible', () => {
+  const { session, request, edit } = paymentSession();
+  const original = request();
+  edit({ values: { requested_minor_units: 350 } });
+  expect(request()).toEqual({
+    ...original,
+    values: { ...original.values, requested_minor_units: 350 },
+  });
+  const merged = request();
+  edit({ values: {} });
+  expect(request()).toEqual(merged);
+  edit({
+    removeValues: ['memo'],
+    values: { requested_minor_units: 400 },
+  });
+  const replacement = {
+    requested_minor_units: 400,
+    expired_at: original.values.expired_at,
+  };
+  expect(request().values).toEqual(replacement);
+  expect(session.undo()).toBe(true);
+  expect(request()).toEqual(merged);
+  expect(session.redo()).toBe(true);
+  expect(request()).not.toHaveProperty('removeValues');
+  expect(request().values).not.toHaveProperty('memo');
+  expect(session.undo()).toBe(true);
+  edit({ replaceValues: replacement });
+  expect(request().values).toEqual(replacement);
+  expect(request()).not.toHaveProperty('replaceValues');
+  expect(session.undo()).toBe(true);
+  expect(request()).toEqual(merged);
+});
+
+it('allows explicitly clearing a sample when its inputs are optional', () => {
+  const document = createProcurementModel();
+  const story = createPaymentStory();
+  document.stories.push(story);
+  const confirmation = document.entities.find(
+    (e) => e.key === 'confirmation.payment',
+  )!;
+  confirmation.attributes!.find(
+    (a) => a.name === 'paid_minor_units',
+  )!.required = false;
+  const next = executeOperator(document, {
+    operator: 'upsert_stories',
+    input: {
+      stories: [
+        {
+          kind: 'fulfillment',
+          storyId: story.id,
+          steps: { upsert: [{ id: 'confirm', replaceValues: {} }] },
+        },
+      ],
+    },
+  });
+  expect(next.document.stories[0]!.steps[2]!.values).toEqual({});
+});
+
+it('rejects conflicting or unknown sample edits without changing history', () => {
+  const { session, edit } = paymentSession();
+  const before = session.getDocument();
+  for (const patch of [
+    {
+      values: { requested_minor_units: 150 },
+      removeValues: ['requested_minor_units'],
+    },
+    { replaceValues: {}, values: {} },
+    { replaceValues: {}, removeValues: ['expired_at'] },
+    { removeValues: ['memo', 'unknown'] },
+    { removeValues: ['memo', 'memo'] },
+    { removeValues: ['requested_minor_units'] },
+    { replaceValues: {} },
+  ]) {
+    expect(() => edit(patch)).toThrow();
+    expect(session.getDocument()).toBe(before);
+  }
+  expect(session.undo()).toBe(false);
+});
+
 it('rolls back broken dependencies and fork anchors and records edits in session history', () => {
   const document = createProcurementModel();
   const story = createPaymentStory();
