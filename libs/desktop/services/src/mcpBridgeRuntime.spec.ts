@@ -161,11 +161,12 @@ it('keeps the renderer authorization ticket and rejects another window’s reply
       success: true,
       result: { success: true },
     });
-    expect(await pending).toMatchObject({
-      content: [
-        { type: 'text', text: expect.stringContaining('"success": true') },
-      ],
+    const reply = await pending;
+    expect(reply).toMatchObject({
+      content: [{ type: 'text', text: expect.any(String) }],
     });
+    const [{ text }] = reply.content as [{ text: string }];
+    expect(JSON.parse(text)).toMatchObject({ success: true });
   } finally {
     await client.close();
     await runtime.dispose();
