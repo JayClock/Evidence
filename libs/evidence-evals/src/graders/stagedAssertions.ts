@@ -6,7 +6,9 @@ import {
 import {
   indexAggregateOwnerParties,
   isContextEntity,
+  isContractEntity,
   isFulfillmentConfirmation,
+  isFulfillmentRequest,
   isParticipantEntity,
   isPartyRole,
   type DomainModelDocument,
@@ -152,6 +154,18 @@ export function stagedIssues(
     const root = byKey(rootKey);
     const writer = byKey(writerKey);
     const story = document.domainStories?.find(({ id }) => id === storyId);
+    const tradingEvidence = (model: DomainModelDocument) =>
+      model.entities.filter(
+        (entity) =>
+          isContractEntity(entity) ||
+          isFulfillmentRequest(entity) ||
+          isFulfillmentConfirmation(entity),
+      );
+    const existing = new Set(tradingEvidence(before).map(({ id }) => id));
+    if (tradingEvidence(document).some(({ id }) => !existing.has(id)))
+      issues.push(
+        `domainAutonomy: unexpected contract or fulfillment evidence in ${storyId}`,
+      );
     const writesRoot = (step: NonNullable<typeof story>['steps'][number]) =>
       step.actingRoleRef === writer?.id && step.entityRef === root?.id;
     const create = story?.steps.find(

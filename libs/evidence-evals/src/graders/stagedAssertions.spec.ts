@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createEvidenceTools } from '@evidence/mcp';
+import { createProcurementModel } from '@evidence/model-core/testing';
 import { parse } from 'yaml';
 import { expect, it } from 'vitest';
 import {
@@ -289,6 +290,27 @@ it('SE04 requires the local writer and a before-write rule on the domain root', 
       100,
     ).reason,
   ).toContain('domainAutonomy: asset-ledger-lifecycle');
+
+  const procurement = createProcurementModel();
+  const withContract = {
+    ...metadata.finalDocument,
+    entities: [...metadata.finalDocument.entities, ...procurement.entities],
+    relationships: [
+      ...metadata.finalDocument.relationships,
+      ...procurement.relationships,
+    ],
+  };
+  expect(
+    gradeSensors({ ...metadata, finalDocument: withContract }, checks, 100)
+      .reason,
+  ).toContain('domainAutonomy: unexpected contract or fulfillment evidence');
+  expect(
+    gradeSensors(
+      { ...metadata, beforeDocument: procurement, finalDocument: withContract },
+      checks,
+      100,
+    ).pass,
+  ).toBe(true);
 });
 
 it('SE06 requires an authored denial and a successful API gate after the edit', async () => {

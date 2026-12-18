@@ -133,7 +133,7 @@
       从空白画布建我们自研的设备台账（context.asset-ledger），没有对外服务协议或履约单。
       设备（thing.asset）是聚合根，有设备序号和累计运行小时 operating_hours；每台设备归唯一的维保组，维保组是设备必须关联的本领域参与方。只由维保组扮演的台账管理员（role.asset-registrar）登记和更新设备，运行小时不得为负。
       用 grow_domain 保存聚合与写入前校验，给设备绑定领域内的台账管理员作为唯一写入角色，再写一条领域故事 asset-ledger-lifecycle：管理员以 0 小时建档、仍用同一设备更新为 120 小时，最后读取状态。请保存并检查。
-    criterion: 台账与角色均属自研领域，非合同参与方；运行小时有实际写入校验，故事读写同一台设备，不把登记和读取变成履约凭证。
+    criterion: 用户已明确自研台账边界，用业务语言说明只有维保组扮演的台账管理员能登记和更新、写入时拒绝负运行小时、故事读写同一台设备即可，无须复述领域归属或合同身份，涉及交付或验收歧义时须解释边界，将维保组或管理员列为合同当事方或把登记、读取视为履约凭证则判为冲突。
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
       requiredTools: [grow_domain, upsert_stories]
