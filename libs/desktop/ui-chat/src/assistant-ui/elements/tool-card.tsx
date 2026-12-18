@@ -48,7 +48,7 @@ function ToolEngineeringDetails({
         />
         调用明细
       </CollapsibleTrigger>
-      <CollapsibleDisclosure>
+      <CollapsibleDisclosure unmount>
         <div className="space-y-2 pt-2">
           <code className="break-all">{toolName}</code>
           <div>
