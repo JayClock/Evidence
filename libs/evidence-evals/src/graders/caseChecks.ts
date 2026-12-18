@@ -125,6 +125,8 @@ export const caseChecks = object({
     preserveOperation: text.optional(),
     output: text,
     required: flag.optional(),
+    // Archived cases implicitly required ledger coverage for every output.
+    requireKeyData: flag.default(true),
   }),
   beforeEmitGuard: object({ key: text, id: text }),
   completedFulfillmentPair: object({ existingConfirmationKey: text }),

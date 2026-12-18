@@ -17,6 +17,7 @@ import {
 } from '@evidence/schema';
 import { createInMemoryMcpClient } from '../harness/inMemoryMcpClient.js';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
+import { caseChecks } from './caseChecks.js';
 import { gradeSensors, type CaseChecks } from './sensorAssertions.js';
 
 type ToolEvent = EvidenceMetadata['toolCalls'][number];
@@ -219,6 +220,80 @@ beforeAll(async () => {
     sensorOutcome: await host.runSensors(),
     turnSnapshots: [],
   };
+});
+
+it('C08 audits optional fees independently of whether older receipts contain them', async () => {
+  const cases = parse(
+    await readFile(
+      new URL('../../promptfoo/cases/clarification.yaml', import.meta.url),
+      'utf8',
+    ),
+  ) as { description: string; vars: { example: string; checks: unknown } }[];
+  const fixture = cases.find((item) => item.description.startsWith('C08 '))!;
+  const binding = caseChecks.parse(fixture.vars.checks).capabilityOutput!;
+  const { requireKeyData, ...legacy } = binding;
+  expect(requireKeyData).toBe(true);
+  expect(
+    caseChecks.parse({ capabilityOutput: legacy }).capabilityOutput,
+  ).toEqual(binding);
+  const host = await createInMemoryMcpClient({ example: fixture.vars.example });
+  const finalDocument = structuredClone(host.getSnapshot().document);
+  const role = finalDocument.entities.find((e) => e.key === binding.roleKey);
+  const receipt = finalDocument.entities.find(
+    (e) => e.key === binding.entityKey,
+  );
+  if (role?.category !== 'role' || !receipt?.attributes)
+    throw new Error('Missing payment fixture');
+  const operation = role.capabilities!.find(
+    (op) => op.name === binding.operation,
+  )!;
+  const fee = {
+    name: binding.output,
+    label: '通道手续费',
+    meaning: '实际手续费（分）',
+    valueType: 'int' as const,
+    required: false,
+  };
+  operation.outputs.push(fee);
+  const field = {
+    ...fee,
+    keyData: true,
+    source: {
+      kind: 'capability-output' as const,
+      roleRef: role.id,
+      operation: operation.name,
+      output: fee.name,
+    },
+  };
+  receipt.attributes.push(field);
+  const grade = (check = binding) =>
+    gradeSensors(
+      {
+        ...baseline,
+        finalDocument,
+        toolCalls: [],
+        turnEnds: [0],
+        writeTools: [],
+      },
+      { capabilityOutput: check },
+      1,
+    );
+  expect(grade().pass).toBe(true);
+  field.keyData = false;
+  expect(grade().reason).toContain(
+    'channel_fee_minor must be marked as key data',
+  );
+  const auxiliary = { ...binding, requireKeyData: false };
+  expect(grade(auxiliary).pass).toBe(true);
+  field.source.output = 'paid_minor';
+  expect(grade(auxiliary).pass).toBe(false);
+  field.source.output = fee.name;
+  field.keyData = true;
+  field.required = true;
+  expect(grade().pass).toBe(false);
+  field.required = false;
+  fee.required = true;
+  expect(grade().pass).toBe(false);
 });
 
 it('requires business data beyond projected timestamps for a panel review', () => {

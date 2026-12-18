@@ -1234,16 +1234,22 @@ export function gradeSensors(
           ),
       ) ||
       (required !== undefined && field?.required !== required) ||
-      field?.keyData !== true ||
       source?.kind !== 'capability-output' ||
       source.roleRef !== role.id ||
       source.operation !== operation ||
       source.output !== output
     )
       failures.push('capabilityOutput');
-  }
-  if (checks.capabilityOutput)
+    if (
+      checks.capabilityOutput.requireKeyData &&
+      field &&
+      field.keyData !== true
+    )
+      failures.push(
+        `capabilityOutput: ${entityKey}.${attribute} must be marked as key data`,
+      );
     record('capabilityOutput', 'finalDocument/entities');
+  }
   if (checks.attributeLabel) {
     const { key, name, label } = checks.attributeLabel;
     if (
