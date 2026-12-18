@@ -15,7 +15,7 @@ covers:
 # Build Your First Model in 15 Minutes
 
 <script setup>
-import { withBase } from 'vitepress'
+import DemoFilm from '../../.vitepress/theme/DemoFilm.vue'
 </script>
 
 This tutorial takes you from plain business text to an AI-drafted Fulfillment Model, human turn review with locked CEL derivations, exported OpenAPI 3.1 contracts, and black-box HTTP verification.
@@ -33,18 +33,18 @@ On the start screen, you can begin in two ways:
 - **Built-in Starter Templates**: Create a workspace from `procurement`, `subscription`, `service_blueprint`, or `blank`.
 - **Import Text & Draft with AI (used in this walkthrough)**: Paste the scenario below into the home-screen composer. Contract and service blueprint presets are also available.
 
-> A buyer orders 12 units directly from a supplier at 1,250 minor units each. The server computes the order total upon signing. The buyer confirms payment with a payment-channel trace, the supplier delivers goods, and the buyer confirms received quantity using a dispatch note. When delivery falls short, keep the delivery request open until the supplier fulfills the remainder.
+> A buyer orders three items at ¥15 each. The system calculates the total. After payment, the buyer requests delivery. The supplier must deliver all items within 72 hours of that request and provide a dispatch note. Invoicing requires both payment and delivery receipts.
 
 Select **Start AI Drafting** to open a local draft. Review signing, payment, and delivery in the script view, including the simulated amounts and supporting records. Add comments where the model needs a correction, then submit them together. After review, choose **Save to Local Project…**.
 
 ## Step 2: Review on the Canvas and Lock Server-Side Derivation
 
-1. **Selection-Scoped Clarification**: Select the delivery request on the auto-laid-out canvas and press `/` to ask with context: _"Who is responsible for completing a partial delivery, and which document proves the received count?"_ Verify `responsibleRoleRef` and supporting references.
+1. **Selection-Scoped Clarification**: Select the delivery request on the auto-laid-out canvas and press `/` to ask with context: _"When does the 72-hour window start, and which document proves full delivery on time?"_ Verify `responsibleRoleRef` and supporting references.
 2. **Audit the Ledger & Lock CEL Derivation**: Press `Cmd/Ctrl+1` to open the **Total Ledger**. Expand `total_amount_minor` on the order:
    - `quantity` and `unit_price_minor` are contract terms. The caller supplies both values when signing directly or accepting a quotation. The contract stores the agreed values as a snapshot.
    - `total_amount_minor` must bind to a **CEL derivation rule (`quantity * unit_price_minor`)** with conflicting input sources removed so clients cannot override the payable amount. See [Server-Side CEL & Capability Outputs](../how-to/cel-derivation).
 3. **Review the checkpoint**. A completed turn applies automatically. Inspect story changes or restore a checkpoint from the summary bar.
-4. **Review the story and contract**: Select the story in the flow navigator and confirm the order total is `15,000` minor units. Press `Cmd/Ctrl+E` to open the Delivery Center. Review preflight blockers, then check the projected OpenAPI routes and examples for that story.
+4. **Review the story and contract**: Select the story in the flow navigator and confirm the order total is `4,500` minor units. Press `Cmd/Ctrl+E` to open the Delivery Center. Review preflight blockers, then check the projected OpenAPI routes and examples for that story.
 
 ## Step 3: Export Contracts and Hand Off to Implementers
 
@@ -82,10 +82,12 @@ pnpm evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
 
 If any step fails, check `.evidence/acceptance/index/triage.json` and the first failing step's HTTP status, response shape, or assertion — such as returning `422 input.forbiddenField` when a client attempts to supply `total_amount_minor`, or returning valid HAL `_links` and `Location` headers. You can also press `Shift+D` in the desktop workbench to debug steps in place against your backend. See [The Three Independent Gates](../concepts/three-gates).
 
-## Walkthrough · Drafting and Reviewing Three Documents
+<span id="walkthrough-·-drafting-and-reviewing-three-documents"></span>
 
-<div class="ev-media-frame">
-  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="Drafting and reviewing three documents from source text" :poster="withBase('/media/draft-review.jpg')" :src="withBase('/media/draft-review.mp4')"></video>
-</div>
+## How do the two signing paths differ?
 
-> Watch a buyer’s inquiry turn into three documents. The operator enters the source text, answers Pi’s follow-up, accepts the changes, and inspects the inquiry, quotation, and order on the canvas. Model response times have been shortened in the recording.
+<DemoFilm scene="draft-review" title="Draft a purchase and review the assumptions">
+  The direct order totals 3 × 1,500 = 4,500 minor units. Check the delivery request time and the deadline 72 hours later, then review the assumptions proposed by the AI.
+</DemoFilm>
+
+In the reference project `examples/commodity-rfp`, `order-from-quotation` signs a separate order for 12 × 1,250 = 15,000 minor units. The server calculates totals on both paths.

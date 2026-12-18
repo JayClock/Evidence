@@ -21,6 +21,8 @@ covers:
 
 问题不在模型“不够聪明”，而在一次性喂给了过载的上下文，又缺少独立于实现代码的外部考卷。`evidence export` 导出的 `.evidence/` 目录把这两件事拆开解决：用切片索引做渐进式按需读取，用独立于业务代码的 HTTP 黑盒套件做真实验收。
 
+**从业务变更追到验收。** 先看[接入云桥代付](../guide/examples#payment-channel)如何让三条旅程复用原来的到账条件。新增查阅故事时，保留原有读者，明确列出拒绝方，并针对保存的模型运行 API 阶段门禁。再看[采购签约的工程视角](./ci-gates#http-acceptance)，核对真实服务返回的 `201` 与 `422`。API 门禁检查契约，HTTP 验收还要实际发出请求并核对响应。
+
 ## 1. 把 `.evidence/` 当作下游的按需索引工作区
 
 运行 `evidence export` 时，CLI 会在业务仓库自动生成渐进式入口：`.evidence/INDEX.md`，并在根目录 `AGENTS.md`（以及已经存在的 `CLAUDE.md`）中维护一段 `<!-- EVIDENCE:START --> ... <!-- EVIDENCE:END -->` 受管区块（如不需要同步根指令文件，可加 `--no-agents-md` 或在 `.evidence/config.json` 设置 `delivery.agentsMd: false`）。

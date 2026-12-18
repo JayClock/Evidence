@@ -1,9 +1,23 @@
+import { readdirSync } from 'node:fs';
 import { defineConfig } from 'vitepress';
 
 const repo = 'https://github.com/JayClock/Evidence';
 const base = process.env.DOCS_BASE || '/';
 
+// Legacy recordings share three of the new stems. Only offer a player when
+// the complete edition, including both tracks, is available in the build.
+const media = new Set(
+  readdirSync(new URL('../public/media/', import.meta.url)),
+);
+const films = [...media]
+  .filter((file) => file.endsWith('.mp4'))
+  .map((file) => file.slice(0, -4))
+  .filter((id) =>
+    ['.jpg', '.zh-CN.vtt', '.en.vtt'].every((ext) => media.has(id + ext)),
+  );
+
 export default defineConfig({
+  vite: { define: { __EVIDENCE_FILMS__: JSON.stringify(films) } },
   title: 'Evidence',
   base,
   cleanUrls: true,

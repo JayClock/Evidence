@@ -18,7 +18,7 @@ covers:
 # Integrate CI Contract & Acceptance Gates
 
 <script setup>
-import { withBase } from 'vitepress'
+import DemoFilm from '../../.vitepress/theme/DemoFilm.vue'
 </script>
 
 Evidence exports managed GitHub Actions workflows alongside OpenAPI specs and acceptance manifests so static checks, contract compatibility, and post-deploy black-box tests run automatically.
@@ -118,10 +118,12 @@ Evidence intentionally does not write application code; instead, it connects par
 1. **Shared Types & Mock Starting Points**: `.evidence/delivery/release/openapi.json` is a **standard OpenAPI 3.1 specification with zero `x-evidence-*` extensions**, pre-populated with story-derived request and read-only response examples. Until native generators on the [Roadmap](https://github.com/JayClock/Evidence/blob/main/ROADMAP.md) land, teams can plug `openapi.json` straight into standard OpenAPI ecosystem tools such as `openapi-typescript`, `orval`, Prism, or MSW to derive frontend/backend types and mock servers—unblocking UI work before backend persistence exists.
 2. **Hurl-Inspired Black-Box HTTP E2E Pipeline**: `.evidence/acceptance/evidence-acceptance.json` (paired with the generated Bruno `.bru` collection and endpoint slice index) compiles domain stories into a repeatable HTTP pipeline. Sharing the declarative spirit of tools like Hurl, `evidence test` adds dynamic `Location` and HAL hypermedia link following, async `ev:result` polling, `readOnly` override rejections (`422` / `409`), and response schema drift checks. For incremental slice-based local coding, see [Driving AI Coding with Evidence](./ai-coding-workflow).
 
-## Walkthrough · Sync Check & Overdue Payment Rejection
+<span id="walkthrough-·-sync-check-overdue-payment-rejection"></span>
 
-<div class="ev-media-frame">
-  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="Sync check and overdue payment acceptance test" :poster="withBase('/media/http-acceptance.jpg')" :src="withBase('/media/http-acceptance.mp4')"></video>
-</div>
+## Test the purchase contract endpoint
 
-> Terminal capture excerpt: `WS` points to `examples/column-subscription` and `TEST_URL` targets a test backend. Subscription and billing return `201`, while confirmation at hour 25 returns the expected `409`.
+<DemoFilm scene="http-acceptance" title="Can a buyer override the calculated total?">
+  In the procurement example, test against the built-in stub first, then switch to the local reference service. Direct signing returns 201 and 4,500 minor units. Supplying the read-only total returns 422 with a pointer to /total_amount_minor.
+</DemoFilm>
+
+The recording checks two requests against the local service. Keep the target, status, error pointer and executed assertions for each request separate from the stub results.

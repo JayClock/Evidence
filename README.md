@@ -25,9 +25,14 @@
 **Evidence** 是一个**不负责写业务代码**、专注业务逻辑分析的建模工作台。它通过底层 **Schema 核心协议（FM + CEL）** 约束业务，结构化产出系统必须记录哪些核心凭证数据、数据之间如何相互引用、以及哪些数值必须由服务端核算，沉淀出一份**无歧义的数据与履约模型**；随后再从同一份模型投影出 **OpenAPI 3.1 契约** 与 **端到端 HTTP 黑盒验收套件**，为任意语言栈的实现提供不可伪造的交付基线。
 
 <div align="center">
-  <img src="apps/docs/public/media/draft-review.jpg" alt="Evidence 桌面工作台：从原文起草凭证并逐轮审阅" width="90%" />
+  <a href="https://jayclock.github.io/Evidence/#overview">
+    <picture>
+      <source type="image/jpeg" srcset="apps/docs/public/media/overview.jpg" />
+      <img src="apps/docs/public/diagrams/workflow-zh.svg" alt="扣款 39 元后，平台凭什么开通专栏？" width="90%" />
+    </picture>
+  </a>
   <br />
-<sub>Evidence 桌面工作台提供 AI 起草、故事审阅与 Checkpoint 回退</sub>
+  <a href="https://jayclock.github.io/Evidence/#overview">观看演示 · 扣款 39 元后，平台凭什么开通专栏？</a>
 </div>
 
 ---
@@ -161,9 +166,14 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 | **逾期 26 小时**（`late-settlement`）   | 跨两个 24 小时计费区间各扣 `2,500` 分，实付及发票为 `80,000` 分。 |
 
 <div align="center">
-  <img src="apps/docs/public/media/story-whatif.jpg" alt="What-If 异常推演：查看被冻结的下游步骤并续写异常分支" width="90%" />
+  <a href="https://jayclock.github.io/Evidence/how-to/story-and-whatif#freight">
+    <picture>
+      <source type="image/jpeg" srcset="apps/docs/public/media/freight.jpg" />
+      <img src="apps/docs/public/diagrams/workflow-zh.svg" alt="货主签收后，晚到 26 小时的运费如何从 850 元降至 800 元？" width="90%" />
+    </picture>
+  </a>
   <br />
-  <sub>业务流第 8 步「卸货送达申请」：选择「超时确认」实时定位被冻结的后续步骤，并可让 AI 续写异常处置分支</sub>
+  <a href="https://jayclock.github.io/Evidence/how-to/story-and-whatif#freight">观看演示 · 货主签收后，晚到 26 小时的运费如何从 850 元降至 800 元？</a>
 </div>
 
 ---

@@ -30,6 +30,30 @@ The `examples/` directory contains ten core business workspaces, one advanced as
 | **L3 · Multi-Channel Negotiation**                         | `multi-channel-retail` (Multi-Channel Retail)               | Price a multi-SKU basket, or negotiate two rounds of B2B offers. Both channels sign the same order contract; acceptance verifies that clients cannot override negotiated terms.                                                                                                                                                                      |
 | **L3 · Async Testing**                                     | `lab-testing-commission` (Third-Party Testing Commission)   | Qualification and custody gates, delegated callbacks and result polling, and retesting tied to the original sample.                                                                                                                                                                                                                                  |
 
+<script setup>
+import DemoFilm from '../../.vitepress/theme/DemoFilm.vue'
+</script>
+
+## Four questions about a paid column {#subscription}
+
+Open `examples/column-subscription` and choose a question. The Yunqiao change runs in a separate copy. The other three demonstrations use the original example.
+
+<DemoFilm selectable scene="subscription-proof" title="Who can prove the ¥39 payment?">
+  The publisher bills the subscriber. The payment service or prepaid issuer supplies proof. The subscriber records receipt and the publisher verifies it before granting access.
+</DemoFilm>
+
+<DemoFilm selectable scene="payment-channel" title="Can you add Yunqiao and keep both payment methods?">
+  In a copy of the example, add a mandate, payment instruction and transfer receipt for Yunqiao. Replay all three paths separately. Each checks the matching bill, the full ¥39 and the original 24-hour window.
+</DemoFilm>
+
+<DemoFilm selectable scene="royalty" title="Why does the author receive ¥8.40?">
+  Two separate payments of ¥39 total ¥78. The author earns 30%, or ¥23.40. After a ¥15 advance, the settlement receipt records a payment of ¥8.40.
+</DemoFilm>
+
+<DemoFilm selectable scene="discontinued-refund" title="Who gets a refund when publication stops?">
+  The author pays the publisher a ¥100 penalty under the author agreement. Under the subscription contract, the publisher refunds ¥39 to the reader. Each payment has its own receipt.
+</DemoFilm>
+
 ## Engineering Workflows
 
 - [Ingestion playground](https://github.com/JayClock/Evidence/tree/main/examples/workflows/ingestion-playground/README.md): draft from public contract clauses, a service blueprint, or an ambiguous spoken requirement.

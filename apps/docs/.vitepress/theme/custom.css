@@ -39,18 +39,3 @@
   font-size: 0.875rem;
   color: var(--vp-c-text-2);
 }
-
-.ev-media-frame {
-  margin: 1rem 0 0.5rem;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 12px;
-  overflow: hidden;
-  background: #0f172a;
-}
-
-.ev-media-frame img,
-.ev-media-frame video {
-  display: block;
-  width: 100%;
-  height: auto;
-}

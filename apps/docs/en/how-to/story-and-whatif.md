@@ -16,7 +16,7 @@ covers:
 # Review Stories & Run What-If Breach Simulations
 
 <script setup>
-import { withBase } from 'vitepress'
+import DemoFilm from '../../.vitepress/theme/DemoFilm.vue'
 </script>
 
 Domain stories turn a static model into a step-by-step timeline. Inside the desktop workbench, you can author FM-compliant stories, review primary flows offline, inspect cross-contract `plays_role` collaborations, and trigger **What-If breach simulations** at any fulfillment request.
@@ -71,10 +71,14 @@ Press `Alt+D` to open the **Delivery Center** and jump from the story browser in
 
 Choose a read story and a GET to review its readers. Removing a reader adds a 403 test and saves the story as `authored`. Keep at least one reader. Open the Bruno preview to inspect the copied prerequisites. The gap list shows operations on active entities. Select an operation there to ask AI for a story.
 
-## Walkthrough · Simulating Late Delivery from Unloading
+## Compare late payments and late deliveries
 
-<div class="ev-media-frame">
-  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="Simulating late delivery from unloading request" :poster="withBase('/media/story-whatif.jpg')" :src="withBase('/media/story-whatif.mp4')"></video>
-</div>
+<DemoFilm scene="story-whatif" title="What if payment confirmation arrives late?">
+  The third-party payment window closes 24 hours after billing. A late confirmation interrupts steps 3, 8, 9 and 10, including the request for access. Restore the normal flow to check the original receipt. This offline replay leaves the prepaid plan’s HTTP 409 case untested.
+</DemoFilm>
 
-> At step 8, the operator selects late delivery, checks which downstream steps are blocked, and asks the assistant to draft a reinspection request and receipt. The recording ends with the proposed changes ready for review. Model response times have been shortened in the recording.
+<span id="walkthrough-·-simulating-late-delivery-from-unloading"></span>
+
+<DemoFilm scene="freight" title="Why does a 26-hour delay reduce freight from ¥850 to ¥800?">
+  After the shipper signs, the delivery receipt triggers two daily deductions of ¥25. Both the payment and the invoice are ¥800. The scoped HTTP check targets the local settlement service, with doubles for waybills and matching. It covers signed deliveries only.
+</DemoFilm>

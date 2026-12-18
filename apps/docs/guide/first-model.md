@@ -15,7 +15,7 @@ covers:
 # 十五分钟建立第一个模型
 
 <script setup>
-import { withBase } from 'vitepress'
+import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 </script>
 
 本教程带你从一段自然语言业务描述出发，通过桌面端 AI 起草履约模型、在画布上逐轮审阅并锁定 CEL 派生规则、导出 OpenAPI 与验收套件，并最终对后端执行 HTTP 黑盒验收。
@@ -33,18 +33,18 @@ import { withBase } from 'vitepress'
 - **使用内置模板**：新建项目时可直接选择 `procurement`（商品采购）、`subscription`（专栏订阅）、`service_blueprint`（服务蓝图起点）或 `blank`（空白模型）；
 - **从业务资料起草（本教程演示）**：在首页起草区粘贴以下业务约定。回访时可按 `Cmd/Ctrl+I` 展开起草区。
 
-> 采购方直接向供应商订购 12 件商品，每件 1,250 分。服务端签约时核定总价。采购方凭渠道流水确认付款，供应商交货，采购方凭发货单确认收到的件数。少交时保留交货申请，待供应商补齐。
+> 采购方向供货方订购 3 件商品，每件 15 元，总价由系统核算。付款后采购方提交交付申请，供货方应在申请发起后 72 小时内交齐并提供发货单。开票要有付款和交付回执。
 
 点击「开始 AI 起草」打开本机草稿。在全景剧本中审阅签约、付款、交货和收货的顺序，核对模拟金额与单据。需要修订时在步骤或字段上批注，再一次提交。审阅后用「保存到本地项目…」选择目录。
 
 ## 第二步：带着画布选区审阅并锁定派生规则
 
-1. **空间指针追问**：在自动布局后的画布中点击「交货申请」，按 `/` 打开对话（会自动携带当前选区），追问「谁负责补齐少交的商品，哪份凭证用来核对实收件数？」，核对 `responsibleRoleRef` 与引用关系。
+1. **空间指针追问**：在自动布局后的画布中点击「交货申请」，按 `/` 打开对话（会自动携带当前选区），追问「72 小时从哪一步起算，哪份凭证可以证明按时交齐？」，核对 `responsibleRoleRef` 与引用关系。
 2. **检查总台账与服务端派生**：按 `Cmd/Ctrl+1` 打开「总台账」。找到订单的 `total_amount_minor`（总价）字段：
    - 数量（`quantity`）和单价（`unit_price_minor`）是合同条款。直签和接受报价签约时，调用方都要提交这两个值，合同保存签约时的快照。
    - 总价必须绑定为 **CEL 派生规则（`quantity * unit_price_minor`）**，并移除与之冲突的输入来源，确保调用方无法在签约接口传入伪造总价。[详细原理见锁定 CEL 派生与能力输出](../how-to/cel-derivation)
 3. **检查本轮 Checkpoint**。写入完成后自动生效，可在摘要条查看故事变化或恢复历史版本。
-4. **核对故事与交付**：在流程导航中选中业务故事，确认订单总价显示为 `15,000` 分。按 `Cmd/Ctrl+E` 打开交付中心，先检查阻断项，再按故事核对 OpenAPI 端点与样例。
+4. **核对故事与交付**：在流程导航中选中业务故事，确认订单总价显示为 `4,500` 分。按 `Cmd/Ctrl+E` 打开交付中心，先检查阻断项，再按故事核对 OpenAPI 端点与样例。
 
 ## 第三步：导出契约并交给后端实现
 
@@ -82,10 +82,12 @@ pnpm evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
 
 若测试出现红灯，先对照 `.evidence/acceptance/index/triage.json` 与第一条失败步骤的状态码排查（例如尝试手填总价时是否返回预期的 `422 input.forbiddenField`，或 `Location` / HAL `_links` 是否可继续追踪后续步骤）；也可以在桌面端按 `Shift+D` 切入工程视角，直接对运行中的测试服务做单步链式联调。[了解三道关卡各自的职责](../concepts/three-gates)
 
-## 演示 · 从原文起草并审阅三份凭证
+<span id="演示-·-从原文起草并审阅三份凭证"></span>
 
-<div class="ev-media-frame">
-  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="从原文起草并审阅三份凭证" :poster="withBase('/media/draft-review.jpg')" :src="withBase('/media/draft-review.mp4')"></video>
-</div>
+## 直签与报价签约怎样核对？
 
-> 录屏中先输入商品询价原文，再回答 Pi 的追问。点击「保留修改」后，在画布上查看商品询价书、报价单和商品订单。片中剪短了模型响应的等待时间。
+<DemoFilm scene="draft-review" title="从采购原文起草并拍板">
+  这份直签草稿的总价是 3 × 1,500 = 4,500 分。核对交付申请的时间和 72 小时后的截止时间，再确认 AI 提出的待定事项。
+</DemoFilm>
+
+切换到参考示例 `examples/commodity-rfp` 的 `order-from-quotation` 时，经报价签约的另一笔订单为 12 × 1,250 = 15,000 分。两条路径都由服务端核定总价。

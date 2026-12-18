@@ -25,9 +25,14 @@ Reframe the problem around its core business agreement: a CRM is fundamentally a
 **Evidence** is a modeling workbench that **intentionally does not write application code**. Constrained by an underlying **Schema core protocol (FM + CEL)**, it structurally captures what core evidence records a system must keep, how records reference one another, and how server-side rules calculate results—yielding an unambiguous model. From that same model, it projects standard **OpenAPI 3.1 contracts** and **end-to-end HTTP acceptance suites** to keep any backend implementation honest.
 
 <div align="center">
-  <img src="apps/docs/public/media/draft-review.jpg" alt="Evidence Desktop Workbench — AI Draft and Story Review" width="90%" />
+  <a href="https://jayclock.github.io/Evidence/en/#overview">
+    <picture>
+      <source type="image/jpeg" srcset="apps/docs/public/media/overview.jpg" />
+      <img src="apps/docs/public/diagrams/workflow-en.svg" alt="After a ¥39 charge, what lets the publisher grant access?" width="90%" />
+    </picture>
+  </a>
   <br />
-<sub>Desktop Workbench with story review, AI turns, and checkpoint history</sub>
+  <a href="https://jayclock.github.io/Evidence/en/#overview">Watch · After a ¥39 charge, what lets the publisher grant access?</a>
 </div>
 
 ---
@@ -161,9 +166,14 @@ In `examples/freight-dispatch`, unloading receipts in the transport contract dri
 | **26 hours late** (`late-settlement`)    | Two started 24-hour windows deduct `2,500` each (`5,000` total); invoice drops to `80,000`. |
 
 <div align="center">
-  <img src="apps/docs/public/media/story-whatif.jpg" alt="What-If Breach Simulation — Frozen Steps and AI Remedy Branch" width="90%" />
+  <a href="https://jayclock.github.io/Evidence/en/how-to/story-and-whatif#freight">
+    <picture>
+      <source type="image/jpeg" srcset="apps/docs/public/media/freight.jpg" />
+      <img src="apps/docs/public/diagrams/workflow-en.svg" alt="How does a 26-hour delay reduce freight from ¥850 to ¥800 after sign-off?" width="90%" />
+    </picture>
+  </a>
   <br />
-  <sub>Step 8 (Unloading Request): selecting the late-confirmation hypothesis freezes dependent steps and lets AI draft a remedy branch</sub>
+  <a href="https://jayclock.github.io/Evidence/en/how-to/story-and-whatif#freight">Watch · How does a 26-hour delay reduce freight from ¥850 to ¥800 after sign-off?</a>
 </div>
 
 ---

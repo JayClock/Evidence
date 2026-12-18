@@ -18,7 +18,7 @@ covers:
 # 接入 CI 契约与双门禁 HTTP 验收
 
 <script setup>
-import { withBase } from 'vitepress'
+import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 </script>
 
 Evidence 支持将建模产物和自动化门禁直接托管进业务仓库的 Git 工作流，把静态一致性、OpenAPI 兼容性与部署后的黑盒验收串成流水线。
@@ -118,10 +118,12 @@ Evidence 本身不代写前后端业务代码，而是通过导出的标准契�
 1. **前端与后端共享类型与 Mock 起点**：`.evidence/delivery/release/openapi.json` 是**零私有扩展（不含 `x-evidence-*`）的标准 OpenAPI 3.1 文档**，并内嵌了基于领域故事生成的请求与只读响应样例。在路线图中的内建生成器落地前（见 [Roadmap](https://github.com/JayClock/Evidence/blob/main/ROADMAP.md)），前后端团队可直接用 `openapi-typescript`、`orval`、Prism 或 MSW 等 OpenAPI 生态工具生成类型定义（DTO / Client Types）与本地 Mock 服务，让前端开发不阻塞于后端实现。
 2. **类 Hurl 思路的黑盒端到端验证流水线**：`.evidence/acceptance/evidence-acceptance.json`（及自动生成的 Bruno `.bru` 集合、端点切片索引）把领域故事编译成可重复执行的 HTTP 验证流水线——与 Hurl 等声明式 HTTP 测试工具同源，但内置了对 `Location` 与 HAL 超媒体链路的动态追踪、异步 `ev:result` 轮询、`readOnly` 派生字段覆盖拒收（HTTP `422` / `409`）与响应 Schema 漂移检查。本地切片式迭代开发可参阅 [用 Evidence 驱动 AI Coding](./ai-coding-workflow)。
 
-## 演示 · 核对产物并验收逾期付款
+<span id="演示-·-核对产物并验收逾期付款"></span>
 
-<div class="ev-media-frame">
-  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="核对产物并验收逾期付款" :poster="withBase('/media/http-acceptance.jpg')" :src="withBase('/media/http-acceptance.mp4')"></video>
-</div>
+## 实测采购签约接口
 
-> 终端实录节选：`WS` 指向内容专栏订阅案例，`TEST_URL` 指向本地测试服务。订阅和账单各返回 `201`，超时第 25 小时尝试确认到账按契约返回 `409`。
+<DemoFilm scene="http-acceptance" title="服务端如何拒绝调用方覆盖总价？">
+  在商品采购参考示例中，先用内置 Stub 调试，再切换到本地采购参考服务。直接签约返回 201 和 4,500 分。请求中额外提交只读总价，服务返回 422，错误指针指向 /total_amount_minor。
+</DemoFilm>
+
+片中实连只核对直接签约和覆盖总价这两个用例。检查报告时分开记录目标服务、状态码、字段指针和实际命中的断言。

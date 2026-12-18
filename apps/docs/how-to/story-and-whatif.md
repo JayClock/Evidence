@@ -16,7 +16,7 @@ covers:
 # 逐步审阅业务故事与推演 What-If 异常分支
 
 <script setup>
-import { withBase } from 'vitepress'
+import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 </script>
 
 领域故事把静态模型变成可逐步核对的时间线。在桌面端工作台，你可以编写符合履约建模约束的故事、离线审阅主流程、观察跨合同 `plays_role` 角色协作，并在任意履约请求上发起 **What-If 异常假设推演**。
@@ -71,10 +71,14 @@ import { withBase } from 'vitepress'
 
 在「查阅故事」中选中一个 GET，可以直接调整允许查阅的角色。至少保留一名读者。移除角色会生成 403 验收用例，故事随即转为手写，后续自动同步会保留修改。点「查看 Bruno 验收步骤」核对前置流。缺口雷达只列出活跃实体尚未覆盖的操作，可点「AI 生成故事」补齐。
 
-## 演示 · 从卸货申请推演逾期分支
+## 推演付款超时与货运晚到
 
-<div class="ev-media-frame">
-  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="从卸货申请推演逾期分支" :poster="withBase('/media/story-whatif.jpg')" :src="withBase('/media/story-whatif.mp4')"></video>
-</div>
+<DemoFilm scene="story-whatif" title="到账确认晚于截止时间会怎样？">
+  在第三方代付旅程中，账单发出 24 小时后到期。迟到确认使第 3、8、9、10 步中断，读者无法继续申请开通。恢复正常流后，再核对原到账确认。这是离线推演，预付账户清单中的 409 用例另行验证。
+</DemoFilm>
 
-> 录屏中在第 8 步选择「超时后才将货物送达指定卸货地」，查看中断的后续步骤，再请 AI 起草晚到补验申请和补验回执，查看待审修改。片中剪短了模型响应的等待时间。
+<span id="演示-·-从卸货申请推演逾期分支"></span>
+
+<DemoFilm scene="freight" title="晚到 26 小时，运费如何从 850 元变成 800 元？">
+  货主签收后，结算方根据送达回执按两个计费日各扣 25 元。实付与发票都为 800 元。分服务验收只连接本地结算服务，运单与撮合由替身提供，未覆盖货主拒收。
+</DemoFilm>

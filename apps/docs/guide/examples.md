@@ -30,6 +30,30 @@ covers:
 | **L3 · 多渠道协商**                 | `multi-channel-retail`（多渠道零售）                  | 购物车选择多件商品并核算组合价；企业买家两轮协商后接受终版报价。两条渠道共用采购订单合同，验收检查不得覆盖议定金额。                                                                                                                                                                                                |
 | **L3 · 异步检测**                   | `lab-testing-commission`（第三方合规检测委托）        | 资质与采样交接门槛、第三方回调与结果轮询、引用原样品复检。                                                                                                                                                                                                                                                          |
 
+<script setup>
+import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
+</script>
+
+## 专栏订阅的四个业务问题 {#subscription}
+
+打开 `examples/column-subscription`，按问题选择演示。新增云桥支付使用独立副本，其余三个专题使用原始示例。
+
+<DemoFilm selectable scene="subscription-proof" title="谁能证明这笔 39 元已付？">
+  内容提供方出账，第三方支付机构或预付账户发行方出具实付凭证。订阅方登记到账，内容提供方核验后开通。
+</DemoFilm>
+
+<DemoFilm selectable scene="payment-channel" title="新增云桥代付，原渠道还能用吗？">
+  在示例副本里新增云桥委托、指令与划款回执。第三方代付、预付账户和云桥分别回放，三条旅程沿用同一账单、足额 39 元与 24 小时期限的核验条件。
+</DemoFilm>
+
+<DemoFilm selectable scene="royalty" title="为什么作者最终收到 8.40 元？">
+  两笔各 39 元的到账合计 78 元。按创作协议分成 30% 得到 23.40 元，扣除预付的 15 元，结算回执记录实付 8.40 元。
+</DemoFilm>
+
+<DemoFilm selectable scene="discontinued-refund" title="断更后，谁向谁退款或赔偿？">
+  创作协议下，作者向平台支付 100 元违约金。订阅合同下，平台向读者退回 39 元。两项申请各有回执，可分别核对实付金额。
+</DemoFilm>
+
 ## 工程工作流专题
 
 - [起草练习场](https://github.com/JayClock/Evidence/tree/main/examples/workflows/ingestion-playground/README.md)：用公开合同、服务蓝图和口头需求演练渐进起草。
