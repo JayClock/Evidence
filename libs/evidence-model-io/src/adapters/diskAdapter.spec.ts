@@ -118,6 +118,9 @@ describe('writeModelDirectory', () => {
     expect(first.unchanged).toContain(file);
     expect(await readFile(join(root, file), 'utf8')).toBe(bytes);
     expect(first.sourceDigest).toBe(await digest());
+    expect(first.savedDocument).toEqual(
+      (await readModelDirectory(root)).document,
+    );
     model.manifest.name = 'Second edit';
     const second = await commitModelDirectory(root, model, {
       expectedDigest: first.sourceDigest,

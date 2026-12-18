@@ -36,6 +36,20 @@ function setup() {
 afterEach(() => vi.useRealTimers());
 
 describe('live persistence', () => {
+  it('projects the verified disk snapshot with its matching source digest', async () => {
+    const { lane, write, committed, enqueue } = setup();
+    const savedDocument = createEmptyDomainModel({ name: 'parsed' });
+    write.mockResolvedValueOnce({ ...saved('disk'), savedDocument });
+    enqueue(1);
+    await lane.flush();
+    expect(committed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        document: savedDocument,
+        sourceDigest: 'disk',
+        revision: 1,
+      }),
+    );
+  });
   it('debounces in main, serializes active writes and retains the latest waiting revision', async () => {
     const { lane, write, enqueue, committed } = setup();
     let finish!: (result: ReturnType<typeof saved>) => void;

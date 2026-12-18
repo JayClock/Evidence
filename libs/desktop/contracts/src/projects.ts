@@ -67,6 +67,7 @@ export type WriteProjectResult =
       unchanged: readonly string[];
       removed: readonly string[];
       sourceDigest: string;
+      savedDocument?: DomainModelDocument;
     }
   | { success: false; error: string; conflict?: true };
 

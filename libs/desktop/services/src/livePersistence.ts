@@ -105,7 +105,8 @@ export function createLivePersistence({
           revision: input.revision,
           rootPath,
           sourceDigest,
-          document: input.document,
+          // CLI exports use the parser's on-disk ordering and materialized defaults.
+          document: result.savedDocument ?? input.document,
         });
     };
     running = run();

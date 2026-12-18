@@ -225,7 +225,12 @@ export async function commitModelDirectory(
   modelDirectory: string,
   document: DomainModelDocument,
   { expectedDigest }: { expectedDigest?: string } = {},
-): Promise<WriteModelResult & { sourceDigest: string }> {
+): Promise<
+  WriteModelResult & {
+    sourceDigest: string;
+    savedDocument: DomainModelDocument;
+  }
+> {
   const current = await readModelDirectory(modelDirectory);
   if (
     current.issues.length ||
@@ -253,5 +258,5 @@ export async function commitModelDirectory(
       'WORKSPACE_CHANGED: 写入期间磁盘上的模型已变更，请检查文件后重新加载。',
     );
   }
-  return { ...result, sourceDigest };
+  return { ...result, sourceDigest, savedDocument: saved.document };
 }
