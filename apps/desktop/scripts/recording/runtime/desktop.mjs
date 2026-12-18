@@ -8,11 +8,13 @@ import { chromium } from 'playwright-core';
 import pkg from '../../../package.json' with { type: 'json' };
 import { root, treeDigest } from './workspace.mjs';
 
-export const checkBuild = path.join(
-  root,
-  'apps/desktop/out/check',
-  pkg.productName + '-' + process.platform + '-' + process.arch,
-);
+export const checkBuild =
+  process.env.EVIDENCE_DEMO_CHECK_BUILD ||
+  path.join(
+    root,
+    'apps/desktop/out/check',
+    pkg.productName + '-' + process.platform + '-' + process.arch,
+  );
 const mac = process.platform === 'darwin';
 const executable = mac
   ? path.join(

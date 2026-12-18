@@ -33,12 +33,13 @@ export async function capture(page, directory, act, signal) {
     failure ??= new MediaError(error.message, { cause: error });
   };
   const first = Promise.withResolvers();
-  function receive({ sessionId, metadata, data }) {
+  function receive({ sessionId, data }) {
     session.send('Page.screencastFrameAck', { sessionId }).catch(failed);
     if (writes.size >= 32) failed(new Error('Frame queue overflow'));
     if (failure) return;
     const index = timestamps.length;
-    timestamps.push(metadata.timestamp);
+    // CDP wall times can regress. Time each displayed frame in receive order.
+    timestamps.push(performance.now() / 1000);
     const writing = writeFile(
       path.join(directory, index + '.jpg'),
       data,
@@ -60,8 +61,8 @@ export async function capture(page, directory, act, signal) {
       }),
     ]);
     await act();
-    end = Date.now() / 1000;
     await session.send('Page.stopScreencast');
+    end = performance.now() / 1000;
   } finally {
     session.off('Page.screencastFrame', receive);
     await session.detach().catch(failed);

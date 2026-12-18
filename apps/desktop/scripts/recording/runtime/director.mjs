@@ -15,7 +15,8 @@ export function director({ page, workspace, runDir, temp, manifest, signal }) {
     runDir,
     manifest,
     signal,
-    hold,
+    // Reserve room for pointer movement within narrated shots.
+    hold: (ms) => hold(manifest.scene === 'purchase-probe' ? ms : ms * 0.8),
     story: page.getByRole('region', { name: '业务故事', exact: true }),
     async click(target) {
       await target.scrollIntoViewIfNeeded();
@@ -36,6 +37,32 @@ export function director({ page, workspace, runDir, temp, manifest, signal }) {
       await page.reload();
       await this.story.waitFor({ timeout: 30000 });
       await ready(page);
+    },
+    async take({ id, seconds, zh, en }, action) {
+      assert(Number.isFinite(seconds) && seconds > 0);
+      const lines = [zh, en].map((value) => [value].flat());
+      assert(
+        lines[0].length &&
+          lines[0].length === lines[1].length &&
+          lines.flat().every((line) => typeof line === 'string' && line.trim()),
+      );
+      // Hide the transient loopback URL while retaining the backend indicator.
+      if (
+        mode === 'record' &&
+        manifest.scene === 'http-acceptance' &&
+        ['sign', 'reject-total'].includes(id)
+      ) {
+        const selector =
+          'button[aria-label^="配置联调环境：http"] span.truncate';
+        const label = page.locator(selector);
+        await label.waitFor({ state: 'attached' });
+        await page.addStyleTag({
+          content: selector + ' { visibility:hidden !important }',
+        });
+        assert.equal(await label.isVisible(), false);
+      }
+      await this.shot(id, action, seconds * 1000);
+      manifest.shots.at(-1).captions = { zh: lines[0], en: lines[1] };
     },
     async shot(id, action, durationMs) {
       assert.match(id, /^[a-z0-9-]+$/);
