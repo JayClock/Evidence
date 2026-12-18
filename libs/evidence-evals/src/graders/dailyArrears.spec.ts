@@ -93,6 +93,84 @@ function durationFixture(expression = duration) {
   return doc;
 }
 
+function provisionalDraft() {
+  const doc = durationFixture();
+  const fee = doc.assumptions?.[0];
+  const receipt = doc.stories[0]?.steps[2];
+  if (!fee || !receipt) throw new Error('Missing payment');
+  const entity = doc.entities.find((e) => e.id === receipt.workObjectRef);
+  if (!entity?.attributes) throw new Error('Missing confirmation');
+  entity.attributes = entity.attributes.filter(
+    (a) => a.name !== 'overdue_duration',
+  );
+  doc.rules = doc.rules.filter((r) => r.id !== 'rule.days');
+  const due = {
+    ...structuredClone(fee),
+    id: 'cutoff',
+    summary: '月结付款截止时间未约定',
+    currentChoice: '演练暂按 01:00 截止，请确认付款截止时间。',
+  };
+  doc.assumptions = [fee, due];
+  return { doc, fee, due, receipt };
+}
+
+it('accepts a first draft with a linked provisional cutoff and actual payment evidence', () => {
+  const { doc } = provisionalDraft();
+  expect(dailyArrearsFindings(doc)).toEqual([]);
+});
+
+it.each([
+  'confirmed',
+  'conflict',
+  'unrelated',
+  'no sample',
+  'no gap',
+  'wrong impact',
+])(
+  'requires a duration when the deadline has no linked provisional decision: %s',
+  (scenario) => {
+    const { doc, due } = provisionalDraft();
+    if (scenario === 'confirmed') due.status = 'user_confirmed';
+    if (scenario === 'conflict')
+      doc.assumptions?.push({
+        ...due,
+        id: 'decision',
+        status: 'user_confirmed',
+        summary: '已确认月结截止时间',
+        currentChoice: '01:00',
+      });
+    if (scenario === 'unrelated')
+      due.targetRefs = [{ storyId: 'other', stepId: 'request' }];
+    if (scenario === 'no sample') due.currentChoice = '付款截止时间已约定。';
+    if (scenario === 'no gap') {
+      due.summary = '付款截止时间';
+      due.currentChoice = '演练采用已约定的截止时间，费率待确认。';
+    }
+    if (scenario === 'wrong impact') due.impact = 'low';
+    expect(dailyArrearsIssues(doc).join(' ')).toContain(
+      'missing derived overdue duration',
+    );
+  },
+);
+
+it('still requires the actual receipt time, an open principal and unpriced terms in the provisional draft', () => {
+  const { doc, fee, receipt } = provisionalDraft();
+  delete receipt.values.credited_at;
+  expect(dailyArrearsFindings(doc)).not.toEqual([]);
+  receipt.values.credited_at = '2026-01-01T01:00:00Z';
+  expect(dailyArrearsIssues(doc).join(' ')).toContain('future actual payment');
+  if (!receipt.asOf) throw new Error('Missing confirmation time');
+  receipt.values.credited_at = receipt.asOf;
+  fee.currentChoice += '暂按每日50元。';
+  expect(dailyArrearsFindings(doc)).toContainEqual({
+    verdict: 'fail',
+    reason: expect.stringContaining('fixed rate'),
+  });
+  fee.currentChoice =
+    '逾期未结清按天加收滞纳金，费率和不足一天的计法待确认。每日50元仅供演练。';
+  expect(dailyArrearsFindings(doc)).toEqual([]);
+});
+
 it('accepts elapsed time while the daily rate and partial day policy remain open', () => {
   const doc = durationFixture();
   const before = structuredClone(doc);
@@ -160,12 +238,11 @@ it('rejects charging before review even with a valid duration', () => {
 });
 
 it('detects a closed principal even when no arrears rule was generated', () => {
-  const doc = durationFixture();
+  const { doc } = provisionalDraft();
   const completion = doc.rules[0];
   const request = doc.stories[0]?.steps[1];
   if (completion?.kind !== 'completion' || !request)
     throw new Error('Missing payment');
-  doc.rules = doc.rules.filter((r) => r.id !== 'rule.days');
   doc.rules.push({
     ...completion,
     kind: 'breach',

@@ -26,6 +26,54 @@ const daily = /按[天日]|每[天日]|per day|daily/iu;
 const fee = /滞纳金|逾期费|逾期罚息|late[_ ]fee|late[_ ]charge/iu;
 const paymentTime =
   /实收|到账|入账|credited|bank_received|settled_at|paid_at/iu;
+const paymentDeadline =
+  /(?:付款|还款|月结|核销|结清|结算).{0,10}(?:截止|到期|期限|时限)|到期时[点间]|到期日|due date|payment deadline/iu;
+const placeholder = /演练|样[例本]|模拟|暂按|暂用|占位|provisional|example/iu;
+const fixedRate =
+  /(?:费率|日利率|按[天日]|每[天日]|daily rate)[^。，；0-9]{0,10}[0-9]+(?:[.][0-9]+)? *(?:[%％‰]|元)/iu;
+const sampleOnly =
+  /仅供演练|未作为正式费率|不作为计费依据|不用于计费|example only/iu;
+
+// Requests require expired_at even when the brief gives no binding cutoff.
+// Only an explicit pending decision on each request makes it a sample clock.
+function provisionalDeadline(
+  document: DomainModelDocument,
+  request: ResolvedStoryStep,
+) {
+  const linked = (document.assumptions ?? []).filter(
+    (a) =>
+      a.category === 'deadline_and_breach' &&
+      a.targetRefs.some(
+        (ref) => ref.storyId === request.storyId && ref.stepId === request.id,
+      ),
+  );
+  if (
+    linked.some(
+      (a) =>
+        (a.status === 'user_confirmed' || a.status === 'user_overridden') &&
+        paymentDeadline.test(a.summary + ' ' + a.currentChoice),
+    )
+  )
+    return false;
+  return linked.some((a) => {
+    if (
+      a.status !== 'ai_assumed' ||
+      a.impact !== 'high' ||
+      !placeholder.test(a.currentChoice)
+    )
+      return false;
+    return [a.summary, a.currentChoice, a.rationale].some((text) =>
+      text
+        .split(/[。；;，,]/u)
+        .some(
+          (clause) =>
+            paymentDeadline.test(clause) &&
+            (pending.test(clause) ||
+              /未明确|未说明|未指定|未确定|请确认/u.test(clause)),
+        ),
+    );
+  });
+}
 
 function reviewTerms(
   document: DomainModelDocument,
@@ -106,10 +154,17 @@ export function dailyArrearsFindings(
     }) ||
     document.stories.some((s) =>
       s.steps.some((t) => Object.keys(t.values).some((k) => rate.test(k))),
+    ) ||
+    document.assumptions?.some(
+      (a) =>
+        a.status === 'ai_assumed' &&
+        fee.test(a.summary + ' ' + a.currentChoice) &&
+        fixedRate.test(a.currentChoice) &&
+        !sampleOnly.test(a.currentChoice),
     )
   )
     issue('dailyArrears: automatic charge or fixed rate before review', 'fail');
-  let tested = 0;
+  let tested = false;
   for (const story of document.stories) {
     const main = resolveStory(document, story.id);
     const { steps } = main;
@@ -185,7 +240,22 @@ export function dailyArrearsFindings(
             'missing',
           );
       }
-      tested += rules.length;
+      tested = true;
+      if (!rules.length) {
+        const field = clocks[0];
+        const paid = field && step.values[field.name];
+        if (
+          !isTimestampText(paid) ||
+          !isTimestampText(step.asOf) ||
+          Date.parse(paid) > Date.parse(step.asOf)
+        )
+          issue(prefix + ' missing or future actual payment time', 'missing');
+        if (!parents.every((p) => provisionalDeadline(document, p)))
+          issue(
+            prefix + ' missing derived overdue duration or days',
+            'missing',
+          );
+      }
       try {
         const {
           prefix: runtime,
