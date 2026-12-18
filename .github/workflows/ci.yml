@@ -75,7 +75,7 @@ jobs:
       - *node
       - *install
       - name: Check offline recording scripts and example snapshots
-        run: node --test apps/desktop/scripts/recording/tests/*.test.mjs
+        run: node --test apps/desktop/scripts/recording/tests/*.test.mjs apps/desktop/scripts/recording/live/*.test.mjs
       # Some suites read shared examples or templates outside the project graph.
       - name: Run workspace tests
         env:

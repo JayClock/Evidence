@@ -4,13 +4,19 @@ import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify, parseArgs } from 'node:util';
 import { output } from './runtime/manifest.mjs';
-import { fileDigest } from './runtime/workspace.mjs';
+import { fileDigest, treeDigest } from './runtime/workspace.mjs';
+import { overview } from './overview.mjs';
+import draft from './live/draft-film.mjs';
+import { cues } from './live/channel-film-cues.mjs';
 import { checkSnapshot } from './runtime/snapshots.mjs';
 import { scenes } from './scenes/subscription.mjs';
 import http from './scenes/http-acceptance.mjs';
 import freight from './scenes/freight.mjs';
 const exec = promisify(execFile);
 const poster = {
+  overview: 'third-party-proof',
+  'draft-review': 'order-total',
+  'payment-channel': 'channel-proof',
   'subscription-proof': 'third-party-proof',
   'story-whatif': 'late-confirmation',
   royalty: 'royalty-settlement',
@@ -40,7 +46,15 @@ export function subtitles(shots, language) {
         stamp(elapsed + (ms * i) / items.length) +
           ' --> ' +
           stamp(elapsed + (ms * (i + 1)) / items.length) +
-          (['stub', 'sign', 'reject-total'].includes(id) ? ' line:5%' : ''),
+          ([
+            'stub',
+            'sign',
+            'reject-total',
+            'pending-choice',
+            'confirm-choice',
+          ].includes(id)
+            ? ' line:5%'
+            : ''),
         s,
         '',
       );
@@ -61,9 +75,63 @@ async function review(run, command) {
       m.assertions.length &&
       m.assertions.every((a) => a.status === 'passed'),
   );
-  const scene = [...scenes, http, freight].find((s) => s.id === m.scene);
+  const scene = [
+    ...scenes,
+    http,
+    freight,
+    draft,
+    overview,
+    { id: 'payment-channel', cues },
+  ].find((s) => s.id === m.scene);
   assert(scene?.cues?.length && scene.cues.length === m.shots.length);
-  checkSnapshot(scene, m);
+  if (m.scene === overview.id) {
+    assert(
+      m.source.parents?.length === 4 &&
+        m.shots.every((s) => s.from && m.source.parents.includes(s.from.run)),
+    );
+    for (const shot of m.shots) {
+      assert.match(shot.from.run, /^[0-9a-fTZ-]+$/);
+      assert.match(shot.id, /^[a-z0-9-]+$/);
+      assert.equal(
+        await fileDigest(
+          path.join(output, shot.from.run, 'clips', shot.id + '.mp4'),
+        ),
+        shot.from.sha256,
+      );
+    }
+  } else if (m.scene === draft.id || m.scene === 'payment-channel') {
+    const draftRun = m.scene === draft.id;
+    const id = draftRun ? m.source.parent : m.source.parentRun;
+    assert.match(id, /^[0-9a-fTZ-]+$/);
+    const origin = path.join(output, id);
+    const parent = JSON.parse(
+      await readFile(path.join(origin, 'manifest.json'), 'utf8'),
+    );
+    assert(
+      parent.runId === id &&
+        parent.status === 'pending-review' &&
+        parent.appDigest === m.appDigest &&
+        parent.ai === 'live' &&
+        parent.generation === 'settled',
+    );
+    assert(m.ai === 'live' && m.generation === 'settled' && m.modelDigest);
+    assert.equal(
+      await treeDigest(path.join(origin, 'evidence/project/.evidence/model')),
+      m.modelDigest,
+    );
+    if (draftRun)
+      assert(m.after && m.reopened === m.after && parent.receipt.complete);
+    else
+      assert(
+        parent.receipts.E12.complete &&
+          parent.reopened === parent.after &&
+          parent.after === m.modelDigest,
+      );
+    for (const s of m.shots.slice(0, 2)) {
+      const original = parent.shots.find((p) => p.id === s.id);
+      assert.equal(original?.video.sha256, s.video.sha256);
+    }
+  } else checkSnapshot(scene, m);
   const base = scene.id;
   const dest = path.join(dir, 'publish');
   const opts = { cwd: dest, timeout: 120000 };

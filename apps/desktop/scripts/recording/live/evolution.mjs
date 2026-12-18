@@ -11,7 +11,9 @@ import { focusSubscription } from './subscription.mjs';
 import { readReceipt } from './receipt.mjs';
 import { verifyExport } from '../runtime/acceptance.mjs';
 import { configure, model, button } from './settings.mjs';
-import { ask } from './conversation.mjs';
+import { ask, finishTurn } from './conversation.mjs';
+import { opening } from './channel-film-cues.mjs';
+import { checkEncoder } from '../runtime/media.mjs';
 import { facts } from './review.mjs';
 const change =
   '读者还可以委托云桥支付代付。云桥按委托划款后出具回执。只认可同一账单、实付 39 元且没有超过原申请期限的付款。已有的第三方代付和预付账户要继续使用，原来的开通条件不变。';
@@ -30,11 +32,17 @@ assert(
   'Local attended approval required',
 );
 const signal = AbortSignal.timeout(900000);
-const { runDir, manifest: m, save } = await createRun({ id: scene }, 'verify');
+const filming = scene === 'E12' && process.argv[3] === '--record';
+const {
+  runDir,
+  manifest: m,
+  save,
+} = await createRun({ id: scene }, filming ? 'record' : 'verify');
 console.log(runDir);
 const evidence = path.join(runDir, 'evidence');
 Object.assign(m, { ai: 'live', model, prompt: prompts[scene] });
 try {
+  if (filming) m.tools = await checkEncoder(signal);
   await withDesktop(signal, async ({ dashboard, temp, appDigest }) => {
     m.appDigest = appDigest;
     await configure(dashboard);
@@ -66,7 +74,53 @@ try {
       m.stage = id;
       m.generation = 'requested';
       await save();
-      const thread = await ask(page, prompt, { signal });
+      const record = filming && id !== 'late';
+      const inquiry = id === 'explain';
+      const region = page.getByRole('region', { name: 'AI 指令', exact: true });
+      if (record) {
+        await d.take(
+          inquiry
+            ? {
+                id: 'question',
+                seconds: 7,
+                zh: '读者已经扣款，能开通了吗？',
+                en: 'A debit went through. Can the reader get access?',
+              }
+            : opening[0],
+          async () => {
+            const input = region.getByRole('textbox', { name: '业务场景' });
+            await input.fill(prompt);
+            await d.hold(inquiry ? 4800 : 9000);
+            signal.throwIfAborted();
+            await button(region, '发送').click();
+          },
+        );
+        await save();
+      }
+      const thread = record
+        ? await finishTurn(page, { signal })
+        : await ask(page, prompt, { signal });
+      if (record)
+        await d.take(
+          inquiry
+            ? {
+                id: 'explanation',
+                seconds: 12,
+                zh: [
+                  '只读核对，已剪短等待。',
+                  '内容提供方出账，支付机构证明实际划款。',
+                ],
+                en: [
+                  'Read-only review. Waiting time shortened.',
+                  'The publisher bills. The payment service documents the transfer.',
+                ],
+              }
+            : opening[1],
+          async () => {
+            await thread.waitFor();
+            await thread.hover();
+          },
+        );
       await writeFile(
         path.join(evidence, id + '.txt'),
         await thread.innerText(),

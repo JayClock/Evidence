@@ -17,8 +17,20 @@ const extensions = ['.mp4', '.jpg', '.zh-CN.vtt', '.en.vtt'];
 
 // Keep the editorial boundaries here. Never render free text from a private report.
 const scenes = [
-  ['overview', '订阅与开通', 'From payment to access'],
-  ['draft-review', '采购模型起草与复核', 'Drafting a procurement model'],
+  [
+    'overview',
+    '订阅与开通',
+    'From payment to access',
+    '已有订阅示例 · AI 核对及新增渠道实录，等待时间已剪短。',
+    'Subscription example with live AI review and edits. Waiting time shortened.',
+  ],
+  [
+    'draft-review',
+    '采购模型起草与复核',
+    'Drafting a procurement model',
+    '从空白起草并在副本中确认交付口径。',
+    'A live draft followed by a review on an isolated copy.',
+  ],
   [
     'subscription-proof',
     '39 元订阅的到账凭证',
@@ -26,7 +38,13 @@ const scenes = [
     '本地推演 · 核对第三方代付与预付账户的到账凭证及开通步骤。未连接订阅后端。',
     'Local replay of third-party and prepaid payments through activation. No subscription backend was tested.',
   ],
-  ['payment-channel', '新增支付渠道', 'Adding a payment channel'],
+  [
+    'payment-channel',
+    '新增支付渠道',
+    'Adding a payment channel',
+    'AI 新增云桥支付后，在同一份模型中核对三条旅程和交付契约。',
+    'A live AI edit adds Yunqiao. All three journeys use the same saved model.',
+  ],
   [
     'story-whatif',
     '到账确认超时',
