@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
-import { buildDelivery } from '@evidence/api';
+import { buildDeliveryWithExamples } from '@evidence/api';
 import { evaluateRuleOnExample } from '@evidence/cel';
 import {
   readModelDirectory,
@@ -9,6 +9,7 @@ import {
 } from '@evidence/model-io';
 import {
   projectAcceptanceTests,
+  projectCompiledExample,
   type AcceptanceFlow,
 } from '@evidence/acceptance-compiler';
 
@@ -29,18 +30,24 @@ export async function loadExample(name: string) {
   const { delivery, acceptance } = resolveWorkspaceConfig(
     readWorkspaceConfig(root),
   );
-  const snapshot = buildDelivery(document, delivery);
+  // A delegated receipt only has a concrete value in the compiled journey.
+  const {
+    delivery: snapshot,
+    value: { flows },
+  } = buildDeliveryWithExamples(document, { policy: delivery }, (candidate) => {
+    const value = projectAcceptanceTests(
+      document,
+      candidate.routes,
+      undefined,
+      candidate.openapi,
+      { delivery: candidate, execution: { auth: delivery.auth, acceptance } },
+    );
+    return { value, includeExample: projectCompiledExample(value) };
+  });
   expect(
     snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
   ).toEqual([]);
   expect(snapshot.openapi.openapi).toBe('3.1.0');
-  const { flows } = projectAcceptanceTests(
-    document,
-    snapshot.routes,
-    undefined,
-    snapshot.openapi,
-    { delivery: snapshot, execution: { auth: delivery.auth, acceptance } },
-  );
   const flow = (id: string) => flows.find((item) => item.id === id)!;
   const evaluate = (
     id: string,

@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { readModelDirectory } from '@evidence/model-io';
+import { evaluateScenario } from '@evidence/fulfillment';
+import { buildDeliveryRoutes } from '@evidence/api';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
 import { operationFor } from '@evidence/api/testing';
@@ -67,7 +69,7 @@ it('records multiple distinct user stories under one backlog and publishes the c
 });
 
 it('seeds the publishing aggregate before crediting the originating transfer receipt', async () => {
-  const { document, snapshot, flow, flows, evaluate } = await loadExample(
+  const { document, flow, flows, evaluate } = await loadExample(
     'column-subscription',
   );
   expect(document.relationships).toEqual(
@@ -93,8 +95,9 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
   ]);
   expect(column!.dependsOn).toEqual([publisher!.ref]);
   expect(chapter!.dependsOn).toEqual([column!.ref]);
+  const authoredRoutes = buildDeliveryRoutes(document);
   for (const seed of paid.domainSeeds) {
-    const read = snapshot.routes.find(
+    const read = authoredRoutes.find(
       ({ id }) => id === `route.read.${seed.entityRef}`,
     );
     expect(read).toMatchObject({ method: 'GET', exposure: 'internal' });
@@ -524,6 +527,34 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
     ],
   ).toBe(step(journey, 'credit-quarter-and-year#reviewed').generatedId);
 });
+
+it.each([
+  ['journey-subscribe-third-party', 'third-party-pay', 'amount_minor'],
+  ['journey-subscribe-prepaid', 'prepaid-deduct', 'deduct_minor'],
+])(
+  'rejects a different bill or short payment before granting access in %s',
+  async (id, provider, amount) => {
+    const { document } = await loadExample('column-subscription');
+    expect(evaluateScenario(document, id).at(-1)).toMatchObject({
+      ref: 'subscribe-core#grant',
+      status: 201,
+    });
+    for (const change of [{ bill_id: 'wrong-bill' }, { [amount]: 3899 }]) {
+      const sample = structuredClone(document);
+      const payment = sample.stories.find((story) => story.id === provider)!;
+      Object.assign(payment.steps[0]!.values, change);
+      expect(evaluateScenario(sample, id).slice(-3)).toMatchObject([
+        {
+          ref: 'subscribe-core#paid-1',
+          status: 409,
+          rejectedByRuleRef: 'rule.payment-receipt-precondition',
+        },
+        { ref: 'subscribe-core#open', status: 422 },
+        { ref: 'subscribe-core#grant', status: 422 },
+      ]);
+    }
+  },
+);
 
 it.each(['journey-subscribe-third-party', 'journey-subscribe-prepaid'])(
   'runs %s with its delegated contract as an HTTP stub',
