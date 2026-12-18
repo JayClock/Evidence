@@ -238,7 +238,27 @@ describe('shared model tool registry', () => {
   it.each([
     ['This trigger cannot declare a requestRef.', 'subjectRef'],
     ['Unknown variable: now', 'bindings.now'],
+    ['Unknown variable: asOf', 'bindings.asOf'],
     ['no such overload: google.protobuf.Timestamp != null', '直接比较时间戳'],
+    [
+      'Only a fulfillment request may declare a fulfillment action.',
+      'fulfillmentAction 仅填请求',
+    ],
+    [
+      'Callback roles are unique third-party roles in the confirmation Context.',
+      '第三方回调',
+    ],
+    [
+      'A Fulfillment Confirmation and its Request must have different responsible Party Roles.',
+      'request.responsibleRoleRef',
+    ],
+    ['Unknown variable: c', 'confirmations.exists(c,'],
+    ['no such overload: fm.Entity0 == string', '别名.字段'],
+    [
+      'a breach trigger must identify the request it decides.',
+      'trigger.requestRef',
+    ],
+    ["Unknown story 'future'", '省略 forkSource'],
   ])(
     'keeps the original rejection and explains how to repair %s',
     async (error, hint) => {
@@ -359,6 +379,11 @@ describe('shared model tool registry', () => {
   });
 
   it('adds a repair hint without clearing closed-request blockers', async () => {
+    const breach = {
+      code: 'STORY_ACCEPTANCE_FRONTIER',
+      message:
+        'Request is already closed. request/instance (breached; rule.rejected) at 2026-01-02T00:00:00Z.',
+    };
     const issue = {
       code: 'STORY_ACCEPTANCE_FRONTIER',
       message:
@@ -369,8 +394,8 @@ describe('shared model tool registry', () => {
       message: 'Some other 409 state.conflict.',
     };
     const { tool } = setup(createProcurementModel(), async () => ({
-      blockCount: 2,
-      issues: [issue, unrelated],
+      blockCount: 3,
+      issues: [issue, breach, unrelated],
     }));
     const receipt = await tool(names.upsert_stories).run({
       stories: [{ kind: 'fulfillment', story: createPaymentStory() }],
@@ -378,7 +403,7 @@ describe('shared model tool registry', () => {
     expect(receipt.isError, receipt.text).toBeUndefined();
     expect(receipt.value).toMatchObject({
       sensorBlockers: {
-        blockCount: 2,
+        blockCount: 3,
         issues: [
           {
             ...issue,
@@ -386,11 +411,17 @@ describe('shared model tool registry', () => {
               /tracesTo.*basedOn.*独立履约对.*尚未关闭.*终态确认.*completionRule/,
             ),
           },
+          {
+            ...breach,
+            repairHint: expect.stringMatching(
+              /保留违约规则和补偿关联.*补偿请求.*原请求的确认链/,
+            ),
+          },
           unrelated,
         ],
       },
     });
-    expect(receipt.text.match(/repairHint/g)).toHaveLength(1);
+    expect(receipt.text.match(/repairHint/g)).toHaveLength(2);
     expect(receipt.value).not.toHaveProperty('pendingReview');
   });
 
@@ -865,6 +896,8 @@ describe('shared model tool registry', () => {
     });
     expect(fulfillment.isError, fulfillment.text).toBeUndefined();
     expect(fulfillment.value).not.toHaveProperty('fulfillmentHint');
+    expect(fulfillment.value).not.toHaveProperty('deadlineHint');
+    expect(fulfillment.value).not.toHaveProperty('remedyPairs');
     expect(
       session.getDocument().rules.find(({ id }) => id === 'rule.issue'),
     ).toMatchObject({
@@ -874,6 +907,104 @@ describe('shared model tool registry', () => {
       },
     });
   });
+
+  it.each(['>=', '>'])(
+    'preserves the specified %s deadline and returns the saved remedy chain',
+    async (operator) => {
+      const { tool } = setup();
+      await tool(names.grow_contract).run(subscriptionDraft);
+      const requestRef = 'request.issue';
+      const ruleId = 'rule.overdue';
+      const receipt = await tool(names.grow_fulfillment).run({
+        contractContextRef,
+        fulfillmentPairs: [
+          {
+            request: {
+              key: requestRef,
+              label: '发行要求',
+              deadlineMeaning: '约定发行时刻',
+            },
+            result: {
+              kind: 'confirmation',
+              key: 'confirmation.issue',
+              label: '发行回执',
+              responsibleRoleRef: 'role.publisher',
+            },
+          },
+        ],
+        breachOutcomes: [
+          {
+            requestRef,
+            breachRule: {
+              id: ruleId,
+              label: '逾期未发行',
+              description: '约定期限内未发行则退款。',
+              trigger: { event: 'on_deadline', subjectRef: requestRef },
+              bindings: {
+                request: { ref: requestRef },
+                confirmations: {
+                  ref: 'confirmation.issue',
+                  cardinality: 'many',
+                },
+                asOf: { type: 'timestamp' },
+              },
+              expression:
+                'asOf ' +
+                operator +
+                ' request.expired_at && !confirmations.exists(c, c.confirmed_at <= request.expired_at)',
+            },
+            outcome: {
+              kind: 'remedy_pair',
+              remedyRequest: {
+                key: 'request.refund',
+                label: '退款要求',
+                deadlineMeaning: '退款期限',
+              },
+              remedyConfirmation: {
+                key: 'confirmation.refund',
+                label: '退款确认',
+              },
+            },
+          },
+        ],
+      });
+      expect(receipt.isError, receipt.text).toBeUndefined();
+      expect(receipt.value).toMatchObject({
+        remedyPairs: [
+          {
+            requestRef,
+            breachRuleRef: ruleId,
+            remedyRequestRef: 'request.refund',
+            remedyConfirmationRefs: ['confirmation.refund'],
+          },
+        ],
+        deadlineHint: expect.stringMatching(
+          /asOf >= request.expired_at.*严格超过期限时用 >/,
+        ),
+      });
+      const expired_at = '2026-06-01T12:00:00.000Z';
+      const check = async (delta: number, issued = false) => {
+        const result = await tool(names.evaluateRuleOrScenario).run({
+          mode: 'rule',
+          ruleId,
+          asOf: new Date(Date.parse(expired_at) + delta).toISOString(),
+          inputs: {
+            request: { expired_at },
+            confirmations: issued ? [{ confirmed_at: expired_at }] : [],
+          },
+        });
+        return result.value;
+      };
+      expect(await check(-1)).toMatchObject({ execution: { value: false } });
+      expect(await check(0)).toMatchObject({
+        execution: { value: operator === '>=' },
+      });
+      expect(await check(1)).toMatchObject({ execution: { value: true } });
+      expect(await check(1, true)).toMatchObject({
+        execution: { value: false },
+      });
+    },
+  );
 
   it('reports the generated subject id as a fixture input only', async () => {
     const { tool } = setup();

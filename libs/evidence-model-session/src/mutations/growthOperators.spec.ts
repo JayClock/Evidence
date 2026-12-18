@@ -321,7 +321,20 @@ describe('model growth', () => {
             tracesTo: [
               {
                 targetRef: 'confirmation.arrival',
-                sourceCardinality: one,
+                sourceCardinality: { min: 0, max: 1 },
+                cardinality: one,
+              },
+            ],
+          },
+          {
+            key: 'confirmation.final-rejection',
+            label: '终检不合格单',
+            kind: 'fulfillment_confirmation',
+            responsibleRoleRef: 'role.vendor',
+            tracesTo: [
+              {
+                targetRef: 'confirmation.arrival',
+                sourceCardinality: { min: 0, max: 1 },
                 cardinality: one,
               },
             ],
@@ -360,12 +373,56 @@ describe('model growth', () => {
             },
           },
         ],
+        breachOutcomes: [
+          {
+            requestRef: 'request.delivery',
+            breachRule: {
+              id: 'rule.batch-rejected',
+              label: '批次终检不合格',
+              description: '以本批终检不合格单为依据请求补发。',
+              trigger: {
+                event: 'on_emit',
+                subjectRef: 'confirmation.final-rejection',
+                requestRef: 'request.delivery',
+              },
+              bindings: { rejection: { ref: 'confirmation.final-rejection' } },
+              expression: 'has(rejection.confirmed_at)',
+            },
+            outcome: {
+              kind: 'remedy_pair',
+              remedyRequest: {
+                key: 'request.reissue',
+                label: '补发请求',
+                deadlineMeaning: '按约定期限补发',
+                tracesTo: [{ targetRef: 'confirmation.final-rejection' }],
+              },
+              remedyConfirmation: {
+                key: 'confirmation.reissue',
+                label: '补发确认',
+              },
+            },
+          },
+        ],
       },
     });
     const graph = createDomainGraph(document);
     const request = resolveEntityInDraft(document, 'request.delivery');
     const arrival = resolveEntityInDraft(document, 'confirmation.arrival');
     const finalPass = resolveEntityInDraft(document, 'confirmation.final-pass');
+    const rejected = resolveEntityInDraft(
+      document,
+      'confirmation.final-rejection',
+    );
+    expect(graph.breachOutcomesOf(request.id)).toMatchObject([
+      {
+        kind: 'compensation_pair',
+        edge: { breachRuleRef: 'rule.batch-rejected' },
+        compensation: {
+          request: { key: 'request.reissue' },
+          confirmations: [{ key: 'confirmation.reissue' }],
+        },
+      },
+    ]);
     expect(graph.fulfillmentConfirmations()).toContainEqual({
       entity: arrival,
       incomingRequests: [request],
@@ -390,7 +447,17 @@ describe('model growth', () => {
       expect.objectContaining({ kind: 'references', targetRef: paid.id }),
     );
     expect(graph.fulfillmentPair(request.id)).toMatchObject({
-      confirmations: expect.arrayContaining([arrival, finalPass]),
+      confirmations: expect.arrayContaining([arrival, finalPass, rejected]),
+      breachRules: [
+        {
+          id: 'rule.batch-rejected',
+          trigger: {
+            event: 'on_emit',
+            subjectRef: rejected.id,
+            requestRef: request.id,
+          },
+        },
+      ],
       completionRules: [
         expect.objectContaining({
           id: 'rule.delivery-completed',

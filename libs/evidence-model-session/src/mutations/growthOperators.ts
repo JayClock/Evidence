@@ -161,6 +161,13 @@ export const GrowContractInputSchema = z.strictObject({
     .min(1),
 });
 
+const callbackRoleRefs = z
+  .array(EntityRefSchema)
+  .min(1)
+  .optional()
+  .describe(
+    '仅确认凭证接收第三方回调时填写，限本上下文不重复的 third_party 角色。合同双方不填。',
+  );
 const FulfillmentEvidenceDraftSchema = EvidenceDraftSchema.extend({
   stage: z.literal('fulfillment').optional(),
   kind: z.enum([
@@ -168,9 +175,11 @@ const FulfillmentEvidenceDraftSchema = EvidenceDraftSchema.extend({
     'fulfillment_confirmation',
     'other_evidence',
   ]),
-  callbackRoleRefs: z.array(EntityRefSchema).min(1).optional(),
+  callbackRoleRefs,
   asyncAcceptance: z.literal(true).optional(),
-  fulfillmentAction: FulfillmentActionSchema.optional(),
+  fulfillmentAction: FulfillmentActionSchema.optional().describe(
+    '仅 fulfillment_request 可填写。',
+  ),
   deadlineMeaning: nonEmptyText.optional(),
 });
 const FieldDescriptionSchema = z.strictObject({
@@ -207,7 +216,7 @@ const ConfirmationDraftSchema = NamedDraftSchema.extend({
   tracesTo: tracesTo.describe(
     '指向另一确认会组成同一履约的确认链。独立义务之间的前置核验用 rules 绑定前序确认，勿让后续确认再次关闭上游请求。',
   ),
-  callbackRoleRefs: z.array(EntityRefSchema).min(1).optional(),
+  callbackRoleRefs,
 });
 const ConfirmationPairDraftSchema = z.strictObject({
   result: ConfirmationDraftSchema.extend({
@@ -277,12 +286,18 @@ const BreachOutcomeDraftSchema = z
   .strictObject({
     requestRef: EntityRefSchema,
     condition: nonEmptyText.optional(),
-    breachRule: BreachRuleDraftSchema.optional(),
-    forkSource: BreachForkDraftSchema.optional(),
+    breachRule: BreachRuleDraftSchema.optional().describe(
+      '可执行违约判定。on_emit 用 subjectRef 指向该请求链上的确认，trigger.requestRef 同外层原请求。on_deadline 仅用 subjectRef 指向请求。若约定届满仍未履约，绑定 asOf:{type:"timestamp"}，用 asOf >= request.expired_at 且排除截止时已履约。严格超过才触发时用 >。',
+    ),
+    forkSource: BreachForkDraftSchema.optional().describe(
+      '仅从已保存的故事步骤创建分支时填写。首稿尚无故事时省略。',
+    ),
     outcome: z.discriminatedUnion('kind', [
       z.strictObject({
         kind: z.literal('remedy_pair'),
-        remedyConfirmation: RemedyConfirmationDraftSchema,
+        remedyConfirmation: RemedyConfirmationDraftSchema.describe(
+          '补偿确认归属新补偿请求。原请求一经违约关闭，后续签收、复验不可再沿原请求的确认链出具。',
+        ),
         remedyRequest: RemedyRequestDraftSchema,
         completionRule: CompletionDraftSchema.optional(),
       }),
@@ -314,7 +329,12 @@ export const GrowFulfillmentInputSchema = z
     evidences: z.array(FulfillmentEvidenceDraftSchema).default([]),
     fulfillmentPairs: z.array(FulfillmentPairDraftSchema).default([]),
     breachOutcomes: z.array(BreachOutcomeDraftSchema).default([]),
-    rules: z.array(FulfillmentRuleSchema).default([]),
+    rules: z
+      .array(FulfillmentRuleSchema)
+      .default([])
+      .describe(
+        '每条须填 type:"rule"。完成、违约判定分别放入 completionRule、breachRule。',
+      ),
     assignRequestRefs: z.array(EntityRefSchema).optional(),
   })
   .refine(

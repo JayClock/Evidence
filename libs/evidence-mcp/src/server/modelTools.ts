@@ -124,6 +124,10 @@ function channelFixture(graph: DomainGraph, evidenceId: string) {
 }
 const closedRequestHint =
   '该请求已被前序确认的 completionRule 关闭。核对确认的 tracesTo 是否把已闭环的另一履约对接入确认链。调整 basedOn 顺序不会改变模型关系。先后两段独立义务请拆成独立履约对，并将违约挂到尚未关闭的后续请求。同一请求的链式确认只在终态确认保留 completionRule。';
+const remedyHint =
+  '原请求违约后即关闭。若约定补偿，保留违约规则和补偿关联，补偿请求引用触发违约的原请求，补偿签收、复验等后续确认沿补偿请求出具。检查 tracesTo 和故事 basedOn，避免复用原请求的确认链。';
+const deadlineHint =
+  '按约定核对截止前、恰好截止、截止后三个时点。届满仍未履约时，声明 bindings.asOf = {"type":"timestamp"}，用 asOf >= request.expired_at 并排除截至该时刻已履约的同单凭证。严格超过期限时用 >。核对约定动作的实际时标。';
 
 function withRehearsalHints<T extends { issues: readonly unknown[] }>(
   report: T,
@@ -160,6 +164,11 @@ function withRehearsalHints<T extends { issues: readonly unknown[] }>(
               ' 的出具方。对方确认不能再次签发原凭证，应引用原实例并按真实答复建模。不要扩大角色权限。',
           };
       }
+      if (
+        message.includes('Request is already closed.') &&
+        message.includes('(breached;')
+      )
+        return { ...(issue as object), repairHint: remedyHint };
       const repairHint = message.includes('Request is already closed.')
         ? closedRequestHint
         : /decision failed:|Rule evaluation failed:/.test(message)
@@ -167,7 +176,8 @@ function withRehearsalHints<T extends { issues: readonly unknown[] }>(
           : /requires a breached request|did not cause (?:this )?request|after deadline|Ambiguous remedy/.test(
                 message,
               )
-            ? '核对补救步骤引用的请求、实际触发规则和演练时点。到期型默认在超过截止时触发，恰好到期时须由读取业务时钟的规则判定违约。确认型须先有有效确认。'
+            ? '核对补救步骤引用的请求和实际触发规则。确认型须先有有效确认。到期型默认在超过截止时触发。' +
+              deadlineHint
             : message.includes('Rule not satisfied:')
               ? '核对这一步的业务守卫及其同单凭证；保留业务拒绝，勿通过改时点或造事实绕过守卫。'
               : undefined;
@@ -221,7 +231,23 @@ function stepRequirementsFor(
       },
     ];
   });
+  const created = new Set(createdIds);
+  const remedyPairs = document.relationships.flatMap((edge) => {
+    if (edge.flowKind !== 'breach_compensation' || !created.has(edge.id))
+      return [];
+    const pair = graph.fulfillmentPair(edge.sourceRef);
+    if (!pair) return [];
+    return [
+      {
+        requestRef: graph.getEntity(edge.targetRef)?.key,
+        breachRuleRef: edge.breachRuleRef,
+        remedyRequestRef: pair.request.key,
+        remedyConfirmationRefs: pair.confirmations.map(({ key }) => key),
+      },
+    ];
+  });
   return {
+    ...(remedyPairs.length && { remedyPairs, remedyHint }),
     ...(channelFixtures.size && {
       requiredChannelFixtures: Object.fromEntries(channelFixtures),
     }),
@@ -309,6 +335,21 @@ function fulfillmentRepairHint(
   failure: Extract<ModelPatchResult, { success: false }>,
 ) {
   if (
+    failure.code === 'relationship.fulfillment.sameResponsibleRole' ||
+    /different responsible Party Roles|必须由合同双方分别负责|请选用本合同上下文内的凭证角色|Only a fulfillment request may declare a fulfillment action|Callback roles are unique third-party/u.test(
+      failure.error,
+    )
+  )
+    return '同组 partyRoleRefs 中，请求与确认由合同双方分别负责。内嵌履约对先填 result.responsibleRoleRef，省略 request.responsibleRoleRef 可反推对端。fulfillmentAction 仅填请求。callbackRoleRefs 仅供同上下文第三方回调，勿填合同双方。';
+  if (
+    /a breach trigger must identify the request|Invalid fulfillment_request subject for breach on_emit/u.test(
+      failure.error,
+    )
+  )
+    return 'on_emit 的 subjectRef 指向判定违约的确认，trigger.requestRef 及外层 requestRef 均指向这条确认链所属的原请求。到期判定用 on_deadline。';
+  if (/Unknown story |请在 expired_at 填写经业务确认/u.test(failure.error))
+    return 'forkSource 只用于已保存的故事。尚无故事时先保留 breachRule 和 outcome，省略 forkSource。已有故事的补偿分支按实际约定填写 forkSource.values.expired_at。';
+  if (
     failure.code === 'context.notContract' ||
     failure.code === 'context.notFound' ||
     /is not a (?:Contract )?Context[.]/u.test(failure.error)
@@ -330,11 +371,19 @@ function fulfillmentRepairHint(
     failure.error.includes('This trigger cannot declare a requestRef')
   )
     return 'before_emit 和 on_deadline 的 trigger 只填 event、subjectRef。on_deadline 用 subjectRef 指向请求，外层 breachOutcomes[].requestRef 仍须保留。';
+  const clock = /Unknown variable: (now|asOf)\b/u.exec(failure.error)?.[1];
+  if (clock || /Timestamp (?:!=|==) null/u.test(failure.error))
+    return (
+      (clock
+        ? '在规则上声明 bindings.' + clock + ' = {"type":"timestamp"}。'
+        : '') + '直接比较时间戳，勿与 null 比较。保留原有时间边界和核验条件。'
+    );
   if (
-    failure.error.includes('Unknown variable: now') ||
-    /Timestamp (?:!=|==) null/u.test(failure.error)
+    /no such overload: fm\.Entity\d+|Unknown variable: |no matching overload for 'exists\(/u.test(
+      failure.error,
+    )
   )
-    return '在使用 now 的规则上声明 bindings.now = {"type":"timestamp"}。直接比较时间戳，勿与 null 比较。保留原有时间边界和核验条件。';
+    return 'bindings 中的 ref 指向对象，须用 别名.字段 取值。completionRule 默认绑定 request 和集合 confirmations，例如 confirmations.exists(c, c.confirmed_at <= request.expired_at)。all、exists 用集合方法。自定义 bindings 须列出全部别名，集合填 cardinality:"many"。';
   return undefined;
 }
 
@@ -488,9 +537,13 @@ export const createModelTools = (
             ...(rehearsals.length && { rehearsals }),
             ...(def.name === 'grow_contract' && {
               fulfillmentHint:
-                '首稿按 contractContextRef 分组，每组一次 grow_fulfillment。独立请求放入 fulfillmentPairs，违约处置放入同级 breachOutcomes。completionRule 默认绑定 request 和集合 confirmations。使用单条确认别名时声明完整 bindings，ref 指向确认 key。确认之间的 tracesTo 会形成确认链，独立义务的前置核验用规则绑定同笔上游凭证。' +
+                '从 fulfillmentRefs 选取同组 partyRoleRefs，按 contractContextRef 分组，每组一次 grow_fulfillment。独立请求放入 fulfillmentPairs，违约处置放入同级 breachOutcomes。请求与确认由双方分别负责。fulfillmentAction 仅填请求，callbackRoleRefs 仅供第三方回调。completionRule 默认绑定 request 和集合 confirmations。使用单条确认别名时声明完整 bindings，ref 指向确认 key。确认之间的 tracesTo 会形成确认链，独立义务的前置核验用规则绑定同笔上游凭证。' +
                 '一张确认核销多笔申请时，确认指向申请的 tracesTo 用 cardinality.max="many"，反向才用 sourceCardinality。逾期仍须清偿的本金不得用 on_deadline 关闭。同截止日按天计逾期时，给该履约对填 settlementClock（确认上必填的实收时间字段）和逐笔核销的 completionRule。',
             }),
+            ...(command.operator === 'grow_fulfillment' &&
+              command.input.breachOutcomes?.some(
+                ({ breachRule }) => breachRule?.trigger.event === 'on_deadline',
+              ) && { deadlineHint }),
             ...((growth || anchor) &&
               (stepRequirements ?? {
                 requiredStepInputs: {},
