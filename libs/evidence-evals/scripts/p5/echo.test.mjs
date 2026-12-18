@@ -46,6 +46,7 @@ test('preserves exact frozen inputs, conflicting judgments and invalid model res
   const apiKey = 'fixture-key';
   const received = [];
   const server = createServer(async (req, res) => {
+    req.setEncoding('utf8');
     let raw = '';
     for await (const chunk of req) raw += chunk;
     const { model, input: messages, store } = JSON.parse(raw);
@@ -71,6 +72,7 @@ test('preserves exact frozen inputs, conflicting judgments and invalid model res
     const checks = input.requirements.map(({ checkId }) => ({
       checkId,
       verdict,
+      failureKind: verdict === 'fail' ? 'contradiction' : null,
       reason: 'fixture',
       excerpt: input.answer,
       missing: null,

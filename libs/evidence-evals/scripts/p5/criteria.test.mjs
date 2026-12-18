@@ -42,6 +42,7 @@ test('native Promptfoo preserves structured judgments for all configured calibra
   const seen = [];
   const negatives = new Set();
   const server = createServer(async (req, res) => {
+    req.setEncoding('utf8');
     let body = '';
     for await (const chunk of req) body += chunk;
     const { model: requested, input: messages } = JSON.parse(body);
@@ -52,7 +53,9 @@ test('native Promptfoo preserves structured judgments for all configured calibra
     seen.push(input);
     const checks = input.requirements.map(({ checkId }, i) => ({
       checkId,
-      verdict: i === 0 && negatives.has(input.answer) ? 'fail' : 'pass',
+      ...(i === 0 && negatives.has(input.answer)
+        ? { verdict: 'fail', failureKind: 'contradiction' }
+        : { verdict: 'pass' }),
       excerpt: input.answer,
       missing: null,
       reason: 'fixture',
@@ -89,6 +92,10 @@ test('native Promptfoo preserves structured judgments for all configured calibra
     EVIDENCE_EVAL_GRADER: grader,
     EVIDENCE_EVAL_PROVIDER: 'magpie',
     EVIDENCE_EVAL_MODEL: model,
+    // Keep the loopback run isolated when Promptfoo loads the checkout's .env.
+    LANGFUSE_PUBLIC_KEY: '',
+    LANGFUSE_SECRET_KEY: '',
+    EVIDENCE_OTEL_ENDPOINT: '',
     PROMPTFOO_DISABLE_UPDATE: '1',
     PROMPTFOO_DISABLE_TELEMETRY: '1',
   };
