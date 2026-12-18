@@ -9,6 +9,7 @@ import type {
 } from '@evidence/desktop-contracts/agentIpc';
 import type { ModelSession, ModelSessionEvent } from '@evidence/model-session';
 import type { DomainModelDocument } from '@evidence/schema';
+import { observeDraft } from './modelingPerformance';
 
 type LiveModelConnection = {
   getRevision: () => number;
@@ -41,6 +42,7 @@ export const useLiveModelBridge = (
     const pending = new Map<number, PatchTransaction>();
     const feedbackFor = trackPatchFeedback();
     let replaying = false;
+    let draft: ReturnType<typeof observeDraft>;
     const publish = (feedback?: LiveModelInput['feedback']) => {
       if (fault) return;
       const sent = ++current;
@@ -106,6 +108,7 @@ export const useLiveModelBridge = (
         current = revision;
         for (const tx of transactions) pending.delete(tx.revision);
         setRevision(current);
+        draft?.progress(first.turnId, session.getDocument().entities);
       } catch (cause) {
         fault =
           cause instanceof Error ? cause.message : '无法重放已提交的模型补丁。';
@@ -133,7 +136,10 @@ export const useLiveModelBridge = (
     const unsubscribe = session.subscribe((event) => {
       if (event.type !== 'document-changed') return;
       const feedback = feedbackFor(event);
-      if (!replaying) publish(feedback);
+      if (!replaying) {
+        draft?.close();
+        publish(feedback);
+      }
     });
     const unsubscribePatch = api.onPatchCommitted(receive);
     publish();
@@ -147,6 +153,7 @@ export const useLiveModelBridge = (
           error: fault ?? '当前模型正在编辑或重新加载。',
         };
       running = true;
+      draft?.close();
       atomicReview = atomic;
       const unlock = session.lockDocument();
       let result: T;
@@ -176,23 +183,41 @@ export const useLiveModelBridge = (
           if (result.transaction) enqueue(result.transaction);
           return result;
         }),
-      prompt: (input, isCancelled) => {
+      prompt: async (input, isCancelled) => {
         const atomic =
           input.focus?.kind === 'canvas' && !!input.focus.reviewRequest;
-        return withWriteLock(async (): Promise<AgentPromptResult> => {
-          if (isCancelled?.()) return { success: false, error: '访谈已取消。' };
-          const result = await api.prompt({
-            ...input,
-            editorId,
-            revision: current,
-          });
-          if (!atomic || result.success) result.transactions?.forEach(enqueue);
-          return result;
-        }, atomic);
+        const started = performance.now();
+        let observation: ReturnType<typeof observeDraft>;
+        let response: AgentPromptResult | undefined;
+        try {
+          response = await withWriteLock(
+            async (): Promise<AgentPromptResult> => {
+              if (isCancelled?.())
+                return { success: false, error: '访谈已取消。' };
+              if (!session.getDocument().entities.length) {
+                observation = observeDraft(input, started);
+                draft = observation;
+              }
+              const result = await api.prompt({
+                ...input,
+                editorId,
+                revision: current,
+              });
+              if (!atomic || result.success)
+                result.transactions?.forEach(enqueue);
+              return result;
+            },
+            atomic,
+          );
+          return response;
+        } finally {
+          observation?.settle(response);
+        }
       },
     };
     return () => {
       active = false;
+      draft?.close();
       connection.current = null;
       unsubscribe();
       unsubscribePatch();

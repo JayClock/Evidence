@@ -2,6 +2,25 @@
 
 内置 Pi 每次 `session/prompt` 产生一条 trace，`invoke_agent evidence-pi` 是根 agent observation。每次模型请求生成独立的 `generate-model-response` generation，每次 MCP 调用生成并列的 `execute_tool <工具名>` tool observation。按 `gen_ai.conversation.id` 或 Langfuse 的 Sessions 查看整场访谈，按 `evidence.turn.id` 定位轮次。故事硬化的模型请求单独记录为 `generate-story-hardening-patch`，标签为 `evidence-hardening`。外部 ACP 助手使用各自的观测配置。
 
+## 本地查看首次建模体验
+
+桌面端在当前窗口的 `sessionStorage` 中保留最近 100 个从空画布开始、实际写入过模型的对话轮次。只记录数值和完成状态，不存原文、实体、路径或标识，不向外发送这份统计。窗口关闭后不再保留。未写入、只读、审阅、演练和中途切换项目的未结算轮次不计入。可在渲染进程开发者工具查看或清空。
+
+```js
+const storageKey = 'evidence.modelingPerformance.v1';
+const observations = JSON.parse(sessionStorage.getItem(storageKey) ?? '{}');
+console.table(observations.distribution);
+console.table(observations.samples);
+// sessionStorage.removeItem(storageKey);
+```
+
+- `durationMs` 从编辑器收到请求起，计到本轮响应和补丁重放结束。`completed` 表示请求成功返回。写入后取消或报错也保留样本。`inputChars` 是发给编辑器的文本长度，按 UTF-16 码元计，可能含系统添加的材料前缀。
+- `firstVisibleMs` 从同一起点计到首次观测到本轮实体节点与可见画布视口相交。写入后每 100 毫秒采样，结算后最多再等 2 秒，因此可能大于 `durationMs`。窗口隐藏、布局未完成或视口外的节点不计，未观测到记为 `null`。这是可见性的近似测量，无法判断遮挡或用户是否注意到节点。
+- `progressUpdates` 统计模型编辑器成功应用补丁的批数。`maxProgressGapMs` 是相邻批次之间的最大间隔，含开始到第一批和最后一批到结算。合并重放只算一批。聊天文本和工具请求不计为模型进展。
+- `llmTurns`、`inputTokens`、`outputTokens`、`cacheReadTokens`、`cacheWriteTokens` 和 `costUsd` 取自内置 Pi 的单轮用量。输入不含缓存，美元费用可能是模型目录估算。缺少用量或价格时对应项留空。外部 ACP 助手的用量不纳入统计。
+
+`distribution` 分字段列出有效样本数、P50 和 P95，忽略空值。可用 `samples` 按输入长度和完成状态分组检查。固定 HP01 的回归比较仅适用于相同评测条件，详见[评测说明](../libs/evidence-evals/README.md)。真实输入没有统一的耗时门槛。
+
 ## 开启采集
 
 默认关闭。要使用支持 Langfuse v4 写入的自托管实例或云端项目，在启动桌面应用的同一环境中设置 `LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY` 和 `LANGFUSE_BASE_URL`。后者是实例根地址，省略时使用 `https://cloud.langfuse.com`。应用通过 Langfuse SDK 向 `/api/public/otel/v1/traces` 发送带 Basic 认证的 OTLP/HTTP 请求。使用对应区域的项目密钥和地址。可用 `LANGFUSE_TRACING_ENVIRONMENT=development` 区分开发轨迹。

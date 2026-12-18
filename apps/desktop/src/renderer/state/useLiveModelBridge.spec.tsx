@@ -2,6 +2,7 @@ import type { AgentPromptResult } from '@evidence/desktop-contracts/agentIpc';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { createModelSession } from '@evidence/model-session';
+import { createEmptyDomainModel } from '@evidence/schema';
 import {
   commandPatch,
   installDesktopApi,
@@ -227,6 +228,91 @@ it('updates and queues the editor document mid-prompt in revision order, retaini
   });
   expect(result.current.editor.state.document).toBe(base);
   expect(api.calls.persistence.at(-1)?.document).toBe(base);
+});
+
+it('counts a live draft and its replay once, including a final missed write on cancellation', async () => {
+  const key = 'evidence.modelingPerformance.v1';
+  sessionStorage.removeItem(key);
+  const api = installDesktopApi();
+  const base = createEmptyDomainModel();
+  const session = createModelSession({ document: base });
+  const { result, unmount } = renderHook(() =>
+    useLiveModelBridge('/model', session, base),
+  );
+  const turnId = crypto.randomUUID();
+  api.agent.prompt = async () => {
+    const first = api.agentMock.commitPatch(
+      commandPatch(base, {
+        operator: 'grow_contract',
+        input: {
+          contracts: [
+            {
+              key: 'contract',
+              name: 'Sample Agreement',
+              label: '采购协议',
+              roles: [
+                { key: 'buyer', label: '甲方' },
+                { key: 'seller', label: '乙方' },
+              ],
+              contractEvidence: {
+                key: 'agreement',
+                label: '合同凭证',
+                name: 'Agreement',
+              },
+            },
+          ],
+        },
+      }),
+      undefined,
+      turnId,
+    );
+    expect(session.getDocument().entities.length).toBeGreaterThan(0);
+    api.agentMock.emitPatch = () => undefined;
+    const second = renameRemotely(api, '修订名称', turnId);
+    return {
+      success: false,
+      error: 'cancelled',
+      transactions: [first.transaction, second.transaction],
+      events: [
+        {
+          type: 'turn-usage',
+          usage: {
+            llmTurns: 3,
+            inputTokens: 450,
+            outputTokens: 70,
+            cacheReadTokens: 0,
+            cacheWriteTokens: 0,
+            costUsd: null,
+          },
+        },
+      ],
+    };
+  };
+  await act(async () => {
+    expect(
+      (
+        await result.current.prompt({
+          rootPath: '/model',
+          turnId,
+          text: 'draft',
+        })
+      ).success,
+    ).toBe(false);
+  });
+  expect(session.isDocumentLocked()).toBe(false);
+  expect(session.getDocument().entities[0].label).toBe('修订名称');
+  unmount();
+  expect(JSON.parse(sessionStorage.getItem(key)!).samples).toMatchObject([
+    {
+      completed: false,
+      progressUpdates: 2,
+      firstVisibleMs: null,
+      llmTurns: 3,
+      outputTokens: 70,
+      costUsd: null,
+    },
+  ]);
+  sessionStorage.removeItem(key);
 });
 
 it('reports a revision gap only when the prompt settles without the missing patch', async () => {
