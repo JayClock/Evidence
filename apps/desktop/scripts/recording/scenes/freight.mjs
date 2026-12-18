@@ -1,4 +1,5 @@
 import { focusStep, selectStory } from '../actions/story.mjs';
+import { checkHandoffs } from '../actions/handoffs.mjs';
 import { freightCheck } from '../runtime/acceptance.mjs';
 
 export default {
@@ -14,8 +15,11 @@ export default {
       snapshot: 'F0',
       flows: [baseline, late, journey],
       target: ['本地推演', '混合'],
-      scope: '结算参考服务，运单和撮合使用上游替身',
+      scope:
+        '只验证货主签收后的按期与延迟结算，未覆盖拒收。运单和撮合使用上游替身。撮合服务商回传回执与运费支付方签发结算单使用直接入口，未验证角色从上游链接自主发现入口。',
+      exclusions: ['承运方出具平台撮合回执', '结算开票方发起结算', '货主拒收'],
     };
+    await checkHandoffs(d);
     for (const [flow, title, payable, penalty] of [
       [baseline, '按期送达后的运费结算与开票', 850, 0],
       [late, '延迟送达后的运费结算与开票', 800, 50],

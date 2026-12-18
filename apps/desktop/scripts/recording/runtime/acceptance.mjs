@@ -217,6 +217,30 @@ export async function purchaseChecks(d) {
   }
 }
 
+export function signedFreight(steps, upstream, settlement) {
+  const receipt = unique(
+    steps.filter(
+      (s) =>
+        s.method === 'POST' &&
+        new URL(s.url).origin === upstream &&
+        new URL(s.url).pathname.endsWith('/cargo-signoff/confirmation'),
+    ),
+    'Expected one upstream signoff',
+  );
+  assert.equal(receipt.status, 201);
+  assert(
+    steps.indexOf(receipt) < steps.indexOf(settlement),
+    'Settlement precedes signoff',
+  );
+  const id = unique(
+    receipt.assertions.filter((a) => a.path === 'jsonpath.$["id"]'),
+    'Missing signoff ID',
+  );
+  assert(typeof id.actual === 'string' && id.actual.length > 0);
+  assert.equal(id.actual, id.expected);
+  return checkValue(settlement, '["signoff_id"]', id.actual);
+}
+
 export async function freightCheck(d, flow, payable) {
   const { createSettlementService, settlementContext } = await import(
     '../../../../../examples/freight-dispatch/reference-servers/settlement-service.mjs'
@@ -254,6 +278,7 @@ export async function freightCheck(d, flow, payable) {
           return {
             flow,
             steps: steps.length,
+            signoffId: signedFreight(steps, upstream, step),
             payableMinor: checkValue(step, '["payable_minor"]', payable),
             targetContext: settlementContext,
             stubEndpoint: upstream,

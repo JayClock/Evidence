@@ -5,10 +5,38 @@ import {
   desktopOrder,
   negativeFlow,
   purchaseResult,
+  signedFreight,
   withService,
 } from '../runtime/acceptance.mjs';
 
 const target = 'http://127.0.0.1:8080';
+
+test('settlement must follow the matching upstream signoff', () => {
+  const receipt = {
+    url: target + '/waybills/w1/cargo-signoff/confirmation',
+    method: 'POST',
+    status: 201,
+    assertions: [{ path: 'jsonpath.$["id"]', expected: 's1', actual: 's1' }],
+  };
+  const settlement = {
+    method: 'POST',
+    url: 'http://127.0.0.1:8081/freight-settlements',
+    assertions: [
+      { path: 'jsonpath.$["signoff_id"]', expected: 's1', actual: 's1' },
+    ],
+  };
+  const check = (...steps) => signedFreight(steps, target, settlement);
+  assert.equal(check(receipt, settlement), 's1');
+  assert.throws(() => check(settlement), /one upstream signoff/);
+  assert.throws(() => check(settlement, receipt), /precedes/);
+  assert.throws(
+    () => check(receipt, receipt, settlement),
+    /one upstream signoff/,
+  );
+  settlement.assertions[0].expected = settlement.assertions[0].actual = 's2';
+  assert.throws(() => check(receipt, settlement), assert.AssertionError);
+});
+
 function signing() {
   const step = {
     flow: 'direct-order',

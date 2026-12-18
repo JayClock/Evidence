@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkHandoffs } from '../actions/handoffs.mjs';
 import { assertInterrupted } from '../actions/story.mjs';
 import {
   checkDeadlineExport,
@@ -283,6 +284,7 @@ function scene(id, evidence, journeys, run) {
         journeys,
         target: ['本地推演', '仅清单'],
       };
+      await checkHandoffs(d);
       await run(d);
     },
   };
