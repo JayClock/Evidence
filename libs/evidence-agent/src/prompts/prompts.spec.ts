@@ -307,6 +307,16 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('asks for a choice on high-impact assumptions while letting drafting continue', () => {
+    expect(WORKFLOW_PROMPT).toMatch(
+      /金额、权责或履约结果的高影响待定事项[^。]+替代方案及各自后果[^。]+请业务方在审核台选择/,
+    );
+    expect(WORKFLOW_PROMPT).toContain('低影响细节登记并告知即可');
+    expect(WORKFLOW_PROMPT).toContain(
+      '已授权的起草可继续，未获确认的选择保持待定',
+    );
+  });
+
   it('keeps the event and default deadline settled even with an open implementation choice', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /触发事件和默认期限不能列为未知[^。]+接收系统仍待选择/,
