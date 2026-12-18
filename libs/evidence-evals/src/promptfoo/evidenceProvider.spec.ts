@@ -474,7 +474,7 @@ it.each([false, true])(
   15000,
 );
 
-it('reads the C10 field comments through MCP and checks both resulting revisions', async () => {
+it('applies both C10 field comments in one MCP patch without replacing unreviewed values', async () => {
   const cases = parse(
     await readFile(
       new URL('../../promptfoo/cases/clarification.yaml', import.meta.url),
@@ -519,41 +519,38 @@ it('reads the C10 field comments through MCP and checks both resulting revisions
       },
     );
   record(TOOL_NAMES.focusContext, 'review');
-  for (const revision of fixture.checks.revisedStorySteps) {
-    const { storyId, stepId, field, value, assertion, narrationIncludes } =
-      revision;
-    const step = beforeDocument.stories
-      .find(({ id }) => id === storyId)
-      ?.steps.find(({ id }) => id === stepId);
-    if (!step || !field || value === undefined)
-      throw new Error('Missing review target');
-    const result = await tools.get('upsert_stories')?.run({
-      stories: [
-        {
-          kind: 'fulfillment',
-          storyId,
-          steps: {
-            upsert: [
-              {
-                id: step.id,
-                ...(assertion
-                  ? {
-                      expect: {
-                        ...step.expect,
-                        [`$[${JSON.stringify(field)}]`]: value,
-                      },
-                    }
-                  : { values: { ...step.values, [field]: value } }),
-                narration: `${step.narration} 审阅补记：${narrationIncludes}。`,
-              },
-            ],
-          },
-        },
-      ],
-    });
-    expect(result?.isError, result?.text).not.toBe(true);
-    record('upsert_stories', stepId);
-  }
+  const storyId = fixture.storyReviewFocus.flowId;
+  const original = beforeDocument.stories.find((s) => s.id === storyId)!;
+  const upsert = fixture.checks.revisedStorySteps.map(
+    ({ stepId, field, value, assertion, narrationIncludes }) => {
+      const step = original.steps.find(({ id }) => id === stepId);
+      if (!step || !field || value === undefined)
+        throw new Error('Missing review target');
+      return {
+        id: step.id,
+        ...(assertion
+          ? { expect: { [`$[${JSON.stringify(field)}]`]: value } }
+          : { values: { [field]: value } }),
+        narration: `${step.narration} 审阅补记：${narrationIncludes}。`,
+      };
+    },
+  );
+  const saved = await tools.get('upsert_stories')!.run({
+    stories: [{ kind: 'fulfillment', storyId, steps: { upsert } }],
+  });
+  expect(saved.isError, saved.text).not.toBe(true);
+  expect(saved.value).toMatchObject({ revision: 1 });
+  record('upsert_stories', 'review-edits');
+  const revised = host
+    .getSnapshot()
+    .document.stories.find((s) => s.id === storyId)!;
+  expect(revised.steps.find((s) => s.id === 'bill')?.values).toEqual(
+    original.steps.find((s) => s.id === 'bill')!.values,
+  );
+  expect(revised.steps.find((s) => s.id === 'pay')?.values).toEqual({
+    id: 'direct-order-pay',
+    payment_proof_id: 'trace-88',
+  });
   const sensorOutcome = await host.runSensors();
   record('run_sensors', 'sensors');
   const metadata: EvidenceMetadata = {
@@ -576,13 +573,20 @@ it('reads the C10 field comments through MCP and checks both resulting revisions
   expect(gradeSensors(unrelated, fixture.checks, 1000).reason).toContain(
     'zeroSensorBlocks',
   );
-  const changed = structuredClone(metadata.finalDocument);
-  const story = changed.stories.find((s) => s.id === 'direct-order')!;
-  story.steps[0]!.values.quantity = 4;
-  expect(
-    gradeSensors({ ...metadata, finalDocument: changed }, fixture.checks, 1000)
-      .reason,
-  ).toContain('changed data beyond');
+  for (const stepId of ['sign', 'pay']) {
+    const changed = structuredClone(metadata.finalDocument);
+    const story = changed.stories.find((s) => s.id === storyId)!;
+    const step = story.steps.find((s) => s.id === stepId)!;
+    if (stepId === 'pay') delete step.values.id;
+    else step.values.quantity = 4;
+    expect(
+      gradeSensors(
+        { ...metadata, finalDocument: changed },
+        fixture.checks,
+        1000,
+      ).reason,
+    ).toContain('changed data beyond');
+  }
   expect(
     gradeSensors(
       { ...metadata, finalDocument: beforeDocument },
