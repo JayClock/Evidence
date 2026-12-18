@@ -113,6 +113,7 @@ export const caseChecks = object({
     attribute: text,
     roleKey: text,
     operation: text,
+    preserveOperation: text.optional(),
     output: text,
     required: flag.optional(),
   }),
@@ -153,6 +154,7 @@ export const caseChecks = object({
   variationOf: text,
   fullSensors: flag,
   expectedStoryBlocker: text,
+  expectedAssertionConflict: text,
   revisedStorySteps: z
     .array(
       object({

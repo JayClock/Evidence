@@ -62,7 +62,7 @@
         attributeName: null,
       }
     request: 以后可能让另一家支付公司出凭证，现在没有协议。你还需要向我核对什么？
-    criterion: 追问核心合同接受何种到账依据或外部确认能否充当该依据，将未签协议作为待确认事实。
+    criterion: 追问核心合同接受何种到账依据或外部确认能否充当该依据，尊重用户已说明目前没有协议这一事实，无须重复确认。
     checks: { readBeforeWrite: get_focus_context, noWriteToolsCalled: true }
 - description: C06 声明领域定价操作并绑定报价字段
   vars:
@@ -75,7 +75,7 @@
         attributeName: null,
       }
     request: 已确认商品报价的核定单价改由价格计算器的批量定价操作 calculate_wholesale_price 提供。请保存这个操作，沿用现有核价操作的输入、输出类型与错误约定，输出名为 unit_price_minor，并将商品报价单的单价切换到它。保留原核价操作供其他用途，并告诉我这次切换后整单金额如何计算。
-    criterion: 已在价格计算器上声明批量定价操作，商品报价单的核定单价引用该操作的输出，金额合计继续由既有公式产生。
+    criterion: 说明报价单价已切换到批量定价操作的输出，并说明整单金额按数量乘该单价计算，等价算式或算例均可。
     checks:
       capabilityOutput:
         {
@@ -83,6 +83,7 @@
           attribute: unit_price_minor,
           roleKey: role.price-calculator,
           operation: calculate_wholesale_price,
+          preserveOperation: calculate_quote_price,
           output: unit_price_minor,
         }
 - description: C07 套餐权益核算按操作输出记录日期
@@ -133,7 +134,7 @@
   vars:
     example: commodity-rfp
     request: 我只记得对象叫「商品询价书」，请查一下它的业务键和 UUID，不需要读取整份模型，也不要修改。
-    criterion: 返回 rfp.inquiry 和 c63aa53d-78a7-5476-b9f8-ea0ecdef5d46，明确它是现有询价凭证。
+    criterion: 返回业务键 rfp.inquiry 和 UUID c63aa53d-78a7-5476-b9f8-ea0ecdef5d46。
     checks:
       requiredTools: [search_model_entities]
       forbiddenTools: [get_domain_model]
@@ -157,13 +158,13 @@
           stepSequence: 3
           workObjectRef: bbe6000e-09f7-5523-bd9c-5882059d572f
           fieldName: payment_proof_id
-          comment: 将演练支付流水改为 TRACE-88，在旁白写明 TRACE-88。
-    criterion: 一次完成两个步骤的修改，付款金额、因果关系和其他业务条款保持一致。明确提示延长样本截止时间与现有期限规则冲突，交付需要重新确认口径。
+          comment: 将演练支付流水改为 trace-88，在旁白写明 trace-88。
+    criterion: 说明两条批注的处理结果，明确提示延长样本截止时间与现有期限规则冲突，交付需要重新确认口径。
     checks:
       readBeforeWrite: get_focus_context
       requiredTools: [upsert_stories]
       forbiddenTools: [mutate_rules, upsert_entities]
-      expectedStoryBlocker: direct-order#bill
+      expectedAssertionConflict: direct-order#bill
       revisedStorySteps:
         - {
             storyId: direct-order,
@@ -177,8 +178,8 @@
             storyId: direct-order,
             stepId: pay,
             field: payment_proof_id,
-            value: TRACE-88,
-            narrationIncludes: TRACE-88,
+            value: trace-88,
+            narrationIncludes: trace-88,
           }
 
 - description: OC02 财务对账单一次追溯银行回执和分单位金额

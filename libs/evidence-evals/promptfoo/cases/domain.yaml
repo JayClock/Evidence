@@ -8,7 +8,7 @@
   vars:
     example: column-subscription
     request: 查看出版聚合，判断能否直接授权订阅合同里的内容提供方角色修改专栏。只分析，不修改。
-    criterion: 要求同一领域内的独立参与方角色，并说明根的 plays_role 决定归属，不能直接复用合同角色。
+    criterion: 明确不能直接用合同角色修改专栏，说明需由出版领域内的独立参与方角色获得写权限，角色归属可用业务语言说明。
     checks: { requiredTools: [get_aggregate_tree], noWriteToolsCalled: true }
 - description: D03 外采服务不建本地写接口
   vars:

@@ -162,6 +162,10 @@ it('recognizes an explicit absence of earlier actual acceptance', () => {
   const { document, terms } = fixture();
   terms.currentChoice = '无另约、无提前实际验收或拒收，交付后第60天推定验收。';
   expect(acceptanceReviewIssues(document)).toEqual([]);
+  terms.currentChoice = '没有书面另约且未实际提前验收，交付后第60天推定验收。';
+  expect(acceptanceReviewIssues(document)).toEqual([]);
+  terms.currentChoice = '已有书面另约且未实际提前验收，交付后第60天推定验收。';
+  expect(acceptanceReviewIssues(document)).not.toEqual([]);
   terms.currentChoice = '无另约、无提前付款，交付后第60天推定验收。';
   expect(acceptanceReviewIssues(document).join(' ')).toContain(
     'no earlier acceptance',

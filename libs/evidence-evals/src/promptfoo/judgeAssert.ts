@@ -20,6 +20,7 @@ const check = z.strictObject({
   verdict: z.enum(['pass', 'fail', 'uncertain']),
   excerpt: text.nullable(),
   missing: text.nullable(),
+  failureKind: z.enum(['omission', 'contradiction']).nullish(),
   reason: text,
 });
 const result = z.strictObject({ checks: z.array(check).min(1) });
@@ -54,8 +55,11 @@ export function parseReplyJudgment(
   if (
     checks.length !== ids.length ||
     checks.some(
-      ({ checkId, verdict, excerpt, missing }) =>
+      ({ checkId, verdict, excerpt, missing, failureKind }) =>
         !expected.delete(checkId) ||
+        (verdict === 'fail'
+          ? failureKind !== (missing ? 'omission' : 'contradiction')
+          : failureKind != null) ||
         (excerpt === null) === (missing === null) ||
         (excerpt !== null && !answer.includes(excerpt)) ||
         (verdict === 'pass' && excerpt === null),

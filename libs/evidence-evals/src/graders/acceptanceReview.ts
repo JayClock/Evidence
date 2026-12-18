@@ -33,9 +33,9 @@ function ancestors(steps: ResolvedStoryStep[], target: ResolvedStoryStep) {
   return steps.filter((step) => refs.has(step.ref));
 }
 const override =
-  /(?:合同|(?:推定)?验收(?:期|期限)?)?(?:另约|另行约定|另定|另订(?=验收|[、或和及，。\s]|$)|特别约定)/u;
+  /(?:合同|(?:推定)?验收(?:期|期限)?)?(?:书面)?(?:另约|另行约定|另定|另订(?=验收|[、或和及，。\s]|$)|特别约定)/u;
 const earlierAcceptance =
-  /(?:更早|提前|较早|在先|先行|事先)(?:实际)?(?:验收|接受(?=$|[\s、，。；,;]|(?:或|且|和|及|并)(?:无|未|没有)?拒收))/u;
+  /(?:实际)?(?:更早|提前|较早|在先|先行|事先)(?:实际)?(?:验收|接受(?=$|[\s、，。；,;]|(?:或|且|和|及|并)(?:无|未|没有)?拒收))/u;
 
 // A single negation may govern several coordinated exclusions. Only carry
 // it over explicitly named exceptions, never over a new clause or claim.

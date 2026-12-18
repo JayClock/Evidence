@@ -305,7 +305,10 @@ export function validateReport(report, batch, frozen, exitCode) {
         aggregate !== reply.verdict ||
         judgment.metadata.requestedModel !== grader ||
         reply.checks.some(
-          ({ excerpt, missing, verdict }) =>
+          ({ excerpt, missing, verdict, failureKind }) =>
+            (verdict === 'fail'
+              ? failureKind !== (missing ? 'omission' : 'contradiction')
+              : failureKind != null) ||
             (excerpt !== null &&
               (typeof excerpt !== 'string' ||
                 !excerpt.trim() ||
@@ -365,10 +368,10 @@ export function validateReport(report, batch, frozen, exitCode) {
       })),
       reply: {
         verdict: reply.verdict,
-        checks: reply.checks.map(({ checkId, verdict, missing }) => ({
+        checks: reply.checks.map(({ checkId, verdict, failureKind }) => ({
           checkId,
           verdict,
-          omission: !!missing,
+          omission: failureKind === 'omission',
         })),
       },
       judgeRoute: judgment.metadata.judgeRoute,

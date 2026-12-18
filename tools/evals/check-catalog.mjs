@@ -22,6 +22,7 @@ const aliases = {
   firstStory: 'storyReview',
   firstJourney: 'storyReview',
   expectedStoryBlocker: 'nativeSensors',
+  expectedAssertionConflict: 'nativeSensors',
 };
 
 export function checkIds(checks) {

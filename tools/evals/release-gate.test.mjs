@@ -146,6 +146,9 @@ function fixture(spec, failing) {
                       checkId: 'reply.1',
                       verdict,
                       excerpt: 'answer',
+                      ...(verdict === 'fail' && {
+                        failureKind: 'contradiction',
+                      }),
                       missing: null,
                       reason: 'fixture',
                     },

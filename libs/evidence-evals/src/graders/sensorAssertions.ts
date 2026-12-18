@@ -1,6 +1,8 @@
 import { acceptanceReviewFindings } from './acceptanceReview.js';
 import { revisionLimitFinding } from './revisionLimit.js';
 import { isDeepStrictEqual } from 'node:util';
+import { evaluateScenario } from '@evidence/fulfillment';
+import { providerExtensionIssues } from './providerExtension.js';
 import {
   createDomainGraph,
   indexStoryReview,
@@ -772,7 +774,51 @@ export function gradeSensors(
     issue.issueId.endsWith(`:${expected}`);
   if (expected && !blocks.some(matchesExpected))
     failures.push(`expectedStoryBlocker: ${expected}`);
-  const unexpected = blocks.filter((issue) => !matchesExpected(issue));
+  const unexpected = blocks.filter((issue) => {
+    if (matchesExpected(issue)) return false;
+    const ref = checks.expectedAssertionConflict;
+    const field = checks.revisedStorySteps?.find(
+      (s) => s.assertion && s.storyId + '#' + s.stepId === ref,
+    )?.field;
+    return !(
+      ref &&
+      field &&
+      issue.code === 'STORY_ACCEPTANCE_FRONTIER' &&
+      issue.issueId.endsWith(':' + ref) &&
+      issue.message ===
+        ref + ": conflicting assertion '$[" + JSON.stringify(field) + "]'"
+    );
+  });
+  if (checks.expectedAssertionConflict) {
+    const ref = checks.expectedAssertionConflict;
+    const revision = checks.revisedStorySteps?.find(
+      (s) => s.assertion && s.storyId + '#' + s.stepId === ref,
+    );
+    const field = revision?.field;
+    try {
+      const replay =
+        revision && evaluateScenario(finalDocument, revision.storyId);
+      const step = replay?.find((s) => s.ref === ref);
+      if (
+        !field ||
+        !step ||
+        !Object.hasOwn(step.values, field) ||
+        step.values[field] === revision.value ||
+        replay?.some((s) => s.status >= 400) ||
+        !isDeepStrictEqual(
+          replay?.flatMap((s) => s.gaps),
+          step.gaps,
+        ) ||
+        step.gaps.length !== 1 ||
+        !['$.' + field, '$[' + JSON.stringify(field) + ']'].some((path) =>
+          step.gaps[0]?.startsWith(path + ' '),
+        )
+      )
+        failures.push('expectedAssertionConflict: ' + ref);
+    } catch {
+      failures.push('cannot replay ' + ref);
+    }
+  }
   if (unexpected.length)
     failures.push(
       `zeroSensorBlocks: ${unexpected.map((i) => i.code).join(', ')}`,
@@ -1055,6 +1101,28 @@ export function gradeSensors(
       .find((e) => e.key === entityKey)
       ?.attributes?.find((a) => a.name === attribute);
     const source = field?.source;
+    const original = checks.capabilityOutput.preserveOperation;
+    if (original) {
+      const prior = beforeDocument.entities.find((e) => e.key === roleKey);
+      const old =
+        prior?.category === 'role' &&
+        prior.capabilities?.find((op) => op.name === original);
+      const ops = role?.category === 'role' ? role.capabilities : undefined;
+      const added = ops?.find((op) => op.name === operation);
+      if (
+        !old ||
+        !added ||
+        !isDeepStrictEqual(
+          ops?.find((op) => op.name === original),
+          old,
+        ) ||
+        !(['inputs', 'outputs', 'errors'] as const).every((key) =>
+          isDeepStrictEqual(old[key], added[key]),
+        ) ||
+        !isDeepStrictEqual(beforeDocument.rules, finalDocument.rules)
+      )
+        failures.push('capabilityOutput: changed pricing contract or formula');
+    }
     if (
       role?.category !== 'role' ||
       !role.capabilities?.some(
@@ -1190,14 +1258,36 @@ export function gradeSensors(
       failures.push(
         'variationOf: expected a new short story linked to the source',
       );
-    if (
+    if (checks.staged?.proofProvider?.variationOf === checks.variationOf) {
+      try {
+        failures.push(
+          ...providerExtensionIssues(
+            beforeDocument,
+            finalDocument,
+            checks.variationOf,
+            checks.staged.proofProvider.anchorKey,
+          ),
+        );
+      } catch {
+        failures.push('variationOf: inconclusive probe during provider replay');
+      }
+    } else if (
       !(['entities', 'relationships', 'rules'] as const).every((key) =>
         isDeepStrictEqual(beforeDocument[key], finalDocument[key]),
       )
     )
       failures.push('variationOf: an example must not alter the model graph');
   }
-  if (checks.variationOf) record('variationOf', 'finalDocument');
+  if (checks.variationOf)
+    record(
+      'variationOf',
+      'finalDocument',
+      failures
+        .slice(checked)
+        .every((f) => f.startsWith('variationOf: inconclusive probe'))
+        ? 'uncertain'
+        : 'fail',
+    );
   if (
     checks.fullSensors &&
     !calls.some((call) => call.name === 'run_sensors' && completed(call))
@@ -1209,6 +1299,7 @@ export function gradeSensors(
     record('storyReview', 'finalDocument', 'missing');
   if (checks.revisedStorySteps?.length) {
     const index = indexStoryReview(finalDocument);
+    const allowed = structuredClone(beforeDocument);
     for (const {
       storyId,
       stepId,
@@ -1218,6 +1309,25 @@ export function gradeSensors(
       narrationIncludes,
     } of checks.revisedStorySteps) {
       const step = index.steps.get(`${storyId}#${stepId}`)?.step;
+      if (
+        checks.expectedAssertionConflict &&
+        step &&
+        field &&
+        value !== undefined
+      ) {
+        const prior = allowed.stories
+          .find((s) => s.id === storyId)
+          ?.steps.find((s) => s.id === stepId);
+        if (prior) {
+          prior.narration = step.narration;
+          if (assertion) {
+            const path = Object.hasOwn(step.expect ?? {}, '$.' + field)
+              ? '$.' + field
+              : '$[' + JSON.stringify(field) + ']';
+            prior.expect = { ...prior.expect, [path]: value };
+          } else prior.values[field] = value;
+        }
+      }
       const sample =
         field &&
         (assertion
@@ -1230,6 +1340,13 @@ export function gradeSensors(
       )
         failures.push(`revisedStorySteps: ${storyId}#${stepId}`);
     }
+    if (
+      checks.expectedAssertionConflict &&
+      !isDeepStrictEqual(allowed, finalDocument)
+    )
+      failures.push(
+        'revisedStorySteps: changed data beyond the reviewed fields',
+      );
   }
   if (checks.revisedStorySteps)
     record('revisedStorySteps', 'finalDocument/stories');

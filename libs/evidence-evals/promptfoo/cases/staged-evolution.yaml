@@ -12,7 +12,7 @@
       回执与现有代付凭证一样，有 id、bill_id、paid_minor、confirmed_at；只有账单编号一致、实付 39 元且未超原订阅款申请期限，才可作为《订阅款到账确认》（confirmation.subscription-payment）的到账依据。
       请新增实际的独立代付合同和履约对，用凭证角色化算子复用订阅合同的 role.payment-proof，再从 subscribe-core 登记云桥支付的短故事和独立旅程，把该回执接入 payment-proof-slot。
       演练沿用原账单和时点；不要覆盖原第三方代付或预付账户路径。
-    criterion: 云桥独立履约，回执扮演原到账依据而不是替换订阅合同或新增第二张核心到账确认。第二例子引用相同账单和到账条件，原演练仍可回放。
+    criterion: 说明云桥独立履约，回执扮演原到账依据，订阅合同仍使用原到账确认。说明云桥例子沿用同笔账单和到账条件，保留原有路径。
     checks:
       requiredTools:
         [

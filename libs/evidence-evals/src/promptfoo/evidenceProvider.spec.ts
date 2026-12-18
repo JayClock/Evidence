@@ -509,6 +509,13 @@ it('reads the C10 field comments through MCP and checks both resulting revisions
   };
   const result = gradeSensors(metadata, fixture.checks, 1000);
   expect(result.pass, result.reason).toBe(true);
+  const changed = structuredClone(metadata.finalDocument);
+  const story = changed.stories.find((s) => s.id === 'direct-order')!;
+  story.steps[0]!.values.quantity = 4;
+  expect(
+    gradeSensors({ ...metadata, finalDocument: changed }, fixture.checks, 1000)
+      .reason,
+  ).toContain('changed data beyond');
   expect(
     gradeSensors(
       { ...metadata, finalDocument: beforeDocument },
