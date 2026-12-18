@@ -107,9 +107,18 @@ const definitions = [
     name: 'grow_contract',
     label: '合同生长',
     description:
-      '在一个事务中长出签前渠道、当事方、合同条款、标的与签约。服务入口默认独立，单一标的入口默认嵌套。',
+      '同批建立渠道、当事方、合同与签约。domainParticipants 与 contracts 同级，参与者、角色和凭证各用全局唯一 key。每份合同用 roles[].playedBy 绑定参与者，contractEvidence 声明合同凭证。服务入口默认独立，单一标的入口默认嵌套。',
     inputSchema: GrowContractInputSchema,
-    apply: growContract,
+    apply: (draft, input) => ({
+      ...growContract(draft, input),
+      fulfillmentRefs: input.contracts.map(
+        ({ key, contractEvidence, roles }) => ({
+          contractContextRef: key,
+          contractEvidenceRef: contractEvidence.key,
+          partyRoleRefs: roles.map((role) => role.key),
+        }),
+      ),
+    }),
     summarize: ({ contracts }) =>
       contracts.length === 1
         ? `合同生长「${contracts[0]?.label}」`
@@ -119,7 +128,7 @@ const definitions = [
     name: 'grow_fulfillment',
     label: '履约生长',
     description:
-      '在既有合同下先定 result（确认签发方），再写 request，双边合同的请求角色可反推。用 breachOutcomes 从正常 requestRef 衍生违约救济。用 rules 同批声明守卫、不变量和派生规则，完成与违约规则分别用 fulfillmentPairs[].completionRule 和 breachOutcomes[].breachRule。CEL 时间戳直接比较，金额分量用 int(m.minorUnits)，集合用 all、exists、map、filter，不支持 list.sum()。',
+      '用 grow_contract 回执 fulfillmentRefs 选合同上下文与双方角色。先定 result（确认签发方），再写 request，双边合同的请求角色可反推。用 breachOutcomes 从正常 requestRef 衍生违约救济。用 rules 同批声明守卫、不变量和派生规则，完成与违约规则分别用 fulfillmentPairs[].completionRule 和 breachOutcomes[].breachRule。CEL 时间戳直接比较，金额分量用 int(m.minorUnits)，集合用 confirmations.all(c, ...) 或 confirmations.exists(c, ...)，map、filter 同理，不支持 list.sum()。',
     inputSchema: GrowFulfillmentInputSchema,
     apply: growFulfillment,
     summarize: ({ fulfillmentPairs, breachOutcomes }) =>
@@ -129,7 +138,7 @@ const definitions = [
     name: 'trace_evidence',
     label: '凭证追溯',
     description:
-      '从现有确认向上追溯履约请求或前序确认，并可写 completionRules。用 supportingEvidences[].anchorRef 同批覆盖多个锚点，一次补齐上游资料、边界角色、凭证、字段来源和派生规则。',
+      '从确认向上追溯请求或前序确认，可写 completionRules。用 supportingEvidences[].anchorRef 同批覆盖多个锚点。外部回执由本地当事方留存，沿用锚点时省略 responsibleRoleRef。第三方能力角色填入字段来源 capability-output.roleRef，禁止作为凭证责任方。',
     inputSchema: TraceEvidenceInputSchema,
     apply: traceEvidence,
     summarize: ({ anchorEvidenceRef }) => `凭证追溯「${anchorEvidenceRef}」`,
@@ -178,7 +187,7 @@ const definitions = [
     name: 'upsert_stories',
     label: '保存故事演练',
     description:
-      '批量保存履约、领域和查阅故事，可一并保存旅程、假设和争议举证。basedOn 能唯一匹配返回 id 的上游步骤时，省略 pathParameters；有歧义时显式绑定。修改本地步骤时只发送允许变化的字段。steps.upsert 的 values 按顶层字段合并，仅在明确要求删除或重建时使用 removeValues 或 replaceValues。',
+      '批量保存故事、旅程、假设和争议举证。履约故事整份用 story，局部用 storyId 和 steps.upsert，二选一。仅发送允许变化的字段。journeys[].prerequisites 只填领域故事 ID，履约前置写在 story.prerequisites。basedOn 唯一匹配上游返回 id 时省略 pathParameters，有歧义时显式绑定。steps.upsert 的 values 按顶层合并，仅在明确要求删除或重建时用 removeValues 或 replaceValues。',
     inputSchema: UpsertStoriesInputSchema,
     apply: upsertStories,
     summarize: ({ stories = [], journeys = [] }) => {

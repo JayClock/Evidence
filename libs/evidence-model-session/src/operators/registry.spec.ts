@@ -449,6 +449,66 @@ it('creates a contract, its owning context and party roles in one transaction', 
   ).toThrow(expect.objectContaining({ code: 'key.duplicate' }));
 });
 
+it('groups fulfillment refs by contract even when participant growth creates a domain first', () => {
+  const contracts = ['sale', 'delivery'].map((key) => ({
+    key,
+    label: key,
+    roles: [
+      { key: key + '.buyer', label: '买方', playedBy: 'buyer' },
+      { key: key + '.seller', label: '卖方', playedBy: 'seller' },
+    ],
+    contractEvidence: { key: key + '.agreement', label: '合同' },
+  }));
+  const { document, result } = executeOperator(createEmptyDomainModel(), {
+    operator: 'grow_contract',
+    input: {
+      domainParticipants: [
+        { key: 'buyer', kind: 'party', label: '买家' },
+        { key: 'seller', kind: 'party', label: '卖家' },
+      ],
+      contracts,
+    },
+  });
+  expect(document.entities[0]).toMatchObject({ kind: 'domain' });
+  expect(result.fulfillmentRefs).toEqual([
+    {
+      contractContextRef: 'sale',
+      contractEvidenceRef: 'sale.agreement',
+      partyRoleRefs: ['sale.buyer', 'sale.seller'],
+    },
+    {
+      contractContextRef: 'delivery',
+      contractEvidenceRef: 'delivery.agreement',
+      partyRoleRefs: ['delivery.buyer', 'delivery.seller'],
+    },
+  ]);
+  const { contractContextRef, contractEvidenceRef, partyRoleRefs } =
+    result.fulfillmentRefs[1];
+  const delivery = executeOperator(document, {
+    operator: 'grow_fulfillment',
+    input: {
+      contractContextRef,
+      fulfillmentPairs: [
+        {
+          request: {
+            key: 'request.ship',
+            label: '交付请求',
+            deadlineMeaning: '合同约定的交付截止时间',
+          },
+          result: {
+            kind: 'confirmation',
+            key: 'confirmation.ship',
+            label: '交付确认',
+            responsibleRoleRef: partyRoleRefs[1],
+            tracesTo: [{ targetRef: contractEvidenceRef }],
+          },
+        },
+      ],
+    },
+  });
+  expectReplay(document, delivery);
+});
+
 it('records compensation with a confirmation and can attach additional proof', () => {
   const model = createProcurementModel();
   const ref = (key: string) =>
