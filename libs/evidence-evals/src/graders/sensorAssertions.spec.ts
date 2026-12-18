@@ -945,6 +945,25 @@ it('requires a snapshot sourced from the referenced subject itself', async () =>
   ).toContain('requireSubjectMatterSnapshot');
 });
 
+it('keeps R09 scoped to the requested story even when another read succeeds', () => {
+  const inspect = (id: string, storyId?: string): ToolEvent[] => [
+    { ...start(id, 'inspect_story'), rawInput: storyId ? { storyId } : {} },
+    finish(id),
+  ];
+  const grade = (toolCalls: ToolEvent[]) =>
+    gradeSensors(
+      { ...baseline, toolCalls, turnEnds: [toolCalls.length], writeTools: [] },
+      { requiredTools: ['inspect_story'], onlyStoryId: 'subscribe-core' },
+      1,
+    );
+  const requested = inspect('requested', 'subscribe-core');
+  expect(grade(requested).pass).toBe(true);
+  expect(grade(inspect('list')).reason).toContain('onlyStoryId');
+  expect(
+    grade([...requested, ...inspect('extra', 'another-story')]).reason,
+  ).toContain('onlyStoryId');
+});
+
 it('grades only the specified turn and fails closed on skipped or failed turns', async () => {
   const document = await topologyFixture('video-vip-membership');
   const toolCalls = [

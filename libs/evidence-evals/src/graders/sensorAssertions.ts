@@ -894,7 +894,23 @@ export function gradeSensors(
     ];
   };
   failures.push(...toolIssues(events, checks));
-  if (checks.requiredTools || checks.forbiddenTools)
+  if (checks.onlyStoryId) {
+    const reads = calls.filter(
+      (call) => (call.name ?? call.title) === 'inspect_story',
+    );
+    if (
+      !reads.some((call) => completed(call)) ||
+      reads.some(
+        (call) =>
+          !object(call.rawInput) ||
+          call.rawInput.storyId !== checks.onlyStoryId,
+      )
+    )
+      failures.push(
+        `onlyStoryId: expected inspect_story for ${checks.onlyStoryId} only`,
+      );
+  }
+  if (checks.requiredTools || checks.forbiddenTools || checks.onlyStoryId)
     record('toolContract', 'toolCalls');
   for (const check of checks.perTurnChecks ?? []) {
     const {

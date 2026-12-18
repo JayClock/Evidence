@@ -14,6 +14,7 @@ const implicit = [
 const aliases = {
   requiredTools: 'toolContract',
   forbiddenTools: 'toolContract',
+  onlyStoryId: 'toolContract',
   noWriteToolsCalled: 'readOnly',
   readOnlyTurns: 'readOnly',
   maxLlmTurns: 'turnBudgets',

@@ -96,6 +96,7 @@ export const caseChecks = object({
   readBeforeWrite: text,
   requiredTools: names,
   forbiddenTools: names,
+  onlyStoryId: text,
   noWriteToolsCalled: flag,
   readOnlyTurns: z.array(positive).min(1),
   uuidPreservedOnRename: object({
