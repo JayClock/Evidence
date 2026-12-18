@@ -34,7 +34,6 @@
       disputePlayback: true
       decisionReview: { step: true, alternative: true, impact: high }
       reviewEvidence: { mode: alternateAcceptance }
-      maxLlmTurns: 8
       noSensorLoop: true
 - description: S07 多阶段服务蓝图首轮生成端到端 Journey
   vars:

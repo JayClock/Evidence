@@ -89,6 +89,22 @@ it('keeps HP01 performance targets out of single-run correctness checks', () => 
   expect(checks).not.toHaveProperty('maxFirstInputTokens');
 });
 
+it('keeps S06 review and loop checks independent of generation count and uses shared resource budgets', () => {
+  const contract = yaml('cases/storming').find(
+    ({ description }: { description: string }) =>
+      description.startsWith('S06 '),
+  );
+  expect(caseChecks.parse(contract.vars.checks)).toEqual({
+    readBeforeWrite: 'get_modeling_bootstrap_context',
+    requiredTools: ['grow_contract', 'grow_fulfillment', 'upsert_stories'],
+    firstStory: {},
+    disputePlayback: true,
+    decisionReview: { step: true, alternative: true, impact: 'high' },
+    reviewEvidence: { mode: 'alternateAcceptance' },
+    noSensorLoop: true,
+  });
+});
+
 it('compares every removable section on three trials of every regression case', () => {
   const ablation = yaml('ablation');
   expect(ablation.evaluateOptions.repeat).toBe(3);
