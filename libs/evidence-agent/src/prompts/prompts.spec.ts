@@ -100,6 +100,12 @@ describe('evidence modeling instructions', () => {
     expect(STORY_SAMPLE_INSTRUCTIONS).toContain(
       '模型规范有局部缺口时仍可补演练示例',
     );
+    expect(STORY_SAMPLE_INSTRUCTIONS).toMatch(
+      /values 只传改动的顶层字段[^。]+凭证编号[^。]+自动保留/,
+    );
+    expect(STORY_SAMPLE_INSTRUCTIONS).toMatch(
+      /明确要求删除指定字段[^。]+removeValues[^。]+明确要求整体重建[^。]+replaceValues/,
+    );
     expect(CLARIFICATION_PROMPT).toMatch(
       /storyReviewFocus[^\n]+完整批注列表[^\n]+fieldName[^\n]+同一批 steps\.upsert 中仅更新被批注步骤的 asOf、values 或 narration/,
     );

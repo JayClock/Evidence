@@ -1129,6 +1129,12 @@ describe('createEvidenceTools', () => {
   });
 
   it('preserves acceptance frontier blockers when applying story comments', () => {
+    expect(SERVER_INSTRUCTIONS).toContain(
+      'steps.upsert merges values by top-level field',
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /removeValues for explicitly requested field deletions. Use replaceValues alone/,
+    );
     expect(SERVER_INSTRUCTIONS).toMatch(
       /storyReviewFocus[^\n]+use upsert_stories steps\.upsert with only the commented step IDs[^\n]+Do not call mutate_rules or upsert_entities to clear warnings/,
     );
