@@ -288,7 +288,7 @@ describe('evidence modeling instructions', () => {
       /预约标的[^。]+服务人员、时段和扣减的权益/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /免费次数上限[^。]+样本实际使用量/,
+      /免费次数上限、金额上限、时间门槛和计费单位[^。]+样本实际使用量。额度确已用尽时[^。]+免费额度/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /退款[^。]+退回路径[^。]+处理阶段/,
