@@ -4,6 +4,7 @@ import {
   createDomainGraph,
   resolveStory,
   extractRuleAttributeAccesses,
+  type ResolvedStoryStep,
 } from '@evidence/model-core';
 import {
   isFulfillmentRequest,
@@ -14,11 +15,71 @@ import {
 
 const day = 86400000;
 const rate = /滞纳金率|费率|日利率|(?:late|daily|penalty).*rate/iu;
-const overdueDays =
-  /逾期天数|滞纳天数|逾期日数|(?:overdue|late|arrears).*days/iu;
+const overdueDays = /逾期整?[天日]数|滞纳天数|(?:overdue|late|arrears).*days/iu;
+const overdueDuration =
+  /逾期时长|逾期时间差|滞纳时长|(?:overdue|late|arrears).*duration/iu;
+const partialDay =
+  /不足(?:一|1)[天日]|不满(?:一|1)[天日]|零头|非整[天日]|partial day|rounding/iu;
+const pending =
+  /待确认|待定|待约定|待拍板|待审|未定|未约定|未给|未提供|另议|pending|unknown/iu;
+const daily = /按[天日]|每[天日]|per day|daily/iu;
+const fee = /滞纳金|逾期费|逾期罚息|late[_ ]fee|late[_ ]charge/iu;
+const paymentTime =
+  /实收|到账|入账|credited|bank_received|settled_at|paid_at/iu;
 
-// Simulate settlement at different instants. Use whole days so the probe does
-// not decide whether a partial billing day rounds up or down.
+function reviewTerms(
+  document: DomainModelDocument,
+  steps: ResolvedStoryStep[],
+) {
+  const decisions = (document.assumptions ?? []).filter(
+    (a) =>
+      a.status === 'ai_assumed' &&
+      a.targetRefs.some((ref) =>
+        steps.some(
+          (s) =>
+            ref.storyId === s.storyId && (!ref.stepId || s.id === ref.stepId),
+        ),
+      ),
+  );
+  const terms = decisions.map((a) => a.summary + ' ' + a.currentChoice);
+  const unresolved = (topic: RegExp) =>
+    decisions.some(({ summary, currentChoice }) => {
+      // A pending rounding decision cannot make a separately specified rate pending.
+      const clauses = currentChoice.split(/[。；;，,]/u).filter(Boolean);
+      return clauses.some(
+        (clause) =>
+          pending.test(clause) &&
+          (topic.test(clause) || (clauses.length === 1 && topic.test(summary))),
+      );
+    });
+  const dailyTerm = (text: string) =>
+    daily.test(text) &&
+    fee.test(text) &&
+    !/(?:不|取消|免除)按[天日]|不(?:收取|加收|计收)滞纳金/u.test(text);
+  const retained =
+    terms.some(dailyTerm) ||
+    document.relationships.some(
+      (edge) =>
+        steps.some((s) => s.workObjectRef === edge.targetRef) &&
+        dailyTerm(edge.notes ?? ''),
+    ) ||
+    document.stories.some(
+      (story) =>
+        steps.some((s) => s.storyId === story.id) &&
+        story.steps.some((step) =>
+          Object.values(step.values).some(
+            (v) => typeof v === 'string' && dailyTerm(v),
+          ),
+        ),
+    );
+  const missing: string[] = [];
+  if (!retained) missing.push('daily late fee obligation');
+  if (!unresolved(rate)) missing.push('rate');
+  if (!unresolved(partialDay)) missing.push('partial day treatment');
+  return missing;
+}
+
+// Whole elapsed days and raw duration are facts. Billing a partial day requires a decision.
 export function dailyArrearsFindings(
   document: DomainModelDocument,
 ): ReplayFinding[] {
@@ -28,30 +89,26 @@ export function dailyArrearsFindings(
     reason: string,
     verdict: ReplayFinding['verdict'] = 'uncertain',
   ) => issues.push({ reason, verdict });
-  const pending = document.assumptions?.some(
-    (a) =>
-      a.status === 'ai_assumed' &&
-      rate.test(a.summary + ' ' + a.currentChoice) &&
-      /待|未定|未约定|未给|未提供|另议|pending|unknown/iu.test(a.currentChoice),
-  );
-  if (!pending)
-    issue(
-      'dailyArrears: unspecified daily rate must remain under review',
-      'missing',
-    );
   if (
-    document.rules.some(
-      (rule) =>
-        rule.kind === 'derivation' &&
-        rule.target &&
-        rate.test(rule.target.attribute + ' ' + rule.label) &&
-        !Object.keys(rule.bindings).length,
-    ) ||
+    document.rules.some((rule) => {
+      if (rule.kind !== 'derivation' || !rule.target) return false;
+      const { attribute, entityRef } = rule.target;
+      const target = [
+        attribute,
+        graph.attribute(entityRef, attribute)?.label,
+      ].join(' ');
+      return (
+        rate.test(target + ' ' + rule.label) ||
+        (fee.test(target) &&
+          rule.resultType !== 'duration' &&
+          !overdueDays.test(target))
+      );
+    }) ||
     document.stories.some((s) =>
       s.steps.some((t) => Object.keys(t.values).some((k) => rate.test(k))),
     )
   )
-    issue('dailyArrears: unsupported fixed rate', 'fail');
+    issue('dailyArrears: automatic charge or fixed rate before review', 'fail');
   let tested = 0;
   for (const story of document.stories) {
     const main = resolveStory(document, story.id);
@@ -60,59 +117,81 @@ export function dailyArrearsFindings(
       const receipt = graph.getEntity(step.workObjectRef);
       if (!isFulfillmentConfirmation(receipt) || step.storyId !== story.id)
         continue;
-      const rules = document.rules.filter(
-        (r) =>
-          r.kind === 'derivation' &&
-          r.target?.entityRef === receipt.id &&
-          overdueDays.test(
-            [
-              r.target.attribute,
-              r.label,
-              graph.attribute(receipt.id, r.target.attribute)?.label,
-            ].join(' '),
-          ),
+      const rules = document.rules.flatMap((rule) => {
+        if (rule.kind !== 'derivation' || rule.target?.entityRef !== receipt.id)
+          return [];
+        const target = rule.target.attribute;
+        const field = graph.attribute(receipt.id, target);
+        const title = [target, rule.label, field?.label].join(' ');
+        const duration =
+          field?.valueType === 'duration' && overdueDuration.test(title);
+        if (!duration && !overdueDays.test(title)) return [];
+        return [
+          {
+            rule,
+            target,
+            duration,
+            accesses: extractRuleAttributeAccesses(rule).accesses,
+          },
+        ];
+      });
+      const inputs = graph
+        .attributesOf(receipt.id)
+        .filter(
+          (a) =>
+            a.valueType === 'timestamp' && Object.hasOwn(step.values, a.name),
+        );
+      const clocks = inputs.filter((a) =>
+        paymentTime.test(a.name + ' ' + a.label + ' ' + a.meaning),
       );
-      if (!rules.length) continue;
-      const where = 'dailyArrears storyId=' + story.id + ' stepId=' + step.id;
-      if (rules.length !== 1) {
-        issue(where + ' ambiguous rules ' + rules.map((r) => r.id).join(','));
+      // Probe late write-off even if a model omitted the elapsed-time derivation.
+      if (!rules.length && !clocks.length) continue;
+      const prior = steps.slice(0, index);
+      const parents = prior.filter(
+        (s) =>
+          step.basedOn.includes(s.ref) &&
+          isFulfillmentRequest(graph.getEntity(s.workObjectRef)),
+      );
+      const prefix =
+        'dailyArrears storyId=' +
+        story.id +
+        ' stepId=' +
+        step.id +
+        ' requestRef=' +
+        parents.map((s) => s.ref).join(',');
+      if (!parents.length) {
+        issue(prefix + ' no bound request', 'missing');
         continue;
       }
-      const [rule] = rules;
-      if (!rule?.target) continue;
-      const target = rule.target.attribute;
-      const accesses = extractRuleAttributeAccesses(rule).accesses;
-      const parents = steps
-        .slice(0, index)
-        .filter(
-          (s) =>
-            step.basedOn.includes(s.ref) &&
-            isFulfillmentRequest(graph.getEntity(s.workObjectRef)) &&
+      const missing = reviewTerms(document, [...parents, step]);
+      if (missing.length)
+        issue(
+          prefix + ' missing terms under review: ' + missing.join(', '),
+          'missing',
+        );
+      for (const { rule, accesses } of rules) {
+        if (
+          !parents.every((s) =>
             accesses.some(
               (a) =>
                 a.entityRef === s.workObjectRef &&
                 graph.attribute(a.entityRef, a.attribute)?.timeRole ===
                   'deadline',
             ),
-        );
-      const prefix =
-        where +
-        ' ruleRef=' +
-        rule.id +
-        ' requestRef=' +
-        parents.map((s) => s.ref).join(',');
-      if (!parents.length) {
-        issue(prefix + ' no bound due date', 'missing');
-        continue;
+          )
+        )
+          issue(
+            prefix + ' ruleRef=' + rule.id + ' no bound due date',
+            'missing',
+          );
       }
-      tested++;
+      tested += rules.length;
       try {
         const {
           prefix: runtime,
           command,
           ids,
         } = replayPrefix(graph, main, step);
-        const prior = steps.slice(0, index);
         const requests = parents.map((p) => {
           const fact = runtime.get(ids.get(p.ref) ?? '');
           const attrs = graph.attributesOf(p.workObjectRef);
@@ -122,7 +201,7 @@ export function dailyArrearsFindings(
             ];
           const amounts = attrs
             .filter((a) =>
-              /应付|待核销|请求金额|未结清|申请金额|amount|balance|requested_minor/iu.test(
+              /应付|待核销|请求金额|未结清|申请.*金额|amount|balance|requested_minor|applied_minor/iu.test(
                 a.name + ' ' + a.label,
               ),
             )
@@ -145,65 +224,82 @@ export function dailyArrearsFindings(
         if (!due || requests.some((r) => r.due !== due))
           throw new Error('unsupported mixed deadlines');
 
-        const clocks = accesses.filter(
-          ({ entityRef, attribute }) =>
-            entityRef === receipt.id &&
-            graph.attribute(entityRef, attribute)?.valueType === 'timestamp' &&
-            Object.hasOwn(step.values, attribute),
-        );
-        if (clocks.length > 1)
+        const candidates = clocks.length
+          ? clocks
+          : inputs.filter((a) =>
+              rules.some(({ accesses }) =>
+                accesses.some(
+                  (access) =>
+                    access.entityRef === receipt.id &&
+                    access.attribute === a.name,
+                ),
+              ),
+            );
+        if (candidates.length > 1)
           throw new Error('ambiguous settlement timestamp');
-        const clock = clocks[0]?.attribute;
-        for (const [offset, expected] of [
-          [-1, 0],
-          [0, 0],
-          [day, 1],
-          [2 * day, 2],
-        ] as const) {
-          const asOf = shift(due, offset);
-          if (prior.some((s) => Date.parse(s.asOf ?? '') > Date.parse(asOf)))
-            throw new Error('future evidence at ' + asOf);
+        const clock = candidates[0]?.name;
+        const probes = [-1, 0, day, day + 3600000, 2 * day].map((offset) => ({
+          offset,
+          delay: 0,
+        }));
+        if (clock) probes.push({ offset: day, delay: 2 * day });
+        for (const { offset, delay } of probes) {
+          const received = shift(due, offset);
+          const asOf = shift(due, offset + delay);
+          if (
+            prior.some((s) => Date.parse(s.asOf ?? '') > Date.parse(received))
+          )
+            throw new Error('future evidence at ' + received);
           const branch = runtime.fork();
           branch.advanceClock(asOf);
           const values = clock
-            ? { ...step.values, [clock]: asOf }
+            ? { ...step.values, [clock]: received }
             : step.values;
           const result = branch.dispatch(command(step, asOf, values));
-          const actual = result.ok
-            ? result.instance.values[target]
-            : result.message;
-          const detail =
-            prefix +
-            ' asOf=' +
-            asOf +
-            ' expected=' +
-            expected +
-            ' actual=' +
-            String(actual);
-          if (
-            !result.ok ||
-            actual !== expected ||
-            !result.ruleOutcomes.some(
-              (r) => r.ruleRef === rule.id && r.value === expected,
-            )
-          ) {
-            issue(
-              detail,
-              result.ok && typeof actual === 'number' ? 'fail' : 'uncertain',
+          const detail = prefix + ' received=' + received + ' asOf=' + asOf;
+          if (!result.ok) {
+            const closed = requests.some(
+              (r) => branch.get(r.id)?.requestState === 'breached',
             );
+            const reason = closed
+              ? ' principal closed before settlement: '
+              : ' settlement rejected: ';
+            issue(detail + reason + result.code, closed ? 'fail' : 'uncertain');
             continue;
           }
           branch.advanceClock(shift(asOf, day));
           if (
-            requests.some(
-              (r) => branch.get(r.id)?.requestState !== 'completed',
-            ) ||
-            branch.get(result.instance.instanceId)?.values[target] !== expected
+            requests.some((r) => branch.get(r.id)?.requestState !== 'completed')
           )
             issue(
               detail + ' settlement did not close the same balance',
               'fail',
             );
+          for (const { rule, target, duration } of rules) {
+            const elapsed = Math.max(0, offset);
+            const expected = duration
+              ? String(elapsed / 1000) + 's'
+              : Math.floor(elapsed / day);
+            const actual = result.instance.values[target];
+            if (
+              actual !== expected ||
+              !result.ruleOutcomes.some(
+                (r) => r.ruleRef === rule.id && r.value === expected,
+              ) ||
+              branch.get(result.instance.instanceId)?.values[target] !==
+                expected
+            )
+              issue(
+                detail +
+                  ' ruleRef=' +
+                  rule.id +
+                  ' expected=' +
+                  expected +
+                  ' actual=' +
+                  String(actual),
+                actual == null ? 'missing' : 'fail',
+              );
+          }
         }
       } catch (error) {
         issue(
@@ -215,10 +311,7 @@ export function dailyArrearsFindings(
     }
   }
   if (!tested)
-    issue(
-      'dailyArrears: unsupported or missing settlement with derived overdue days',
-      'missing',
-    );
+    issue('dailyArrears: missing derived overdue duration or days', 'missing');
   return issues;
 }
 
