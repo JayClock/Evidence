@@ -8,7 +8,11 @@ import {
   type EntityAST,
 } from '../model/entity.js';
 
-import { decisionRequestRef, type RuleAST } from '../model/rule.js';
+import {
+  decisionRequestRef,
+  isRuleClockBinding,
+  type RuleAST,
+} from '../model/rule.js';
 import { isTimestampText } from '../primitives/json.js';
 import { isDomainParticipant } from '../queries/domainParticipant.js';
 import {
@@ -171,17 +175,26 @@ function validateRemedyCause(
   ).some(({ name }) => name === field.name);
   const due = request.step.values[field.name];
   const at = fact.step.asOf;
-  if (
-    callerDeadline &&
-    isTimestampText(due) &&
-    isTimestampText(at) &&
-    Date.parse(at) <= Date.parse(due)
-  )
-    report(
-      'story.fork',
-      ['asOf'],
-      `remedy for request '${request.ref}' at ${at} requires a time strictly after deadline ${due} (${candidates.map(({ id }) => id).join(', ')})`,
-    );
+  if (!callerDeadline || !isTimestampText(due) || !isTimestampText(at))
+    return true;
+  const elapsed = Date.parse(at) - Date.parse(due);
+  if (elapsed > 0) return true;
+  // Only a rule that can decide this remedy can delegate equality to CEL.
+  const clockBound = candidates.some(
+    (rule) =>
+      (!triggerRef || rule.id === triggerRef) &&
+      (!linked?.length || linked.includes(rule.id)) &&
+      Object.entries(rule.bindings).some(([name, binding]) =>
+        isRuleClockBinding(name, binding),
+      ),
+  );
+  if (elapsed === 0 && clockBound) return true;
+  const boundary = clockBound ? 'at or after' : 'strictly after';
+  report(
+    'story.fork',
+    ['asOf'],
+    `remedy for request '${request.ref}' at ${at} requires a time ${boundary} deadline ${due} (${candidates.map(({ id }) => id).join(', ')})`,
+  );
   return true;
 }
 

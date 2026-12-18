@@ -151,6 +151,7 @@ export {
 export {
   analyzeTraceability,
   extractRuleAttributeAccesses,
+  ruleReadsClock,
   type TraceabilityDocument,
 } from './validation/traceability.js';
 

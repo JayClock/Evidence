@@ -258,6 +258,43 @@ it('distinguishes deadline, verified incident and unrelated events and retains s
   expect(runtime.get('request')?.requestState).toBe('breached');
 });
 
+it('evaluates only explicit clock predicates at the exact deadline', () => {
+  if (!request) throw new Error('Missing payment request');
+  const requestRef = request.workObjectRef;
+  const timeout = (id: string, expression: string): RuleAST => ({
+    ...completion,
+    id,
+    kind: 'breach',
+    trigger: { event: 'on_deadline', subjectRef: requestRef },
+    bindings: { now: { type: 'timestamp' }, task: { ref: requestRef } },
+    expression,
+  });
+  const rules = [
+    ...model.rules,
+    timeout('inclusive', 'now >= task.expired_at'),
+    timeout('strict', 'now > task.expired_at'),
+    timeout('unused-clock', 'true'),
+  ];
+  const runtime = createFulfillmentRuntime({ ...model, rules }, ports);
+  runtime.dispatch(command);
+  runtime.dispatch({
+    entityRef: requestRef,
+    actingRoleRef: request.actorRef,
+    callerInputs: requestInputs,
+    parentInstanceIds: ['contract'],
+    injectedInstanceId: 'request',
+  });
+  const later = runtime.fork();
+  expect(runtime.advanceClock(expiredAt)).toMatchObject([
+    { nextState: 'breached', matchedRuleRefs: ['inclusive'] },
+  ]);
+  expect(runtime.lastDecision('request', 'strict')?.value).toBe(false);
+  expect(runtime.lastDecision('request', 'unused-clock')).toBeUndefined();
+  expect(later.advanceClock(afterDeadline)).toMatchObject([
+    { matchedRuleRefs: ['inclusive', 'strict', 'unused-clock'] },
+  ]);
+});
+
 it('isolates forks, processes deadline and receipt events, and exports replayable causal references', () => {
   const deadline: RuleAST = {
     ...completion,

@@ -763,6 +763,41 @@ it('evaluates the compensation branch with its confirmed clocks and undoes it in
   expect(session.getDocument()).toEqual(before);
 });
 
+it('allows an explicitly inclusive compensation at the exact payment deadline', () => {
+  const session = paymentSession();
+  session.dispatch({
+    operator: 'grow_fulfillment',
+    input: {
+      contractContextRef: 'context.procurement',
+      breachOutcomes: [
+        {
+          ...timedRefund,
+          breachRule: {
+            ...paymentBreach,
+            bindings: {
+              asOf: { type: 'timestamp' },
+              payment: { ref: refund.requestRef },
+            },
+            expression: 'asOf >= payment.expired_at',
+          },
+          forkSource: {
+            ...paymentAnchor,
+            asOf: '2026-01-01T01:00:00Z',
+            values: { expired_at: breachAsOf },
+          },
+        },
+      ],
+    },
+  });
+  const model = session.getDocument();
+  const branch = model.stories.find((story) => story.kind === 'breach_branch');
+  if (!branch) throw new Error('Missing refund branch');
+  expect(evaluateScenario(model, branch.id).at(-1)).toMatchObject({
+    status: 201,
+    gaps: [],
+  });
+});
+
 it('rejects a compensation at the pre-deadline anchor clock without changing the story', () => {
   const session = paymentSession();
   const before = session.getDocument();

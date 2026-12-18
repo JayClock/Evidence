@@ -1,5 +1,6 @@
 import {
   isAttributeSourceReference,
+  isRuleClockBinding,
   type AttributeAST,
   type DomainModelDocument,
   type RuleAST,
@@ -176,7 +177,7 @@ export const extractRuleAttributeAccesses = (
   };
 };
 
-/** Attributes a derivation expression reads directly, not through a binding. */
+/** Free identifiers exclude local variables introduced by CEL macros. */
 const freeIdentifiers = (rule: RuleAST): readonly string[] => {
   try {
     return compileCelExpression(rule.expression).identifiers();
@@ -185,6 +186,13 @@ const freeIdentifiers = (rule: RuleAST): readonly string[] => {
     throw error;
   }
 };
+
+export function ruleReadsClock(rule: RuleAST): boolean {
+  return freeIdentifiers(rule).some((name) => {
+    const binding = rule.bindings[name];
+    return binding !== undefined && isRuleClockBinding(name, binding);
+  });
+}
 
 /** Cycles in the lineage graph, printed as the path that closes them. */
 const lineageCycleErrors = (edges: readonly TraceabilityEdge[]): string[] => {

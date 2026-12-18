@@ -5,6 +5,7 @@ import {
   deriveValues,
   executeRule,
   resolveRuleBindings,
+  ruleReadsClock,
 } from '@evidence/model-core';
 import { validateTypedValue } from '@evidence/cel';
 import {
@@ -365,9 +366,13 @@ export function prepareFulfillmentRuntime(
         'deadline',
       );
       const due = field && request.values[field.name];
-      if (!isTimestampText(due) || Date.parse(asOf) <= Date.parse(due))
-        return [];
-      return decisions(request, rules, asOf, outcomes);
+      if (!isTimestampText(due)) return [];
+      const elapsed = Date.parse(asOf) - Date.parse(due);
+      if (elapsed < 0) return [];
+      // At equality an explicit clock predicate decides whether the window
+      // has closed. Implicit timeouts still start strictly after the deadline.
+      const eligible = elapsed === 0 ? rules.filter(ruleReadsClock) : rules;
+      return decisions(request, eligible, asOf, outcomes);
     }
     function transition(changes: RequestTransition[]) {
       for (const change of changes) {

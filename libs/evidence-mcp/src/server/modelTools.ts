@@ -120,10 +120,10 @@ function withRehearsalHints<T extends { issues: readonly unknown[] }>(
         ? closedRequestHint
         : /decision failed:|Rule evaluation failed:/.test(message)
           ? '按诊断补齐同一请求的前置事实、角色或模拟能力输出；不要把求值错误当成违约。'
-          : /requires a breached request|did not cause (?:this )?request|strictly after deadline|Ambiguous remedy/.test(
+          : /requires a breached request|did not cause (?:this )?request|after deadline|Ambiguous remedy/.test(
                 message,
               )
-            ? '核对补救步骤引用的请求、实际触发规则和演练时点。到期型须严格超过截止；确认型须先有有效确认。'
+            ? '核对补救步骤引用的请求、实际触发规则和演练时点。到期型默认在超过截止时触发，恰好到期时须由读取业务时钟的规则判定违约。确认型须先有有效确认。'
             : message.includes('Rule not satisfied:')
               ? '核对这一步的业务守卫及其同单凭证；保留业务拒绝，勿通过改时点或造事实绕过守卫。'
               : undefined;
