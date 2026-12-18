@@ -13,6 +13,22 @@ export async function subscription({ dashboard, temp, manifest, evidence }) {
   const workspace = await copyExample(temp, 'column-subscription');
   manifest.before = await treeDigest(path.join(workspace, '.evidence/model'));
   const page = await openEditor(dashboard, workspace);
+  return focusSubscription({
+    page,
+    workspace,
+    manifest,
+    evidence,
+    late: manifest.scene === 'late-confirmation',
+  });
+}
+
+export async function focusSubscription({
+  page,
+  workspace,
+  manifest,
+  evidence,
+  late,
+}) {
   const story = page.getByRole('region', { name: '业务故事', exact: true });
   const d = {
     page,
@@ -54,7 +70,7 @@ export async function subscription({ dashboard, temp, manifest, evidence }) {
     发起时间: '2026年8月10日 09:00 UTC',
     截止时间: '2026年8月11日 09:00 UTC',
   });
-  if (manifest.scene === 'late-confirmation') {
+  if (late) {
     await checkDeadlineExport(d);
     await button(story, '如果这一步出现违约或超时？').click();
     const trigger = button(story, '超时后才支付专栏订阅款');
@@ -73,9 +89,11 @@ export async function subscription({ dashboard, temp, manifest, evidence }) {
       ]),
     );
   }
-  await page.screenshot({ path: path.join(evidence, 'focus.png') });
+  await page.screenshot({
+    path: path.join(evidence, late ? 'late-focus.png' : 'focus.png'),
+  });
   async function restore() {
-    if (manifest.scene !== 'late-confirmation') return;
+    if (!late) return;
     if (await button(page, '收起对话').isVisible())
       await button(page, '收起对话').click();
     await button(story, '恢复正常流').click();

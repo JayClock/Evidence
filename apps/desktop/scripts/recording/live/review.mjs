@@ -8,7 +8,7 @@ import { createRun, output } from '../runtime/manifest.mjs';
 import { treeDigest } from '../runtime/workspace.mjs';
 import { button } from './settings.mjs';
 
-async function facts(dir) {
+export async function facts(dir) {
   const files = await readdir(dir, { recursive: true });
   return Object.fromEntries(
     await Promise.all(
