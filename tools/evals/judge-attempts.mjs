@@ -51,6 +51,34 @@ function validateReceipt(entry) {
     !Array.isArray(replyJudgment?.checks)
   )
     throw new Error('Invalid judge receipt');
+  const receipt = entry.judgeReceipt;
+  if (
+    receipt !== undefined &&
+    (!record(receipt) ||
+      receipt.source !== 'magpie-usage' ||
+      typeof receipt.responseSha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(receipt.responseSha256) ||
+      cachedResponse ||
+      !cost(judgeCost) ||
+      receipt.costUsd !== judgeCost ||
+      !text(receipt.provider) ||
+      receipt.provider !== judgeRoute.provider ||
+      !text(receipt.model) ||
+      receipt.model !== judgeRoute.model ||
+      tokensUsed?.numRequests !== 1 ||
+      ['prompt', 'completion', 'readTokens', 'writeTokens'].some(
+        (key) => !Number.isSafeInteger(receipt[key]) || receipt[key] < 0,
+      ) ||
+      receipt.prompt !== tokensUsed.prompt ||
+      receipt.completion !== tokensUsed.completion ||
+      receipt.prompt + receipt.completion !== tokensUsed.total ||
+      receipt.readTokens + receipt.writeTokens > receipt.prompt ||
+      receipt.readTokens !==
+        (tokensUsed.completionDetails?.cacheReadInputTokens ?? 0) ||
+      receipt.writeTokens !==
+        (tokensUsed.completionDetails?.cacheCreationInputTokens ?? 0))
+  )
+    throw new Error('Invalid Magpie billing receipt');
   if (replyJudgment.verdict === 'invalid') {
     if (
       replyJudgment.checks.length ||
@@ -129,7 +157,7 @@ export function judgeAttempts(
 
 /** Count technical validity even when a valid verdict fails the business check.
  * Blind reviews never change the original judge's reliability. */
-export function judgeReliability(trials) {
+export function judgeReliability(trials, receipts = new Set()) {
   let requests = 0;
   let firstValid = 0;
   let retried = 0;
@@ -158,7 +186,12 @@ export function judgeReliability(trials) {
     if (attempts.length > 1) retried++;
     if (!valid(attempts.at(-1).replyJudgment.verdict)) finalInvalid++;
     else if (attempts.length > 1) recovered++;
-    for (const { judgeCost, errorKind } of attempts) {
+    for (const { judgeCost, errorKind, judgeReceipt } of attempts) {
+      if (judgeReceipt) {
+        const id = judgeReceipt.responseSha256;
+        if (receipts.has(id)) throw new Error('Reused Magpie billing receipt');
+        receipts.add(id);
+      }
       if (cost(judgeCost)) knownCost += judgeCost;
       else missingCosts++;
       if (errorKind) errors.set(errorKind, (errors.get(errorKind) ?? 0) + 1);

@@ -1233,6 +1233,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(supports-color@10.2.2)(zod@4.6.7)
+      csv-parse:
+        specifier: 7.0.3
+        version: 7.0.3
       tslib:
         specifier: ^2.3.0
         version: 2.9.1

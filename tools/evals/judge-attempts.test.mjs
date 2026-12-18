@@ -168,3 +168,45 @@ test('rejects inconsistent frozen evidence and invalid accounting', () => {
     judgeAttempts(grade('pass'), { grader, inputSha256: 'b'.repeat(64) }),
   );
 });
+
+test('binds Magpie billing to the route, charge and tokens and rejects reuse across suites', () => {
+  const item = grade('pass');
+  const attempt = item.metadata.judgeAttempts[0];
+  attempt.tokensUsed = {
+    numRequests: 1,
+    prompt: 7,
+    completion: 3,
+    total: 10,
+    completionDetails: { cacheReadInputTokens: 2 },
+  };
+  attempt.judgeReceipt = {
+    source: 'magpie-usage',
+    responseSha256: digest,
+    provider: 'fixture',
+    model: 'judge',
+    prompt: 7,
+    completion: 3,
+    readTokens: 2,
+    writeTokens: 0,
+    costUsd: 0.125,
+  };
+  const rows = [{ judgeAttempts: judgeAttempts(item, { grader }) }];
+  const receipts = new Set();
+  assert.equal(judgeReliability(rows, receipts).judgeCost, 0.125);
+  assert.throws(() => judgeReliability(rows, receipts), /Reused/);
+  for (const change of [
+    { costUsd: 0 },
+    { model: 'other' },
+    { provider: 'other' },
+    { prompt: 8 },
+    { completion: 4 },
+    { readTokens: 1 },
+    { writeTokens: 1 },
+    { responseSha256: 'wrong' },
+    { source: 'estimate' },
+  ]) {
+    const copy = structuredClone(item);
+    Object.assign(copy.metadata.judgeAttempts[0].judgeReceipt, change);
+    assert.throws(() => judgeAttempts(copy, { grader }), /billing receipt/);
+  }
+});

@@ -307,3 +307,26 @@ it('requires consistent, explicit failure evidence before grading a contradictio
   expect(() => parse('omission')).toThrow();
   expect(() => parse('contradiction', null, '未提及签发方')).toThrow();
 });
+
+it('retains late local charges during the transport grace period without accepting the verdict', async () => {
+  vi.stubEnv('EVIDENCE_EVAL_MAGPIE_USAGE', '1');
+  const timeout = vi
+    .spyOn(AbortSignal, 'timeout')
+    .mockReturnValueOnce(AbortSignal.abort());
+  try {
+    callApi.mockResolvedValueOnce({ output: judgment('pass'), cost: 0.25 });
+    const grade = await judgeFrozenReply(answer, context('pass'), 1);
+    expect(grade.pass).toBe(false);
+    expect(grade.metadata).toMatchObject({
+      judgeCost: 0.25,
+      judgeAttempts: [
+        { errorKind: 'timeout', replyJudgment: { verdict: 'invalid' } },
+      ],
+    });
+    expect(timeout.mock.calls).toEqual([[60000], [90000]]);
+    expect(callApi.mock.calls[0][2].abortSignal.aborted).toBe(false);
+  } finally {
+    timeout.mockRestore();
+    vi.unstubAllEnvs();
+  }
+});

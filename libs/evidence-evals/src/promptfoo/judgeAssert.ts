@@ -8,6 +8,7 @@ import {
   type TokenUsage,
 } from 'promptfoo';
 import { z } from 'zod';
+import { magpieReceipt } from './magpieReceipt.js';
 
 const system = readFileSync(
   new URL('../../promptfoo/rubric-prompt.txt', import.meta.url),
@@ -216,22 +217,32 @@ export async function judgeFrozenReply(
   const limit = expected === undefined ? maxAttempts : 1;
   let judgeCost: number | null = 0;
   const tokenUsage: TokenUsage[] = [];
+  const localBilling = process.env.EVIDENCE_EVAL_MAGPIE_USAGE === '1';
   for (let attempt = 1; attempt <= limit; attempt++) {
-    const abortSignal = AbortSignal.timeout(60_000);
+    // A late response may still carry billing evidence. Never count it as a verdict.
+    const deadline = AbortSignal.timeout(60_000);
+    const abortSignal = localBilling ? AbortSignal.timeout(90_000) : deadline;
     let response: ProviderResponse | undefined;
     try {
       response = await provider.callApi(messages, undefined, { abortSignal });
     } catch {
       // Provider exceptions can contain request headers, URLs and credentials.
     }
-    const grade = abortSignal.aborted
-      ? { replyJudgment: invalid, errorKind: 'timeout' }
-      : readJudgment(response, ids, answer);
+    const grade =
+      deadline.aborted || abortSignal.aborted
+        ? { replyJudgment: invalid, errorKind: 'timeout' }
+        : readJudgment(response, ids, answer);
+    const native = usage(response);
+    const receipt =
+      localBilling && response && native.judgeCost === null
+        ? await magpieReceipt(response)
+        : undefined;
     const recorded = {
       attempt,
       inputSha256,
       requestedModel: settings.id,
-      ...usage(response),
+      ...native,
+      ...(receipt && { judgeReceipt: receipt, judgeCost: receipt.costUsd }),
       tokensUsed: response?.tokenUsage ?? null,
       ...grade,
     };

@@ -5,6 +5,7 @@ import { sha256 } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
 const project = 'libs/evidence-evals/';
 const dependencies = [
   'dist/promptfoo/judgeAssert.js',
+  'dist/promptfoo/magpieReceipt.js',
   'promptfoo/defaults.yaml',
   'promptfoo/rubric-prompt.txt',
   'promptfoo/grader-calibration.yaml',
@@ -15,7 +16,7 @@ export function judgeFingerprint(root, { endpoint, grader, promptfooVersion }) {
   // A business criterion can be inline in a suite case or loaded from a file.
   const cases = ['promptfoo/cases', 'promptfoo/criteria'].flatMap((dir) =>
     readdirSync(join(root, project, dir))
-      .filter((name) => /.(yaml|txt)$/u.test(name))
+      .filter((name) => /\.(yaml|txt)$/u.test(name))
       .sort()
       .map((name) => dir + '/' + name),
   );

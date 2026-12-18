@@ -66,6 +66,10 @@ test('requires approval for the matching calibration fingerprint', (t) => {
     { recursive: true },
   );
   writeFileSync(join(lib, 'dist/promptfoo/judgeAssert.js'), 'fixture parser');
+  writeFileSync(
+    join(lib, 'dist/promptfoo/magpieReceipt.js'),
+    'fixture receipt',
+  );
   const settings = {
     endpoint: 'https://judge.example/v1',
     grader: 'judge',

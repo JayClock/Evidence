@@ -721,6 +721,26 @@ test('requires explicit authorization and pins the approved judge and generator'
   );
   assert.equal(generator.file, file);
   assert.equal(generator.env.EVIDENCE_EVAL_MODEL, model);
+  assert.equal(generator.env.EVIDENCE_EVAL_MAGPIE_USAGE, undefined);
+  const local = {
+    ...environment,
+    EVIDENCE_PI_AGENT_DIR: dir,
+    OPENAI_API_BASE_URL: 'http://127.0.0.1:4321/v1',
+  };
+  assert.throws(() => approvedConfig(options, local), /endpoint mismatch/);
+  writeFileSync(
+    file,
+    readFileSync(file, 'utf8').replace(
+      environment.OPENAI_API_BASE_URL,
+      local.OPENAI_API_BASE_URL,
+    ),
+  );
+  for (const stage of ['calibration', 'diagnostic', 'formal'])
+    assert.equal(
+      approvedConfig({ ...options, stage }, local).env
+        .EVIDENCE_EVAL_MAGPIE_USAGE,
+      '1',
+    );
   assert.throws(
     () =>
       approvedConfig(options, {
@@ -973,6 +993,25 @@ test('flags new business routes in diagnostics and stops the formal round at the
   assert.equal(formal.status.decision.observedTasks, 18);
   assert.equal(formal.status.unexecuted.length, 109);
   assert.match(formal.status.stopped.reason, /route/);
+});
+
+test('stops formal spending if the first business report has invalid billing evidence', async (t) => {
+  const reference = roundFixture(t, 'calibration');
+  await runControlledRound(reference, {});
+  const formal = roundFixture(t, 'formal', (name, report) => {
+    if (name === 'homepage-presets')
+      report.results.results[0].gradingResult.componentResults[1].metadata.judgeCost =
+        -1;
+  });
+  await assert.rejects(
+    runControlledRound(formal, {
+      approval: reference.status.calibrationEvidence,
+      policy: roundPolicy,
+    }),
+    /Invalid judge receipt/,
+  );
+  assert.equal(formal.status.batches.length, 3);
+  assert.equal(formal.status.unexecuted.length, 127);
 });
 
 test('stops formal spending when the first business suite lacks a price', async (t) => {

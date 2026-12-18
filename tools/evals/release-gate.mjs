@@ -239,7 +239,7 @@ export function journal(dir, revision, stage, signal) {
 }
 // A single requested model alias may resolve to different backends within a batch.
 // Keep only model identifiers and usage in the journal, never entire HTTP headers.
-export function judgeUsage(report) {
+export function judgeUsage(report, receipts) {
   const routes = new Map();
   const trials = [];
   const echo = ['grader-calibration', 'grader-holdout'].includes(
@@ -271,7 +271,7 @@ export function judgeUsage(report) {
   }
   const totals = [...routes.values()].map((route) => route.tokens);
   return {
-    ...judgeReliability(trials),
+    ...judgeReliability(trials, receipts),
     tokens:
       totals.length && totals.every(Number.isFinite)
         ? totals.reduce((a, b) => a + b, 0)
@@ -279,7 +279,7 @@ export function judgeUsage(report) {
     routes: [...routes.values()],
   };
 }
-export function inspectReport(file, batch, frozen, pending = []) {
+export function inspectReport(file, batch, frozen, pending = [], receipts) {
   return (item) => {
     item.report = basename(file);
     const raw = readFileSync(file);
@@ -292,7 +292,7 @@ export function inspectReport(file, batch, frozen, pending = []) {
         failed: stats.failures ?? null,
         errors: stats.errors ?? null,
       };
-    item.judgeUsage = judgeUsage(report);
+    item.judgeUsage = judgeUsage(report, receipts);
     const toReview = [];
     const { results, calibration, calibrationRoutes, ...counts } =
       validateReport(report, batch, frozen, item.exitCode, toReview);
@@ -351,6 +351,7 @@ export function approvedConfig(options, environment = process.env) {
     (reference.api ?? provider.api) !== 'openai-responses'
   )
     throw new Invalid('Reference model unavailable or endpoint mismatch');
+  if (localMagpie) env.EVIDENCE_EVAL_MAGPIE_USAGE = '1';
   if (options.stage === 'calibration') return { file, env };
   return {
     file,
@@ -373,6 +374,7 @@ export async function runSuites({
   save,
   stopAfterBatch,
   progress = status,
+  receipts = new Set(),
 }) {
   const expected = specs.flatMap(taskKeys);
   const completed = new Set();
@@ -403,7 +405,7 @@ export async function runSuites({
         ![0, 100].includes(item.exitCode)
       )
         throw new Error('Evaluation subprocess failed');
-      inspectReport(file, spec, frozen, pending)(item);
+      inspectReport(file, spec, frozen, pending, receipts)(item);
     } catch (error) {
       item.invalid = error.message;
     }
@@ -411,7 +413,7 @@ export async function runSuites({
       for (const id of taskKeys(spec)) completed.add(id);
     progress.unexecuted = expected.filter((id) => !completed.has(id));
     save();
-    if (item.invalid && spec.echo)
+    if (item.invalid && (spec.echo || status.stage === 'formal'))
       throw new Invalid(spec.name + ': ' + item.invalid);
     const stop = stopAfterBatch?.(collected());
     if (stop) {
@@ -483,6 +485,7 @@ function assessRound(status, approval) {
 }
 
 export async function runControlledRound(context, eligibility) {
+  const receipts = new Set();
   const { status, specs, save } = context;
   const { policy, approval } = eligibility;
   const standalone = status.stage === 'calibration';
@@ -494,6 +497,7 @@ export async function runControlledRound(context, eligibility) {
   if (!standalone) status.calibrationProgress = {};
   await runSuites({
     ...context,
+    receipts,
     specs: calibrationSpecs,
     progress: standalone ? status : status.calibrationProgress,
   });
@@ -521,6 +525,7 @@ export async function runControlledRound(context, eligibility) {
   }
   const results = await runSuites({
     ...context,
+    receipts,
     stopAfterBatch: (rows) => {
       checkReports();
       round.unverifiedTasks = rows
@@ -567,7 +572,13 @@ export async function runControlledRound(context, eligibility) {
 
 // Rebuild the diagnostic round's route set from its native reports. Journal
 // summaries alone cannot certify the backends that produced a baseline.
-function readRound({ prior, directory, frozen, checkout }) {
+function readRound({
+  prior,
+  directory,
+  frozen,
+  checkout,
+  receipts = new Set(),
+}) {
   const specs = scheduledBatches('calibration', {
     concurrency: prior.selection[0].concurrency,
   });
@@ -582,7 +593,13 @@ function readRound({ prior, directory, frozen, checkout }) {
     )
       throw new Invalid('Missing baseline calibration report');
     const item = { name: spec.name, exitCode: entry.exitCode };
-    inspectReport(join(directory, entry.report), spec, inputs)(item);
+    inspectReport(
+      join(directory, entry.report),
+      spec,
+      inputs,
+      [],
+      receipts,
+    )(item);
     if (item.sha256 !== entry.sha256)
       throw new Invalid('Baseline calibration digest mismatch');
     return item;
@@ -648,6 +665,7 @@ function priorContext(context, checkout, priorCheckout) {
 }
 
 export function baselineTrials({
+  receipts = new Set(),
   prior,
   directory,
   specs,
@@ -691,12 +709,9 @@ export function baselineTrials({
     const bytes = readFileSync(join(directory, file));
     if (sha256(bytes) !== batch.sha256)
       throw new Invalid('Baseline report digest does not match: ' + spec.suite);
-    const { results } = validateReport(
-      JSON.parse(bytes),
-      spec,
-      context,
-      batch.exitCode,
-    );
+    const report = JSON.parse(bytes);
+    judgeUsage(report, receipts);
+    const { results } = validateReport(report, spec, context, batch.exitCode);
     return results.map((row) => {
       const decision = indexed.get(key(row));
       if (
@@ -1064,7 +1079,9 @@ export async function main(options, signal) {
               'Baseline is invalid or policy was not approved before the run',
             );
           const directory = dirname(resolve(options.baseline));
+          const receipts = new Set();
           const round = baselineRound({
+            receipts,
             prior: baselineStatus,
             directory,
             frozen: eligibility.frozen,
@@ -1078,6 +1095,7 @@ export async function main(options, signal) {
             inputs: baselineStatus.comparableInputs,
             finishedAt: baselineStatus.finishedAt,
             trials: baselineTrials({
+              receipts,
               prior: baselineStatus,
               directory,
               specs,
