@@ -668,10 +668,29 @@ function storyIssues(
       );
     };
     const storyCheck = checks.firstStory;
+    const graph = storyCheck?.requireBusinessData
+      ? createDomainGraph(finalDocument)
+      : undefined;
     if (
       storyCheck &&
       !traces.some((trace) => {
         if (trace.journey || trace.kind !== 'primary' || !reviewable(trace))
+          return false;
+        // Projected steps include timestamps populated automatically from asOf.
+        if (
+          graph &&
+          !trace.steps.some(({ entityId, values }) =>
+            graph.attributesOf(entityId).some(({ name, timeRole }) => {
+              const value = values[name];
+              return (
+                !timeRole &&
+                name !== 'id' &&
+                value != null &&
+                String(value).trim() !== ''
+              );
+            }),
+          )
+        )
           return false;
         const labels = trace.steps.map(({ entityLabel }) => entityLabel);
         const indexes = (storyCheck.orderedReceipts ?? []).map((label) =>

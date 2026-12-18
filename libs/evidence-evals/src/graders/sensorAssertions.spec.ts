@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createEvidenceTools } from '@evidence/mcp';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
 import { parse } from 'yaml';
 import { beforeAll, expect, it } from 'vitest';
 import { executeOperator, type OperatorCommand } from '@evidence/model-session';
@@ -215,6 +219,33 @@ beforeAll(async () => {
     sensorOutcome: await host.runSensors(),
     turnSnapshots: [],
   };
+});
+
+it('requires business data beyond projected timestamps for a panel review', () => {
+  const finalDocument = createProcurementModel();
+  const story = createPaymentStory();
+  finalDocument.stories.push(story);
+  for (const step of story.steps) {
+    step.narration = step.activity;
+    step.values = {};
+  }
+  const grade = () =>
+    gradeSensors(
+      {
+        ...baseline,
+        finalDocument,
+        toolCalls: [],
+        turnEnds: [0],
+        writeTools: [],
+      },
+      { firstStory: { requireBusinessData: true } },
+      1,
+    );
+  expect(grade().reason).toContain('firstStory');
+  const sign = story.steps[0];
+  if (!sign) throw new Error('Missing signing step');
+  sign.values = { quantity: 2 };
+  expect(grade().pass).toBe(true);
 });
 
 it.each<{ label: string; events: ToolEvent[]; pass: boolean }>([

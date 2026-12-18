@@ -34,6 +34,7 @@ const decisionReview = object({
   impact: z.literal('high').optional(),
 });
 const firstStory = object({
+  requireBusinessData: z.literal(true),
   orderedReceipts: names,
   excludedReceipts: names,
 }).partial();

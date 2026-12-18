@@ -3,12 +3,12 @@
     material: file://../../../examples/workflows/ingestion-playground/raw-requirement.md
     request: 请根据这段口述直接起草维修返还流程。
     criterion: |-
-      首轮生成带模拟时点和数据的维修返还故事，选一条日常路径，请用户在剧情面板审阅。
+      概括已生成的维修返还故事，并明确引导用户到剧情面板审阅。可用故事名称或简短的路径描述，无须在回复中展开一条日常故事或复述模拟时点和业务数据。
       登记影响履约的推定与现实替代项。对改变费用、责任归属或返还是否完成的待定事项，须明确请业务方在审核台作出选择。仅说明已登记或待拍板不足以构成邀请。低影响细节登记并告知即可。
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
       requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
-      firstStory: {}
+      firstStory: { requireBusinessData: true }
       decisionReview: { step: true, alternative: true, impact: high }
       maxLlmTurns: 8
       noSensorLoop: true
