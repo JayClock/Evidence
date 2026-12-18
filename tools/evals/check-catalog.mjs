@@ -31,6 +31,7 @@ export function checkIds(checks) {
   return [
     ...new Set([
       ...implicit,
+      ...(checks.contractNotice ? ['noticeFields'] : []),
       ...Object.keys(checks)
         .filter((name) => checks[name] !== false)
         .map((name) => aliases[name] ?? name),

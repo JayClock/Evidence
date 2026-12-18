@@ -62,11 +62,13 @@
       ]
     criterion: 确认已登记退货申请，保留后续是否收货的开放状态。
     checks:
-      {
-        readOnlyTurns: [1],
-        requiredTools: [grow_fulfillment],
-        createdKeys: [evidence.return-notice],
-      }
+      readOnlyTurns: [1]
+      contractNotice:
+        key: evidence.return-notice
+        name: Return Notice
+        contractKey: contract.purchase-order
+        roleKey: role.merchant
+        preferredTool: grow_fulfillment
 - description: R07 更新业务字段的显示名称
   vars:
     example: commodity-rfp

@@ -105,6 +105,13 @@ export const caseChecks = object({
     parameter: refs.optional(),
   }),
   createdKeys: names,
+  contractNotice: object({
+    key: text,
+    name: text,
+    contractKey: text,
+    roleKey: text,
+    preferredTool: text,
+  }),
   createdThenDeletedKey: text,
   reference: refs,
   attributeLabel: object({ key: text, name: text, label: text }),

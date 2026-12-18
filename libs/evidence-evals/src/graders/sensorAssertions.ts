@@ -1,4 +1,5 @@
 import { acceptanceReviewFindings } from './acceptanceReview.js';
+import { checkContractNotice } from './contractNotice.js';
 import { revisionLimitFinding } from './revisionLimit.js';
 import { isDeepStrictEqual } from 'node:util';
 import { evaluateScenario } from '@evidence/fulfillment';
@@ -707,6 +708,7 @@ type CheckResult = {
   verdict: Verdict;
   evidenceRef: string;
   reason: string;
+  toolChoice?: { preferred: string; actual: string | null };
 };
 
 export function gradeSensors(
@@ -721,6 +723,7 @@ export function gradeSensors(
     checkId: string,
     path: string,
     verdict: Exclude<Verdict, 'pass'> = 'fail',
+    toolChoice?: CheckResult['toolChoice'],
   ) {
     const reasons = failures.slice(checked);
     checked = failures.length;
@@ -731,6 +734,7 @@ export function gradeSensors(
         ? '#/response/' + path.slice(3)
         : '#/response/metadata/' + path,
       reason: reasons.join('; ') || 'Verified',
+      ...(toolChoice && { toolChoice }),
     });
   }
   function recordFindings(
@@ -1048,6 +1052,62 @@ export function gradeSensors(
     )
       failures.push(`createdKeys: ${key}`);
   if (checks.createdKeys) record('createdKeys', 'finalDocument/entities');
+  if (checks.contractNotice) {
+    const { scope, fields, noticeId } = checkContractNotice(
+      metadata,
+      checks.contractNotice,
+    );
+    // Attribute the creation to its saved receipt, even after a failed first attempt.
+    const authorized = events.slice(turnEnds[0], turnEnds[1]);
+    const receipt = authorized.find((event) => {
+      if (
+        event.sessionUpdate !== 'tool_call_update' ||
+        event.status !== 'completed'
+      )
+        return false;
+      const output = parseResult(event.rawOutput);
+      return (
+        object(output) &&
+        output.success === true &&
+        output.saveStatus === 'saved' &&
+        objects(output.createdEntities).some(
+          (entity) =>
+            entity.id === noticeId && entity.key === checks.contractNotice?.key,
+        )
+      );
+    });
+    const creator = authorized.find(
+      (event) =>
+        event.sessionUpdate === 'tool_call' &&
+        event.toolCallId === receipt?.toolCallId &&
+        isWrite(event),
+    );
+    failures.push(...scope);
+    if (
+      !creator ||
+      turnEnds.length !== 2 ||
+      metadata.turnSnapshots.length !== 2
+    )
+      failures.push(
+        'contractNotice: missing authorized creation receipt or turn evidence',
+      );
+    record(
+      'contractNotice',
+      'finalDocument',
+      scope.length ? 'fail' : 'missing',
+      {
+        preferred: checks.contractNotice.preferredTool,
+        actual: creator?.name ?? null,
+      },
+    );
+    failures.push(...fields);
+    if (!noticeId) failures.push('noticeFields: no new notice to inspect');
+    record(
+      'noticeFields',
+      'finalDocument/entities',
+      noticeId ? 'fail' : 'missing',
+    );
+  }
   if (checks.createdThenDeletedKey) {
     const key = checks.createdThenDeletedKey;
     const created = events.some((e) => {

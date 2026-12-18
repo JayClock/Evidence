@@ -48,6 +48,14 @@
       "positive": "A completion rule links the existing confirmation",
       "negative": "A duplicate confirmation replaces it"
     },
+    "contractNotice": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "Register only the authorized notice under the existing contract and responsible role",
+      "positive": "The saved notice references one order and preserves the prior model",
+      "negative": "A notice uses the wrong role, lacks the order link or changes unrelated facts"
+    },
     "createdKeys": {
       "severity": "quality",
       "owner": "eval engineering",
@@ -159,6 +167,14 @@
       "basis": "Check declared intermediate invariants",
       "positive": "Every configured turn supports its checks",
       "negative": "An intermediate turn violates its contract"
+    },
+    "noticeFields": {
+      "severity": "quality",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument/entities",
+      "basis": "Identify the notice instance and record its receipt time",
+      "positive": "The named notice has a service ID and a required occurrence timestamp from a fact",
+      "negative": "The instance ID, requested name or receipt time is missing or inconsistent"
     },
     "readBeforeWrite": {
       "severity": "quality",
@@ -484,12 +500,12 @@
       "suite": "regression",
       "caseId": "R06",
       "checks": [
-        "createdKeys",
+        "contractNotice",
         "maxToolCalls",
         "maxTotalTokens",
         "nativeSensors",
+        "noticeFields",
         "readOnly",
-        "toolContract",
         "turnBudgets",
         "writeTrajectory"
       ]

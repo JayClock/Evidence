@@ -35,6 +35,173 @@ const read = start('focus', readTool);
 const write = start('rename', 'upsert_entities');
 const sensors = [start('sensors', 'run_sensors'), finish('sensors')];
 
+it.each(['grow_fulfillment', 'upsert_entities'])(
+  'R06 grades the saved notice independently of the creating tool %s',
+  async (name) => {
+    const cases = parse(
+      await readFile(
+        new URL('../../promptfoo/cases/routing.yaml', import.meta.url),
+        'utf8',
+      ),
+    ) as {
+      description: string;
+      vars: { checks: CaseChecks; example: string };
+    }[];
+    const fixture = cases.find((c) => c.description.startsWith('R06 '));
+    if (!fixture) throw new Error('Missing R06 fixture');
+    const { checks, example } = fixture.vars;
+    const host = await createInMemoryMcpClient({ example });
+    const beforeDocument = host.getSnapshot().document;
+    const tool = createEvidenceTools(host).find((t) => t.name === name);
+    if (!tool) throw new Error('Missing tool ' + name);
+    const notice = {
+      key: 'evidence.return-notice',
+      name: 'Return Notice',
+      label: '退货申请',
+      kind: 'other_evidence',
+      responsibleRoleRef: 'role.merchant',
+    };
+    const time = {
+      name: 'created_at',
+      label: '收件时间',
+      meaning: '销售方收到退货申请的时间',
+      valueType: 'timestamp',
+      timeRole: 'occurrence',
+      required: true,
+      keyData: true,
+      source: { kind: 'fact' },
+    };
+    const order = { targetRef: 'contract.purchase-order', label: '对应订单' };
+    const one = { min: 1, max: 1 };
+    const input =
+      name === 'grow_fulfillment'
+        ? {
+            contractContextRef: 'context.purchases',
+            evidences: [
+              {
+                ...notice,
+                attributes: [time],
+                tracesTo: [{ ...order, cardinality: one }],
+              },
+            ],
+          }
+        : {
+            entities: [
+              {
+                ...notice,
+                category: 'evidence',
+                stage: 'fulfillment',
+                contextRef: 'context.purchases',
+                attributes: {
+                  upsert: [
+                    {
+                      name: 'id',
+                      label: '实例编号',
+                      meaning: '服务端生成的实例编号',
+                      valueType: 'id',
+                      required: true,
+                    },
+                    time,
+                  ],
+                },
+                references: [{ ...order, targetCardinality: one }],
+              },
+            ],
+          };
+    const result = await tool.run(input);
+    expect(result.isError, result.text).not.toBe(true);
+    const finalDocument = host.getSnapshot().document;
+    const metadata: EvidenceMetadata = {
+      beforeDocument,
+      finalDocument,
+      sensorOutcome: await host.runSensors(),
+      writeTools: ['grow_fulfillment', 'upsert_entities'],
+      toolCalls: [
+        { ...start('create', name), rawInput: input },
+        { ...finish('create'), name, rawOutput: result.text },
+      ],
+      turnEnds: [0, 2],
+      turnSnapshots: [beforeDocument, finalDocument].map((document, index) => ({
+        turn: index + 1,
+        document,
+        blockCount: 0,
+        blockerCodes: [],
+        latencyMs: 1,
+      })),
+    };
+    const grade = (trial: EvidenceMetadata) => gradeSensors(trial, checks, 200);
+    const savedNotice = (trial: EvidenceMetadata) => {
+      const entity = trial.finalDocument.entities.find(
+        (e) => e.key === notice.key,
+      );
+      if (entity?.category !== 'evidence') throw new Error('Missing notice');
+      return entity;
+    };
+    const graded = grade(metadata);
+    expect(graded.pass, graded.reason).toBe(true);
+    expect(graded.metadata.evidenceChecks).toContainEqual(
+      expect.objectContaining({
+        checkId: 'contractNotice',
+        verdict: 'pass',
+        toolChoice: { preferred: 'grow_fulfillment', actual: name },
+      }),
+    );
+    const finding = (
+      edit: (trial: EvidenceMetadata) => void,
+      checkId = 'contractNotice',
+    ) => {
+      const copy = structuredClone(metadata);
+      edit(copy);
+      return grade(copy).metadata.evidenceChecks.find(
+        (c) => c.checkId === checkId,
+      );
+    };
+    expect(
+      finding((trial) => {
+        trial.turnEnds[0] = 2;
+      }, 'readOnly')?.verdict,
+    ).toBe('fail');
+    expect(
+      finding((trial) => {
+        trial.toolCalls[1] = { ...finish('create'), name, rawOutput: '{}' };
+      })?.verdict,
+    ).toBe('missing');
+    expect(
+      finding((trial) => {
+        const id = savedNotice(trial).id;
+        trial.finalDocument.relationships =
+          trial.finalDocument.relationships.filter(
+            (edge) => edge.sourceRef !== id,
+          );
+      })?.verdict,
+    ).toBe('fail');
+    expect(
+      finding((trial) => {
+        trial.finalDocument.stories.pop();
+      })?.verdict,
+    ).toBe('fail');
+    expect(
+      finding((trial) => {
+        savedNotice(trial).responsibleRoleRef = undefined;
+      })?.verdict,
+    ).toBe('fail');
+    expect(
+      finding((trial) => {
+        const entity = savedNotice(trial);
+        entity.attributes = entity.attributes?.filter((a) => a.name !== 'id');
+      }, 'noticeFields')?.verdict,
+    ).toBe('fail');
+    expect(
+      finding((trial) => {
+        const clock = savedNotice(trial).attributes?.find(
+          (a) => a.name === 'created_at',
+        );
+        if (clock) delete clock.source;
+      }, 'noticeFields')?.verdict,
+    ).toBe('fail');
+  },
+);
+
 let baseline: Pick<
   EvidenceMetadata,
   'beforeDocument' | 'finalDocument' | 'sensorOutcome' | 'turnSnapshots'
