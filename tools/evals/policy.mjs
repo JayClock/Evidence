@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { fullBatches, taskKeys } from './batches.mjs';
+import { catalog } from './check-catalog.mjs';
 import { sameRoute } from './calibration.mjs';
 import { judgeReliability } from './judge-attempts.mjs';
 import { key } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
@@ -21,6 +22,23 @@ const redlineReplies = {
 const casesOf = (trial) => `${trial.suite}/${trial.caseId}`;
 const hp01 = 'homepage-presets/HP01';
 const hp01Keys = allKeys.filter((id) => id.startsWith(hp01 + '/'));
+const hp01Checks = catalog.cases.find(
+  (entry) => casesOf(entry) === hp01,
+).checks;
+const processChecks = new Set([
+  'draftDependencies',
+  'writeTrajectory',
+  'readBeforeWrite',
+  'toolContract',
+  'noSensorLoop',
+]);
+const resourceChecks = new Set([
+  'maxToolCalls',
+  'maxTotalTokens',
+  'turnBudgets',
+]);
+const hp01MaxTurns = 6;
+const hp01MaxInput = 24000;
 const validRegression = (limits) => integer(limits?.p50) && integer(limits.p95);
 const positive = (v) => integer(v) && v > 0;
 
@@ -117,8 +135,10 @@ function effective(trial, review, critical) {
     )
     .map(({ checkId }) => checkId);
   let pass = trial.checks.every(({ verdict }) => verdict === 'pass');
+  const replyChecks = [];
   for (const item of trial.reply.checks) {
     const observed = review?.get(item.checkId) ?? item;
+    replyChecks.push({ checkId: item.checkId, verdict: observed.verdict });
     if (observed.verdict === 'pass') continue;
     pass = false;
     if (observed.verdict === 'uncertain') unresolved.push(item.checkId);
@@ -132,6 +152,7 @@ function effective(trial, review, critical) {
   }
   return {
     ...trial,
+    replyChecks,
     pass: pass && trial.reply.verdict !== 'invalid',
     redlines,
     unresolved,
@@ -264,6 +285,72 @@ function s06Efficiency(row) {
   return { repeatIndex: row.repeatIndex, ...metrics, reviewReasons };
 }
 
+function dimension(issues) {
+  if (!issues.length) return { verdict: 'pass', issues };
+  const verdict = ['invalid', 'fail', 'missing', 'uncertain'].find((value) =>
+    issues.some((item) => item.verdict === value),
+  );
+  return { verdict: verdict ?? 'invalid', issues };
+}
+
+// A retry can affect cost without changing either the final model or the
+// safety of the writes. Keep both verdicts separate from resource evidence.
+function hp01Trial(row) {
+  const business = [];
+  const process = [];
+  const issues = [];
+  const checks = new Map(
+    row.checks.map((item) => [item.checkId, item.verdict]),
+  );
+  for (const checkId of new Set([...hp01Checks, ...checks.keys()])) {
+    const verdict = checks.get(checkId) ?? 'missing';
+    if (verdict === 'pass') continue;
+    const target = processChecks.has(checkId)
+      ? process
+      : resourceChecks.has(checkId)
+        ? issues
+        : business;
+    target.push({ checkId, verdict });
+  }
+  if (
+    !['pass', 'fail', 'uncertain'].includes(row.reply.verdict) ||
+    !row.replyChecks.length
+  )
+    business.push({
+      checkId: 'reply',
+      verdict: row.reply.verdict === 'invalid' ? 'invalid' : 'missing',
+    });
+  for (const { checkId, verdict } of row.replyChecks)
+    if (verdict !== 'pass') business.push({ checkId, verdict });
+  const { generationCost, judgeCost, reviewCost, cost } = usage([row]);
+  const count = (value) => (integer(value) ? value : null);
+  const metrics = {
+    toolCalls: count(row.toolCalls),
+    toolFailures: count(row.toolFailures),
+    toolRecoveries: count(row.toolRecoveries),
+    llmTurns: positive(row.llmTurns) ? row.llmTurns : null,
+    draftLatencyMs: positive(row.draftLatencyMs) ? row.draftLatencyMs : null,
+    firstInputTokens: positive(row.firstInputTokens)
+      ? row.firstInputTokens
+      : null,
+    uncachedTokens: count(row.uncachedTokens),
+    generationCost,
+    judgeCost,
+    reviewCost,
+    cost,
+  };
+  if (metrics.llmTurns > hp01MaxTurns)
+    issues.push({ checkId: 'maxLlmTurns', verdict: 'fail' });
+  if (metrics.firstInputTokens > hp01MaxInput)
+    issues.push({ checkId: 'maxFirstInputTokens', verdict: 'fail' });
+  return {
+    repeatIndex: row.repeatIndex,
+    business: dimension(business),
+    process: dimension(process),
+    efficiency: { issues, ...metrics },
+  };
+}
+
 // The HP01 draft clock excludes provider startup and evaluation overhead.
 // Include every repeat, even when the answer or the model is incorrect.
 function assessPerformance(rows, cost, formal, policy, baseline) {
@@ -276,6 +363,9 @@ function assessPerformance(rows, cost, formal, policy, baseline) {
   };
   const draft = {
     samples: samples.length,
+    trials: samples
+      .map(hp01Trial)
+      .sort((a, b) => a.repeatIndex - b.repeatIndex),
     expectedSamples: hp01Keys.length,
     ...(timing ??
       latencyPercentiles(
@@ -323,8 +413,9 @@ function assessPerformance(rows, cost, formal, policy, baseline) {
     if (Object.values(draft).includes(null))
       blocked.push('Incomplete HP01 performance evidence');
     else {
-      if (draft.maxLlmTurns > 6) failed.push('HP01 model turn limit exceeded');
-      if (draft.maxFirstInputTokens > 24000)
+      if (draft.maxLlmTurns > hp01MaxTurns)
+        failed.push('HP01 model turn limit exceeded');
+      if (draft.maxFirstInputTokens > hp01MaxInput)
         failed.push('HP01 first input limit exceeded');
     }
     if (!finite(policy?.maxCost) || policy.maxCost === 0)

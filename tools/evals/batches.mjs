@@ -510,6 +510,7 @@ export function validateReport(report, batch, frozen, exitCode, pending) {
         ...attempt,
         replyJudgment: { verdict: replyJudgment.verdict },
       })),
+      toolCalls: calls.length,
       ...toolMetrics(calls, row.success, sensor.metadata.toolRecovery),
       ...(suite === 'regression' &&
         caseId === 'S06' &&

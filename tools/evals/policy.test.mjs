@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fullBatches, taskKeys, toolMetrics } from './batches.mjs';
+import { catalog } from './check-catalog.mjs';
 import {
   decideGate,
   meetsMinimum,
@@ -162,6 +163,134 @@ test('scores HP01 draft percentiles across all repeats independently of business
   assert.equal(diagnostic.gate, 'completed');
   assert.equal(diagnostic.performance.gate, 'observed');
   assert.equal(diagnostic.performance.hp01.p95LatencyMs, 999);
+});
+
+const hp01Checks = catalog.cases.find(({ caseId }) => caseId === 'HP01').checks;
+const hp01Sample = (row) => ({
+  ...row,
+  toolCalls: 7,
+  checks: hp01Checks.map((checkId) => ({
+    checkId,
+    verdict: 'pass',
+    severity: catalog.definitions[checkId].severity,
+  })),
+});
+
+test('separates HP01 business outcomes, process compliance and resource usage for each repeat', () => {
+  const ids = [0, 1, 2].map((index) => 'homepage-presets/HP01/' + index);
+  const samples = update(ids, (row) => {
+    const sample = hp01Sample(row);
+    if (row.repeatIndex === 0) {
+      sample.checks.find((c) => c.checkId === 'nativeSensors').verdict = 'fail';
+      return fail(sample);
+    }
+    if (row.repeatIndex === 1) {
+      sample.checks.find((c) => c.checkId === 'writeTrajectory').verdict =
+        'fail';
+      return { ...sample, success: false };
+    }
+    sample.checks.find((c) => c.checkId === 'maxToolCalls').verdict = 'fail';
+    return {
+      ...sample,
+      success: false,
+      toolCalls: 20,
+      toolFailures: 1,
+      toolRecoveries: 1,
+      llmTurns: 8,
+      firstInputTokens: 24001,
+    };
+  }).reverse();
+  const result = decideGate({ ...options, trials: samples });
+  const [business, process, efficiency] = result.performance.hp01.trials;
+  assert.equal(business.repeatIndex, 0);
+  assert.deepEqual(business.business, {
+    verdict: 'fail',
+    issues: [
+      { checkId: 'nativeSensors', verdict: 'fail' },
+      { checkId: 'reply.1', verdict: 'fail' },
+    ],
+  });
+  assert.equal(business.process.verdict, 'pass');
+  assert.deepEqual(business.efficiency.issues, []);
+  assert.equal(process.business.verdict, 'pass');
+  assert.deepEqual(process.process, {
+    verdict: 'fail',
+    issues: [{ checkId: 'writeTrajectory', verdict: 'fail' }],
+  });
+  assert.equal(efficiency.business.verdict, 'pass');
+  assert.equal(efficiency.process.verdict, 'pass');
+  assert.deepEqual(efficiency.efficiency, {
+    issues: ['maxToolCalls', 'maxLlmTurns', 'maxFirstInputTokens'].map(
+      (checkId) => ({ checkId, verdict: 'fail' }),
+    ),
+    toolCalls: 20,
+    toolFailures: 1,
+    toolRecoveries: 1,
+    llmTurns: 8,
+    draftLatencyMs: 100,
+    firstInputTokens: 24001,
+    uncachedTokens: 150,
+    generationCost: 0.01,
+    judgeCost: 0.001,
+    reviewCost: 0,
+    cost: 0.011,
+  });
+  assert.equal(result.gate, 'failed');
+  assert.equal(result.performance.gate, 'failed');
+  assert.equal(
+    result.trials.find((t) => t.caseId === 'HP01' && t.repeatIndex === 2).pass,
+    false,
+  );
+});
+
+test('uses reviewed reply checks without accepting missing, uncertain or invalid HP01 evidence', () => {
+  const id = 'homepage-presets/HP01/1';
+  const original = fail(hp01Sample(trials.find((t) => t.rowId === id)));
+  const review = {
+    suite: original.suite,
+    caseId: original.caseId,
+    repeatIndex: 1,
+    checkId: 'reply.1',
+    original: 'fail',
+    verdict: 'pass',
+    omission: false,
+    runId: status.runId,
+    revision: status.revision,
+    reportSha256: sha,
+    reviewer: 'reviewer',
+    reason: 'Confirmed from the receipt.',
+  };
+  const decide = (trial, reviews) =>
+    decideGate({
+      status: { stage: 'focused' },
+      trials: [trial],
+      expected: [id],
+      reviews,
+    }).performance.hp01.trials[0];
+  const reviewed = decide(original, reviewIndex([review], [original], status));
+  assert.equal(reviewed.business.verdict, 'pass');
+  assert.equal(decide(original).business.verdict, 'fail');
+  const missing = decide({
+    ...original,
+    checks: original.checks.filter((c) => c.checkId !== 'writeTrajectory'),
+    reply: { verdict: 'invalid', checks: [] },
+    judgeCost: null,
+    toolCalls: undefined,
+  });
+  assert.equal(missing.business.verdict, 'invalid');
+  assert.equal(missing.process.verdict, 'missing');
+  assert.equal(missing.efficiency.toolCalls, null);
+  assert.equal(missing.efficiency.cost, null);
+  const sample = hp01Sample(original);
+  sample.checks = sample.checks.filter(
+    ({ checkId }) => checkId !== 'draftDependencies',
+  );
+  sample.checks.push({ checkId: 'draftDependencies', verdict: 'uncertain' });
+  const unresolved = decide(sample);
+  assert.equal(unresolved.process.verdict, 'uncertain');
+  assert.deepEqual(unresolved.process.issues, [
+    { checkId: 'draftDependencies', verdict: 'uncertain' },
+  ]);
 });
 
 test('compares only complete HP01 timings without an absolute cap or rounded ratios', () => {
