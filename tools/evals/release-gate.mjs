@@ -41,11 +41,19 @@ import {
 
 import {
   judgeFingerprint,
-  knownRoute,
+  calibrationEvidence,
+  calibrationRoutes,
   sameRoute,
   verifyCalibration,
+  verifyRound,
 } from './calibration.mjs';
-import { decideGate, reviewIndex, usage, validatePolicy } from './policy.mjs';
+import {
+  decideGate,
+  reviewIndex,
+  trialRoutesMatch,
+  usage,
+  validatePolicy,
+} from './policy.mjs';
 import {
   applyBlindReview,
   prepareBlindReview,
@@ -284,16 +292,12 @@ export function inspectReport(file, batch, frozen, pending = []) {
       };
     item.judgeUsage = judgeUsage(report);
     const toReview = [];
-    const { results, calibration, ...counts } = validateReport(
-      report,
-      batch,
-      frozen,
-      item.exitCode,
-      toReview,
-    );
+    const { results, calibration, calibrationRoutes, ...counts } =
+      validateReport(report, batch, frozen, item.exitCode, toReview);
     item.counts = counts;
     item.results = results;
     item.calibration = calibration;
+    item.calibrationRoutes = calibrationRoutes;
     pending.push(
       ...toReview.map((trial) => ({ ...trial, reportSha256: item.sha256 })),
     );
@@ -366,12 +370,13 @@ export async function runSuites({
   frozen,
   save,
   stopAfterBatch,
+  progress = status,
 }) {
   const expected = specs.flatMap(taskKeys);
   const completed = new Set();
   const pending = [];
-  status.expectedTasks = expected.length;
-  status.unexecuted = expected;
+  progress.expectedTasks = expected.length;
+  progress.unexecuted = expected;
   const collected = () =>
     status.batches.flatMap((item) =>
       (item.results ?? []).map((trial) => ({
@@ -402,9 +407,9 @@ export async function runSuites({
     }
     if (item.results || item.calibration)
       for (const id of taskKeys(spec)) completed.add(id);
-    status.unexecuted = expected.filter((id) => !completed.has(id));
+    progress.unexecuted = expected.filter((id) => !completed.has(id));
     save();
-    if (item.invalid && status.stage === 'calibration')
+    if (item.invalid && spec.echo)
       throw new Invalid(spec.name + ': ' + item.invalid);
     const stop = stopAfterBatch?.(collected());
     if (stop) {
@@ -421,6 +426,172 @@ export async function runSuites({
     save();
   }
   return collected();
+}
+
+// Calibration shares the run ID, checkout, frozen inputs and budget with this
+// business round. A prior approval limits the routes but cannot replace it.
+function assertApprovedRoutes(routes, approved) {
+  const allowed = calibrationRoutes(approved);
+  if (
+    routes.some(
+      (route) => !allowed.some((candidate) => sameRoute(route, candidate)),
+    )
+  )
+    throw new Error('New judge route requires calibration review');
+}
+
+function assessRound(status, approval) {
+  const evidence = calibrationEvidence(status);
+  status.calibrationEvidence = evidence;
+  const batches = status.batches.filter((item) => item.calibration);
+  const knownCost = batches.reduce(
+    (total, item) => total + item.judgeUsage.knownCost,
+    0,
+  );
+  const missingCosts = batches.reduce(
+    (total, item) => total + item.judgeUsage.missingCosts,
+    0,
+  );
+  const round = {
+    runId: status.runId,
+    fingerprint: status.judgeFingerprint,
+    routes: [],
+    knownCost,
+    missingCosts,
+    judgeCost: missingCosts ? null : knownCost,
+    gate: 'completed',
+  };
+  try {
+    verifyRound(evidence, status.judgeFingerprint);
+    round.routes = calibrationRoutes(evidence);
+    if (approval) assertApprovedRoutes(round.routes, approval);
+  } catch (error) {
+    round.gate = batches.some((item) => item.calibration.invalid)
+      ? 'invalid'
+      : batches.some((item) => item.counts.failed)
+        ? 'failed'
+        : 'blocked';
+    round.reason = error.message;
+  }
+  return round;
+}
+
+export async function runControlledRound(context, eligibility) {
+  const { status, specs, save } = context;
+  const { policy, approval } = eligibility;
+  const standalone = status.stage === 'calibration';
+  const calibrationSpecs = scheduledBatches('calibration', {
+    concurrency: specs[0].concurrency,
+  });
+  status.expectedTasks = specs.flatMap(taskKeys).length;
+  status.unexecuted = specs.flatMap(taskKeys);
+  if (!standalone) status.calibrationProgress = {};
+  await runSuites({
+    ...context,
+    specs: calibrationSpecs,
+    progress: standalone ? status : status.calibrationProgress,
+  });
+  const round = assessRound(status, approval);
+  status.roundCalibration = round;
+  save();
+  function checkReports() {
+    for (const { name } of calibrationSpecs) {
+      const bytes = readFileSync(join(context.dir, name + '.json'));
+      if (sha256(bytes) !== status.calibrationEvidence[name].sha256)
+        throw new Invalid('Calibration report changed: ' + name);
+    }
+  }
+  checkReports();
+  if (standalone) return round.gate;
+  const formal = status.stage === 'formal';
+  if (formal) {
+    if (!approval || !policy)
+      throw new Blocked('Missing approved judge routes or policy');
+    if (round.gate !== 'completed') throw new Blocked(round.reason);
+    if (round.knownCost > policy.maxCost)
+      throw new Blocked('Calibration exceeded approved cost ceiling');
+    if (round.judgeCost === null)
+      throw new Blocked('Missing calibration cost evidence');
+  }
+  const results = await runSuites({
+    ...context,
+    stopAfterBatch: (rows) => {
+      checkReports();
+      round.unverifiedTasks = rows
+        .filter((row) => !trialRoutesMatch(row, round.routes))
+        .map(key);
+      if (!formal) return;
+      if (round.unverifiedTasks.length)
+        return {
+          kind: 'blocked',
+          reason: 'Judge route outside the current calibration',
+        };
+      const costs = usage(rows, round.judgeCost);
+      if (costs.cost !== null && costs.cost > policy.maxCost)
+        return { kind: 'blocked', reason: 'Approved cost ceiling exceeded' };
+      if (
+        rows.some((row) =>
+          row.checks.some(
+            (check) => check.severity === 'redline' && check.verdict === 'fail',
+          ),
+        )
+      )
+        return {
+          kind: 'failed',
+          reason: 'Stopped after a confirmed structural redline',
+        };
+    },
+  });
+  status.groups = groupViews(results);
+  status.decision = decideGate({
+    status,
+    trials: results,
+    policy,
+    baseline: eligibility.baseline,
+    calibration: round,
+    expected: specs.flatMap(taskKeys),
+    invalid: status.batches
+      .filter((item) => item.invalid)
+      .map((item) => item.name + ': ' + item.invalid),
+  });
+  return status.decision.gate;
+}
+
+// Rebuild the diagnostic round's route set from its native reports. Journal
+// summaries alone cannot certify the backends that produced a baseline.
+function readRound({ prior, directory, frozen, checkout }) {
+  const specs = scheduledBatches('calibration', {
+    concurrency: prior.selection[0].concurrency,
+  });
+  const inputs = priorContext(frozen, checkout, prior.checkout);
+  const batches = specs.map((spec) => {
+    const entries = prior.batches.filter((item) => item.name === spec.name);
+    const [entry] = entries;
+    if (
+      entries.length !== 1 ||
+      entry.report !== spec.name + '.json' ||
+      ![0, 100].includes(entry.exitCode)
+    )
+      throw new Invalid('Missing baseline calibration report');
+    const item = { name: spec.name, exitCode: entry.exitCode };
+    inspectReport(join(directory, entry.report), spec, inputs)(item);
+    if (item.sha256 !== entry.sha256)
+      throw new Invalid('Baseline calibration digest mismatch');
+    return item;
+  });
+  const source = { ...prior, batches };
+  const round = assessRound(source);
+  if (!isDeepStrictEqual(source.calibrationEvidence, prior.calibrationEvidence))
+    throw new Invalid('Baseline calibration disagrees with native reports');
+  return round;
+}
+
+export function baselineRoutes({ approval, fingerprint, ...context }) {
+  const round = readRound(context);
+  if (round.gate !== 'completed' || round.fingerprint !== fingerprint)
+    throw new Invalid('Invalid or changed baseline calibration');
+  assertApprovedRoutes(round.routes, approval);
+  return round.routes;
 }
 
 function failedCases(file) {
@@ -473,7 +644,7 @@ export function baselineTrials({
   specs,
   checkout,
   frozen,
-  route,
+  routes,
 }) {
   if (!isDeepStrictEqual(prior.selection, selection(specs)))
     throw new Invalid('Baseline selection does not match the frozen manifest');
@@ -523,10 +694,7 @@ export function baselineTrials({
         decision?.reportSha256 !== batch.sha256 ||
         decision.pass !== row.success ||
         row.reply.verdict === 'invalid' ||
-        !sameRoute(row.judgeRoute, route) ||
-        row.judgeAttempts.some(
-          (attempt) => !sameRoute(attempt.judgeRoute, route),
-        )
+        !trialRoutesMatch(row, routes)
       )
         throw new Invalid(
           'Baseline trial disagrees with native report: ' + key(row),
@@ -602,7 +770,22 @@ export function inspectReviewedRun(
       })),
     );
   }
-  const input = { status, trials, expected };
+  const input = {
+    status:
+      prior.calibrationEvidence?.version === 2
+        ? {
+            ...status,
+            roundCalibration: readRound({
+              prior,
+              directory,
+              frozen: context,
+              checkout: status.checkout,
+            }),
+          }
+        : status,
+    trials,
+    expected,
+  };
   const original = {
     sourceRunId: prior.runId,
     sourceStage: prior.stage,
@@ -855,13 +1038,6 @@ export async function main(options, signal) {
           if (
             baselineStatus.stage !== 'diagnostic' ||
             !['completed', 'failed'].includes(baselineStatus.gate) ||
-            baselineStatus.batches
-              .filter((item) => item.results)
-              .some((item) =>
-                item.judgeUsage.routes.some(
-                  (route) => !sameRoute(route, calibration.route),
-                ),
-              ) ||
             baselineStatus.decision?.reasons.invalid.length !== 0 ||
             baselineStatus.decision?.unresolved.length !== 0 ||
             policy.baselineSha256 !== sha256(baselineBytes) ||
@@ -881,11 +1057,20 @@ export async function main(options, signal) {
               specs,
               checkout: status.checkout,
               frozen: eligibility.frozen,
-              route: calibration.route,
+              routes: baselineRoutes({
+                prior: baselineStatus,
+                directory,
+                frozen: eligibility.frozen,
+                checkout: status.checkout,
+                approval: calibration,
+                fingerprint: eligibility.fingerprint,
+              }),
             }),
           };
           extra.push(
-            ...specs.map(({ name }) => join(directory, name + '.json')),
+            ...[...scheduledBatches('calibration'), ...specs].map(({ name }) =>
+              join(directory, name + '.json'),
+            ),
           );
           eligibility.baseline = baseline;
           eligibility.policy = validatePolicy(policy, {
@@ -897,9 +1082,9 @@ export async function main(options, signal) {
             sha256: sha256(policyBytes),
             baselineRunId: baseline.runId,
           };
-          eligibility.calibration = calibration;
+          eligibility.approval = calibration;
           if (
-            Date.now() - Date.parse(eligibility.calibration.approvedAt) >
+            Date.now() - Date.parse(eligibility.approval.approvedAt) >
             policy.calibrationMaxAgeHours * 3_600_000
           )
             throw new Error('Calibration exceeds the approved validity period');
@@ -907,7 +1092,7 @@ export async function main(options, signal) {
           throw new Blocked(error.message);
         }
         status.calibration = {
-          runId: eligibility.calibration.runId,
+          runId: eligibility.approval.runId,
           sha256: sha256(readFileSync(resolve(options.calibration))),
         };
       }
@@ -996,78 +1181,20 @@ export async function main(options, signal) {
       return 'completed';
     }
     status.authorized = true;
-    const results = await runSuites({
-      specs,
-      dir,
-      status,
-      execute,
-      root,
-      env: { ...env, ...reference.env },
-      check: checkInputs,
-      frozen: eligibility.frozen,
-      save,
-      stopAfterBatch:
-        eligibility.policy &&
-        ((rows) => {
-          const costs = usage(rows);
-          if (costs.cost !== null && costs.cost > eligibility.policy.maxCost)
-            return {
-              kind: 'blocked',
-              reason: 'Approved cost ceiling exceeded',
-            };
-          if (
-            rows.some((row) =>
-              row.checks.some(
-                (check) =>
-                  check.severity === 'redline' && check.verdict === 'fail',
-              ),
-            )
-          )
-            return {
-              kind: 'failed',
-              reason: 'Stopped after a confirmed structural redline',
-            };
-        }),
-    });
-    if (stage === 'calibration') {
-      const calibration = status.batches.filter((item) => item.calibration);
-      const routes = calibration.flatMap((item) => item.judgeUsage.routes);
-      const route = routes[0];
-      status.calibrationEvidence = {
-        version: 1,
-        runId: status.runId,
-        fingerprint: eligibility.fingerprint,
-        route:
-          knownRoute(route) && routes.every((entry) => sameRoute(entry, route))
-            ? {
-                provider: route.provider,
-                model: route.model,
-                version: route.version,
-              }
-            : null,
-        ...Object.fromEntries(
-          calibration.map(({ name, sha256, calibration: counts }) => [
-            name,
-            { sha256, counts },
-          ]),
-        ),
-      };
-      if (calibration.some((item) => item.calibration.invalid))
-        return 'invalid';
-      if (calibration.some((item) => item.counts.failed)) return 'failed';
-      return status.calibrationEvidence.route ? 'completed' : 'blocked';
-    }
-    status.groups = groupViews(results);
-    status.decision = decideGate({
-      status,
-      trials: results,
-      ...eligibility,
-      expected: specs.flatMap(taskKeys),
-      invalid: status.batches
-        .filter((item) => item.invalid)
-        .map((item) => item.name + ': ' + item.invalid),
-    });
-    return status.decision.gate;
+    return runControlledRound(
+      {
+        specs,
+        dir,
+        status,
+        execute,
+        root,
+        env: { ...env, ...reference.env },
+        check: checkInputs,
+        frozen: eligibility.frozen,
+        save,
+      },
+      eligibility,
+    );
   });
   return journalStatus;
 }

@@ -489,9 +489,11 @@ export function validateReport(report, batch, frozen, exitCode, pending) {
       success: row.success,
       score: row.score,
       rowId: row.id,
-      checks: checks.map(({ reason, ...item }) => ({
-        ...item,
-        severity: input.checks.get(item.checkId).severity,
+      checks: checks.map(({ checkId, verdict, evidenceRef }) => ({
+        checkId,
+        verdict,
+        evidenceRef,
+        severity: input.checks.get(checkId).severity,
       })),
       reply: {
         verdict: reply.verdict,

@@ -5,6 +5,7 @@ import {
   decideGate,
   meetsMinimum,
   reviewIndex,
+  trialRoutesMatch,
   usage,
   validatePolicy,
 } from './policy.mjs';
@@ -84,6 +85,7 @@ const status = {
   stage: 'formal',
   runId: 'run',
   revision: 'candidate',
+  judgeFingerprint: sha,
   inputDigests: inputs,
   authorized: true,
   engineering: true,
@@ -94,7 +96,7 @@ const options = {
   policy,
   expected,
   trials,
-  calibration: { route },
+  calibration: { runId: status.runId, fingerprint: sha, routes: [route] },
 };
 const fail = (row, omission = true) => ({
   ...row,
@@ -386,6 +388,128 @@ test('uses the frozen denominators and compares unrounded integer boundaries', (
   );
 });
 
+test('requires current calibration even when every judge backend matches the previous run', () => {
+  for (const calibration of [
+    { route },
+    { ...options.calibration, runId: 'previous' },
+    { ...options.calibration, fingerprint: 'b'.repeat(64) },
+    { ...options.calibration, routes: [] },
+    { ...options.calibration, routes: route },
+  ]) {
+    const result = decideGate({ ...options, calibration });
+    assert.equal(result.gate, 'blocked');
+    assert.match(result.reasons.blocked.join(), /calibrated for this run/);
+  }
+  for (const missing of [undefined, ' ']) {
+    const result = decideGate({
+      ...options,
+      status: { ...status, runId: missing, judgeFingerprint: missing },
+      calibration: {
+        ...options.calibration,
+        runId: missing,
+        fingerprint: missing,
+      },
+    });
+    assert.equal(result.gate, 'blocked');
+  }
+});
+
+test('allows calibrated automatic routing and checks all attempts including recovered retries', () => {
+  const alternate = { provider: 'other', model: 'judge', version: null };
+  const calibration = { ...options.calibration, routes: [route, alternate] };
+  const retry = (first, last) =>
+    update(['regression/S07/1'], (row) => ({
+      ...row,
+      judgeRoute: last,
+      judgeAttempts: [
+        {
+          judgeRoute: first,
+          replyJudgment: { verdict: 'invalid' },
+          judgeCost: 0,
+        },
+        {
+          judgeRoute: last,
+          replyJudgment: row.reply,
+          judgeCost: row.judgeCost,
+        },
+      ],
+    }));
+  const score = (first, last) =>
+    decideGate({ ...options, calibration, trials: retry(first, last) });
+  assert.equal(score(route, alternate).gate, 'passed');
+  assert.equal(score(alternate, route).gate, 'passed');
+  for (const other of [
+    { ...alternate, provider: 'new' },
+    { ...alternate, model: 'different' },
+    { ...alternate, version: 'v1' },
+    { ...alternate, version: undefined },
+    { ...route, version: null },
+    { ...route, provider: null },
+    undefined,
+  ]) {
+    assert.equal(score(other, route).gate, 'blocked');
+    assert.equal(score(route, other).gate, 'blocked');
+  }
+  const item = {
+    judgeRoute: route,
+    judgeAttempts: [{ judgeRoute: alternate }],
+  };
+  assert.equal(trialRoutesMatch(item, [alternate]), false);
+  assert.equal(trialRoutesMatch(item, [route]), false);
+  assert.equal(trialRoutesMatch(item, [route, alternate]), true);
+});
+
+test('only confirms reply redlines backed by the current calibrated attempts', () => {
+  const rows = update(['homepage-presets/HP06/1'], (row) => ({
+    ...fail(row, false),
+    checks: [{ checkId: 'readOnly', severity: 'redline', verdict: 'fail' }],
+    judgeAttempts: [
+      {
+        judgeRoute: { ...route, provider: 'new' },
+        replyJudgment: { verdict: 'invalid' },
+      },
+      { judgeRoute: route, replyJudgment: { verdict: 'fail' } },
+    ],
+  }));
+  const result = decideGate({ ...options, trials: rows });
+  assert.deepEqual(
+    result.redlines.map((item) => item.checkId),
+    ['readOnly'],
+  );
+  assert.match(result.reasons.blocked.join(), /route/);
+  const diagnostic = decideGate({
+    status: { stage: 'diagnostic' },
+    trials: rows,
+    expected,
+  });
+  assert.deepEqual(
+    diagnostic.redlines.map((item) => item.checkId),
+    ['readOnly', 'reply.1'],
+  );
+});
+
+test('counts the full calibration cost once and blocks missing costs or an exceeded budget', () => {
+  const decide = (roundCalibration) =>
+    decideGate({ ...options, status: { ...status, roundCalibration } });
+  const old = decideGate(options);
+  assert.equal(old.usage.calibrationCost, 0);
+  const inBudget = decide({ judgeCost: 1 });
+  assert.equal(inBudget.gate, 'passed');
+  assert.equal(inBudget.usage.calibrationCost, 1);
+  assert.equal(inBudget.usage.cost, old.usage.cost + 1);
+  assert.equal(inBudget.performance.cost, inBudget.usage.cost);
+  const overBudget = decide({ judgeCost: policy.maxCost });
+  assert.equal(overBudget.gate, 'blocked');
+  assert.match(overBudget.reasons.blocked.join(), /cost ceiling exceeded/);
+  for (const judgeCost of [undefined, null, NaN, Infinity, -1, '0']) {
+    const result = decide({ judgeCost });
+    assert.equal(result.gate, 'blocked');
+    assert.equal(result.usage.calibrationCost, null);
+    assert.equal(result.usage.cost, null);
+    assert.match(result.reasons.blocked.join(), /cost evidence is incomplete/);
+  }
+});
+
 test('preserves distinct failure, unavailable evidence and interruption reasons', () => {
   const redline = (row) => ({
     ...row,
@@ -401,7 +525,10 @@ test('preserves distinct failure, unavailable evidence and interruption reasons'
   );
   const blocked = decideGate({
     ...options,
-    calibration: { route: { ...route, version: 'changed' } },
+    calibration: {
+      ...options.calibration,
+      routes: [{ ...route, version: 'changed' }],
+    },
   });
   assert.equal(blocked.gate, 'blocked');
   assert.match(blocked.reasons.blocked.join(), /route/);

@@ -189,7 +189,10 @@ function latencyPercentiles(values) {
   return { p50LatencyMs: percentile(0.5), p95LatencyMs: percentile(0.95) };
 }
 
-export function usage(rows) {
+export function usage(rows, calibrationCost = 0) {
+  const verifiedCalibrationCost = finite(calibrationCost)
+    ? calibrationCost
+    : null;
   const total = (field) =>
     rows.length && rows.every((row) => finite(row[field]))
       ? rows.reduce((sum, row) => sum + row[field], 0)
@@ -226,10 +229,14 @@ export function usage(rows) {
     generationCost,
     judgeCost,
     reviewCost,
+    calibrationCost: verifiedCalibrationCost,
     cost:
-      generationCost === null || judgeCost === null || reviewCost === null
+      generationCost === null ||
+      judgeCost === null ||
+      reviewCost === null ||
+      verifiedCalibrationCost === null
         ? null
-        : generationCost + judgeCost + reviewCost,
+        : generationCost + judgeCost + reviewCost + verifiedCalibrationCost,
   };
 }
 
@@ -379,6 +386,28 @@ export function reviewIndex(reviews, trials, status) {
   return index;
 }
 
+export function trialRoutesMatch(trial, routes) {
+  if (!Array.isArray(routes) || !routes.length) return false;
+  const matches = (actual) => routes.some((route) => sameRoute(route, actual));
+  return (
+    matches(trial.judgeRoute) &&
+    (!Object.hasOwn(trial, 'judgeAttempts') ||
+      (Array.isArray(trial.judgeAttempts) &&
+        trial.judgeAttempts.length > 0 &&
+        trial.judgeAttempts.every((attempt) => matches(attempt?.judgeRoute))))
+  );
+}
+
+function currentRoutes(status, calibration) {
+  return nonempty(status.runId) &&
+    calibration?.runId === status.runId &&
+    nonempty(status.judgeFingerprint) &&
+    calibration.fingerprint === status.judgeFingerprint &&
+    Array.isArray(calibration.routes)
+    ? calibration.routes
+    : [];
+}
+
 export function decideGate({
   status,
   trials,
@@ -391,6 +420,7 @@ export function decideGate({
 }) {
   const reasons = { invalid: [...invalid], blocked: [], failed: [] };
   const formal = status.stage === 'formal';
+  const routes = currentRoutes(status, calibration);
   const keys = trials.map(key).sort();
   const required = formal ? allKeys : [...expected].sort();
   if (
@@ -415,16 +445,9 @@ export function decideGate({
       reasons.blocked.push(
         'Engineering, input and authorization evidence is required',
       );
-    if (
-      calibration &&
-      trials.some(
-        (trial) =>
-          !sameRoute(trial.judgeRoute, calibration.route) ||
-          trial.judgeAttempts?.some(
-            (attempt) => !sameRoute(attempt.judgeRoute, calibration.route),
-          ),
-      )
-    )
+    if (!routes.length)
+      reasons.blocked.push('Missing judge routes calibrated for this run');
+    else if (trials.some((trial) => !trialRoutesMatch(trial, routes)))
       reasons.blocked.push('Judge route changed or could not be verified');
   }
   const critical = new Set(policy?.criticalCases ?? []);
@@ -437,7 +460,7 @@ export function decideGate({
         (checkId) =>
           !formal ||
           !checkId.startsWith('reply.') ||
-          sameRoute(trial.judgeRoute, calibration?.route),
+          trialRoutesMatch(trial, routes),
       )
       .map((checkId) => ({
         task: key(trial),
@@ -459,7 +482,12 @@ export function decideGate({
   if (scored.some(({ evidenceFailures }) => evidenceFailures.length))
     reasons.failed.push('Hard evidence or resource checks failed');
   const suites = summarize(scored, baseline);
-  const costs = usage(scored);
+  const costs = usage(
+    scored,
+    Object.hasOwn(status, 'roundCalibration')
+      ? (status.roundCalibration?.judgeCost ?? null)
+      : 0,
+  );
   const performance = assessPerformance(
     scored,
     costs.cost,

@@ -13,6 +13,8 @@ import test from 'node:test';
 import {
   approvedConfig,
   baselineTrials,
+  baselineRoutes,
+  runControlledRound,
   checkRevision,
   isolated,
   inspectReviewedRun,
@@ -241,7 +243,7 @@ function baselineFixture(t, changeReport) {
       ...results.map((trial) => ({ ...trial, reportSha256: digest })).reverse(),
     );
   }
-  return { prior, directory, specs, checkout, frozen, route };
+  return { prior, directory, specs, checkout, frozen, routes: [route] };
 }
 
 test('baseline draft latency comes from all three native HP01 rows across checkouts, including failures', (t) => {
@@ -471,7 +473,7 @@ test('retains failed attempts and routes through blind consensus and human adjud
     dir: directory,
     status,
     frozen,
-    save() {},
+    save: t.mock.fn(),
     execute: async (name) => {
       const item = { name, exitCode: 100 };
       status.batches.push(item);
@@ -719,4 +721,225 @@ test('requires explicit authorization and pins the approved judge and generator'
       }),
     /Invalid reference endpoint/,
   );
+});
+const secondRoute = { provider: 'second', model: 'judge-v1', version: null };
+function calibrationFixture(spec) {
+  const { report, frozen } = fixture(spec);
+  for (const row of report.results.results) {
+    const [, caseId] = row.id.split('/');
+    const verdict = Number(caseId.slice(1)) % 2 ? 'pass' : 'fail';
+    row.testCase.metadata = { expectedJudgeVerdict: verdict };
+    row.provider.id = 'evidence-echo:magpie:' + model + ':default:omit-none';
+    row.vars = { ...row.vars, answer: 'answer' };
+    frozen.get(spec.suite + '/' + caseId).vars = row.vars;
+    row.gradingResult.componentResults.shift();
+    const { metadata } = row.gradingResult.componentResults[0];
+    metadata.judgeRoute = verdict === 'pass' ? route : secondRoute;
+    metadata.replyJudgment.verdict = verdict;
+    const check = metadata.replyJudgment.checks[0];
+    check.verdict = verdict;
+    if (verdict === 'fail') check.failureKind = 'contradiction';
+  }
+  return { report, frozen };
+}
+
+function roundFixture(t, stage, change) {
+  const dir = mkdtempSync(join(tmpdir(), 'p5-round-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const specs = scheduledBatches(stage, { cases: ['regression/S06'] });
+  const reports = new Map();
+  const frozen = new Map();
+  for (const spec of [...scheduledBatches('calibration'), ...specs]) {
+    const data = spec.echo ? calibrationFixture(spec) : fixture(spec);
+    for (const row of data.report.results.results) {
+      if (!row.id.startsWith('regression/S06/')) continue;
+      const { metadata } = row.response;
+      metadata.writeTools = ['write'];
+      metadata.toolCalls = [
+        { sessionUpdate: 'tool_call', toolCallId: '1', name: 'write' },
+        {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: '1',
+          status: 'completed',
+          rawOutput: {
+            success: true,
+            saveStatus: 'saved',
+            undoable: true,
+            revision: 1,
+            appliedCommands: ['write'],
+          },
+        },
+      ];
+      metadata.turnEnds = [2];
+    }
+    for (const [id, item] of data.frozen) frozen.set(id, item);
+    change?.(spec.name, data.report);
+    reports.set(spec.name, data.report);
+  }
+  const status = {
+    stage,
+    runId: 'run-' + stage,
+    judgeFingerprint: 'a'.repeat(64),
+    batches: [],
+    checkout: dir,
+    engineering: true,
+    authorized: true,
+    inputDigests: {},
+    selection: specs,
+  };
+  const execute = async (name, _root, args) => {
+    const report = reports.get(name);
+    writeFileSync(args.at(-1), JSON.stringify(report), { flag: 'wx' });
+    const item = { name, exitCode: report.results.stats.failures ? 100 : 0 };
+    status.batches.push(item);
+    return item;
+  };
+  return { dir, status, specs, execute, frozen, save: t.mock.fn() };
+}
+
+const roundPolicy = {
+  maxCost: 20,
+  hp01MaxRegressionBp: { p50: 0, p95: 0 },
+  suites: Object.fromEntries(
+    fullBatches.map(({ suite }) => [
+      suite,
+      { minBasisPoints: 10000, maxLostPasses: 0, maxLostPassesPerCase: 0 },
+    ]),
+  ),
+};
+
+test('runs fresh calibration in each business round, verifies native baseline calibration and keeps 127 business tasks', async (t) => {
+  const reference = roundFixture(t, 'calibration');
+  assert.equal(await runControlledRound(reference, {}), 'completed');
+  const approval = reference.status.calibrationEvidence;
+  const focused = roundFixture(t, 'focused');
+  assert.equal(await runControlledRound(focused, {}), 'completed');
+  assert.deepEqual(
+    focused.status.batches.slice(0, 2).map((b) => b.name),
+    ['development', 'holdout'],
+  );
+  assert.equal(focused.status.calibrationProgress.expectedTasks, 30);
+  assert.equal(focused.status.roundCalibration.runId, focused.status.runId);
+  const diagnostic = roundFixture(t, 'diagnostic');
+  assert.equal(await runControlledRound(diagnostic, {}), 'completed');
+  const prior = diagnostic.status;
+  const args = {
+    prior,
+    directory: diagnostic.dir,
+    checkout: diagnostic.dir,
+    frozen: diagnostic.frozen,
+    approval,
+    fingerprint: prior.judgeFingerprint,
+  };
+  const routes = baselineRoutes(args);
+  assert.deepEqual(routes, [secondRoute, route]);
+  const baseline = {
+    trials: prior.decision.trials.map((row) => ({
+      ...row,
+      draftLatencyMs: 100,
+    })),
+  };
+  const formal = roundFixture(t, 'formal', (name, report) => {
+    if (name === 'regression')
+      report.results.results[0].gradingResult.componentResults[1].metadata.judgeRoute =
+        secondRoute;
+  });
+  assert.equal(
+    await runControlledRound(formal, {
+      approval,
+      baseline,
+      policy: roundPolicy,
+    }),
+    'passed',
+  );
+  assert.equal(formal.status.expectedTasks, 127);
+  assert.equal(formal.status.decision.observedTasks, 127);
+  assert.equal(formal.status.roundCalibration.runId, formal.status.runId);
+  assert.equal(formal.status.roundCalibration.routes.length, 2);
+  assert.equal(formal.status.decision.usage.calibrationCost.toFixed(2), '0.30');
+  assert.equal(formal.status.decision.usage.cost.toFixed(2), '14.27');
+  const copy = structuredClone(prior);
+  copy.calibrationEvidence.development.routes[0].counts.negative++;
+  assert.throws(() => baselineRoutes({ ...args, prior: copy }), /disagrees/);
+  writeFileSync(join(diagnostic.dir, 'holdout.json'), ' ', { flag: 'a' });
+  assert.throws(() => baselineRoutes(args), /digest/);
+});
+
+test('formal stops before generation on a new calibration route, changed label outcome or missing cost', async (t) => {
+  const reference = roundFixture(t, 'calibration');
+  await runControlledRound(reference, {});
+  const eligibility = {
+    approval: reference.status.calibrationEvidence,
+    policy: roundPolicy,
+  };
+  for (const [change, reason] of [
+    [
+      (_report, grade) =>
+        (grade.metadata.judgeRoute = { ...route, version: 'new' }),
+      /New judge route/,
+    ],
+    [(_report, grade) => (grade.metadata.judgeCost = null), /cost evidence/],
+    [
+      (report, grade) => {
+        grade.pass = false;
+        grade.metadata.replyJudgment.verdict = 'pass';
+        grade.metadata.replyJudgment.checks[0].verdict = 'pass';
+        delete grade.metadata.replyJudgment.checks[0].failureKind;
+        report.results.results[0].success = false;
+        report.results.results[0].failureReason = 1;
+        report.results.stats.successes--;
+        report.results.stats.failures++;
+      },
+      /disagrees/,
+    ],
+  ]) {
+    const round = roundFixture(t, 'formal', (name, report) => {
+      if (name === 'holdout')
+        change(
+          report,
+          report.results.results[0].gradingResult.componentResults[0],
+        );
+    });
+    await assert.rejects(runControlledRound(round, eligibility), reason);
+    assert.equal(round.status.unexecuted.length, 127);
+    assert.equal(round.status.batches.length, 2);
+  }
+});
+
+test('flags new business routes in diagnostics and stops the formal round at the first affected batch', async (t) => {
+  const reference = roundFixture(t, 'calibration');
+  await runControlledRound(reference, {});
+  const change = (name, report) => {
+    if (name === 'homepage-presets')
+      report.results.results[0].gradingResult.componentResults[1].metadata.judgeRoute =
+        { ...route, provider: 'unknown-to-calibration' };
+  };
+  const diagnostic = roundFixture(t, 'diagnostic', change);
+  assert.equal(await runControlledRound(diagnostic, {}), 'completed');
+  assert.equal(diagnostic.status.roundCalibration.unverifiedTasks.length, 1);
+  const formal = roundFixture(t, 'formal', change);
+  const gate = await runControlledRound(formal, {
+    approval: reference.status.calibrationEvidence,
+    policy: roundPolicy,
+    baseline: { trials: [] },
+  });
+  assert.equal(gate, 'blocked');
+  assert.equal(formal.status.decision.observedTasks, 18);
+  assert.equal(formal.status.unexecuted.length, 109);
+  assert.match(formal.status.stopped.reason, /route/);
+});
+
+test('invalidates the round if a calibration file changes while business tasks run', async (t) => {
+  const context = roundFixture(t, 'diagnostic');
+  const execute = context.execute;
+  context.execute = async (name, ...args) => {
+    if (name === 'homepage-presets')
+      writeFileSync(join(context.dir, 'development.json'), ' ', { flag: 'a' });
+    return execute(name, ...args);
+  };
+  await assert.rejects(
+    runControlledRound(context, {}),
+    /Calibration report changed/,
+  );
+  assert.equal(context.status.decision, undefined);
 });
