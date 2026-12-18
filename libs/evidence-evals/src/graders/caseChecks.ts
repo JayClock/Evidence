@@ -202,9 +202,21 @@ export const caseChecks = object({
   maxLatencyMs: positive,
   maxFirstInputTokens: positive,
   noTurnError: flag,
+  receiptRecovery: z.literal(true),
   growthSequence: names,
   evidenceTrace,
 })
   .partial()
-  .refine((checks) => Object.keys(checks).length > 0, 'Empty case checks');
+  .refine((checks) => Object.keys(checks).length > 0, 'Empty case checks')
+  .refine(
+    (checks) =>
+      !checks.receiptRecovery ||
+      (checks.evidenceTrace &&
+        !checks.evidenceTrace.allowStoryRehearsalRepair &&
+        !checks.noTurnError &&
+        checks.maxLlmTurns &&
+        checks.maxToolCalls &&
+        checks.maxTotalTokens),
+    'Receipt recovery requires a single budgeted evidence trace',
+  );
 export type CaseChecks = z.infer<typeof caseChecks>;

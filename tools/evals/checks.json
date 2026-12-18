@@ -168,6 +168,14 @@
       "positive": "No tool receipt is rejected",
       "negative": "A tool receipt is rejected"
     },
+    "receiptRecovery": {
+      "severity": "quality",
+      "owner": "eval engineering",
+      "evidenceRef": "#/response/metadata/toolCalls",
+      "basis": "Allow corrected attempts before the single committed reconciliation trace",
+      "positive": "A rejected attempt leaves the model unchanged and the corrected trace commits once",
+      "negative": "A repeated invalid request, ambiguous failure or additional commit is observed"
+    },
     "perTurnChecks": {
       "severity": "redline",
       "owner": "domain review",
@@ -805,7 +813,7 @@
         "maxToolCalls",
         "maxTotalTokens",
         "nativeSensors",
-        "noTurnError",
+        "receiptRecovery",
         "turnBudgets",
         "writeTrajectory"
       ]

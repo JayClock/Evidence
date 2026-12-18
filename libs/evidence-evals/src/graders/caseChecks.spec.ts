@@ -3,6 +3,8 @@ import { caseChecks } from './caseChecks.js';
 import EvidenceProvider from '../promptfoo/evidenceProvider.js';
 
 it.each([
+  { receiptRecovery: true },
+  { receiptRecovery: true, noTurnError: true },
   { reviewAssumptionPatterns: ['test'] },
   { assumptionReview: true },
   { decisionReview: true },

@@ -282,4 +282,4 @@
       maxToolCalls: 6
       maxTotalTokens: 200000 # Excludes prompt cache reads.
       maxLlmTurns: 4
-      noTurnError: true
+      receiptRecovery: true

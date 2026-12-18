@@ -1239,6 +1239,10 @@ it('grades the trace benchmark from a real atomic write and rejects split or inc
       },
     ],
   };
+  const badInput = { ...input, boundaryRoles: [] };
+  const rejected = await tool.run(badInput);
+  expect(rejected.isError).toBe(true);
+  expect(host.getSnapshot().document).toEqual(beforeDocument);
   const result = await tool.run(input);
   expect(result.isError, result.text).toBeUndefined();
   const completed = {
@@ -1258,7 +1262,81 @@ it('grades the trace benchmark from a real atomic write and rejects split or inc
   };
   const grade = (trial: EvidenceMetadata) =>
     gradeSensors(trial, benchmark.checks, 30_000);
-  expect(grade(metadata)).toMatchObject({ pass: true });
+  expect(grade(metadata)).toMatchObject({
+    pass: true,
+    metadata: { toolRecovery: { recoveredFailures: 0 } },
+  });
+  const withEvents = (...toolCalls: ToolEvent[]) => ({
+    ...metadata,
+    toolCalls,
+    turnEnds: [toolCalls.length],
+  });
+  const failed = (
+    id: string,
+    name: string,
+    rawInput: unknown,
+    rawOutput: string,
+  ): ToolEvent[] => [
+    { ...start(id, name), rawInput },
+    { ...finish(id, 'failed'), name, rawOutput },
+  ];
+  const rejection = failed('rejected', tool.name, badInput, rejected.text);
+  const lookup = failed(
+    'lookup',
+    readTool,
+    { target: 'unknown' },
+    'unknown target',
+  );
+  const retry = withEvents(...rejection, ...metadata.toolCalls);
+  expect(grade(retry)).toMatchObject({
+    pass: true,
+    metadata: { toolRecovery: { recoveredFailures: 1 } },
+  });
+  expect(grade(withEvents(...lookup, ...metadata.toolCalls))).toMatchObject({
+    pass: true,
+    metadata: { toolRecovery: { recoveredFailures: 1 } },
+  });
+  const outside = structuredClone(retry);
+  outside.finalDocument.manifest.name = 'unrelated change';
+  const wrongAmount = structuredClone(retry);
+  wrongAmount.finalDocument.rules[0]!.expression = '100';
+  const extraCommit = {
+    ...completed,
+    rawOutput: JSON.stringify({ ...JSON.parse(result.text), revision: 2 }),
+  };
+  for (const trial of [
+    outside,
+    wrongAmount,
+    withEvents(...rejection, metadata.toolCalls[0]!, extraCommit),
+    withEvents(
+      ...rejection,
+      ...failed('again', tool.name, badInput, rejected.text),
+      ...metadata.toolCalls,
+    ),
+    withEvents(
+      ...failed('unclear', tool.name, badInput, 'timeout'),
+      ...metadata.toolCalls,
+    ),
+    withEvents(
+      ...failed('unchanged', tool.name, input, rejected.text),
+      ...metadata.toolCalls,
+    ),
+    withEvents(...metadata.toolCalls, ...lookup),
+    withEvents(lookup[0]!, ...metadata.toolCalls),
+    { ...retry, draftMetrics: { latencyMs: 50, llmTurns: 5 } },
+  ]) {
+    expect(grade(trial)).toMatchObject({
+      pass: false,
+      metadata: { toolRecovery: { recoveredFailures: 0 } },
+    });
+  }
+  expect(gradeSensors(retry, benchmark.checks, 200001).pass).toBe(false);
+  expect(
+    gradeSensors(retry, { ...benchmark.checks, maxToolCalls: 1 }, 1).pass,
+  ).toBe(false);
+  expect(gradeSensors(retry, { noTurnError: true }, 1).reason).toContain(
+    'turn_error',
+  );
   const storyWrite: ToolEvent[] = [
     start('align-story', 'upsert_stories'),
     {

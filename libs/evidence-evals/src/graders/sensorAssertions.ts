@@ -1,6 +1,8 @@
 import { acceptanceReviewFindings } from './acceptanceReview.js';
 import { checkContractNotice } from './contractNotice.js';
 import { revisionLimitFinding } from './revisionLimit.js';
+import { receiptConversionIssues } from './receiptConversion.js';
+import { receiptRecovery, receiptScopeMatches } from './receiptRecovery.js';
 import { isDeepStrictEqual } from 'node:util';
 import { evaluateScenario } from '@evidence/fulfillment';
 import { providerExtensionIssues } from './providerExtension.js';
@@ -1563,6 +1565,15 @@ export function gradeSensors(
   )
     failures.push('turn_error');
   if (checks.noTurnError) record('noTurnError', 'toolCalls');
+  const recovery = checks.receiptRecovery
+    ? receiptRecovery(metadata)
+    : undefined;
+  if (recovery) {
+    failures.push(
+      ...recovery.issues.map((issue) => 'receiptRecovery: ' + issue),
+    );
+    record('receiptRecovery', 'toolCalls');
+  }
   if (checks.growthSequence) {
     const ordered = calls
       .filter((call) => completed(call))
@@ -1572,15 +1583,29 @@ export function gradeSensors(
       failures.push(`growthSequence: ${ordered.join(', ')}`);
   }
   if (checks.growthSequence) record('growthSequence', 'toolCalls');
-  if (checks.evidenceTrace)
+  if (checks.evidenceTrace) {
     failures.push(
       ...evidenceTraceIssues(
         metadata,
-        calls.filter(isWrite),
+        calls.filter(
+          (call) => isWrite(call) && !recovery?.rejected.has(call.toolCallId),
+        ),
         checks.evidenceTrace,
       ).map((issue) => `evidenceTrace: ${issue}`),
     );
-  if (checks.evidenceTrace) record('evidenceTrace', 'toolCalls');
+    if (recovery) {
+      if (!receiptScopeMatches(metadata, checks.evidenceTrace))
+        failures.push(
+          'evidenceTrace: changes outside the requested reconciliation',
+        );
+      failures.push(
+        ...receiptConversionIssues(finalDocument, checks.evidenceTrace).map(
+          (issue) => 'evidenceTrace: ' + issue,
+        ),
+      );
+    }
+    record('evidenceTrace', 'toolCalls');
+  }
   if (calls.length > (checks.maxToolCalls ?? 18))
     failures.push(`maxToolCalls: ${calls.length}`);
   record('maxToolCalls', 'toolCalls');
@@ -1604,7 +1629,14 @@ export function gradeSensors(
   return {
     pass: failures.length === 0,
     score: failures.length === 0 ? 1 : 0,
-    metadata: { evidenceChecks },
+    metadata: {
+      evidenceChecks,
+      ...(recovery && {
+        toolRecovery: {
+          recoveredFailures: failures.length ? 0 : recovery.failures,
+        },
+      }),
+    },
     reason:
       failures.join('; ') ||
       'Native sensors, tool trajectory and budgets passed',
