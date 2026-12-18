@@ -1,3 +1,4 @@
+import { normalizedFacts, verifyBoundary } from './boundary.mjs';
 import assert from 'node:assert/strict';
 import { cp, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -126,11 +127,7 @@ try {
     assert.notEqual(m.before, m.after, 'No saved change');
     if (scene === 'E06') {
       const after = await facts(source);
-      const protectedFiles = (files) =>
-        Object.fromEntries(
-          Object.entries(files).filter(([f]) => !f.startsWith('read-stories/')),
-        );
-      assert.deepEqual(protectedFiles(after), protectedFiles(baseline));
+      m.boundary = verifyBoundary(baseline, after);
       const tools = m.receipts[scene].tools;
       assert(
         tools.some((t) => t.name === 'run_stage_gate' && t.error === false),
@@ -183,8 +180,8 @@ try {
             recursive: true,
           });
           assert.deepEqual(
-            await facts(source),
-            baseline,
+            normalizedFacts(await facts(source)),
+            normalizedFacts(baseline),
             'Rollback did not restore the original model',
           );
         } else assert.fail('Checkpoint unavailable');
