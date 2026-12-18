@@ -43,7 +43,7 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 </DemoFilm>
 
 <DemoFilm selectable scene="payment-channel" title="新增云桥代付，原渠道还能用吗？">
-  在示例副本里新增云桥委托、指令与划款回执。第三方代付、预付账户和云桥分别回放，三条旅程沿用同一账单、足额 39 元与 24 小时期限的核验条件。
+  在示例副本里新增云桥委托、指令与划款回执。第三方代付、预付账户和云桥分别回放，三条旅程沿用同一账单、足额 39 元与 24 小时期限的核验条件。云桥回执编号的核验结果仍待确认。
 </DemoFilm>
 
 <DemoFilm selectable scene="royalty" title="为什么作者最终收到 8.40 元？">

@@ -43,7 +43,7 @@ Open `examples/column-subscription` and choose a question. The Yunqiao change ru
 </DemoFilm>
 
 <DemoFilm selectable scene="payment-channel" title="Can you add Yunqiao and keep both payment methods?">
-  In a copy of the example, add a mandate, payment instruction and transfer receipt for Yunqiao. Replay all three paths separately. Each checks the matching bill, the full ¥39 and the original 24-hour window.
+  In a copy of the example, add a mandate, payment instruction and transfer receipt for Yunqiao. Replay all three paths separately. Each uses the original bill, ¥39 amount and 24-hour window. The Yunqiao receipt ID check remains unresolved.
 </DemoFilm>
 
 <DemoFilm selectable scene="royalty" title="Why does the author receive ¥8.40?">
