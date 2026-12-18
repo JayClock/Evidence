@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { sha256 } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
 
@@ -9,18 +9,22 @@ const dependencies = [
   'promptfoo/rubric-prompt.txt',
   'promptfoo/grader-calibration.yaml',
   'promptfoo/grader-holdout.yaml',
-  'promptfoo/cases/grader-calibration.yaml',
-  'promptfoo/cases/grader-holdout.yaml',
-  ...['HP06', 'S02', 'S06', 'V01'].map((id) => `promptfoo/criteria/${id}.txt`),
 ];
 
 export function judgeFingerprint(root, { endpoint, grader, promptfooVersion }) {
+  // A business criterion can be inline in a suite case or loaded from a file.
+  const cases = ['promptfoo/cases', 'promptfoo/criteria'].flatMap((dir) =>
+    readdirSync(join(root, project, dir))
+      .filter((name) => /.(yaml|txt)$/u.test(name))
+      .sort()
+      .map((name) => dir + '/' + name),
+  );
   return sha256(
     JSON.stringify({
       endpoint,
       grader,
       promptfooVersion,
-      dependencies: dependencies.map((file) => [
+      dependencies: [...dependencies, ...cases].map((file) => [
         file,
         sha256(readFileSync(join(root, project, file))),
       ]),

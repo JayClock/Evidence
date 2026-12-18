@@ -129,6 +129,13 @@ test('requires approval for the matching calibration fingerprint', (t) => {
     /disagrees/,
   );
   writeFileSync(join(lib, 'promptfoo/criteria/HP06.txt'), 'updated criterion');
+  const changed = judgeFingerprint(root, settings);
+  assert.notEqual(changed, fingerprint);
+  writeFileSync(
+    join(lib, 'promptfoo/cases/staged-evolution.yaml'),
+    'updated inline criterion',
+  );
+  assert.notEqual(judgeFingerprint(root, settings), changed);
   assert.throws(
     () => verifyCalibration(record, judgeFingerprint(root, settings), date),
     /changed/,

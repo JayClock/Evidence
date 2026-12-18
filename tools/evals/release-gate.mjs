@@ -533,7 +533,9 @@ export async function runControlledRound(context, eligibility) {
           reason: 'Judge route outside the current calibration',
         };
       const costs = usage(rows, round.judgeCost);
-      if (costs.cost !== null && costs.cost > policy.maxCost)
+      if (costs.cost === null)
+        return { kind: 'blocked', reason: 'Incomplete business cost evidence' };
+      if (costs.cost > policy.maxCost)
         return { kind: 'blocked', reason: 'Approved cost ceiling exceeded' };
       if (
         rows.some((row) =>

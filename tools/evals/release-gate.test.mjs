@@ -975,6 +975,23 @@ test('flags new business routes in diagnostics and stops the formal round at the
   assert.match(formal.status.stopped.reason, /route/);
 });
 
+test('stops formal spending when the first business suite lacks a price', async (t) => {
+  const reference = roundFixture(t, 'calibration');
+  await runControlledRound(reference, {});
+  const formal = roundFixture(t, 'formal', (name, report) => {
+    if (name === 'homepage-presets')
+      delete report.results.results[0].response.cost;
+  });
+  const gate = await runControlledRound(formal, {
+    approval: reference.status.calibrationEvidence,
+    policy: roundPolicy,
+    baseline: { trials: [] },
+  });
+  assert.equal(gate, 'blocked');
+  assert.match(formal.status.stopped.reason, /cost evidence/);
+  assert.equal(formal.status.unexecuted.length, 109);
+});
+
 test('invalidates the round if a calibration file changes while business tasks run', async (t) => {
   const context = roundFixture(t, 'diagnostic');
   const execute = context.execute;
