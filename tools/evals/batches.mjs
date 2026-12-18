@@ -368,12 +368,11 @@ export function validateReport(report, batch, frozen, exitCode) {
       })),
       reply: {
         verdict: reply.verdict,
-        checks: reply.checks.map(({ checkId, verdict, failureKind }) => ({
+        checks: reply.checks.map(({ checkId, verdict, missing }) => ({
           checkId,
           verdict,
-          omission:
-            failureKind === 'omission' ||
-            (failureKind === undefined && missing !== null),
+          // A non-null missing field is required for omissions in both formats.
+          omission: verdict === 'fail' && missing !== null,
         })),
       },
       judgeRoute: judgment.metadata.judgeRoute,

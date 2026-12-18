@@ -215,6 +215,27 @@ test('unified online manifest has 127 unique tasks and A/B are report views', ()
   assert.equal(fullBatches.length, 3);
 });
 
+test('classifies legacy and typed omissions without losing contradictions', () => {
+  const spec = scheduledBatches('diagnostic')[1];
+  const { report, frozen } = fixture(spec, 'regression/S06/0');
+  const item = report.results.results.find((row) => !row.success).gradingResult
+    .componentResults[1].metadata.replyJudgment.checks[0];
+  const read = () =>
+    validateReport(report, spec, frozen, 100).results.find(
+      (row) => !row.success,
+    ).reply.checks[0];
+  assert.equal(read().omission, false);
+  delete item.failureKind;
+  assert.equal(read().omission, false);
+  item.missing = '签发方';
+  item.excerpt = null;
+  assert.equal(read().omission, true);
+  item.failureKind = 'omission';
+  assert.equal(read().omission, true);
+  item.failureKind = 'contradiction';
+  assert.throws(read, /Inconsistent reply judgment/);
+});
+
 test('native reports reject missing and duplicate rows, cached runs, wrong routes and unexplained exits', () => {
   const spec = scheduledBatches('diagnostic')[1];
   const { report, frozen } = fixture(spec, 'regression/S06/0');
