@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
   DomainModelValidationError,
   deriveStoryStepInputs,
+  isChannelEvidence,
+  isContractContext,
   isDomainParticipant,
   storyStepObservations,
   timeAttributeOf,
@@ -23,6 +25,7 @@ import {
   aggregateTree,
   inspectModelHealth,
   matchBusinessArchetype,
+  type DomainGraph,
 } from '@evidence/model-core';
 import {
   entitySearchParameters,
@@ -103,19 +106,60 @@ export interface ModelToolPorts {
 const frontierIssue = z.object({
   code: z.literal('STORY_ACCEPTANCE_FRONTIER'),
   message: z.string(),
+  targetNodeId: z.unknown().optional(),
 });
+function channelFixture(graph: DomainGraph, evidenceId: string) {
+  const id = graph.channelEntryHost(evidenceId);
+  const host = id && graph.getEntity(id);
+  if (!host) return;
+  return {
+    key: host.key,
+    workObjectRef: host.id,
+    requiredValues: graph
+      .attributesOf(host.id)
+      .filter(({ required }) => required)
+      .map(({ name, valueType }) => ({ name, valueType })),
+    hint: '在渠道入口所在故事的 fixtures 中提供该标的实例，入口步骤 basedOn 引用 fixture 的 id。已有前置实例可沿用。缺少标的实例无需修改角色。',
+  };
+}
 const closedRequestHint =
   '该请求已被前序确认的 completionRule 关闭。核对确认的 tracesTo 是否把已闭环的另一履约对接入确认链。调整 basedOn 顺序不会改变模型关系。先后两段独立义务请拆成独立履约对，并将违约挂到尚未关闭的后续请求。同一请求的链式确认只在终态确认保留 completionRule。';
 
 function withRehearsalHints<T extends { issues: readonly unknown[] }>(
   report: T,
+  document: DomainModelDocument,
 ) {
+  let graph: DomainGraph | undefined;
   return {
     ...report,
     issues: report.issues.map((issue) => {
       const parsed = frontierIssue.safeParse(issue);
       if (!parsed.success) return issue;
-      const { message } = parsed.data;
+      const { message, targetNodeId } = parsed.data;
+      if (
+        message.includes('Missing domain participant.') &&
+        typeof targetNodeId === 'string'
+      ) {
+        graph ??= createDomainGraph(document);
+        const fixture = channelFixture(graph, targetNodeId);
+        if (fixture)
+          return { ...(issue as object), requiredChannelFixture: fixture };
+      }
+      if (
+        message.includes('Role cannot emit ') &&
+        typeof targetNodeId === 'string'
+      ) {
+        graph ??= createDomainGraph(document);
+        const channel = graph.getEntity(targetNodeId);
+        if (isChannelEvidence(channel))
+          return {
+            ...(issue as object),
+            repairHint:
+              '核对签约前凭证 ' +
+              channel.key +
+              ' 的出具方。对方确认不能再次签发原凭证，应引用原实例并按真实答复建模。不要扩大角色权限。',
+          };
+      }
       const repairHint = message.includes('Request is already closed.')
         ? closedRequestHint
         : /decision failed:|Rule evaluation failed:/.test(message)
@@ -138,6 +182,10 @@ function stepRequirementsFor(
 ) {
   const graph = createDomainGraph(document);
   const entities = { get: graph.getEntity };
+  const channelFixtures = new Map<
+    string,
+    NonNullable<ReturnType<typeof channelFixture>>
+  >();
   const entries = createdIds.flatMap((id) => {
     const entity = graph.getEntity(id);
     if (
@@ -145,6 +193,8 @@ function stepRequirementsFor(
       !(isDomainParticipant(entity, entities) && entity.kind === 'thing')
     )
       return [];
+    const fixture = channelFixture(graph, id);
+    if (fixture) channelFixtures.set(entity.key, fixture);
     // seedDomainFact validates the complete fixture, including any declared id.
     const inputs =
       entity.category === 'evidence'
@@ -172,6 +222,9 @@ function stepRequirementsFor(
     ];
   });
   return {
+    ...(channelFixtures.size && {
+      requiredChannelFixtures: Object.fromEntries(channelFixtures),
+    }),
     requiredStepInputs: Object.fromEntries(
       entries.map(({ key, fields }) => [key, fields]),
     ),
@@ -251,6 +304,40 @@ const define = <Schema extends z.ZodObject>(
 const domainContextGuidance =
   '先用 inspect_context_map 获取领域上下文的 key/id 作为 contextRef；查看全部时省略 contextRef，不要猜测 key。';
 
+function fulfillmentRepairHint(
+  document: DomainModelDocument,
+  failure: Extract<ModelPatchResult, { success: false }>,
+) {
+  if (
+    failure.code === 'context.notContract' ||
+    failure.code === 'context.notFound' ||
+    /is not a (?:Contract )?Context[.]/u.test(failure.error)
+  ) {
+    const contexts = document.entities
+      .filter(isContractContext)
+      .map((c) => c.key);
+    return (
+      'contractContextRef 须填合同上下文的 key 或 UUID。' +
+      (contexts.length
+        ? '按根合同选取：' +
+          JSON.stringify(contexts.slice(0, 8)) +
+          (contexts.length > 8 ? '，其余见 inspect_context_map。' : '')
+        : '尚未建立合同上下文。')
+    );
+  }
+  if (
+    failure.code === 'rule.trigger.requestForbidden' ||
+    failure.error.includes('This trigger cannot declare a requestRef')
+  )
+    return 'before_emit 和 on_deadline 的 trigger 只填 event、subjectRef。on_deadline 用 subjectRef 指向请求，外层 breachOutcomes[].requestRef 仍须保留。';
+  if (
+    failure.error.includes('Unknown variable: now') ||
+    /Timestamp (?:!=|==) null/u.test(failure.error)
+  )
+    return '在使用 now 的规则上声明 bindings.now = {"type":"timestamp"}。直接比较时间戳，勿与 null 比较。保留原有时间边界和核验条件。';
+  return undefined;
+}
+
 function queryDomainContexts(
   document: DomainModelDocument,
   ref: string | undefined,
@@ -296,12 +383,19 @@ export const createModelTools = (
             command,
             baseline: document,
           });
-          if (!result.success)
+          if (!result.success) {
+            const repairHint =
+              command.operator === 'grow_fulfillment'
+                ? fulfillmentRepairHint(document, result)
+                : undefined;
             return {
-              text: `算子提交被拒绝：${result.error}`,
-              value: result,
+              text:
+                `算子提交被拒绝：${result.error}` +
+                (repairHint ? '\n' + repairHint : ''),
+              value: repairHint ? { ...result, repairHint } : result,
               isError: true,
             };
+          }
           const { operatorResult, ...commit } = result;
           const growth =
             def.name === 'grow_contract' || def.name === 'grow_fulfillment';
@@ -317,7 +411,7 @@ export const createModelTools = (
               ports
                 .readSensorBlockers?.()
                 .then((report) =>
-                  storyWrite ? withRehearsalHints(report) : report,
+                  storyWrite ? withRehearsalHints(report, document) : report,
                 )
                 .catch(() => ({ unavailable: true })),
               anchor || (growth && commit.createdIds.length)
@@ -394,7 +488,8 @@ export const createModelTools = (
             ...(rehearsals.length && { rehearsals }),
             ...(def.name === 'grow_contract' && {
               fulfillmentHint:
-                '首稿按 contractContextRef 分组，每组一次 grow_fulfillment。将同一合同已明确的主线、补救、终止和结算义务合在一批，独立请求放入 fulfillmentPairs，依附请求的违约处置放入 breachOutcomes。completionRule 省略 bindings 时只预置 request 和集合 confirmations。使用单条确认别名时，显式声明完整 bindings，将该别名的 ref 指向确认凭证的 key。确认之间的 tracesTo 会形成确认链，独立义务的前置核验用规则绑定同笔上游凭证。',
+                '首稿按 contractContextRef 分组，每组一次 grow_fulfillment。独立请求放入 fulfillmentPairs，违约处置放入同级 breachOutcomes。completionRule 默认绑定 request 和集合 confirmations。使用单条确认别名时声明完整 bindings，ref 指向确认 key。确认之间的 tracesTo 会形成确认链，独立义务的前置核验用规则绑定同笔上游凭证。' +
+                '一张确认核销多笔申请时，确认指向申请的 tracesTo 用 cardinality.max="many"，反向才用 sourceCardinality。逾期仍须清偿的本金不得用 on_deadline 关闭。同截止日按天计逾期时，给该履约对填 settlementClock（确认上必填的实收时间字段）和逐笔核销的 completionRule。',
             }),
             ...((growth || anchor) &&
               (stepRequirements ?? {

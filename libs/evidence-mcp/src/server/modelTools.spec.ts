@@ -1,3 +1,4 @@
+import { createInteractiveScenarioSession } from '@evidence/fulfillment';
 import {
   createPaymentStory,
   createCatalogModel,
@@ -207,6 +208,55 @@ describe('shared model tool registry', () => {
       },
     ]);
   });
+
+  it.each([
+    ['contract.procurement', 'context.notFound'],
+    ['context.catalogue', 'context.notContract'],
+  ])(
+    'locates the contract context after rejecting %s without retrying the write',
+    async (contractContextRef, code) => {
+      const model = createProcurementModel();
+      const { tool, session, commitOperator } = setup(model);
+      const receipt = await tool(names.grow_fulfillment).run({
+        contractContextRef,
+        assignRequestRefs: ['request.payment'],
+      });
+      expect(receipt.isError).toBe(true);
+      expect(receipt.value).toMatchObject({
+        success: false,
+        code,
+        repairHint: expect.stringContaining('context.procurement'),
+      });
+      expect(receipt.text).toMatch(
+        /算子提交被拒绝：.*\n.*contractContextRef.*context.procurement/,
+      );
+      expect(commitOperator).toHaveBeenCalledTimes(1);
+      expect(session.getDocument()).toEqual(model);
+    },
+  );
+
+  it.each([
+    ['This trigger cannot declare a requestRef.', 'subjectRef'],
+    ['Unknown variable: now', 'bindings.now'],
+    ['no such overload: google.protobuf.Timestamp != null', '直接比较时间戳'],
+  ])(
+    'keeps the original rejection and explains how to repair %s',
+    async (error, hint) => {
+      const { tool, commitOperator } = setup(createProcurementModel());
+      commitOperator.mockResolvedValueOnce({ success: false, error });
+      const receipt = await tool(names.grow_fulfillment).run({
+        contractContextRef: 'context.procurement',
+        assignRequestRefs: ['request.payment'],
+      });
+      expect(receipt.value).toMatchObject({
+        success: false,
+        error,
+        repairHint: expect.stringContaining(hint),
+      });
+      expect(receipt.text).toContain(error);
+      expect(receipt.text).toContain(hint);
+    },
+  );
 
   it('returns the required rehearsal inputs for newly grown evidence', async () => {
     const model = createProcurementModel();
@@ -782,6 +832,12 @@ describe('shared model tool registry', () => {
     expect(fulfillmentHint).toMatch(
       /request.*集合 confirmations.*完整 bindings.*ref.*tracesTo/,
     );
+    expect(fulfillmentHint).toMatch(
+      /一张确认核销多笔申请.*cardinality.max="many".*sourceCardinality/,
+    );
+    expect(fulfillmentHint).toMatch(
+      /本金.*on_deadline.*同截止日.*settlementClock.*实收时间.*completionRule/,
+    );
     const fulfillment = await tool(names.grow_fulfillment).run({
       contractContextRef,
       fulfillmentPairs: [
@@ -841,6 +897,131 @@ describe('shared model tool registry', () => {
     expect(requiredStepInputs['party.publisher']).toBeUndefined();
     expect(requiredStepInputs['evidence.subscription']).toEqual([]);
     expect(requiredStepObservations['thing.issue']).toBeUndefined();
+    expect(JSON.parse(receipt.text).requiredChannelFixtures).toMatchObject({
+      'rfp.quote': { key: 'thing.issue' },
+    });
+    expect(JSON.parse(receipt.text).requiredChannelFixtures).not.toHaveProperty(
+      ['proposal.quote'],
+    );
+  });
+
+  it('identifies the proposal host and replays by referencing the seeded fixture without changing roles', async () => {
+    const issues: { code: string; message: string; targetNodeId: string }[] =
+      [];
+    const { tool, session } = setup(createEmptyDomainModel(), async () => ({
+      blockCount: issues.length,
+      issues,
+    }));
+    const receipt = await tool(names.grow_contract).run({
+      ...subscriptionDraft,
+      preContract: {
+        ...subscriptionDraft.preContract,
+        evidences: [
+          {
+            key: 'proposal.quote',
+            kind: 'proposal',
+            label: '报价',
+            responsibleRoleRef: 'role.sales',
+          },
+        ],
+      },
+      contracts: subscriptionDraft.contracts.map((contract) => ({
+        ...contract,
+        subjectMatter: { mode: 'create', key: 'thing.issue', label: '刊物' },
+      })),
+    });
+    expect(receipt.isError, receipt.text).toBeUndefined();
+    const model = session.getDocument();
+    const idOf = (key: string) => {
+      const e = model.entities.find((item) => item.key === key);
+      assert(e);
+      return e.id;
+    };
+    const fixture = JSON.parse(receipt.text).requiredChannelFixtures[
+      'proposal.quote'
+    ];
+    expect(fixture).toEqual({
+      key: 'thing.issue',
+      workObjectRef: idOf('thing.issue'),
+      requiredValues: [{ name: 'id', valueType: 'id' }],
+      hint: expect.stringMatching(/fixtures.*basedOn/),
+    });
+    const step = {
+      id: 'quote',
+      sequence: 1,
+      actorRef: idOf('role.sales'),
+      targetActorRef: idOf('role.inquirer'),
+      activity: '报价',
+      workObjectRef: idOf('proposal.quote'),
+      asOf: '2026-01-01T00:00:00Z',
+      values: { expired_at: '2026-01-02T00:00:00Z' },
+      basedOn: [],
+    };
+    const runtime = createInteractiveScenarioSession(model, step.asOf);
+    const command = {
+      entityRef: step.workObjectRef,
+      actingRoleRef: step.actorRef,
+      callerInputs: step.values,
+      parentInstanceIds: [],
+    };
+    const before = runtime.dispatch(command);
+    assert(!before.ok);
+    expect(before.message).toBe('Missing domain participant.');
+    issues.push({
+      code: 'STORY_ACCEPTANCE_FRONTIER',
+      message: before.message,
+      targetNodeId: step.workObjectRef,
+    });
+    const wrongIssuer = runtime.dispatch({
+      ...command,
+      actingRoleRef: step.targetActorRef,
+    });
+    assert(!wrongIssuer.ok);
+    expect(wrongIssuer.code).toBe('role.forbidden');
+    issues.push({
+      code: 'STORY_ACCEPTANCE_FRONTIER',
+      message: wrongIssuer.message,
+      targetNodeId: step.workObjectRef,
+    });
+    const write = await tool(names.upsert_stories).run({
+      stories: [
+        {
+          kind: 'fulfillment',
+          story: {
+            type: 'story',
+            kind: 'primary',
+            id: 'quote-story',
+            title: '单独报价',
+            primaryContextRef: idOf('context.negotiation'),
+            steps: [step],
+          },
+        },
+      ],
+    });
+    expect(write.isError, write.text).toBeUndefined();
+    expect(write.value).toMatchObject({
+      checkStatus: 'blocked',
+      sensorBlockers: {
+        issues: [
+          { requiredChannelFixture: fixture },
+          {
+            repairHint: expect.stringMatching(
+              /proposal.quote.*出具方.*引用原实例/,
+            ),
+          },
+        ],
+      },
+    });
+    const fact = runtime.seedDomainFact({
+      entityRef: fixture.workObjectRef,
+      instanceId: 'issue-1',
+      values: { id: 'issue-1' },
+      parentRefs: [],
+    });
+    expect(runtime.dispatch(command).ok).toBe(false);
+    expect(
+      runtime.dispatch({ ...command, parentInstanceIds: [fact.instanceId] }),
+    ).toMatchObject({ ok: true });
   });
 
   it('reports only declared required fields for a subject without an id attribute', async () => {
