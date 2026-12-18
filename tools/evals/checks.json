@@ -24,6 +24,14 @@
       "positive": "The guard runs before emission",
       "negative": "The guard applies after emission"
     },
+    "bilateralSkeleton": {
+      "severity": "quality",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "Check the contract, parties, subject and evidence pairs listed in the blueprint",
+      "positive": "The model contains the specified contract and fulfillment pairs",
+      "negative": "A required pair is missing or a support system is modeled as additional evidence"
+    },
     "capabilityOutput": {
       "severity": "redline",
       "owner": "domain review",
@@ -622,6 +630,7 @@
       "suite": "regression",
       "caseId": "S07",
       "checks": [
+        "bilateralSkeleton",
         "decisionReview",
         "maxToolCalls",
         "maxTotalTokens",
@@ -812,6 +821,7 @@
         "maxToolCalls",
         "maxTotalTokens",
         "nativeSensors",
+        "storyReview",
         "toolContract",
         "turnBudgets",
         "variationOf",

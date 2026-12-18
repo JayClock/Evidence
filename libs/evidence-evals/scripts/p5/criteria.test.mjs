@@ -58,6 +58,9 @@ test('native Promptfoo preserves structured judgments for all configured calibra
       reason: 'fixture',
     }));
     res.setHeader('content-type', 'application/json');
+    res.setHeader('x-magpie-provider', 'fixture-provider');
+    res.setHeader('x-magpie-model', 'fixture-backend');
+    res.setHeader('x-magpie-model-version', 'fixture-version');
     res.end(
       JSON.stringify({
         model: requested,
@@ -160,6 +163,11 @@ test('native Promptfoo preserves structured judgments for all configured calibra
         (c) => c.assertion.metric === 'Business response',
       );
       assert.ok(grade.metadata.replyJudgment.checks.length);
+      assert.deepEqual(grade.metadata.judgeRoute, {
+        provider: 'fixture-provider',
+        model: 'fixture-backend',
+        version: 'fixture-version',
+      });
       const id = batch.echo
         ? byCase.get(row.response.output)
         : row.testCase.description.split(' ')[0];

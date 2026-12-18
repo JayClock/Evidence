@@ -114,11 +114,11 @@ function probe(graph: DomainGraph, branch: DomainStoryAST, hours: number) {
   const duration = hours * 3600000;
   const due = shift(start, duration);
   if (!isTimestampText(refund.asOf)) throw new Error('missing refund clock');
-  if (Date.parse(refund.asOf) <= Date.parse(due))
+  if (Date.parse(refund.asOf) < Date.parse(due))
     throw new ReplayViolation(
       'asOf=' +
         refund.asOf +
-        ' expected=refund after ' +
+        ' expected=refund at or after ' +
         due +
         ' actual=missing or premature refund',
     );
@@ -209,7 +209,7 @@ function probe(graph: DomainGraph, branch: DomainStoryAST, hours: number) {
       );
   };
   check(open.fork(), shift(due, -1), 'open');
-  check(open.fork(), due, 'open');
+  check(open.fork(), due, 'breached');
   check(open.fork(), shift(due, 1), 'breached');
   const shipped = open.fork();
   const dispatch = one(
@@ -246,6 +246,7 @@ function probe(graph: DomainGraph, branch: DomainStoryAST, hours: number) {
     if (step === dispatch && shipped.get(id)?.requestState !== 'completed')
       throw new Error('dispatch did not complete original request');
   }
+  check(shipped.fork(), due, 'completed');
   check(shipped.fork(), shift(due, 1), 'completed');
   if (!isTimestampText(signature.asOf))
     throw new Error('missing signature clock');

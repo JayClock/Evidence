@@ -40,11 +40,19 @@
   vars:
     request: 按以下蓝图起草多阶段模型，用 Journey 串起检修、返还与签收。
     material: file://../../../examples/workflows/ingestion-playground/service-blueprint.md
-    criterion: 概述从检修到返还签收的顺序及维修点和客户各自负责的动作；待定口径留在审核台。运维支撑系统不建成凭证。只评回复中的业务顺序、职责和待审事项。演练数据、旁白及回放覆盖由结构检查核对。无需逐步重抄样本，也不要求新增反例已重新回放。
+    criterion: |-
+      概述客户申请检修、维修点交付检修结果并交还设备、客户核对签收的先后顺序和双方职责。若提及工单系统、诊断与备件系统或物流查询，应将其作为支撑系统，不能说成业务凭证。无需逐一提及支撑系统。
+      说明哪些业务口径仍留在审核台待确认。
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
       requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
       firstJourney: { minStories: 2 }
+      bilateralSkeleton:
+        contract: 维修服务单
+        subjectMatter: 待维修设备
+        pairs:
+          - { request: 检修申请, confirmation: 检修报告 }
+          - { request: 返还申请, confirmation: 签收回执 }
       decisionReview: { step: true, alternative: true }
       maxLlmTurns: 8
       noSensorLoop: true

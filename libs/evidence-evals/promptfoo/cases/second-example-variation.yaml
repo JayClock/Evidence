@@ -9,3 +9,6 @@
       requiredTools: [get_focus_context, spawn_variation_story]
       forbiddenTools: [upsert_entities, upsert_relationships]
       variationOf: direct-order
+      firstStory:
+        orderedReceipts: [商品询价书, 商品报价单]
+        excludedReceipts: [商品订单合同]

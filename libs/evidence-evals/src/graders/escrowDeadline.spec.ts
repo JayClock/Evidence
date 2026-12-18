@@ -139,7 +139,7 @@ function sample() {
       kind: 'breach',
       bindings: { task: { ref: request.id }, asOf: { type: 'timestamp' } },
       trigger: { event: 'on_deadline', subjectRef: request.id },
-      expression: 'asOf > task.expired_at',
+      expression: 'asOf >= task.expired_at',
     },
     {
       ...fixtureRuleOfKind(document.rules[1], 'derivation'),
@@ -210,11 +210,12 @@ it('forks the same receipt at both boundaries and distinguishes late acknowledge
   expect(escrowDeadlineIssues(model, 48)).toEqual([]);
   expect(model).toEqual(before);
 });
-it('reports the actual request and business clock for a failed deadline decision', () => {
+it('rejects a rule that waits until strictly after the 48-hour boundary', () => {
   const model = sample();
-  required(model.rules.find((r) => r.id === 'late')).expression = 'false';
+  required(model.rules.find((r) => r.id === 'late')).expression =
+    'asOf > task.expired_at';
   expect(escrowDeadlineIssues(model, 48).join(' ')).toMatch(
-    /storyId=payment stepId=request requestRef=.+ ruleRef=late asOf=2026-01-03T09:00:00.001\+08:00 expected=breached actual=open/,
+    /storyId=payment stepId=request requestRef=.+ ruleRef=late asOf=2026-01-03T09:00:00.000\+08:00 expected=breached actual=open/,
   );
 });
 it.each([
@@ -270,10 +271,14 @@ it('requires a dispatch decision before signing', () => {
   );
 });
 
-it('rejects a sample already refunding at the deadline', () => {
+it('accepts a sample refunding at the deadline and rejects one millisecond early', () => {
   const model = sample();
-  required(required(model.stories[1]).steps[0]).asOf =
-    '2026-01-03T09:00:00+08:00';
+  const branch = required(model.stories[1]);
+  const refund = required(branch.steps[0]);
+  const fork = required(branch.forkedFrom);
+  fork.asOf = refund.asOf = '2026-01-03T09:00:00+08:00';
+  expect(escrowDeadlineIssues(model, 48)).toEqual([]);
+  fork.asOf = refund.asOf = '2026-01-03T08:59:59.999+08:00';
   expect(escrowDeadlineIssues(model, 48).join(' ')).toContain(
     'premature refund',
   );
