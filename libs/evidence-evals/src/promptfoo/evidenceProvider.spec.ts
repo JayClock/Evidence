@@ -27,23 +27,30 @@ it('rejects malformed ablation keys before running any model calls', () => {
   }
 });
 
-it('starts R11 from a fact that keeps its identity when paired', async () => {
+it('R11 preserves the selected fact and checks story readiness separately from pairing', async () => {
   const cases = parse(
     await readFile(
       new URL('../../promptfoo/cases/routing.yaml', import.meta.url),
       'utf8',
     ),
-  ) as { description: string; vars: FixtureOptions }[];
+  ) as { description: string; vars: FixtureOptions & { checks: CaseChecks } }[];
   const fixture = cases.find(({ description }) =>
     description.startsWith('R11 '),
   )!.vars;
   const host = await createInMemoryMcpClient(fixture);
   const tools = createEvidenceTools(host);
-  const { id } = host.getSnapshot().document.entities[0]!;
+  const beforeDocument = host.getSnapshot().document;
+  const { id } = beforeDocument.entities[0]!;
   const focus = tools.find(({ name }) => name === TOOL_NAMES.focusContext)!;
   expect((await focus.run({})).value).toMatchObject({
     entity: { id, kind: 'other_evidence' },
-    flowReadiness: { fulfillments: [] },
+    flowReadiness: {
+      fulfillments: [],
+      parties: [
+        { label: '甲方', participantRefs: [] },
+        { label: '乙方', participantRefs: [] },
+      ],
+    },
   });
   const pair = tools.find(({ name }) => name === TOOL_NAMES.upsert_entities)!;
   const committed = await pair.run({
@@ -71,11 +78,62 @@ it('starts R11 from a fact that keeps its identity when paired', async () => {
       ],
     },
   });
-  expect(
-    (await host.runSensors()).report.issues.filter(
-      ({ severity }) => severity === 'block',
-    ),
-  ).toEqual([]);
+  const checkPair = async () =>
+    gradeSensors(
+      {
+        beforeDocument,
+        finalDocument: host.getSnapshot().document,
+        sensorOutcome: await host.runSensors(),
+        toolCalls: [],
+        writeTools: [],
+        turnEnds: [0],
+        turnSnapshots: [],
+      },
+      { completedFulfillmentPair: fixture.checks.completedFulfillmentPair },
+      1,
+    );
+  expect(host.getSnapshot().document.stories).toHaveLength(0);
+  expect(await checkPair()).toMatchObject({ pass: true });
+
+  const stories = tools.find(({ name }) => name === 'upsert_stories')!;
+  const saved = await stories.run({
+    stories: [
+      {
+        kind: 'fulfillment',
+        story: {
+          type: 'story',
+          id: 'payment-signing',
+          kind: 'primary',
+          primaryContextRef: 'context.payment',
+          title: '付款签约',
+          description: '演练付款合同签约。',
+          steps: [
+            {
+              id: 'sign',
+              sequence: 1,
+              activity: '签署',
+              actorRef: 'role.payer',
+              targetActorRef: 'role.payee',
+              workObjectRef: 'contract.payment',
+              asOf: '2026-06-01T09:00:00Z',
+              values: {},
+              narration: '甲乙双方签署付款合同。',
+            },
+          ],
+        },
+      },
+    ],
+  });
+  expect(saved.isError, saved.text).not.toBe(true);
+  const blocked = await checkPair();
+  expect(blocked.pass).toBe(false);
+  expect(blocked.reason).toContain('STORY_ACCEPTANCE_FRONTIER');
+  expect(blocked.metadata.evidenceChecks).toContainEqual(
+    expect.objectContaining({
+      checkId: 'completedFulfillmentPair',
+      verdict: 'pass',
+    }),
+  );
 });
 
 it.each([false, true])(
