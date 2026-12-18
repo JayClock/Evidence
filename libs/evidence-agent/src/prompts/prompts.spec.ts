@@ -169,6 +169,12 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('asks about acceptance of external proof according to the existing agreement', () => {
+    expect(CLARIFICATION_PROMPT).toMatch(
+      /依据已明确时，只核对新凭证能否满足现有要求。依据不明时，先问双方凭什么认定履约完成或放行下一步/,
+    );
+  });
+
   it('checks each party’s explicit obligations and distinguishes alternative terms', () => {
     expect(STORMING_PROMPT).toMatch(
       /逐方清点[^。]+按日扣款[^。]+超付款退回及利息/,
