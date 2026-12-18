@@ -5,7 +5,131 @@ import { executeOperator } from '@evidence/model-session';
 import { createEmptyDomainModel } from '@evidence/schema';
 import { runNativeSensors } from './nativeSensors.js';
 
-it('compiles quote, subscription and late-activation refund stories from basedOn alone', async () => {
+it('replays a gateway receipt on its confirmation without a standalone supporting step', async () => {
+  const base = onboarding();
+  const amount = {
+    name: 'amount_yuan',
+    label: '实付元',
+    meaning: '网关返回的整数元',
+    valueType: 'int' as const,
+    required: true,
+  };
+  const { document: traced } = executeOperator(base, {
+    operator: 'trace_evidence',
+    input: {
+      anchorEvidenceRef: 'activation-refund-confirmation',
+      boundaryRoles: [
+        {
+          key: 'role.bank',
+          label: '银行',
+          kind: 'third_party',
+          capabilities: [
+            {
+              name: 'read_payment',
+              label: '查付款',
+              description: '查询银行付款记录',
+              inputs: [],
+              outputs: [amount],
+              errors: [],
+            },
+          ],
+        },
+      ],
+      supportingEvidences: [
+        {
+          key: 'evidence.payment-record',
+          label: '银行付款记录',
+          attributes: [{ ...amount, keyData: true }],
+          keyDataSources: {
+            amount_yuan: {
+              kind: 'direct',
+              source: {
+                kind: 'capability-output',
+                roleRef: 'role.bank',
+                operation: 'read_payment',
+                output: 'amount_yuan',
+              },
+            },
+          },
+          targetCardinality: { min: 1, max: 1 },
+        },
+      ],
+      attributes: [
+        {
+          ...amount,
+          name: 'paid_yuan',
+          keyData: true,
+          source: {
+            kind: 'reference',
+            entityRef: 'evidence.payment-record',
+            attribute: 'amount_yuan',
+          },
+        },
+        {
+          ...amount,
+          name: 'paid_cents',
+          keyData: true,
+          label: '实付分',
+          meaning: '银行实付折算分',
+          derivedByRuleRef: 'rule.cents',
+        },
+      ],
+      derivationRules: [
+        {
+          id: 'rule.cents',
+          label: '元转分',
+          description: '实付元转分',
+          bindings: { receipt: { ref: 'activation-refund-confirmation' } },
+          expression: 'receipt.paid_yuan * 100',
+          resultType: 'int',
+          target: { attribute: 'paid_cents' },
+        },
+      ],
+    },
+  });
+  const check = async (document: typeof base) =>
+    (await runNativeSensors({ modelRoot: resolve('model'), document })).report;
+  expect((await check(traced)).blockCount).toBeGreaterThan(0);
+  const { document } = executeOperator(traced, {
+    operator: 'upsert_stories',
+    input: {
+      stories: [
+        {
+          kind: 'fulfillment',
+          storyId: 'late-refund',
+          steps: {
+            upsert: [
+              {
+                id: 'refunded',
+                values: { paid_yuan: 2 },
+              },
+            ],
+          },
+        },
+      ],
+    },
+  });
+  const delivery = buildDelivery(document, undefined, () => false);
+  const projection = projectAcceptanceTests(
+    document,
+    delivery.routes,
+    undefined,
+    delivery.openapi,
+    { delivery },
+  );
+  expect(projection.storyReadiness.filter((s) => !s.fullyReady)).toEqual([]);
+  const step = projection.flows
+    .find((f) => f.id === 'late-refund')
+    ?.steps.at(-1);
+  expect(step?.inputs).toEqual({});
+  expect(step?.assertions).toMatchObject({
+    '$["paid_yuan"]': 2,
+    '$["paid_cents"]': 200,
+  });
+  expect((await check(document)).blockCount).toBe(0);
+});
+
+function onboarding() {
   const { document: signed } = executeOperator(createEmptyDomainModel(), {
     operator: 'grow_contract',
     input: {
@@ -260,6 +384,11 @@ it('compiles quote, subscription and late-activation refund stories from basedOn
       ],
     },
   });
+  return document;
+}
+
+it('compiles quote, subscription and late-activation refund stories from basedOn alone', async () => {
+  const document = onboarding();
   for (const { steps } of document.stories) {
     expect(
       steps.every(({ pathParameters }) => pathParameters === undefined),

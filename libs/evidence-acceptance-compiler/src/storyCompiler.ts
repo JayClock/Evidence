@@ -113,7 +113,7 @@ export function storyStepValueIssues(
       get: graph.getEntity,
     }),
     values,
-    storyStepObservations(entity, graph.rules()),
+    storyStepObservations(entity, graph.rules(), graph),
   );
 }
 

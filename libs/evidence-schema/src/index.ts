@@ -196,6 +196,7 @@ export {
   buildStoryDependencyGraph,
   deriveStoryStepInputs,
   storyStepObservations,
+  storyCapabilitySource,
   copyObservedCapabilityAliases,
   validateStoryStepValues,
   type StoryStepInput,

@@ -17,6 +17,7 @@ import {
 } from '../primitives/json.js';
 import type { ValueType } from '../primitives/valueTypes.js';
 import type { RelationshipAST } from '../model/relationship.js';
+import { isTerminalHandoff } from './storyWorkObject.js';
 import {
   channelSubjectInputs,
   isChannelEvidence,
@@ -235,25 +236,73 @@ export function copyObservedCapabilityAliases(
   return expanded;
 }
 
+interface ObservationGraph {
+  getEntity(ref: string): EntityAST | undefined;
+  outgoing(ref: string): readonly RelationshipAST[];
+}
+
+/** An attached receipt has no command of its own. Observe the upstream
+ * operation on the consuming confirmation, using the confirmation's alias. */
+export function storyCapabilitySource(
+  entity: EntityAST | undefined,
+  field: AttributeAST,
+  graph?: ObservationGraph,
+) {
+  const source = field.source;
+  if (source?.kind === 'capability-output') return source;
+  if (
+    !graph ||
+    source?.kind !== 'reference' ||
+    entity?.category !== 'evidence' ||
+    entity.kind !== 'fulfillment_confirmation'
+  )
+    return;
+  const receipt = graph.getEntity(source.entityRef);
+  if (
+    receipt?.category !== 'evidence' ||
+    receipt.kind !== 'other_evidence' ||
+    receipt.contextRef !== entity.contextRef ||
+    !graph
+      .outgoing(entity.id)
+      .some(
+        (edge) =>
+          edge.kind === 'references' &&
+          edge.targetRef === receipt.id &&
+          edge.targetCardinality?.max === 1,
+      ) ||
+    isTerminalHandoff(receipt.id, graph.outgoing(receipt.id), graph.getEntity)
+  )
+    return;
+  const observed = receipt.attributes?.find((a) => a.name === source.attribute);
+  if (
+    observed?.source?.kind === 'capability-output' &&
+    observed.valueType === field.valueType &&
+    !observed.derivedByRuleRef
+  )
+    return observed.source;
+  return undefined;
+}
+
 /** Observed IDs and capability results simulate the service, never the caller.
  * Unlike derived and referenced fields, these observations cannot be recomputed.
  */
 export function storyStepObservations(
   entity: EntityAST,
   rules: readonly RuleAST[],
+  graph?: ObservationGraph,
 ): StoryStepObservation[] {
-  return (entity.attributes ?? [])
-    .filter(
-      (field) =>
-        ((field.name === 'id' && !field.source) ||
-          field.source?.kind === 'capability-output') &&
-        !isDerivedStoryAttribute(entity, field, rules),
+  return (entity.attributes ?? []).flatMap<StoryStepObservation>((field) => {
+    const { name, valueType, required } = field;
+    const source = storyCapabilitySource(entity, field, graph);
+    if (
+      (!source && (name !== 'id' || field.source)) ||
+      isDerivedStoryAttribute(entity, field, rules)
     )
-    .map(({ name, valueType, required, source }) =>
-      source?.kind === 'capability-output'
-        ? { name, valueType, required, source }
-        : { name, valueType, required: false },
-    );
+      return [];
+    return source
+      ? [{ name, valueType, required, source }]
+      : [{ name, valueType, required: false }];
+  });
 }
 
 export interface StoryStepValueIssue {

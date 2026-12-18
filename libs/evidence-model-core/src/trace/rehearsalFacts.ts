@@ -40,7 +40,7 @@ export function projectRehearsalFacts(
     const entity = graph.getEntity(entityRef);
     const values = entity
       ? copyObservedCapabilityAliases(
-          storyStepObservations(entity, graph.rules()),
+          storyStepObservations(entity, graph.rules(), graph),
           step.values,
         )
       : { ...step.values };

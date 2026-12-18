@@ -77,7 +77,7 @@ export function storyDraft(
           graph.outgoing(entity.id),
           { get: graph.getEntity },
         ),
-        ...storyStepObservations(entity, graph.rules()),
+        ...storyStepObservations(entity, graph.rules(), graph),
       ].map(({ name }) => name),
     );
     const common = {

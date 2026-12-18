@@ -42,6 +42,7 @@ export function searchModelEntities(
   }: z.infer<typeof entitySearchParameters>,
 ) {
   const term = query?.toLowerCase();
+  const graph = createDomainGraph(document);
   const contextId = contextRef && resolveEntityInDraft(document, contextRef).id;
   const matches = document.entities.filter(
     (entity) =>
@@ -59,7 +60,7 @@ export function searchModelEntities(
       const { id, key, name, label, category, kind } = entity;
       const observations: StoryStepObservation[] =
         category === 'evidence'
-          ? storyStepObservations(entity, document.rules).filter(
+          ? storyStepObservations(entity, document.rules, graph).filter(
               ({ required }) => required,
             )
           : [];

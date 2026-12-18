@@ -69,6 +69,14 @@ function isEarlier(
   );
 }
 
+const observationGraph = (
+  entities: ReadonlyMap<string, EntityAST>,
+  outgoing: ModelIndex['outgoing'],
+) => ({
+  getEntity: (id: string) => entities.get(id),
+  outgoing: (id: string) => outgoing.get(id) ?? [],
+});
+
 export function validateStoryInstanceValues(
   steps: readonly OwnedStoryStep[],
   document: DomainModelDocument,
@@ -97,7 +105,11 @@ export function validateStoryInstanceValues(
     for (const { kind, name, message } of validateStoryStepValues(
       inputs,
       rehearsal.values,
-      storyStepObservations(entity, document.rules),
+      storyStepObservations(
+        entity,
+        document.rules,
+        observationGraph(entities, outgoing),
+      ),
     ))
       if (kind === 'invalid')
         reportValue('story.value', ['values', name], message);
@@ -418,7 +430,11 @@ export function validateStories(
             outgoing.get(entity.id) ?? [],
             entities,
           );
-          const observations = storyStepObservations(entity, document.rules);
+          const observations = storyStepObservations(
+            entity,
+            document.rules,
+            observationGraph(entities, outgoing),
+          );
           const draft = !step.asOf && !Object.keys(step.values).length;
           for (const { kind, name, message } of validateStoryStepValues(
             inputs,
@@ -431,7 +447,15 @@ export function validateStories(
                 : kind === 'missing'
                   ? 'story.input.required'
                   : 'story.value';
-            if (kind !== 'invalid' && (draft || template))
+            // Tracing an existing confirmation and recording the simulated
+            // receipt are separate edits. Compilation still requires the sample.
+            const pendingReceipt =
+              kind === 'missing-observation' &&
+              entity.attributes?.some(
+                (field) =>
+                  field.name === name && field.source?.kind === 'reference',
+              );
+            if (kind !== 'invalid' && (draft || template || pendingReceipt))
               warn?.(code, [...path, 'values', name], message);
             else issue(code, ['values', name], message);
           }

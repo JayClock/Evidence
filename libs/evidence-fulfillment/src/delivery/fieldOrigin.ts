@@ -1,5 +1,6 @@
 import {
   contractSourceIssue,
+  storyCapabilitySource,
   type AttributeAST,
   type AttributeSource,
   type ChannelSubjectInput,
@@ -84,8 +85,10 @@ export const fieldFor = (
       ...(rule === undefined ? {} : { ruleExpression: rule.expression }),
     };
   const source = attribute.source;
-  if (attribute.source?.kind === 'capability-output') {
-    const { roleRef, operation, output } = attribute.source;
+  const owner = graph.getEntity(entityRef);
+  const capability = storyCapabilitySource(owner, attribute, graph);
+  if (capability) {
+    const { roleRef, operation, output } = capability;
     return {
       ...field,
       reason: 'service-value',
@@ -98,7 +101,6 @@ export const fieldFor = (
     attribute.source === undefined
   )
     return { ...field, reason: 'service-id', required: true };
-  const owner = graph.getEntity(entityRef);
   const suppliedOnCreate =
     owner?.category === 'participant' &&
     route?.purpose === 'create' &&
