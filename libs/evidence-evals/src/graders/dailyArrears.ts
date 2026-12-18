@@ -130,7 +130,13 @@ export function dailyArrearsFindings(
           if (
             fact?.requestState !== 'open' ||
             !isTimestampText(due) ||
-            !amounts.some((v) => typeof v === 'number' && v > 0)
+            !amounts.some((v) => {
+              const amount =
+                v && typeof v === 'object' && 'minorUnits' in v
+                  ? v.minorUnits
+                  : v;
+              return typeof amount === 'number' && amount > 0;
+            })
           )
             throw new Error('missing open balance or deadline ' + p.ref);
           return { id: fact.instanceId, due };
@@ -139,6 +145,15 @@ export function dailyArrearsFindings(
         if (!due || requests.some((r) => r.due !== due))
           throw new Error('unsupported mixed deadlines');
 
+        const clocks = accesses.filter(
+          ({ entityRef, attribute }) =>
+            entityRef === receipt.id &&
+            graph.attribute(entityRef, attribute)?.valueType === 'timestamp' &&
+            Object.hasOwn(step.values, attribute),
+        );
+        if (clocks.length > 1)
+          throw new Error('ambiguous settlement timestamp');
+        const clock = clocks[0]?.attribute;
         for (const [offset, expected] of [
           [-1, 0],
           [0, 0],
@@ -150,7 +165,10 @@ export function dailyArrearsFindings(
             throw new Error('future evidence at ' + asOf);
           const branch = runtime.fork();
           branch.advanceClock(asOf);
-          const result = branch.dispatch(command(step, asOf));
+          const values = clock
+            ? { ...step.values, [clock]: asOf }
+            : step.values;
+          const result = branch.dispatch(command(step, asOf, values));
           const actual = result.ok
             ? result.instance.values[target]
             : result.message;

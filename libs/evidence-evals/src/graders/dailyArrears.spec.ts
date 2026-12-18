@@ -66,6 +66,29 @@ it('forks the open balance at the due date and observes settlement without a rat
   expect(dailyArrearsIssues(doc)).toEqual([]);
   expect(doc).toEqual(before);
 });
+it('moves the actual payment clock with the receipt and accepts a money balance', () => {
+  const doc = fixture(days.replaceAll('paid.confirmed_at', 'paid.credited_at'));
+  const [, bill, receipt] = doc.stories[0]!.steps;
+  const fields = (id: string) =>
+    doc.entities.find((e) => e.id === id)!.attributes!;
+  fields(receipt!.workObjectRef).push({
+    name: 'credited_at',
+    valueType: 'timestamp',
+    required: true,
+    label: '实收时间',
+    meaning: '银行入账时间',
+    source: { kind: 'fact' },
+  });
+  receipt!.values.credited_at = receipt!.asOf!;
+  const amount = fields(bill!.workObjectRef).find(
+    (a) => a.name === 'requested_minor_units',
+  )!;
+  amount.valueType = 'money';
+  bill!.values.requested_minor_units = { minorUnits: 200, currency: 'CNY' };
+  doc.rules[0]!.expression =
+    'confirmations.exists(c, c.paid_minor_units == int(request.requested_minor_units.minorUnits))';
+  expect(dailyArrearsIssues(doc)).toEqual([]);
+});
 it.each([
   'has(bill.expired_at) ? 1 : 0',
   days.replaceAll('bill.expired_at', 'bill.started_at'),

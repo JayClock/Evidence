@@ -95,6 +95,49 @@ function expectServiceIds(document: DomainModelDocument, ...refs: string[]) {
 }
 
 describe('model growth', () => {
+  it('keeps principal open until actual settlement and freezes elapsed whole days without a rate', () => {
+    const grow = (settlementClock: string, complete = true) =>
+      executeOperator(sign(), {
+        operator: 'grow_fulfillment',
+        input: {
+          contractContextRef: contract.key,
+          fulfillmentPairs: [
+            {
+              request: {
+                key: 'request.bill',
+                label: '核销申请',
+                deadlineMeaning: '到期时间',
+              },
+              result: {
+                kind: 'confirmation',
+                key: 'receipt.credit',
+                label: '合并核销',
+                responsibleRoleRef: 'role.vendor',
+              },
+              settlementClock,
+              ...(complete && {
+                completionRule: {
+                  id: 'rule.close',
+                  label: '到账',
+                  description: '收到结清凭据',
+                  expression:
+                    'confirmations.exists(c, c.confirmed_at >= request.started_at)',
+                },
+              }),
+            },
+          ],
+        },
+      });
+    expect(() => grow('absent')).toThrow(/实收时间/);
+    expect(() => grow('confirmed_at', false)).toThrow(/核销完成规则/);
+    const { document } = grow('confirmed_at');
+    expect(document.rules.map((r) => r.kind)).toEqual([
+      'completion',
+      'precondition',
+      'derivation',
+    ]);
+    expect(document.rules.at(-1)?.target?.attribute).toBe('overdue_days');
+  });
   it('does not accept counterexamples during domain or fulfillment growth', () => {
     const guard = {
       type: 'rule',

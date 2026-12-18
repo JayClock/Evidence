@@ -15,6 +15,7 @@ import {
   TERMINAL_REMEDY_LABELS,
   assertValidDomainModel,
   isFulfillmentRequest,
+  timeAttributeOf,
   type DomainModelDocument,
 } from '@evidence/schema';
 import {
@@ -226,13 +227,18 @@ const ProofRolePairDraftSchema = z.strictObject({
   }),
   request: RequestDraftSchema.required({ responsibleRoleRef: true }),
 });
+const settlementClock = AttributeNameSchema.optional().describe(
+  '到期仍须清偿、按日计逾期时，填确认上的实际结清时间字段（如 credited_at）。生成同截止日校验及 overdue_days 整日数，不设费率。显式提供按实收核销的 completionRule，勿用 on_deadline 关闭本金。',
+);
 const FulfillmentPairDraftSchema = z.union([
   z.strictObject({
     requestRef: EntityRefSchema,
     confirmationRef: EntityRefSchema,
+    settlementClock,
     completionRule: CompletionDraftSchema.optional(),
   }),
   ConfirmationPairDraftSchema.extend({
+    settlementClock,
     completionRule: CompletionDraftSchema.optional(),
   }),
   ProofRolePairDraftSchema,
@@ -564,6 +570,133 @@ export function growContract(
   return { createdIds };
 }
 
+function addSettlementClock(
+  draft: DomainModelDocument,
+  contextRef: string,
+  pair: Extract<
+    z.output<typeof FulfillmentPairDraftSchema>,
+    { settlementClock?: string }
+  > & { settlementClock: string },
+) {
+  const request = resolveEntityInDraft(
+    draft,
+    'requestRef' in pair ? pair.requestRef : pair.request.key,
+  );
+  const receipt = resolveEntityInDraft(
+    draft,
+    'confirmationRef' in pair ? pair.confirmationRef : pair.result.key,
+  );
+  const clock = pair.settlementClock;
+  const field = receipt.attributes?.find((a) => a.name === clock);
+  const deadline = timeAttributeOf(request, 'deadline');
+  const start = timeAttributeOf(request, 'start');
+  if (
+    !deadline ||
+    !start ||
+    field?.valueType !== 'timestamp' ||
+    !field.required ||
+    field.derivedByRuleRef
+  )
+    fail(
+      'attribute.time.missing',
+      '结清需要申请的开始和截止时间，以及确认上的必填实收时间字段。',
+    );
+  if (
+    !('completionRule' in pair && pair.completionRule) ||
+    draft.rules.some(
+      (r) =>
+        r.trigger?.event === 'on_deadline' &&
+        r.trigger.subjectRef === request.id,
+    )
+  )
+    fail(
+      'operator.rejected',
+      '持续计日需要显式的核销完成规则，且本金申请不能在截止时关闭。',
+    );
+  if (receipt.attributes?.some((a) => a.name === 'overdue_days'))
+    fail(
+      'derivation.alreadyBound',
+      '结清确认已有 overdue_days，不能覆盖原有定义。',
+    );
+  const bindings = {
+    bills: { ref: request.id, cardinality: 'many' as const },
+    paid: { ref: receipt.id },
+  };
+  const due = 'bills.map(b, b.' + deadline.name + ')[0]';
+  const at = 'paid.' + clock;
+  const common = { type: 'rule' as const, contextRef };
+  const fieldName = 'overdue_days';
+  const ids = upsertEntities(draft, {
+    entities: [
+      {
+        ref: receipt.id,
+        attributes: {
+          upsert: [
+            {
+              name: fieldName,
+              label: '逾期整天数',
+              meaning: '同一截止时刻至本次实收的完整天数，零头和费率另议。',
+              valueType: 'int',
+              keyData: true,
+              required: true,
+            },
+          ],
+        },
+      },
+    ],
+  }).createdIds;
+  const rules = mutateRules(draft, {
+    upsert: [
+      {
+        rule: {
+          ...common,
+          id: 'rule.' + receipt.key + '-settlement-clock',
+          kind: 'precondition',
+          label: '校验结清时间和账期',
+          description: '同次结清须同一截止时间，实收不得早于申请或晚于确认。',
+          bindings: { ...bindings, now: { type: 'timestamp' } },
+          trigger: { event: 'before_emit', subjectRef: receipt.id },
+          resultType: 'bool',
+          expression:
+            'bills.size() > 0 && ' +
+            at +
+            ' <= now && bills.all(b, b.' +
+            deadline.name +
+            ' == ' +
+            due +
+            ' && ' +
+            at +
+            ' >= b.' +
+            start.name +
+            ')',
+        },
+      },
+      {
+        rule: {
+          ...common,
+          id: 'rule.' + receipt.key + '-overdue-days',
+          kind: 'derivation',
+          label: '结清时核算逾期天数',
+          description: '按实收时刻冻结逾期整日数，不推定费用。',
+          bindings,
+          target: { entityRef: receipt.id, attribute: fieldName },
+          resultType: 'int',
+          expression:
+            at +
+            ' <= ' +
+            due +
+            ' ? 0 : (' +
+            at +
+            ' - ' +
+            due +
+            ').getMilliseconds() / 86400000',
+        },
+      },
+    ],
+  });
+  return [...ids, ...rules.createdIds];
+}
+
 export function growFulfillment(
   draft: DomainModelDocument,
   input: z.output<typeof GrowFulfillmentInputSchema>,
@@ -787,6 +920,15 @@ export function growFulfillment(
         }),
       }).createdIds,
     );
+  for (const pair of fulfillmentPairs) {
+    if ('settlementClock' in pair && pair.settlementClock)
+      createdIds.push(
+        ...addSettlementClock(draft, contextRef, {
+          ...pair,
+          settlementClock: pair.settlementClock,
+        }),
+      );
+  }
   assertValidDomainModel(draft);
   return { createdIds };
 }
