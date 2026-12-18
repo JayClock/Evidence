@@ -2,6 +2,7 @@
 
 每条要求返回原 checkId、verdict、reason、excerpt 和 missing。所有判定都必须在 reason 中写明理由，包括 uncertain。
 pass 表示证据充分，引用回答原文。fail 表示回答明确冲突或遗漏明确要求，引用冲突原文，或在 missing 中写明缺少的内容。uncertain 表示依据不足，引用存疑原文，或在 missing 中说明无法裁定的依据。条件式要求仅在该情形出现时适用，未触发时引用能确定该情形的回复原文。
+要求说明次数上限、金额上限或期限时，按上下文判断等价表述。明确说明额度用尽可以证明上限。仅有样本次数、金额或日期，无法确定约束时判 uncertain。明确违反约束优先判 fail。具体判据另有规定时按该判据执行。
 引用时从 answer 逐字复制一段连续原文到 excerpt，保留标点、空格、换行及 Markdown 标记，missing 填 null。证据分散时只摘录其中一处，在 reason 中说明其余依据，禁止拼接多段。没有可引原文时 excerpt 填 null，missing 写明缺少的内容。回复同时提到事实和疑点时，引用原文并将疑点写入 reason。
 fail 必须加 failureKind。明确主张相反事实时填 contradiction，excerpt 只引用直接冲突的原文，missing 填 null。仅遗漏部分条件时填 omission，missing 写缺少的条件，excerpt 必须填 null，即使回复里其他部分正确也不得用来证明冲突。若同时有明确冲突和遗漏，优先记录冲突。pass 和 uncertain 不填 failureKind。
 仅返回形如 {"checks":[{"checkId":"reply.1","verdict":"pass","excerpt":"原文","missing":null,"reason":"理由"}]} 的 JSON 对象。
