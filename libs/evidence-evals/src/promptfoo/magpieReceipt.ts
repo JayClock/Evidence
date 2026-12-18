@@ -21,23 +21,61 @@ function count(value: string) {
     : NaN;
 }
 
+const digest = (value: string) =>
+  createHash('sha256').update(value).digest('hex');
+
+// Scoped keys can hide both routing headers and replace the response model
+// with a group alias. Only use the actual route from this run's own ledger.
+function matchesRoute(
+  row: Record<string, string>,
+  response: ProviderResponse,
+  callerDigest: string | undefined,
+) {
+  const headers = response.metadata?.http?.headers;
+  const provider = headers?.['x-magpie-provider'];
+  const model = headers?.['x-magpie-model'];
+  if (
+    !row.provider?.trim() ||
+    !row.model?.trim() ||
+    row.served_model !== row.model
+  )
+    return false;
+  if (callerDigest !== undefined) {
+    if (
+      !row.caller_key_id ||
+      digest(row.caller_key_id) !== callerDigest ||
+      !row.caller_key_name ||
+      row.agent !== row.caller_key_name ||
+      row.agent === 'pi' ||
+      row.swapped !== 'false'
+    )
+      return false;
+  } else if (row.agent !== 'ChatGPT') return false;
+  if (provider !== undefined || model !== undefined)
+    return (
+      provider === row.provider && model === row.provider + '/' + row.model
+    );
+  return (
+    callerDigest !== undefined &&
+    row.requested_model?.startsWith('group/') &&
+    row.requested_model === response.metadata?.model &&
+    row.requested_model === 'group/auto-' + row.model.replaceAll('.', '-')
+  );
+}
+
 // The local usage export also contains unrelated accounts. Only retain the
 // matched response digest and the accounting fields needed for verification.
 export async function magpieReceipt(
   response: ProviderResponse,
   read = usageCsv,
+  callerDigest = process.env.EVIDENCE_EVAL_MAGPIE_CALLER_SHA256,
 ) {
   const id = response.metadata?.responseId;
-  const headers = response.metadata?.http?.headers;
-  const provider = headers?.['x-magpie-provider'];
-  const model = headers?.['x-magpie-model'];
   const tokens = response.tokenUsage;
   if (
     response.cached ||
     typeof id !== 'string' ||
     !/^resp_[\w-]+$/u.test(id) ||
-    !provider ||
-    !model ||
     !tokens
   )
     return;
@@ -58,13 +96,9 @@ export async function magpieReceipt(
       if (
         matches.length !== 1 ||
         row.endpoint !== '/v1/responses' ||
-        row.agent !== 'ChatGPT' ||
         row.status !== '200' ||
         row.rejected !== 'false' ||
-        row.provider !== provider ||
-        !row.model ||
-        row.served_model !== row.model ||
-        model !== provider + '/' + row.model ||
+        !matchesRoute(row, response, callerDigest) ||
         tokens.numRequests !== 1 ||
         tokens.prompt !== prompt ||
         tokens.completion !== completion ||
@@ -73,14 +107,16 @@ export async function magpieReceipt(
         writeTokens !==
           (tokens.completionDetails?.cacheCreationInputTokens ?? 0) ||
         !/^\d+(?:\.\d+)?$/u.test(row.cost_usd) ||
+        (response.cost !== undefined &&
+          response.cost !== Number(row.cost_usd)) ||
         !Number.isFinite(Number(row.cost_usd))
       )
         return;
       return {
         source: 'magpie-usage',
-        responseSha256: createHash('sha256').update(id).digest('hex'),
-        provider,
-        model,
+        responseSha256: digest(id),
+        provider: row.provider,
+        model: row.provider + '/' + row.model,
         prompt,
         completion,
         readTokens,

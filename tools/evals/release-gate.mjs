@@ -351,7 +351,15 @@ export function approvedConfig(options, environment = process.env) {
     (reference.api ?? provider.api) !== 'openai-responses'
   )
     throw new Invalid('Reference model unavailable or endpoint mismatch');
-  if (localMagpie) env.EVIDENCE_EVAL_MAGPIE_USAGE = '1';
+  if (localMagpie) {
+    env.EVIDENCE_EVAL_MAGPIE_USAGE = '1';
+    const caller = environment.EVIDENCE_EVAL_MAGPIE_CALLER_SHA256;
+    if (caller !== undefined) {
+      if (!/^[a-f0-9]{64}$/u.test(caller))
+        throw new Invalid('Invalid Magpie caller digest');
+      env.EVIDENCE_EVAL_MAGPIE_CALLER_SHA256 = caller;
+    }
+  }
   if (options.stage === 'calibration') return { file, env };
   return {
     file,

@@ -234,7 +234,9 @@ export async function judgeFrozenReply(
         : readJudgment(response, ids, answer);
     const native = usage(response);
     const receipt =
-      localBilling && response && native.judgeCost === null
+      localBilling &&
+      response &&
+      (native.judgeCost === null || !native.judgeRoute.provider)
         ? await magpieReceipt(response)
         : undefined;
     const recorded = {
@@ -242,7 +244,15 @@ export async function judgeFrozenReply(
       inputSha256,
       requestedModel: settings.id,
       ...native,
-      ...(receipt && { judgeReceipt: receipt, judgeCost: receipt.costUsd }),
+      ...(receipt && {
+        judgeReceipt: receipt,
+        judgeCost: receipt.costUsd,
+        judgeRoute: {
+          ...native.judgeRoute,
+          provider: receipt.provider,
+          model: receipt.model,
+        },
+      }),
       tokensUsed: response?.tokenUsage ?? null,
       ...grade,
     };

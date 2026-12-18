@@ -722,6 +722,14 @@ test('requires explicit authorization and pins the approved judge and generator'
   assert.equal(generator.file, file);
   assert.equal(generator.env.EVIDENCE_EVAL_MODEL, model);
   assert.equal(generator.env.EVIDENCE_EVAL_MAGPIE_USAGE, undefined);
+  const digest = 'a'.repeat(64);
+  assert.equal(
+    approvedConfig(options, {
+      ...environment,
+      EVIDENCE_EVAL_MAGPIE_CALLER_SHA256: digest,
+    }).env.EVIDENCE_EVAL_MAGPIE_CALLER_SHA256,
+    undefined,
+  );
   const local = {
     ...environment,
     EVIDENCE_PI_AGENT_DIR: dir,
@@ -734,6 +742,21 @@ test('requires explicit authorization and pins the approved judge and generator'
       environment.OPENAI_API_BASE_URL,
       local.OPENAI_API_BASE_URL,
     ),
+  );
+  assert.throws(
+    () =>
+      approvedConfig(options, {
+        ...local,
+        EVIDENCE_EVAL_MAGPIE_CALLER_SHA256: 'bad',
+      }),
+    /caller digest/,
+  );
+  assert.equal(
+    approvedConfig(options, {
+      ...local,
+      EVIDENCE_EVAL_MAGPIE_CALLER_SHA256: digest,
+    }).env.EVIDENCE_EVAL_MAGPIE_CALLER_SHA256,
+    digest,
   );
   for (const stage of ['calibration', 'diagnostic', 'formal'])
     assert.equal(

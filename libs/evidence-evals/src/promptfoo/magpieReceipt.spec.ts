@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { magpieReceipt } from './magpieReceipt.js';
 
@@ -26,6 +27,61 @@ const header =
 const row =
   'resp_unique,gateway,judge,judge,/v1/responses,200,ChatGPT,false,6,5,2,1,0.012345,"private, account"';
 const csv = (...rows: string[]) => [header, ...rows].join('\n');
+
+it('requires the pinned caller, unique response, and matching alias for hidden routes', async () => {
+  const caller = createHash('sha256').update('run-id').digest('hex');
+  const masked = {
+    ...response,
+    metadata: { responseId: 'resp_unique', model: 'group/auto-judge' },
+  };
+  const fields = ',caller_key_name,caller_key_id,requested_model,swapped';
+  const line =
+    row.replace('ChatGPT', 'local run') +
+    ',local run,run-id,group/auto-judge,false';
+  const sample =
+    (content = line) =>
+    async () =>
+      [header + fields, content].join('\n');
+  const receipt = await magpieReceipt(masked, sample(), caller);
+  expect(receipt).toMatchObject({
+    provider: 'gateway',
+    model: 'gateway/judge',
+    costUsd: 0.012345,
+  });
+  expect(JSON.stringify(receipt)).not.toMatch(/local run|run-id|group|resp_/u);
+  expect(await magpieReceipt(masked, sample())).toBeUndefined();
+  expect(
+    await magpieReceipt({ ...masked, cost: 1 }, sample(), caller),
+  ).toBeUndefined();
+  expect(
+    await magpieReceipt(
+      {
+        ...response,
+        metadata: {
+          ...masked.metadata,
+          http: {
+            ...response.metadata.http,
+            headers: { 'x-magpie-provider': 'other' },
+          },
+        },
+      },
+      sample(),
+      caller,
+    ),
+  ).toBeUndefined();
+  for (const content of [
+    line + '\n' + line,
+    line.replace('run-id', 'other'),
+    line.replace('local run', 'pi'),
+    line.replace('auto-judge', 'auto-other'),
+    line.replace('judge,judge', 'other,other'),
+    line.replace('judge,false', 'judge,true'),
+  ]) {
+    expect(
+      await magpieReceipt(masked, sample(content), caller),
+    ).toBeUndefined();
+  }
+});
 
 it('waits once for local accounting and filters unrelated receipts with identical token counts', async () => {
   const other = row.replace('resp_unique', 'resp_other');
