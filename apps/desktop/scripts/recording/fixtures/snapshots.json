@@ -11,8 +11,8 @@
       "royalty",
       "discontinued-refund"
     ],
-    "modelDigest": "323a80ce87e5a36e813173978b3b8a6f7aa6d35622b576ae2e3669b1f92947d5",
-    "acceptanceDigest": "5902bcdf919b6891e2a818d8ec899a810792f111da2f06efb09c4fb3577183c0"
+    "modelDigest": "3f769ede9e0e0af69d93be8691f7b7c55b6a566221774e02eaaeecd1c52ea771",
+    "acceptanceDigest": "27351ab3595c45c6ba2eb5ac13995d94c03f9d9b31d6ead5025d79597fa1c457"
   },
   "freight-dispatch": {
     "scenes": ["freight"],

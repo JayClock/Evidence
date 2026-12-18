@@ -205,6 +205,51 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
   ).toBe(true);
 });
 
+it('allows chapter delivery through August 14 at 09:00 UTC and finds a breach only after that instant', async () => {
+  const { document, flow, evaluate } = await loadExample('column-subscription');
+  const journey = flow('journey-discontinued-refund');
+  const request = step(journey, 'author-contract-onboarding#request-ch1');
+  const deadline = '2026-08-14T09:00:00Z';
+  expect(request.assertions['$["expired_at"]']).toBe(deadline);
+  const penalty = step(journey, 'author-breach-penalty#breach-penalty');
+  expect(penalty.dependencies).toContain(request.ref);
+  expect(
+    document.stories
+      .find((s) => s.id === 'author-breach-penalty')
+      ?.steps.find((s) => s.id === 'breach-penalty')?.narration,
+  ).toContain('8月14日09:00 UTC');
+  const req = {
+    ...request.inputs,
+    started_at: request.asOf,
+    expired_at: deadline,
+  };
+  for (const delta of [-1, 0, 1]) {
+    const time = new Date(Date.parse(deadline) + delta).toISOString();
+    const confirmation = { ...request.inputs, confirmed_at: time };
+    expect(
+      evaluate(
+        'rule.manuscript-delivery-completed',
+        { req, confirmation },
+        time,
+      ),
+    ).toBe(delta <= 0);
+    expect(
+      evaluate(
+        'rule.manuscript-delivery-breach',
+        { req, deliveries: [] },
+        time,
+      ),
+    ).toBe(delta > 0);
+    expect(
+      evaluate(
+        'rule.manuscript-delivery-breach',
+        { req, deliveries: [confirmation] },
+        penalty.asOf,
+      ),
+    ).toBe(delta > 0);
+  }
+});
+
 it('closes renewal after membership activation and refunds only the original payment during the cooling period', async () => {
   const { document, snapshot, flow, flows, evaluate } = await loadExample(
     'video-vip-membership',
