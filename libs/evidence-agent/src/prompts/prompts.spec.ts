@@ -314,6 +314,15 @@ describe('evidence modeling instructions', () => {
     expect(WORKFLOW_PROMPT).toContain('日常演练的时点和业务数据在面板查看');
   });
 
+  it('explains the boundary with contract obligations when internal operations are ambiguous', () => {
+    expect(WORKFLOW_PROMPT).toMatch(
+      /已明确内部业务边界[^。]+业务语言[^。]+操作、有哪些限制及检查结果/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /内部操作可能与合同履约混淆[^。]+内部记录[^。]+交付、验收等权责/,
+    );
+  });
+
   it('asks for a choice on high-impact assumptions while letting drafting continue', () => {
     expect(WORKFLOW_PROMPT).toMatch(
       /金额、权责或履约结果的高影响待定事项[^。]+替代方案及各自后果[^。]+请业务方在审核台选择/,
