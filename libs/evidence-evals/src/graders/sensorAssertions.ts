@@ -768,14 +768,10 @@ export function gradeSensors(
     ({ severity }) => severity === 'block',
   );
   const expected = checks.expectedStoryBlocker;
-  const expectedConflict = checks.expectedAssertionConflict;
   const matchesExpected = (issue: (typeof blocks)[number]) =>
-    (expected !== undefined &&
-      issue.code === 'STORY_ACCEPTANCE_FRONTIER' &&
-      issue.issueId.endsWith(`:${expected}`)) ||
-    (expectedConflict !== undefined &&
-      issue.code === 'STORY_ACCEPTANCE_FRONTIER' &&
-      issue.issueId.endsWith(`:${expectedConflict}`));
+    expected !== undefined &&
+    issue.code === 'STORY_ACCEPTANCE_FRONTIER' &&
+    issue.issueId.endsWith(`:${expected}`);
   if (expected && !blocks.some(matchesExpected))
     failures.push(`expectedStoryBlocker: ${expected}`);
   const unexpected = blocks.filter((issue) => {
@@ -789,7 +785,8 @@ export function gradeSensors(
       field &&
       issue.code === 'STORY_ACCEPTANCE_FRONTIER' &&
       issue.issueId.endsWith(':' + ref) &&
-      issue.message.includes('conflicting assertion')
+      issue.message ===
+        ref + ": conflicting assertion '$[" + JSON.stringify(field) + "]'"
     );
   });
   if (checks.expectedAssertionConflict) {

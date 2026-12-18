@@ -27,7 +27,7 @@ it('requires consistent, explicit failure evidence before grading a contradictio
     'omission',
   );
   expect(parse('contradiction')[0]?.failureKind).toBe('contradiction');
-  expect(parse()[0]?.verdict).toBe('fail');
-  expect(parse(undefined, null, '未提及签发方')[0]?.verdict).toBe('fail');
+  expect(() => parse()).toThrow();
+  expect(() => parse('omission')).toThrow();
   expect(() => parse('contradiction', null, '未提及签发方')).toThrow();
 });

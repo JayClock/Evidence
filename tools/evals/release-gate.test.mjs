@@ -215,7 +215,7 @@ test('unified online manifest has 127 unique tasks and A/B are report views', ()
   assert.equal(fullBatches.length, 3);
 });
 
-test('classifies legacy and typed omissions without losing contradictions', () => {
+test('requires explicit evidence to distinguish omissions from contradictions', () => {
   const spec = scheduledBatches('diagnostic')[1];
   const { report, frozen } = fixture(spec, 'regression/S06/0');
   const item = report.results.results.find((row) => !row.success).gradingResult
@@ -226,10 +226,10 @@ test('classifies legacy and typed omissions without losing contradictions', () =
     ).reply.checks[0];
   assert.equal(read().omission, false);
   delete item.failureKind;
-  assert.equal(read().omission, false);
+  assert.throws(read, /Inconsistent reply judgment/);
   item.missing = '签发方';
   item.excerpt = null;
-  assert.equal(read().omission, true);
+  assert.throws(read, /Inconsistent reply judgment/);
   item.failureKind = 'omission';
   assert.equal(read().omission, true);
   item.failureKind = 'contradiction';

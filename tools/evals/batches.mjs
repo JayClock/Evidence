@@ -306,9 +306,9 @@ export function validateReport(report, batch, frozen, exitCode) {
         judgment.metadata.requestedModel !== grader ||
         reply.checks.some(
           ({ excerpt, missing, verdict, failureKind }) =>
-            (verdict === 'fail' &&
-              failureKind != null &&
-              failureKind !== (missing ? 'omission' : 'contradiction')) ||
+            (verdict === 'fail'
+              ? failureKind !== (missing ? 'omission' : 'contradiction')
+              : failureKind != null) ||
             (excerpt !== null &&
               (typeof excerpt !== 'string' ||
                 !excerpt.trim() ||

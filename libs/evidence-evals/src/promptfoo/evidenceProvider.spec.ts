@@ -509,6 +509,15 @@ it('reads the C10 field comments through MCP and checks both resulting revisions
   };
   const result = gradeSensors(metadata, fixture.checks, 1000);
   expect(result.pass, result.reason).toBe(true);
+  const unrelated = structuredClone(metadata);
+  const frontier = unrelated.sensorOutcome.report.issues.find(
+    (i) => i.code === 'STORY_ACCEPTANCE_FRONTIER',
+  );
+  expect(frontier).toBeDefined();
+  frontier!.message = 'direct-order#bill: missing upstream reference';
+  expect(gradeSensors(unrelated, fixture.checks, 1000).reason).toContain(
+    'zeroSensorBlocks',
+  );
   const changed = structuredClone(metadata.finalDocument);
   const story = changed.stories.find((s) => s.id === 'direct-order')!;
   story.steps[0]!.values.quantity = 4;
