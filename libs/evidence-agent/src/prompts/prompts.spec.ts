@@ -126,6 +126,18 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('checks party bindings before volunteering a story after local clarification', () => {
+    expect(CLARIFICATION_PROMPT).toMatch(
+      /局部澄清后[^。]+履约配对[^。]+evaluate_rule_or_scenario/,
+    );
+    expect(CLARIFICATION_PROMPT).toMatch(
+      /演练有助于验证本次变更[^。]+角色绑定与前置凭证齐备[^。]+才主动新增故事/,
+    );
+    expect(CLARIFICATION_PROMPT).toMatch(
+      /flowReadiness.parties[^。]+participantRefs 为空[^。]+。前提不足时说明演练缺口[^。]+暂不主动建故事/,
+    );
+  });
+
   it('keeps engineering clarification focused while applying requested revisions', () => {
     expect(CLARIFICATION_PROMPT).toContain(
       '主履约链未闭环前，不逐张凭证盘问时标和字段',
