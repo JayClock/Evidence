@@ -123,7 +123,22 @@ test('preserves exact frozen inputs, conflicting judgments and invalid model res
     t.diagnostic(await readFile(path.join(outputDir, 'echo.log'), 'utf8'));
     throw error;
   });
-  assert.equal(received.length, trials.length);
+  assert.equal(received.length, trials.length + 4 * 2);
+  for (const answer of ['missing', 'broken', 'fabricated', 'timeout']) {
+    const sent = received.filter((item) => item.answer === answer);
+    assert.equal(sent.length, 3);
+    assert.deepEqual(sent, [sent[0], sent[0], sent[0]]);
+    const attempts = results.find(
+      (item) => item.caseId === answer,
+    ).judgeAttempts;
+    assert.deepEqual(
+      attempts.map((item) => item.attempt),
+      [1, 2, 3],
+    );
+    assert.ok(
+      attempts.every((item) => item.replyJudgment.verdict === 'invalid'),
+    );
+  }
   assert.deepEqual(
     received.find((item) => item.answer === trial.answer),
     {

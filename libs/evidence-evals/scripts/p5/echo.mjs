@@ -116,7 +116,7 @@ function resultsFor(trials, { results, stats }) {
     ) {
       throw new Error('Unscorable echo ' + key(trial));
     }
-    const { pass, score, reason, tokensUsed, cost = null } = grade;
+    const { pass, score, reason, tokensUsed } = grade;
     return {
       suite,
       caseId,
@@ -126,7 +126,8 @@ function resultsFor(trials, { results, stats }) {
       score,
       reason,
       tokensUsed,
-      cost,
+      cost: grade.metadata.judgeCost ?? null,
+      judgeAttempts: grade.metadata.judgeAttempts,
     };
   });
 }

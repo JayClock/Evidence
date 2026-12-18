@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
   loadApiProvider,
   type AssertionValueFunctionContext,
   type GradingResult,
   type ProviderResponse,
+  type TokenUsage,
 } from 'promptfoo';
 import { z } from 'zod';
 
@@ -76,99 +78,202 @@ const providerSettings = z.object({
   config: z.record(z.string(), z.unknown()).optional(),
 });
 
-/** @public Promptfoo assertion. Its native pass flag summarizes the recorded judgments. */
-export default async function judgeAssert(
-  output: unknown,
-  context: AssertionValueFunctionContext,
-): Promise<GradingResult> {
-  let response: ProviderResponse | undefined;
-  try {
-    const answer = z.string().parse(output);
-    const { request, turns, material, criterion } = projection.parse(
-      context.vars.frozen ?? context.vars,
-    );
-    if (
-      [request, criterion, material, ...turns].some((value) =>
-        value?.startsWith('file://'),
-      )
+/** Serialize once so retries and independent reviewers can verify the frozen input. */
+export function judgeInput(answer: string, vars: unknown) {
+  const { request, turns, material, criterion } = projection.parse(vars);
+  if (
+    [request, criterion, material, ...turns].some((value) =>
+      value?.startsWith('file://'),
     )
-      throw new Error('Unresolved judge inputs');
-    const requirements = replyRequirements(criterion);
-    const settings = providerSettings.parse(context.test.options?.provider);
-    const provider = await loadApiProvider(settings.id, { options: settings });
-    const messages = [
-      { role: 'system', content: system },
-      {
-        role: 'user',
-        content: JSON.stringify({
-          requirements,
-          request,
-          material,
-          turns,
-          answer,
-        }),
-      },
-    ];
-    response = await provider.callApi(JSON.stringify(messages), undefined, {
-      abortSignal: AbortSignal.timeout(60_000),
-    });
-    if (response.error || response.cached)
-      throw new Error('Judge request failed or returned cached output');
-    const checks = parseReplyJudgment(
-      response.output,
-      requirements.map(({ checkId }) => checkId),
-      answer,
-    );
-    const verdict = checks.some((item) => item.verdict === 'fail')
-      ? 'fail'
-      : checks.some((item) => item.verdict === 'uncertain')
-        ? 'uncertain'
-        : 'pass';
-    const expected = context.test.metadata?.expectedJudgeVerdict;
-    const pass =
-      expected === undefined
-        ? verdict === 'pass'
-        : ['pass', 'fail'].includes(expected) &&
-          checks.every((item) => item.verdict !== 'uncertain') &&
-          verdict === expected;
-    return {
-      pass,
-      score: Number(pass),
-      reason: `Reply judgment: ${verdict}`,
-      tokensUsed: response.tokenUsage,
-      metadata: {
-        replyJudgment: { verdict, checks },
-        ...usage(response, settings.id),
-      },
-    };
-  } catch {
-    return {
-      pass: false,
-      score: 0,
-      reason: 'Invalid reply judgment',
-      tokensUsed: response?.tokenUsage,
-      metadata: {
-        replyJudgment: {
-          verdict: 'invalid',
-          checks: [],
-          raw: response?.output,
-        },
-        ...usage(response),
-      },
-    };
-  }
+  )
+    throw new Error('Unresolved judge inputs');
+  const input = {
+    requirements: replyRequirements(criterion),
+    request,
+    material,
+    turns,
+    answer: text.parse(answer),
+  };
+  const messages = JSON.stringify([
+    { role: 'system', content: system },
+    { role: 'user', content: JSON.stringify(input) },
+  ]);
+  return { ...input, messages };
 }
 
-function usage(response?: ProviderResponse, requestedModel?: string) {
+function usage(response?: ProviderResponse) {
   const headers = response?.metadata?.http?.headers;
+  const cost = response?.cost;
   return {
-    requestedModel,
-    cachedResponse: response?.cached ?? false,
+    cachedResponse: response?.cached === true,
     judgeRoute: {
       provider: headers?.['x-magpie-provider'] ?? null,
       model: headers?.['x-magpie-model'] ?? response?.metadata?.model ?? null,
       version: headers?.['x-magpie-model-version'] ?? null,
     },
-    judgeCost: response?.cost ?? null,
+    judgeCost:
+      cost !== undefined && Number.isFinite(cost) && cost >= 0 ? cost : null,
   };
+}
+
+function sumUsage(values: TokenUsage[]): TokenUsage | undefined {
+  if (values.length < 2) return values[0];
+  const totals: TokenUsage = {};
+  for (const value of values) {
+    for (const field of [
+      'prompt',
+      'completion',
+      'total',
+      'cached',
+      'numRequests',
+    ] as const) {
+      const count = value[field];
+      if (count !== undefined) totals[field] = (totals[field] ?? 0) + count;
+    }
+    if (value.completionDetails) {
+      const details = (totals.completionDetails ??= {});
+      for (const field of [
+        'reasoning',
+        'acceptedPrediction',
+        'rejectedPrediction',
+        'cacheReadInputTokens',
+        'cacheCreationInputTokens',
+      ] as const) {
+        const count = value.completionDetails[field];
+        if (count !== undefined) details[field] = (details[field] ?? 0) + count;
+      }
+    }
+  }
+  return totals;
+}
+
+const invalid = { verdict: 'invalid', checks: [] };
+
+function readJudgment(
+  response: ProviderResponse | undefined,
+  ids: string[],
+  answer: string,
+) {
+  if (!response || response.error)
+    return { replyJudgment: invalid, errorKind: 'provider' };
+  if (response.cached) return { replyJudgment: invalid, errorKind: 'cached' };
+  try {
+    const checks = parseReplyJudgment(response.output, ids, answer);
+    const verdict = checks.some((item) => item.verdict === 'fail')
+      ? 'fail'
+      : checks.some((item) => item.verdict === 'uncertain')
+        ? 'uncertain'
+        : 'pass';
+    return { replyJudgment: { verdict, checks }, errorKind: null };
+  } catch {
+    return {
+      replyJudgment: {
+        ...invalid,
+        raw: typeof response.output === 'string' ? response.output : undefined,
+      },
+      errorKind: 'invalid-output',
+    };
+  }
+}
+
+export async function judgeFrozenReply(
+  output: unknown,
+  context: Pick<AssertionValueFunctionContext, 'vars' | 'test'>,
+  maxAttempts: 1 | 2 | 3,
+): Promise<GradingResult> {
+  const expected = context.test?.metadata?.expectedJudgeVerdict;
+  let input: ReturnType<typeof judgeInput>;
+  let settings: z.infer<typeof providerSettings>;
+  let provider: Awaited<ReturnType<typeof loadApiProvider>>;
+  try {
+    if (
+      ![1, 2, 3].includes(maxAttempts) ||
+      (expected !== undefined && expected !== 'pass' && expected !== 'fail')
+    )
+      throw new Error('Invalid judge settings');
+    const frozen = context.vars.frozen;
+    if (
+      frozen !== undefined &&
+      z.object({ answer: text }).parse(frozen).answer !== output
+    )
+      throw new Error('Frozen answer changed');
+    input = judgeInput(z.string().parse(output), frozen ?? context.vars);
+    settings = providerSettings.parse(context.test.options?.provider);
+    provider = await loadApiProvider(settings.id, { options: settings });
+  } catch {
+    return {
+      pass: false,
+      score: 0,
+      reason: 'Invalid reply judgment',
+      metadata: { replyJudgment: invalid, ...usage(), judgeAttempts: [] },
+    };
+  }
+  const { messages, requirements, answer } = input;
+  const ids = requirements.map(({ checkId }) => checkId);
+  const inputSha256 = createHash('sha256').update(messages).digest('hex');
+  const judgeAttempts = [];
+  // Calibration measures the first verdict even if it is invalid.
+  const limit = expected === undefined ? maxAttempts : 1;
+  let judgeCost: number | null = 0;
+  const tokenUsage: TokenUsage[] = [];
+  for (let attempt = 1; attempt <= limit; attempt++) {
+    const abortSignal = AbortSignal.timeout(60_000);
+    let response: ProviderResponse | undefined;
+    try {
+      response = await provider.callApi(messages, undefined, { abortSignal });
+    } catch {
+      // Provider exceptions can contain request headers, URLs and credentials.
+    }
+    const grade = abortSignal.aborted
+      ? { replyJudgment: invalid, errorKind: 'timeout' }
+      : readJudgment(response, ids, answer);
+    const recorded = {
+      attempt,
+      inputSha256,
+      requestedModel: settings.id,
+      ...usage(response),
+      tokensUsed: response?.tokenUsage ?? null,
+      ...grade,
+    };
+    judgeAttempts.push(recorded);
+    if (recorded.tokensUsed) tokenUsage.push(recorded.tokensUsed);
+    if (judgeCost !== null)
+      judgeCost =
+        recorded.judgeCost === null ? null : judgeCost + recorded.judgeCost;
+    if (recorded.errorKind === null) break;
+  }
+  const last = judgeAttempts.at(-1);
+  if (!last) throw new Error('Missing judge attempt');
+  const { replyJudgment, cachedResponse, judgeRoute } = last;
+  const { verdict, checks } = replyJudgment;
+  const pass =
+    expected === undefined
+      ? verdict === 'pass'
+      : verdict === expected &&
+        checks.every((item) => item.verdict !== 'uncertain');
+  return {
+    pass,
+    score: Number(pass),
+    reason:
+      verdict === 'invalid'
+        ? 'Invalid reply judgment'
+        : 'Reply judgment: ' + verdict,
+    tokensUsed: sumUsage(tokenUsage),
+    metadata: {
+      replyJudgment,
+      requestedModel: settings.id,
+      cachedResponse,
+      judgeRoute,
+      judgeCost,
+      judgeAttempts,
+    },
+  };
+}
+
+/** @public Promptfoo assertion. Its native pass flag summarizes the recorded judgments. */
+export default function judgeAssert(
+  output: unknown,
+  context: AssertionValueFunctionContext,
+): Promise<GradingResult> {
+  return judgeFrozenReply(output, context, 3);
 }
