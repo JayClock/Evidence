@@ -12,6 +12,17 @@ export default {
     return { lang, withBase, films: __EVIDENCE_FILMS__ };
   },
   data: () => ({ expanded: false }),
+  methods: {
+    selectDefaultTrack({ currentTarget }) {
+      // WebKit can leave both tracks disabled even with the default attribute.
+      const tracks = Array.from(currentTarget.textTracks);
+      if (tracks.some((track) => track.mode === 'showing')) return;
+      const selected = tracks.find(
+        (track) => track.language === (this.english ? 'en' : 'zh-CN'),
+      );
+      if (selected) selected.mode = 'showing';
+    },
+  },
   computed: {
     english() {
       return this.lang.startsWith('en');
@@ -61,6 +72,7 @@ export default {
         playsinline
         preload="none"
         loading="lazy"
+        @loadedmetadata.once="selectDefaultTrack"
         width="1440"
         height="900"
         :aria-labelledby="scene + '-title'"
