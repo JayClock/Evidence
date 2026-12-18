@@ -207,6 +207,69 @@ it.each([
   },
 );
 
+function deferredDayDraft() {
+  const { doc, fee } = provisionalDraft();
+  fee.currentChoice = '逾期按天加收滞纳金，日费率待确认。';
+  const choice = {
+    ...structuredClone(fee),
+    id: 'day-count',
+    summary: '逾期不足一天的计费方式',
+    currentChoice: '演练保留逐笔截止与银行实收时点，暂不据此折算计费天数。',
+    alternatives: [
+      {
+        id: 'complete',
+        label: '每满24小时计一天',
+        businessEffect: '零头不收费',
+      },
+      {
+        id: 'started',
+        label: '每开始 24 小时计一天',
+        businessEffect: '零头收费',
+      },
+    ],
+  };
+  doc.assumptions?.push(choice);
+  return { doc, choice, fee };
+}
+
+it('accepts both linked day-count options when billing is explicitly deferred', () => {
+  const { doc, fee } = deferredDayDraft();
+  expect(dailyArrearsFindings(doc)).toEqual([]);
+  fee.currentChoice = '逾期按天加收滞纳金。';
+  expect(dailyArrearsIssues(doc).join(' ')).toContain('rate');
+});
+
+it.each([
+  'one option',
+  'confirmed',
+  'settled',
+  'unrelated',
+  'no deferral',
+  'low impact',
+  'story only',
+  'conflicting decision',
+])('rejects incomplete or settled day-count decisions: %s', (scenario) => {
+  const { doc, choice } = deferredDayDraft();
+  if (scenario === 'one option') choice.alternatives.pop();
+  if (scenario === 'confirmed') choice.status = 'user_confirmed';
+  if (scenario === 'settled')
+    choice.currentChoice += '已约定每满24小时计一天。';
+  if (scenario === 'unrelated')
+    choice.targetRefs = [{ storyId: 'other', stepId: 'payment' }];
+  if (scenario === 'no deferral') choice.currentChoice = '保留实收时间。';
+  if (scenario === 'low impact') choice.impact = 'low';
+  if (scenario === 'story only')
+    choice.targetRefs = choice.targetRefs.map(({ storyId }) => ({ storyId }));
+  if (scenario === 'conflicting decision')
+    doc.assumptions?.push({
+      ...choice,
+      id: 'settled',
+      status: 'user_overridden',
+      currentChoice: '向上取整',
+    });
+  expect(dailyArrearsIssues(doc).join(' ')).toContain('partial day treatment');
+});
+
 it('does not borrow the partial-day topic from an unrelated decision', () => {
   const { doc, fee } = provisionalDraft();
   doc.assumptions?.push({

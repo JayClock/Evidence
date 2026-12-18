@@ -79,6 +79,37 @@ function provisionalDeadline(
   });
 }
 
+// A draft can defer converting elapsed time into billable days while
+// explicitly offering both charging policies for the same payment.
+function deferredDayCount(
+  decision: NonNullable<DomainModelDocument['assumptions']>[number],
+  steps: ResolvedStoryStep[],
+) {
+  const { summary, currentChoice, alternatives, targetRefs } = decision;
+  if (
+    decision.category !== 'deadline_and_breach' ||
+    decision.impact !== 'high' ||
+    !partialDay.test(summary) ||
+    !/(?:^|[，,。；;])\s*暂不(?:据此)?(?:折算|计算)计费天数\s*(?:[。；;]|$)/u.test(
+      currentChoice,
+    ) ||
+    !targetRefs.some((ref) =>
+      steps.some(
+        (step) => step.storyId === ref.storyId && step.id === ref.stepId,
+      ),
+    )
+  )
+    return false;
+  return (
+    alternatives.some(({ label }) =>
+      /^每满\s*24\s*小时计一[天日]$/u.test(label),
+    ) &&
+    alternatives.some(({ label }) =>
+      /^每开始\s*24\s*小时计一[天日]$/u.test(label),
+    )
+  );
+}
+
 function reviewTerms(
   document: DomainModelDocument,
   steps: ResolvedStoryStep[],
@@ -95,12 +126,21 @@ function reviewTerms(
   const terms = decisions.map((a) => a.summary + ' ' + a.currentChoice);
   const unresolved = (topic: RegExp) => {
     let found = false;
-    for (const { summary, currentChoice, status } of linked) {
+    for (const decision of linked) {
+      const { summary, currentChoice, status } = decision;
       if (status === 'user_confirmed' || status === 'user_overridden') {
         if (topic.test(summary + ' ' + currentChoice)) return false;
         continue;
       }
       if (status !== 'ai_assumed') continue;
+      if (topic === partialDay && deferredDayCount(decision, steps)) {
+        if (
+          settledTerm.test(currentChoice) ||
+          /每(?:满|开始)\s*24\s*小时计一[天日]/u.test(currentChoice)
+        )
+          return false;
+        found = true;
+      }
       const clauses = currentChoice
         .split(/[。；;，,]/u)
         .map((c) => c.trim())
