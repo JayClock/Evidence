@@ -35,6 +35,36 @@ describe('createSensorsEngine', () => {
     expect(outcome.keyData?.keyDataCount).toBe(14);
   });
 
+  it('checks saved entry contexts only when requested and rejects an empty manifest scope', async () => {
+    const engine = createSensorsEngine();
+    const input = { target: 'api', modelRoot: goldenModel } as const;
+    await expect(engine.checkStageGate(input)).resolves.toMatchObject({
+      passed: false,
+      scopeRefs: [],
+    });
+    await expect(
+      engine.checkStageGate({ ...input, scopeRefs: 'manifest' }),
+    ).resolves.toMatchObject({
+      passed: true,
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
+    });
+    const root = mkdtempSync(path.join(tmpdir(), 'empty-api-gate-'));
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+    const modelRoot = path.join(root, '.evidence/model');
+    const document = createAcceptanceModel();
+    document.manifest.entryContextRefs = [];
+    await writeModelDirectory(modelRoot, document);
+    const empty = await engine.checkStageGate({
+      target: 'api',
+      modelRoot,
+      scopeRefs: 'manifest',
+    });
+    expect(empty.passed).toBe(false);
+    expect(empty.errors).toContain(
+      'no scope supplied; downstream never consumes an unbounded model',
+    );
+  });
+
   it('does not turn a draft refresh or an obsolete saved report into release authorization', async () => {
     const engine = createSensorsEngine();
     const document = createAcceptanceModel();

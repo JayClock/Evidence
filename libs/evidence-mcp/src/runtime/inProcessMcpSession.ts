@@ -333,7 +333,10 @@ export function createInProcessMcpSession(options: SessionOptions) {
             modelRoot,
             target,
             document,
-            scopeRefs: document?.manifest.entryContextRefs,
+            // On desktop the saved manifest, not a pending edit, owns the scope.
+            scopeRefs: options.stageGateUsesSavedSources
+              ? 'manifest'
+              : document?.manifest.entryContextRefs,
           }),
         );
       } catch (error) {

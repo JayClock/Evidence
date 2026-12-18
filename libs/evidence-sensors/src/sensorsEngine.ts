@@ -45,7 +45,8 @@ export interface StageGateInput {
   target: 'api';
   /** Absolute path of `.evidence/model`. */
   modelRoot: string;
-  scopeRefs?: readonly string[];
+  /** Explicitly request the checked model's entry contexts or supply a bounded list. */
+  scopeRefs?: readonly string[] | 'manifest';
   /** Saved `check` report; a fresh one is produced when omitted. */
   fmCheck?: FmCheckReport;
   signal?: AbortSignal;
@@ -73,7 +74,8 @@ export const createSensorsEngine = ({
   const checkStageGate = async (
     input: StageGateInput,
   ): Promise<StageGateSummary> => {
-    const fresh = await runFullSensors({
+    const fresh = await runNativeSensors({
+      now,
       modelRoot: input.modelRoot,
       document: input.document,
       ...(input.baseDocument === undefined
@@ -86,7 +88,10 @@ export const createSensorsEngine = ({
       checkNativeStageGate({
         target: input.target,
         fmCheck: input.fmCheck ?? fresh.fmCheck,
-        scopes: input.scopeRefs ?? [],
+        scopes:
+          input.scopeRefs === 'manifest'
+            ? (fresh.fmCheck?.scopeRefs ?? [])
+            : (input.scopeRefs ?? []),
       }),
     );
     const apiErrors = fresh.report.issues

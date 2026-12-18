@@ -124,7 +124,11 @@ describe('MCP diagnostics', () => {
       blockingReasons: [],
     });
     expect(checkStageGate).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ modelRoot, document: undefined }),
+      expect.objectContaining({
+        modelRoot,
+        document: undefined,
+        scopeRefs: 'manifest',
+      }),
     );
     checkStageGate.mockRejectedValueOnce(new Error('stage gate crashed'));
     await expect(client.runStageGate({ target: 'api' })).resolves.toEqual({

@@ -38,7 +38,7 @@ export interface NativeSensorsInput {
   /** Absolute path of `.evidence/model`. */
   modelRoot: string;
   /** Context IDs to completeness-check; omitted means consistency only. */
-  scopeRefs?: readonly string[];
+  scopeRefs?: readonly string[] | 'manifest';
   signal?: AbortSignal;
   /** Skip the second digest read, which a debounced background run does not need. */
   detectInputChange?: boolean;
@@ -62,8 +62,12 @@ export const runNativeSensors = async (
     input.document === undefined
       ? await loadModelSources(input.modelRoot)
       : modelSourcesFromDocument(input.document);
+  const scopeRefs =
+    input.scopeRefs === 'manifest'
+      ? sources.model.manifest.entryContextRefs
+      : input.scopeRefs;
   const { report: fmCheck, traceability } = await runNativeFmCheck(sources, {
-    ...(input.scopeRefs === undefined ? {} : { scopeRefs: input.scopeRefs }),
+    ...(scopeRefs === undefined ? {} : { scopeRefs }),
     ...(input.detectInputChange === false ? { detectInputChange: false } : {}),
   });
   const keyData = runNativeKeyDataAudit(sources.model, traceability);
@@ -77,7 +81,7 @@ export const runNativeSensors = async (
     ...baseReport.issues,
     ...runNativeNegativeCoverage(sources.model),
     ...runNativeStoryComplexity(sources.model),
-    ...runNativeAssumptionGate(sources.model, input.scopeRefs),
+    ...runNativeAssumptionGate(sources.model, scopeRefs),
   ];
 
   input.signal?.throwIfAborted();
