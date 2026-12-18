@@ -103,13 +103,22 @@ export const createPiAcpHarnessAgent = ({
   getModelOptions,
   sessionDirectory,
   localMcp,
+  maxGenerationsPerPrompt,
   telemetry = noopTelemetry,
 }: {
   getModelOptions: () => Promise<ModelOptions>;
   sessionDirectory: string;
+  /** Optional execution bound for isolated evaluations. */
+  maxGenerationsPerPrompt?: number;
   telemetry?: HarnessTelemetry;
   localMcp?: Parameters<typeof connectMcpTools>[0]['localMcp'];
 }) => {
+  if (
+    maxGenerationsPerPrompt !== undefined &&
+    (!Number.isSafeInteger(maxGenerationsPerPrompt) ||
+      maxGenerationsPerPrompt <= 0)
+  )
+    throw new Error('Expected a positive generation limit');
   const sessions = new Map<string, Session>();
   let closing = false;
   const cancel = async (entry: Session) => {
@@ -392,8 +401,22 @@ export const createPiAcpHarnessAgent = ({
           publishUpdate(event);
         });
         const stream = session.agent.streamFunction;
-        if (span) {
+        let attempts = 0;
+        let budgetError: RequestError | undefined;
+        if (span || maxGenerationsPerPrompt !== undefined) {
           session.agent.streamFunction = async (model, context, options) => {
+            attempts++;
+            if (
+              maxGenerationsPerPrompt !== undefined &&
+              attempts > maxGenerationsPerPrompt
+            ) {
+              budgetError = new RequestError(
+                -32603,
+                'Generation budget exhausted',
+              );
+              throw budgetError;
+            }
+            if (!span) return stream(model, context, options);
             const startedAt = performance.now();
             const generation = span.startGeneration(model, context);
             let receivedChunks = 0;
@@ -443,6 +466,8 @@ export const createPiAcpHarnessAgent = ({
           await session.prompt(text, { expandPromptTemplates: false });
           await publishQueue;
           if (turn.cancelled) return { stopReason: 'cancelled' };
+          // Pi can turn a stream error into an assistant error message.
+          if (budgetError) throw budgetError;
           const last = [...session.messages]
             .reverse()
             .find((message) => message.role === 'assistant');
@@ -478,10 +503,12 @@ export const createPiAcpHarnessAgent = ({
           return { stopReason };
         } catch (error) {
           if (turn.cancelled) return { stopReason: 'cancelled' };
+          if (budgetError) throw budgetError;
           if (error instanceof RequestError) throw error;
           throw new RequestError(-32603, '模型请求失败，请检查模型连接。');
         } finally {
-          if (span) session.agent.streamFunction = stream;
+          if (span || maxGenerationsPerPrompt !== undefined)
+            session.agent.streamFunction = stream;
           unsubscribe();
           restoreTools();
         }

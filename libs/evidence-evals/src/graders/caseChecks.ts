@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const defaultMaxToolCalls = 18;
+
 const object = z.strictObject;
 const text = z.string().trim().min(1);
 const names = z.array(text).min(1);

@@ -25,7 +25,7 @@ import {
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
 import { stagedIssues } from './stagedAssertions.js';
 
-import type { CaseChecks } from './caseChecks.js';
+import { defaultMaxToolCalls, type CaseChecks } from './caseChecks.js';
 import { dailyArrearsFindings } from './dailyArrears.js';
 import { freeChangeFindings } from './freeChange.js';
 import {
@@ -1606,7 +1606,7 @@ export function gradeSensors(
     }
     record('evidenceTrace', 'toolCalls');
   }
-  if (calls.length > (checks.maxToolCalls ?? 18))
+  if (calls.length > (checks.maxToolCalls ?? defaultMaxToolCalls))
     failures.push(`maxToolCalls: ${calls.length}`);
   record('maxToolCalls', 'toolCalls');
   const missingTokenUsage =

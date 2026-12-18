@@ -1,4 +1,4 @@
-import { caseChecks } from '../graders/caseChecks.js';
+import { caseChecks, defaultMaxToolCalls } from '../graders/caseChecks.js';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -207,7 +207,10 @@ export default class EvidenceProvider implements ApiProvider {
     telemetry?: HarnessTelemetry,
   ): Promise<ProviderResponse> {
     const vars = context?.vars ?? {};
-    if (this.suite || vars.checks !== undefined) caseChecks.parse(vars.checks);
+    const checks =
+      this.suite || vars.checks !== undefined
+        ? caseChecks.parse(vars.checks)
+        : undefined;
     const turns = vars.turns ?? [];
     if (
       !Array.isArray(turns) ||
@@ -221,6 +224,11 @@ export default class EvidenceProvider implements ApiProvider {
     const directory = await mkdtemp(path.join(tmpdir(), 'evidence-eval-'));
     const harness = createPiAcpHarnessAgent({
       telemetry,
+      // S06 can use one generation per tool call and one final answer.
+      maxGenerationsPerPrompt:
+        checks?.reviewEvidence?.mode === 'alternateAcceptance'
+          ? (checks.maxToolCalls ?? defaultMaxToolCalls) + 1
+          : undefined,
       sessionDirectory: path.join(directory, 'sessions'),
       async localMcp() {
         const [local, remote] = InMemoryTransport.createLinkedPair();

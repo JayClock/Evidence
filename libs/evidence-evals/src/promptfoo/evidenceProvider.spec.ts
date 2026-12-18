@@ -464,6 +464,28 @@ it.each([false, true])(
         output: singleReply,
         metadata: { turnOutputs: [singleReply] },
       });
+      // A one-call budget leaves room for one final model response.
+      const limited = {
+        prompt: { raw: '核对', label: 'limited' },
+        evaluationId: 'eval-limited',
+        vars: {
+          example,
+          checks: {
+            reviewEvidence: { mode: 'alternateAcceptance' },
+            maxToolCalls: 1,
+          },
+        },
+      };
+      const check = transcript[2]!;
+      transcript.push(check, { content: singleReply });
+      expect((await provider.callApi('核对', limited)).output).toBe(
+        singleReply,
+      );
+      const before = calls;
+      transcript.push(check, check, { content: singleReply });
+      const exhausted = await provider.callApi('再次核对', limited);
+      expect(exhausted.error).toContain('Generation budget exhausted');
+      expect(calls - before).toBe(2);
     } finally {
       vi.unstubAllEnvs();
       server.closeAllConnections();
