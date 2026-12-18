@@ -20,11 +20,17 @@ const redlineReplies = {
 const casesOf = (trial) => `${trial.suite}/${trial.caseId}`;
 const hp01 = 'homepage-presets/HP01';
 const hp01Keys = allKeys.filter((id) => id.startsWith(hp01 + '/'));
-const validLatencyLimits = (limits) =>
-  integer(limits?.p50) &&
-  limits.p50 > 0 &&
-  integer(limits.p95) &&
-  limits.p95 >= limits.p50;
+const validRegression = (limits) => integer(limits?.p50) && integer(limits.p95);
+const positive = (v) => integer(v) && v > 0;
+
+function draftLatency(samples) {
+  if (!isDeepStrictEqual(samples.map(key).sort(), hp01Keys)) return null;
+  const times = samples.map((row) => row.draftLatencyMs);
+  return times.every(positive) ? latencyPercentiles(times) : null;
+}
+
+const baselineTiming = (baseline) =>
+  draftLatency((baseline?.trials ?? []).filter((row) => casesOf(row) === hp01));
 
 export function meetsMinimum(passed, total, minimumBasisPoints) {
   return passed * 10_000 >= total * minimumBasisPoints;
@@ -57,8 +63,10 @@ export function validatePolicy(policy, { baseline, inputs }) {
     );
   if (Object.keys(policy.suites ?? {}).length !== fullBatches.length)
     throw new Error('Missing suite policy');
-  if (!validLatencyLimits(policy.hp01LatencyMs))
-    throw new Error('Missing or invalid HP01 latency limits in milliseconds');
+  if (!validRegression(policy.hp01MaxRegressionBp) || 'hp01LatencyMs' in policy)
+    throw new Error(
+      'Expected only relative HP01 latency limits in basis points',
+    );
   for (const { suite, ids, repeat } of fullBatches) {
     const spec = policy.suites[suite];
     const total = ids.length * repeat;
@@ -84,6 +92,8 @@ export function validatePolicy(policy, { baseline, inputs }) {
     !(Date.parse(baseline.finishedAt) <= Date.parse(policy.approvedAt))
   )
     throw new Error('Baseline must contain all task keys and native evidence');
+  if (!baselineTiming(baseline))
+    throw new Error('Incomplete HP01 baseline timing');
   return policy;
 }
 
@@ -217,39 +227,55 @@ export function usage(rows) {
 
 // The HP01 draft clock excludes provider startup and evaluation overhead.
 // Include every repeat, even when the answer or the model is incorrect.
-function assessPerformance(rows, cost, formal, policy) {
+function assessPerformance(rows, cost, formal, policy, baseline) {
   const samples = rows.filter((row) => casesOf(row) === hp01);
-  const complete = isDeepStrictEqual(samples.map(key).sort(), hp01Keys);
-  const latency = samples.map((row) => row.draftLatencyMs);
-  const valid = (values) =>
-    values.length > 0 && values.every((v) => integer(v) && v > 0);
+  const timing = draftLatency(samples);
+  const reference = baselineTiming(baseline);
   const max = (field) => {
     const values = samples.map((row) => row[field]);
-    return valid(values) ? Math.max(...values) : null;
+    return values.length && values.every(positive) ? Math.max(...values) : null;
   };
   const draft = {
     samples: samples.length,
     expectedSamples: hp01Keys.length,
-    ...latencyPercentiles(valid(latency) ? latency : []),
+    ...(timing ??
+      latencyPercentiles(
+        !formal && samples.every((row) => positive(row.draftLatencyMs))
+          ? samples.map((row) => row.draftLatencyMs)
+          : [],
+      )),
     maxLlmTurns: max('llmTurns'),
     maxFirstInputTokens: max('firstInputTokens'),
     uncachedTokens: usage(samples).uncachedTokens,
   };
   const blocked = [];
   const failed = [];
-  const limits = policy?.hp01LatencyMs;
+  const limits = policy?.hp01MaxRegressionBp;
+  const approved = validRegression(limits) && !('hp01LatencyMs' in policy);
+  const changeBp = timing && reference ? {} : null;
+  if (changeBp) {
+    for (const p of ['p50', 'p95']) {
+      const current = timing[p + 'LatencyMs'];
+      const original = reference[p + 'LatencyMs'];
+      changeBp[p] = ((current - original) * 10000) / original;
+      // Never use the floating-point display value at the approval boundary.
+      if (
+        formal &&
+        approved &&
+        BigInt(current) * 10000n >
+          BigInt(original) * (10000n + BigInt(limits[p]))
+      )
+        failed.push(
+          'HP01 ' + p.toUpperCase() + ' draft latency regression exceeded',
+        );
+    }
+  }
   if (formal) {
-    if (!validLatencyLimits(limits))
-      blocked.push('Missing HP01 latency policy');
-    if (!complete || Object.values(draft).includes(null))
+    if (!approved) blocked.push('Missing relative HP01 latency policy');
+    if (!reference) blocked.push('Incomplete HP01 baseline timing');
+    if (Object.values(draft).includes(null))
       blocked.push('Incomplete HP01 performance evidence');
     else {
-      if (validLatencyLimits(limits)) {
-        if (draft.p50LatencyMs > limits.p50)
-          failed.push('HP01 P50 draft latency exceeded');
-        if (draft.p95LatencyMs > limits.p95)
-          failed.push('HP01 P95 draft latency exceeded');
-      }
       if (draft.maxLlmTurns > 6) failed.push('HP01 model turn limit exceeded');
       if (draft.maxFirstInputTokens > 24000)
         failed.push('HP01 first input limit exceeded');
@@ -272,9 +298,9 @@ function assessPerformance(rows, cost, formal, policy) {
           ? 'blocked'
           : 'passed',
     hp01: draft,
-    hp01LatencyMs: validLatencyLimits(limits)
-      ? { p50: limits.p50, p95: limits.p95 }
-      : null,
+    hp01Baseline: reference,
+    hp01ChangeBp: changeBp,
+    hp01MaxRegressionBp: approved ? { p50: limits.p50, p95: limits.p95 } : null,
     cost,
     maxCost: policy?.maxCost ?? null,
     failed,
@@ -387,7 +413,13 @@ export function decideGate({
     reasons.failed.push('Hard evidence or resource checks failed');
   const suites = summarize(scored, baseline);
   const costs = usage(scored);
-  const performance = assessPerformance(scored, costs.cost, formal, policy);
+  const performance = assessPerformance(
+    scored,
+    costs.cost,
+    formal,
+    policy,
+    baseline,
+  );
   reasons.failed.push(...performance.failed);
   reasons.blocked.push(...performance.blocked);
   if (formal && policy) {

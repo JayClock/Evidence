@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import {
   approvedConfig,
+  baselineTrials,
   checkRevision,
   isolated,
   journal,
@@ -28,7 +29,7 @@ import {
   taskKeys,
   validateReport,
 } from './batches.mjs';
-import { key } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
+import { key, sha256 } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
 
 function setup(t, stage = 'diagnostic') {
   const dir = mkdtempSync(join(tmpdir(), 'p5-gate-'));
@@ -176,6 +177,142 @@ function fixture(spec, failing) {
   };
   return { frozen, report };
 }
+
+function baselineFixture(t, changeReport) {
+  const directory = mkdtempSync(join(tmpdir(), 'p5-baseline-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const checkout = join(directory, 'candidate');
+  const specs = scheduledBatches('formal', { concurrency: 4 });
+  const frozen = new Map();
+  const prior = {
+    checkout: join(directory, 'original'),
+    selection: specs.map(({ suite, ids, repeat, concurrency }) => ({
+      suite,
+      ids: [...ids],
+      repeat,
+      concurrency,
+    })),
+    batches: [],
+    decision: { trials: [] },
+  };
+  for (const spec of specs) {
+    const { report, frozen: inputs } = fixture(spec, 'homepage-presets/HP01/1');
+    for (const [id, input] of inputs) {
+      input.configuredFiles = {
+        request: join(checkout, 'prompts/request.txt'),
+      };
+      frozen.set(id, input);
+    }
+    const results = report.results.results.map((row) => {
+      const [suite, caseId] = row.id.split('/');
+      row.vars = {
+        ...row.vars,
+        request: 'file://' + join(prior.checkout, 'prompts/request.txt'),
+      };
+      row.response.metadata.draftMetrics.latencyMs = 105 + row.repeatIndex;
+      return {
+        suite,
+        caseId,
+        repeatIndex: row.repeatIndex,
+        pass: row.success,
+        draftLatencyMs: 999,
+      };
+    });
+    if (spec.suite === 'homepage-presets')
+      changeReport?.(
+        report,
+        report.results.results.find(
+          (row) => row.id === 'homepage-presets/HP01/1',
+        ),
+      );
+    const file = spec.name + '.json';
+    const bytes = JSON.stringify(report);
+    writeFileSync(join(directory, file), bytes);
+    const digest = sha256(bytes);
+    prior.batches.push({
+      name: spec.name,
+      report: file,
+      results,
+      sha256: digest,
+      exitCode: report.results.stats.failures ? 100 : 0,
+    });
+    prior.decision.trials.push(
+      ...results.map((trial) => ({ ...trial, reportSha256: digest })).reverse(),
+    );
+  }
+  return { prior, directory, specs, checkout, frozen, route };
+}
+
+test('baseline draft latency comes from all three native HP01 rows across checkouts, including failures', (t) => {
+  const input = baselineFixture(t);
+  const results = baselineTrials(input);
+  assert.equal(results.length, 127);
+  assert.deepEqual(
+    results
+      .filter((row) => row.caseId === 'HP01')
+      .sort((a, b) => a.repeatIndex - b.repeatIndex)
+      .map(({ pass, draftLatencyMs }) => [pass, draftLatencyMs]),
+    [
+      [true, 105],
+      [false, 106],
+      [true, 107],
+    ],
+  );
+  writeFileSync(join(input.directory, 'regression.json'), '{}');
+  assert.throws(() => baselineTrials(input), /digest/);
+});
+
+test('baseline requires matching selection and task identities in the journal and reports', (t) => {
+  const input = baselineFixture(t);
+  for (const mutation of [
+    (s) => s.selection[1].concurrency++,
+    (s) => s.selection[2].repeat++,
+    (s) => s.selection[0].ids.pop(),
+    (s) => s.decision.trials.pop(),
+    (s) => (s.decision.trials[1] = s.decision.trials[0]),
+    (s) => (s.decision.trials[0].repeatIndex = '0'),
+    (s) => (s.decision.trials[0].reportSha256 = '0'.repeat(64)),
+    (s) => (s.decision.trials[0].pass = false),
+    (s) => s.batches[1].results.pop(),
+  ]) {
+    const prior = structuredClone(input.prior);
+    mutation(prior);
+    assert.throws(() => baselineTrials({ ...input, prior }), /baseline/i);
+  }
+});
+
+test('even a matching digest cannot substitute for validated baseline inputs, judge, runtime and timing', (t) => {
+  for (const value of [
+    undefined,
+    null,
+    -1,
+    0,
+    1.5,
+    '100',
+    Number.MAX_SAFE_INTEGER + 1,
+  ]) {
+    const input = baselineFixture(t, (_, row) => {
+      row.response.metadata.draftMetrics.latencyMs = value;
+    });
+    assert.throws(
+      () => baselineTrials(input),
+      /draft latency: homepage-presets\/HP01\/1/,
+    );
+  }
+  for (const change of [
+    (report) => report.runtimeOptions.maxConcurrency++,
+    (_, row) => (row.vars.request = 'file:///elsewhere'),
+    (_, row) =>
+      (row.gradingResult.componentResults[1].metadata.judgeRoute = {
+        ...route,
+        version: 'other',
+      }),
+  ])
+    assert.throws(
+      () => baselineTrials(baselineFixture(t, change)),
+      /configuration|Unexpected input|disagrees/,
+    );
+});
 
 test('unified online manifest has 127 unique tasks and A/B are report views', () => {
   const specs = scheduledBatches('formal');

@@ -30,7 +30,7 @@ const trials = expected.map((id) => {
     },
     judgeRoute: route,
     latencyMs: 100,
-    draftLatencyMs: 90,
+    draftLatencyMs: 100,
     generationCost: 0.01,
     judgeCost: 0.001,
     toolFailures: 0,
@@ -57,7 +57,7 @@ const policy = {
   inputs,
   criticalCases: ['regression/S06'],
   maxCost: 10,
-  hp01LatencyMs: { p50: 100, p95: 120 },
+  hp01MaxRegressionBp: { p50: 0, p95: 2000 },
   calibrationMaxAgeHours: 48,
   suites: {
     regression: {
@@ -122,6 +122,15 @@ test('scores HP01 draft percentiles across all repeats independently of business
   assert.equal(exact.performance.hp01.p95LatencyMs, 120);
   assert.equal(exact.performance.hp01.uncachedTokens, 450);
   assert.equal(exact.gate, 'passed');
+  assert.deepEqual(exact.performance.hp01Baseline, {
+    p50LatencyMs: 100,
+    p95LatencyMs: 100,
+  });
+  assert.deepEqual(exact.performance.hp01ChangeBp, { p50: 0, p95: 2000 });
+  assert.deepEqual(
+    exact.performance.hp01MaxRegressionBp,
+    policy.hp01MaxRegressionBp,
+  );
   for (const [times, metric] of [
     [[120, 1, 101], 'P50'],
     [[121, 1, 100], 'P95'],
@@ -150,20 +159,69 @@ test('scores HP01 draft percentiles across all repeats independently of business
   assert.equal(diagnostic.performance.hp01.p95LatencyMs, 999);
 });
 
+test('compares only complete HP01 timings without an absolute cap or rounded ratios', () => {
+  const times = (rows, values) =>
+    rows.map((row) =>
+      row.caseId === 'HP01'
+        ? { ...row, draftLatencyMs: values[row.repeatIndex] }
+        : row,
+    );
+  const relative = (reference, candidate) =>
+    decideGate({
+      ...options,
+      policy: { ...policy, hp01MaxRegressionBp: { p50: 1, p95: 0 } },
+      baseline: { ...baseline, trials: times(baseline.trials, reference) },
+      trials: times(trials, candidate),
+    }).performance;
+  const reference = [100000, 200000, 400000];
+  const faster = relative(reference, [100000, 180000, 380000]);
+  assert.equal(faster.gate, 'passed');
+  assert.deepEqual(faster.hp01ChangeBp, { p50: -1000, p95: -500 });
+  assert.equal(relative(reference, [100000, 200020, 400000]).gate, 'passed');
+  assert.equal(relative(reference, [100000, 200021, 400000]).gate, 'failed');
+  assert.equal(relative(reference, [100000, 200000, 400001]).gate, 'failed');
+  for (const invalid of [null, undefined, 0, -1, 0.1, '100']) {
+    const broken = {
+      ...baseline,
+      trials: times(baseline.trials, [100, invalid, 100]),
+    };
+    assert.throws(
+      () => validatePolicy(policy, { baseline: broken, inputs }),
+      /HP01 baseline/,
+    );
+    const result = decideGate({ ...options, baseline: broken }).performance;
+    assert.equal(result.gate, 'blocked');
+    assert.equal(result.hp01ChangeBp, null);
+  }
+  assert.throws(
+    () =>
+      validatePolicy(
+        { ...policy, hp01LatencyMs: { p50: 10, p95: 20 } },
+        { baseline, inputs },
+      ),
+    /HP01/,
+  );
+});
+
 test('requires approved HP01 limits, complete timing and cost evidence, and retains resource limits', () => {
-  for (const hp01LatencyMs of [
+  for (const hp01MaxRegressionBp of [
     undefined,
-    { p50: 0, p95: 1 },
-    { p50: 3, p95: 2 },
+    { p50: -1, p95: 1 },
+    { p50: 3, p95: 2.5 },
     { p50: 1 },
     { p50: 1, p95: '5' },
   ]) {
     assert.throws(
-      () => validatePolicy({ ...policy, hp01LatencyMs }, { baseline, inputs }),
+      () =>
+        validatePolicy(
+          { ...policy, hp01MaxRegressionBp },
+          { baseline, inputs },
+        ),
       /HP01/,
     );
     assert.equal(
-      decideGate({ ...options, policy: { ...policy, hp01LatencyMs } }).gate,
+      decideGate({ ...options, policy: { ...policy, hp01MaxRegressionBp } })
+        .gate,
       'blocked',
     );
   }

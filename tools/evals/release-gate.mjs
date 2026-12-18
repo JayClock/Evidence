@@ -34,6 +34,7 @@ import {
   validateReport,
 } from './batches.mjs';
 import {
+  key,
   sha256,
   readArchive,
 } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
@@ -416,6 +417,106 @@ function failedCases(file) {
 
 const nonemptyPath = (value) => typeof value === 'string' && isAbsolute(value);
 
+const selection = (specs) =>
+  specs.map(({ suite, ids, repeat, concurrency }) => ({
+    suite,
+    ids,
+    repeat,
+    concurrency,
+  }));
+
+function priorContext(context, checkout, priorCheckout) {
+  if (!nonemptyPath(priorCheckout) || !nonemptyPath(checkout))
+    throw new Invalid('Journal has no checkout provenance');
+  return new Map(
+    [...context].map(([id, input]) => [
+      id,
+      {
+        ...input,
+        configuredFiles: Object.fromEntries(
+          Object.entries(input.configuredFiles ?? {}).map(([name, file]) => [
+            name,
+            resolve(priorCheckout, relative(checkout, file)),
+          ]),
+        ),
+      },
+    ]),
+  );
+}
+
+export function baselineTrials({
+  prior,
+  directory,
+  specs,
+  checkout,
+  frozen,
+  route,
+}) {
+  if (!isDeepStrictEqual(prior.selection, selection(specs)))
+    throw new Invalid('Baseline selection does not match the frozen manifest');
+  const context = priorContext(frozen, checkout, prior.checkout);
+  const decisions = prior.decision?.trials;
+  const batches = prior.batches.filter((item) => item.results);
+  if (
+    !Array.isArray(decisions) ||
+    decisions.length !== specs.flatMap(taskKeys).length ||
+    batches.length !== specs.length
+  )
+    throw new Invalid('Incomplete baseline task coverage');
+  function journalKey(trial) {
+    if (
+      typeof trial.suite !== 'string' ||
+      typeof trial.caseId !== 'string' ||
+      !Number.isSafeInteger(trial.repeatIndex)
+    )
+      throw new Invalid('Invalid baseline task key');
+    return key(trial);
+  }
+  const indexed = new Map(decisions.map((trial) => [journalKey(trial), trial]));
+  return specs.flatMap((spec) => {
+    const file = spec.name + '.json';
+    const batch = batches.find((item) => item.name === spec.name);
+    if (
+      batch?.report !== file ||
+      ![0, 100].includes(batch.exitCode) ||
+      !isDeepStrictEqual(
+        batch.results.map(journalKey).sort(),
+        taskKeys(spec).sort(),
+      )
+    )
+      throw new Invalid('Invalid baseline batch: ' + spec.suite);
+    const bytes = readFileSync(join(directory, file));
+    if (sha256(bytes) !== batch.sha256)
+      throw new Invalid('Baseline report digest does not match: ' + spec.suite);
+    const { results } = validateReport(
+      JSON.parse(bytes),
+      spec,
+      context,
+      batch.exitCode,
+    );
+    return results.map((row) => {
+      const decision = indexed.get(key(row));
+      if (
+        decision?.reportSha256 !== batch.sha256 ||
+        decision.pass !== row.success ||
+        row.reply.verdict === 'invalid' ||
+        !sameRoute(row.judgeRoute, route)
+      )
+        throw new Invalid(
+          'Baseline trial disagrees with native report: ' + key(row),
+        );
+      const { draftLatencyMs } = row;
+      if (
+        row.suite === 'homepage-presets' &&
+        row.caseId === 'HP01' &&
+        (!Number.isSafeInteger(draftLatencyMs) || draftLatencyMs <= 0)
+      )
+        throw new Invalid('Invalid baseline draft latency: ' + key(row));
+      return { ...decision, draftLatencyMs };
+    });
+  });
+}
+
 function inspectReviewedRun(directory, reviewFile, status, context) {
   const prior = json(join(directory, 'status.json'));
   if (
@@ -433,34 +534,13 @@ function inspectReviewedRun(directory, reviewFile, status, context) {
     ),
     concurrency: prior.selection[0].concurrency,
   });
-  if (
-    !isDeepStrictEqual(
-      prior.selection,
-      specs.map(({ suite, ids, repeat, concurrency }) => ({
-        suite,
-        ids,
-        repeat,
-        concurrency,
-      })),
-    )
-  )
+  if (!isDeepStrictEqual(prior.selection, selection(specs)))
     throw new Invalid('Review selection does not match the frozen manifest');
   const expected = specs.flatMap(taskKeys);
-  if (!nonemptyPath(prior.checkout) || !nonemptyPath(status.checkout))
-    throw new Invalid('Review journal has no checkout provenance');
-  const reviewedContext = new Map(
-    [...context].map(([id, input]) => [
-      id,
-      {
-        ...input,
-        configuredFiles: Object.fromEntries(
-          Object.entries(input.configuredFiles).map(([name, file]) => [
-            name,
-            resolve(prior.checkout, relative(status.checkout, file)),
-          ]),
-        ),
-      },
-    ]),
+  const reviewedContext = priorContext(
+    context,
+    status.checkout,
+    prior.checkout,
   );
   const trials = [];
   for (const spec of specs) {
@@ -685,12 +765,7 @@ export async function main(options, signal) {
       status.comparableInputs = eligibility.inputs;
       status.judgeFingerprint = eligibility.fingerprint;
       status.budget = options.budget;
-      status.selection = specs.map(({ suite, ids, repeat, concurrency }) => ({
-        suite,
-        ids,
-        repeat,
-        concurrency,
-      }));
+      status.selection = selection(specs);
       status.unexecuted = specs.flatMap(taskKeys);
       if (stage === 'formal') {
         try {
@@ -698,19 +773,14 @@ export async function main(options, signal) {
             throw new Error(
               'Formal evaluation requires an approved policy, baseline and calibration',
             );
-          const baselineStatus = json(resolve(options.baseline));
+          const baselineBytes = readFileSync(resolve(options.baseline));
+          const baselineStatus = JSON.parse(baselineBytes);
           const calibration = verifyCalibration(
             json(resolve(options.calibration)),
             eligibility.fingerprint,
           );
           const policyBytes = readFileSync(resolve(options.policy));
           const policy = JSON.parse(policyBytes);
-          const baseline = {
-            runId: baselineStatus.runId,
-            inputs: baselineStatus.comparableInputs,
-            finishedAt: baselineStatus.finishedAt,
-            trials: baselineStatus.decision?.trials,
-          };
           if (
             baselineStatus.stage !== 'diagnostic' ||
             !['completed', 'failed'].includes(baselineStatus.gate) ||
@@ -723,34 +793,29 @@ export async function main(options, signal) {
               ) ||
             baselineStatus.decision?.reasons.invalid.length !== 0 ||
             baselineStatus.decision?.unresolved.length !== 0 ||
-            policy.baselineSha256 !==
-              sha256(readFileSync(resolve(options.baseline))) ||
+            policy.baselineSha256 !== sha256(baselineBytes) ||
             !(Date.parse(policy.approvedAt) <= Date.parse(status.startedAt))
           )
             throw new Error(
               'Baseline is invalid or policy was not approved before the run',
             );
           const directory = dirname(resolve(options.baseline));
-          for (const spec of specs) {
-            const file = spec.name + '.json';
-            const batch = baselineStatus.batches.find(
-              (item) => item.name === spec.name,
-            );
-            const source = join(directory, file);
-            if (
-              batch?.report !== file ||
-              sha256(readFileSync(source)) !== batch.sha256 ||
-              baseline.trials?.some(
-                (trial) =>
-                  trial.suite === spec.suite &&
-                  trial.reportSha256 !== batch.sha256,
-              )
-            )
-              throw new Error(
-                'Baseline report digest does not match: ' + spec.suite,
-              );
-            extra.push(source);
-          }
+          const baseline = {
+            runId: baselineStatus.runId,
+            inputs: baselineStatus.comparableInputs,
+            finishedAt: baselineStatus.finishedAt,
+            trials: baselineTrials({
+              prior: baselineStatus,
+              directory,
+              specs,
+              checkout: status.checkout,
+              frozen: eligibility.frozen,
+              route: calibration.route,
+            }),
+          };
+          extra.push(
+            ...specs.map(({ name }) => join(directory, name + '.json')),
+          );
           eligibility.baseline = baseline;
           eligibility.policy = validatePolicy(policy, {
             baseline,
