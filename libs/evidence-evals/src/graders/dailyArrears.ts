@@ -20,6 +20,10 @@ const overdueDuration =
   /逾期时长|逾期时间差|滞纳时长|(?:overdue|late|arrears).*duration/iu;
 const partialDay =
   /不足(?:一|1)[天日]|不满(?:一|1)[天日]|零头|非整[天日]|partial day|rounding/iu;
+const dayPolicy = /计日方式|取整/u;
+const awaitingChargeTerms = /^确认.{1,30}前暂停自动(?:算|计)费$/u;
+const settledTerm =
+  /已(?:确认|约定|明确|确定)|(?:向上|向下)取整|按(?:一|1)[日天]计|四舍五入/u;
 const pending =
   /待确认|待定|待约定|待拍板|待审|未定|未约定|未给|未提供|另议|pending|unknown/iu;
 const daily = /按[天日]|每[天日]|per day|daily/iu;
@@ -79,27 +83,46 @@ function reviewTerms(
   document: DomainModelDocument,
   steps: ResolvedStoryStep[],
 ) {
-  const decisions = (document.assumptions ?? []).filter(
-    (a) =>
-      a.status === 'ai_assumed' &&
-      a.targetRefs.some((ref) =>
-        steps.some(
-          (s) =>
-            ref.storyId === s.storyId && (!ref.stepId || s.id === ref.stepId),
-        ),
+  const linked = (document.assumptions ?? []).filter((a) =>
+    a.targetRefs.some((ref) =>
+      steps.some(
+        (s) =>
+          ref.storyId === s.storyId && (!ref.stepId || s.id === ref.stepId),
       ),
+    ),
   );
+  const decisions = linked.filter((a) => a.status === 'ai_assumed');
   const terms = decisions.map((a) => a.summary + ' ' + a.currentChoice);
-  const unresolved = (topic: RegExp) =>
-    decisions.some(({ summary, currentChoice }) => {
-      // A pending rounding decision cannot make a separately specified rate pending.
-      const clauses = currentChoice.split(/[。；;，,]/u).filter(Boolean);
-      return clauses.some(
-        (clause) =>
-          pending.test(clause) &&
-          (topic.test(clause) || (clauses.length === 1 && topic.test(summary))),
-      );
-    });
+  const unresolved = (topic: RegExp) => {
+    let found = false;
+    for (const { summary, currentChoice, status } of linked) {
+      if (status === 'user_confirmed' || status === 'user_overridden') {
+        if (topic.test(summary + ' ' + currentChoice)) return false;
+        continue;
+      }
+      if (status !== 'ai_assumed') continue;
+      const clauses = currentChoice
+        .split(/[。；;，,]/u)
+        .map((c) => c.trim())
+        .filter(Boolean);
+      for (const clause of clauses) {
+        // Resolve shorthand only against its own decision. A pending rate
+        // alone cannot mark the partial-day policy as pending, or vice versa.
+        const shorthand = topic === partialDay && dayPolicy.test(clause);
+        const general =
+          clauses.length === 1 && clause.match(pending)?.[0] === clause;
+        if (
+          !topic.test(clause) &&
+          !(topic.test(summary) && (shorthand || general))
+        )
+          continue;
+        if (settledTerm.test(clause)) return false;
+        if (pending.test(clause) || awaitingChargeTerms.test(clause))
+          found = true;
+      }
+    }
+    return found;
+  };
   const dailyTerm = (text: string) =>
     daily.test(text) &&
     fee.test(text) &&

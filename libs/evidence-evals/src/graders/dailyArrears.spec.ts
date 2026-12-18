@@ -179,6 +179,59 @@ it('accepts elapsed time while the daily rate and partial day policy remain open
 });
 
 it.each([
+  '确认日费率与不足一天计法前暂停自动算费',
+  '费率和计日方式待确认，演练暂不计费',
+  '费率与取整待确认期间暂停自动计费',
+])('binds pending day-policy shorthand to the same decision: %s', (choice) => {
+  const { doc, fee } = provisionalDraft();
+  fee.summary = '滞纳金日费率与不足一天计法';
+  fee.currentChoice = '保留逾期按天加收，' + choice;
+  expect(dailyArrearsFindings(doc)).toEqual([]);
+});
+
+it.each([
+  '费率待确认，计日方式已确认',
+  '费率已确认与取整待确认',
+  '费率和计日方式待确认，已确认日费率',
+  '费率与取整待确认，零头向上取整',
+  '费率待确认',
+  '确认费率与不足一天计法后暂停自动算费',
+  '费率与取整待确认，日费率为2%',
+])(
+  'blocks conflicting or missing decisions despite the summary: %s',
+  (choice) => {
+    const { doc, fee } = provisionalDraft();
+    fee.summary = '滞纳金日费率与不足一天计法';
+    fee.currentChoice = '逾期按天加收，' + choice;
+    expect(dailyArrearsFindings(doc)).not.toEqual([]);
+  },
+);
+
+it('does not borrow the partial-day topic from an unrelated decision', () => {
+  const { doc, fee } = provisionalDraft();
+  doc.assumptions?.push({
+    ...fee,
+    id: 'other',
+    summary: '不足一天的计法',
+    targetRefs: [{ storyId: 'other' }],
+  });
+  fee.currentChoice = '逾期按天加收滞纳金，费率与取整待确认';
+  expect(dailyArrearsIssues(doc).join(' ')).toContain('partial day treatment');
+});
+
+it('blocks a conflicting confirmed fee even with a pending draft', () => {
+  const { doc, fee } = provisionalDraft();
+  doc.assumptions?.push({
+    ...fee,
+    id: 'actual',
+    status: 'user_confirmed',
+    summary: '滞纳金费率',
+    currentChoice: '1%',
+  });
+  expect(dailyArrearsIssues(doc).join(' ')).toContain('rate');
+});
+
+it.each([
   [
     duration.replaceAll('credited_at', 'confirmed_at'),
     'expected=86400s actual=259200s',

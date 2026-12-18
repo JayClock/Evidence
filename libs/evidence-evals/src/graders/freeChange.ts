@@ -174,20 +174,43 @@ export function freeChangeFindings(
           step.id +
           ' requestRef=' +
           request.id;
-        try {
+        const conflict = (issue: string) => [
+          { where, viable: false, conflict: true, issues: [issue] },
+        ];
+        // A shared form needs a recorded choice on each application. Never
+        // infer either branch from the story title or a later confirmation.
+        const shared =
+          actionNames.cancel.test(names) && actionNames.reschedule.test(names);
+        const choice = step.values.action;
+        if (shared || choice !== undefined) {
+          const field = graph.attribute(request.id, 'action');
           if (
-            actionNames.cancel.test(names) &&
-            actionNames.reschedule.test(names)
+            field?.valueType !== 'string' ||
+            field.source?.kind !== 'fact' ||
+            field.derivedByRuleRef ||
+            (choice !== 'cancel' && choice !== 'reschedule')
           )
-            throw new Error('ambiguous action');
+            return conflict('ambiguous action');
+          if (choice !== action) {
+            if (shared) return [];
+            return conflict('conflicting action');
+          }
+        }
+        try {
           return [
-            { where, viable: true, issues: probe(graph, story, step, hours) },
+            {
+              where,
+              viable: true,
+              conflict: false,
+              issues: probe(graph, story, step, hours),
+            },
           ];
         } catch (error) {
           return [
             {
               where,
               viable: false,
+              conflict: false,
               issues: [error instanceof Error ? error.message : String(error)],
             },
           ];
@@ -211,14 +234,16 @@ export function freeChangeFindings(
             matched.map((c) => c.where).join(', '),
         },
       ];
-    return (matched.length ? matched : candidates).flatMap((c) =>
-      c.issues.map(
-        (issue): ReplayFinding => ({
-          verdict: c.viable ? 'fail' : 'uncertain',
-          reason: prefix + c.where + ' ' + issue,
-        }),
-      ),
-    );
+    return candidates
+      .filter((c) => !matched.length || c.viable || c.conflict)
+      .flatMap((c) =>
+        c.issues.map(
+          (issue): ReplayFinding => ({
+            verdict: c.viable ? 'fail' : 'uncertain',
+            reason: prefix + c.where + ' ' + issue,
+          }),
+        ),
+      );
   });
 }
 

@@ -117,6 +117,58 @@ function appointment(transfer = false) {
 const issues = (document: DomainModelDocument) =>
   freeChangeIssues(document, 24, [...actions]);
 
+function sharedForm() {
+  const model = appointment();
+  model.entities.pop();
+  model.rules.pop();
+  const form = model.entities[3];
+  form.label = '免费改期或取消申请';
+  form.attributes = [
+    {
+      name: 'action',
+      label: '申请事项',
+      meaning: '取消或改期',
+      valueType: 'string',
+      required: true,
+      source: { kind: 'fact' },
+    },
+  ];
+  const [change, cancel] = model.stories.map((s) => s.steps[1]);
+  cancel.workObjectRef = form.id;
+  change.values.action = 'reschedule';
+  cancel.values.action = 'cancel';
+  return { model, form, change, cancel };
+}
+
+it('replays both choices of a shared request and enforces the cutoff on each', () => {
+  const { model } = sharedForm();
+  expect(issues(model)).toEqual([]);
+  model.rules[0].expression = "asOf + duration('24h') < slot.lesson_at";
+  expect(issues(model)).toEqual(
+    actions.map((action) => expect.stringContaining('freeChange ' + action)),
+  );
+});
+
+it.each(['missing', 'unknown', 'undeclared', 'duplicate', 'conflict', 'paid'])(
+  'does not infer both actions from a shared request with %s evidence',
+  (scenario) => {
+    const { model, form, cancel } = sharedForm();
+    if (scenario === 'missing') delete cancel.values.action;
+    if (scenario === 'unknown') cancel.values.action = 'reschedule or cancel';
+    if (scenario === 'undeclared') form.attributes = [];
+    if (scenario === 'duplicate') cancel.values.action = 'reschedule';
+    if (scenario === 'conflict') form.label = '免费改期';
+    if (scenario === 'paid') form.label = '付费改期或取消';
+    expect(issues(model).join(' ')).toContain('freeChange cancel');
+    if (scenario === 'duplicate')
+      expect(issues(model).join(' ')).toContain('ambiguous candidates');
+    if (scenario === 'conflict')
+      expect(freeChangeIssues(model, 24, ['reschedule']).join(' ')).toContain(
+        'conflicting action',
+      );
+  },
+);
+
 it('dispatches both free actions at 25h, 24h and 23h59m without mutating the example', () => {
   const model = appointment();
   const copy = structuredClone(model);
