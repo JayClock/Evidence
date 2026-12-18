@@ -1203,6 +1203,9 @@ importers:
       '@evidence/agent':
         specifier: workspace:*
         version: link:../evidence-agent
+      '@evidence/cel':
+        specifier: workspace:*
+        version: link:../evidence-cel
       '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment

@@ -255,6 +255,7 @@ model {
 
   // Eval harness composition links
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-agent 'Runs Pi modeling provider against benchmarks'
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-cel 'Checks payment receipt bindings in activation rules'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-sensors 'Grades post-turn model & stage gates'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-mcp 'Connects Pi via in-memory MCP transport'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-core 'Computes structural diffs and static assertions'

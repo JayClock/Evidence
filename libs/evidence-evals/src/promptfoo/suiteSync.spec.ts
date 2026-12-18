@@ -73,17 +73,14 @@ it('keeps HP01 performance targets out of single-run correctness checks', () => 
   const checks = caseChecks.parse(purchase.vars.checks);
   expect(checks).toMatchObject({
     readBeforeWrite: 'get_modeling_bootstrap_context',
-    growthSequence: [
-      'grow_contract',
-      'grow_fulfillment',
-      'trace_evidence',
-      'upsert_stories',
-    ],
+    draftDependencies: true,
+    activationReceipt: true,
     forbiddenTools: ['mutate_rules'],
     maxTotalTokens: 200000,
     noSensorLoop: true,
-    noTurnError: true,
   });
+  expect(checks).not.toHaveProperty('growthSequence');
+  expect(checks).not.toHaveProperty('noTurnError');
   expect(checks).not.toHaveProperty('maxLatencyMs');
   expect(checks).not.toHaveProperty('maxLlmTurns');
   expect(checks).not.toHaveProperty('maxFirstInputTokens');

@@ -1,5 +1,7 @@
 import { acceptanceReviewFindings } from './acceptanceReview.js';
+import { activationReceiptFindings } from './activationReceipt.js';
 import { checkContractNotice } from './contractNotice.js';
+import { draftDependencyFindings } from './draftDependencies.js';
 import { revisionLimitFinding } from './revisionLimit.js';
 import { receiptConversionIssues } from './receiptConversion.js';
 import { receiptRecovery, receiptScopeMatches } from './receiptRecovery.js';
@@ -1506,6 +1508,12 @@ export function gradeSensors(
     );
   if (checks.fulfillmentTopology)
     record('fulfillmentTopology', 'finalDocument');
+  if (checks.activationReceipt)
+    recordFindings(
+      'activationReceipt',
+      'finalDocument',
+      activationReceiptFindings(finalDocument),
+    );
   if (checks.bilateralSkeleton)
     failures.push(
       ...skeletonIssues(finalDocument, checks.bilateralSkeleton).map(
@@ -1574,6 +1582,12 @@ export function gradeSensors(
     );
     record('receiptRecovery', 'toolCalls');
   }
+  if (checks.draftDependencies)
+    recordFindings(
+      'draftDependencies',
+      'toolCalls',
+      draftDependencyFindings(metadata),
+    );
   if (checks.growthSequence) {
     const ordered = calls
       .filter((call) => completed(call))

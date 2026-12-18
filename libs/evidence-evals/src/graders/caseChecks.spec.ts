@@ -3,6 +3,9 @@ import { caseChecks } from './caseChecks.js';
 import EvidenceProvider from '../promptfoo/evidenceProvider.js';
 
 it.each([
+  { draftDependencies: false },
+  { activationReceipt: false },
+  { draftDependencies: true, growthSequence: ['grow_contract'] },
   { receiptRecovery: true },
   { receiptRecovery: true, noTurnError: true },
   { reviewAssumptionPatterns: ['test'] },

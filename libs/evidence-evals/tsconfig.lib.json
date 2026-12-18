@@ -9,6 +9,9 @@
       "path": "../evidence-schema/tsconfig.lib.json"
     },
     {
+      "path": "../evidence-cel/tsconfig.lib.json"
+    },
+    {
       "path": "../evidence-model-session/tsconfig.lib.json"
     },
     {

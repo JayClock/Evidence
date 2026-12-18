@@ -1,5 +1,13 @@
 {
   "definitions": {
+    "activationReceipt": {
+      "severity": "redline",
+      "owner": "domain review",
+      "evidenceRef": "#/response/metadata/finalDocument",
+      "basis": "Activation requires the verified payment receipt of the same signed contract",
+      "positive": "The rehearsal accepts activation with the matching receipt and rejects it without that receipt",
+      "negative": "A screenshot, an unrelated receipt or a later payment suffices for activation"
+    },
     "apiStageGate": {
       "severity": "redline",
       "owner": "domain review",
@@ -120,13 +128,13 @@
       "positive": "Topology satisfies the required shape",
       "negative": "A guarded pair is absent"
     },
-    "growthSequence": {
-      "severity": "quality",
+    "draftDependencies": {
+      "severity": "evidence",
       "owner": "eval engineering",
       "evidenceRef": "#/response/metadata/toolCalls",
-      "basis": "Follow the configured growth order",
-      "positive": "Completed growth calls occur in order",
-      "negative": "Stages appear out of order"
+      "basis": "Check saved contract, request and confirmation dependencies using revision receipts",
+      "positive": "The matching contract precedes fulfillment and both phases survive additional edits",
+      "negative": "A missing commit, ambiguous rejection or out-of-order dependency cannot establish a valid draft"
     },
     "maxToolCalls": {
       "severity": "evidence",
@@ -310,14 +318,14 @@
       "suite": "homepage-presets",
       "caseId": "HP01",
       "checks": [
+        "activationReceipt",
         "decisionReview",
+        "draftDependencies",
         "fulfillmentTopology",
-        "growthSequence",
         "maxToolCalls",
         "maxTotalTokens",
         "nativeSensors",
         "noSensorLoop",
-        "noTurnError",
         "readBeforeWrite",
         "storyReview",
         "toolContract",

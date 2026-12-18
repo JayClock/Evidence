@@ -134,6 +134,7 @@ export const caseChecks = object({
   completedFulfillmentPair: object({ existingConfirmationKey: text }),
   temporalBehavior,
   escrowReceipt: z.literal(true),
+  activationReceipt: z.literal(true),
   revisionLimit: z.literal(2),
   fulfillmentTopology,
   perTurnChecks: z
@@ -205,11 +206,16 @@ export const caseChecks = object({
   maxFirstInputTokens: positive,
   noTurnError: flag,
   receiptRecovery: z.literal(true),
+  draftDependencies: z.literal(true),
   growthSequence: names,
   evidenceTrace,
 })
   .partial()
   .refine((checks) => Object.keys(checks).length > 0, 'Empty case checks')
+  .refine(
+    (checks) => !(checks.draftDependencies && checks.growthSequence),
+    'Choose dependency checks or an exact growth sequence',
+  )
   .refine(
     (checks) =>
       !checks.receiptRecovery ||

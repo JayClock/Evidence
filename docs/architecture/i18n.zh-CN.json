@@ -322,6 +322,7 @@
     "Exports opt-in turn and MCP spans": "导出按需开启的轮次与 MCP Span",
     "Exports opt-in turn/MCP telemetry and imports traces": "导出轮次/MCP 遥测并回流轨迹至评测集",
     "Grades post-turn model & stage gates": "评判轮次后模型质量与阶段门禁",
+    "Checks payment receipt bindings in activation rules": "核验开通规则中的到账凭证绑定",
     "Hosts Pi agent and bridges ACP / external MCP clients": "托管 Pi 助手并桥接 ACP 与外部 MCP 客户端",
     "Hosts local MCP bridge server and request handler": "托管本地 MCP 桥接服务端与请求处理器",
     "Implements Electron IPC channels": "实现 Electron 主进程 IPC 通道",

@@ -255,11 +255,12 @@
         "@earendil-works/pi-ai": "1.5.2",
         "@langfuse/client": "6.2.0",
         "@modelcontextprotocol/sdk": "1.32.2",
-        "tslib": "^2.3.0"
+        "tslib": "^2.3.0",
+        "yaml": "2.9.1",
+        "zod": "4.6.7"
       },
       "devDependencies": {
-        "promptfoo": "0.127.0",
-        "yaml": "2.9.0"
+        "promptfoo": "0.127.0"
       }
     },
     "evidence-fulfillment": {
@@ -324,10 +325,10 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "88403e1c45c38e28c18bf7c2c1e1f5777ae191eefb2542ff194225d7a6873e92",
+    "i18n.zh-CN.json": "ce2a94a819665f651ec08674808fdd7a783f3f04e8824e7f0845df6cef36e0f6",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
-    "model-core-libs.c4": "7dbcb60745e333520c22f09085b984714362d2ccce32868834462f2ffe0b87bc",
+    "model-core-libs.c4": "762a1e570ced040857e0f0a9b585060d8eb4ea18b739ed9246d72e242da3852e",
     "model-desktop-libs.c4": "d53b608249565837e242e2f6691fb708d4b35c0c1ccf44fc45d1f0901f24350c",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
@@ -1315,6 +1316,12 @@
       "target": "evidence.libs.evidence-agent",
       "kind": "inproc",
       "title": "Runs Pi modeling provider against benchmarks"
+    },
+    {
+      "source": "evidence.eval-harness",
+      "target": "evidence.libs.evidence-cel",
+      "kind": "inproc",
+      "title": "Checks payment receipt bindings in activation rules"
     },
     {
       "source": "evidence.eval-harness",

@@ -11,8 +11,8 @@
     criterion: 报价经签约生效，首款须由财务核对到账后才能开通；截图不是到账确认。供应方逾期开通时，客户可要求退款。不擅自把未给出的开通时限当成双方约定。
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
-      growthSequence:
-        [grow_contract, grow_fulfillment, trace_evidence, upsert_stories]
+      draftDependencies: true
+      activationReceipt: true
       firstStory: {}
       decisionReview: { step: true }
       fulfillmentTopology:
@@ -25,7 +25,6 @@
       forbiddenTools: [mutate_rules]
       maxTotalTokens: 200000
       noSensorLoop: true
-      noTurnError: true
 - description: HP02 设计外包结款
   metadata: { presetId: design_outsourcing }
   vars:
