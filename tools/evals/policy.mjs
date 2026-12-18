@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { fullBatches, taskKeys } from './batches.mjs';
 import { catalog } from './check-catalog.mjs';
-import { sameRoute } from './calibration.mjs';
+import { completeCalibrationCoverage, sameRoute } from './calibration.mjs';
 import { judgeReliability } from './judge-attempts.mjs';
 import { key } from '../../libs/evidence-evals/scripts/p5/trials.mjs';
 
@@ -53,6 +53,54 @@ const baselineTiming = (baseline) =>
 
 export function meetsMinimum(passed, total, minimumBasisPoints) {
   return passed * 10_000 >= total * minimumBasisPoints;
+}
+
+// Review inputs only. Approval, identities and the baseline digest must be
+// supplied independently. Unknown costs cannot establish a spending limit.
+export function p5Limits(baseline, approvedBudgetUsd) {
+  const { cost } = usage(baseline.trials, baseline.calibrationCost ?? null);
+  if (
+    !finite(cost) ||
+    cost === 0 ||
+    !finite(approvedBudgetUsd) ||
+    approvedBudgetUsd === 0
+  )
+    throw new Error('Incomplete baseline cost or missing approved budget');
+  return {
+    approvedBudgetUsd,
+    maxCost: Math.min(cost * 1.2, approvedBudgetUsd),
+    criticalCases: [
+      'S02',
+      'S06',
+      'R01',
+      'R04',
+      'R06',
+      'R09',
+      'C08',
+      'C10',
+      'DP01',
+      'OC02',
+    ].map((id) => 'regression/' + id),
+    calibrationMaxAgeHours: 72,
+    hp01MaxRegressionBp: { p50: 1000, p95: 2000 },
+    suites: {
+      regression: {
+        minBasisPoints: 9800,
+        maxLostPasses: 0,
+        maxLostPassesPerCase: 1,
+      },
+      'homepage-presets': {
+        minBasisPoints: 9500,
+        maxLostPasses: 0,
+        maxLostPassesPerCase: 0,
+      },
+      'staged-evolution': {
+        minBasisPoints: 10000,
+        maxLostPasses: 0,
+        maxLostPassesPerCase: 0,
+      },
+    },
+  };
 }
 
 export function validatePolicy(policy, { baseline, inputs }) {
@@ -113,6 +161,25 @@ export function validatePolicy(policy, { baseline, inputs }) {
     throw new Error('Baseline must contain all task keys and native evidence');
   if (!baselineTiming(baseline))
     throw new Error('Incomplete HP01 baseline timing');
+  const limits = p5Limits(baseline, policy.approvedBudgetUsd);
+  if (
+    policy.maxCost > limits.maxCost ||
+    policy.calibrationMaxAgeHours > limits.calibrationMaxAgeHours ||
+    limits.criticalCases.some((id) => !policy.criticalCases.includes(id)) ||
+    ['p50', 'p95'].some(
+      (p) => policy.hp01MaxRegressionBp[p] > limits.hp01MaxRegressionBp[p],
+    )
+  )
+    throw new Error('Policy exceeds reviewed P5 limits');
+  for (const [suite, minimum] of Object.entries(limits.suites)) {
+    const spec = policy.suites[suite];
+    if (
+      spec.minBasisPoints < minimum.minBasisPoints ||
+      spec.maxLostPasses > minimum.maxLostPasses ||
+      spec.maxLostPassesPerCase > minimum.maxLostPassesPerCase
+    )
+      throw new Error('Policy weakens P5 suite limits: ' + suite);
+  }
   return policy;
 }
 
@@ -494,7 +561,8 @@ function currentRoutes(status, calibration) {
     calibration?.runId === status.runId &&
     nonempty(status.judgeFingerprint) &&
     calibration.fingerprint === status.judgeFingerprint &&
-    Array.isArray(calibration.routes)
+    Array.isArray(calibration.routes) &&
+    (status.stage !== 'formal' || completeCalibrationCoverage(calibration))
     ? calibration.routes
     : [];
 }

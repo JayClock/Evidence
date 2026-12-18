@@ -5,6 +5,7 @@ import { catalog } from './check-catalog.mjs';
 import {
   decideGate,
   meetsMinimum,
+  p5Limits,
   reviewIndex,
   trialRoutesMatch,
   usage,
@@ -48,6 +49,7 @@ const trials = expected.map((id) => {
 const inputs = { judge: sha };
 const baseline = {
   runId: 'baseline',
+  calibrationCost: 1,
   inputs,
   finishedAt: '2025-01-01T00:00:00Z',
   trials: trials.map((row) => ({ ...row, pass: true })),
@@ -97,7 +99,12 @@ const options = {
   policy,
   expected,
   trials,
-  calibration: { runId: status.runId, fingerprint: sha, routes: [route] },
+  calibration: {
+    runId: status.runId,
+    fingerprint: sha,
+    routes: [route],
+    coverage: [{ ...route, development: 22, holdout: 8 }],
+  },
 };
 const fail = (row, omission = true) => ({
   ...row,
@@ -495,7 +502,8 @@ test('counts tool first attempts per task and separates verified recovery from s
 });
 
 test('uses the frozen denominators and compares unrounded integer boundaries', () => {
-  assert.equal(validatePolicy(policy, { baseline, inputs }), policy);
+  const reviewed = { ...policy, ...p5Limits(baseline, 10) };
+  assert.equal(validatePolicy(reviewed, { baseline, inputs }), reviewed);
   for (const [pass, total, bp, meets] of [
     [99, 102, 9800, false],
     [100, 102, 9800, true],
@@ -545,7 +553,15 @@ test('requires current calibration even when every judge backend matches the pre
 
 test('allows calibrated automatic routing and checks all attempts including recovered retries', () => {
   const alternate = { provider: 'other', model: 'judge', version: null };
-  const calibration = { ...options.calibration, routes: [route, alternate] };
+  const calibration = {
+    ...options.calibration,
+    routes: [route, alternate],
+    coverage: [route, alternate].map((r) => ({
+      ...r,
+      development: 22,
+      holdout: 8,
+    })),
+  };
   const retry = (first, last) =>
     update(['regression/S07/1'], (row) => ({
       ...row,
@@ -794,4 +810,98 @@ test('rejects absent approvals and baseline drift before a paid run', () => {
       }),
     /all task keys/,
   );
+});
+
+test('requires complete calibration on every formal backend, including rarely used routes', () => {
+  const partial = {
+    ...options.calibration,
+    coverage: [{ ...route, development: 22, holdout: 7 }],
+  };
+  assert.equal(
+    decideGate({ ...options, calibration: partial }).gate,
+    'blocked',
+  );
+  assert.equal(
+    decideGate({
+      ...options,
+      calibration: partial,
+      status: { ...status, stage: 'diagnostic' },
+    }).gate,
+    'completed',
+  );
+});
+
+test('caps signed limits at the reviewed cost, timing, critical case and regression boundaries', () => {
+  const limits = p5Limits(baseline, 10);
+  const signed = { ...policy, ...limits };
+  assert.equal(limits.maxCost, usage(baseline.trials, 1).cost * 1.2);
+  assert.equal(p5Limits(baseline, 2).maxCost, 2);
+  assert.equal(limits.criticalCases.length, 10);
+  assert.equal(limits.calibrationMaxAgeHours, 72);
+  assert.deepEqual(limits.hp01MaxRegressionBp, { p50: 1000, p95: 2000 });
+  for (const changed of [
+    { approvedBudgetUsd: undefined },
+    { approvedBudgetUsd: 1 },
+    { maxCost: limits.maxCost + 0.001 },
+    { calibrationMaxAgeHours: 73 },
+    { criticalCases: limits.criticalCases.slice(1) },
+    { hp01MaxRegressionBp: { p50: 1001, p95: 2000 } },
+    { hp01MaxRegressionBp: { p50: 1000, p95: 2001 } },
+    ...Object.keys(limits.suites).flatMap((suite) =>
+      ['minBasisPoints', 'maxLostPasses', 'maxLostPassesPerCase'].map(
+        (field) => ({
+          suites: {
+            ...limits.suites,
+            [suite]: {
+              ...limits.suites[suite],
+              [field]:
+                limits.suites[suite][field] +
+                (field === 'minBasisPoints' ? -1 : 1),
+            },
+          },
+        }),
+      ),
+    ),
+  ])
+    assert.throws(
+      () => validatePolicy({ ...signed, ...changed }, { baseline, inputs }),
+      /limits|budget|suite policy/,
+    );
+  for (const incomplete of [
+    { calibrationCost: undefined },
+    { calibrationCost: null },
+    {
+      trials: update(['regression/S07/1'], (row) => ({
+        ...row,
+        judgeCost: null,
+      })),
+    },
+  ])
+    assert.throws(
+      () => p5Limits({ ...baseline, ...incomplete }, 10),
+      /baseline cost/,
+    );
+});
+
+test('permits one ordinary regression loss only if offset within the suite and never for a critical case', () => {
+  const reviewed = { ...policy, ...p5Limits(baseline, 10) };
+  const decide = (previous, now) =>
+    decideGate({
+      ...options,
+      policy: reviewed,
+      baseline: {
+        ...baseline,
+        trials: baseline.trials.map((t) =>
+          previous.includes(t.rowId) ? { ...t, pass: false } : t,
+        ),
+      },
+      trials: update(now, fail),
+    });
+  const a = ['regression/S07/0'];
+  const b = ['regression/V01/0', 'regression/V01/1'];
+  assert.equal(decide([], a).gate, 'failed');
+  assert.equal(decide(b, a).gate, 'passed');
+  assert.equal(decide(b, [...a, 'regression/S07/1']).gate, 'blocked');
+  for (const id of reviewed.criticalCases)
+    assert.equal(decide(b, [id + '/0']).gate, 'failed');
 });
