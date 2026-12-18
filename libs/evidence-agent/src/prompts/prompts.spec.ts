@@ -13,6 +13,11 @@ import {
 } from './index.js';
 
 describe('evidence modeling instructions', () => {
+  it('preserves readers when authored reads replace automatic ones', () => {
+    expect(MODELING_PROMPT).toMatch(
+      /同一路由的自动查阅步骤.*保留原有读者的查阅步骤.*实际权限差异/,
+    );
+  });
   it('preserves the full prompt and omits only the requested sections', () => {
     const leading = [
       ROLE_PROMPT,
