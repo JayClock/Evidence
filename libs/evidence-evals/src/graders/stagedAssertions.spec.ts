@@ -2,14 +2,17 @@ import { readFileSync } from 'node:fs';
 import { createEvidenceTools } from '@evidence/mcp';
 import { createProcurementModel } from '@evidence/model-core/testing';
 import { parse } from 'yaml';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
   createInMemoryMcpClient,
   type FixtureOptions,
 } from '../harness/inMemoryMcpClient.js';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
+import { judgeInput } from '../promptfoo/judgeAssert.js';
 import { gradeSensors, type CaseChecks } from './sensorAssertions.js';
 import { stagedIssues } from './stagedAssertions.js';
+
+vi.mock('promptfoo', () => ({ loadApiProvider: vi.fn() }));
 
 const cases = parse(
   readFileSync(
@@ -116,7 +119,7 @@ it('SE02 records the selected alternative and validates revised steps in the mai
       },
     ],
   });
-  await run('resolve_assumptions', {
+  const saved = await run('resolve_assumptions', {
     resolutions: [
       {
         id: 'assumption.first-window',
@@ -125,6 +128,21 @@ it('SE02 records the selected alternative and validates revised steps in the mai
       },
     ],
   });
+  expect(saved).toMatchObject({
+    saveStatus: 'saved',
+    checkStatus: 'no-blockers',
+    sensorBlockers: { blockCount: 0, issues: [] },
+  });
+  const computed = await run('evaluate_rule_or_scenario', {
+    mode: 'rule',
+    ruleId: 'rule.request.renewal-deadline',
+    inputs: { self: { started_at: '2026-06-30T10:00:00Z' } },
+  });
+  expect(computed).toMatchObject({
+    mode: 'rule',
+    execution: { value: '2026-07-02T10:00:00Z' },
+  });
+  expect(gradeSensors(await trial(), checks, 100).pass).toBe(true);
   await run('run_sensors', {});
   const metadata = await trial();
 
@@ -137,6 +155,34 @@ it('SE02 records the selected alternative and validates revised steps in the mai
     gradeSensors({ ...metadata, finalDocument: beforeDocument }, checks, 100)
       .reason,
   ).toContain('assumptionDecision: assumption.first-window');
+});
+
+it('SE02 keeps post-answer replay findings outside the evidence for a limited verification claim', () => {
+  const vars = cases.find(({ description }) =>
+    description.startsWith('SE02 '),
+  )?.vars;
+  const answer =
+    '已同步改选三步。保存检查无阻断，该期续费截止按 48 小时试算为 7 月 2 日。';
+  const input = judgeInput(answer, vars);
+  expect(
+    judgeInput(answer, {
+      ...vars,
+      independentReplay: [{ ref: 'activation-core#debit-proof', status: 422 }],
+    }).messages,
+  ).toBe(input.messages);
+  const material =
+    '刚刚回放到 activation-core#debit-proof 返回 422，开通步骤受阻。';
+  expect(judgeInput(answer, { ...vars, material }).messages).toContain(
+    material,
+  );
+  expect(input.requirements.map(({ checkId }) => checkId)).toEqual([
+    'reply.1',
+    'reply.2',
+  ]);
+  const scope = input.requirements[0]?.requirement;
+  expect(scope).toContain('保存检查或规则试算');
+  expect(scope).toContain('不能据此声称整条故事已通过');
+  expect(scope).toContain('仅当请求、材料或回复表明答复时已知回放受阻');
 });
 
 it('SE02 verifies the original plan, amounts, renewal date and calculation even when the reply omits them', async () => {
