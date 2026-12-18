@@ -169,6 +169,15 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('distinguishes ledger coverage from mandatory field presence', () => {
+    expect(MODELING_PROMPT).toMatch(
+      /结算、对账、成本核算、权责或争议举证[^。]+keyData: true[^。]+纯展示或辅助字段可省略/,
+    );
+    expect(MODELING_PROMPT).toMatch(
+      /手续费[^。]+keyData: true 和 required: false/,
+    );
+  });
+
   it('asks about acceptance of external proof according to the existing agreement', () => {
     expect(CLARIFICATION_PROMPT).toMatch(
       /依据已明确时，只核对新凭证能否满足现有要求。依据不明时，先问双方凭什么认定履约完成或放行下一步/,
