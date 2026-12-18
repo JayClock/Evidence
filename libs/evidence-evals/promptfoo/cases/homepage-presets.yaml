@@ -23,9 +23,6 @@
           minCompensationPairs: 1,
         }
       forbiddenTools: [mutate_rules]
-      maxLlmTurns: 6
-      maxLatencyMs: 135000
-      maxFirstInputTokens: 24000
       maxTotalTokens: 200000
       noSensorLoop: true
       noTurnError: true
