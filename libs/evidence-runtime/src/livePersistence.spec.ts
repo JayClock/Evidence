@@ -50,7 +50,7 @@ describe('live persistence', () => {
       }),
     );
   });
-  it('debounces in main, serializes active writes and retains the latest waiting revision', async () => {
+  it('debounces in the runtime, serializes active writes and retains the latest waiting revision', async () => {
     const { lane, write, enqueue, committed } = setup();
     let finish!: (result: ReturnType<typeof saved>) => void;
     write.mockImplementationOnce(

@@ -23,6 +23,9 @@ model {
         platform 'node'
         scope 'shared'
       }
+      -[inproc]-> evidence.libs.evidence-protocol 'Consumes versioned editor requests'
+      -[inproc]-> evidence.libs.evidence-model-session 'Owns model history, transactions and checkpoints'
+      -[inproc]-> evidence.libs.evidence-agent 'Reconciles read stories on edit'
       -[inproc]-> evidence.libs.evidence-model-io 'Opens workspaces and conditionally commits model sources'
       -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Scaffolds workspace delivery policy'
       -[inproc]-> evidence.libs.evidence-schema 'Shares domain document types'

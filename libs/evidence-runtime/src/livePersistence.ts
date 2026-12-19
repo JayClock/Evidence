@@ -1,11 +1,34 @@
-import type {
-  LivePersistenceInput,
-  PersistenceResult,
-  PersistenceState,
-  PersistenceStatus,
-  WriteProjectResult,
-} from '@evidence/desktop-contracts/projects';
 import type { DomainModelDocument } from '@evidence/schema';
+
+export interface LivePersistenceInput {
+  persistenceId: string;
+  revision: number;
+  document: DomainModelDocument;
+}
+
+export type PersistenceResult =
+  | { success: true }
+  | { success: false; error: string };
+
+export type PersistenceState =
+  | { kind: 'queued' | 'writing' | 'persisted' }
+  | { kind: 'conflict' | 'failed'; error: string };
+
+export type PersistenceStatus = PersistenceState & {
+  persistenceId: string;
+  revision: number;
+};
+
+export type WriteProjectResult =
+  | {
+      success: true;
+      written: readonly string[];
+      unchanged: readonly string[];
+      removed: readonly string[];
+      sourceDigest: string;
+      savedDocument?: DomainModelDocument;
+    }
+  | { success: false; error: string; conflict?: true };
 
 export const PERSISTENCE_DEBOUNCE_MS = 400;
 
@@ -30,7 +53,7 @@ type Options = {
 };
 
 /** A workspace has at most one writer and one waiting snapshot. The queue lives
- * in main so unmounting or closing a renderer cannot cancel a pending debounce. */
+ * in the host so unmounting or closing a renderer cannot cancel a pending debounce. */
 export function createLivePersistence({
   id,
   rootPath,

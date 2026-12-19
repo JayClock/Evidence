@@ -8,7 +8,7 @@ export {
   type ProjectStore,
 } from './projectStoreService.js';
 export { createProjectEditorService } from './projectEditorService.js';
-export type { PersistedModel } from './livePersistence.js';
+export type { PersistedModel } from '@evidence/runtime';
 export { createStarterModels } from './starterModels.js';
 export { createArtifactPipeline } from './artifactPipelineService.js';
 export {

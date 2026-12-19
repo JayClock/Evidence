@@ -8,10 +8,7 @@ import type {
   ProjectSourceHandoff,
   PersistenceStatus,
 } from '@evidence/desktop-contracts/projects';
-import {
-  createLivePersistence,
-  type PersistedModel,
-} from './livePersistence.js';
+import { createLivePersistence, type PersistedModel } from '@evidence/runtime';
 import type { ProjectStore } from './projectStoreService.js';
 
 export function createProjectEditorService<

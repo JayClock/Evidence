@@ -1382,12 +1382,21 @@ importers:
 
   libs/evidence-runtime:
     dependencies:
+      '@evidence/agent':
+        specifier: workspace:*
+        version: link:../evidence-agent
       '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../evidence-delivery-pipeline
       '@evidence/model-io':
         specifier: workspace:*
         version: link:../evidence-model-io
+      '@evidence/model-session':
+        specifier: workspace:*
+        version: link:../evidence-model-session
+      '@evidence/protocol':
+        specifier: workspace:*
+        version: link:../evidence-protocol
       '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema

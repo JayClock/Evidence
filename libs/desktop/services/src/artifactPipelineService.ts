@@ -5,7 +5,7 @@ import {
   syncDesktopArtifacts,
   type DesktopArtifactOptions,
 } from './syncDesktopArtifacts.js';
-import type { PersistedModel } from './livePersistence.js';
+import type { PersistedModel } from '@evidence/runtime';
 
 type Job = {
   snapshot: PersistedModel;

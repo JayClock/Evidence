@@ -80,6 +80,7 @@ export interface ModelSession {
     transactions: readonly CommittedOperatorTransaction[],
     turn: ModelTurn,
   ): void;
+  captureCheckpoint(turnId: string): void;
   getCheckpoints(): readonly TurnCheckpoint[];
   restoreCheckpoint(turnId: string, position?: 'before' | 'after'): boolean;
   undo(): boolean;
@@ -351,6 +352,23 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     applyCommittedTransaction: (transaction, turn) =>
       apply([transaction], turn),
     applyCommittedTurn: apply,
+    captureCheckpoint(turnId) {
+      assertWritable();
+      if (checkpoints.some((entry) => entry.turnId === turnId))
+        throw new Error('Duplicate checkpoint');
+      checkpoints = [
+        ...checkpoints,
+        {
+          turnId,
+          beforeDocument: document,
+          afterDocument: document,
+          transactions: [],
+          summary: 'Checkpoint',
+          createdAt: Date.now(),
+          changes: documentChanges(document, document),
+        },
+      ].slice(-historyLimit);
+    },
     getCheckpoints: () => checkpoints,
     restoreCheckpoint: (turnId, position = 'before') => {
       if (writeLocks !== 0) return false;

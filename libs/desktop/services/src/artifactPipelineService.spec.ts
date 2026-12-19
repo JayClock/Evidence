@@ -17,7 +17,7 @@ import {
 import { buildDelivery } from '@evidence/api';
 import { renderDeliverables } from '@evidence/delivery-pipeline';
 import { createArtifactPipeline } from './artifactPipelineService.js';
-import { createLivePersistence } from './livePersistence.js';
+import { createLivePersistence } from '@evidence/runtime';
 import { createProjectStore } from './projectStoreService.js';
 
 let root: string;

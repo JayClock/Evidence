@@ -337,10 +337,10 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "6575a18e04649db2e6a64af5125c23721f28f69b4b09e292b4df9e37f70cd6c5",
+    "i18n.zh-CN.json": "f881cd08353278b5bb67b9916ca0fc800d99300b8af97c6a19a630d66d32723c",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
-    "model-core-libs.c4": "3fb94b1ad0c60deaf7d52e566d78b17bf7ab5617e1e4d5cd04a7eae9e7ae98e9",
+    "model-core-libs.c4": "54c6401af0ba1dba4f80158a4eec31212d259e36a5dc5e34690df83e35fcb289",
     "model-desktop-libs.c4": "f4c3aad520748f5f64e64f0175d8d612138ec24d23688853015f042724ee1fa9",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
@@ -2122,6 +2122,12 @@
     },
     {
       "source": "evidence.libs.evidence-runtime",
+      "target": "evidence.libs.evidence-agent",
+      "kind": "inproc",
+      "title": "Reconciles read stories on edit"
+    },
+    {
+      "source": "evidence.libs.evidence-runtime",
       "target": "evidence.libs.evidence-delivery-pipeline",
       "kind": "inproc",
       "title": "Scaffolds workspace delivery policy"
@@ -2131,6 +2137,18 @@
       "target": "evidence.libs.evidence-model-io",
       "kind": "inproc",
       "title": "Opens workspaces and conditionally commits model sources"
+    },
+    {
+      "source": "evidence.libs.evidence-runtime",
+      "target": "evidence.libs.evidence-model-session",
+      "kind": "inproc",
+      "title": "Owns model history, transactions and checkpoints"
+    },
+    {
+      "source": "evidence.libs.evidence-runtime",
+      "target": "evidence.libs.evidence-protocol",
+      "kind": "inproc",
+      "title": "Consumes versioned editor requests"
     },
     {
       "source": "evidence.libs.evidence-runtime",

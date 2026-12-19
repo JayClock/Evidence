@@ -6,10 +6,19 @@
       "path": "../evidence-schema/tsconfig.lib.json"
     },
     {
+      "path": "../evidence-protocol/tsconfig.lib.json"
+    },
+    {
+      "path": "../evidence-model-session/tsconfig.lib.json"
+    },
+    {
       "path": "../evidence-model-io/tsconfig.lib.json"
     },
     {
       "path": "../evidence-delivery-pipeline/tsconfig.lib.json"
+    },
+    {
+      "path": "../evidence-agent/tsconfig.lib.json"
     }
   ],
   "exclude": [
