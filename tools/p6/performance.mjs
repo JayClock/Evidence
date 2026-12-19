@@ -1,7 +1,15 @@
+import { children, processes, summary } from './performance-metrics.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import {
@@ -23,7 +31,16 @@ console.log(run);
 const count = Number(process.argv[2] ?? 30),
   warmup = count === 30 ? 5 : 0;
 assert(Number.isSafeInteger(count) && count > 0);
+const mode = process.argv[3] ?? 'fresh';
+assert(
+  ['fresh', 'same', 'alternate', 'delivered'].includes(mode),
+  'Expected fresh, same, alternate or delivered',
+);
 const report = {
+  mode,
+  node: process.version,
+  memorySource:
+    process.platform === 'win32' ? 'Win32_Process.WorkingSetSize' : 'ps rss',
   sha,
   platform: process.platform,
   arch: process.arch,
@@ -34,27 +51,6 @@ const report = {
 };
 const save = () =>
   writeFileSync(join(run, 'performance.json'), JSON.stringify(report, null, 2));
-const ps = () =>
-  execFileSync('ps', ['-axo', 'pid=,ppid=,rss='], { encoding: 'utf8' })
-    .trim()
-    .split(String.fromCharCode(10))
-    .map((row) => row.trim().split(/ +/).map(Number));
-function children(pid) {
-  const tree = ps(),
-    ids = new Set([pid]);
-  let prior;
-  do {
-    prior = ids.size;
-    for (const [child, parent] of tree) if (ids.has(parent)) ids.add(child);
-  } while (prior !== ids.size);
-  return {
-    processCount: ids.size,
-    rssKiB: tree
-      .filter(([child]) => ids.has(child))
-      .reduce((sum, row) => sum + row[2], 0),
-    pids: ids,
-  };
-}
 const last = new Set();
 try {
   await withDesktop(
@@ -85,11 +81,29 @@ try {
           )
         ).success,
       );
+      let previousClose;
+      // Keep the original fresh-directory timing. In all other modes copy the
+      // fixtures before starting the clock, including the first warmup.
+      const dirs =
+        mode === 'same' ? 1 : mode === 'alternate' ? 2 : count + warmup;
+      const roots = Array.from({ length: dirs }, (_, i) =>
+        join(temp, '采购项目 ' + i),
+      );
+      if (mode !== 'fresh')
+        for (const dir of roots) cpSync(fixture, dir, { recursive: true });
+      const lockDir = join(temp, '.evidence-runtime/writers');
+      const writers = () =>
+        existsSync(lockDir) ? readdirSync(lockDir).length : 0;
       for (let i = 0; i < count + warmup; i++) {
-        root = join(temp, '采购项目 ' + i);
-        cpSync(fixture, root, { recursive: true });
+        root = roots[i % dirs];
+        if (mode === 'fresh') cpSync(fixture, root, { recursive: true });
         const t = performance.now();
+        let pageCreated;
+        dashboard.context().once('page', () => {
+          pageCreated = performance.now();
+        });
         const page = await openEditor(dashboard, root);
+        const storyReady = performance.now();
         try {
           const story = page.getByRole('region', { name: '业务故事' });
           const d = { page, story, click: (button) => button.click() };
@@ -112,6 +126,18 @@ try {
           const form = page.getByRole('dialog', { name: rename });
           const label = '采购订单' + i;
           await form.getByRole('textbox', { name: '对象名称' }).fill(label);
+          if (mode === 'delivered')
+            await page.evaluate(() => {
+              window.deliveryReady = false;
+              const off = window.evidenceAPI.projects.onArtifactStatus(
+                ({ revision, delivery }) => {
+                  if (revision > 0 && delivery.kind === 'synced') {
+                    off();
+                    window.deliveryReady = true;
+                  }
+                },
+              );
+            });
           const start = performance.now();
           await form.getByRole('button', { name: '保存' }).click();
           const displayed = node
@@ -130,11 +156,28 @@ try {
           })();
           const [renameMs, saveMs] = await Promise.all([displayed, saved]);
           await page.getByRole('radio', { name: '业务视角' }).click();
+          let deliveredMs;
+          if (mode === 'delivered') {
+            await page.waitForFunction(() => window.deliveryReady, undefined, {
+              timeout: 60000,
+            });
+            deliveredMs = performance.now() - start;
+          }
           const memory = children(pid);
           for (const child of memory.pids) last.add(child);
+          const closeStarted = performance.now();
           await page.close({ runBeforeUnload: true });
           if (!page.isClosed()) await page.waitForEvent('close');
+          const closed = performance.now();
           const sample = {
+            pageCreatedMs: pageCreated - t,
+            readyMs: storyReady - t,
+            ...(previousClose !== undefined && {
+              switchMs: opened - previousClose,
+            }),
+            closeMs: closed - closeStarted,
+            ...(deliveredMs !== undefined && { deliveredMs }),
+            writerEntriesAfterClose: writers(),
             openMs: opened - t,
             storyMs: shown - opened,
             renameMs,
@@ -143,6 +186,7 @@ try {
             processes: memory.processCount,
             afterClose: children(pid).processCount,
           };
+          previousClose = closeStarted;
           console.log(i, JSON.stringify(sample));
           if (i >= warmup) report.samples.push(sample);
           save();
@@ -154,20 +198,18 @@ try {
           throw error;
         }
       }
+      // Close may detach a saved workspace while publication still holds its
+      // writer lease. Measure that tail separately before shutting down the app.
+      const until = performance.now() + 90000;
+      while (writers() && performance.now() < until) await delay(20);
+      assert.equal(writers(), 0, 'workspace lease still held after last close');
+      report.lastReleaseMs = performance.now() - previousClose;
     },
   );
   await delay(800);
-  report.survivors = ps().filter(([pid]) => last.has(pid)).length;
+  report.survivors = processes().filter(([pid]) => last.has(pid)).length;
   assert.equal(report.survivors, 0);
-  report.summary = Object.fromEntries(
-    Object.keys(report.samples[0]).map((key) => {
-      const values = report.samples
-        .map((sample) => sample[key])
-        .sort((a, b) => a - b);
-      const p = (q) => values[Math.ceil(values.length * q) - 1];
-      return [key, { p50: p(0.5), p95: p(0.95), peak: p(1) }];
-    }),
-  );
+  report.summary = summary(report.samples);
   report.status = 'passed';
   console.log(report.summary);
 } finally {
