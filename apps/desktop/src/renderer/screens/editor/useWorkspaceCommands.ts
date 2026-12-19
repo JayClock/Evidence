@@ -12,17 +12,37 @@ import type { EditorSessionController } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
+import type { EditorPlayback } from './useEditorPlayback';
+
+interface WorkspaceCommandPorts {
+  checkAgain: () => void;
+  checking: boolean;
+  openNextTriage?: () => void;
+  openChainDebug?: () => void;
+  searchFlows: () => void;
+  openComparison?: () => void;
+  openLifecycle?: () => void;
+}
 
 export const useWorkspaceCommands = (
   session: EditorSessionController,
   surfaces: EditorSurfaces,
   modeling: EditorModeling,
   requestZoom: CanvasNavigation['requestZoom'],
-  checkAgain: () => void,
-  checking: boolean,
-  openNextTriage?: () => void,
+  playback: EditorPlayback,
+  ports: WorkspaceCommandPorts,
 ) => {
   const { state, flush } = session;
+  const {
+    checkAgain,
+    checking,
+    openNextTriage,
+    openChainDebug,
+    searchFlows,
+    openComparison,
+    openLifecycle,
+  } = ports;
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const {
     layout,
     ledgerOpen,
@@ -33,9 +53,7 @@ export const useWorkspaceCommands = (
     toggleDelivery,
     showDelivery,
     selectedFlowId,
-    openChainDebug,
     escapeFlow,
-    returnToCanvas,
     allowModelAction,
   } = surfaces;
   const { ai, modelActionsBlocked, focusComposer, closeCanvasAi, threadOpen } =
@@ -61,6 +79,7 @@ export const useWorkspaceCommands = (
       canUndo: !modelActionsBlocked && state.canUndo,
       canRedo: !modelActionsBlocked && state.canRedo,
       checking,
+      canFlush: !modelActionsBlocked && state.persistence.kind !== 'conflict',
       hasSelection: state.selection.kind !== 'none',
     }),
     [
@@ -68,6 +87,7 @@ export const useWorkspaceCommands = (
       state.canUndo,
       state.canRedo,
       state.selection.kind,
+      state.persistence.kind,
       checking,
     ],
   );
@@ -91,6 +111,12 @@ export const useWorkspaceCommands = (
       openNextTriage,
       toggleCanvasLens,
       toggleSidebar,
+      toggleCompanionGraph,
+      searchFlows,
+      openComparison,
+      openLifecycle,
+      showShortcuts: () => setShortcutsOpen(true),
+      openSettings: ai?.openUnifiedSettings,
       zoomToSelection: () => requestZoom('selection'),
       openDelivery: showDelivery,
       rerunSensors: checkAgain,
@@ -109,6 +135,11 @@ export const useWorkspaceCommands = (
       allowModelAction,
       toggleCanvasLens,
       toggleSidebar,
+      toggleCompanionGraph,
+      searchFlows,
+      openComparison,
+      openLifecycle,
+      ai?.openUnifiedSettings,
     ],
   );
 
@@ -130,17 +161,29 @@ export const useWorkspaceCommands = (
     return commands;
   }, [registeredCommands, ai]);
 
+  const available = (id: string) => {
+    const command = commands.find((item) => item.id === id);
+    return command?.disabled ? undefined : command?.perform;
+  };
   const { domainFocus, exitDomain } = surfaces;
+  const readingStory = surfaces.stageView.kind === 'story';
   const shortcuts = {
-    undo: commandHandlers.undo,
-    redo: commandHandlers.redo,
-    flush: commandHandlers.flush,
+    undo: available('model.undo'),
+    redo: available('model.redo'),
+    flush: available('model.flush'),
     openCommandPalette: () => setPaletteOpen(true),
-    focusComposer,
+    openSettings: available('view.settings'),
+    handoffModal: surfaces.handoffModal,
+    focusComposer: available('model.storming'),
+    closeTemporaryPane:
+      layout.sidebarOverlay || layout.companionOverlay
+        ? layout.closeOverlay
+        : undefined,
     closeCanvasAi: threadOpen ? closeCanvasAi : undefined,
-    rerunSensors: checkAgain,
-    toggleDelivery,
-    focusCanvas: returnToCanvas,
+    rerunSensors: available('diagnostics.rerun'),
+    toggleDelivery: deliveryOpen
+      ? toggleDelivery
+      : available('delivery.contract'),
     clearSelection: () => {
       if (!selectedFlowId && !ledgerOpen && !deliveryOpen)
         state.session.clearSelection();
@@ -149,11 +192,19 @@ export const useWorkspaceCommands = (
     zoomOut: () => requestZoom('out'),
     resetZoom: () => requestZoom('reset'),
     fitCanvas: () => requestZoom('fit'),
-    zoomToSelection: () => requestZoom('selection'),
-    toggleCompanionGraph,
-    toggleCanvasLens,
-    toggleSidebar,
-    toggleLedger: ledgerOpen ? closeLedger : openLedger,
+    zoomToSelection: available('view.zoom-selection'),
+    toggleCompanionGraph: available('view.companion'),
+    toggleCanvasLens: available('view.canvas-lens'),
+    toggleSidebar: available('view.sidebar'),
+    toggleLedger: ledgerOpen ? closeLedger : available('view.entity-ledger'),
+    previousStep:
+      readingStory && playback.story.canPrevious
+        ? playback.story.previous
+        : undefined,
+    nextStep:
+      readingStory && playback.story.canNext ? playback.story.next : undefined,
+    back: playback.controls.navigation?.back,
+    forward: playback.controls.navigation?.forward,
     escapeFlow: domainFocus
       ? exitDomain
       : surfaces.stageView.kind === 'variation_compare'
@@ -165,5 +216,13 @@ export const useWorkspaceCommands = (
 
   useEditorShortcuts(shortcuts);
 
-  return { commands, commandTargets, paletteOpen, setPaletteOpen };
+  return {
+    commands,
+    commandTargets,
+    paletteOpen,
+    setPaletteOpen,
+    shortcutsOpen,
+    setShortcutsOpen,
+    recheckCommand: commands.find(({ id }) => id === 'diagnostics.rerun')!,
+  };
 };

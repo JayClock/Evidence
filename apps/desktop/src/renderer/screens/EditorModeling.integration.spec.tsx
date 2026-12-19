@@ -1617,7 +1617,8 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
     fireEvent.keyDown(window, { key: '1', metaKey: true });
     fireEvent.keyDown(window, { key: 'K', metaKey: true, shiftKey: true });
-    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveFocus();
+    const composer = await screen.findByRole('textbox', { name: '业务场景' });
+    await waitFor(() => expect(composer).toHaveFocus());
     const reopened = screen.getByRole('region', { name: '画布 AI 对话' });
     expect(reopened).toHaveTextContent('核对业务全景');
     expect(reopened).toHaveTextContent('已核对业务全景');

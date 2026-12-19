@@ -188,11 +188,11 @@ describe('EditorScreen stage navigation', () => {
 
     for (let x = 0; x < 20; x++)
       fireEvent.pointerMove(world(), { clientX: x, clientY: 50 });
-    fireEvent.keyDown(window, { key: '0', metaKey: true });
+    fireEvent.keyDown(world(), { key: '0', metaKey: true });
     await waitFor(() => expect(world().style.transform).toContain('scale(1)'));
 
     const reset = world().style.transform;
-    fireEvent.keyDown(window, { code: 'Digit1', shiftKey: true });
+    fireEvent.keyDown(world(), { code: 'Digit1', shiftKey: true });
     await waitFor(() => expect(world().style.transform).not.toBe(reset));
     for (const request of requests) expect(request).not.toHaveBeenCalled();
   });

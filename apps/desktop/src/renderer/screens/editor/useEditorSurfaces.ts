@@ -37,32 +37,117 @@ export const useEditorSurfaces = (
   const lens = useWorkbenchLens(preferences);
   const { showReview, showEngineering, closeDelivery } = lens;
   const [chainDebugOpen, setChainDebugOpen] = useState(false);
+  const [chainSessionOpen, setChainSessionOpen] = useState(false);
   const [ledgerOpen, setLedgerOpen] = useState(false);
+  const origins = useRef<
+    Partial<Record<'chain' | 'delivery' | 'ledger', HTMLElement>>
+  >({});
+  const modalSuccessor = useRef<{
+    surface: 'delivery' | 'ledger';
+    run: () => void;
+  }>(undefined);
+  const restoring = useRef(true);
   const layout = useWorkspaceLayoutState(
-    chainDebugOpen &&
-      lens.canvasLens === 'engineering' &&
-      !lens.deliveryOpen &&
-      !ledgerOpen,
+    chainDebugOpen && lens.canvasLens === 'engineering',
   );
+  const { workspaceRef } = layout;
+  const rememberFocus = useCallback((surface: keyof typeof origins.current) => {
+    const active = document.activeElement;
+    origins.current[surface] =
+      active instanceof HTMLElement && active !== document.body
+        ? active
+        : undefined;
+  }, []);
+  const restoreSurfaceFocus = (
+    event: Event,
+    surface: keyof typeof origins.current,
+  ) => {
+    event.preventDefault();
+    const successor = modalSuccessor.current;
+    if (successor?.surface === surface) modalSuccessor.current = undefined;
+    const origin = origins.current[surface];
+    delete origins.current[surface];
+    if (surface === 'chain' && !restoring.current) return;
+    const workspace = workspaceRef.current;
+    if (
+      !workspace ||
+      document.querySelector(
+        '[role="dialog"][data-state="open"]:not([data-workbench-chain-debug])',
+      )
+    )
+      return;
+    if (
+      origin?.isConnected &&
+      !origin.closest(
+        '[hidden], [inert], [data-state="closed"][data-workbench-pane], :disabled',
+      )
+    ) {
+      origin.focus({ preventScroll: true });
+      if (document.activeElement === origin) {
+        if (successor?.surface === surface) successor.run();
+        return;
+      }
+    }
+    const reading = workspace.querySelector<HTMLElement>(
+      '[data-workbench-story-reading]:not([hidden], [inert] *)',
+    );
+    const fallback =
+      reading?.querySelector<HTMLElement>('[aria-current="step"]') ??
+      reading?.querySelector<HTMLElement>('h1[tabindex]') ??
+      workspace.querySelector<HTMLElement>(
+        `[data-workbench-trigger="${surface}"]:not(:disabled)`,
+      );
+    fallback?.focus({ preventScroll: true });
+    if (!fallback || document.activeElement !== fallback)
+      workspace.focus({ preventScroll: true });
+    if (successor?.surface === surface) successor.run();
+  };
+  const closeChainDebug = useCallback(() => {
+    setChainDebugOpen(false);
+    setChainSessionOpen(false);
+  }, []);
+  const suspendChainDebug = useCallback(() => {
+    restoring.current = false;
+    setChainDebugOpen(false);
+  }, []);
+  const giveUpChainFocus = useCallback(() => {
+    restoring.current = false;
+    closeChainDebug();
+  }, [closeChainDebug]);
   useLayoutEffect(() => {
-    if (lens.canvasLens === 'business') setChainDebugOpen(false);
-  }, [lens.canvasLens]);
+    if (lens.canvasLens === 'business') closeChainDebug();
+  }, [lens.canvasLens, closeChainDebug]);
   const openChainDebug = useCallback(() => {
+    if (!chainDebugOpen) rememberFocus('chain');
+    restoring.current = true;
     closeDelivery();
     setLedgerOpen(false);
     showEngineering();
+    setChainSessionOpen(true);
     setChainDebugOpen(true);
-  }, [closeDelivery, showEngineering]);
+  }, [chainDebugOpen, closeDelivery, rememberFocus, showEngineering]);
   const openLedger = useCallback(() => {
+    rememberFocus('ledger');
     closeDelivery();
     setLedgerOpen(true);
-  }, [closeDelivery]);
+  }, [closeDelivery, rememberFocus]);
   const { showDelivery: showDeliverySheet } = lens;
   const showDelivery = useCallback(() => {
+    rememberFocus('delivery');
     setLedgerOpen(false);
     showDeliverySheet();
-  }, [showDeliverySheet]);
+  }, [rememberFocus, showDeliverySheet]);
+  const toggleDelivery = lens.deliveryOpen ? closeDelivery : showDelivery;
   const closeLedger = useCallback(() => setLedgerOpen(false), []);
+  const handoffModal = (run: () => void) => {
+    if (lens.deliveryOpen) {
+      modalSuccessor.current = { surface: 'delivery', run };
+      closeDelivery();
+    } else if (ledgerOpen) {
+      modalSuccessor.current = { surface: 'ledger', run };
+      closeLedger();
+    }
+  };
   const [stageView, setStageView] = useState<StoryStageView>({
     kind: 'story',
     flowId: null,
@@ -160,7 +245,6 @@ export const useEditorSurfaces = (
     restoreStepReceipt();
     canvasStageRef.current?.focus({ preventScroll: true });
   }, [restoreStepReceipt]);
-  const workspaceRef = useRef<HTMLDivElement>(null);
   const returnToCanvas = useCallback(() => {
     const canvas = canvasStageRef.current;
     if (canvas === null) return;
@@ -193,9 +277,15 @@ export const useEditorSurfaces = (
   return {
     ...lens,
     showDelivery,
+    toggleDelivery,
     chainDebugOpen,
-    setChainDebugOpen,
+    chainSessionOpen,
+    closeChainDebug,
+    giveUpChainFocus,
+    suspendChainDebug,
     openChainDebug,
+    restoreSurfaceFocus,
+    handoffModal,
     ledgerOpen,
     openLedger,
     closeLedger,

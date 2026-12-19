@@ -140,12 +140,15 @@ function StepTabs({
       event.defaultPrevented ||
       event.key !== 'Enter' ||
       !(event.metaKey || event.ctrlKey) ||
+      event.altKey ||
+      event.shiftKey ||
       event.repeat ||
       event.nativeEvent.isComposing ||
+      event.nativeEvent.keyCode === 229 ||
       !(event.target instanceof Element) ||
       !event.currentTarget.contains(event.target) ||
       event.target.closest(
-        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="combobox"]',
+        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="combobox"], [role="separator"], [role="listbox"], [role="menu"], [role="dialog"]:not([data-workbench-chain-debug])',
       )
     )
       return;
@@ -159,7 +162,7 @@ function StepTabs({
       onValueChange={(value) => {
         if (value === 'positive' || value === 'negative') setMode(value);
       }}
-      onKeyDownCapture={onKeyDown}
+      onKeyDown={onKeyDown}
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
     >
       <TabsList

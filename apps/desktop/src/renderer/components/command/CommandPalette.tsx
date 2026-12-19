@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import {
   CommandDialog,
@@ -33,6 +33,7 @@ export interface CommandPaletteProps {
   commands: readonly Command[];
   targets: readonly CommandTarget[];
   onFocusTarget: (nodeId: string) => void;
+  restoreFocus?: () => void;
 }
 
 /**
@@ -50,8 +51,15 @@ export const CommandPalette = ({
   commands,
   targets,
   onFocusTarget,
+  restoreFocus,
 }: CommandPaletteProps) => {
   const [query, setQuery] = useState('');
+  const pendingAction = useRef<() => void>(undefined);
+  useLayoutEffect(() => {
+    return () => {
+      pendingAction.current = undefined;
+    };
+  }, []);
   const searching = query.trim() !== '';
   const { frequent, buckets } = useMemo(() => {
     if (searching) return { frequent: [], buckets: groupCommands(commands) };
@@ -72,12 +80,10 @@ export const CommandPalette = ({
     if (!open) setQuery('');
   }, [open]);
 
-  const run = (command: Command) => {
-    if (command.disabled === true) return;
-    // Close first: an export opens a native save dialog, and a modal that keeps
-    // the focus trap while the OS takes over cannot be escaped afterwards.
+  const dismissAndRun = (action: () => void) => {
+    if (pendingAction.current) return;
+    pendingAction.current = action;
     onOpenChange(false);
-    void command.perform();
   };
 
   const renderCommand = (command: Command) => {
@@ -92,7 +98,9 @@ export const CommandPalette = ({
           ...(command.keywords ?? []),
         ]}
         disabled={command.disabled}
-        onSelect={() => run(command)}
+        onSelect={() => {
+          if (!command.disabled) dismissAndRun(() => void command.perform());
+        }}
       >
         {Icon === undefined ? null : (
           <Icon
@@ -119,6 +127,36 @@ export const CommandPalette = ({
       onOpenChange={onOpenChange}
       label="快速命令"
       shouldFilter
+      onEscapeKeyDown={(event) => {
+        if (
+          event.isComposing ||
+          event.keyCode === 229 ||
+          event.repeat ||
+          query
+        ) {
+          event.preventDefault();
+          if (!event.isComposing && event.keyCode !== 229 && !event.repeat)
+            setQuery('');
+        }
+      }}
+      onCloseAutoFocus={(event, invoker) => {
+        event.preventDefault();
+        const action = pendingAction.current;
+        pendingAction.current = undefined;
+        if (invoker?.isConnected && !invoker.closest('[inert], [hidden]'))
+          invoker.focus({ preventScroll: true });
+        if (!invoker || document.activeElement !== invoker) restoreFocus?.();
+        action?.();
+      }}
+      onKeyDownCapture={(event) => {
+        if (
+          event.key === 'Enter' &&
+          (event.repeat ||
+            event.nativeEvent.isComposing ||
+            event.nativeEvent.keyCode === 229)
+        )
+          event.preventDefault();
+      }}
     >
       <CommandInput
         aria-label="搜索命令或业务对象"
@@ -127,7 +165,9 @@ export const CommandPalette = ({
         onValueChange={setQuery}
       />
       <CommandList aria-label="命令与业务对象">
-        <CommandEmpty>没有匹配的命令或业务对象</CommandEmpty>
+        <CommandEmpty>
+          没有匹配结果。可搜索命令名称、业务对象或所在领域。
+        </CommandEmpty>
 
         {searching && targets.length > 0 ? (
           <CommandGroup heading="业务对象">
@@ -140,10 +180,7 @@ export const CommandPalette = ({
                   target.category,
                   ...(target.path ?? []),
                 ]}
-                onSelect={() => {
-                  onOpenChange(false);
-                  onFocusTarget(target.id);
-                }}
+                onSelect={() => dismissAndRun(() => onFocusTarget(target.id))}
               >
                 <span className="truncate">{target.label}</span>
                 <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
@@ -174,7 +211,7 @@ export const CommandPalette = ({
       >
         <span>↑↓ 选择</span>
         <span>↵ 执行</span>
-        <span>Esc 关闭</span>
+        <span>{query ? 'Esc 清空' : 'Esc 关闭'}</span>
       </footer>
     </CommandDialog>
   );

@@ -106,9 +106,7 @@ export const EditorCanvasStage = ({
           onDispatchIntent={modelActionsBlocked ? undefined : dispatchIntent}
           document={state.document}
           viewMode="simplified"
-          suspendFlowShortcuts={
-            modeling.threadOpen || surfaces.ledgerOpen || surfaces.deliveryOpen
-          }
+          suspendFlowShortcuts
           selection={state.selection}
           visible={surfaces.layout.companionGraphOpen}
           playback={playback.controls}

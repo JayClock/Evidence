@@ -1,13 +1,23 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, PanelLeft, PanelRight, Search } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Ellipsis,
+  PanelLeft,
+  PanelRight,
+  Search,
+} from 'lucide-react';
 import {
   Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   KbdChord,
   ToggleGroup,
   ToggleGroupItem,
   toast,
 } from '@evidence/desktop-ui-kit';
-import { CHORDS } from '../../state/commandRegistry';
+import { CHORDS, type CommandItem } from '../../state/commandRegistry';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import { SettingsButton } from '../../components/settings/SettingsButton';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -27,6 +37,7 @@ export const WorkbenchTopBar = ({
   checking,
   modelActionsBlocked,
   openCommands,
+  recheckCommand,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
@@ -39,6 +50,7 @@ export const WorkbenchTopBar = ({
   checking: boolean;
   modelActionsBlocked: boolean;
   openCommands: () => void;
+  recheckCommand: CommandItem;
 }) => {
   const [saving, setSaving] = useState(false);
   const saveDraft = async () => {
@@ -76,9 +88,9 @@ export const WorkbenchTopBar = ({
           return;
         void window.evidenceAPI.system.toggleWindowMaximize();
       }}
-      className="evidence-drag-region grid h-topbar-height shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border bg-surface pr-3.5 pl-[var(--evidence-traffic-light-space)]"
+      className="evidence-drag-region grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 border-b border-border bg-surface px-1 @min-[760px]/workspace:h-topbar-height @min-[760px]/workspace:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[760px]/workspace:pr-3.5 @min-[760px]/workspace:pl-[var(--evidence-traffic-light-space)]"
     >
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="col-span-2 flex min-w-0 items-center gap-1 @max-[760px]/workspace:min-h-topbar-height @max-[760px]/workspace:pl-[var(--evidence-traffic-light-space)] @min-[760px]/workspace:col-span-1 @min-[920px]/workspace:gap-2">
         <Button
           type="button"
           variant="ghost"
@@ -86,6 +98,7 @@ export const WorkbenchTopBar = ({
           aria-label={layout.sidebarOpen ? '收起流程导航' : '展开流程导航'}
           aria-controls="flow-navigator"
           aria-expanded={layout.sidebarOpen}
+          data-workbench-trigger="navigator"
           className="aria-expanded:bg-accent aria-expanded:text-primary"
           onClick={layout.toggleSidebar}
         >
@@ -104,6 +117,7 @@ export const WorkbenchTopBar = ({
             size="xs"
             loading={saving}
             disabled={modelActionsBlocked || !state.persistenceId}
+            className="hidden @min-[1180px]/workspace:inline-flex"
             onClick={() => void saveDraft()}
           >
             保存到本地项目…
@@ -127,12 +141,15 @@ export const WorkbenchTopBar = ({
         </ToggleGroupItem>
         <ToggleGroupItem value="engineering" className={lensTabClass}>
           工程视角
-          <span className="hidden xl:inline" aria-hidden="true">
+          <span
+            className="hidden @min-[1280px]/workspace:inline"
+            aria-hidden="true"
+          >
             <KbdChord chord={CHORDS.canvasLens} />
           </span>
         </ToggleGroupItem>
       </ToggleGroup>
-      <div className="flex items-center justify-end gap-1.5">
+      <div className="flex min-w-0 items-center justify-end gap-0.5 @min-[920px]/workspace:gap-1.5">
         <Button
           type="button"
           size="sm"
@@ -149,19 +166,30 @@ export const WorkbenchTopBar = ({
             deliveryProgress ? '当前流程已就绪的步骤数 / 总步骤数' : undefined
           }
           aria-expanded={surfaces.deliveryOpen}
+          data-workbench-trigger="delivery"
           onClick={surfaces.showDelivery}
         >
           <span
             aria-hidden="true"
             className={`size-1.5 rounded-full ${healthBlocks ? 'bg-destructive' : deliveryReady && !checking ? 'bg-success' : 'bg-warning'}`}
           />
-          {healthBlocks
-            ? `交付 · ${healthBlocks} 项阻断`
-            : deliveryProgress
-              ? '交付就绪'
-              : '交付'}
+          <span className="hidden @min-[920px]/workspace:inline">
+            {healthBlocks
+              ? `交付 · ${healthBlocks} 项阻断`
+              : deliveryProgress
+                ? '交付就绪'
+                : '交付'}
+          </span>
+          {healthBlocks > 0 && (
+            <span
+              aria-hidden="true"
+              className="tabular-nums @min-[920px]/workspace:hidden"
+            >
+              {healthBlocks}
+            </span>
+          )}
           {!healthBlocks && deliveryProgress && (
-            <span className="rounded bg-primary-foreground/15 px-1 tabular-nums">
+            <span className="hidden rounded bg-primary-foreground/15 px-1 tabular-nums @min-[920px]/workspace:inline">
               {deliveryProgress} 步
             </span>
           )}
@@ -174,7 +202,7 @@ export const WorkbenchTopBar = ({
             variant="outline"
             onClick={onNextAssumption}
             title="定位下一条待确认假设"
-            className="shrink-0 tabular-nums"
+            className="hidden shrink-0 tabular-nums @min-[920px]/workspace:inline-flex"
           >
             待确认 {pendingAssumptionCount}
           </Button>
@@ -186,6 +214,7 @@ export const WorkbenchTopBar = ({
           aria-label={companionGraphOpen ? '收起伴随图' : '展开伴随图'}
           aria-controls="workbench-canvas"
           aria-expanded={companionGraphOpen}
+          data-workbench-trigger="companion"
           onClick={layout.toggleCompanionGraph}
         >
           <PanelRight aria-hidden="true" className="size-4" />
@@ -196,14 +225,55 @@ export const WorkbenchTopBar = ({
           variant="ghost"
           onClick={openCommands}
           aria-label="打开快速命令"
+          data-workbench-trigger="commands"
           title="搜索命令与业务对象"
         >
           <Search aria-hidden="true" className="size-3.5" />
-          <span className="hidden xl:inline">
+          <span className="hidden @min-[1280px]/workspace:inline">
             <KbdChord chord={CHORDS.palette} />
           </span>
         </Button>
         <SettingsButton />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="更多工作台操作"
+              className={
+                state.project.draft
+                  ? '@min-[1180px]/workspace:hidden'
+                  : '@min-[920px]/workspace:hidden'
+              }
+            >
+              <Ellipsis aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {state.project.draft && (
+              <DropdownMenuItem
+                disabled={modelActionsBlocked || !state.persistenceId || saving}
+                onSelect={() => void saveDraft()}
+              >
+                保存到本地项目…
+              </DropdownMenuItem>
+            )}
+            {pendingAssumptionCount > 0 && (
+              <DropdownMenuItem
+                disabled={!onNextAssumption}
+                onSelect={onNextAssumption}
+              >
+                待确认 {pendingAssumptionCount}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              disabled={recheckCommand.disabled}
+              onSelect={() => void recheckCommand.perform()}
+            >
+              {recheckCommand.title}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

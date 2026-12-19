@@ -53,7 +53,13 @@ export const WorkbenchDialog = ({
         showClose={false}
         onPointerDownOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => {
-          if (busy) event.preventDefault();
+          if (
+            busy ||
+            event.repeat ||
+            event.isComposing ||
+            event.keyCode === 229
+          )
+            event.preventDefault();
         }}
         onOpenAutoFocus={(event) => {
           // The app also opens these dialogs from shortcuts and shared state,

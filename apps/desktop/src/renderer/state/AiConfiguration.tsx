@@ -84,6 +84,7 @@ export const AiConfigurationProvider = ({
     };
   }, []);
   useEffect(() => {
+    if (workspace) return;
     const handler = (event: KeyboardEvent) => {
       if (
         (event.metaKey || event.ctrlKey) &&
@@ -92,6 +93,7 @@ export const AiConfigurationProvider = ({
         !event.shiftKey &&
         !event.repeat &&
         !event.isComposing &&
+        event.keyCode !== 229 &&
         !event.defaultPrevented &&
         !document.querySelector('[role="dialog"]:not([data-state="closed"])')
       ) {
@@ -101,7 +103,7 @@ export const AiConfigurationProvider = ({
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [openUnifiedSettings]);
+  }, [openUnifiedSettings, workspace]);
   return (
     <AiConfigurationContext.Provider
       value={{

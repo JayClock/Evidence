@@ -48,7 +48,7 @@ export const useEditorModeling = (
     deliveryOpen,
     closeDelivery,
     closeLedger,
-    setChainDebugOpen,
+    suspendChainDebug,
     commandBarRef,
     workspaceRef,
     returnToCanvas,
@@ -120,17 +120,17 @@ export const useEditorModeling = (
   const prepareCanvas = useCallback(() => {
     closeDelivery();
     closeLedger();
-    setChainDebugOpen(false);
-  }, [closeDelivery, closeLedger, setChainDebugOpen]);
+    suspendChainDebug();
+  }, [closeDelivery, closeLedger, suspendChainDebug]);
 
   const openCanvasAi = useCallback(() => {
-    setDock((current) => (current.open ? current : { ...current, open: true }));
-  }, []);
-  const expandConversation = useCallback(() => {
     prepareCanvas();
+    setDock((current) => (current.open ? current : { ...current, open: true }));
+  }, [prepareCanvas]);
+  const expandConversation = useCallback(() => {
     focusNextDock.current = true;
     openCanvasAi();
-  }, [openCanvasAi, prepareCanvas]);
+  }, [openCanvasAi]);
   const seenCheckpoint = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (running || !latest || latest.turnId === seenCheckpoint.current) return;
@@ -152,12 +152,16 @@ export const useEditorModeling = (
     });
     return () => cancelAnimationFrame(frame);
   }, [enterStoryReview, latest, running, surfaces.stageView.kind]);
-  const closeCanvasAi = useCallback(() => {
-    focusNextDock.current = false;
-    restoreFocusOnClose.current =
-      commandBarRef.current?.contains(document.activeElement) ?? false;
-    setDock((current) => ({ ...current, open: false }));
-  }, [commandBarRef]);
+  const closeCanvasAi = useCallback(
+    (restoreFocus = true) => {
+      focusNextDock.current = false;
+      restoreFocusOnClose.current =
+        restoreFocus &&
+        (commandBarRef.current?.contains(document.activeElement) ?? false);
+      setDock((current) => ({ ...current, open: false }));
+    },
+    [commandBarRef],
+  );
   useLayoutEffect(() => {
     if (threadOpen || !restoreFocusOnClose.current) return;
     restoreFocusOnClose.current = false;
@@ -169,10 +173,9 @@ export const useEditorModeling = (
   }, [commandBarRef, returnToCanvas, threadOpen]);
 
   const focusComposer = useCallback(() => {
-    prepareCanvas();
     openCanvasAi();
     setComposerFocusToken((token) => token + 1);
-  }, [openCanvasAi, prepareCanvas]);
+  }, [openCanvasAi]);
 
   useEffect(() => {
     if (composerFocusToken)

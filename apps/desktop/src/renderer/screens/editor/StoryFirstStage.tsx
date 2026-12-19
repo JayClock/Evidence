@@ -3,13 +3,16 @@ import type { ReactNode } from 'react';
 export function StoryFirstStage({
   children,
   composer,
+  inert,
 }: {
   children: ReactNode;
   composer: ReactNode;
+  inert?: boolean;
 }) {
   return (
     <main
       id="workbench-story"
+      inert={inert}
       data-region="story-first-stage"
       className="relative col-start-2 row-start-1 flex min-h-0 min-w-0 flex-col"
     >

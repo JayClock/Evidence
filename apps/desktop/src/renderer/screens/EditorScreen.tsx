@@ -5,7 +5,7 @@ import {
   gapSlotPrompt,
 } from '@evidence/desktop-feature-canvas';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, GitBranch, Sparkles } from 'lucide-react';
+import { ArrowLeftRight, GitBranch, Sparkles, X } from 'lucide-react';
 import {
   type EditorSnapshot,
   primaryNodeIdOf,
@@ -61,6 +61,7 @@ import { useEditorModeling } from './editor/useEditorModeling';
 import { useEditorPlayback } from './editor/useEditorPlayback';
 import { useEditorDiagnostics } from './editor/useEditorDiagnostics';
 import { useWorkspaceCommands } from './editor/useWorkspaceCommands';
+import { WorkbenchShortcutHelp } from './editor/WorkbenchShortcutHelp';
 
 export const EditorScreen = ({ rootPath }: { rootPath: string }) => (
   <ProjectLoader key={rootPath} rootPath={rootPath}>
@@ -198,11 +199,6 @@ const EditorWorkspace = ({
       nonce: (current?.nonce ?? 0) + 1,
     }));
   };
-  const restoreCanvasFocus = (event: Event) => {
-    event.preventDefault();
-    if (!workspaceRef.current?.contains(document.activeElement))
-      surfaces.returnToCanvas();
-  };
   const openTriageItem = ({ kind, id, flowId, sequence }: TriageItem) =>
     openReview({
       target: kind,
@@ -229,6 +225,12 @@ const EditorWorkspace = ({
   const { persistence } = state;
   const pendingPersistence = persistence.kind !== 'persisted';
   const externalConflict = persistence.kind === 'conflict';
+  const { closeChainDebug } = surfaces;
+  useLayoutEffect(() => {
+    if (!externalConflict) return;
+    closeChainDebug();
+    setReviewJump(undefined);
+  }, [externalConflict, closeChainDebug]);
   const delivery = useDeliveryHub(
     window.evidenceAPI.projects,
     project.rootPath,
@@ -253,9 +255,22 @@ const EditorWorkspace = ({
     revision: state.persistenceRevision,
     document: state.document,
   };
-  const chainAction = engineering && (
-    <Button size="xs" variant="outline" onClick={surfaces.openChainDebug}>
-      <GitBranch aria-hidden="true" className="size-3.5" /> 链式联调
+  const openChainDebug = () => {
+    modeling.closeCanvasAi(false);
+    surfaces.openChainDebug();
+  };
+  const chainAction = (
+    <Button
+      size="xs"
+      variant="outline"
+      aria-label="链式联调"
+      data-workbench-trigger="chain"
+      className={engineering ? undefined : 'invisible'}
+      disabled={!engineering || externalConflict}
+      onClick={openChainDebug}
+    >
+      <GitBranch aria-hidden="true" className="size-3.5" />
+      <span className="hidden @min-[560px]/workspace:inline">链式联调</span>
     </Button>
   );
   const domainStories = (state.document.domainStories ?? []).filter(
@@ -267,6 +282,31 @@ const EditorWorkspace = ({
   const activeStory = playback.localFlows.find(
     ({ flowId }) => flowId === selectedFlowId,
   );
+  const chainOwner = JSON.stringify([
+    selectedFlowId,
+    lifecycle?.id,
+    state.persistenceRevision,
+  ]);
+  const lastVisibleChainOwner = useRef<string>(undefined);
+  const chainAvailable =
+    (!selectedFlowId || !!activeStory) &&
+    (!domain?.domainStoryId || domain.domainStoryId === lifecycle?.id);
+  useLayoutEffect(() => {
+    if (surfaces.chainDebugOpen && chainAvailable)
+      lastVisibleChainOwner.current = chainOwner;
+    else if (
+      surfaces.chainSessionOpen &&
+      (!chainAvailable || lastVisibleChainOwner.current !== chainOwner)
+    ) {
+      closeChainDebug();
+    }
+  }, [
+    chainAvailable,
+    chainOwner,
+    closeChainDebug,
+    surfaces.chainDebugOpen,
+    surfaces.chainSessionOpen,
+  ]);
   const {
     chain,
     chainTarget,
@@ -276,7 +316,12 @@ const EditorWorkspace = ({
     flowProgress,
   } = useDeliveryChain({
     api: window.evidenceAPI.chainDebug,
-    enabled: engineering && surfaces.chainDebugOpen,
+    enabled:
+      engineering &&
+      surfaces.chainSessionOpen &&
+      !externalConflict &&
+      chainAvailable &&
+      (surfaces.chainDebugOpen || lastVisibleChainOwner.current === chainOwner),
     analysis: delivery.analysis,
     stale: delivery.stale,
     flows: playback.localFlows,
@@ -287,7 +332,7 @@ const EditorWorkspace = ({
     domain: domain ? { story: lifecycle, stepRef: domain.stepRef } : undefined,
     navigationVersion: surfaces.stepFocusVersion,
     focusEntity: (id) => {
-      surfaces.openChainDebug();
+      if (!surfaces.chainDebugOpen) return;
       if (domain) state.session.select(id);
       else focusNode(id);
     },
@@ -323,16 +368,82 @@ const EditorWorkspace = ({
     void sensors.refresh();
     delivery.refresh?.();
   };
-  const { commands, commandTargets, paletteOpen, setPaletteOpen } =
-    useWorkspaceCommands(
-      session,
-      surfaces,
-      modeling,
-      navigation.requestZoom,
+  const searchRef = useRef<HTMLInputElement>(null);
+  const closePaneRef = useRef<HTMLButtonElement>(null);
+  const [searchRequest, setSearchRequest] = useState(0);
+  const activeOverlay = layout.sidebarOverlay
+    ? 'navigator'
+    : layout.companionOverlay
+      ? 'companion'
+      : null;
+  const previousOverlay = useRef(activeOverlay);
+  useLayoutEffect(() => {
+    if (activeOverlay) closePaneRef.current?.focus({ preventScroll: true });
+    else if (previousOverlay.current)
+      workspaceRef.current
+        ?.querySelector<HTMLElement>(
+          `[data-workbench-trigger="${previousOverlay.current}"]`,
+        )
+        ?.focus({ preventScroll: true });
+    previousOverlay.current = activeOverlay;
+  }, [activeOverlay, workspaceRef]);
+  useLayoutEffect(() => {
+    if (!searchRequest) return;
+    searchRef.current?.focus({ preventScroll: true });
+    searchRef.current?.select();
+  }, [searchRequest]);
+  const closeOverlayButton = (label: string) => (
+    <Button
+      ref={closePaneRef}
+      size="icon"
+      variant="ghost"
+      aria-label={label}
+      onClick={layout.closeOverlay}
+    >
+      <X aria-hidden="true" />
+    </Button>
+  );
+  const openComparison =
+    selectedFlowId && story.projection?.source === 'authored'
+      ? () => surfaces.openVariationComparison(selectedFlowId)
+      : undefined;
+  const selectedContext = primaryNodeIdOf(state.selection);
+  const {
+    commands,
+    commandTargets,
+    paletteOpen,
+    setPaletteOpen,
+    recheckCommand,
+    shortcutsOpen,
+    setShortcutsOpen,
+  } = useWorkspaceCommands(
+    session,
+    surfaces,
+    modeling,
+    navigation.requestZoom,
+    playback,
+    {
       checkAgain,
       checking,
-      nextInInbox ? () => openTriageItem(nextInInbox) : undefined,
-    );
+      openNextTriage: nextInInbox
+        ? () => openTriageItem(nextInInbox)
+        : undefined,
+      openChainDebug: externalConflict ? undefined : openChainDebug,
+      searchFlows: () => {
+        layout.openSidebar();
+        setSearchRequest((request) => request + 1);
+      },
+      openComparison,
+      openLifecycle:
+        selectedContext &&
+        state.document.domainStories?.some(
+          ({ contextRef }) => contextRef === selectedContext,
+        )
+          ? () => surfaces.openDomain(selectedContext)
+          : undefined,
+    },
+  );
+  const [announcement, setAnnouncement] = useState('');
   const tellAi = (findings: readonly HealthFinding[], bulk = false) => {
     if (modelActionsBlocked) return;
     const intent = repairIntent(findings, bulk);
@@ -348,7 +459,7 @@ const EditorWorkspace = ({
     const related = playback.entityToStories.get(entityId)?.[0];
     const flowId = target ? selectedFlowId : related?.flowId;
     if (!flowId && stepOnly) return false;
-    surfaces.setChainDebugOpen(false);
+    surfaces.giveUpChainFocus();
     if (flowId) {
       openReview({
         target: 'engineering',
@@ -376,7 +487,7 @@ const EditorWorkspace = ({
     showDelivery();
   };
   const openCentralContract = () => {
-    surfaces.setChainDebugOpen(false);
+    surfaces.giveUpChainFocus();
     if (domain) {
       if (!lifecycle || !chainTarget) return;
       surfaces.selectDomainStep(
@@ -429,7 +540,7 @@ const EditorWorkspace = ({
       });
     } else if (action === 'locate') {
       closeDeliveryForAction();
-      surfaces.setChainDebugOpen(false);
+      surfaces.giveUpChainFocus();
       if (item.story) {
         openReview(
           {
@@ -464,7 +575,7 @@ const EditorWorkspace = ({
     <div
       ref={workspaceRef}
       tabIndex={-1}
-      className="@container/workspace flex h-full flex-col bg-background focus:outline-none"
+      className="@container/workspace flex h-full min-w-0 flex-col overflow-hidden bg-background focus:outline-none"
     >
       <WorkbenchTopBar
         state={state}
@@ -497,24 +608,38 @@ const EditorWorkspace = ({
         checking={checking}
         modelActionsBlocked={modelActionsBlocked}
         openCommands={() => setPaletteOpen(true)}
+        recheckCommand={recheckCommand}
       />
       <div
         data-region="workspace-stage"
         className="relative isolate grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]"
         style={{
-          gridTemplateColumns: `${layout.navigatorPane.track} minmax(360px, 1fr) ${layout.companionPane.track}`,
+          gridTemplateColumns: `${layout.navigatorPane.track} minmax(0, 1fr) ${layout.companionPane.track}`,
         }}
       >
         <div
           id="flow-navigator"
           data-workbench-pane=""
           data-state={layout.sidebarOpen ? 'open' : 'closed'}
-          inert={!layout.sidebarOpen}
-          aria-hidden={!layout.sidebarOpen || undefined}
-          className="col-start-1 row-start-1 min-h-0 min-w-0 overflow-clip"
+          inert={!layout.sidebarOpen || layout.companionOverlay}
+          aria-hidden={
+            !layout.sidebarOpen || layout.companionOverlay || undefined
+          }
+          className={
+            layout.sidebarOverlay
+              ? 'pointer-events-none absolute inset-y-0 left-0 z-50 w-full'
+              : 'col-start-1 row-start-1 min-h-0 min-w-0 overflow-clip'
+          }
         >
-          <div ref={layout.navigatorPane.ref} className="h-full">
+          <div
+            ref={layout.navigatorPane.ref}
+            className="pointer-events-auto h-full"
+          >
             <FlowNavigatorRail
+              searchRef={searchRef}
+              closeOverlay={
+                layout.sidebarOverlay && closeOverlayButton('关闭临时导航')
+              }
               flowProgress={flowProgress}
               terminalWorkObjectRefs={terminalWorkObjectRefs}
               coverage={delivery.analysis?.storyFlows}
@@ -547,7 +672,7 @@ const EditorWorkspace = ({
             />
           </div>
         </div>
-        {layout.sidebarOpen && (
+        {layout.sidebarDocked && (
           <WorkbenchSplitter
             side="navigator"
             width={layout.navigatorWidth}
@@ -555,6 +680,7 @@ const EditorWorkspace = ({
           />
         )}
         <StoryFirstStage
+          inert={activeOverlay !== null}
           composer={
             <AgentSessionProvider
               rootPath={state.rootPath}
@@ -591,7 +717,7 @@ const EditorWorkspace = ({
               engineering={engineering}
               graph={state.graph}
               routes={currentAnalysis?.candidateRoutes}
-              onOpenChainDebug={surfaces.openChainDebug}
+              onOpenChainDebug={openChainDebug}
               actions={chainAction}
             />
           )}
@@ -609,7 +735,12 @@ const EditorWorkspace = ({
               }
             />
           )}
-          <div hidden={!!domain || !!comparison} className="h-full min-h-0">
+          <div
+            data-workbench-story-reading=""
+            tabIndex={-1}
+            hidden={!!domain || !!comparison}
+            className="h-full min-h-0"
+          >
             <StoryReviewStage
               source={comparisonSource}
               graph={state.graph}
@@ -641,26 +772,23 @@ const EditorWorkspace = ({
               quickMutate={quickMutate}
               onOpenChainDebug={(sequence) => {
                 surfaces.selectFlowStep(sequence);
-                surfaces.openChainDebug();
+                openChainDebug();
               }}
               stageActions={
                 <>
-                  {selectedFlowId &&
-                    story.projection?.source === 'authored' && (
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        onClick={() => {
-                          surfaces.openVariationComparison(selectedFlowId);
-                        }}
-                      >
-                        <ArrowLeftRight
-                          aria-hidden="true"
-                          className="size-3.5"
-                        />{' '}
+                  {openComparison && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      aria-label="对比变化点"
+                      onClick={openComparison}
+                    >
+                      <ArrowLeftRight aria-hidden="true" className="size-3.5" />{' '}
+                      <span className="hidden @min-[560px]/workspace:inline">
                         对比变化点
-                      </Button>
-                    )}
+                      </span>
+                    </Button>
+                  )}
                   {chainAction}
                 </>
               }
@@ -701,7 +829,7 @@ const EditorWorkspace = ({
             />
           </div>
         </StoryFirstStage>
-        {layout.companionGraphOpen && (
+        {layout.companionDocked && (
           <WorkbenchSplitter
             side="companion"
             width={layout.companionWidth}
@@ -711,6 +839,11 @@ const EditorWorkspace = ({
         <CompanionGraphPane
           contentRef={layout.companionPane.ref}
           open={layout.companionGraphOpen}
+          overlay={layout.companionOverlay}
+          blocked={layout.sidebarOverlay}
+          closeOverlay={
+            layout.companionOverlay && closeOverlayButton('关闭临时伴随图')
+          }
           onOpenLedger={surfaces.openLedger}
         >
           {liveModel.error !== null && (
@@ -761,16 +894,29 @@ const EditorWorkspace = ({
             />
           </div>
         </CompanionGraphPane>
+        {activeOverlay && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="关闭临时侧栏"
+            onClick={layout.closeOverlay}
+            className="absolute inset-0 z-45 bg-foreground/25"
+          />
+        )}
       </div>
       <ChainDebugDrawer
         open={
           engineering &&
           surfaces.chainDebugOpen &&
-          !isDeliveryOpen &&
-          !ledgerOpen
+          chainAvailable &&
+          !externalConflict
         }
-        onOpenChange={surfaces.setChainDebugOpen}
-        onCloseAutoFocus={restoreCanvasFocus}
+        onOpenChange={(open) => {
+          if (!open) closeChainDebug();
+        }}
+        onCloseAutoFocus={(event) =>
+          surfaces.restoreSurfaceFocus(event, 'chain')
+        }
       >
         <ChainStepDrawer
           chain={chain}
@@ -815,7 +961,8 @@ const EditorWorkspace = ({
           event.preventDefault();
           setDeliveryReadId(undefined);
           setPreflightInitiallyExpanded(false);
-          if (!deliveryHandoff.current) restoreCanvasFocus(event);
+          if (!deliveryHandoff.current)
+            surfaces.restoreSurfaceFocus(event, 'delivery');
           deliveryHandoff.current = false;
         }}
         tab={deliveryTab}
@@ -878,7 +1025,7 @@ const EditorWorkspace = ({
         onDebugFlow={(id, entityRef, sequence) => {
           closeDeliveryForAction();
           playback.selectFlow(id, sequence);
-          surfaces.openChainDebug();
+          openChainDebug();
           focusNode(entityRef);
         }}
         renderScenarioAction={(storyId) => (
@@ -900,7 +1047,9 @@ const EditorWorkspace = ({
       <EntityLedgerSheet
         open={ledgerOpen}
         onClose={surfaces.closeLedger}
-        onCloseAutoFocus={restoreCanvasFocus}
+        onCloseAutoFocus={(event) =>
+          surfaces.restoreSurfaceFocus(event, 'ledger')
+        }
         projectName={state.project.name}
         graph={state.graph}
         diagnostics={diagnosticsStale ? null : diagnostics}
@@ -913,8 +1062,24 @@ const EditorWorkspace = ({
         onOpenChange={setPaletteOpen}
         commands={commands}
         targets={commandTargets}
-        onFocusTarget={revealOnGraph}
+        onFocusTarget={(id) => {
+          const target = commandTargets.find((item) => item.id === id);
+          if (!target) return;
+          revealOnGraph(id);
+          setAnnouncement(`已定位「${target.label}」`);
+        }}
+        restoreFocus={() =>
+          workspaceRef.current
+            ?.querySelector<HTMLElement>('[data-workbench-trigger="commands"]')
+            ?.focus({ preventScroll: true })
+        }
       />
+      {shortcutsOpen && (
+        <WorkbenchShortcutHelp onClose={() => setShortcutsOpen(false)} />
+      )}
+      <span role="status" className="sr-only">
+        {announcement}
+      </span>
       <Toaster />
     </div>
   );

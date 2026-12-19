@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Save, ShieldCheck } from 'lucide-react';
@@ -38,22 +39,28 @@ const Harness = ({
 }: {
   onOpenChange?: (open: boolean) => void;
   onFocusTarget?: (nodeId: string) => void;
-}) => (
-  <CommandPalette
-    open
-    onOpenChange={onOpenChange}
-    commands={commands}
-    targets={[
-      {
-        id: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
-        label: '采购合同',
-        category: '凭证',
-        path: ['采购上下文'],
-      },
-    ]}
-    onFocusTarget={onFocusTarget}
-  />
-);
+}) => {
+  const [open, setOpen] = useState(true);
+  return (
+    <CommandPalette
+      open={open}
+      onOpenChange={(next) => {
+        onOpenChange(next);
+        setOpen(next);
+      }}
+      commands={commands}
+      targets={[
+        {
+          id: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+          label: '采购合同',
+          category: '凭证',
+          path: ['采购上下文'],
+        },
+      ]}
+      onFocusTarget={onFocusTarget}
+    />
+  );
+};
 
 describe('CommandPalette', () => {
   it('opens as a menu of grouped actions', () => {
@@ -122,6 +129,36 @@ describe('CommandPalette', () => {
         '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
       ),
     );
+  });
+
+  it('clears an unsuccessful query on the first Escape and closes on the second', () => {
+    render(<Harness />);
+    const input = screen.getByLabelText('搜索命令或业务对象');
+    fireEvent.change(input, { target: { value: '没有匹配项' } });
+    expect(screen.getByText(/可搜索命令名称/)).toBeVisible();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+    expect(input).toHaveValue('没有匹配项');
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(input).toHaveValue('');
+    fireEvent.keyDown(input, { key: 'Escape', repeat: true });
+    expect(input).toBeInTheDocument();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(input).not.toBeInTheDocument();
+  });
+
+  it('commits the available result once, after the focus scope has closed', async () => {
+    const onFocusTarget = vi.fn(() => {
+      expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
+    });
+    render(<Harness onFocusTarget={onFocusTarget} />);
+    const input = screen.getByLabelText('搜索命令或业务对象');
+    fireEvent.change(input, { target: { value: '采购合同' } });
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(input, { key: 'Enter', repeat: true });
+    expect(input).toBeInTheDocument();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(onFocusTarget).toHaveBeenCalledOnce());
   });
 
   it('shows the trail that disambiguates same-named objects', () => {

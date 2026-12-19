@@ -4,6 +4,9 @@ import { configure } from '@testing-library/react';
 // Editor integration tests wait for debounced story and delivery projections.
 configure({ asyncUtilTimeout: 3_000 });
 
+// Use the desktop reference viewport when jsdom cannot measure the workspace.
+window.innerWidth = 1440;
+
 class ResizeObserverStub {
   constructor(private readonly callback: (entries: unknown[]) => void) {}
 

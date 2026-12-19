@@ -3,26 +3,29 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 export const DEFAULT_NAVIGATOR_WIDTH = 264;
 export const DEFAULT_COMPANION_WIDTH = 460;
 
-const NARROW_WORKSPACE = '(width < 1180px)';
-const NARROW_CHAIN_WORKSPACE = '(width < 1360px)';
+const COMPANION_BREAKPOINT = 1180;
+const NAVIGATOR_BREAKPOINT = 920;
+const CHAIN_BREAKPOINT = 1360;
 
-function useViewportMatch(query: string) {
-  const [matches, setMatches] = useState(
-    () => window.matchMedia?.(query).matches ?? false,
-  );
+function useWorkspaceWidth() {
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(window.innerWidth);
   useLayoutEffect(() => {
-    const media = window.matchMedia?.(query);
-    if (!media) return;
-    const update = () => setMatches(media.matches);
-    media.addEventListener?.('change', update);
-    update();
-    return () => media.removeEventListener?.('change', update);
-  }, [query]);
-  return matches;
+    const measure = () =>
+      setWidth(workspaceRef.current?.clientWidth || window.innerWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (workspaceRef.current) observer.observe(workspaceRef.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+  return { width, workspaceRef };
 }
 
-// The workspace container, not the animated grid track, constrains layout.
-// Freeze the expanded inner box while closed, including across window resizes.
+// Freeze the expanded inner box while its grid track closes.
 function usePaneWidth(open: boolean, target: string) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -31,44 +34,85 @@ function usePaneWidth(open: boolean, target: string) {
     if (open || !pane.style.width) pane.style.width = target;
     if (!open) pane.style.width = `${pane.getBoundingClientRect().width}px`;
   }, [open, target]);
-  return { ref, track: open ? target : '0px' };
+  return ref;
 }
 
+type Side = 'navigator' | 'companion';
+
 export const useWorkspaceLayoutState = (chainDebugOpen = false) => {
-  const narrow = useViewportMatch(NARROW_WORKSPACE);
-  const narrowWithChain =
-    useViewportMatch(NARROW_CHAIN_WORKSPACE) && chainDebugOpen;
-  const [companionGraphOpen, setCompanionGraphOpen] = useState(true);
+  const { width, workspaceRef } = useWorkspaceWidth();
+  const navigatorTemporary = width < NAVIGATOR_BREAKPOINT;
+  const companionTemporary = width < COMPANION_BREAKPOINT;
+  const narrowWithChain = width < CHAIN_BREAKPOINT && chainDebugOpen;
+  const [overlay, setOverlay] = useState<Side | null>(null);
   const [navigatorWidth, setNavigatorWidth] = useState(DEFAULT_NAVIGATOR_WIDTH);
   const [companionWidth, setCompanionWidth] = useState(DEFAULT_COMPANION_WIDTH);
-  const [sidebarOpen, setSidebarOpen] = useState(
-    () => !narrow && !narrowWithChain,
-  );
-  // Collapse once on entering each constrained layout, not on every render.
-  useLayoutEffect(() => {
-    if (narrow) setSidebarOpen(false);
-  }, [narrow]);
-  useLayoutEffect(() => {
-    if (narrowWithChain) setSidebarOpen(false);
-  }, [narrowWithChain]);
-  const toggleCompanionGraph = useCallback(() => {
-    setCompanionGraphOpen((open) => !open);
-  }, []);
-  const openCompanionGraph = useCallback(() => setCompanionGraphOpen(true), []);
+  const [navigatorPinned, setNavigatorPinned] = useState(true);
+  const [companionPinned, setCompanionPinned] = useState(true);
 
-  const toggleSidebar = useCallback(() => setSidebarOpen((open) => !open), []);
-  const openSidebar = useCallback(() => setSidebarOpen(true), []);
-  const navigatorPane = usePaneWidth(
-    sidebarOpen,
-    `clamp(190px, ${navigatorWidth}px, calc(100cqw - ${companionGraphOpen ? 620 : 360}px))`,
-  );
-  const companionPane = usePaneWidth(
-    companionGraphOpen,
-    `clamp(260px, ${companionWidth}px, min(56cqw, calc(100cqw - 360px - ${navigatorPane.track})))`,
-  );
+  useLayoutEffect(() => {
+    setOverlay(null);
+  }, [navigatorTemporary, companionTemporary]);
+  useLayoutEffect(() => {
+    if (narrowWithChain) {
+      setNavigatorPinned(false);
+      setOverlay(null);
+    }
+  }, [narrowWithChain]);
+
+  const sidebarDocked = !navigatorTemporary && navigatorPinned;
+  const companionDocked = !companionTemporary && companionPinned;
+  const sidebarOverlay = navigatorTemporary && overlay === 'navigator';
+  const companionOverlay = companionTemporary && overlay === 'companion';
+  const sidebarOpen = sidebarDocked || sidebarOverlay;
+  const companionGraphOpen = companionDocked || companionOverlay;
+  const openSidebar = useCallback(() => {
+    if (navigatorTemporary) setOverlay('navigator');
+    else {
+      setOverlay(null);
+      setNavigatorPinned(true);
+    }
+  }, [navigatorTemporary]);
+  const toggleSidebar = useCallback(() => {
+    if (navigatorTemporary)
+      setOverlay((current) => (current === 'navigator' ? null : 'navigator'));
+    else {
+      if (!sidebarOpen) setOverlay(null);
+      setNavigatorPinned((open) => !open);
+    }
+  }, [navigatorTemporary, sidebarOpen]);
+  const openCompanionGraph = useCallback(() => {
+    if (companionTemporary) setOverlay('companion');
+    else setCompanionPinned(true);
+  }, [companionTemporary]);
+  const toggleCompanionGraph = useCallback(() => {
+    if (companionTemporary)
+      setOverlay((current) => (current === 'companion' ? null : 'companion'));
+    else setCompanionPinned((open) => !open);
+  }, [companionTemporary]);
+  const closeOverlay = useCallback(() => setOverlay(null), []);
+
+  const navigatorTarget = sidebarOverlay
+    ? `min(${navigatorWidth}px, calc(100cqw - 2rem))`
+    : `clamp(190px, ${navigatorWidth}px, calc(100cqw - ${companionDocked ? 620 : 360}px))`;
+  const navigatorTrack = sidebarDocked ? navigatorTarget : '0px';
+  const companionTarget = companionOverlay
+    ? `min(${companionWidth}px, calc(100cqw - 2rem))`
+    : `clamp(260px, ${companionWidth}px, min(56cqw, calc(100cqw - 360px - ${navigatorTrack})))`;
+  const navigatorRef = usePaneWidth(sidebarOpen, navigatorTarget);
+  const companionRef = usePaneWidth(companionGraphOpen, companionTarget);
   return {
-    navigatorPane,
-    companionPane,
+    workspaceRef,
+    navigatorPane: { ref: navigatorRef, track: navigatorTrack },
+    companionPane: {
+      ref: companionRef,
+      track: companionDocked ? companionTarget : '0px',
+    },
+    sidebarDocked,
+    sidebarOverlay,
+    companionDocked,
+    companionOverlay,
+    closeOverlay,
     companionGraphOpen,
     toggleCompanionGraph,
     openCompanionGraph,

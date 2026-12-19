@@ -32,6 +32,8 @@ export interface CommandDialogProps
   /** Accessible name for the palette; also its only heading. */
   label: string;
   className?: string;
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
+  onCloseAutoFocus?: (event: Event, invoker: HTMLElement | null) => void;
 }
 
 /**
@@ -47,6 +49,8 @@ export const CommandDialog = ({
   label,
   className,
   children,
+  onEscapeKeyDown,
+  onCloseAutoFocus,
   ...props
 }: CommandDialogProps) => {
   const invoker = useRef<HTMLElement | null>(null);
@@ -64,12 +68,15 @@ export const CommandDialog = ({
       <DialogContent
         showClose={false}
         instant
+        onEscapeKeyDown={onEscapeKeyDown}
         onOpenAutoFocus={() => {
           dismissed.current = false;
           const active = document.activeElement;
           invoker.current = active instanceof HTMLElement ? active : null;
         }}
         onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event, invoker.current);
+          if (event.defaultPrevented) return;
           if (dismissed.current && invoker.current?.isConnected) {
             event.preventDefault();
             invoker.current.focus({ preventScroll: true });
@@ -82,9 +89,9 @@ export const CommandDialog = ({
         )}
       >
         <DialogTitle className="sr-only">{label}</DialogTitle>
-        <CommandPrimitive data-slot="command" label={label} {...props}>
+        <Command label={label} className="max-h-[80dvh]" {...props}>
           {children}
-        </CommandPrimitive>
+        </Command>
       </DialogContent>
     </Dialog>
   );

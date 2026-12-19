@@ -67,6 +67,8 @@ export const CHORDS = {
   delivery: '⌘+E',
   sidebar: '⌘+B',
   ai: '⌘+L',
+  companion: '⌘+I',
+  settings: '⌘+,',
   rerunSensors: '⌘+Shift+R',
 } as const;
 
@@ -74,6 +76,7 @@ export interface CommandCapabilities {
   canUndo: boolean;
   canRedo: boolean;
   checking?: boolean;
+  canFlush?: boolean;
   /** Whether anything is selected, so "zoom to selection" can be honest. */
   hasSelection: boolean;
 }
@@ -83,7 +86,7 @@ export interface CommandHandlers {
   undo: () => void;
   redo: () => void;
   openLedger: () => void;
-  openChainDebug: () => void;
+  openChainDebug?: () => void;
   openNextTriage?: () => void;
   toggleCanvasLens: () => void;
   toggleSidebar: () => void;
@@ -92,6 +95,12 @@ export interface CommandHandlers {
   openDelivery: () => void;
   rerunSensors: () => void;
   startStorming: () => void;
+  toggleCompanionGraph?: () => void;
+  searchFlows?: () => void;
+  showShortcuts?: () => void;
+  openSettings?: () => void;
+  openComparison?: () => void;
+  openLifecycle?: () => void;
 }
 
 /**
@@ -113,6 +122,7 @@ export const buildCommands = (
       shortcut: CHORDS.flush,
       icon: RefreshCw,
       keywords: ['sync', 'write', 'disk'],
+      disabled: capabilities.canFlush === false,
       perform: handlers.flush,
     },
     {
@@ -164,7 +174,8 @@ export const buildCommands = (
       category: 'view',
       icon: GitBranch,
       keywords: ['chain', 'debug', 'Bruno'],
-      perform: handlers.openChainDebug,
+      disabled: !handlers.openChainDebug,
+      perform: () => handlers.openChainDebug?.(),
     },
     {
       id: 'triage.next',
@@ -217,6 +228,54 @@ export const buildCommands = (
       disabled: capabilities.checking,
       perform: handlers.rerunSensors,
     },
+    ...(
+      [
+        [
+          'view.companion',
+          '切换伴随四色图',
+          CHORDS.companion,
+          handlers.toggleCompanionGraph,
+          'view',
+        ],
+        [
+          'view.search-flows',
+          '搜索流程、步骤或字段',
+          undefined,
+          handlers.searchFlows,
+          'view',
+        ],
+        [
+          'view.compare',
+          '对比故事变化点',
+          undefined,
+          handlers.openComparison,
+          'view',
+        ],
+        [
+          'view.lifecycle',
+          '查看当前领域生命周期',
+          undefined,
+          handlers.openLifecycle,
+          'view',
+        ],
+        [
+          'view.shortcuts',
+          '查看工作台快捷键',
+          undefined,
+          handlers.showShortcuts,
+          'view',
+        ],
+        [
+          'view.settings',
+          '打开工作台设置',
+          CHORDS.settings,
+          handlers.openSettings,
+          'agent',
+        ],
+      ] as const
+    ).flatMap(([id, title, shortcut, perform, category]) =>
+      perform ? [{ id, title, shortcut, perform, category }] : [],
+    ),
   ];
 };
 

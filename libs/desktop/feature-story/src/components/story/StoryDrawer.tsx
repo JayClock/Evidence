@@ -173,6 +173,7 @@ export const StoryDrawer = ({
     failed: boolean;
   }>();
   const scrollRoot = useRef<HTMLDivElement | null>(null);
+  const rememberReadingOffset = useRef<() => void>(undefined);
   const scrollKey = playback.activeFlowId ?? '';
   const restoreScroll = useCallback(
     (element: HTMLDivElement | null) => {
@@ -184,6 +185,33 @@ export const StoryDrawer = ({
   );
   const { step, activeFlowId, projection } = playback;
   const activeStep = activeReviewStep ?? step?.sequence;
+  useLayoutEffect(() => {
+    const root = scrollRoot.current;
+    const anchor = root?.querySelector<HTMLElement>(
+      `[data-story-step="${activeStep}"]`,
+    );
+    if (!root || !anchor) return;
+    let width = root.clientWidth;
+    const offset = () =>
+      anchor.getBoundingClientRect().top - root.getBoundingClientRect().top;
+    let readingOffset = offset();
+    rememberReadingOffset.current = () => {
+      if (root.clientWidth === width) readingOffset = offset();
+    };
+    const observer = new ResizeObserver(() => {
+      const measuredWidth = root.clientWidth;
+      if (!measuredWidth || measuredWidth === width || !anchor.isConnected)
+        return;
+      width = measuredWidth;
+      root.scrollTop += offset() - readingOffset;
+      scrollPositions.current.set(scrollKey, root.scrollTop);
+    });
+    observer.observe(root);
+    return () => {
+      observer.disconnect();
+      rememberReadingOffset.current = undefined;
+    };
+  }, [activeStep, playback.projection, scrollKey, scrollPositions]);
   const selectStep = onReviewStep ?? playback.jumpToStep;
   const title = flowTitle ?? projection?.storyTitle;
   const progress = projection?.prefixProgress;
@@ -434,6 +462,7 @@ export const StoryDrawer = ({
       {(title || stageActions) && (
         <header className="flex min-h-11 shrink-0 items-center gap-2 border-b border-border bg-surface px-3.5 py-1.5">
           <h1
+            tabIndex={-1}
             className="min-w-0 flex-1 truncate text-base font-semibold"
             title={title}
           >
@@ -453,10 +482,13 @@ export const StoryDrawer = ({
       {reviewStrip}
       <div
         ref={restoreScroll}
+        tabIndex={0}
+        aria-label="故事阅读区"
         onScroll={(event) => {
           scrollPositions.current.set(scrollKey, event.currentTarget.scrollTop);
+          rememberReadingOffset.current?.();
         }}
-        className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain"
+        className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"
       >
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3.5 pt-3 pb-4">
           {disputesByStep.size > 0 && (

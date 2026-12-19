@@ -109,6 +109,8 @@ describe('AI model onboarding integration', () => {
       target: { value: 'AI Settings' },
     });
     fireEvent.click(await screen.findByRole('option', { name: /配置大模型/ }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('当前生效：尚未配置');
+    expect(
+      await screen.findByRole('dialog', { name: '设置' }),
+    ).toHaveTextContent('当前生效：尚未配置');
   });
 });

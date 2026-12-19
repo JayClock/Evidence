@@ -2,71 +2,64 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useWorkspaceLayoutState } from './useWorkspaceLayoutState';
 
-function installViewport(initialWidth: number) {
-  let width = initialWidth;
-  const queries = new Map<
-    string,
-    EventTarget & { readonly matches: boolean }
-  >();
-  vi.stubGlobal('matchMedia', (query: string) => {
-    const existing = queries.get(query);
-    if (existing) return existing;
-    const breakpoint = Number(/(\d+)px/.exec(query)?.[1]);
-    const media = new (class extends EventTarget {
-      get matches() {
-        return width < breakpoint;
-      }
-    })();
-    queries.set(query, media);
-    return media;
+function resize(width: number) {
+  act(() => {
+    vi.stubGlobal('innerWidth', width);
+    window.dispatchEvent(new Event('resize'));
   });
-  return (next: number) =>
-    act(() => {
-      width = next;
-      for (const media of queries.values())
-        media.dispatchEvent(new Event('change'));
-    });
 }
-
 afterEach(() => vi.unstubAllGlobals());
 
 describe('useWorkspaceLayoutState', () => {
-  it('starts with navigation closed on a narrow viewport', () => {
-    installViewport(1179);
-    expect(
-      renderHook(() => useWorkspaceLayoutState()).result.current.sidebarOpen,
-    ).toBe(false);
+  it('releases the companion graph before navigation and restores pinned widths', () => {
+    resize(1180);
+    const { result } = renderHook(() => useWorkspaceLayoutState());
+    expect(result.current.companionDocked).toBe(true);
+    expect(result.current.sidebarDocked).toBe(true);
+    act(() => result.current.setCompanionWidth(390));
+    resize(1179);
+    expect(result.current.companionGraphOpen).toBe(false);
+    expect(result.current.sidebarDocked).toBe(true);
+    act(result.current.openCompanionGraph);
+    expect(result.current.companionOverlay).toBe(true);
+    resize(900);
+    expect(result.current.sidebarOpen).toBe(false);
+    act(result.current.openSidebar);
+    expect(result.current.sidebarOverlay).toBe(true);
+    act(result.current.openCompanionGraph);
+    expect(result.current.companionOverlay).toBe(true);
+    expect(result.current.sidebarOpen).toBe(false);
+    act(result.current.closeOverlay);
+    expect(result.current.companionGraphOpen).toBe(false);
+    resize(1180);
+    expect(result.current.companionDocked).toBe(true);
+    expect(result.current.companionWidth).toBe(390);
+    expect(result.current.sidebarDocked).toBe(true);
   });
 
-  it('collapses once when entering each constraint, without preventing manual reopening', () => {
-    const resize = installViewport(1460);
+  it('keeps an explicitly closed pane closed after narrow layout', () => {
+    const { result } = renderHook(() => useWorkspaceLayoutState());
+    act(result.current.toggleCompanionGraph);
+    resize(390);
+    act(result.current.openCompanionGraph);
+    expect(result.current.companionOverlay).toBe(true);
+    resize(1440);
+    expect(result.current.companionGraphOpen).toBe(false);
+  });
+
+  it('collapses navigation only below the debug threshold and leaves it closed on exit', () => {
+    resize(1360);
     const { result, rerender } = renderHook(
       ({ chain }) => useWorkspaceLayoutState(chain),
       { initialProps: { chain: false } },
     );
-    resize(1180);
-    expect(result.current.sidebarOpen).toBe(true);
     rerender({ chain: true });
-    expect(result.current.sidebarOpen).toBe(false);
-    act(result.current.openSidebar);
-    resize(1250);
     expect(result.current.sidebarOpen).toBe(true);
-    resize(1179);
+    resize(1359);
     expect(result.current.sidebarOpen).toBe(false);
-    act(result.current.openSidebar);
     rerender({ chain: false });
-    expect(result.current.sidebarOpen).toBe(true);
-    expect(result.current.companionGraphOpen).toBe(true);
-  });
-  it('toggles the sidebar independently of the companion graph', () => {
-    const { result } = renderHook(useWorkspaceLayoutState);
-    expect(result.current.sidebarOpen).toBe(true);
-    act(() => result.current.toggleSidebar());
     expect(result.current.sidebarOpen).toBe(false);
-    expect(result.current.companionGraphOpen).toBe(true);
-    act(() => result.current.toggleCompanionGraph());
-    act(() => result.current.openSidebar());
+    act(result.current.openSidebar);
     expect(result.current.sidebarOpen).toBe(true);
-    expect(result.current.companionGraphOpen).toBe(false);
   });
 });

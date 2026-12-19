@@ -131,6 +131,18 @@ export const openEditorWindow = async (
     ...baseWindowOptions(),
     ...(offset === 0 ? {} : { x: undefined, y: undefined }),
   });
+  window.webContents.on('before-input-event', (_event, input) => {
+    const mod = isMac ? input.meta : input.control;
+    const key = input.key.toLowerCase();
+    // Model recheck, history and canvas reset also match native menu accelerators.
+    // Give the renderer the event so it can resolve the focused surface.
+    window.webContents.setIgnoreMenuShortcuts(
+      mod &&
+        !input.alt &&
+        (key === 'z' ||
+          (input.shift ? key === 'r' : key === '0' || key === 'y')),
+    );
+  });
 
   editorWindowOpenCount += 1;
   editorWindows.set(rootPath, window);

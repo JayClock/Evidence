@@ -56,6 +56,7 @@ export const SheetContent = ({
   children,
   side = 'right',
   showClose = true,
+  onEscapeKeyDown,
   ...props
 }: SheetContentProps) => (
   <SheetPortal>
@@ -65,6 +66,11 @@ export const SheetContent = ({
       data-surface-motion="sheet"
       data-side={side}
       className={cn(sheetVariants({ side }), className)}
+      onEscapeKeyDown={(event) => {
+        if (event.repeat || event.isComposing || event.keyCode === 229)
+          event.preventDefault();
+        else onEscapeKeyDown?.(event);
+      }}
       {...props}
     >
       {children}

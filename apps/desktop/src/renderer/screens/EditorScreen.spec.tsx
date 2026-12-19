@@ -266,6 +266,7 @@ describe('EditorScreen', () => {
       target: { value: '库存' },
     });
     fireEvent.click(screen.getByRole('option', { name: /库存/ }));
+    await screen.findByText(/已定位.*库存/);
     fireEvent.click(
       within(screen.getByRole('complementary', { name: '业务流' })).getByRole(
         'treeitem',
@@ -485,7 +486,7 @@ describe('EditorScreen', () => {
     expect(initialPosition).toContain('translate(');
     const world = () =>
       container.querySelector('.react-flow__viewport') as HTMLElement;
-    fireEvent.keyDown(window, { key: '0', metaKey: true });
+    fireEvent.keyDown(world(), { key: '0', metaKey: true });
     await waitFor(() => expect(world().style.transform).toContain('scale(1)'));
     fireEvent.click(
       container.querySelector(
@@ -754,6 +755,44 @@ describe('EditorScreen', () => {
       ),
     );
     expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the attached chain session and AI draft when switching between them', async () => {
+    const document = createReadyChainStoryFixture();
+    const api = readyProject(document);
+    const story = document.stories[0]!;
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    const start = vi.spyOn(api.chainDebug, 'startSession').mockResolvedValue({
+      flowId: story.id,
+      steps: [stubChainStep(story)],
+      caseReceipts: {},
+    });
+    const stop = vi.spyOn(api.chainDebug, 'stopSession');
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const input = screen.getByLabelText('业务场景');
+    fireEvent.change(input, { target: { value: '待补充的意图' } });
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    const drawer = openChainWorkbench();
+    await drawer.findByLabelText('请求 URL');
+    fireEvent.keyDown(drawer.getByRole('button', { name: '关闭' }), {
+      key: '/',
+    });
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(input).toHaveValue('待补充的意图');
+    expect(screen.queryByRole('dialog', { name: '链式联调' })).toBeNull();
+    expect(stop).not.toHaveBeenCalled();
+    openChainWorkbench();
+    expect(screen.queryByRole('region', { name: '画布 AI 对话' })).toBeNull();
+    expect(input).toHaveValue('待补充的意图');
+    expect(start).toHaveBeenCalledOnce();
+    expect(invoke).not.toHaveBeenCalled();
   });
 
   it('switches and edits the chain target from the right drawer', async () => {
@@ -1546,7 +1585,7 @@ describe('EditorScreen', () => {
     expect(screen.getByRole('button', { name: '展开伴随图' })).toBeVisible();
   });
 
-  it('returns keyboard focus to the selected node without clearing selection', async () => {
+  it('returns focus to the chain opener without clearing canvas selection', async () => {
     readyProject();
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
@@ -1557,11 +1596,15 @@ describe('EditorScreen', () => {
     )!;
     fireEvent.click(node);
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    const opener = screen.getByRole('button', {
+      name: '链式联调',
+    });
+    opener.focus();
     const chain = openChainWorkbench();
     const close = chain.getByRole('button', { name: '关闭' });
     close.focus();
     fireEvent.click(close);
-    await waitFor(() => expect(node).toHaveFocus());
+    await waitFor(() => expect(opener).toHaveFocus());
     expect(node).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -1636,7 +1679,9 @@ describe('EditorScreen', () => {
       target: { value: '交付请求' },
     });
     fireEvent.click(screen.getByRole('option', { name: /交付请求/ }));
-    expect(screen.getByLabelText('业务边界')).toHaveTextContent('全部');
+    await waitFor(() =>
+      expect(screen.getByLabelText('业务边界')).toHaveTextContent('全部'),
+    );
     expect(
       container.querySelector(
         '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
@@ -2036,6 +2081,76 @@ describe('EditorScreen sensors', () => {
       expect(screen.getByLabelText('业务场景')).toHaveFocus(),
     );
     expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
+  });
+
+  it('focuses navigation search through the command and dismisses temporary panes one at a time', async () => {
+    const workspaceWidth = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('@container/workspace') ? 390 : 0;
+      });
+    onTestFinished(() => {
+      workspaceWidth.mockRestore();
+    });
+    readyProject(createDesktopStoryFixture());
+    const { container } = render(
+      <EditorScreen rootPath="/models/procurement" />,
+    );
+    await screen.findByRole('region', { name: '业务故事' });
+
+    expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
+    expect(
+      screen.queryByRole('complementary', { name: '伴随四色图' }),
+    ).toBeNull();
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    fireEvent.click(
+      await screen.findByRole('option', { name: /搜索流程、步骤或字段/ }),
+    );
+    const search = await screen.findByRole('searchbox', {
+      name: '搜索流程或步骤',
+    });
+    await waitFor(() => expect(search).toHaveFocus());
+    fireEvent.change(search, { target: { value: '采购' } });
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(search).toHaveValue('');
+    expect(search).toHaveFocus();
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(screen.getByRole('button', { name: '展开流程导航' })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: '展开流程导航' }));
+    expect(screen.getByRole('button', { name: '关闭临时导航' })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: '展开伴随图' }));
+    expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: '关闭临时伴随图' }),
+    ).toHaveFocus();
+    expect(container.querySelector('#workbench-story')).toHaveAttribute(
+      'inert',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '关闭临时侧栏' }));
+    expect(screen.getByRole('button', { name: '展开伴随图' })).toHaveFocus();
+    expect(container.querySelector('#workbench-story')).not.toHaveAttribute(
+      'inert',
+    );
+  });
+
+  it('hands the palette focus to delivery and restores the original trigger', async () => {
+    readyProject();
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const trigger = screen.getByRole('button', { name: '打开快速命令' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.click(
+      await screen.findByRole('option', { name: /打开交付中心/ }),
+    );
+    const delivery = await screen.findByRole('dialog', { name: '交付' });
+    expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
+    await waitFor(() =>
+      expect(delivery).toContainElement(document.activeElement as HTMLElement),
+    );
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it('jumps to a business object from the command hub', async () => {

@@ -117,8 +117,10 @@ describe('useEditorShortcuts', () => {
   it('binds the two chords the floating island prints', () => {
     const handlers = setup();
 
-    fireEvent.keyDown(window, { key: '0', metaKey: true });
-    fireEvent.keyDown(window, { code: 'Digit1', shiftKey: true });
+    render(<div data-region="canvas-stage" data-testid="canvas" />);
+    const canvas = screen.getByTestId('canvas');
+    fireEvent.keyDown(canvas, { key: '0', metaKey: true });
+    fireEvent.keyDown(canvas, { code: 'Digit1', shiftKey: true });
 
     expect(handlers.resetZoom).toHaveBeenCalledTimes(1);
     expect(handlers.fitCanvas).toHaveBeenCalledTimes(1);
@@ -175,9 +177,61 @@ describe('useEditorShortcuts', () => {
   it('frames the selection with Shift+2', () => {
     const handlers = setup({ zoomToSelection: vi.fn() });
 
+    render(<div data-region="canvas-stage" data-testid="canvas" />);
     fireEvent.keyDown(window, { code: 'Digit2', shiftKey: true });
+    fireEvent.keyDown(screen.getByTestId('canvas'), {
+      code: 'Digit2',
+      shiftKey: true,
+    });
 
     expect(handlers.zoomToSelection).toHaveBeenCalledTimes(1);
+  });
+
+  it('steps once inside story reading and leaves arrows to local controls', () => {
+    const nextStep = vi.fn();
+    setup({ nextStep });
+    render(
+      <>
+        <div data-workbench-story-reading="" data-testid="reading">
+          <div role="tablist">
+            <button type="button" role="tab">
+              请求
+            </button>
+          </div>
+          <input aria-label="备注" />
+        </div>
+        <div role="tree" aria-label="流程树" />
+        <div role="separator" aria-label="分隔条" />
+      </>,
+    );
+    for (const target of [
+      window,
+      screen.getByRole('tab'),
+      screen.getByRole('textbox'),
+      screen.getByRole('tree'),
+      screen.getByRole('separator'),
+    ]) {
+      expect(fireEvent.keyDown(target, { key: 'ArrowRight' })).toBe(true);
+    }
+    const reading = screen.getByTestId('reading');
+    fireEvent.keyDown(reading, { key: 'ArrowRight', repeat: true });
+    fireEvent.keyDown(reading, { key: 'ArrowRight', isComposing: true });
+    fireEvent.keyDown(reading, { key: 'ArrowRight' });
+    expect(nextStep).toHaveBeenCalledOnce();
+  });
+
+  it('gives modal layers exclusive shortcuts even if the event targets the window', () => {
+    const handlers = setup({ rerunSensors: vi.fn(), toggleDelivery: vi.fn() });
+    render(<div role="dialog" data-state="open" data-workbench-delivery="" />);
+    fireEvent.keyDown(window, { key: 's', metaKey: true });
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    fireEvent.keyDown(window, { key: 'R', ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(window, { key: 'e', ctrlKey: true, repeat: true });
+    fireEvent.keyDown(window, { key: 'e', ctrlKey: true });
+    expect(handlers.flush).not.toHaveBeenCalled();
+    expect(handlers.openCommandPalette).not.toHaveBeenCalled();
+    expect(handlers.rerunSensors).not.toHaveBeenCalled();
+    expect(handlers.toggleDelivery).toHaveBeenCalledOnce();
   });
 
   it('leaves the alt chords to a text field that is being typed in', () => {

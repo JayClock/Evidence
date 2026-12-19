@@ -38,6 +38,8 @@ const filters = {
 type Filter = keyof typeof filters;
 
 type FlowNavigatorRailProps = {
+  searchRef?: React.Ref<HTMLInputElement>;
+  closeOverlay?: React.ReactNode;
   flowProgress?: ReadonlyMap<string, FlowPrefixProgress>;
   coverage?: readonly DeliveryStoryFlow[];
   stories: readonly DomainStoryAST[];
@@ -409,6 +411,8 @@ function JourneyDisclosure({
 }
 
 export function FlowNavigatorRail({
+  searchRef,
+  closeOverlay,
   stories,
   coverage,
   flowProgress,
@@ -570,32 +574,51 @@ export function FlowNavigatorRail({
         <h2 className="min-w-0 truncate text-xs font-semibold text-muted-foreground">
           流程导航
         </h2>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label="折叠全部"
-          title="折叠全部"
-          onClick={() => {
-            setCollapseCount((count) => count + 1);
-            setReopened(undefined);
-            setContextOverrides(new Map());
-            controls.onPreviewStep(null);
-          }}
-        >
-          <ChevronsUp aria-hidden="true" />
-        </Button>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label="折叠全部"
+            title="折叠全部"
+            onClick={() => {
+              setCollapseCount((count) => count + 1);
+              setReopened(undefined);
+              setContextOverrides(new Map());
+              controls.onPreviewStep(null);
+            }}
+          >
+            <ChevronsUp aria-hidden="true" />
+          </Button>
+          {closeOverlay}
+        </div>
       </div>
       <div
         data-no-motion=""
         className="flex shrink-0 items-center gap-1 px-2 pb-1"
       >
         <Input
+          ref={searchRef}
+          data-workbench-flow-search=""
           type="search"
           aria-label="搜索流程或步骤"
           placeholder="搜索流程…"
           className="min-w-0 flex-1"
           value={query}
+          onKeyDown={(event) => {
+            if (
+              event.key !== 'Escape' ||
+              event.nativeEvent.isComposing ||
+              event.nativeEvent.keyCode === 229 ||
+              event.repeat
+            )
+              return;
+            if (query) {
+              event.preventDefault();
+              setQuery('');
+              resetDisclosure();
+            }
+          }}
           onChange={(event) => {
             setQuery(event.target.value);
             resetDisclosure();
