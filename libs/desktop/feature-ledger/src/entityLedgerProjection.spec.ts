@@ -1,17 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import type { DomainModelDocument, RuleAST } from '@evidence/schema';
-import {
-  createDomainGraph,
-  type LedgerRoute,
-  type DiagnosticIndex,
-} from '@evidence/model-core';
+import { createDomainGraph, type DiagnosticIndex } from '@evidence/model-core';
 
+import { serializeLedgerCsv } from './domainLedgerCsv';
 import {
   countLedgerCategories,
   filterEntityLedger,
   projectEntityLedger as projectRows,
+  type LedgerRoute,
 } from './entityLedgerProjection';
 
 const projectEntityLedger = (
@@ -196,6 +194,74 @@ describe('entity ledger projection', () => {
         }),
         expect.objectContaining({ category: 'participant', gate: 'clear' }),
       ]),
+    );
+    expect(
+      projectEntityLedger(model, null).find(
+        ({ id }) => id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      )?.gate,
+    ).toBe('unchecked');
+  });
+
+  it('preserves display values and CSV column order across multiple routes and role formats', () => {
+    const model = fixture();
+    const contract = model.entities.find(
+      ({ key }) => key === 'evidence.contract',
+    );
+    const request = model.entities.find(
+      ({ key }) => key === 'evidence.request',
+    );
+    const confirmation = model.entities.find(
+      ({ key }) => key === 'evidence.confirmation',
+    );
+    const field = contract?.attributes?.[0];
+    assert(contract?.category === 'evidence' && contract.roleRefs && field);
+    assert(request?.category === 'evidence');
+    assert(confirmation?.category === 'evidence');
+    contract.roleRefs = ['missing-role', ...contract.roleRefs];
+    contract.responsibleRoleRef = request.responsibleRoleRef;
+    field.derivedByRuleRef = 'rule.derive-signature';
+    request.contextRef = 'missing-context';
+    Reflect.deleteProperty(confirmation, 'contextRef');
+    confirmation.roleRefs = [];
+
+    const diagnostics: DiagnosticIndex = new Map([
+      [contract.id, { severity: 'info', issues: [] }],
+    ]);
+    const rows = projectEntityLedger(model, diagnostics, [
+      { entityRef: contract.id, method: 'GET', path: '/agreements' },
+      { entityRef: request.id, method: 'POST', path: '/requests' },
+      { entityRef: contract.id, method: 'PUT', path: '/agreements/{id}' },
+    ]);
+    expect(filterEntityLedger(rows, 'bound_route', '采购方')).toMatchObject([
+      { id: contract.id, responsible: '采购方、供应方' },
+    ]);
+    const evidenceRows = filterEntityLedger(rows, 'evidence', '');
+    expect(evidenceRows).toMatchObject([
+      {
+        id: contract.id,
+        routes: ['GET /agreements', 'PUT /agreements/{id}'],
+        fieldCount: 1,
+        derivedCount: 1,
+        gate: 'info',
+      },
+      {
+        id: request.id,
+        contextId: 'missing-context',
+        contextLabel: null,
+        responsible: '供应方',
+      },
+      {
+        id: confirmation.id,
+        contextId: null,
+        contextLabel: null,
+        responsible: '',
+      },
+    ]);
+    expect(serializeLedgerCsv(evidenceRows)).toBe(
+      '\uFEFF"实体标识 (ID)","中文名称 / 分类","所属上下文 (Context)","字段数","业务不变量 (CEL 规则)","门禁状态","英文名","责任方","派生字段数","关联接口"\r\n' +
+        '"35f8cb1d-50ea-5a11-a3d0-20b967bfd12a","采购协议 · Evidence","e0d0675e-06b3-5915-af89-0107287723fe","1","contract.signed_at < limit\nrequest.started_at < limit","信息","Procurement Contract","采购方、供应方","1","GET /agreements\nPUT /agreements/{id}"\r\n' +
+        '"9f790b4d-f91f-59f1-afa0-5408679f49dd","交付请求 · Evidence","missing-context","2","contract.signed_at < limit\nrequest.started_at < limit","通过","Delivery Request","供应方","0","POST /requests"\r\n' +
+        '"6f95bdde-3c9e-530c-a110-0eb3b699638a","交付确认 · Evidence","","1","","通过","Delivery Confirmation","","0",""\r\n',
     );
   });
 });

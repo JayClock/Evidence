@@ -27,6 +27,7 @@
   "dependencies": {
     "@evidence/desktop-ui-kit": "workspace:*",
     "@evidence/model-core": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.14.26",
     "lucide-react": "^1.72.0",
@@ -36,7 +37,6 @@
   },
   "devDependencies": {
     "@evidence/desktop-testing": "workspace:*",
-    "@evidence/schema": "workspace:*",
     "@types/papaparse": "^5.5.2"
   }
 }

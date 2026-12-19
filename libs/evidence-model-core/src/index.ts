@@ -19,11 +19,6 @@ export { stableTopologicalOrder } from './model/topologicalOrder.js';
 
 export { analyzeEntityFocusReadiness } from './derive/entityFocusReadiness.js';
 export {
-  projectEntityLedgerRows,
-  type EntityLedgerFacts,
-  type LedgerRoute,
-} from './derive/entityLedger.js';
-export {
   createDomainGraph,
   type DomainGraph,
   type FulfillmentPair,

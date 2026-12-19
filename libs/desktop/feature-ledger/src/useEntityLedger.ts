@@ -1,15 +1,12 @@
 import { useMemo, useState } from 'react';
 
-import type {
-  DomainGraph,
-  LedgerRoute,
-  DiagnosticIndex,
-} from '@evidence/model-core';
+import type { DiagnosticIndex, DomainGraph } from '@evidence/model-core';
 import {
   countLedgerCategories,
   filterEntityLedger,
   projectEntityLedger,
   type LedgerCategory,
+  type LedgerRoute,
 } from './entityLedgerProjection';
 
 export const useEntityLedger = (

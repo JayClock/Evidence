@@ -1,10 +1,5 @@
-import {
-  projectEntityLedgerRows,
-  type EntityLedgerFacts,
-  type DomainGraph,
-  type LedgerRoute,
-  type DiagnosticIndex,
-} from '@evidence/model-core';
+import type { DiagnosticIndex, DomainGraph } from '@evidence/model-core';
+import type { EntityCategory } from '@evidence/schema';
 
 export type LedgerCategory = 'all' | 'evidence' | 'bound_route';
 export type LedgerGate = 'unchecked' | 'clear' | 'info' | 'warn' | 'block';
@@ -17,7 +12,22 @@ export const LEDGER_GATE_LABELS: Record<LedgerGate, string> = {
   block: '阻断',
 };
 
-export type LedgerEntityRow = EntityLedgerFacts & { gate: LedgerGate };
+export interface LedgerEntityRow {
+  id: string;
+  name: string;
+  label: string;
+  category: Exclude<EntityCategory, 'context'>;
+  contextId: string | null;
+  contextLabel: string | null;
+  fieldCount: number;
+  derivedCount: number;
+  routes: string[];
+  responsible: string;
+  invariants: readonly { id: string; label: string; expression: string }[];
+  gate: LedgerGate;
+}
+
+export type LedgerRoute = { entityRef: string; method: string; path: string };
 
 export const LEDGER_CATEGORY_LABELS: Record<
   LedgerEntityRow['category'],
@@ -32,15 +42,53 @@ export const LEDGER_CATEGORY_LABELS: Record<
 export const projectEntityLedger = (
   graph: DomainGraph,
   diagnostics: DiagnosticIndex | null,
-  routes?: readonly LedgerRoute[],
-): LedgerEntityRow[] =>
-  projectEntityLedgerRows(graph, routes).map((row) => ({
-    ...row,
-    gate:
-      diagnostics === null
-        ? 'unchecked'
-        : (diagnostics.get(row.id)?.severity ?? 'clear'),
-  }));
+  routes: readonly LedgerRoute[] = [],
+): LedgerEntityRow[] => {
+  const routesByEntity = new Map<string, string[]>();
+  for (const route of routes) {
+    const captions = routesByEntity.get(route.entityRef) ?? [];
+    captions.push(`${route.method} ${route.path}`);
+    routesByEntity.set(route.entityRef, captions);
+  }
+  const rows: LedgerEntityRow[] = [];
+  for (const entity of graph.entities()) {
+    if (entity.category === 'context') continue;
+    const contextId = entity.contextRef ?? null;
+    rows.push({
+      id: entity.id,
+      name: entity.name,
+      label: entity.label,
+      category: entity.category,
+      contextId,
+      contextLabel:
+        contextId === null ? null : (graph.getEntity(contextId)?.label ?? null),
+      responsible:
+        entity.category === 'evidence'
+          ? (
+              entity.roleRefs ??
+              (entity.responsibleRoleRef ? [entity.responsibleRoleRef] : [])
+            )
+              .map((ref) => graph.getEntity(ref)?.label)
+              .filter(Boolean)
+              .join('、')
+          : '',
+      routes: routesByEntity.get(entity.id) ?? [],
+      derivedCount:
+        entity.attributes?.filter((field) => field.derivedByRuleRef).length ??
+        0,
+      fieldCount: entity.attributes?.length ?? 0,
+      invariants: graph
+        .rulesReferencing(entity.id)
+        .filter((rule) => rule.kind === 'invariant')
+        .map(({ id, label, expression }) => ({ id, label, expression })),
+      gate:
+        diagnostics === null
+          ? 'unchecked'
+          : (diagnostics.get(entity.id)?.severity ?? 'clear'),
+    });
+  }
+  return rows;
+};
 
 export const countLedgerCategories = (
   rows: readonly LedgerEntityRow[],
