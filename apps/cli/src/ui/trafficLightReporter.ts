@@ -1,4 +1,8 @@
-import { summarizeTiers, type AcceptanceReport } from '@evidence/runtime';
+import {
+  acceptanceSource,
+  summarizeTiers,
+  type AcceptanceReport,
+} from '@evidence/runtime';
 export type { AcceptanceReport } from '@evidence/runtime';
 import type { StepExecutionResult } from '@evidence/acceptance/runner';
 const display = (value: unknown): string =>
@@ -13,6 +17,7 @@ export function trafficLightReport(
   const lines = [
     'Evidence Acceptance Test Runner',
     `Target: ${report.targetUrl}`,
+    `Input: ${acceptanceSource(report)}`,
     ...(report.gate
       ? [
           `Gate: ${report.gate} (${report.pending ? 'WIP; not release-ready' : 'strict'})`,
@@ -84,7 +89,7 @@ export function trafficLightReport(
   lines.push(
     '',
     'Test Summary:',
-    `  Status:   ${report.passed ? paint(32, 'PASSED (Green)') : report.pending ? paint(33, 'PENDING (DoD WIP; not passed)') : paint(31, 'FAILED (Red)')}`,
+    `  Status:   ${!all.length ? 'NOT RUN' : report.passed ? paint(32, 'PASSED (Green)') : report.pending ? paint(33, 'PENDING (DoD WIP; not passed)') : paint(31, 'FAILED (Red)')}`,
     ...(report.gate === 'dod'
       ? [
           `  Completion: ${all.length ? Math.floor((100 * passed) / all.length) : 100}% (${passed}/${all.length} steps passed)`,

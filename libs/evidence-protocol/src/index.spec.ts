@@ -132,3 +132,59 @@ it('admits local HTTP targets but refuses embedded credentials and query strings
   ])
     expect(debug(origin)).toBe(false);
 });
+
+it('checks acceptance input identity and preparation failures on both event boundaries', () => {
+  const d = 'a'.repeat(64);
+  const current = {
+    sourceDigest: d,
+    configDigest: d,
+    suiteDigest: d,
+    contractMode: 'manifest',
+  };
+  const input = {
+    version: 1,
+    current,
+    executedSide: 'current',
+    selectionDigest: d,
+  };
+  const wire = (type: string, data: unknown) =>
+    roundTrip({
+      jsonrpc: '2.0',
+      method: 'event',
+      params: { sessionId: 's', seq: 1, revision: 1, taskId: 't', type, data },
+    });
+  for (const data of [
+    { suites: [] },
+    { suites: [], input },
+    {
+      suites: [],
+      input: {
+        ...input,
+        baseline: { ...current, contractMode: 'published', contractDigest: d },
+        executedSide: 'baseline',
+      },
+    },
+  ]) {
+    const e = wire('completed', data);
+    expect(event.parse(e)).toEqual(e);
+  }
+  for (const fields of [
+    { selectionDigest: 'invalid' },
+    { executedSide: 'baseline' },
+    { current: { ...current, contractMode: 'published' } },
+    { current: { ...current, credentials: 'fixture' } },
+  ]) {
+    expect(
+      event.safeParse(
+        wire('completed', { suites: [], input: { ...input, ...fields } }),
+      ).success,
+    ).toBe(false);
+  }
+  expect(
+    event.safeParse(wire('failed', { code: 'ACCEPTANCE_INPUT_STALE' })).success,
+  ).toBe(true);
+  expect(
+    event.safeParse(wire('failed', { code: 'ACCEPTANCE_INPUT_UNKNOWN' }))
+      .success,
+  ).toBe(false);
+});

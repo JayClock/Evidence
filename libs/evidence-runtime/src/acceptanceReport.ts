@@ -1,6 +1,9 @@
 import type { AcceptanceRunReport } from '@evidence/acceptance/runner';
 import { acceptanceTiers } from '@evidence/acceptance-compiler';
+import type { AcceptanceIdentity } from '@evidence/protocol';
 export interface AcceptanceReport {
+  /** Absent only when reading reports produced before input binding. */
+  readonly input?: AcceptanceIdentity;
   readonly passed: boolean;
   readonly targetUrl: string;
   readonly asOf?: string;
@@ -21,4 +24,13 @@ export function summarizeTiers(report: AcceptanceReport) {
     }
     return totals;
   });
+}
+
+export function acceptanceSource(report: AcceptanceReport) {
+  const input = report.input;
+  if (!input) return 'unrecorded';
+  const source = input[input.executedSide]!;
+  return [input.executedSide, source.contractMode, source.sourceDigest].join(
+    ' / ',
+  );
 }

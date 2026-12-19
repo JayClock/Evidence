@@ -1,4 +1,8 @@
-import { summarizeTiers, type AcceptanceReport } from './acceptanceReport.js';
+import {
+  acceptanceSource,
+  summarizeTiers,
+  type AcceptanceReport,
+} from './acceptanceReport.js';
 const xml = (value: unknown): string =>
   Array.from(String(value ?? ''))
     .filter(
@@ -26,7 +30,8 @@ export function markdownReport(report: AcceptanceReport): string {
   const passed = steps.filter((step) => step.passed).length;
   return [
     `## Evidence ${report.gate ?? 'acceptance'} gate`,
-    `**${report.passed ? 'PASSED' : report.pending ? 'PENDING — WIP, not release-ready' : 'FAILED'}** — ${passed}/${steps.length} steps passed`,
+    `Input: ${md(acceptanceSource(report))}`,
+    `**${!steps.length ? 'NOT RUN' : report.passed ? 'PASSED' : report.pending ? 'PENDING — WIP, not release-ready' : 'FAILED'}** — ${passed}/${steps.length} steps passed`,
     '',
     '| Tier | Passed flows | Failed flows | Skipped flows | Total flows |',
     '| --- | --- | --- | --- | --- |',
@@ -66,7 +71,7 @@ export function junitReport(report: AcceptanceReport): string {
     `<testsuites tests="${steps.length}" failures="${steps.filter((step) => !step.passed && !step.skipped).length}" skipped="${steps.filter((step) => step.skipped).length}" time="${report.totalDurationMs / 1000}">`,
     ...report.suites.map(
       (suite) =>
-        `<testsuite name="${xml(suite.suitePath)}" tests="${suite.steps.length}" failures="${suite.steps.filter((step) => !step.passed && !step.skipped).length}" skipped="${suite.steps.filter((step) => step.skipped).length}">${suite.steps
+        `<testsuite name="${xml(suite.suitePath)}" tests="${suite.steps.length}" failures="${suite.steps.filter((step) => !step.passed && !step.skipped).length}" skipped="${suite.steps.filter((step) => step.skipped).length}"><properties><property name="evidence.input" value="${xml(acceptanceSource(report))}"/></properties>${suite.steps
           .map((step) => {
             const details = JSON.stringify({
               assertions: step.assertions.filter((check) => !check.passed),

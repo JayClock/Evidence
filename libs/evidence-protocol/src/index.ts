@@ -242,31 +242,72 @@ export const state = z
     readOnly: z.boolean(),
   })
   .refine((v) => v.persistedRevision <= v.revision);
-export const event = z.strictObject({
-  jsonrpc: rpc,
-  method: z.literal('event'),
-  params: z.strictObject({
-    ...session,
-    seq: z.int().positive(),
-    revision: counter,
-    taskId: id.optional(),
-    type: z.enum([
-      'applied',
-      'artifacts',
-      'persistence',
-      'agentState',
-      'persisted',
-      'delivered',
-      'conflict',
-      'progress',
-      'approval',
-      'completed',
-      'cancelled',
-      'failed',
-    ]),
-    data: jsonObject,
+const digest = z.string().regex(/^[0-9a-f]{64}$/);
+const identity = {
+  sourceDigest: digest,
+  configDigest: digest,
+  suiteDigest: digest,
+};
+const acceptanceSide = z.discriminatedUnion('contractMode', [
+  z.strictObject({
+    ...identity,
+    contractMode: z.literal('published'),
+    contractDigest: digest,
   }),
-});
+  z.strictObject({ ...identity, contractMode: z.literal('manifest') }),
+]);
+export const acceptanceIdentity = z
+  .strictObject({
+    version: z.literal(1),
+    current: acceptanceSide,
+    baseline: acceptanceSide.optional(),
+    executedSide: z.enum(['current', 'baseline']),
+    selectionDigest: digest,
+  })
+  .refine((v) => v.executedSide === 'current' || !!v.baseline);
+export type AcceptanceIdentity = z.infer<typeof acceptanceIdentity>;
+export const acceptanceInputCode = z.enum([
+  'ACCEPTANCE_INPUT_STALE',
+  'ACCEPTANCE_INPUT_INVALID',
+  'ACCEPTANCE_INPUT_CHANGED',
+]);
+export const event = z
+  .strictObject({
+    jsonrpc: rpc,
+    method: z.literal('event'),
+    params: z.strictObject({
+      ...session,
+      seq: z.int().positive(),
+      revision: counter,
+      taskId: id.optional(),
+      type: z.enum([
+        'applied',
+        'artifacts',
+        'persistence',
+        'agentState',
+        'persisted',
+        'delivered',
+        'conflict',
+        'progress',
+        'approval',
+        'completed',
+        'cancelled',
+        'failed',
+      ]),
+      data: jsonObject,
+    }),
+  })
+  .refine(({ params: { type, data, taskId } }) => {
+    if (type === 'completed' && 'suites' in data && 'input' in data)
+      return !!taskId && acceptanceIdentity.safeParse(data.input).success;
+    if (
+      type === 'failed' &&
+      typeof data.code === 'string' &&
+      data.code.startsWith('ACCEPTANCE_INPUT_')
+    )
+      return !!taskId && acceptanceInputCode.safeParse(data.code).success;
+    return true;
+  });
 export const failure = z.strictObject({
   jsonrpc: rpc,
   id: requestId.nullable(),
