@@ -35,8 +35,82 @@ import {
   readyProject,
 } from '../../../tests/editorScreenFixture';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
-import { previewDelivery as livePreviewOf } from '@evidence/runtime';
+import {
+  loadStorySnapshot,
+  previewDelivery as livePreviewOf,
+} from '@evidence/runtime';
 import type { AgentSessionState } from '@evidence/desktop-contracts/agentIpc';
+import {
+  commodityRfpRoot,
+  deliveryDecisionId,
+  directOrderId,
+  loadStoryLensScenario,
+  paymentDecisionId,
+} from '../../../tests/fixtures/storyLensCutover';
+
+it.each([
+  { id: paymentDecisionId, title: '付款申请多久有效？', step: 2 },
+  { id: deliveryDecisionId, title: '交付申请多久有效？', step: 4 },
+])(
+  'routes commodity-rfp decision $id to discussion and confirms it independently',
+  async ({ id, title, step }) => {
+    const { document } = await loadStoryLensScenario('decisions');
+    const api = readyProject(document);
+    api.story.load = async ({ document: live, preferredFlowId }) => ({
+      ...(await loadStorySnapshot({
+        rootPath: commodityRfpRoot,
+        document: live ?? document,
+        preferredFlowId: preferredFlowId ?? directOrderId,
+      })),
+      snapshotId: crypto.randomUUID(),
+    });
+    render(<EditorScreen rootPath="/models/procurement" />);
+    const inbox = within(
+      await screen.findByRole('region', { name: '待确认收件箱' }),
+    );
+    expect(screen.getByRole('button', { name: '待确认 2' })).toBeVisible();
+    const entry = inbox.getByRole('button', {
+      name: (name) => name.includes(title),
+    });
+    fireEvent.click(entry);
+    const stage = within(
+      await screen.findByRole('region', { name: '业务故事' }),
+    );
+    const card = (await stage.findByRole('heading', { name: title })).closest(
+      'article',
+    )!;
+    expect(card.closest('[data-story-step]')).toHaveAttribute(
+      'data-story-step',
+      String(step),
+    );
+    const actions = within(card);
+    fireEvent.click(actions.getByRole('button', { name: /48 小时/ }));
+    await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
+    expect(api.calls.prompt[0]?.focus).toMatchObject({
+      reviewRequest: {
+        kind: 'assumption',
+        resolution: {
+          id,
+          action: 'select_alternative',
+          alternativeId: 'two-days',
+        },
+      },
+    });
+    expect(api.calls.persistence).toHaveLength(0);
+
+    const confirm = actions.getByRole('button', { name: /^确认当前口径/ });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    expect(
+      await screen.findByRole('button', { name: '待确认 1' }),
+    ).toBeVisible();
+    expect(api.calls.persistence.at(-1)?.document.assumptions).toEqual(
+      document.assumptions!.map((item) =>
+        item.id === id ? { ...item, status: 'user_confirmed' } : item,
+      ),
+    );
+  },
+);
 
 it('locks a derived request field from the central contract and supports undo', async () => {
   const fixture = createDesktopStoryFixture();
