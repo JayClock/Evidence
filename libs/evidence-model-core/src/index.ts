@@ -186,8 +186,6 @@ export {
   type DiagnosticIndex,
 } from './diagnostics/diagnosticIndex.js';
 
-export { derivedTraceability } from './derive/derivedDocuments.js';
-
 export {
   deriveValues,
   executeRule,

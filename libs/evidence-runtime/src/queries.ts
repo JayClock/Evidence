@@ -1,8 +1,8 @@
 import path from 'node:path';
 import {
+  analyzeTraceability,
   buildFmCheckReport,
   compiledDocument,
-  derivedTraceability,
   pendingAssumptionsOf,
 } from '@evidence/model-core';
 import {
@@ -45,7 +45,7 @@ export function projectModel(
   if (!report.valid) throw new Error(report.errors.join('\n'));
   return command === 'compile'
     ? compiledDocument(model)
-    : derivedTraceability(model);
+    : analyzeTraceability(model).document;
 }
 export async function deriveWorkspace(
   root: string,
