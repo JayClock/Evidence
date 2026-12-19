@@ -73,6 +73,25 @@ const require = createRuntimeRequire(createRuntimeRequire(import.meta.url).resol
   metafile: true,
   plugins: [
     {
+      name: 'lazy-conf',
+      setup(builder) {
+        // A static import in a single-file bundle initializes conf's signal
+        // handlers even for export --watch, interrupting its graceful stop.
+        builder.onResolve({ filter: /^conf$/ }, () => ({
+          path: 'conf',
+          namespace: 'lazy-conf',
+        }));
+        builder.onLoad({ filter: /.*/, namespace: 'lazy-conf' }, () => ({
+          contents: `import { createRequire } from 'node:module';
+const requireConfig = createRequire(import.meta.url);
+export default function Conf(options) {
+  const { default: Config } = requireConfig('conf');
+  return new Config(options);
+}`,
+        }));
+      },
+    },
+    {
       name: 'external-npm-packages',
       setup(builder) {
         builder.onResolve({ filter: /^[\w@]/ }, ({ path: specifier, kind }) => {
