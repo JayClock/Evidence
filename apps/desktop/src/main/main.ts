@@ -1,8 +1,11 @@
 import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { realpathSync } from 'node:fs';
 
 import {
   app,
   BrowserWindow,
+  dialog,
   ipcMain,
   Menu,
   nativeTheme,
@@ -27,6 +30,8 @@ import {
   RECENT_PROJECTS_FILE,
   createMcpRequestHandler,
   mcpClientConfigs,
+  restoreEvidenceMcpRegistration,
+  type RegistrationPreview,
   registerMcpIpc,
   startMcpBridgeRuntime,
   synchronizeEvidenceMcpRegistration,
@@ -200,15 +205,98 @@ const startApplication = async (): Promise<void> => {
     return null;
   });
 
-  if (runtime !== null) {
-    const registration = await synchronizeEvidenceMcpRegistration({
+  const configs = mcpClientConfigs({ platform: process.platform });
+  const backupDirectory = path.join(userData, 'mcp-backups');
+  const authorize = async ({
+    action,
+    client,
+    configPath,
+    transport,
+    digest,
+  }: RegistrationPreview) => {
+    const summary = {
+      rotate: '刷新本次连接',
+      upgrade: '替换旧版启动脚本',
+      create: '添加 evidence-desktop',
+      restore: '恢复上一个注册项',
+    }[action];
+    const { response } = await dialog.showMessageBox({
+      type: 'question',
+      message: client + ' · ' + summary + '？',
+      detail: [
+        configPath,
+        '原文件 SHA256 ' + digest,
+        action === 'restore'
+          ? '仅还原 evidence-desktop，保留其他服务。'
+          : (transport === 'http'
+              ? 'Cursor 将直接连接本机 HTTP 服务。'
+              : 'Claude Desktop 将通过随包 CLI 执行 mcp --stdio --bridge。') +
+            ' 客户端配置会保存本次连接的令牌，允许读取和修改活动项目。',
+        '私有备份目录 ' + backupDirectory,
+      ].join(String.fromCharCode(10)),
+      buttons: ['取消', '确认'],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    return response === 1;
+  };
+  async function register(automatic = false) {
+    if (!runtime) return;
+    const result = await synchronizeEvidenceMcpRegistration({
       endpoint: runtime.endpoint,
       token: runtime.token,
       executablePath: process.execPath,
       cliEntry,
-      configs: mcpClientConfigs({ platform: process.platform }),
+      legacyEntry: path.join(__dirname, 'headless.js'),
+      configs,
+      backupDirectory,
+      authorize: automatic
+        ? async (p) =>
+            p.action === 'create' &&
+            path.dirname(path.dirname(userData)) === realpathSync(tmpdir()) &&
+            path
+              .basename(path.dirname(userData))
+              .startsWith('desktop-smoke-') &&
+            p.digest === 'absent' &&
+            process.env.EVIDENCE_REGISTER_NEW_MCP_HOME ===
+              path.dirname(userData) &&
+            p.configPath.startsWith(path.dirname(userData) + path.sep)
+        : authorize,
     });
-    runtime.setRegisteredClients(registration.updated);
+    runtime.setRegisteredClients(result.updated);
+    if (!automatic) {
+      await dialog.showMessageBox({
+        message: 'MCP 客户端注册',
+        detail: [
+          ...result.updated.map((c) => c + ' 已连接'),
+          ...result.skipped.map((c) => c + ' 未更改'),
+          ...result.failed.map((e) => e.client + ' ' + e.error),
+        ].join(String.fromCharCode(10)),
+      });
+    }
+  }
+  async function restore() {
+    if (!runtime) return;
+    const registered = new Set(runtime.status().registeredClients);
+    for (const config of configs) {
+      try {
+        if (
+          await restoreEvidenceMcpRegistration(config, {
+            backupDirectory,
+            authorize,
+          })
+        )
+          registered.delete(config.client);
+      } catch {
+        await dialog.showMessageBox({
+          message: config.client + ' 无匹配的备份或配置已发生变化，未恢复。',
+        });
+      }
+    }
+    runtime.setRegisteredClients([...registered]);
+  }
+  if (runtime !== null) {
+    if (process.env.EVIDENCE_REGISTER_NEW_MCP_HOME) await register(true);
     const ipc = registerMcpIpc({ runtime, ipcMain });
 
     app.once('will-quit', () => {
@@ -227,6 +315,16 @@ const startApplication = async (): Promise<void> => {
             label: '打开首页',
             accelerator: 'CommandOrControl+Shift+H',
             click: openOrFocusDashboardWindow,
+          },
+          {
+            label: '注册或更新 MCP 客户端…',
+            enabled: !!runtime,
+            click: () => void register(),
+          },
+          {
+            label: '恢复 MCP 注册…',
+            enabled: !!runtime,
+            click: () => void restore(),
           },
           { type: 'separator' },
           { role: isMac ? 'close' : 'quit' },

@@ -14,6 +14,8 @@ export { startMcpBridgeRuntime } from './mcpBridgeRuntime.js';
 export { registerMcpIpc } from './mcpIpcHandlers.js';
 export {
   mcpClientConfigs,
+  restoreEvidenceMcpRegistration,
+  type RegistrationPreview,
   synchronizeEvidenceMcpRegistration,
 } from './mcpRegistration.js';
 export { createMcpRequestHandler } from './mcpRequestHandler.js';

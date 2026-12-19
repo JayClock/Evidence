@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   evidenceMcpServerEntry,
+  restoreEvidenceMcpRegistration,
   mcpClientConfigs,
   synchronizeEvidenceMcpRegistration,
 } from './mcpRegistration.js';
@@ -14,6 +15,11 @@ const options = {
   token: 'token',
   executablePath: '/bin/evidence',
   cliEntry: '/app/cli.js',
+  legacyEntry: '/app/headless.js',
+  get backupDirectory() {
+    return path.join(root, 'private');
+  },
+  authorize: async () => true,
 };
 let root: string;
 beforeEach(async () => {
@@ -60,7 +66,7 @@ it('rotates credentials in a private config while preserving other servers and s
   const register = (token: string) =>
     synchronizeEvidenceMcpRegistration({
       ...options,
-      token,
+      token: token.padEnd(43, 'x'),
       configs: [{ client: 'Cursor', configPath, transport: 'http' }],
     });
   await writeFile(
@@ -78,7 +84,7 @@ it('rotates credentials in a private config while preserving other servers and s
       other: { command: 'other' },
       'evidence-desktop': {
         url: endpoint,
-        headers: { Authorization: 'Bearer new' },
+        headers: { Authorization: 'Bearer ' + 'new'.padEnd(43, 'x') },
       },
     },
   });
@@ -106,4 +112,87 @@ it('skips uninstalled clients and preserves malformed configs', async () => {
     { client: 'Cursor', error: 'Invalid MCP config JSON.' },
   ]);
   expect(await readFile(configPath, 'utf8')).toBe('{ invalid');
+});
+
+it('previews a managed legacy proxy without secrets and restores only the matching entry', async () => {
+  const token = 'A'.repeat(43),
+    file = path.join(root, 'claude.json');
+  const client = {
+    client: 'Claude Desktop',
+    transport: 'stdio' as const,
+    configPath: file,
+  };
+  const legacy = {
+    ...evidenceMcpServerEntry({ ...options, transport: 'stdio', token }),
+    args: [options.legacyEntry, '--mcp-stdio'],
+  };
+  const original = JSON.stringify({
+    mcpServers: { 'evidence-desktop': legacy },
+  });
+  await writeFile(file, original);
+  const input = { ...options, configs: [client], token: 'B'.repeat(43) };
+  const denied = await synchronizeEvidenceMcpRegistration({
+    ...input,
+    authorize: async (preview) => {
+      expect(preview.action).toBe('upgrade');
+      expect(JSON.stringify(preview)).not.toContain(token);
+      return false;
+    },
+  });
+  expect(denied.skipped).toEqual([client.client]);
+  expect(await readFile(file, 'utf8')).toEqual(original);
+  expect((await synchronizeEvidenceMcpRegistration(input)).updated).toEqual([
+    client.client,
+  ]);
+  const saved = JSON.parse(await readFile(file, 'utf8'));
+  expect(saved.mcpServers['evidence-desktop'].args).toEqual([
+    options.cliEntry,
+    'mcp',
+    '--stdio',
+    '--bridge',
+  ]);
+  await writeFile(file, JSON.stringify({ ...saved, theme: 'changed' }));
+  expect(await restoreEvidenceMcpRegistration(client, input)).toBe(true);
+  expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({
+    theme: 'changed',
+    mcpServers: { 'evidence-desktop': legacy },
+  });
+  await expect(restoreEvidenceMcpRegistration(client, input)).rejects.toThrow(
+    '无匹配备份',
+  );
+});
+
+it('refuses custom scripts, stale approvals and edits to a registered server', async () => {
+  const file = path.join(root, 'cursor.json');
+  const client = {
+    client: 'Cursor',
+    transport: 'http' as const,
+    configPath: file,
+  };
+  const input = { ...options, configs: [client], token: 'A'.repeat(43) };
+  const custom = JSON.stringify({
+    mcpServers: { 'evidence-desktop': { command: 'my-custom-script' } },
+  });
+  await writeFile(file, custom);
+  expect((await synchronizeEvidenceMcpRegistration(input)).failed).toHaveLength(
+    1,
+  );
+  expect(await readFile(file, 'utf8')).toBe(custom);
+  await writeFile(file, '{}');
+  const conflict = await synchronizeEvidenceMcpRegistration({
+    ...input,
+    authorize: async () => {
+      await writeFile(file, custom);
+      return true;
+    },
+  });
+  expect(conflict.failed[0]?.error).toContain('修改');
+  expect(await readFile(file, 'utf8')).toBe(custom);
+  await writeFile(file, '{}');
+  expect(
+    (await synchronizeEvidenceMcpRegistration(input)).updated,
+  ).toHaveLength(1);
+  await writeFile(file, custom);
+  await expect(restoreEvidenceMcpRegistration(client, input)).rejects.toThrow();
+  expect(await readFile(file, 'utf8')).toBe(custom);
 });

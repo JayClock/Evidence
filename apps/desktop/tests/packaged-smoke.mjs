@@ -73,6 +73,7 @@ const env = {
   ...process.env,
   HOME: temp,
   EVIDENCE_WORKSPACE_PARENT: temp,
+  EVIDENCE_REGISTER_NEW_MCP_HOME: temp,
   USERPROFILE: temp,
   APPDATA: temp,
   XDG_CONFIG_HOME: temp,
@@ -313,16 +314,36 @@ async function checkAssumptionMotion(editor, context) {
     );
     await pending.click();
     const confirm = review.getByRole('button', { name: /^确认当前口径/ });
-    await confirm.click();
+    // The CLI acknowledges the decision asynchronously. Observe the transition
+    // before clicking so the 160 ms exit cannot disappear between driver calls.
     if (reducedMotion === 'no-preference') {
-      assert.equal(await disclosure.getAttribute('data-state'), 'closed');
-      assert.equal(
-        await disclosure.evaluate(
-          (el) => getComputedStyle(el).transitionDuration,
-        ),
-        '0.16s, 0.16s',
-      );
+      await disclosure.evaluate((el) => {
+        window.disclosureExit = new Promise((resolve) => {
+          const observer = new MutationObserver(() => {
+            if (el.getAttribute('data-state') !== 'closed') return;
+            observer.disconnect();
+            resolve({
+              state: el.getAttribute('data-state'),
+              duration: getComputedStyle(el).transitionDuration,
+            });
+          });
+          observer.observe(el, {
+            attributes: true,
+            attributeFilter: ['data-state'],
+          });
+        });
+      });
     }
+    await confirm.click();
+    if (reducedMotion === 'no-preference')
+      assert.deepEqual(
+        await until(
+          page.evaluate(() => window.disclosureExit),
+          5000,
+          'Assumption exit after acknowledgement',
+        ),
+        { state: 'closed', duration: '0.16s, 0.16s' },
+      );
     await inbox.getByText('暂无待确认项').waitFor();
     await pending.waitFor({ state: 'detached' });
     const confirmed = review.getByRole('button', { name: /已拍板.*不计折扣/ });
@@ -336,6 +357,7 @@ async function checkAssumptionMotion(editor, context) {
       );
     }
     await review.getByRole('button', { name: '重新审阅' }).click();
+    await pending.waitFor();
   }
 }
 
@@ -353,6 +375,12 @@ async function run() {
   });
   await mkdir(workspace);
   await mkdir(path.join(temp, '.cursor'));
+  const claude = mac
+    ? path.join(temp, 'Library', 'Application Support', 'Claude')
+    : platform === 'win32'
+      ? path.join(temp, 'Claude')
+      : undefined;
+  if (claude) await mkdir(claude, { recursive: true });
   await withRpc(
     [cliEntry, 'acp', '--stdio'],
     {
@@ -702,6 +730,25 @@ async function run() {
     EVIDENCE_MCP_HTTP_URL: entry.url,
     EVIDENCE_MCP_BEARER_TOKEN: auth.slice('Bearer '.length),
   };
+  if (claude) {
+    const { mcpServers } = JSON.parse(
+      await readFile(path.join(claude, 'claude_desktop_config.json'), 'utf8'),
+    );
+    const current = mcpServers['evidence-desktop'];
+    assert(
+      current.command === exe &&
+        JSON.stringify(current.args) ===
+          JSON.stringify([cliEntry, 'mcp', '--stdio', '--bridge']),
+      'Unexpected Claude launch command',
+    );
+    assert(
+      current.env.ELECTRON_RUN_AS_NODE === '1' &&
+        current.env.EVIDENCE_MCP_BEARER_TOKEN ===
+          proxyEnv.EVIDENCE_MCP_BEARER_TOKEN &&
+        current.env.EVIDENCE_MCP_HTTP_URL === entry.url,
+      'Inconsistent bridge registration',
+    );
+  }
   const storyId = 'smoke-signing';
   const assumptionId = 'assumption.packaged-smoke';
   await withRpc(
