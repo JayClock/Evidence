@@ -163,7 +163,7 @@ describe('EditorScreen stage navigation', () => {
 
   it('T3 compares the real direct order and quote-based order quantities and unit prices', async () => {
     const { document } = await loadStoryLensScenario('normal');
-    readyProject(document);
+    const api = readyProject(document);
     render(<EditorScreen rootPath="/models/procurement" />);
     await screen.findByRole('heading', { name: '直接签约' });
     await selectStoryTool('双例同屏对照');
@@ -183,6 +183,25 @@ describe('EditorScreen stage navigation', () => {
           '经询价报价签约',
       );
     expect(quoted?.parentElement).toHaveTextContent(/数量.*12/);
+    fireEvent.click(comparison.getByRole('button', { name: '复用履约' }));
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    expect((input as HTMLTextAreaElement).value).toContain(
+      '对照例：经询价报价签约',
+    );
+    expect(api.calls.prompt).toHaveLength(0);
+    expect(api.calls.persistence).toHaveLength(0);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() =>
+      expect(api.calls.prompt[0]?.focus).toMatchObject({
+        kind: 'canvas',
+        reviewRequest: {
+          kind: 'variation',
+          storyId: 'direct-order',
+          comparisonFlowId: 'order-from-quotation',
+          variationKind: 'roleify_and_invert_dependency',
+        },
+      }),
+    );
   });
 
   it('N4 prioritizes assumptions and opens the remaining dispute in its own flow', async () => {

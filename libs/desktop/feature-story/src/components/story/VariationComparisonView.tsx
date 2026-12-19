@@ -1,4 +1,5 @@
 import type { StoryScene, VariationAlignmentRow } from '@evidence/model-core';
+import type { StoryReviewRequest } from '@evidence/schema';
 import {
   Badge,
   Button,
@@ -53,7 +54,10 @@ export function VariationComparisonView({
   onSelect: (id: string) => void;
   onRetry: () => void;
   onVisit: (side: Side, stepRef: string) => boolean;
-  onDraft: (task: string) => void;
+  onDraft: (
+    task: string,
+    kind?: Extract<StoryReviewRequest, { kind: 'variation' }>['variationKind'],
+  ) => void;
 }) {
   const back = useRef<HTMLButtonElement>(null);
   const [visitError, setVisitError] = useState(false);
@@ -223,6 +227,7 @@ export function VariationComparisonView({
                   onClick={() =>
                     onDraft(
                       '请起草抽离签约前渠道的方案，说明共用签约和履约步骤。',
+                      'pre_contract',
                     )
                   }
                 >
@@ -235,6 +240,7 @@ export function VariationComparisonView({
                   onClick={() =>
                     onDraft(
                       '请起草复用履约的方案，核对可复用步骤、确认凭据、角色和依赖方向。',
+                      'roleify_and_invert_dependency',
                     )
                   }
                 >

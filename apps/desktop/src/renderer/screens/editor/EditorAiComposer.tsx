@@ -67,13 +67,19 @@ export const EditorAiComposer = ({
   } = modeling;
   const { activeWhatIfFocus } = playback.story;
   const draftFocus = modeling.composerDraft?.focus;
+  const variationDraft =
+    draftFocus?.kind === 'canvas' &&
+    draftFocus.reviewRequest?.kind === 'variation'
+      ? draftFocus
+      : undefined;
   const whatIfDraft =
     draftFocus?.kind === 'what_if' &&
     activeWhatIfFocus &&
     draftFocus.flowId === activeWhatIfFocus.flowId &&
     draftFocus.storyId === activeWhatIfFocus.storyId &&
     draftFocus.stepId === activeWhatIfFocus.stepId &&
-    draftFocus.triggerKind === activeWhatIfFocus.triggerKind
+    draftFocus.triggerKind === activeWhatIfFocus.triggerKind &&
+    draftFocus.targetedRuleId === activeWhatIfFocus.targetedRuleId
       ? modeling.composerDraft
       : undefined;
   const composerDraft =
@@ -84,8 +90,12 @@ export const EditorAiComposer = ({
       ? activeWhatIfFocus
       : null;
   const activeFocus = useMemo(
-    () => whatIfFocus ?? focusOfSelection(state.selection) ?? canvasFocus,
-    [state.selection, whatIfFocus],
+    () =>
+      whatIfFocus ??
+      variationDraft ??
+      focusOfSelection(state.selection) ??
+      canvasFocus,
+    [state.selection, variationDraft, whatIfFocus],
   );
   const suggestions = useMemo(
     () =>
@@ -106,7 +116,9 @@ export const EditorAiComposer = ({
   );
   const label = review.subject
     ? `${review.subject.label}${review.subject.sequence ? ` · 第 ${review.subject.sequence} 步` : ''}`
-    : canvasFocusLabel(state.graph, activeFocus);
+    : variationDraft && activeFocus === variationDraft
+      ? '双例对照草稿'
+      : canvasFocusLabel(state.graph, activeFocus);
   const reviewBlocked =
     !!review.subject &&
     (state.persistence.kind === 'conflict' || !!state.reloadError);
@@ -180,13 +192,17 @@ export const EditorAiComposer = ({
           ? () => review.exit(true)
           : whatIfFocus
             ? () => dismissWhatIfFocus(whatIfFocus)
-            : undefined
+            : variationDraft
+              ? modeling.dismissComposerDraft
+              : undefined
       }
       checkpoints={checkpoints}
       onOpenStory={surfaces.enterStoryReview}
       initialPrompt={initialPrompt}
       composerDraft={
-        review.subject || (whatIfDraft && !whatIfFocus)
+        review.subject ||
+        (whatIfDraft && !whatIfFocus) ||
+        (variationDraft && activeFocus !== variationDraft)
           ? undefined
           : composerDraft
       }
@@ -200,7 +216,9 @@ export const EditorAiComposer = ({
               whatIfFocus.triggerKind,
               whatIfFocus.targetedRuleId,
             ])
-          : undefined
+          : variationDraft
+            ? JSON.stringify(variationDraft.reviewRequest)
+            : undefined
       }
       reviewDraft={review.restoreDraft}
       reviewScope={review.scope}

@@ -95,9 +95,23 @@ export function StoryVariationComparison({
         const flowId = side === 'base' ? baseStoryId : variantId;
         return !!flowId && onVisit(flowId, stepRef, variantId);
       }}
-      onDraft={(task) => {
+      onDraft={(task, variationKind) => {
+        const storyId =
+          source.document.journeys.find(({ id }) => id === baseStoryId)
+            ?.rootStoryId ?? baseStoryId;
         onDraft({
-          focus: { kind: 'canvas' },
+          focus: {
+            kind: 'canvas',
+            ...(variationKind &&
+              variantId && {
+                reviewRequest: {
+                  kind: 'variation',
+                  storyId,
+                  variationKind,
+                  comparisonFlowId: variantId,
+                },
+              }),
+          },
           prompt: [
             task,
             `主例：${baseTitle}（${baseStoryId}）${originStepRef ? ` · 来源步骤 ${originStepRef}` : ''}。`,

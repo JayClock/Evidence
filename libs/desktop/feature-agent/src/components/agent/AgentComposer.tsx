@@ -307,7 +307,9 @@ export function AgentComposer(props: AgentComposerProps) {
             aria-hidden="true"
             className="size-4 shrink-0 text-primary"
           />
-          {(reviewScope || activeFocus.kind !== 'canvas') && (
+          {(reviewScope ||
+            props.draftScope ||
+            activeFocus.kind !== 'canvas') && (
             <div className="flex min-h-6 min-w-0 shrink-0 items-center rounded-full bg-accent text-xs font-medium text-primary">
               <span title={label} className="max-w-[6rem] truncate px-2">
                 {label}

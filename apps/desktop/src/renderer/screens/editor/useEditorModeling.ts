@@ -203,6 +203,8 @@ export const useEditorModeling = (
           session.selectNodes(focus.nodeIds);
       }
       if (focus.kind === 'what_if') setDismissedWhatIfFocus(null);
+      if (focus.kind === 'canvas' && focus.reviewRequest?.kind === 'variation')
+        session.clearSelection();
       setComposerDraft({ text, focus });
       focusComposer();
     },
@@ -372,6 +374,7 @@ export const useEditorModeling = (
     dispatchIntent,
     composerDraft,
     stageComposerDraft,
+    dismissComposerDraft: () => setComposerDraft(undefined),
     openCanvasAi,
     expandConversation,
     closeCanvasAi,
