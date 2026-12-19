@@ -4,12 +4,11 @@ import {
   EditorError,
 } from '@evidence/runtime';
 import { agentPorts } from './commands/agent.js';
-import { createHash, randomUUID } from 'node:crypto';
-import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
+import { rpcOutput } from './rpcOutput.js';
 import type { Readable, Writable } from 'node:stream';
 import {
   failure,
-  chunk,
   methods,
   parseRequest,
   parseResponse,
@@ -56,7 +55,7 @@ function errorReply(
       message,
       data: {
         code: message,
-        retryable: message === 'WORKSPACE_BUSY',
+        retryable: message === 'WORKSPACE_BUSY' || message === 'SERVER_BUSY',
         currentRevision,
         correlationId: randomUUID(),
       },
@@ -70,23 +69,11 @@ export async function serve(
   templates?: string,
 ) {
   let initialized = false;
-  let pending = Promise.resolve();
-  let queued = 0;
-  function send(value: unknown) {
-    const frame = JSON.stringify(value);
-    if (Buffer.byteLength(frame) > MAX_FRAME_BYTES)
-      throw Error('FRAME_TOO_LARGE');
-    if (queued >= 128) throw Error('OUTPUT_LIMIT');
-    queued++;
-    pending = pending
-      .then(async () => {
-        if (!output.write(frame + '\n')) await once(output, 'drain');
-      })
-      .finally(() => {
-        queued--;
-      });
-    return pending;
-  }
+  const writer = rpcOutput(output, () => input.destroy());
+  const { send } = writer;
+  const inFlight = new Map<string | number, Promise<void>>();
+  let retained = 0;
+  const drain = () => Promise.all(inFlight.values());
   // Electron uses a separate inherited IPC pipe for launch material. No launch
   // parameters or credentials are accepted by the public JSON-RPC transport.
   const automated = process.env.EVIDENCE_DESKTOP_HOST === '1' && !!process.send;
@@ -127,9 +114,9 @@ export async function serve(
   const host = createRuntimeHost(
     (message) => {
       try {
-        void send(message).catch(() => input.destroy());
+        void send(message).catch(writer.lost);
       } catch {
-        input.destroy();
+        writer.lost();
       }
     },
     {
@@ -143,6 +130,7 @@ export async function serve(
       templates: templates ?? process.env.EVIDENCE_STARTERS_DIR,
     },
   );
+  if (automated) process.once('disconnect', writer.lost);
   try {
     for await (const bytes of frames(input)) {
       if (!bytes) {
@@ -180,6 +168,10 @@ export async function serve(
         continue;
       }
       const id = value.id;
+      if (inFlight.has(id)) {
+        await send(errorReply(id, -32600, 'REQUEST_ID_REUSED'));
+        continue;
+      }
       if (!methods.some((name) => name === value.method)) {
         await send(errorReply(id, -32601, 'METHOD_NOT_FOUND'));
         continue;
@@ -196,31 +188,9 @@ export async function serve(
           { jsonrpc: '2.0', id, result: JSON.parse(JSON.stringify(result)) },
           request,
         );
-        const bytes = Buffer.from(JSON.stringify(response));
-        if (bytes.length <= MAX_FRAME_BYTES) return send(response);
-        if (!('result' in response)) throw Error('FRAME_TOO_LARGE');
+        if (!('result' in response)) throw Error('INVALID_RESPONSE');
         const { sessionId, revision } = response.result;
-        const size = 1024 * 1024;
-        const count = Math.ceil(bytes.length / size);
-        const sha256 = createHash('sha256').update(bytes).digest('hex');
-        for (let index = 0; index < count; index++)
-          await send({
-            jsonrpc: '2.0',
-            method: 'chunk',
-            params: {
-              id,
-              ...chunk.parse({
-                sessionId,
-                revision,
-                index,
-                count,
-                sha256,
-                content: bytes
-                  .subarray(index * size, (index + 1) * size)
-                  .toString('base64'),
-              }),
-            },
-          });
+        return send(response, { id, sessionId, revision });
       };
       if (request.method === 'initialize') {
         if (initialized) {
@@ -244,41 +214,73 @@ export async function serve(
         await send(errorReply(id, -32002, 'NOT_INITIALIZED'));
         continue;
       }
-      try {
-        if (request.method === 'shutdown') {
-          await host.shutdown();
-          await success({});
-          return 0;
-        }
-        if (!capabilities.includes(request.method)) {
-          await send(errorReply(id, -32601, 'METHOD_NOT_FOUND'));
-          continue;
-        }
-        await success(await host.handle(request));
-      } catch (error) {
-        const message = error instanceof Error ? error.message : '';
-        const code =
-          error instanceof EditorError
-            ? error.code
-            : /^[A-Z][A-Z_]+$/.test(message)
-              ? message
-              : message.startsWith('WORKSPACE_BUSY:')
-                ? 'WORKSPACE_BUSY'
-                : 'OPERATION_FAILED';
-        await send(
-          errorReply(
-            id,
-            -32001,
-            code,
-            error instanceof EditorError ? error.currentRevision : undefined,
-          ),
-        );
+      if (request.method === 'shutdown') {
+        await drain();
+        await host.shutdown();
+        await success({});
+        return 0;
       }
+      if (!capabilities.includes(request.method)) {
+        await send(errorReply(id, -32601, 'METHOD_NOT_FOUND'));
+        continue;
+      }
+      const control =
+        request.method === 'agent.cancel' ||
+        request.method === 'task.cancel' ||
+        request.method === 'workspace.close';
+      const size = bytes.length;
+      // Leave room for cancellation/close even if a caller floods the work queue.
+      if (
+        inFlight.size >= (control ? 64 : 56) ||
+        retained + size > (control ? 9 : 8) * MAX_FRAME_BYTES
+      ) {
+        await send(errorReply(id, -32003, 'SERVER_BUSY'));
+        continue;
+      }
+      const execute = async () => {
+        try {
+          await success(await host.handle(request));
+        } catch (error) {
+          const message = error instanceof Error ? error.message : '';
+          const code =
+            error instanceof EditorError
+              ? error.code
+              : /^[A-Z][A-Z_]+$/.test(message)
+                ? message
+                : message.startsWith('WORKSPACE_BUSY:')
+                  ? 'WORKSPACE_BUSY'
+                  : 'OPERATION_FAILED';
+          await send(
+            errorReply(
+              id,
+              -32001,
+              code,
+              error instanceof EditorError ? error.currentRevision : undefined,
+            ),
+          );
+        }
+      };
+      retained += size;
+      inFlight.set(
+        id,
+        execute()
+          .catch(writer.lost)
+          .finally(() => {
+            retained -= size;
+            inFlight.delete(id);
+          }),
+      );
     }
+    await drain();
     await host.shutdown();
     return 0;
   } finally {
-    await host.shutdown(true);
-    await pending;
+    if (automated) process.off('disconnect', writer.lost);
+    await drain();
+    try {
+      await host.shutdown(true);
+    } finally {
+      await writer.close();
+    }
   }
 }
