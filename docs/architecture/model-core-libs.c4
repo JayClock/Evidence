@@ -1,5 +1,17 @@
 model {
   extend evidence.libs {
+    evidence-protocol = component 'evidence-protocol' {
+      #layer-contract
+      technology 'TypeScript / Zod / JSON-RPC'
+      summary 'Versioned CLI app server requests, responses and events'
+      metadata {
+        nxProject 'evidence-protocol'
+        layer 'contract'
+        platform 'universal'
+        scope 'shared'
+      }
+    }
+
     // --- Layer: Schema (universal) ---
     evidence-schema = component 'evidence-schema' {
       #layer-schema

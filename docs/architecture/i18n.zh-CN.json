@@ -114,6 +114,11 @@
       "title": "工作区共享库（28 个包）",
       "summary": "横跨 schema、domain、io、projection、orchestration 与 desktop 分层的 Nx 库"
     },
+    "evidence.libs.evidence-protocol": {
+      "title": "evidence-protocol",
+      "technology": "TypeScript / Zod / JSON-RPC",
+      "summary": "定义 CLI 应用服务的版本化请求、响应和事件"
+    },
     "evidence.libs.evidence-schema": {
       "title": "evidence-schema",
       "technology": "TypeScript / Zod / 规范化 JSON",

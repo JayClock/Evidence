@@ -1,0 +1,254 @@
+import { z } from 'zod';
+
+export const VERSION = { major: 1, minor: 0 } as const;
+export const MAX_FRAME_BYTES = 4 * 1024 * 1024;
+const id = z.string().trim().min(1).max(512);
+const counter = z.int().nonnegative();
+const jsonObject = z.record(z.string(), z.json());
+const version = z.strictObject({
+  major: z.literal(VERSION.major),
+  minor: counter,
+});
+const session = { sessionId: id };
+const mutation = { ...session, expectedRevision: counter, operationId: id };
+const query = {
+  ...session,
+  revision: counter,
+  asOf: z.iso.datetime().optional(),
+};
+const flow = { ...query, flowId: id };
+const empty = z.strictObject({});
+const task = { ...session, taskId: id };
+const path = z
+  .string()
+  .min(1)
+  .max(32768)
+  .refine((s) => !s.includes('\0'));
+const target = z.httpUrl();
+export const parameters = {
+  initialize: z.strictObject({ version, buildId: id.optional() }),
+  shutdown: empty,
+  'workspace.open': z.strictObject({
+    root: path,
+    readOnly: z.boolean().optional(),
+  }),
+  'workspace.create': z.strictObject({
+    root: path,
+    name: id,
+    templateId: id.optional(),
+  }),
+  'workspace.saveDraft': z.strictObject({ ...mutation, destination: path }),
+  'workspace.snapshot': z.strictObject(session),
+  'workspace.flush': z.strictObject(session),
+  'workspace.close': z.strictObject({
+    ...session,
+    discard: z.boolean().optional(),
+  }),
+  'model.apply': z.strictObject({
+    ...mutation,
+    operator: id,
+    input: jsonObject,
+  }),
+  'model.undo': z.strictObject(mutation),
+  'model.redo': z.strictObject(mutation),
+  'checkpoint.create': z.strictObject(mutation),
+  'checkpoint.restore': z.strictObject({ ...mutation, checkpointId: id }),
+  'assumption.resolve': z.strictObject({ ...mutation, input: jsonObject }),
+  'check.run': z.strictObject({
+    ...query,
+    scope: z.array(id).optional(),
+    strict: z.boolean().optional(),
+  }),
+  'model.compile': z.strictObject(query),
+  'model.inspect': z.strictObject(query),
+  'model.lineage': z.strictObject(query),
+  'story.project': z.strictObject({ ...query, flowId: id.optional() }),
+  'story.syncReads': z.strictObject(mutation),
+  'story.simulate': z.strictObject({ ...flow, changes: jsonObject }),
+  'journey.run': z.strictObject(flow),
+  'delivery.preview': z.strictObject(query),
+  'delivery.verify': z.strictObject({
+    ...query,
+    strict: z.boolean().optional(),
+  }),
+  'delivery.export': z.strictObject({
+    ...mutation,
+    confirmRemoval: id.optional(),
+  }),
+  'delivery.diff': z.strictObject(query),
+  'acceptance.run': z.strictObject({
+    ...query,
+    ...task,
+    target,
+    scope: id.optional(),
+  }),
+  'debug.run': z.strictObject({ ...flow, ...task, target: target.optional() }),
+  'agent.start': z.strictObject({
+    ...mutation,
+    ...task,
+    prompt: z.string().min(1),
+  }),
+  'agent.reply': z.strictObject({
+    ...mutation,
+    ...task,
+    message: z.string().min(1),
+  }),
+  'agent.cancel': z.strictObject(task),
+  'task.cancel': z.strictObject(task),
+  'approval.resolve': z.strictObject({
+    ...task,
+    ...mutation,
+    approvalId: id,
+    allow: z.boolean(),
+  }),
+  'events.resume': z.strictObject({ ...session, after: counter }),
+};
+export type Method = keyof typeof parameters;
+export type Params<M extends Method> = z.infer<(typeof parameters)[M]>;
+export const methods = Object.keys(parameters) as Method[];
+const method = z.enum(methods);
+const rpc = z.literal('2.0');
+const requestId = z.union([counter, id]);
+const envelope = z.strictObject({
+  jsonrpc: rpc,
+  id: requestId,
+  method,
+  params: jsonObject,
+});
+export type Request = {
+  [M in Method]: {
+    jsonrpc: '2.0';
+    id: string | number;
+    method: M;
+    params: Params<M>;
+  };
+}[Method];
+export function parseRequest(input: unknown): Request {
+  const request = envelope.parse(input);
+  return {
+    ...request,
+    params: parameters[request.method].parse(request.params),
+  } as Request;
+}
+export const handshake = z.strictObject({
+  version,
+  buildId: id,
+  capabilities: z.array(method),
+  maxFrameBytes: z.int().positive().max(MAX_FRAME_BYTES),
+});
+export const state = z
+  .strictObject({
+    ...session,
+    revision: counter,
+    persistedRevision: counter,
+    sourceDigest: id,
+    readOnly: z.boolean(),
+  })
+  .refine((v) => v.persistedRevision <= v.revision);
+export const event = z.strictObject({
+  jsonrpc: rpc,
+  method: z.literal('event'),
+  params: z.strictObject({
+    ...session,
+    seq: z.int().positive(),
+    revision: counter,
+    taskId: id.optional(),
+    type: z.enum([
+      'applied',
+      'persisted',
+      'delivered',
+      'conflict',
+      'progress',
+      'approval',
+      'completed',
+      'cancelled',
+      'failed',
+    ]),
+    data: jsonObject,
+  }),
+});
+export const failure = z.strictObject({
+  jsonrpc: rpc,
+  id: requestId.nullable(),
+  error: z.strictObject({
+    code: z.int(),
+    message: z.string(),
+    data: z.strictObject({
+      code: id,
+      retryable: z.boolean(),
+      correlationId: id,
+      currentRevision: counter.optional(),
+    }),
+  }),
+});
+const success = z.strictObject({
+  jsonrpc: rpc,
+  id: requestId,
+  result: jsonObject,
+});
+export const receipt = z.strictObject({
+  ...session,
+  revision: counter,
+  operationId: id,
+  checkpointId: id.optional(),
+  data: jsonObject.optional(),
+});
+export const projection = z.strictObject({
+  ...session,
+  revision: counter,
+  sourceDigest: id,
+  data: jsonObject,
+});
+export const replay = z.strictObject({
+  events: z.array(event),
+  snapshotRequired: z.boolean(),
+  seq: counter,
+});
+export const chunk = z
+  .strictObject({
+    ...session,
+    revision: counter,
+    index: counter,
+    count: z.int().positive(),
+    sha256: z.string().regex(/^[a-f0-9]{64}$/),
+    content: z.string(),
+  })
+  .refine((v) => v.index < v.count);
+export function parseResponse(input: unknown, request: Request) {
+  const response = z.union([failure, success]).parse(input);
+  if (response.id !== request.id) throw new Error('Response ID mismatch');
+  if ('result' in response) {
+    if (request.method === 'initialize') {
+      const hello = handshake.parse(response.result);
+      if (request.params.buildId && hello.buildId !== request.params.buildId)
+        throw new Error('Build mismatch');
+    } else if (
+      request.method === 'workspace.open' ||
+      request.method === 'workspace.create' ||
+      request.method === 'workspace.flush'
+    )
+      state.parse(response.result);
+    else if (
+      request.method === 'shutdown' ||
+      request.method === 'workspace.close'
+    )
+      empty.parse(response.result);
+    else if (request.method === 'events.resume') replay.parse(response.result);
+    else if ('operationId' in request.params) {
+      const result = receipt.parse(response.result);
+      if (result.operationId !== request.params.operationId)
+        throw new Error('Operation ID mismatch');
+    } else if ('taskId' in request.params) {
+      z.strictObject({ ...task, accepted: z.boolean() }).parse(response.result);
+      if (response.result.taskId !== request.params.taskId)
+        throw new Error('Task ID mismatch');
+    } else projection.parse(response.result);
+    if (
+      'sessionId' in request.params &&
+      'sessionId' in response.result &&
+      response.result.sessionId !== request.params.sessionId
+    )
+      throw new Error('Session ID mismatch');
+  }
+  return response;
+}

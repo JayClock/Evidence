@@ -302,6 +302,12 @@
         "zod": "4.6.7"
       }
     },
+    "evidence-protocol": {
+      "dependencies": {
+        "tslib": "^2.3.0",
+        "zod": "4.6.7"
+      }
+    },
     "evidence-schema": {
       "dependencies": {
         "@noble/hashes": "^2.4.0",
@@ -326,10 +332,10 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "ce2a94a819665f651ec08674808fdd7a783f3f04e8824e7f0845df6cef36e0f6",
+    "i18n.zh-CN.json": "1ce82eaa13364da2c3a24b162b20ddee8b05233fe880dd27284063707de56799",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
-    "model-core-libs.c4": "762a1e570ced040857e0f0a9b585060d8eb4ea18b739ed9246d72e242da3852e",
+    "model-core-libs.c4": "a09a953d1149ed3192756a0067af46587a99ad2d23f59da8492e19e69f7dd068",
     "model-desktop-libs.c4": "d53b608249565837e242e2f6691fb708d4b35c0c1ccf44fc45d1f0901f24350c",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
@@ -949,6 +955,20 @@
         "layer": "domain",
         "platform": "universal",
         "scope": "model"
+      }
+    },
+    "evidence.libs.evidence-protocol": {
+      "id": "evidence.libs.evidence-protocol",
+      "kind": "component",
+      "title": "evidence-protocol",
+      "tags": [
+        "layer-contract"
+      ],
+      "metadata": {
+        "nxProject": "evidence-protocol",
+        "layer": "contract",
+        "platform": "universal",
+        "scope": "shared"
       }
     },
     "evidence.libs.evidence-schema": {
