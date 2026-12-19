@@ -97,7 +97,16 @@ export async function previewDelivery(input: {
     acceptanceFlows: previews.map(({ id, steps }) => ({
       id,
       steps: steps.map(
-        ({ ref, route, status, navigation, inputs, assertions, captures }) => ({
+        ({
+          ref,
+          route,
+          status,
+          navigation,
+          inputs,
+          assertions,
+          captures,
+          parameters,
+        }) => ({
           ref,
           method: route.method,
           path: route.path,
@@ -106,6 +115,7 @@ export async function previewDelivery(input: {
           inputs,
           assertions,
           captures,
+          parameters,
         }),
       ),
     })),

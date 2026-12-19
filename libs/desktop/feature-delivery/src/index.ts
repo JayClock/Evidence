@@ -2,6 +2,7 @@ export * from './components/delivery/IncrementalDiffPanel';
 export * from './components/delivery/DeliverySheet';
 export * from './state/useDeliveryHub';
 export { ChainDebugDrawer } from './chain/components/ChainDebugDrawer';
+export { ChainStepSample } from './chain/components/ChainStepSample';
 export { ChainStepDrawer } from './chain/components/ChainStepDrawer';
 export { useDeliveryChain } from './chain/state/useDeliveryChain';
 export { useDeliveryFindings } from './state/useDeliveryFindings';

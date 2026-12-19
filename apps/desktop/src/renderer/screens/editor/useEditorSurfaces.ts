@@ -142,15 +142,18 @@ export const useEditorSurfaces = (
   useLayoutEffect(() => {
     if (lens.canvasLens === 'business') closeChainDebug();
   }, [lens.canvasLens, closeChainDebug]);
-  const openChainDebug = useCallback(() => {
-    if (!chainDebugOpen) rememberFocus('chain');
-    restoring.current = true;
-    closeDelivery();
-    setLedgerOpen(false);
-    showEngineering();
-    setChainSessionOpen(true);
-    setChainDebugOpen(true);
-  }, [chainDebugOpen, closeDelivery, rememberFocus, showEngineering]);
+  const openChainDebug = useCallback(
+    (mode: 'sample' | 'execute' = 'execute') => {
+      if (!chainDebugOpen) rememberFocus('chain');
+      restoring.current = true;
+      closeDelivery();
+      setLedgerOpen(false);
+      showEngineering();
+      if (mode === 'execute') setChainSessionOpen(true);
+      setChainDebugOpen(true);
+    },
+    [chainDebugOpen, closeDelivery, rememberFocus, showEngineering],
+  );
   const openLedger = useCallback(() => {
     rememberFocus('ledger');
     closeDelivery();

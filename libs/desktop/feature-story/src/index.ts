@@ -2,6 +2,7 @@ export { useStoryPlayback } from './state/useStoryPlayback';
 export { disputeStepIn } from './state/disputeStepIn';
 export { DomainBoundaryZoomView } from './components/story/DomainBoundaryZoomView';
 export { FlowNavigatorRail } from './components/story/FlowNavigatorRail';
+export type { StoryEngineeringNavigation } from './components/story/StoryScriptView';
 export { StoryReviewStage } from './components/story/StoryReviewStage';
 export { StoryVariationComparison } from './components/story/StoryVariationComparison';
 export { useStoryNavigation } from './state/useStoryNavigation';

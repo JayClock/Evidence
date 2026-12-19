@@ -254,6 +254,7 @@ export const buildStoryDocument = (
     fields.push({
       name,
       label: attribute?.label ?? name,
+      rawValue,
       value: measured ? `${value} ${countUnit}` : value,
       ...provenance,
       ...(unit && { unit }),

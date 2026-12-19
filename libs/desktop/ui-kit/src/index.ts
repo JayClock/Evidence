@@ -101,3 +101,5 @@ export * from './components/scroll-area/ScrollArea.js';
 export * from './components/separator/Separator.js';
 export * from './components/collapsible/Collapsible.js';
 export * from './components/checkbox/Checkbox.js';
+
+export * from './components/table/Table.js';

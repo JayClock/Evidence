@@ -112,6 +112,76 @@ it.each([
   },
 );
 
+it('traces a derived receipt amount through the contract and leaves it out of the request example', async () => {
+  const { document } = await loadStoryLensScenario('normal');
+  const api = readyProject(document);
+  api.story.load = async ({ document: live, preferredFlowId }) => ({
+    ...(await loadStorySnapshot({
+      rootPath: commodityRfpRoot,
+      document: live ?? document,
+      preferredFlowId: preferredFlowId ?? directOrderId,
+    })),
+    snapshotId: crypto.randomUUID(),
+  });
+  vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+    async (input) => ({
+      success: true,
+      analysis: await livePreviewOf(input),
+    }),
+  );
+  render(<EditorScreen rootPath="/models/procurement" />);
+  await readyCanvas();
+  await selectCanvasFlow(/直接签约/);
+  const stage = await screen.findByRole('region', { name: '业务故事' });
+  const receipt = within(stage).getByRole('article', { name: '业务单据' });
+  const system = within(receipt).getByRole('button', { name: /核对|收起/ });
+  if (system.getAttribute('aria-expanded') !== 'true') fireEvent.click(system);
+  const field = receipt.querySelector(
+    '[data-story-field="total_amount_minor"]',
+  );
+  assert(field);
+  expect(field).toHaveTextContent('¥45.00');
+  fireEvent.click(
+    within(field as HTMLElement).getByRole('button', { pressed: false }),
+  );
+  fireEvent.click(within(stage).getByRole('button', { name: '追溯字段' }));
+
+  const contract = within(stage).getByRole('region', { name: '工程契约 X 光' });
+  const row = within(contract)
+    .getByRole('button', { name: '在业务凭证查看 total_amount_minor' })
+    .closest('tr');
+  expect(row).toHaveAttribute('aria-current', 'true');
+  expect(row).toHaveTextContent('4500');
+  expect(
+    within(contract).getByRole('textbox', { name: '订单总价的计算公式' }),
+  ).toHaveTextContent('order.quantity * order.unit_price_minor');
+  const sampleTrigger = within(contract).getByRole('button', {
+    name: '请求与响应',
+  });
+  await waitFor(() => expect(sampleTrigger).toBeEnabled());
+  fireEvent.click(sampleTrigger);
+  const example = await screen.findByRole('region', { name: '请求与响应示例' });
+  const request = within(example).getByRole('heading', {
+    name: '请求体',
+  }).parentElement;
+  expect(request?.querySelector('pre')).toBeInTheDocument();
+  expect(request).not.toHaveTextContent('total_amount_minor');
+  fireEvent.click(
+    within(screen.getByRole('dialog', { name: '链式联调' })).getByRole(
+      'button',
+      { name: '关闭' },
+    ),
+  );
+  fireEvent.click(
+    within(contract).getByRole('button', {
+      name: '在业务凭证查看 total_amount_minor',
+    }),
+  );
+  expect(
+    within(field as HTMLElement).getByRole('button', { pressed: true }),
+  ).toBeVisible();
+});
+
 it('locks a derived request field from the central contract and supports undo', async () => {
   const fixture = createDesktopStoryFixture();
   const id = fixture.stories[0]!.steps[1]!.workObjectRef;
@@ -144,6 +214,12 @@ it('locks a derived request field from the central contract and supports undo', 
   api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
     storySnapshot(resolveStoryTraces(document!), preferredFlowId),
   );
+  vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+    async (input) => ({
+      success: true,
+      analysis: await livePreviewOf(input),
+    }),
+  );
   render(<EditorScreen rootPath="/models/procurement" />);
   await readyCanvas();
   await selectCanvasFlow();
@@ -152,26 +228,45 @@ it('locks a derived request field from the central contract and supports undo', 
   const contract = within(
     await screen.findByRole('region', { name: '字段契约与来源锁' }),
   );
-  const field = contract.getByText('due_at').closest('details')!;
-  expect(field).toHaveTextContent('服务端派生');
-  fireEvent.click(contract.getByText('due_at'));
-  const lock = await within(field).findByRole('button', { name: '设为入参' });
+  const field = () =>
+    contract.getByText('due_at', { exact: true }).closest('tr')!;
+  expect(field()).toHaveTextContent('服务端派生');
+  fireEvent.click(within(field()).getByRole('button', { name: '应交时间' }));
+  const lock = await contract.findByRole('button', { name: '设为入参' });
   expect(
-    within(field).getByRole('textbox', { name: '应交时间的计算公式' }),
+    contract.getByRole('textbox', { name: '应交时间的计算公式' }),
   ).toHaveTextContent('self.expired_at');
+  await waitFor(() => expect(lock).toBeEnabled());
+  fireEvent.click(contract.getByRole('button', { name: 'AI 编辑派生公式' }));
+  const composer = screen.getByRole('textbox', { name: '业务场景' });
+  await waitFor(() =>
+    expect((composer as HTMLTextAreaElement).value).toContain(
+      'self.expired_at',
+    ),
+  );
+  expect(api.calls.prompt).toHaveLength(0);
+  expect(api.calls.persistence).toHaveLength(0);
   fireEvent.click(lock);
-  await act(async () => undefined);
+  const dialog = within(screen.getByRole('alertdialog'));
+  expect(dialog.getByText(/将解除并删除规则/)).toHaveTextContent(
+    'self.expired_at',
+  );
+  fireEvent.click(dialog.getByRole('button', { name: '取消' }));
+  expect(api.calls.persistence).toHaveLength(0);
+  fireEvent.click(lock);
+  fireEvent.click(screen.getByRole('button', { name: '确认设为入参' }));
+  await waitFor(() => expect(api.calls.persistence.length).toBeGreaterThan(0));
   const saved = () => api.calls.persistence.at(-1)!.document;
   expect(
     saved()
       .entities.find((entity) => entity.id === id)
       ?.attributes?.find(({ name }) => name === 'due_at'),
   ).toMatchObject({ source: { kind: 'fact' } });
-  expect(field).toHaveTextContent('调用方入参');
-  expect(lock).toBeDisabled();
+  await waitFor(() => expect(field()).toHaveTextContent('调用方入参'));
+  expect(contract.getByRole('button', { name: '设为入参' })).toBeDisabled();
   fireEvent.keyDown(window, { key: 'z', metaKey: true });
-  await act(async () => undefined);
-  expect(saved()).toEqual(document);
+  await waitFor(() => expect(saved()).toEqual(document));
+  await waitFor(() => expect(field()).toHaveTextContent('服务端派生'));
 });
 
 const exampleCli = {

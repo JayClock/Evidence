@@ -1083,6 +1083,9 @@ describe('EditorScreen', () => {
     expect(drawer.getByText('尚未运行')).toBeVisible();
     fireEvent.click(drawer.getByRole('button', { name: '查看中央契约 ↗' }));
     const storyStage = within(screen.getByRole('region', { name: '业务故事' }));
+    fireEvent.mouseDown(storyStage.getByRole('tab', { name: '权限与履约' }), {
+      button: 0,
+    });
     const contract = within(
       await storyStage.findByRole('region', { name: '权限与暴露面' }),
     );
@@ -1097,13 +1100,16 @@ describe('EditorScreen', () => {
       document.entities.find(({ id }) => id === story.steps[2]!.actorRef)!
         .label,
     );
+    fireEvent.mouseDown(storyStage.getByRole('tab', { name: '字段来源' }), {
+      button: 0,
+    });
     const fields = within(
       storyStage.getByRole('region', { name: '字段契约与来源锁' }),
     );
-    expect(fields.getByText('quantity').closest('summary')).toHaveTextContent(
+    expect(fields.getByText('quantity').closest('tr')).toHaveTextContent(
       '必填',
     );
-    expect(fields.getByText('total').closest('summary')).toHaveTextContent(
+    expect(fields.getByText('total').closest('tr')).toHaveTextContent(
       '服务端派生',
     );
     fireEvent.click(screen.getByRole('radio', { name: '业务视角' }));

@@ -16,8 +16,7 @@ const theme = EditorView.theme({
     fontFamily:
       'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     lineHeight: '1.5',
-    maxHeight: '140px',
-    overflow: 'auto',
+    overflow: 'hidden',
   },
   '.cm-content': { padding: '4px 6px' },
   '.cm-content:focus-visible': {

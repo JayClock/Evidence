@@ -10,7 +10,10 @@ import type {
 import type {
   CanvasAiIntent,
   CanvasQuickMutatorActions,
+  FieldRevisionDraftIntent,
 } from '@evidence/desktop-contracts/canvas';
+import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
+import type { SensorIssue } from '@evidence/model-core';
 import { StoryDrawer } from './StoryDrawer';
 import type { StoryLocationRequest } from '../../model/storyLocation';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
@@ -79,12 +82,17 @@ export const StoryReviewStage = ({
   walkControls,
   storyBadge,
   onOpenEngineering,
+  onOpenBusiness,
   onStartRehearsal,
   rehearsalUnavailable,
   rehearsalSuspended,
   rehearsalInterruption,
   quickMutate,
   onOpenChainDebug,
+  onOpenDiagnostics,
+  onFieldDraft,
+  engineeringReadOnly,
+  engineeringIssues,
 }: {
   source: StoryComparisonSource;
   graph: DomainGraph;
@@ -125,19 +133,24 @@ export const StoryReviewStage = ({
     React.ComponentProps<typeof StoryDrawer>['storyBadge']
   >;
   onOpenEngineering?: () => void;
+  onOpenBusiness?: () => void;
   onStartRehearsal?: () => void;
   rehearsalUnavailable?: boolean;
   rehearsalSuspended?: boolean;
   rehearsalInterruption?: number;
   quickMutate?: CanvasQuickMutatorActions;
-  onOpenChainDebug: (sequence: number) => void;
+  onOpenChainDebug?: (intent: ChainStepOpenIntent) => void;
+  onOpenDiagnostics?: () => void;
+  onFieldDraft?: (intent: FieldRevisionDraftIntent) => void;
+  engineeringReadOnly?: boolean;
+  engineeringIssues?: readonly SensorIssue[];
 }) => {
   const { document } = source;
   const routesByStep = useMemo(() => {
     const candidates = new Map<string, RouteBinding>(
       analysis?.candidateRoutes.map((route) => [
         route.id,
-        { route, selectedForExport: route.activatedByStories.length > 0 },
+        { route, selectedForExport: false },
       ]),
     );
     for (const route of analysis?.reviewRoutes ?? []) {
@@ -303,31 +316,73 @@ export const StoryReviewStage = ({
     <StoryDrawer
       engineering={engineering}
       renderDiagnostics={renderDiagnostics}
-      renderEngineering={(scene, selectedField) => {
+      renderEngineering={(scene, navigation) => {
+        const ref = scene.stepRef ?? `${scene.storyId}#${scene.stepId}`;
         const structural =
           story.projection?.source === 'structural'
             ? routesByStep.structural.get(scene.activity.workObject.entityId)
             : undefined;
-        const binding =
-          routesByStep.bound.get(
-            scene.stepRef ?? `${scene.storyId}#${scene.stepId}`,
-          ) ?? structural;
+        const binding = routesByStep.bound.get(ref) ?? structural;
+        const negativeCases =
+          binding &&
+          analysis?.preview.negativeDefenses[binding.route.id]?.filter(
+            (item) => {
+              const source =
+                item.origin === 'derived'
+                  ? item.derivation
+                  : item.counterexample;
+              return (
+                source.sourceFlowId === selectedFlowId &&
+                source.sourceStepRef === ref
+              );
+            },
+          );
+        const entityRef = scene.activity.workObject.entityId;
+        const issues = engineeringIssues ?? analysis?.issues;
         return (
           <StepEngineeringXRay
             scene={scene}
-            expanded
             inLens
-            timing={scene.timing}
-            selectedField={selectedField}
+            {...navigation}
             binding={binding}
             graph={graph}
-            quickMutate={quickMutate}
-            onDispatchIntent={
-              modelActionsBlocked || aiConfigured === false
-                ? undefined
-                : dispatchIntent
+            revision={analysis?.revision ?? source.revision}
+            diagnostics={issues}
+            negativeCases={negativeCases}
+            readOnly={
+              engineeringReadOnly ||
+              story.stale ||
+              scene.origin === 'prerequisite' ||
+              scene.origin === 'fork_prefix' ||
+              modelActionsBlocked ||
+              !analysis
             }
-            onOpenChainDebug={onOpenChainDebug}
+            canReviseField={({ name, ruleRef }) =>
+              !document.disputes?.some(
+                ({ status, fieldTarget }) =>
+                  status !== 'accepted' &&
+                  fieldTarget?.fieldName === name &&
+                  fieldTarget.targetStepRef.storyId === scene.storyId &&
+                  fieldTarget.targetStepRef.stepId === scene.stepId,
+              ) &&
+              !document.assumptions?.some(
+                ({ status, targetRefs }) =>
+                  status === 'ai_assumed' &&
+                  targetRefs.some(
+                    (target) =>
+                      (ruleRef && target.ruleIds?.includes(ruleRef)) ||
+                      target.entityIds?.includes(entityRef) ||
+                      (target.storyId === scene.storyId &&
+                        (!target.stepId || target.stepId === scene.stepId) &&
+                        !target.entityIds?.length &&
+                        !target.ruleIds?.length),
+                  ),
+              )
+            }
+            lockRequestInput={quickMutate?.lockRequestInput}
+            onDraft={onFieldDraft}
+            onOpenDebug={onOpenChainDebug}
+            onOpenDiagnostics={onOpenDiagnostics}
             onOpenDomain={domainOpen ? undefined : openDomain}
           />
         );
@@ -336,6 +391,7 @@ export const StoryReviewStage = ({
       walkControls={walkControls}
       storyBadge={storyBadge}
       onOpenEngineering={onOpenEngineering}
+      onOpenBusiness={onOpenBusiness}
       onStartRehearsal={onStartRehearsal}
       rehearsalUnavailable={rehearsalUnavailable}
       rehearsalSuspended={rehearsalSuspended}

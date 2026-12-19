@@ -393,6 +393,7 @@ it.each([
       name: 'amount',
       label: '金额',
       value: '¥39.00',
+      rawValue: 3900,
       unit: '人民币分（凭证以元展示）',
       emphasis: 'highlight',
       origin: 'submitted',
@@ -665,7 +666,13 @@ it('keeps unmodeled values in a compact receipt and omits an unknown actor', () 
     statusLabel: '已提交',
     isBreach: false,
     submittedFields: [
-      { name: 'paid', label: 'paid', origin: 'submitted', value: '是' },
+      {
+        name: 'paid',
+        label: 'paid',
+        origin: 'submitted',
+        value: '是',
+        rawValue: true,
+      },
     ],
     systemFields: [],
   });

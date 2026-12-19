@@ -1,3 +1,4 @@
+import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
 import type { BoundaryIndependence, DomainGraph } from '@evidence/model-core';
@@ -33,6 +34,8 @@ export function DomainBoundaryZoomView({
   graph,
   routes,
   onOpenChainDebug,
+  revision,
+  exportedRoutes,
   actions,
 }: {
   title: string;
@@ -46,7 +49,9 @@ export function DomainBoundaryZoomView({
   engineering: boolean;
   graph: DomainGraph;
   routes?: LiveDeliveryPreview['candidateRoutes'];
-  onOpenChainDebug: () => void;
+  onOpenChainDebug?: (intent: ChainStepOpenIntent) => void;
+  revision?: number;
+  exportedRoutes?: LiveDeliveryPreview['reviewRoutes'];
   actions?: ReactNode;
 }) {
   const renderEngineering = (
@@ -77,12 +82,23 @@ export function DomainBoundaryZoomView({
           activity: { workObject: { entityId: step.entityRef } },
         }}
         graph={graph}
-        expanded={activeRef === story.id + '#' + step.id}
-        binding={route && { route, selectedForExport: true }}
-        onOpenChainDebug={() => {
-          onSelectStep(story, step);
-          onOpenChainDebug();
-        }}
+        revision={revision}
+        readOnly
+        binding={
+          route && {
+            route,
+            selectedForExport: !!exportedRoutes?.some(
+              ({ id }) => id === route.id,
+            ),
+          }
+        }
+        onOpenDebug={
+          onOpenChainDebug &&
+          ((intent) => {
+            onSelectStep(story, step);
+            onOpenChainDebug(intent);
+          })
+        }
       />
     );
   };
@@ -218,7 +234,9 @@ export function DomainBoundaryZoomView({
                     ))}
                   </dl>
                 )}
-                {engineering && renderEngineering(story, step, index + 1)}
+                {engineering &&
+                  activeRef === story.id + '#' + step.id &&
+                  renderEngineering(story, step, index + 1)}
               </Card>
             ))}
           </section>

@@ -64,6 +64,23 @@ function ImportedSketch({
   return null;
 }
 
+function ComposerDraft({ draft }: { draft?: { text: string } }) {
+  const aui = useAui();
+  const applied = useRef<typeof draft>(undefined);
+  useLayoutEffect(() => {
+    if (!draft || applied.current === draft) return;
+    applied.current = draft;
+    const composer = aui.composer();
+    const previous = composer.getState().text;
+    if (previous === draft.text || previous.endsWith(`\n\n${draft.text}`))
+      return;
+    composer.setText(
+      previous.trim() ? `${previous}\n\n${draft.text}` : draft.text,
+    );
+  }, [aui, draft]);
+  return null;
+}
+
 interface AgentComposerProps
   extends AgentThreadOptions,
     Omit<EvidenceAgentThreadProps, 'conversation'> {
@@ -82,6 +99,7 @@ interface AgentComposerProps
   checkpoints: ReturnType<typeof useTurnCheckpoints>;
   onOpenStory: (flowId: string) => void;
   initialPrompt?: string;
+  composerDraft?: { text: string };
   startAiDraft?: boolean;
   ready: boolean;
   startImportedSketch: (prompt: string) => Promise<boolean>;
@@ -164,6 +182,7 @@ export function AgentComposer(props: AgentComposerProps) {
       : error;
   return (
     <ExternalThreadProvider adapter={adapter}>
+      <ComposerDraft draft={props.composerDraft} />
       {initialPrompt && (
         <ImportedSketch
           key={initialPrompt}

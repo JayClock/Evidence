@@ -24,6 +24,7 @@ export interface DocumentCardField {
   readonly name: string;
   readonly label: string;
   readonly value: string;
+  readonly rawValue?: unknown;
   readonly origin: DocumentCardFieldOrigin;
   readonly isReference?: true;
   readonly unit?: string;
@@ -107,7 +108,7 @@ export interface StepEngineeringProjection {
   readonly derived: readonly string[];
   readonly rules: readonly Pick<
     RuleAST,
-    'id' | 'kind' | 'label' | 'expression' | 'counterexamples'
+    'id' | 'kind' | 'label' | 'description' | 'expression' | 'counterexamples'
   >[];
 }
 

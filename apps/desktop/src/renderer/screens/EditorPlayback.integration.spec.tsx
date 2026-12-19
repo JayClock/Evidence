@@ -533,7 +533,13 @@ describe('Editor playback', () => {
   });
 
   it('returns from chain debug to the pinned central contract and Escape never exits the flow', async () => {
-    readyProject(createDesktopStoryFixture());
+    const api = readyProject(createDesktopStoryFixture());
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     await selectCanvasFlow();
@@ -547,7 +553,22 @@ describe('Editor playback', () => {
       .getByRole('region', { name: '业务故事' })
       .querySelector('[data-story-step="2"]') as HTMLElement;
     const central = within(step).getByRole('region', { name: '工程契约 X 光' });
-    fireEvent.click(within(central).getByRole('button', { name: '联调此步' }));
+    const run = within(central).getByRole('button', { name: '联调此步' });
+    await waitFor(() => expect(run).toBeEnabled());
+    const start = vi.spyOn(api.chainDebug, 'startSession');
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    fireEvent.click(
+      within(central).getByRole('button', { name: '请求与响应' }),
+    );
+    const sample = await screen.findByRole('region', {
+      name: '请求与响应示例',
+    });
+    expect(sample).toHaveTextContent('只读预览');
+    await act(async () => undefined);
+    expect(start).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
+    fireEvent.click(within(sample).getByRole('button', { name: '正向联调' }));
+    expect(invoke).not.toHaveBeenCalled();
     const chain = within(screen.getByRole('dialog', { name: '链式联调' }));
     expect(chain.getAllByRole('tab')).toHaveLength(2);
     fireEvent.click(chain.getByRole('button', { name: '查看中央契约 ↗' }));

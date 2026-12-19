@@ -1,17 +1,22 @@
-import { useMemo, useState } from 'react';
-import type {
-  CanvasAiIntent,
-  CanvasQuickMutatorActions,
-} from '@evidence/desktop-contracts/canvas';
-import { Badge } from '@evidence/desktop-ui-kit';
+import { useMemo } from 'react';
+import type { FieldRevisionDraftIntent } from '@evidence/desktop-contracts/canvas';
+import {
+  Badge,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@evidence/desktop-ui-kit';
 import type { DeliveryField } from '@evidence/fulfillment';
 import {
   buildKeyDataLedger,
   type DomainGraph,
-  type KeyDataEntry,
+  type StoryDocumentCard,
 } from '@evidence/model-core';
-import type { EntityAST } from '@evidence/schema';
-import { ChevronRight } from 'lucide-react';
+import type { DomainModelDocument, EntityAST } from '@evidence/schema';
 import { ApiFieldBadge } from './ApiFieldBadge';
 import { DerivedRuleSection } from './DerivedRuleSection';
 import { FieldSourceEditor } from './FieldSourceEditor';
@@ -25,24 +30,56 @@ const originLabels = {
   'service-value': '服务端赋值',
 } satisfies Record<DeliveryField['reason'], string>;
 
-type FieldActions = {
-  quickMutate?: Pick<CanvasQuickMutatorActions, 'lockRequestInput'>;
-  onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
-};
+export interface ContractFieldActions {
+  lockRequestInput?: (
+    evidenceRef: string,
+    attribute: string,
+    expectedDocument: DomainModelDocument,
+  ) => boolean | Promise<boolean>;
+  onDraft?: (intent: FieldRevisionDraftIntent) => void;
+  canReviseField?: (field: DeliveryField) => boolean;
+  onSelectField?: (field: string) => void;
+  onBackToReceipt?: (field?: string) => void;
+  onComment?: (field: string) => void;
+  onDispute?: (field: string) => void;
+}
 
 export function ContractFieldList({
-  fields,
+  inputs,
+  owned,
+  output,
+  outputPrefix,
+  receipt,
+  example,
   graph,
   entity,
-  output,
   selectedField,
-  ...actions
-}: FieldActions & {
-  fields: readonly DeliveryField[];
+  readOnly,
+  stepRef,
+  revision,
+  lockRequestInput,
+  onDraft,
+  canReviseField,
+  onSelectField,
+  onBackToReceipt,
+  onComment,
+  onDispute,
+}: ContractFieldActions & {
+  inputs: readonly DeliveryField[];
+  owned: readonly DeliveryField[];
+  output?: readonly DeliveryField[];
+  outputPrefix?: string;
+  receipt?: StoryDocumentCard;
+  example?: {
+    requestBody?: Record<string, unknown>;
+    value: Record<string, unknown>;
+  };
   graph?: DomainGraph;
   entity?: EntityAST;
-  output: boolean;
   selectedField?: string;
+  readOnly?: boolean;
+  stepRef: string;
+  revision?: number;
 }) {
   const entries = useMemo(() => {
     if (!graph || !entity?.attributes?.some(({ keyData }) => keyData)) return;
@@ -52,136 +89,270 @@ export function ContractFieldList({
         .map((entry) => [entry.attribute, entry]),
     );
   }, [graph, entity]);
-  const title = output ? '输出字段' : '字段契约与来源锁';
+  const receiptFields = new Map(
+    [...(receipt?.submittedFields ?? []), ...(receipt?.systemFields ?? [])].map(
+      (field) => [field.name, field],
+    ),
+  );
+  const groups = output
+    ? [{ label: '只读返回', fields: output, direction: 'output' }]
+    : [
+        { label: '本次提交', fields: inputs, direction: 'input' },
+        { label: '系统核定 / 带出', fields: owned, direction: 'owned' },
+      ];
   return (
-    <section aria-label={title} className="space-y-1.5">
-      <h4 className="font-semibold">{title}</h4>
-      {fields.length === 0 && <p className="text-muted-foreground">无</p>}
-      <div className="space-y-1">
-        {fields.map((field) => (
-          <ContractField
-            key={field.name}
-            field={field}
-            selected={selectedField === field.name}
-            graph={graph}
-            entity={entity}
-            output={output}
-            entry={entries?.get(field.name)}
-            {...actions}
-          />
-        ))}
-      </div>
-    </section>
+    <div className="grid gap-2">
+      {groups.map(({ label, fields, direction }) => (
+        <section key={direction} aria-label={label}>
+          <h4 className="mb-1 font-medium">{label}</h4>
+          {fields.length === 0 ? (
+            <p className="text-muted-foreground">无字段</p>
+          ) : (
+            <Table aria-label={label} className="table-fixed">
+              <TableHeader className="sr-only">
+                <TableRow>
+                  <TableHead scope="col">业务字段</TableHead>
+                  <TableHead scope="col">契约字段</TableHead>
+                  <TableHead scope="col">来源</TableHead>
+                  <TableHead scope="col">示例值</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {fields.map((field) => {
+                  const attribute = entity?.attributes?.find(
+                    ({ name }) => name === field.name,
+                  );
+                  const business = receiptFields.get(field.name);
+                  const entry = entries?.get(field.name);
+                  const source = entry?.decisionOwed
+                    ? '待确认'
+                    : business?.isReference ||
+                        attribute?.source?.kind === 'reference'
+                      ? '前序引用'
+                      : direction === 'output' && field.reason === 'caller'
+                        ? '只读返回'
+                        : originLabels[field.reason];
+                  const selected = selectedField === field.name;
+                  const values =
+                    direction === 'input'
+                      ? example?.requestBody
+                      : example?.value;
+                  const raw =
+                    values && Object.hasOwn(values, field.name)
+                      ? values[field.name]
+                      : direction === 'input' && values
+                        ? undefined
+                        : business?.rawValue;
+                  const path =
+                    direction === 'output'
+                      ? (outputPrefix ?? '') + field.name
+                      : field.name;
+                  const revisable =
+                    direction !== 'output' &&
+                    entity?.category === 'evidence' &&
+                    attribute?.keyData &&
+                    field.reason !== 'service-id' &&
+                    field.reason !== 'service-time' &&
+                    !readOnly &&
+                    (canReviseField?.(field) ?? true);
+                  return (
+                    <FieldRows
+                      key={path}
+                      name={field.name}
+                      label={business?.label ?? field.label}
+                      path={path}
+                      source={source}
+                      fieldBadge={
+                        <ApiFieldBadge
+                          field={field}
+                          readOnly={direction === 'output'}
+                        />
+                      }
+                      raw={raw}
+                      selected={selected}
+                      onSelectField={onSelectField}
+                      onBackToReceipt={business ? onBackToReceipt : undefined}
+                    >
+                      <p>
+                        {business?.explanation ??
+                          (field.meaning || field.label)}
+                      </p>
+                      {!business && (
+                        <p className="text-muted-foreground">
+                          当前凭证没有对应业务字段。
+                        </p>
+                      )}
+                      {business && (
+                        <p className="tabular-nums">
+                          {business.value}
+                          {business.unit && ` · 单位：${business.unit}`}
+                        </p>
+                      )}
+                      {field.ruleRef &&
+                        (graph &&
+                        entity &&
+                        attribute &&
+                        graph.derivationRule(entity.id, attribute.name) ? (
+                          <DerivedRuleSection
+                            entity={entity}
+                            graph={graph}
+                            attribute={attribute}
+                          />
+                        ) : (
+                          <p>
+                            派生规则 ·{' '}
+                            <code>{field.ruleExpression || field.ruleRef}</code>
+                          </p>
+                        ))}
+                      {graph && entity && attribute && (
+                        <KeyDataProvenanceView
+                          entity={entity}
+                          graph={graph}
+                          attribute={attribute}
+                          entry={entry}
+                        />
+                      )}
+                      {graph &&
+                        entity?.category === 'evidence' &&
+                        attribute &&
+                        attribute.keyData && (
+                          <FieldSourceEditor
+                            key={JSON.stringify([entity.id, attribute.name])}
+                            graph={graph}
+                            entity={entity}
+                            attribute={attribute}
+                            ruleRef={field.ruleRef}
+                            receipt={business}
+                            exampleValue={raw}
+                            stepRef={stepRef}
+                            revision={revision}
+                            disabled={!revisable}
+                            lockRequestInput={lockRequestInput}
+                            onDraft={onDraft}
+                          />
+                        )}
+                      {business && (
+                        <div className="flex flex-wrap gap-1">
+                          {onComment && (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onComment(field.name)}
+                            >
+                              提意见
+                            </Button>
+                          )}
+                          {onDispute && (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onDispute(field.name)}
+                            >
+                              质询
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </FieldRows>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </section>
+      ))}
+      {!selectedField &&
+        [...inputs, ...owned, ...(output ?? [])].length > 0 && (
+          <p className="text-muted-foreground">
+            选择字段以查看依据和审阅操作。
+          </p>
+        )}
+    </div>
   );
 }
 
-function ContractField({
-  field,
+function FieldRows({
+  name,
+  label,
+  path,
+  source,
+  fieldBadge,
+  raw,
   selected,
-  graph,
-  entity,
-  output,
-  entry,
-  quickMutate,
-  onDispatchIntent,
-}: FieldActions & {
-  field: DeliveryField;
-  selected?: boolean;
-  graph?: DomainGraph;
-  entity?: EntityAST;
-  output: boolean;
-  entry?: KeyDataEntry;
+  onSelectField,
+  onBackToReceipt,
+  children,
+}: {
+  name: string;
+  label: string;
+  path: string;
+  source: string;
+  fieldBadge: React.ReactNode;
+  raw: unknown;
+  selected: boolean;
+  onSelectField?: (field: string) => void;
+  onBackToReceipt?: (field: string) => void;
+  children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const attribute = entity?.attributes?.find(({ name }) => name === field.name);
-  const source = entry?.decisionOwed
-    ? '待确认'
-    : output && field.reason === 'caller'
-      ? '输出'
-      : originLabels[field.reason];
   return (
-    <details
-      data-story-field={field.name}
-      tabIndex={-1}
-      aria-current={selected || undefined}
-      className="group rounded-md border border-border bg-surface aria-current:border-primary"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-1 px-2 py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
-        <span className="flex min-w-0 items-center gap-1 wrap-anywhere">
-          <ChevronRight
-            className="size-3 shrink-0 group-open:rotate-90"
-            aria-hidden="true"
-          />
-          <span>
-            <code className="font-medium">{field.name}</code>
-            <code className="text-muted-foreground">: {field.valueType}</code>
-            {field.label !== field.name && (
-              <span className="ml-1.5 text-muted-foreground">
-                {field.label}
-              </span>
-            )}
-          </span>
-        </span>
-        <span className="flex flex-wrap gap-1">
-          <Badge
-            variant={
-              entry?.decisionOwed
-                ? 'warning'
-                : field.reason === 'caller'
-                  ? 'outline'
-                  : 'info'
-            }
+    <>
+      <TableRow
+        data-story-field={name}
+        tabIndex={-1}
+        data-state={selected ? 'selected' : undefined}
+        aria-current={selected || undefined}
+      >
+        <TableCell>
+          <Button
+            variant="ghost"
+            size="xs"
+            className="h-auto min-h-control-xs whitespace-normal text-start"
+            aria-pressed={selected}
+            disabled={!onSelectField}
+            onClick={() => onSelectField?.(name)}
           >
-            {source}
-          </Badge>
-          <ApiFieldBadge field={field} readOnly={output} />
-        </span>
-      </summary>
-      {open && (
-        <div className="space-y-2 border-t border-border bg-muted/30 p-2 wrap-anywhere">
-          <p>{field.meaning || field.label}</p>
-          {field.ruleRef &&
-            (graph &&
-            entity &&
-            attribute &&
-            graph.derivationRule(entity.id, attribute.name) ? (
-              <DerivedRuleSection
-                entity={entity}
-                graph={graph}
-                attribute={attribute}
-              />
-            ) : (
-              <p>
-                派生规则 · <code>{field.ruleExpression ?? field.ruleRef}</code>
-              </p>
-            ))}
-          {graph && entity && attribute && (
-            <>
-              <KeyDataProvenanceView
-                entity={entity}
-                graph={graph}
-                attribute={attribute}
-                entry={entry}
-              />
-              {!output &&
-                entity.category === 'evidence' &&
-                attribute.keyData &&
-                field.reason !== 'service-id' &&
-                field.reason !== 'service-time' &&
-                (quickMutate || onDispatchIntent) && (
-                  <FieldSourceEditor
-                    graph={graph}
-                    entity={entity}
-                    attribute={attribute}
-                    quick={quickMutate}
-                    onDispatchIntent={onDispatchIntent}
-                  />
-                )}
-            </>
+            {label}
+          </Button>
+        </TableCell>
+        <TableCell>
+          {onBackToReceipt ? (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="h-auto min-h-control-xs whitespace-normal text-start"
+              aria-label={`在业务凭证查看 ${path}`}
+              onClick={() => onBackToReceipt(name)}
+            >
+              <code>{path}</code>
+            </Button>
+          ) : (
+            <code>{path}</code>
           )}
-        </div>
+        </TableCell>
+        <TableCell>
+          <div className="flex flex-wrap gap-1">
+            <Badge variant="outline" className="whitespace-normal">
+              {source}
+            </Badge>
+            {fieldBadge}
+          </div>
+        </TableCell>
+        <TableCell className="tabular-nums">
+          {raw === undefined ? '缺少示例' : <code>{JSON.stringify(raw)}</code>}
+        </TableCell>
+      </TableRow>
+      {selected && (
+        <TableRow>
+          <TableCell colSpan={4}>
+            <div
+              aria-label={`${label}的字段依据`}
+              className="grid gap-2 py-1 wrap-anywhere"
+            >
+              {children}
+            </div>
+          </TableCell>
+        </TableRow>
       )}
-    </details>
+    </>
   );
 }

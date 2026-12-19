@@ -30,12 +30,14 @@ function verdict(receipt?: CallReceipt) {
 
 export function NegativeCasesTable({
   cases,
+  initialCaseId,
   receipts,
   busy,
   onRun,
   renderReceipt,
 }: {
   cases: readonly RouteNegativeCase[];
+  initialCaseId?: string;
   receipts?: Readonly<Record<string, CallReceipt>>;
   busy: boolean;
   onRun: (
@@ -46,7 +48,7 @@ export function NegativeCasesTable({
 }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(
-    () => new Set(),
+    () => new Set(initialCaseId ? [initialCaseId] : []),
   );
   if (!cases.length)
     return <p className="text-muted-foreground">此步骤没有负向用例。</p>;

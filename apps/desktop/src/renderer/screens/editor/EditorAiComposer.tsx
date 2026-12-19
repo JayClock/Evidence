@@ -141,6 +141,7 @@ export const EditorAiComposer = ({
       checkpoints={checkpoints}
       onOpenStory={surfaces.enterStoryReview}
       initialPrompt={initialPrompt}
+      composerDraft={modeling.composerDraft}
       startAiDraft={startAiDraft}
       ready={ai?.status !== null}
       startImportedSketch={modeling.startImportedSketch}

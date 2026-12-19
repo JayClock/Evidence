@@ -27,11 +27,13 @@ export const CelRuleDetails = ({
       <p className="whitespace-pre-wrap text-muted-foreground">
         {rule.description}
       </p>
-      <CelCodeMirrorViewer
-        value={rule.expression}
-        candidates={candidates}
-        ariaLabel={ariaLabel}
-      />
+      {rule.expression && (
+        <CelCodeMirrorViewer
+          value={rule.expression}
+          candidates={candidates}
+          ariaLabel={ariaLabel}
+        />
+      )}
       {candidates.length > 0 ? (
         <p className="wrap-anywhere text-[10px] text-muted-foreground">
           输入：

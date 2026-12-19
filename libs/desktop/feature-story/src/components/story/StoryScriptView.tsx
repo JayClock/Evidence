@@ -25,6 +25,16 @@ import { PictogramSentenceRow } from './PictogramSentenceRow';
 import { StoryLensSlot } from './StoryLensSlot';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
 
+export interface StoryEngineeringNavigation {
+  visible: boolean;
+  selectedField?: string;
+  trace?: { field?: string };
+  onSelectField: (field: string) => void;
+  onBackToReceipt?: (field?: string) => void;
+  onComment?: (field: string) => void;
+  onDispute?: (field: string) => void;
+}
+
 export function StoryScriptView({
   projection,
   activeStep,
@@ -32,6 +42,7 @@ export function StoryScriptView({
   jumpStep,
   location,
   onOpenEngineering,
+  onOpenBusiness,
   revealVersion,
   onInteraction,
   disputeCounts,
@@ -63,6 +74,7 @@ export function StoryScriptView({
   jumpStep?: number;
   location?: StoryLocation & { nonce: number };
   onOpenEngineering?: () => void;
+  onOpenBusiness?: () => void;
   revealVersion?: number;
   onInteraction?: () => void;
   disputeCounts?: ReadonlyMap<number, readonly unknown[]>;
@@ -89,7 +101,10 @@ export function StoryScriptView({
   onGapSlot?: (slot: FlowGapSlot) => void;
   systemFields?: ReadonlyMap<string, boolean>;
   onSystemFieldsChange: (state: { sceneKey: string; open: boolean }) => void;
-  renderEngineering?: (scene: StoryScene, selectedField?: string) => ReactNode;
+  renderEngineering?: (
+    scene: StoryScene,
+    navigation: StoryEngineeringNavigation,
+  ) => ReactNode;
   renderDiagnostics?: (scene: StoryScene) => ReactNode;
 }) {
   const contentId = useId();
@@ -177,6 +192,38 @@ export function StoryScriptView({
             : location?.stepKey === key
               ? location.fieldName
               : undefined;
+        const engineeringTrace = open && trace?.key === key ? trace : undefined;
+        const selectField = (field: string) => {
+          onInteraction?.();
+          setSelected({
+            key,
+            field: selectedField === field ? undefined : field,
+            nonce: location?.nonce,
+          });
+        };
+        const engineeringNavigation: StoryEngineeringNavigation = {
+          visible: !!engineering,
+          selectedField,
+          trace: engineeringTrace,
+          onSelectField: selectField,
+          onBackToReceipt:
+            onOpenBusiness &&
+            ((field) => {
+              onInteraction?.();
+              if (field) {
+                setSelected({ key, field, nonce: location?.nonce });
+                if (
+                  scene.documentCard.systemFields.some(
+                    ({ name }) => name === field,
+                  )
+                )
+                  onSystemFieldsChange({ sceneKey, open: true });
+              }
+              onOpenBusiness();
+            }),
+          onComment: onComment && ((field) => onComment(scene, field)),
+          onDispute: onDispute && ((field) => onDispute(scene, field)),
+        };
         const needsDecision = assumptionsByScene
           .get(scene)
           ?.some(({ status }) => status === 'ai_assumed');
@@ -260,7 +307,7 @@ export function StoryScriptView({
                     <StoryLensSlot
                       engineering={!!engineering}
                       selectedField={selectedField}
-                      trace={open && trace?.key === key ? trace : undefined}
+                      trace={engineeringTrace}
                       onTraceComplete={() => setTrace(undefined)}
                       business={
                         <StorySceneSheet
@@ -271,15 +318,7 @@ export function StoryScriptView({
                           diff={diff?.modifiedSteps.get(key)}
                           added={diff?.addedStepKeys.has(key)}
                           selectedField={selectedField}
-                          onSelectField={(field) => {
-                            onInteraction?.();
-                            setSelected({
-                              key,
-                              field:
-                                selectedField === field ? undefined : field,
-                              nonce: location?.nonce,
-                            });
-                          }}
+                          onSelectField={selectField}
                           onTrace={
                             onOpenEngineering &&
                             (() => {
@@ -309,13 +348,11 @@ export function StoryScriptView({
                       }
                       contract={
                         open &&
-                        (renderEngineering?.(scene, selectedField) ?? (
+                        (renderEngineering?.(scene, engineeringNavigation) ?? (
                           <StepEngineeringXRay
                             scene={scene}
-                            expanded
                             inLens
-                            timing={scene.timing}
-                            selectedField={selectedField}
+                            {...engineeringNavigation}
                           />
                         ))
                       }

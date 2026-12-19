@@ -5,11 +5,14 @@ function fieldIn(root: HTMLElement, name?: string) {
   if (name === undefined) return undefined;
   return Array.from(
     root.querySelectorAll<HTMLElement>('[data-story-field]'),
-  ).find((field) => field.dataset.storyField === name);
+  ).find(
+    (field) =>
+      field.dataset.storyField === name &&
+      !field.closest('[aria-hidden="true"]'),
+  );
 }
 
 export function revealContractField(field: HTMLElement) {
-  if (field instanceof HTMLDetailsElement) field.open = true;
   const scroller = field.closest<HTMLElement>(
     '[data-story-engineering-scroll]',
   );

@@ -47,6 +47,7 @@ export interface DeliveryAcceptanceFlow {
     'ref' | 'status' | 'navigation' | 'inputs' | 'assertions' | 'captures'
   > & {
     readonly method: AcceptanceStep['route']['method'];
+    readonly parameters?: AcceptanceStep['parameters'];
     readonly path: string;
   })[];
 }

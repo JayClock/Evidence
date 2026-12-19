@@ -36,6 +36,7 @@ import {
 import {
   ChainDebugDrawer,
   ChainStepDrawer,
+  ChainStepSample,
   DeliverySheet,
   repairIntent,
   useDeliveryChain,
@@ -50,6 +51,7 @@ import { useMcpBridge } from '../state/useMcpBridge';
 import { useAiConfiguration } from '../state/AiConfiguration';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
+import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
 import { WorkbenchTopBar } from './editor/WorkbenchTopBar';
 import { StoryFirstStage } from './editor/StoryFirstStage';
@@ -244,7 +246,10 @@ const EditorWorkspace = ({
     ai?.settingsRevision ?? 0,
   );
   const engineering = surfaces.canvasLens === 'engineering';
-  const currentAnalysis = delivery.stale ? null : delivery.analysis;
+  const currentAnalysis =
+    !delivery.stale && delivery.analysis?.revision === state.persistenceRevision
+      ? delivery.analysis
+      : null;
   const domain = surfaces.domainFocus;
   const boundary = useMemo(
     () => domain && projectBoundaryIndependence(state.graph, domain.contextRef),
@@ -260,9 +265,27 @@ const EditorWorkspace = ({
     revision: state.persistenceRevision,
     document: state.document,
   };
+  const [chainOpening, setChainOpening] = useState<{
+    intent: ChainStepOpenIntent;
+    revision: number;
+    flowId?: string;
+    version: number;
+  }>();
   const openChainDebug = () => {
+    setChainOpening(undefined);
     modeling.closeCanvasAi(false);
     surfaces.openChainDebug();
+  };
+  const openStepDebug = (intent: ChainStepOpenIntent, flowId?: string) => {
+    if (externalConflict || !currentAnalysis) return;
+    setChainOpening((previous) => ({
+      intent,
+      revision: currentAnalysis.revision,
+      flowId,
+      version: (previous?.version ?? 0) + 1,
+    }));
+    modeling.closeCanvasAi(false);
+    surfaces.openChainDebug(intent.mode === 'sample' ? 'sample' : 'execute');
   };
   const chainAction = (
     <Button
@@ -829,7 +852,14 @@ const EditorWorkspace = ({
               engineering={engineering}
               graph={state.graph}
               routes={currentAnalysis?.candidateRoutes}
-              onOpenChainDebug={openChainDebug}
+              exportedRoutes={currentAnalysis?.reviewRoutes}
+              revision={currentAnalysis?.revision ?? state.persistenceRevision}
+              onOpenChainDebug={
+                externalConflict
+                  ? undefined
+                  : (intent) =>
+                      openStepDebug(intent, intent.stepRef.split('#')[0])
+              }
               actions={chainAction}
             />
           )}
@@ -872,6 +902,7 @@ const EditorWorkspace = ({
               stepFocusVersion={surfaces.stepFocusVersion}
               engineering={engineering}
               onOpenEngineering={surfaces.showEngineering}
+              onOpenBusiness={surfaces.showReview}
               onStartRehearsal={() => {
                 modeling.closeCanvasAi(false);
                 closeChainDebug();
@@ -921,10 +952,24 @@ const EditorWorkspace = ({
               story={story}
               analysis={currentAnalysis}
               quickMutate={quickMutate}
-              onOpenChainDebug={(sequence) => {
-                surfaces.selectFlowStep(sequence);
-                openChainDebug();
+              engineeringReadOnly={externalConflict || delivery.stale}
+              engineeringIssues={
+                diagnosticsStale ? undefined : sensors.report?.issues
+              }
+              onFieldDraft={modeling.stageComposerDraft}
+              onOpenDiagnostics={() => {
+                setPreflightInitiallyExpanded(true);
+                setDeliveryTab('openapi');
+                showDelivery();
               }}
+              onOpenChainDebug={
+                externalConflict
+                  ? undefined
+                  : (intent) => {
+                      surfaces.selectFlowStep(intent.sequence);
+                      openStepDebug(intent, selectedFlowId ?? undefined);
+                    }
+              }
               stageActions={
                 <>
                   {openComparison && (
@@ -1071,47 +1116,95 @@ const EditorWorkspace = ({
           !externalConflict
         }
         onOpenChange={(open) => {
-          if (!open) closeChainDebug();
+          if (!open) {
+            setChainOpening(undefined);
+            closeChainDebug();
+          }
         }}
         onCloseAutoFocus={(event) =>
           surfaces.restoreSurfaceFocus(event, 'chain')
         }
       >
-        <ChainStepDrawer
-          chain={chain}
-          analysis={currentAnalysis}
-          flowId={chainFlowId}
-          target={chainTarget}
-          domain={!!domain}
-          stale={story.stale}
-          projection={story.projection}
-          entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
-          chooseFlow={playback.selectFlow}
-          onJumpToStep={surfaces.selectFlowStep}
-          onOpenCentralContract={chainTarget ? openCentralContract : undefined}
-          onGenerateScenario={
-            modelActionsBlocked
-              ? undefined
-              : () => generateScenario(selectedFlowId)
-          }
-          onRehearsalPrefix={
-            modelActionsBlocked
-              ? undefined
-              : (scope: RehearsalScope) => {
-                  void modeling.dispatchIntent({
-                    focus: { kind: 'canvas' },
-                    prompt: rehearsalPrefixPrompt(
-                      scope.flowId,
-                      scope.fromStep,
-                      scope.toStep,
-                    ),
-                    rehearsal: scope,
-                    sketch: false,
-                  });
-                }
-          }
-          deliveryError={delivery.error}
-        />
+        {chainOpening?.intent.mode === 'sample' ? (
+          <ChainStepSample
+            target={chainOpening.intent}
+            revision={chainOpening.revision}
+            flowId={chainOpening.flowId}
+            analysis={
+              chainOpening.flowId === (domain ? lifecycle?.id : selectedFlowId)
+                ? currentAnalysis
+                : null
+            }
+            onOpenPositive={() => {
+              const intent = chainOpening.intent;
+              if (domain) {
+                const step = lifecycle?.steps.find(
+                  ({ id }) => `${lifecycle.id}#${id}` === intent.stepRef,
+                );
+                if (!lifecycle || !step) return;
+                surfaces.selectDomainStep(
+                  lifecycle.id,
+                  step.entityRef,
+                  intent.stepRef,
+                );
+              } else {
+                const step = activeStory?.steps.find(
+                  ({ ref }) => ref === intent.stepRef,
+                );
+                if (!step) return;
+                surfaces.selectFlowStep(step.sequence);
+              }
+              openStepDebug(
+                { ...intent, mode: 'positive' },
+                chainOpening.flowId,
+              );
+            }}
+          />
+        ) : (
+          <ChainStepDrawer
+            opening={
+              chainOpening?.revision === currentAnalysis?.revision
+                ? chainOpening?.intent
+                : undefined
+            }
+            openingVersion={chainOpening?.version}
+            chain={chain}
+            analysis={currentAnalysis}
+            flowId={chainFlowId}
+            target={chainTarget}
+            domain={!!domain}
+            stale={story.stale}
+            projection={story.projection}
+            entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
+            chooseFlow={playback.selectFlow}
+            onJumpToStep={surfaces.selectFlowStep}
+            onOpenCentralContract={
+              chainTarget ? openCentralContract : undefined
+            }
+            onGenerateScenario={
+              modelActionsBlocked
+                ? undefined
+                : () => generateScenario(selectedFlowId)
+            }
+            onRehearsalPrefix={
+              modelActionsBlocked
+                ? undefined
+                : (scope: RehearsalScope) => {
+                    void modeling.dispatchIntent({
+                      focus: { kind: 'canvas' },
+                      prompt: rehearsalPrefixPrompt(
+                        scope.flowId,
+                        scope.fromStep,
+                        scope.toStep,
+                      ),
+                      rehearsal: scope,
+                      sketch: false,
+                    });
+                  }
+            }
+            deliveryError={delivery.error}
+          />
+        )}
       </ChainDebugDrawer>
       <DeliverySheet
         open={isDeliveryOpen}

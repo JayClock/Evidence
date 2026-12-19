@@ -8,6 +8,7 @@ import {
 } from '@evidence/schema';
 import { executeOperator } from '@evidence/model-session';
 import {
+  createDomainGraph,
   projectModelStories,
   projectStoryFacts,
   resolveStoryTraces,
@@ -24,6 +25,7 @@ import {
   type StoryPlaybackController,
 } from '../../state/useStoryPlayback';
 import { StoryDrawer } from './StoryDrawer';
+import { StepEngineeringXRay } from './StepEngineeringXRay';
 
 const setup = async ({
   empty = false,
@@ -117,6 +119,15 @@ const setup = async ({
           onRehearsalPrefix={onRehearsalPrefix}
           engineering={lens}
           onOpenEngineering={() => setLens(true)}
+          onOpenBusiness={() => setLens(false)}
+          renderEngineering={(scene, navigation) => (
+            <StepEngineeringXRay
+              scene={scene}
+              graph={createDomainGraph(liveDocument)}
+              inLens
+              {...navigation}
+            />
+          )}
           onReview={onReview}
           onReviewDispute={(id, status) =>
             setLiveDocument(
@@ -822,6 +833,51 @@ describe('StoryDrawer', () => {
     fireEvent.click(switcher);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(document.querySelectorAll('[data-story-lens]')).toHaveLength(0);
+  });
+
+  it('returns a technical field to the same business receipt and retains each panel offset', async () => {
+    const initialFlow = storyFlow();
+    await setup({
+      initialFlow: {
+        ...initialFlow,
+        steps: initialFlow.steps.map((step, index) =>
+          index
+            ? step
+            : { ...step, values: { ...step.values, signed_at: step.asOf } },
+        ),
+      },
+    });
+    const step = currentStep() as HTMLElement;
+    const reading = screen.getByLabelText('故事阅读区');
+    reading.scrollTop = 36;
+    fireEvent.click(screen.getByRole('button', { name: '查看契约' }));
+    const contract = within(step).getByRole('region', {
+      name: '工程契约 X 光',
+    });
+    const fields = within(contract).getByRole('tabpanel', { name: '字段来源' });
+    const technical = within(fields).getAllByRole('button', {
+      name: /^在业务凭证查看/,
+    })[0]!;
+    const field = technical.closest('tr')!.getAttribute('data-story-field');
+    const rulesTab = within(contract).getByRole('tab', { name: '业务规则' });
+    fields.scrollTop = 24;
+    fireEvent.mouseDown(rulesTab, { button: 0 });
+    const rules = within(contract).getByRole('tabpanel', { name: '业务规则' });
+    rules.scrollTop = 48;
+    fireEvent.mouseDown(
+      within(contract).getByRole('tab', { name: '字段来源' }),
+      { button: 0 },
+    );
+    expect(fields.scrollTop).toBe(24);
+    expect(rules.scrollTop).toBe(48);
+    act(() => technical.focus());
+    fireEvent.click(technical);
+    const receipt = within(step).getByRole('article', { name: '业务单据' });
+    expect(
+      receipt.querySelector(`[data-story-field="${field}"]`),
+    ).toHaveAttribute('aria-current', 'true');
+    expect(receipt).toContainElement(document.activeElement as HTMLElement);
+    expect(reading.scrollTop).toBe(36);
   });
 
   it('only offers scene actions once a story has steps', async () => {

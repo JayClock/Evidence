@@ -184,6 +184,27 @@ export const useEditorModeling = (
         ?.focus({ preventScroll: true });
   }, [commandBarRef, composerFocusToken]);
 
+  const [composerDraft, setComposerDraft] = useState<{ text: string }>();
+  const stageComposerDraft = useCallback(
+    ({ focus, prompt }: CanvasAiIntent) => {
+      const text = prompt?.trim();
+      if (!text || running || !allowModelAction()) return;
+      const graph = session.getGraph();
+      if (focus.kind === 'entities') {
+        if (
+          !focus.nodeIds.length ||
+          focus.nodeIds.some((id) => !graph.getEntity(id))
+        )
+          return;
+        if (!matchesCanvasFocus(focus, session.getSelection()))
+          session.selectNodes(focus.nodeIds);
+      }
+      setComposerDraft({ text });
+      focusComposer();
+    },
+    [allowModelAction, focusComposer, running, session],
+  );
+
   const dispatchIntent = useCallback(
     async (
       {
@@ -345,6 +366,8 @@ export const useEditorModeling = (
     dismissWhatIfFocus: setDismissedWhatIfFocus,
     focusComposer,
     dispatchIntent,
+    composerDraft,
+    stageComposerDraft,
     openCanvasAi,
     expandConversation,
     closeCanvasAi,

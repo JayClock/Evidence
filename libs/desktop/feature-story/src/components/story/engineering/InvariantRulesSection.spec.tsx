@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createModelSession } from '@evidence/model-session';
 import { createDesktopFixture } from '@evidence/desktop-testing';
@@ -7,7 +7,10 @@ import { projectStoryFacts } from '@evidence/model-core';
 import { storyFlow } from '@evidence/desktop-testing/story';
 import { StepEngineeringXRay } from '../StepEngineeringXRay';
 const id = 'rule.quantity-invariant';
-const expression = 'contract.quantity > 0';
+const expression = Array.from(
+  { length: 50 },
+  (_, index) => `contract.quantity > ${index}`,
+).join(' && ');
 const editorLabel = '采购数量的规则公式';
 
 const setup = () => {
@@ -48,11 +51,13 @@ const setup = () => {
       <StepEngineeringXRay
         graph={session.getGraph()}
         scene={projectStoryFacts(flow, session.getDocument()).scenes[index]!}
-        expanded
       />
     );
   };
   const view = render(inspector());
+  fireEvent.mouseDown(screen.getByRole('tab', { name: '业务规则' }), {
+    button: 0,
+  });
   const select = (nodeId?: string) => view.rerender(inspector(nodeId));
   return { session, select };
 };

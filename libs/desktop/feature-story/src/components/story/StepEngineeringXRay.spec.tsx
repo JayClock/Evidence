@@ -1,4 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { createDomainGraph, projectStoryFacts } from '@evidence/model-core';
 import { fieldFor } from '@evidence/fulfillment';
@@ -34,13 +40,17 @@ it('shows the projected rejection for each counterexample on the story step', ()
     });
   }
   const scene = projectStoryFacts(storyFlow(), model).scenes[0]!;
-  render(<StepEngineeringXRay scene={scene} expanded />);
+  render(<StepEngineeringXRay scene={scene} />);
+  openTab('业务规则');
   expect(screen.getByText('反例 · eligibility · HTTP 422')).toBeVisible();
   expect(screen.getByText('反例 · precondition · HTTP 409')).toBeVisible();
   expect(screen.getByText('反例 · invariant · HTTP 409')).toBeVisible();
 });
 
-it('discloses field details, edits the source lock, and opens debug at the step', async () => {
+const openTab = (name: string) =>
+  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
+
+it('confirms a source change against its revision, retains failed edits, and emits explicit drawer and draft intents', async () => {
   const model = createDesktopStoryFixture();
   const flow = storyFlow();
   const request = model.entities.find(
@@ -60,7 +70,7 @@ it('discloses field details, edits the source lock, and opens debug at the step'
   const route = reviewRoute('deliver', 'request', {
     entityRef: request.id,
     exposure: 'internal',
-    allowedPartyRoleRefs: [flow.steps[1]!.actorRef],
+    allowedPartyRoleRefs: [flow.steps[1]!.actorRef, 'role.other'],
     allowedCallbackRoleRefs: ['role.callback'],
     fields: [fieldFor(attribute, graph, request.id)],
     serviceIds: [
@@ -74,37 +84,123 @@ it('discloses field details, edits the source lock, and opens debug at the step'
       },
     ],
   });
-  const lockRequestInput = vi.fn(() => true);
-  const dispatchIntent = vi.fn(async () => true);
-  const openChainDebug = vi.fn();
-  render(
+  const lockRequestInput = vi.fn(async () => false);
+  const onDraft = vi.fn();
+  const onOpenDebug = vi.fn();
+  const props = {
+    scene,
+    graph,
+    revision: 4,
+    binding: { route, selectedForExport: false },
+    lockRequestInput,
+    onDraft,
+    onOpenDebug,
+  };
+  const view = render(<StepEngineeringXRay {...props} />);
+
+  expect(screen.getByText('未纳入导出')).toBeVisible();
+  expect(screen.getByText('投影版本 4')).toBeVisible();
+  expect(screen.getByText('服务端生成')).toBeVisible();
+  expect(screen.getAllByText('缺少示例').length).toBeGreaterThan(0);
+  openTab('权限与履约');
+  expect(screen.getByText('内部接口')).toBeVisible();
+  expect(
+    within(screen.getByRole('tabpanel', { name: '权限与履约' })).getByText(
+      /role.other/,
+    ),
+  ).toBeVisible();
+  expect(screen.getByText('role.callback')).toBeVisible();
+  openTab('字段来源');
+  expect(screen.queryByRole('button', { name: '设为入参' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: attribute.label }));
+  expect(screen.getByText(attribute.meaning)).toBeVisible();
+  expect(screen.getByText('提供方')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '设为入参' }));
+  let dialog = within(screen.getByRole('alertdialog'));
+  expect(dialog.getByText(/将由调用方提交/)).toBeVisible();
+  fireEvent.click(dialog.getByRole('button', { name: '取消' }));
+  expect(lockRequestInput).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '设为入参' }));
+  dialog = within(screen.getByRole('alertdialog'));
+  fireEvent.click(dialog.getByRole('button', { name: '确认设为入参' }));
+  await waitFor(() => expect(dialog.getByText(/来源修改未成功/)).toBeVisible());
+  expect(lockRequestInput).toHaveBeenCalledExactlyOnceWith(
+    request.id,
+    attribute.name,
+    graph.document,
+  );
+  view.rerender(<StepEngineeringXRay {...props} revision={5} />);
+  expect(dialog.getByRole('button', { name: '确认设为入参' })).toBeDisabled();
+  fireEvent.click(dialog.getByRole('button', { name: '取消' }));
+
+  fireEvent.click(screen.getByRole('button', { name: 'AI 设为派生' }));
+  expect(onDraft).toHaveBeenCalledWith(
+    expect.objectContaining({
+      focus: { kind: 'entities', nodeIds: [request.id] },
+      prompt: expect.stringContaining('原公式未知'),
+    }),
+  );
+  for (const [name, mode] of [
+    ['请求与响应', 'sample'],
+    ['联调此步', 'positive'],
+  ]) {
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(onOpenDebug).toHaveBeenLastCalledWith({
+      mode,
+      sequence: 2,
+      routeId: route.id,
+      stepRef: scene.stepRef ?? `${scene.storyId}#${scene.stepId}`,
+    });
+  }
+  view.rerender(<StepEngineeringXRay {...props} readOnly />);
+  expect(screen.getByRole('button', { name: '设为入参' })).toBeDisabled();
+});
+
+it('keeps unbound domain facts available and describes actual GET parameters and output without inventing a body', () => {
+  const model = createDesktopStoryFixture();
+  const scene = projectStoryFacts(storyFlow(), model).scenes[0]!;
+  const onOpenDebug = vi.fn();
+  const graph = createDomainGraph(model);
+  const view = render(
     <StepEngineeringXRay
       scene={scene}
       graph={graph}
-      expanded
-      binding={{ route, selectedForExport: true }}
-      quickMutate={{ lockRequestInput }}
-      onDispatchIntent={dispatchIntent}
-      onOpenChainDebug={openChainDebug}
+      onOpenDebug={onOpenDebug}
     />,
   );
-
-  expect(screen.getByText('内部接口')).toBeVisible();
-  expect(screen.getByText('role.callback')).toBeVisible();
-  expect(screen.getByText('服务端生成')).toBeVisible();
-  expect(screen.getByText('已导出契约')).toBeVisible();
-  expect(screen.queryByText(attribute.meaning)).toBeNull();
-  fireEvent.click(screen.getByText(attribute.name));
-  expect(await screen.findByText(attribute.meaning)).toBeVisible();
-  expect(screen.getByText('提供方')).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: '设为入参' }));
-  expect(lockRequestInput).toHaveBeenCalledWith(request.id, attribute.name);
-  fireEvent.click(screen.getByRole('button', { name: 'AI 设为派生' }));
-  expect(dispatchIntent).toHaveBeenCalledWith(
-    expect.objectContaining({
-      focus: { kind: 'entities', nodeIds: [request.id] },
-    }),
+  expect(screen.getByText('待绑定 API 路由')).toBeVisible();
+  expect(screen.getByRole('button', { name: '联调此步' })).toBeDisabled();
+  const route = reviewRoute('read', 'resource', {
+    method: 'GET',
+    entityRef: scene.activity.workObject.entityId,
+    parameterEntityRefs: { resourceId: scene.activity.workObject.entityId },
+    pagination: { style: 'cursor', defaultPageSize: 10, maxPageSize: 25 },
+    allowedPartyRoleRefs: [],
+    requiresAuth: false,
+    outputFields: [
+      {
+        name: 'state',
+        label: '状态',
+        valueType: 'string',
+        required: true,
+        reason: 'caller',
+        meaning: '资源状态',
+      },
+    ],
+  });
+  view.rerender(
+    <StepEngineeringXRay
+      scene={scene}
+      graph={graph}
+      binding={{ route, selectedForExport: true }}
+    />,
   );
-  fireEvent.click(screen.getByRole('button', { name: '联调此步' }));
-  expect(openChainDebug).toHaveBeenCalledWith(2);
+  expect(screen.getByRole('table', { name: '只读返回' })).toBeVisible();
+  openTab('权限与履约');
+  expect(screen.getByText(/无请求体/)).toBeVisible();
+  expect(screen.getByText('resourceId')).toBeVisible();
+  expect(screen.getByText('cursor')).toBeVisible();
+  expect(screen.getAllByText('无需角色').length).toBeGreaterThan(0);
+  expect(screen.getByText('无回调委托')).toBeVisible();
+  expect(onOpenDebug).not.toHaveBeenCalled();
 });

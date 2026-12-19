@@ -33,7 +33,10 @@ import {
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
 import { revealContractField } from './StoryLensSlot';
-import { StoryScriptView } from './StoryScriptView';
+import {
+  StoryScriptView,
+  type StoryEngineeringNavigation,
+} from './StoryScriptView';
 import type {
   Assumption,
   AssumptionResolution,
@@ -103,13 +106,17 @@ interface StoryDrawerProps {
   onReview?: (focus: StoryReviewFocus) => Promise<boolean>;
   busy?: boolean;
   engineering?: boolean;
-  renderEngineering?: (scene: StoryScene, selectedField?: string) => ReactNode;
+  renderEngineering?: (
+    scene: StoryScene,
+    navigation: StoryEngineeringNavigation,
+  ) => ReactNode;
   renderDiagnostics?: (scene: StoryScene) => ReactNode;
   reviewStrip?: ReactNode;
   stageActions?: ReactNode;
   walkControls?: ReactNode;
   storyBadge?: keyof typeof STORY_ROLE_BADGES;
   onOpenEngineering?: () => void;
+  onOpenBusiness?: () => void;
   onStartRehearsal?: () => void;
   rehearsalUnavailable?: boolean;
   rehearsalSuspended?: boolean;
@@ -156,6 +163,7 @@ export const StoryDrawer = ({
   walkControls,
   storyBadge,
   onOpenEngineering,
+  onOpenBusiness,
   onStartRehearsal,
   rehearsalUnavailable = false,
   rehearsalSuspended = false,
@@ -885,6 +893,7 @@ export const StoryDrawer = ({
               revealVersion={revealVersion}
               onInteraction={transport.stop}
               onOpenEngineering={onOpenEngineering}
+              onOpenBusiness={onOpenBusiness}
               disputeCounts={disputesByStep}
               jumpStep={
                 jumpSequence ?? (focusWhatIf ? step?.sequence : undefined)

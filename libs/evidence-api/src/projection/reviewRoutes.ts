@@ -3,6 +3,8 @@ import type { EvidenceKind } from '@evidence/schema';
 import type { ModelDelivery } from './modelDelivery.js';
 import { reviewExamplesOf } from '../openapi/contractBuilder.js';
 import { allowedCallerRoleRefs } from './addressing.js';
+import { isProposalContractRead } from './routeHelpers.js';
+import { isSummaryField } from './summary.js';
 
 import type { DeliveryRoute } from './routes.js';
 
@@ -11,6 +13,8 @@ export interface DeliveryReviewRoute extends Readonly<DeliveryRoute> {
   readonly evidenceKind?: EvidenceKind;
   readonly anchorEntityRef?: string;
   readonly anchorEntityLabel?: string;
+  /** Business fields in a GET representation, narrowed for collection and channel reads. */
+  readonly responseFields?: DeliveryRoute['outputFields'];
   readonly examples: readonly (DeliveryRoute['examples'][number] & {
     readonly requestBody?: Record<string, unknown>;
     readonly responseBody: unknown;
@@ -50,6 +54,13 @@ export function projectCandidateReviewRoutes(
         anchorEntityRef,
         anchorEntityLabel:
           graph.getEntity(anchorEntityRef)?.label ?? anchorEntityRef,
+      }),
+      ...(route.method === 'GET' && {
+        responseFields: isProposalContractRead(route)
+          ? route.outputFields.filter(({ name }) => name === 'id')
+          : route.responseShape === 'collection'
+            ? route.outputFields.filter(isSummaryField)
+            : route.outputFields,
       }),
       examples: reviewExamplesOf(route, { links: hypermedia, affordances }),
     };

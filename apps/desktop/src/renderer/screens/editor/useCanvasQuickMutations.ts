@@ -6,6 +6,7 @@ import {
   type OperatorCommand,
   type EditorClient,
 } from '@evidence/model-session/view';
+import type { DomainModelDocument } from '@evidence/schema';
 import { ZodError } from 'zod';
 
 export function useCanvasQuickMutations(
@@ -14,7 +15,7 @@ export function useCanvasQuickMutations(
 ) {
   return useMemo<CanvasQuickMutatorActions | undefined>(() => {
     if (!enabled) return undefined;
-    const notifyUndoable = (label: string) => {
+    const notifyUndoable = (label: string, revision: number) => {
       const changed = session.getDocument();
       toast(label, {
         duration: 4000,
@@ -23,6 +24,7 @@ export function useCanvasQuickMutations(
           onClick: async () => {
             if (
               session.getDocument() !== changed ||
+              session.revision() !== revision ||
               !(await session.undo().catch(() => false))
             )
               toast.error('当前无法撤回这次修改，请核对最新模型。');
@@ -39,12 +41,23 @@ export function useCanvasQuickMutations(
     >(
       label: string,
       command: OperatorCommand<Name>,
+      expectedDocument?: DomainModelDocument,
     ) => {
-      if (session.isDocumentLocked()) return false;
+      const before = session.getDocument();
+      const revision = session.revision();
+      if (
+        session.isDocumentLocked() ||
+        (expectedDocument && expectedDocument !== before)
+      )
+        return false;
       try {
-        const before = session.getDocument();
         const result = await session.requestEdit(command as OperatorCommand);
-        if (session.getDocument() !== before) notifyUndoable(label);
+        if (
+          result &&
+          session.getDocument() !== before &&
+          session.revision() === revision + 1
+        )
+          notifyUndoable(label, revision + 1);
         return result;
       } catch (error) {
         const message =
@@ -110,23 +123,27 @@ export function useCanvasQuickMutations(
             input: { entityRefs: [...selection.nodeIds], cascade: true },
           });
       },
-      lockRequestInput: (evidenceRef, attribute) =>
-        run('已锁定为请求输入', {
-          operator: 'upsert_entities',
-          input: {
-            entities: [
-              {
-                ref: evidenceRef,
-                keyDataSources: [
-                  {
-                    attribute,
-                    decision: { kind: 'direct', source: { kind: 'fact' } },
-                  },
-                ],
-              },
-            ],
+      lockRequestInput: (evidenceRef, attribute, expectedDocument) =>
+        run(
+          '已锁定为请求输入',
+          {
+            operator: 'upsert_entities',
+            input: {
+              entities: [
+                {
+                  ref: evidenceRef,
+                  keyDataSources: [
+                    {
+                      attribute,
+                      decision: { kind: 'direct', source: { kind: 'fact' } },
+                    },
+                  ],
+                },
+              ],
+            },
           },
-        }),
+          expectedDocument,
+        ),
     };
   }, [session, enabled]);
 }

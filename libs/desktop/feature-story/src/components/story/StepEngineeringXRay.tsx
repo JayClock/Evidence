@@ -1,21 +1,36 @@
-import type { DeliveryReviewRoute } from '@evidence/desktop-contracts/delivery';
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import type {
-  CanvasAiIntent,
-  CanvasQuickMutatorActions,
-} from '@evidence/desktop-contracts/canvas';
-import { Badge, Button, cn, httpMethodStyle } from '@evidence/desktop-ui-kit';
+  DeliveryReviewRoute,
+  RouteNegativeCase,
+} from '@evidence/desktop-contracts/delivery';
+import {
+  Badge,
+  Button,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  cn,
+  httpMethodStyle,
+} from '@evidence/desktop-ui-kit';
 import {
   whatIfRulesForStep,
   type DomainGraph,
+  type SensorIssue,
   type StoryScene,
 } from '@evidence/model-core';
 import { fieldFor } from '@evidence/fulfillment';
 import { ruleRejectionContract, type RuleAST } from '@evidence/schema';
 import { Play } from 'lucide-react';
-import { ContractFieldList } from './engineering/ContractFieldList';
+import {
+  ContractFieldList,
+  type ContractFieldActions,
+} from './engineering/ContractFieldList';
 import { CelRuleDetails } from './engineering/CelRuleDetails';
 import { FulfillmentPairSection } from './engineering/FulfillmentPairSection';
 import { InvariantRulesSection } from './engineering/InvariantRulesSection';
+import { revealContractField } from './StoryLensSlot';
 
 export interface StepRouteXRay {
   route: DeliveryReviewRoute;
@@ -28,40 +43,96 @@ export function StepEngineeringXRay({
   scene,
   binding,
   graph,
-  quickMutate,
-  onDispatchIntent,
-  expanded,
+  visible = true,
   inLens = false,
-  selectedField,
-  timing,
-  onOpenChainDebug,
+  selectedField: controlledField,
+  trace,
+  revision,
+  diagnostics,
+  negativeCases,
+  readOnly,
+  onOpenDebug,
   onOpenDomain,
-}: {
+  onOpenDiagnostics,
+  ...actions
+}: ContractFieldActions & {
   scene: Pick<
     StoryScene,
-    'storyId' | 'stepId' | 'stepIndex' | 'engineeringXRay'
-  > & { activity: { workObject: { entityId: string } } };
+    'storyId' | 'stepId' | 'stepIndex' | 'stepRef' | 'engineeringXRay'
+  > &
+    Partial<Pick<StoryScene, 'timing' | 'documentCard'>> & {
+      activity: {
+        workObject: { entityId: string };
+        fulfillment?: StoryScene['activity']['fulfillment'];
+      };
+    };
   binding?: StepRouteXRay;
   graph?: DomainGraph;
-  quickMutate?: Pick<CanvasQuickMutatorActions, 'lockRequestInput'>;
-  onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
-  expanded: boolean;
+  visible?: boolean;
   inLens?: boolean;
   selectedField?: string;
-  timing?: StoryScene['timing'];
-  onOpenChainDebug?: (sequence: number) => void;
+  trace?: { field?: string };
+  revision?: number;
+  diagnostics?: readonly SensorIssue[];
+  negativeCases?: readonly RouteNegativeCase[];
+  readOnly?: boolean;
+  onOpenDebug?: (intent: ChainStepOpenIntent) => void;
   onOpenDomain?: (contextRef: string) => void;
+  onOpenDiagnostics?: () => void;
 }) {
+  const [tab, setTab] = useState('fields');
+  const [rulesVisited, setRulesVisited] = useState(false);
+  const [localField, setLocalField] = useState<string>();
+  const selectedField = actions.onSelectField
+    ? controlledField
+    : (localField ?? controlledField);
+  const fieldsPanel = useRef<HTMLDivElement>(null);
+  const previousField = useRef<string>(undefined);
+  const traced = useRef<typeof trace>(undefined);
+  const revealed = useRef<{ field: string; element: HTMLElement }>(undefined);
+  const activeTab = trace ? 'fields' : tab;
+  useLayoutEffect(() => {
+    if (!visible) return;
+    const changed = previousField.current !== selectedField;
+    const tracing = trace !== undefined && traced.current !== trace;
+    previousField.current = selectedField;
+    traced.current = trace;
+    if (tracing || (changed && selectedField)) setTab('fields');
+  }, [selectedField, trace, visible]);
+  useLayoutEffect(() => {
+    if (!selectedField) revealed.current = undefined;
+    if (!visible || activeTab !== 'fields' || !selectedField) return;
+    const field = Array.from(
+      fieldsPanel.current?.querySelectorAll<HTMLElement>(
+        '[data-story-field]',
+      ) ?? [],
+    ).find((element) => element.dataset.storyField === selectedField);
+    if (!field) return;
+    if (
+      trace ||
+      revealed.current?.field !== selectedField ||
+      revealed.current.element !== field
+    ) {
+      revealed.current = { field: selectedField, element: field };
+      revealContractField(field);
+    }
+  }, [visible, activeTab, selectedField, trace, binding, graph]);
+
   const { entityId } = scene.activity.workObject;
+  const stepRef = scene.stepRef ?? `${scene.storyId}#${scene.stepId}`;
   const route = binding?.route;
-  const entity = graph?.getEntity(route?.entityRef ?? entityId);
-  const fields = route
-    ? route.fields
-    : graph
-      ? graph
-          .attributesOf(entityId)
-          .map((attr) => fieldFor(attr, graph, entityId))
-      : [];
+  const isRead = route?.method === 'GET';
+  const hasBody = route ? !isRead && route.method !== 'DELETE' : undefined;
+  const boundEntityRef = route?.entityRef ?? entityId;
+  const entity = graph?.getEntity(boundEntityRef);
+  const fields =
+    route?.fields ??
+    graph
+      ?.attributesOf(entityId)
+      .map((attr) => fieldFor(attr, graph, entityId)) ??
+    [];
+  const inputs =
+    hasBody === false ? [] : fields.filter(({ reason }) => reason === 'caller');
   const serverFields = route
     ? [
         ...route.derived,
@@ -70,8 +141,14 @@ export function StepEngineeringXRay({
         ...route.serviceValues,
       ]
     : fields.filter(({ reason }) => reason !== 'caller');
-  const inputs = fields.filter(({ reason }) => reason === 'caller');
-  const output = route?.method === 'GET' ? route.outputFields : undefined;
+  const output = isRead
+    ? (route.responseFields ?? route.outputFields)
+    : undefined;
+  const example = route?.examples.find(
+    ({ storyId, stepId, label }) =>
+      label === stepRef ||
+      (!scene.stepRef && storyId === scene.storyId && stepId === scene.stepId),
+  );
   const xray = scene.engineeringXRay;
   const stepEntity = graph?.getEntity(entityId);
   const request =
@@ -81,6 +158,10 @@ export function StepEngineeringXRay({
     new Map(
       [
         ...graph.rulesAffecting(entityId),
+        ...(route?.rules.flatMap(({ id }) => {
+          const rule = graph.rules().find((item) => item.id === id);
+          return rule ? [rule] : [];
+        }) ?? []),
         ...graph
           .rulesReferencing(entityId)
           .filter(
@@ -94,21 +175,40 @@ export function StepEngineeringXRay({
       ].map((rule) => [rule.id, rule]),
     );
   const rules = liveRules ? [...liveRules.values()] : (xray?.rules ?? []);
-  const fieldRules = new Set(
-    [...inputs, ...serverFields, ...(output ?? [])].map(
-      ({ ruleRef }) => ruleRef,
-    ),
-  );
   const countersFor = (rule: StepRule) =>
     rule.counterexamples?.filter(
       ({ storyId, atStepId }) =>
         storyId === scene.storyId && atStepId === scene.stepId,
     );
+  const openDebug = (mode: ChainStepOpenIntent['mode'], caseId?: string) => {
+    if (!route) return;
+    const target = { stepRef, sequence: scene.stepIndex, routeId: route.id };
+    if (mode === 'negative') {
+      if (caseId) onOpenDebug?.({ ...target, mode, caseId });
+    } else onOpenDebug?.({ ...target, mode });
+  };
+  const forbiddenFields = negativeCases?.filter(
+    (item) =>
+      item.origin === 'derived' &&
+      item.derivation.rule === 'input.forbidden_field',
+  );
+  const counterexamples = (rule: StepRule) => (
+    <RuleCounterexamples
+      rule={rule}
+      examples={countersFor(rule)}
+      cases={negativeCases}
+      onOpen={onOpenDebug && openDebug}
+    />
+  );
   const renderRule = (rule: RuleAST) =>
     graph && (
       <>
-        <CelRuleDetails graph={graph} entityRef={entityId} rule={rule} />
-        <RuleCounterexamples rule={rule} examples={countersFor(rule)} />
+        <CelRuleDetails
+          graph={graph}
+          entityRef={rule.target?.entityRef ?? entityId}
+          rule={rule}
+        />
+        {counterexamples(rule)}
       </>
     );
   const context =
@@ -117,17 +217,27 @@ export function StepEngineeringXRay({
       : undefined;
   const roleLabels = (refs: readonly string[]) =>
     refs.map((id) => graph?.getEntity(id)?.label ?? id).join('、');
-  const debugAction = onOpenChainDebug && (
-    <Button
-      type="button"
-      size="xs"
-      variant="outline"
-      className="ml-auto"
-      onClick={() => onOpenChainDebug(scene.stepIndex)}
-    >
-      <Play aria-hidden="true" data-icon="inline-start" /> 联调此步
-    </Button>
+  const roles = route
+    ? roleLabels(route.allowedPartyRoleRefs) ||
+      (route.requiresAuth === false ? '无需角色' : '未声明')
+    : '待绑定';
+  const panelClass =
+    '[grid-area:2/1] min-h-0 min-w-0 overflow-auto overscroll-contain wrap-anywhere data-[state=inactive]:invisible';
+  const ruleTargets = new Set(
+    rules.flatMap(({ id }) => {
+      const target = liveRules?.get(id)?.target;
+      return target ? [id, `${target.entityRef}#${target.attribute}`] : [id];
+    }),
   );
+  const ruleIssues = diagnostics?.filter(
+    ({ targetNodeId, negativeCoverage }) =>
+      ruleTargets.has(targetNodeId ?? '') ||
+      ruleTargets.has(negativeCoverage?.ruleRef ?? ''),
+  );
+  const confirmations = request && graph?.fulfillmentPair(request.id);
+  const results = confirmations
+    ? [...confirmations.confirmations, ...confirmations.confirmationRoles]
+    : [];
   return (
     <section
       aria-label="工程契约 X 光"
@@ -136,16 +246,11 @@ export function StepEngineeringXRay({
       className={cn(
         'rounded-md border border-border bg-muted/50 p-2 text-xs',
         inLens
-          ? 'flex h-full min-w-0 flex-col gap-2 overflow-hidden'
+          ? 'flex h-full min-w-0 flex-col gap-1 overflow-hidden'
           : 'mx-2.5 mb-2',
       )}
     >
-      <div
-        className={cn(
-          'flex shrink-0 flex-wrap items-center gap-2',
-          inLens && 'max-h-20 overflow-auto overscroll-contain',
-        )}
-      >
+      <header className="flex max-h-12 shrink-0 flex-wrap items-center gap-1 overflow-auto overscroll-contain">
         {route ? (
           <>
             <Badge style={httpMethodStyle(route.method)}>{route.method}</Badge>
@@ -157,134 +262,268 @@ export function StepEngineeringXRay({
         ) : (
           <span className="text-muted-foreground">待绑定 API 路由</span>
         )}
-        <span className="text-muted-foreground">
-          {output
-            ? `输出 ${output.length}`
-            : `Schema 入参 ${graph || route ? inputs.length : (xray?.inputs.length ?? 0)} · 派生/服务端 ${graph || route ? serverFields.length : (xray?.derived.length ?? 0)}`}
-          {' · CEL '}
-          {rules.length}
+        <span className="text-muted-foreground tabular-nums">
+          {revision === undefined ? '投影版本待确认' : `投影版本 ${revision}`}
         </span>
-        {!inLens && debugAction}
-      </div>
-      {expanded && (
-        <div
-          data-story-engineering-scroll={inLens ? '' : undefined}
-          className={cn(
-            'space-y-3',
-            inLens
-              ? 'min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain wrap-anywhere'
-              : 'mt-2',
-          )}
+      </header>
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (value === 'rules') setRulesVisited(true);
+          setTab(value);
+        }}
+        className={cn(
+          'grid min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-1',
+          inLens ? 'min-h-0 flex-1' : 'max-h-96',
+        )}
+      >
+        <TabsList
+          aria-label="契约内容"
+          variant="underline"
+          className="w-full overflow-x-auto whitespace-nowrap"
         >
-          {inLens && timing?.rawIso && (
+          <TabsTrigger value="fields">字段来源</TabsTrigger>
+          <TabsTrigger value="rules">业务规则</TabsTrigger>
+          <TabsTrigger value="access">权限与履约</TabsTrigger>
+        </TabsList>
+        <TabsContent
+          value="fields"
+          aria-hidden={activeTab !== 'fields' || undefined}
+          inert={activeTab !== 'fields'}
+          forceMount
+          ref={fieldsPanel}
+          data-story-engineering-scroll=""
+          className={panelClass}
+        >
+          {scene.timing?.rawIso && (
             <p
               data-story-field="asOf"
               tabIndex={-1}
               aria-current={selectedField === 'asOf' || undefined}
               className="aria-current:bg-accent"
             >
-              演练时点 · <time dateTime={timing.rawIso}>{timing.rawIso}</time>
+              演练时点 ·{' '}
+              <time dateTime={scene.timing.rawIso}>{scene.timing.rawIso}</time>
             </p>
           )}
-          {route && (
-            <section
-              aria-label="权限与暴露面"
-              className="rounded bg-dev-subtle p-2"
-            >
-              <dl className="flex flex-wrap gap-x-4 gap-y-1 wrap-anywhere">
-                <div>
-                  <dt className="inline text-muted-foreground">暴露级别：</dt>
-                  <dd className="inline">
-                    {route.exposure === 'external' ? '外部接口' : '内部接口'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="inline text-muted-foreground">调用角色：</dt>
-                  <dd className="inline">
-                    {roleLabels(route.allowedPartyRoleRefs) || '未声明'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="inline text-muted-foreground">
-                    回调委托角色：
-                  </dt>
-                  <dd className="inline">
-                    {roleLabels(route.allowedCallbackRoleRefs ?? []) || '无'}
-                  </dd>
-                </div>
-              </dl>
-            </section>
-          )}
-          <ContractFieldList
-            selectedField={selectedField}
-            fields={output ?? [...inputs, ...serverFields]}
-            graph={graph}
-            entity={entity}
-            output={output !== undefined}
-            quickMutate={quickMutate}
-            onDispatchIntent={onDispatchIntent}
-          />
-          {graph && liveRules && (
+          <section aria-label="字段契约与来源锁">
+            <ContractFieldList
+              {...actions}
+              onSelectField={
+                actions.onSelectField ??
+                ((field) =>
+                  setLocalField(selectedField === field ? undefined : field))
+              }
+              inputs={inputs}
+              owned={serverFields}
+              output={output}
+              outputPrefix={
+                route?.responseShape === 'collection' && route.collectionRel
+                  ? `_embedded.${route.collectionRel}[].`
+                  : undefined
+              }
+              receipt={
+                boundEntityRef === entityId ? scene.documentCard : undefined
+              }
+              example={example}
+              graph={graph}
+              entity={entity}
+              selectedField={selectedField}
+              readOnly={readOnly || boundEntityRef !== entityId || isRead}
+              stepRef={stepRef}
+              revision={revision}
+            />
+          </section>
+        </TabsContent>
+        <TabsContent
+          value="rules"
+          aria-hidden={activeTab !== 'rules' || undefined}
+          inert={activeTab !== 'rules'}
+          forceMount
+          data-story-engineering-scroll=""
+          className={cn(panelClass, 'space-y-2')}
+        >
+          {rulesVisited && (
             <>
-              <InvariantRulesSection
-                entityId={entityId}
-                graph={graph}
-                rules={rulesOfKind(liveRules, 'invariant')}
-                renderRule={renderRule}
-              />
-              {request && (
-                <FulfillmentPairSection
-                  entity={request}
-                  graph={graph}
-                  decisions={[
-                    ...rulesOfKind(liveRules, 'completion'),
-                    ...rulesOfKind(liveRules, 'breach'),
-                  ]}
-                  renderRule={renderRule}
-                />
+              {rules.length === 0 && (
+                <p className="text-muted-foreground">此步未声明业务规则。</p>
               )}
+              {graph && liveRules && (
+                <>
+                  <InvariantRulesSection
+                    entityId={entityId}
+                    graph={graph}
+                    rules={rulesOfKind(liveRules, 'invariant')}
+                    renderRule={renderRule}
+                  />
+                  {request && (
+                    <FulfillmentPairSection
+                      entity={request}
+                      graph={graph}
+                      decisions={[
+                        ...rulesOfKind(liveRules, 'completion'),
+                        ...rulesOfKind(liveRules, 'breach'),
+                      ]}
+                      renderRule={renderRule}
+                    />
+                  )}
+                </>
+              )}
+              {rules.map((rule) => {
+                const live = liveRules?.get(rule.id);
+                if (
+                  live &&
+                  (rule.kind === 'invariant' ||
+                    (request &&
+                      (rule.kind === 'completion' || rule.kind === 'breach')))
+                )
+                  return null;
+                return (
+                  <div
+                    key={rule.id}
+                    className="space-y-1 rounded-md border border-border bg-surface p-2"
+                  >
+                    <p className="font-medium">CEL · {rule.label}</p>
+                    {!live && rule.description && <p>{rule.description}</p>}
+                    {live && graph ? (
+                      <CelRuleDetails
+                        graph={graph}
+                        entityRef={entityId}
+                        rule={live}
+                      />
+                    ) : rule.expression ? (
+                      <code className="block whitespace-pre-wrap wrap-anywhere">
+                        {rule.expression}
+                      </code>
+                    ) : null}
+                    {counterexamples(rule)}
+                  </div>
+                );
+              })}
+              {forbiddenFields?.map((item) => (
+                <p
+                  key={item.id}
+                  className="flex flex-wrap items-center gap-1 text-warning tabular-nums"
+                >
+                  {item.title} · 预期 HTTP {item.status}
+                  {onOpenDebug && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => openDebug('negative', item.id)}
+                    >
+                      查看负向用例
+                    </Button>
+                  )}
+                </p>
+              ))}
+              {ruleIssues?.map(({ issueId, message }) => (
+                <p key={issueId} className="text-warning">
+                  {message}
+                </p>
+              ))}
             </>
           )}
-          {rules.map((rule) => {
-            const live = liveRules?.get(rule.id);
-            if (
-              live &&
-              (rule.kind === 'invariant' ||
-                (request &&
-                  (rule.kind === 'completion' || rule.kind === 'breach')))
-            )
-              return null;
-            const examples = countersFor(rule);
-            const shownWithField =
-              rule.kind === 'derivation' && fieldRules.has(rule.id);
-            if (shownWithField && !examples?.length) return null;
-            return (
-              <div
-                key={rule.id}
-                className="space-y-1 rounded-md border border-border bg-surface p-2"
-              >
-                <p className="font-medium">CEL · {rule.label}</p>
-                {!shownWithField &&
-                  (live && graph ? (
-                    <CelRuleDetails
-                      graph={graph}
-                      entityRef={entityId}
-                      rule={live}
-                    />
-                  ) : (
-                    <code className="block whitespace-pre-wrap wrap-anywhere">
-                      {rule.expression}
-                    </code>
-                  ))}
-                <RuleCounterexamples rule={rule} examples={examples} />
+        </TabsContent>
+        <TabsContent
+          value="access"
+          aria-hidden={activeTab !== 'access' || undefined}
+          inert={activeTab !== 'access'}
+          forceMount
+          data-story-engineering-scroll=""
+          className={cn(panelClass, 'space-y-2')}
+        >
+          <section aria-label="权限与暴露面">
+            <dl className="flex flex-wrap gap-x-4 gap-y-1">
+              <div>
+                <dt className="inline text-muted-foreground">暴露级别：</dt>
+                <dd className="inline">
+                  {route
+                    ? route.exposure === 'external'
+                      ? '外部接口'
+                      : '内部接口'
+                    : '待绑定'}
+                </dd>
               </div>
-            );
-          })}
+              <div>
+                <dt className="inline text-muted-foreground">调用角色：</dt>
+                <dd className="inline">{roles}</dd>
+              </div>
+              <div>
+                <dt className="inline text-muted-foreground">回调委托角色：</dt>
+                <dd className="inline">
+                  {route
+                    ? roleLabels(route.allowedCallbackRoleRefs ?? []) ||
+                      '无回调委托'
+                    : '待绑定'}
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <p className="tabular-nums">
+            {hasBody === false
+              ? '无请求体'
+              : `${route ? '请求入参' : '领域输入候选'} ${graph || route ? inputs.length : (xray?.inputs.length ?? 0)}`}
+            {' · '}服务端字段{' '}
+            {graph || route ? serverFields.length : (xray?.derived.length ?? 0)}
+            {output && ` · 输出 ${output.length}`}
+          </p>
+          {route &&
+            Object.entries(route.parameterEntityRefs).map(([name, ref]) => (
+              <p key={name}>
+                路径参数 · <code>{name}</code> ·{' '}
+                {graph?.getEntity(ref)?.label ?? ref}
+              </p>
+            ))}
+          {route?.pagination && route.pagination.style !== 'none' && (
+            <p className="tabular-nums">
+              查询参数 · <code>{route.pagination.style}</code> /{' '}
+              <code>limit</code> · 默认 {route.pagination.defaultPageSize}，最大{' '}
+              {route.pagination.maxPageSize}
+            </p>
+          )}
+          {scene.activity.fulfillment?.requests.map((pair) => (
+            <p key={pair.stepIndex} className="tabular-nums">
+              {scene.activity.fulfillment?.phase === 'confirmation'
+                ? '对应履约请求'
+                : '履约请求'}{' '}
+              · 第 {pair.stepIndex} 步
+              {pair.viaRole && ` · ${pair.viaRole.roleLabel}`}
+            </p>
+          ))}
+          {request && (
+            <p>
+              对应完成凭证 ·{' '}
+              {results.length
+                ? results.map(({ label }) => label).join('、')
+                : '未声明'}
+            </p>
+          )}
+          {actions.onSelectField && selectedField && (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => setTab('fields')}
+            >
+              返回所选字段
+            </Button>
+          )}
+          {!route && (
+            <p role="status">尚无可用路由。可继续核对领域字段和规则。</p>
+          )}
+          {isRead && (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => setTab('fields')}
+            >
+              查阅输出
+            </Button>
+          )}
           {context?.category === 'context' &&
             context.kind === 'domain' &&
             onOpenDomain && (
               <Button
-                type="button"
                 size="xs"
                 variant="outline"
                 onClick={() => onOpenDomain(context.id)}
@@ -292,11 +531,67 @@ export function StepEngineeringXRay({
                 查看所属聚合：{context.label}
               </Button>
             )}
-        </div>
-      )}
-      {inLens && debugAction && (
-        <div className="flex shrink-0">{debugAction}</div>
-      )}
+          {onOpenDebug &&
+            negativeCases
+              ?.filter(
+                (item) =>
+                  item.origin === 'derived' &&
+                  item.derivation.rule.startsWith('auth.'),
+              )
+              .map((item) => (
+                <Button
+                  key={item.id}
+                  size="xs"
+                  variant="outline"
+                  onClick={() => openDebug('negative', item.id)}
+                >
+                  {item.title} · HTTP {item.status}
+                </Button>
+              ))}
+          {onOpenDiagnostics && (
+            <Button size="xs" variant="outline" onClick={onOpenDiagnostics}>
+              交付诊断
+            </Button>
+          )}
+        </TabsContent>
+      </Tabs>
+      <footer className="flex shrink-0 flex-wrap items-center gap-1">
+        <span
+          className="min-w-0 grow truncate text-muted-foreground"
+          title={roles}
+        >
+          调用角色 · {roles}
+        </span>
+        {actions.onBackToReceipt && (
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => actions.onBackToReceipt?.(selectedField)}
+          >
+            业务凭证
+          </Button>
+        )}
+        {onOpenDebug && (
+          <>
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={!route}
+              onClick={() => openDebug('sample')}
+            >
+              请求与响应
+            </Button>
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={!route}
+              onClick={() => openDebug('positive')}
+            >
+              <Play aria-hidden="true" data-icon="inline-start" /> 联调此步
+            </Button>
+          </>
+        )}
+      </footer>
     </section>
   );
 }
@@ -309,20 +604,43 @@ const rulesOfKind = (
 function RuleCounterexamples({
   rule,
   examples,
+  cases,
+  onOpen,
 }: {
   rule: StepRule;
   examples: RuleAST['counterexamples'];
+  cases?: readonly RouteNegativeCase[];
+  onOpen?: (mode: 'negative', caseId: string) => void;
 }) {
   const rejection = ruleRejectionContract(rule.kind);
-  return examples?.map((example) => (
-    <div key={example.id} className="text-warning">
-      <p>
-        反例 · {example.title}
-        {rejection && ` · HTTP ${rejection.status}`}
-      </p>
-      {example.inputs && (
-        <code className="wrap-anywhere">{JSON.stringify(example.inputs)}</code>
-      )}
-    </div>
-  ));
+  return examples?.map((example) => {
+    const available = cases?.find(
+      (item) =>
+        item.origin === 'rule_counterexample' &&
+        item.counterexample.ruleRef === rule.id &&
+        item.counterexample.counterexampleId === example.id,
+    );
+    return (
+      <div key={example.id} className="text-warning">
+        <p>
+          反例 · {example.title}
+          {rejection && ` · HTTP ${rejection.status}`}
+        </p>
+        {example.inputs && (
+          <code className="wrap-anywhere">
+            {JSON.stringify(example.inputs)}
+          </code>
+        )}
+        {available && onOpen && (
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => onOpen('negative', available.id)}
+          >
+            查看负向用例
+          </Button>
+        )}
+      </div>
+    );
+  });
 }

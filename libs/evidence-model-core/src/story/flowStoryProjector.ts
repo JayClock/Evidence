@@ -732,10 +732,18 @@ export const projectStoryFacts = (
           derived: attributes.filter(isDerived).map(({ name }) => name),
           rules: Array.from(
             rules,
-            ({ id, kind, label, expression, counterexamples }) => ({
+            ({
               id,
               kind,
               label,
+              description,
+              expression,
+              counterexamples,
+            }) => ({
+              id,
+              kind,
+              label,
+              description,
               expression,
               counterexamples: counterexamples?.filter(
                 ({ storyId, atStepId }) =>

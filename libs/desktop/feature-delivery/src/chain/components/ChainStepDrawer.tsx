@@ -9,6 +9,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@evidence/desktop-ui-kit';
+import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import type { ChainSession } from '../state/useChainSession';
 import type { ActiveChainTarget } from '../state/chainPlan';
 import type { BusinessStoryProjection } from '@evidence/model-core';
@@ -116,6 +117,7 @@ function StepTabs({
   readinessKind,
   guidance,
   flowId,
+  opening,
 }: {
   chain: ChainSession;
   step?: ChainStep;
@@ -124,8 +126,11 @@ function StepTabs({
   readinessKind: ChainReadiness;
   guidance: ChainGuidance;
   flowId?: string;
+  opening?: ChainStepOpenIntent;
 }) {
-  const [mode, setMode] = useState<'positive' | 'negative'>('positive');
+  const [mode, setMode] = useState<'positive' | 'negative'>(
+    opening?.mode === 'negative' ? 'negative' : 'positive',
+  );
   const cases =
     step && analysis
       ? Object.values(analysis.preview.negativeDefenses)
@@ -205,6 +210,9 @@ function StepTabs({
         {step ? (
           <NegativeCasesTable
             cases={cases}
+            initialCaseId={
+              opening?.mode === 'negative' ? opening.caseId : undefined
+            }
             receipts={chain.snapshot?.caseReceipts}
             busy={chain.busy}
             onRun={(ids, onResult) =>
@@ -244,6 +252,8 @@ export function ChainStepDrawer({
   onRehearsalPrefix,
   onOpenCentralContract,
   deliveryError,
+  opening,
+  openingVersion,
 }: {
   chain: ChainSession;
   analysis: LiveDeliveryPreview | null;
@@ -262,6 +272,8 @@ export function ChainStepDrawer({
   onRehearsalPrefix?: ChainGuidance['onRehearsalPrefix'];
   onOpenCentralContract?: () => void;
   deliveryError?: string | null;
+  opening?: ChainStepOpenIntent;
+  openingVersion?: number;
 }) {
   const {
     step,
@@ -335,7 +347,8 @@ export function ChainStepDrawer({
       )}
       <StepTabs
         chain={chain}
-        key={JSON.stringify([flowId, targetKey ?? step?.ref])}
+        key={JSON.stringify([flowId, targetKey ?? step?.ref, openingVersion])}
+        opening={target?.ref === opening?.stepRef ? opening : undefined}
         step={step}
         analysis={analysis}
         entityLabel={entityLabel}

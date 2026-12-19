@@ -1,4 +1,4 @@
-import type { CardinalityAST } from '@evidence/schema';
+import type { CardinalityAST, DomainModelDocument } from '@evidence/schema';
 import type { ModelSelection } from '@evidence/model-session';
 import type { AgentTurnFocus, RehearsalScope } from './agentIpc.js';
 
@@ -9,6 +9,18 @@ export interface CanvasAiIntent {
   rehearsal?: RehearsalScope;
   /** Set false to skip framing newly created evidence on an empty canvas. */
   sketch?: boolean;
+}
+
+/** Provenance for an unsent field revision in the workbench composer. */
+export interface FieldRevisionDraftIntent extends CanvasAiIntent {
+  target: {
+    stepRef: string;
+    entityRef: string;
+    fieldName: string;
+    revision?: number;
+  };
+  operation: 'set_derived' | 'edit_derivation' | 'restore_derivation';
+  originalRule?: { id: string; expression: string };
 }
 
 export const roleificationIntent = {
@@ -38,6 +50,7 @@ export interface CanvasQuickMutatorActions {
   lockRequestInput(
     evidenceRef: string,
     attribute: string,
+    expectedDocument?: DomainModelDocument,
   ): boolean | Promise<boolean>;
 }
 export const cardinalityPresets: readonly CardinalityAST[] = [
