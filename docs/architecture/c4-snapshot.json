@@ -341,7 +341,7 @@
     "i18n.zh-CN.json": "586a0782d66da76728f7e6e6de2699ce647fd05c4b6a4d5ede39adadc38c3d9e",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
-    "model-core-libs.c4": "ea49bae03b00a0833deb8b0079f8804efe4863dc5677ae4c314ea52d2ffb65f1",
+    "model-core-libs.c4": "f9f25127a819bded689210d0d8616bd982fe26ddb4d04c47b27310e56cf2e18c",
     "model-desktop-libs.c4": "1e6350eeb3ef707a3a6bd469ce05ce7b9adf95d108466dfce4d8ebceea399de1",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
@@ -1116,6 +1116,12 @@
     },
     {
       "source": "evidence.cli",
+      "target": "evidence.libs.evidence-agent",
+      "kind": "inproc",
+      "title": "Runs ACP sessions and model-focused turns"
+    },
+    {
+      "source": "evidence.cli",
       "target": "evidence.libs.evidence-delivery-pipeline",
       "kind": "inproc",
       "title": "Scaffolds workspaces and publishes or verifies deliverables"
@@ -1125,6 +1131,12 @@
       "target": "evidence.libs.evidence-fulfillment",
       "kind": "testdep",
       "title": "Checks offline rehearsal in CLI story tests"
+    },
+    {
+      "source": "evidence.cli",
+      "target": "evidence.libs.evidence-mcp",
+      "kind": "inproc",
+      "title": "Routes agent tools into workspace sessions"
     },
     {
       "source": "evidence.cli",

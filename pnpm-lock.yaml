@@ -300,9 +300,15 @@ importers:
       '@evidence/acceptance':
         specifier: workspace:*
         version: link:../../libs/evidence-acceptance
+      '@evidence/agent':
+        specifier: workspace:*
+        version: link:../../libs/evidence-agent
       '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../../libs/evidence-delivery-pipeline
+      '@evidence/mcp':
+        specifier: workspace:*
+        version: link:../../libs/evidence-mcp
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../../libs/evidence-model-core

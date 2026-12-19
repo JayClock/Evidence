@@ -28,7 +28,13 @@
       "path": "../../libs/evidence-model-core/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/evidence-mcp/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/evidence-delivery-pipeline/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/evidence-agent/tsconfig.lib.json"
     },
     {
       "path": "../../libs/evidence-acceptance/tsconfig.lib.json"

@@ -1,3 +1,4 @@
+import { AgentTurnFocusSchema } from './agent.js';
 import { z } from 'zod';
 
 export const VERSION = { major: 1, minor: 0 } as const;
@@ -92,11 +93,13 @@ export const parameters = {
     ...mutation,
     ...task,
     prompt: z.string().min(1),
+    focus: AgentTurnFocusSchema.optional(),
   }),
   'agent.reply': z.strictObject({
     ...mutation,
     ...task,
     message: z.string().min(1),
+    focus: AgentTurnFocusSchema.optional(),
   }),
   'agent.cancel': z.strictObject(task),
   'task.cancel': z.strictObject(task),

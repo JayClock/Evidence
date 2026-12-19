@@ -13,12 +13,13 @@ import {
   type Method,
 } from '@evidence/protocol';
 const cli = resolve(import.meta.dirname, '../dist/cli.js');
-function start(drafts?: string) {
+function start(drafts?: string, provider?: string) {
   const child = spawn(process.execPath, [cli, 'app-server', '--stdio'], {
     timeout: 40000,
     env: {
       ...process.env,
       EVIDENCE_DRAFTS_DIR: drafts,
+      EVIDENCE_ACP_EXECUTABLE: provider,
       FORCE_COLOR: undefined,
     },
   });
@@ -244,3 +245,58 @@ it('promotes only managed drafts, reuses receipts, detects replay gaps and rejec
       rmSync(path, { recursive: true, force: true });
   }
 }, 45000);
+
+it.skipIf(process.platform === 'win32')(
+  'deduplicates offline ACP turns, replays progress and emits one terminal event per turn',
+  async () => {
+    const root = mkdtempSync(resolve(tmpdir(), 'p6-offline-'));
+    const { call, events, close } = start(
+      undefined,
+      resolve(import.meta.dirname, 'fixtures/offline.mjs'),
+    );
+    try {
+      await call('initialize', { version: VERSION });
+      const { sessionId } = await call('workspace.create', {
+        root,
+        name: 'Offline',
+      });
+      for (const method of ['agent.start', 'agent.reply'] as const) {
+        const args = {
+          sessionId,
+          operationId: method,
+          taskId: method,
+          expectedRevision: 0,
+          ...(method === 'agent.start'
+            ? { prompt: 'test' }
+            : { message: 'again' }),
+        };
+        const first = await call(method, args);
+        expect(await call(method, args)).toEqual(first);
+        await expect
+          .poll(
+            async () => {
+              await call('workspace.snapshot', { sessionId });
+              return events
+                .filter(
+                  (e) =>
+                    e.params.taskId === method &&
+                    ['completed', 'failed', 'cancelled'].includes(
+                      e.params.type,
+                    ),
+                )
+                .map((e) => e.params.type);
+            },
+            { timeout: 8000 },
+          )
+          .toEqual(['completed']);
+      }
+      const replay = await call('events.resume', { sessionId, after: 0 });
+      expect(replay.events).toEqual(events);
+      expect(JSON.stringify(events)).toContain('本机离线测试');
+    } finally {
+      await close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+  30000,
+);

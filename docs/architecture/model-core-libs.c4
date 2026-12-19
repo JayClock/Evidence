@@ -286,6 +286,8 @@ model {
   }
 
   // CLI composition links into workspace libraries
+  evidence.cli -[inproc]-> evidence.libs.evidence-mcp 'Routes agent tools into workspace sessions'
+  evidence.cli -[inproc]-> evidence.libs.evidence-agent 'Runs ACP sessions and model-focused turns'
   evidence.cli -[inproc]-> evidence.libs.evidence-runtime 'Calls shared workspace services'
   evidence.cli -[inproc]-> evidence.libs.evidence-protocol 'Validates app server messages'
   evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Runs HTTP acceptance and contract diffing'

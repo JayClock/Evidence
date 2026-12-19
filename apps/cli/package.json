@@ -111,7 +111,9 @@
   },
   "dependencies": {
     "@evidence/acceptance": "workspace:*",
+    "@evidence/agent": "workspace:*",
     "@evidence/delivery-pipeline": "workspace:*",
+    "@evidence/mcp": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-io": "workspace:*",
     "@evidence/protocol": "workspace:*",

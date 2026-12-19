@@ -3,6 +3,7 @@ import {
   capabilities,
   EditorError,
 } from '@evidence/runtime';
+import { agentPorts } from './commands/agent.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import type { Readable, Writable } from 'node:stream';
@@ -94,6 +95,7 @@ export async function serve(
       }
     },
     {
+      agent: agentPorts(),
       drafts: process.env.EVIDENCE_DRAFTS_DIR,
       templates: process.env.EVIDENCE_STARTERS_DIR,
     },

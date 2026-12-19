@@ -23,3 +23,4 @@ export * from './localConfig.js';
 export * from './liveInput.js';
 export * from './approvals.js';
 export * from './workspaceMcp.js';
+export * from './workspaceAgent.js';

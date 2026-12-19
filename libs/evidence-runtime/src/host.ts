@@ -1,3 +1,4 @@
+import { createWorkspaceAgent, type AgentPorts } from './workspaceAgent.js';
 import { randomUUID } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import {
@@ -55,6 +56,10 @@ export const capabilities: Method[] = [
   'delivery.export',
   'acceptance.run',
   'debug.run',
+  'agent.start',
+  'agent.reply',
+  'agent.cancel',
+  'approval.resolve',
   'task.cancel',
   'events.resume',
 ];
@@ -68,12 +73,14 @@ type Entry = {
   tasks: Map<string, Pending>;
   seen: Set<string>;
   exports: Map<string, { key: string; receipt: unknown }>;
+  agent?: ReturnType<typeof createWorkspaceAgent>;
+  turn?: string;
   clients: number;
 };
 const json = (value: unknown) => JSON.parse(JSON.stringify(value));
 export function createRuntimeHost(
   notify: (message: Notification) => void,
-  options: { drafts?: string; templates?: string } = {},
+  options: { agent?: AgentPorts; drafts?: string; templates?: string } = {},
 ) {
   const starters = options.templates
     ? createStarterModels(options.templates)
@@ -149,6 +156,8 @@ export function createRuntimeHost(
     await Promise.allSettled(
       [...entry.tasks.values()].map((task) => task.done),
     );
+    await entry.agent?.close();
+    entry.agent = undefined;
     await entry.editor.close(discard);
     sessions.delete(entry.editor.state().sessionId);
   }
@@ -236,7 +245,90 @@ export function createRuntimeHost(
       (request.method === 'acceptance.run' || request.method === 'debug.run')
     )
       throw Error('READ_ONLY');
+    if (
+      entry.turn &&
+      'operationId' in request.params &&
+      !request.method.startsWith('agent.') &&
+      request.method !== 'approval.resolve'
+    )
+      throw Error('TURN_BUSY');
     switch (request.method) {
+      case 'agent.start':
+      case 'agent.reply':
+      case 'approval.resolve': {
+        if (readOnly) throw Error('READ_ONLY');
+        const { operationId, taskId, expectedRevision } = request.params;
+        if (editor.hasOperation(operationId))
+          throw Error('OPERATION_ID_REUSED');
+        const key = compactCanonicalJson([request.method, request.params]);
+        const previous = entry.exports.get(operationId);
+        if (previous) {
+          if (previous.key !== key) throw Error('OPERATION_ID_REUSED');
+          return previous.receipt;
+        }
+        if (entry.exports.size >= 10000) throw Error('SESSION_OPERATION_LIMIT');
+        if (request.method === 'approval.resolve') {
+          if (!entry.agent || entry.turn !== taskId)
+            throw Error('APPROVAL_EXPIRED');
+          entry.agent.resolve(
+            request.params.approvalId,
+            taskId,
+            expectedRevision,
+            request.params.allow,
+          );
+        } else {
+          if (revision !== expectedRevision)
+            throw new EditorError('REVISION_CONFLICT', revision);
+          if (entry.turn) throw Error('TURN_BUSY');
+          if (!options.agent) throw Error('AI_NOT_CONFIGURED');
+          const agent = (entry.agent ??= createWorkspaceAgent(
+            editor,
+            options.agent,
+            (id, data) =>
+              emit(entry, editor.state().revision, 'progress', data, id),
+            (ticket) =>
+              emit(entry, ticket.revision, 'approval', ticket, ticket.taskId),
+          ));
+          const prompt =
+            request.method === 'agent.start'
+              ? request.params.prompt
+              : request.params.message;
+          start(entry, taskId, async (signal) => {
+            try {
+              return await agent.run(
+                taskId,
+                prompt,
+                signal,
+                request.params.focus,
+              );
+            } finally {
+              entry.turn = undefined;
+            }
+          });
+          entry.turn = taskId;
+        }
+        const receipt = {
+          sessionId,
+          operationId,
+          revision,
+          data: { taskId, accepted: true },
+        };
+        entry.exports.set(operationId, { key, receipt });
+        return receipt;
+      }
+      case 'agent.cancel':
+      case 'task.cancel': {
+        if (
+          request.method === 'agent.cancel' &&
+          entry.turn !== request.params.taskId
+        )
+          return { sessionId, taskId: request.params.taskId, accepted: false };
+        const { taskId } = request.params;
+        const task = entry.tasks.get(taskId);
+        task?.controller.abort();
+        return { sessionId, taskId, accepted: !!task };
+      }
+
       case 'workspace.snapshot':
         return view({
           ...editor.snapshot(),
@@ -397,12 +489,6 @@ export function createRuntimeHost(
         entry.exports.set(operationId, { key, receipt });
         emit(entry, revision, 'delivered');
         return receipt;
-      }
-      case 'task.cancel': {
-        const { taskId } = request.params;
-        const task = entry.tasks.get(taskId);
-        task?.controller.abort();
-        return { sessionId, taskId, accepted: !!task };
       }
       case 'acceptance.run': {
         await requireSaved();

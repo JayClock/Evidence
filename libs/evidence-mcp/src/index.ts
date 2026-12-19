@@ -36,3 +36,4 @@ export {
   toMcpOpenApiContract,
   toMcpStageGateResult,
 } from './server/documentAdapters.js';
+export { runWorkspaceStdio } from './standalone.js';

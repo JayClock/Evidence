@@ -1,3 +1,4 @@
+import { serveTools, agentCommand } from './commands/agent.js';
 import { editCommand, simulateCommand } from './commands/edit.js';
 import { serve } from './appServer.js';
 import { createRequire } from 'node:module';
@@ -41,6 +42,21 @@ function createCli(context: CommandContext): CAC {
         throw new Error('app-server requires --stdio');
       return serve(version);
     });
+  cli
+    .command('agent [action]', 'Start a conversation or run exec --prompt')
+    .option('--prompt <text>', 'Run a single prompt')
+    .action((action: string | undefined, options: CommandOptions) =>
+      agentCommand(action, options, context),
+    );
+  cli
+    .command('mcp', 'Serve MCP tools on a workspace or an authorized bridge')
+    .option('--stdio', 'Use standard I/O')
+    .option('--bridge', 'Forward to an explicitly configured bridge')
+    .action((options: CommandOptions) => serveTools('mcp', options, context));
+  cli
+    .command('acp', 'Start the built-in ACP provider')
+    .option('--stdio', 'Use standard I/O')
+    .action((options: CommandOptions) => serveTools('acp', options, context));
   for (const name of ['model', 'assumption'] as const) {
     cli
       .command(
