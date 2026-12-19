@@ -1,3 +1,4 @@
+import { simulateCommand } from './edit.js';
 import { renderStories, syncReads } from '@evidence/runtime';
 import {
   stringOption,
@@ -11,6 +12,13 @@ export async function storyCommand(
   context: CommandContext,
   action?: string,
 ): Promise<number> {
+  if (action === 'simulate') return simulateCommand('story', options, context);
+  if (
+    options.step !== undefined ||
+    options.trigger !== undefined ||
+    options.json
+  )
+    throw Error('--step, --trigger and --json require story simulate');
   if (action && action !== 'sync-reads')
     throw new Error(`Unknown story action ${action}`);
   if (action === 'sync-reads') {

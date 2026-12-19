@@ -1,6 +1,7 @@
 import {
   deriveWorkspace,
   inspectModel,
+  readWorkspaceSnapshot,
   readCommandModel,
 } from '@evidence/runtime';
 import type { CommandOptions, CommandContext } from '../context.js';
@@ -13,6 +14,13 @@ export async function modelCommand(
 ): Promise<number> {
   const workspace = getWorkspace(context, options);
   if (command === 'inspect') {
+    if (options.digest) {
+      const { sourceDigest } = await readWorkspaceSnapshot(workspace.root);
+      context.stdout(
+        options.json ? JSON.stringify({ sourceDigest }) : sourceDigest,
+      );
+      return 0;
+    }
     const summary = inspectModel(
       workspace.root,
       await readCommandModel(workspace.root),

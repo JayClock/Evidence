@@ -1,3 +1,4 @@
+import { editCommand, simulateCommand } from './commands/edit.js';
 import { serve } from './appServer.js';
 import { createRequire } from 'node:module';
 import { cac, type CAC } from 'cac';
@@ -40,6 +41,32 @@ function createCli(context: CommandContext): CAC {
         throw new Error('app-server requires --stdio');
       return serve(version);
     });
+  for (const name of ['model', 'assumption'] as const) {
+    cli
+      .command(
+        name + ' <action>',
+        name === 'model'
+          ? 'Apply a model operator or a batch (apply)'
+          : 'Resolve business assumptions (resolve)',
+      )
+      .option(
+        '--input <file>',
+        'JSON file containing operations or resolutions',
+      )
+      .option('--if-digest <digest>', 'Require this saved source digest')
+      .option('--json', 'Emit structured receipts and errors')
+      .action((action: string, options: CommandOptions) =>
+        editCommand(name, action, options, context),
+      );
+  }
+  cli
+    .command('journey <action>', 'Run an authored journey (run)')
+    .option('--flow <id>', 'Journey ID')
+    .option('--json', 'Emit structured results and errors')
+    .action((action: string, options: CommandOptions) => {
+      if (action !== 'run') throw Error('Expected journey run');
+      return simulateCommand('journey', options, context);
+    });
   cli
     .command('init', 'Initialize .evidence in an existing directory')
     .option('--name <name>', 'Model name')
@@ -56,9 +83,12 @@ function createCli(context: CommandContext): CAC {
   cli
     .command(
       'story [action]',
-      'Project stories and journeys, or run sync-reads to update read stories',
+      'Project flows, sync-reads or simulate a what-if scenario',
     )
     .option('--flow <id>', 'Filter by exact story or journey ID')
+    .option('--step <ref>', 'Step reference for simulate')
+    .option('--trigger <id>', 'What-if trigger ID (omit to list choices)')
+    .option('--json', 'Emit structured simulation results and errors')
     .option('--format <type>', 'Output format: markdown | json | text', {
       default: 'markdown',
     })
@@ -169,7 +199,9 @@ function createCli(context: CommandContext): CAC {
         modelCommand(command, options, context),
       );
     if (command === 'inspect')
-      registered.option('--json', 'Machine-readable summary');
+      registered
+        .option('--digest', 'Print the saved source digest')
+        .option('--json', 'Machine-readable summary');
     else registered.option('--compact', 'Compact JSON');
   }
   cli.help();
