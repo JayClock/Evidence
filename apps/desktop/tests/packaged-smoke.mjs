@@ -36,12 +36,18 @@ import {
 import pkg from '../package.json' with { type: 'json' };
 
 const {
-  values: { arch, 'check-build': checkBuild, 'motion-only': motionOnly },
+  values: {
+    arch,
+    'check-build': checkBuild,
+    'motion-only': motionOnly,
+    'paired-workspace': pairedWorkspace,
+  },
 } = parseArgs({
   options: {
     arch: { type: 'string', default: process.arch },
     'check-build': { type: 'boolean' },
     'motion-only': { type: 'boolean' },
+    'paired-workspace': { type: 'string' },
   },
 });
 const { platform } = process;
@@ -996,6 +1002,15 @@ async function run() {
   await cdp.send('Browser.close').catch(() => undefined);
   const [exitCode] = await until(children.get(gui), 10000, 'GUI shutdown');
   assert.equal(exitCode, 0);
+  if (pairedWorkspace) {
+    // Only the synthetic project, never the isolated profile or MCP credentials.
+    await mkdir(pairedWorkspace);
+    await cp(workspace, path.join(pairedWorkspace, 'workspace'), {
+      recursive: true,
+      errorOnExist: true,
+      force: false,
+    });
+  }
 }
 
 try {

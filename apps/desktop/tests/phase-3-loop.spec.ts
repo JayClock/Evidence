@@ -90,6 +90,7 @@ it('keeps the packaged modeling instructions aligned with the MCP tool names', (
       ...ROLE_KINDS,
       ...EVIDENCE_KINDS,
       'plays_role',
+      'proof_role',
       'breach_branch',
       'pre_contract',
       'signed_at',
