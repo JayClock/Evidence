@@ -119,7 +119,6 @@ const startApplication = async (): Promise<void> => {
   });
   const agentIpc = registerAgentIpc({
     resolveLaunchSpec: (dir) => aiConfig.resolveLaunchSpec(dir),
-    headlessEntry: cliEntry,
     mcpEndpoint: () => mcpEndpoint,
     version: app.getVersion(),
     sessionDirectoryFor(rootPath, sender) {

@@ -36,7 +36,6 @@ import {
 export interface AgentIpcOptions {
   createRuntime?: typeof createAgentRuntime;
   resolveLaunchSpec?: AgentRuntimeOptions['resolveLaunchSpec'];
-  headlessEntry?: string;
   mcpEndpoint?: AgentRuntimeOptions['mcpEndpoint'];
   version?: string;
   sessionDirectoryFor?: (root: string, sender: WebContents) => string;
@@ -57,7 +56,6 @@ const toMessage = (error: unknown): string =>
 export const registerAgentIpc = ({
   createRuntime = createAgentRuntime,
   resolveLaunchSpec,
-  headlessEntry,
   mcpEndpoint,
   version,
   sessionDirectoryFor,
@@ -89,7 +87,6 @@ export const registerAgentIpc = ({
     const runtime = createRuntime({
       rootPath,
       resolveLaunchSpec,
-      headlessEntry,
       mcpEndpoint,
       version,
       sessionDirectory,

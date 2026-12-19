@@ -131,7 +131,10 @@ describe('phase 3 control loop', () => {
         launch: { command: process.execPath },
         supportsMcpPassthrough: true,
       }),
-      headlessEntry: '/test/headless.js',
+      mcpLaunch: {
+        command: process.execPath,
+        args: ['/test/cli.js', 'mcp', '--stdio', '--bridge'],
+      },
       mcpEndpoint: 'http://127.0.0.1:12345/mcp',
       sessionFactory: (options) => {
         captured = options;

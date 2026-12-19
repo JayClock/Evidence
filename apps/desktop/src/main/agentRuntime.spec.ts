@@ -94,7 +94,10 @@ const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
   const sessions: AcpAgentSessionOptions[] = [];
   const runtime = createAgentRuntime({
     rootPath,
-    headlessEntry: '/test/headless.js',
+    mcpLaunch: {
+      command: process.execPath,
+      args: ['/test/cli.js', 'mcp', '--stdio', '--bridge'],
+    },
     mcpEndpoint: 'http://127.0.0.1:12345/mcp',
     resolveLaunchSpec: async () => launch,
     sessionFactory: (options) => {
@@ -307,7 +310,10 @@ describe('ACP editor runtime', () => {
     expect(sessions[0]).toMatchObject({
       cwd: rootPath,
       mcpServers: [
-        { args: ['/test/headless.js', '--mcp-stdio'], name: 'evidence-mcp' },
+        {
+          args: ['/test/cli.js', 'mcp', '--stdio', '--bridge'],
+          name: 'evidence-mcp',
+        },
       ],
     });
     expect(sessions[0].instructions.join('\n\n')).toBe(

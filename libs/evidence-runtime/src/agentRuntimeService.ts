@@ -98,7 +98,6 @@ export interface AgentRuntimeOptions {
   exportFeedback?: (trace: TurnTrace, kind: FeedbackKind) => Promise<void>;
   approve?: Parameters<typeof createRuntimeMcpSession>[0]['approve'];
   atomicTurn?: boolean;
-  headlessEntry?: string;
   mcpLaunch?: { command: string; args: string[] };
   mcpEndpoint?: string | (() => string | undefined);
   version?: string;
@@ -154,7 +153,6 @@ export const createAgentRuntime = ({
   sessionDirectory,
   resolveLaunchSpec,
   atomicTurn,
-  headlessEntry,
   approve,
   mcpLaunch,
   mcpEndpoint,
@@ -259,11 +257,7 @@ export const createAgentRuntime = ({
     if (supportsMcpPassthrough) {
       const endpoint =
         typeof mcpEndpoint === 'function' ? mcpEndpoint() : mcpEndpoint;
-      const launcher =
-        mcpLaunch ??
-        (headlessEntry
-          ? { command: process.execPath, args: [headlessEntry, '--mcp-stdio'] }
-          : undefined);
+      const launcher = mcpLaunch;
       if (!launcher || !endpoint) throw new Error('桌面 MCP 工具入口不可用。');
       mcpServers.push({
         name: 'evidence-mcp',
