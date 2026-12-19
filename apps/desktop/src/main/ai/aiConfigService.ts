@@ -210,7 +210,7 @@ export class AiConfigService {
     private readonly options: {
       agentDir: string;
       cipher?: CredentialCipher;
-      headlessEntry?: string;
+      cliEntry?: string;
       connectionTimeoutMs?: number;
       environmentReady?: Promise<void>;
       version?: string;
@@ -653,8 +653,8 @@ export class AiConfigService {
       };
     }
     const { model, settings, keys } = await this.requireBuiltin();
-    const { agentDir, headlessEntry } = this.options;
-    if (!headlessEntry) throw new Error('内置 ACP 启动入口缺失。');
+    const { agentDir, cliEntry } = this.options;
+    if (!cliEntry) throw new Error('随包 CLI ACP 启动入口缺失。');
     const config: BuiltinPiLaunchConfig = {
       providerId: model.provider,
       modelId: model.id,
@@ -664,7 +664,7 @@ export class AiConfigService {
     };
     const launch = {
       command: process.execPath,
-      args: [headlessEntry, '--acp-builtin'],
+      args: [cliEntry, 'acp', '--stdio'],
       env: {
         ...process.env,
         ELECTRON_RUN_AS_NODE: '1',

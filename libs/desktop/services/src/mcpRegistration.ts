@@ -59,13 +59,13 @@ const readConfig = (file: string): McpConfigFile => {
 /** Direct HTTP for capable clients; stdio-only clients receive a thin proxy. */
 export const evidenceMcpServerEntry = ({
   executablePath,
-  headlessEntry,
+  cliEntry,
   endpoint,
   token,
   transport,
 }: {
   executablePath: string;
-  headlessEntry: string;
+  cliEntry: string;
   endpoint: string;
   token: string;
   transport: McpClientConfig['transport'];
@@ -77,7 +77,7 @@ export const evidenceMcpServerEntry = ({
       }
     : {
         command: executablePath,
-        args: [headlessEntry, '--mcp-stdio'],
+        args: [cliEntry, 'mcp', '--stdio'],
         env: {
           ELECTRON_RUN_AS_NODE: '1',
           [MCP_HTTP_URL_ENV]: endpoint,
@@ -99,7 +99,7 @@ export const synchronizeEvidenceMcpRegistration = async ({
   endpoint: string;
   token: string;
   executablePath: string;
-  headlessEntry: string;
+  cliEntry: string;
   configs: readonly McpClientConfig[];
 }): Promise<SynchronizeResult> => {
   const updated: string[] = [];

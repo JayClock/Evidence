@@ -82,7 +82,7 @@ const startApplication = async (): Promise<void> => {
     ? path.join(process.resourcesPath, 'cli-host')
     : path.resolve(__dirname, '../../../dist/cli-host');
   let mcpEndpoint: string | undefined;
-  const headlessEntry = path.join(__dirname, 'headless.js');
+  const cliEntry = path.join(cliDirectory, 'dist', 'cli.js');
   const cipher =
     safeStorage.isEncryptionAvailable() &&
     !(
@@ -94,7 +94,7 @@ const startApplication = async (): Promise<void> => {
   const aiConfig = new AiConfigService({
     agentDir: path.join(userData, 'pi-agent'),
     cipher,
-    headlessEntry,
+    cliEntry,
     version: app.getVersion(),
     environmentReady: loginEnvironment,
   });
@@ -119,7 +119,7 @@ const startApplication = async (): Promise<void> => {
   });
   const agentIpc = registerAgentIpc({
     resolveLaunchSpec: (dir) => aiConfig.resolveLaunchSpec(dir),
-    headlessEntry,
+    headlessEntry: cliEntry,
     mcpEndpoint: () => mcpEndpoint,
     version: app.getVersion(),
     sessionDirectoryFor(rootPath, sender) {
@@ -225,7 +225,7 @@ const startApplication = async (): Promise<void> => {
       endpoint: runtime.endpoint,
       token: runtime.token,
       executablePath: process.execPath,
-      headlessEntry,
+      cliEntry,
       configs: mcpClientConfigs({ platform: process.platform }),
     });
     runtime.setRegisteredClients(registration.updated);

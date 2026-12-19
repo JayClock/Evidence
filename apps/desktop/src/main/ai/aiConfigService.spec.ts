@@ -56,7 +56,7 @@ const setup = async (
   const settings = {
     agentDir,
     cipher,
-    headlessEntry: '/test/headless.js',
+    cliEntry: '/test/cli.js',
     registry: new AcpRegistryService(
       agentDir,
       'https://registry.example.test',
@@ -125,7 +125,7 @@ describe('managed Evidence AI configuration', () => {
     const { launch } = await service.resolveLaunchSpec(
       path.join(agentDir, 'transcripts'),
     );
-    expect(launch.args).toEqual(['/test/headless.js', '--acp-builtin']);
+    expect(launch.args).toEqual(['/test/cli.js', 'acp', '--stdio']);
     expect(JSON.parse(launch.env![AI_HARNESS_CONFIG_ENV]!)).toMatchObject({
       apiKey: key,
       providerId,
