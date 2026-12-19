@@ -12,6 +12,7 @@ import { expect, it } from 'vitest';
 import {
   writeDirectoryAtomically,
   writeDirectorySetAtomically,
+  withStagedDirectories,
   writeFileAtomically,
 } from './atomicIo.js';
 
@@ -104,5 +105,42 @@ it('stages both delivery trees and restores the contract if acceptance cannot be
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('settles all pending writes before cleanup and rolls back an interrupted asynchronous publication', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'evidence-stage-'));
+  try {
+    const release = path.join(root, 'release'),
+      acceptance = path.join(root, 'acceptance');
+    writeDirectoryAtomically(release, { 'openapi.json': 'prior' });
+    await writeFileAtomically(acceptance, 'occupied');
+    for (const [name, reason] of [
+      ['../escaped', 'OUTPUT_NAME_INVALID'],
+      ['suite.json', 'DELIVERY_UNSAFE_OUTPUT'],
+    ] as const) {
+      await expect(
+        withStagedDirectories(
+          [
+            { directory: release, files: { 'openapi.json': 'candidate' } },
+            {
+              directory: acceptance,
+              files: { [name]: 'suite', 'nested/index.json': 'index' },
+            },
+          ],
+          async (swap) => {
+            swap();
+            return true;
+          },
+        ),
+      ).rejects.toThrow(reason);
+      expect(readdirSync(root).sort()).toEqual(['acceptance', 'release']);
+      expect(readFileSync(path.join(release, 'openapi.json'), 'utf8')).toBe(
+        'prior',
+      );
+      expect(readFileSync(acceptance, 'utf8')).toBe('occupied');
+    }
+  } finally {
+    rmSync(root, { force: true, recursive: true });
   }
 });

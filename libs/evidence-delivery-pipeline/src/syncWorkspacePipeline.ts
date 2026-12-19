@@ -110,11 +110,10 @@ export async function syncWorkspacePipeline({
           workflows: 'missing-only',
         });
         if (workflows.workflows)
-          await publish(() =>
-            commitWorkspaceDeliverables(workspace, workflows, {
-              beforeCommit: guard,
-            }),
-          );
+          await commitWorkspaceDeliverables(workspace, workflows, {
+            beforeCommit: guard,
+            publish,
+          });
       } catch (workflowError) {
         return {
           kind: 'failed',
@@ -125,12 +124,11 @@ export async function syncWorkspacePipeline({
     }
     try {
       if (
-        !(await publish(() =>
-          commitWorkspaceDeliverables(workspace, plan, {
-            beforeCommit: guard,
-            guardExternalEdits: true,
-          }),
-        ))
+        !(await commitWorkspaceDeliverables(workspace, plan, {
+          beforeCommit: guard,
+          guardExternalEdits: true,
+          publish,
+        }))
       )
         return;
       return { kind: 'synced', plan };

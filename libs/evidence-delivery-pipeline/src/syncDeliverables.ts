@@ -11,7 +11,7 @@ import {
   mergeManagedSection,
   verifyDirectoryOutput,
   verifyManagedSection,
-  writeDirectorySetAtomically,
+  withStagedDirectories,
   writeManagedFiles,
   writeWorkspaceFile,
   type workspacePaths,
@@ -317,10 +317,28 @@ export function verifyWorkspaceDeliverables(
 }
 
 interface CommitHooks {
+  /** Serialize only the final generation check and publication, never staging. */
+  publish?: (commit: () => Promise<boolean>) => Promise<boolean>;
   /** Return false when the source revision is no longer current. */
   beforeCommit?: () => boolean | Promise<boolean>;
   /** Never replace hand-maintained acceptance files on automatic saves. */
   guardExternalEdits?: boolean;
+}
+
+function inspectOutput({
+  directory,
+  files,
+}: {
+  directory: string;
+  files: Files;
+}) {
+  const tree: string[] = [];
+  const { synchronized } = verifyDirectoryOutput(directory, files, {
+    observe(relative, kind, bytes) {
+      tree.push(JSON.stringify([relative, kind, bytes && digestBytes(bytes)]));
+    },
+  });
+  return { synchronized, fingerprint: digestBytes(tree.sort().join('\n')) };
 }
 
 /** Publish the selected outputs, leaving byte-identical files and trees untouched. */
@@ -332,32 +350,48 @@ export async function commitWorkspaceDeliverables(
   const { root } = workspace;
   if (hooks.beforeCommit && !(await hooks.beforeCommit())) return false;
   checkOutputs(workspace, plan, true);
-  const changed = outputsOf(workspace, plan).filter(
-    ({ directory, files }) =>
-      !verifyDirectoryOutput(directory, files).synchronized,
-  );
-  if (
+  const outputs = outputsOf(workspace, plan);
+  const initial = outputs.map(inspectOutput);
+  const changed = outputs.filter((_, i) => !initial[i]?.synchronized);
+  const protectAcceptance =
     hooks.guardExternalEdits &&
-    changed.some(({ directory }) => directory === workspace.acceptance)
-  )
-    checkAcceptanceOutput(workspace);
-  const agentEntries = agentEntriesOf(workspace, plan, true);
-  writeDirectorySetAtomically(changed);
-  for (const { file, content } of reportsOf(workspace, plan))
-    await writeWorkspaceFile(root, file, content);
-  if (plan.workspaceIndex)
-    await writeWorkspaceFile(
-      root,
-      path.join(root, plan.workspaceIndex.path),
-      plan.workspaceIndex.content,
-    );
-  for (const { file, content } of agentEntries)
-    if (content) await writeWorkspaceFile(root, file, content);
-  if (plan.workflows)
-    await writeManagedFiles(root, plan.workflows, {
-      missingOnly: plan.workflowsMissingOnly,
-    });
-  return true;
+    changed.some(({ directory }) => directory === workspace.acceptance);
+  // Reject existing user edits before flushing a large replacement tree. The
+  // full tree fingerprint is checked again under the publication lock.
+  if (protectAcceptance) checkAcceptanceOutput(workspace);
+  return withStagedDirectories(changed, async (swap) => {
+    const commit = async () => {
+      if (hooks.beforeCommit && !(await hooks.beforeCommit())) return false;
+      checkOutputs(workspace, plan, true);
+      const current = outputs.map(inspectOutput);
+      const agentEntries = agentEntriesOf(workspace, plan, true);
+      if (current.some((item) => !item.synchronized)) {
+        if (
+          current.some(
+            (item, i) => item.fingerprint !== initial[i]?.fingerprint,
+          )
+        )
+          throw Error('DELIVERY_OUTPUT_CHANGED: output changed during staging');
+        swap();
+      }
+      for (const { file, content } of reportsOf(workspace, plan))
+        await writeWorkspaceFile(root, file, content);
+      if (plan.workspaceIndex)
+        await writeWorkspaceFile(
+          root,
+          path.join(root, plan.workspaceIndex.path),
+          plan.workspaceIndex.content,
+        );
+      for (const { file, content } of agentEntries)
+        if (content) await writeWorkspaceFile(root, file, content);
+      if (plan.workflows)
+        await writeManagedFiles(root, plan.workflows, {
+          missingOnly: plan.workflowsMissingOnly,
+        });
+      return true;
+    };
+    return hooks.publish ? hooks.publish(commit) : commit();
+  });
 }
 
 /** Compare the previous tree to the digests published in the same directory swap. */

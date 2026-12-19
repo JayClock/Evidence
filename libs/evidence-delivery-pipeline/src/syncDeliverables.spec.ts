@@ -345,3 +345,58 @@ it('publishes expanded journey and story links, verifies both reports and preser
     await readFile(path.join(workspace.stories, 'story.json'), 'utf8'),
   ).toBe('separate');
 }, 15000);
+
+it('stages outside the publication lock and rechecks the revision before the first swap', async () => {
+  const { document } = await readFixture();
+  const plan = await planWorkspaceDeliverables(workspace, document, {
+    openapi: true,
+    tests: true,
+  });
+  let current = true;
+  const files = () => readdir(path.dirname(workspace.release));
+  expect(
+    await commitWorkspaceDeliverables(workspace, plan, {
+      beforeCommit: () => current,
+      async publish(commit) {
+        expect(
+          (await files()).some((f) => f.startsWith('.release.stage-')),
+        ).toBe(true);
+        expect((await files()).includes('release')).toBe(false);
+        current = false;
+        return commit();
+      },
+    }),
+  ).toBe(false);
+  expect(await files()).toEqual([]);
+  expect(
+    (await readdir(path.dirname(workspace.acceptance))).some((f) =>
+      f.includes('.stage-'),
+    ),
+  ).toBe(false);
+});
+
+it('preserves changes made to a previously generated contract while its replacement was staged', async () => {
+  const { document } = await readFixture();
+  const plan = () =>
+    planWorkspaceDeliverables(workspace, document, {
+      openapi: true,
+      tests: true,
+    });
+  const first = await plan();
+  await commitWorkspaceDeliverables(workspace, first);
+  const contract = path.join(workspace.release, 'openapi.json');
+  const suite = path.join(workspace.acceptance, 'evidence-acceptance.json');
+  const original = await readFile(suite);
+  document.manifest.name = 'New name';
+  await expect(
+    commitWorkspaceDeliverables(workspace, await plan(), {
+      guardExternalEdits: true,
+      async publish(commit) {
+        await writeFile(contract, 'changed during stage');
+        return commit();
+      },
+    }),
+  ).rejects.toThrow('DELIVERY_OUTPUT_CHANGED');
+  expect(await readFile(contract, 'utf8')).toBe('changed during stage');
+  expect(await readFile(suite)).toEqual(original);
+});

@@ -66,74 +66,125 @@ type DirectoryOutput = {
   files: Readonly<Record<string, string>>;
 };
 
-/** Stage every disjoint tree before replacing any. Roll back on a failed rename.
- * Independent directory renames are not a filesystem transaction: other processes
- * can still observe an intermediate state, and a crash requires regeneration. */
+interface Stage {
+  directory: string;
+  stage: string;
+  backup?: string;
+  published?: boolean;
+}
+
+function beginStage(directory: string): Stage {
+  const parent = path.dirname(directory);
+  mkdirSync(parent, { recursive: true });
+  return {
+    directory,
+    stage: mkdtempSync(
+      path.join(parent, `.${path.basename(directory)}.stage-`),
+    ),
+  };
+}
+
+/** Keep the actual swap synchronous. Independent renames may be observed by
+ * other processes, but a failed rename rolls back all prior swaps. */
+function swapDirectories(staged: Stage[]) {
+  try {
+    for (const entry of staged) {
+      const { directory, stage } = entry;
+      const previous = lstatSync(directory, { throwIfNoEntry: false });
+      if (previous) {
+        if (!previous.isDirectory())
+          throw new Error(
+            `DELIVERY_UNSAFE_OUTPUT: ${directory} is not a directory`,
+          );
+        const backup = `${stage}.backup`;
+        renameSync(directory, backup);
+        entry.backup = backup;
+      }
+      renameSync(stage, directory);
+      entry.published = true;
+    }
+  } catch (error) {
+    const failures: unknown[] = [];
+    for (const { directory, stage, published, backup } of staged.toReversed()) {
+      try {
+        if (published) renameSync(directory, stage);
+        if (backup) renameSync(backup, directory);
+      } catch (rollbackError) {
+        failures.push(rollbackError);
+      }
+    }
+    if (failures.length)
+      throw new AggregateError(
+        [error, ...failures],
+        'Could not restore all previous delivery trees',
+      );
+    throw error;
+  }
+}
+
 export function writeDirectorySetAtomically(
   outputs: readonly DirectoryOutput[],
 ): void {
-  const staged: {
-    directory: string;
-    stage: string;
-    backup?: string;
-    published?: boolean;
-  }[] = [];
+  const staged: Stage[] = [];
   try {
     for (const { directory, files } of outputs) {
-      const parent = path.dirname(directory);
-      mkdirSync(parent, { recursive: true });
-      const stage = mkdtempSync(
-        path.join(parent, `.${path.basename(directory)}.stage-`),
-      );
-      staged.push({ directory, stage });
+      const entry = beginStage(directory);
+      staged.push(entry);
       for (const [name, content] of Object.entries(files).sort(([a], [b]) =>
         a.localeCompare(b),
       ))
-        writeFileDurably(stage, name, content);
+        writeFileDurably(entry.stage, name, content);
     }
-    try {
-      for (const entry of staged) {
-        const { directory, stage } = entry;
-        const previous = lstatSync(directory, { throwIfNoEntry: false });
-        if (previous) {
-          if (!previous.isDirectory())
-            throw new Error(
-              `DELIVERY_UNSAFE_OUTPUT: ${directory} is not a directory`,
-            );
-          const backup = `${stage}.backup`;
-          renameSync(directory, backup);
-          entry.backup = backup;
-        }
-        renameSync(stage, directory);
-        entry.published = true;
-      }
-    } catch (error) {
-      const failures: unknown[] = [];
-      for (const {
-        directory,
-        stage,
-        published,
-        backup,
-      } of staged.toReversed()) {
-        try {
-          if (published) renameSync(directory, stage);
-          if (backup) renameSync(backup, directory);
-        } catch (rollbackError) {
-          failures.push(rollbackError);
-        }
-      }
-      if (failures.length)
-        throw new AggregateError(
-          [error, ...failures],
-          'Could not restore all previous delivery trees',
-        );
-      throw error;
-    }
+    swapDirectories(staged);
     for (const { backup } of staged)
       if (backup) rmSync(backup, { recursive: true, force: true });
   } finally {
     for (const { stage } of staged)
       rmSync(stage, { recursive: true, force: true });
+  }
+}
+
+/** Flush private siblings off the event loop. The caller rechecks ownership
+ * and generation inside its publication lock before invoking swap once. */
+export async function withStagedDirectories(
+  outputs: readonly DirectoryOutput[],
+  publish: (swap: () => void) => Promise<boolean>,
+): Promise<boolean> {
+  const staged: Stage[] = [];
+  let swapped = false,
+    active = true;
+  try {
+    for (const { directory, files } of outputs) {
+      const entry = beginStage(directory);
+      staged.push(entry);
+      const entries = Object.entries(files);
+      // Limit outstanding writes per tree and settle the entire batch before
+      // cleanup, including failures. Never leave writers racing recursive rm.
+      for (let i = 0; i < entries.length; i += 8) {
+        const batch = await Promise.allSettled(
+          entries.slice(i, i + 8).map(async ([name, content]) => {
+            const file = path.join(entry.stage, ...outputPathSegments(name));
+            await mkdir(path.dirname(file), { recursive: true });
+            await writeFile(file, content, { flag: 'wx', flush: true });
+          }),
+        );
+        for (const item of batch)
+          if (item.status === 'rejected') throw item.reason;
+      }
+    }
+    return await publish(() => {
+      if (!active || swapped) throw Error('DELIVERY_STAGE_CLOSED');
+      active = false;
+      swapDirectories(staged);
+      swapped = true;
+    });
+  } finally {
+    active = false;
+    for (const item of staged) {
+      // Never remove a backup left behind by an unsuccessful rollback.
+      const obsolete = swapped ? item.backup : item.stage;
+      if (obsolete) await rm(obsolete, { recursive: true, force: true });
+    }
   }
 }
 

@@ -12,13 +12,19 @@ export interface DirectoryVerifyResult {
 export interface VerifyDirectoryOptions {
   /** Compare an encoded form (e.g. SHA-256) rather than the raw UTF-8 bytes. */
   readonly encode?: (bytes: Buffer) => string;
+  /** Record the complete prior tree in the same walk, including unexpected entries. */
+  readonly observe?: (
+    relative: string,
+    kind: 'file' | 'directory' | 'other',
+    bytes?: Buffer,
+  ) => void;
 }
 
 /** Compare a generated tree without writing or reading non-regular entries. */
 export function verifyDirectoryOutput(
   directory: string,
   expected: Readonly<Record<string, string>>,
-  { encode }: VerifyDirectoryOptions = {},
+  { encode, observe }: VerifyDirectoryOptions = {},
 ): DirectoryVerifyResult {
   const remaining = new Map(Object.entries(expected));
   const expectedDirectories = new Set<string>();
@@ -38,11 +44,19 @@ export function verifyDirectoryOutput(
       const relative = prefix + entry.name;
       const file = path.join(dir, entry.name);
       const content = remaining.get(relative);
+      const bytes =
+        entry.isFile() && (content !== undefined || observe)
+          ? readFileSync(file)
+          : undefined;
+      observe?.(
+        relative,
+        entry.isFile() ? 'file' : entry.isDirectory() ? 'directory' : 'other',
+        bytes,
+      );
       if (content !== undefined) {
         remaining.delete(relative);
-        if (!entry.isFile()) staleFiles.push(relative);
+        if (!bytes) staleFiles.push(relative);
         else {
-          const bytes = readFileSync(file);
           if (
             !(encode
               ? encode(bytes) === content
@@ -69,6 +83,7 @@ export function verifyDirectoryOutput(
   // A trailing separator can make lstat follow a directory symlink.
   const rootPath = path.resolve(directory);
   const root = lstatSync(rootPath, { throwIfNoEntry: false });
+  if (root) observe?.('.', root.isDirectory() ? 'directory' : 'other');
   if (root?.isDirectory()) walk(rootPath);
   else if (root) extraFiles.push('.');
   return {
