@@ -111,7 +111,7 @@ jobs:
       - name: Compare CLI and stdio workspaces and interrupt writes
         run: |
           pnpm nx build cli
-          node --test tools/cli-release/host-bundle.test.mjs
+          node --test tools/cli-release/host-bundle.test.mjs tools/p6/performance-metrics.test.mjs
           node tools/p6/faults.mjs
           node tools/p6/paired-rpc.mjs
       - name: Exercise the installed CLI and packaged editor in both directions
@@ -128,7 +128,9 @@ jobs:
       - name: Measure CLI and editor performance after warmup
         run: |
           xvfb-run -a node tools/p6/baseline.mjs --samples
-          xvfb-run -a node tools/p6/performance.mjs
+          for mode in fresh same alternate delivered; do
+            xvfb-run -a node tools/p6/performance.mjs 30 "$mode"
+          done
       - name: Keep fixture checksums and performance samples
         if: always()
         uses: actions/upload-artifact@v4

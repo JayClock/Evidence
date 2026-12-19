@@ -158,5 +158,13 @@ silently falls back to `dist`.
 
 `nx build desktop` bundles the main process, preload and renderer through
 Electron Forge. The desktop uses its native canvas, diagnostics and delivery
-views. The package includes headless ACP and MCP entry points that run with Electron’s
-embedded Node runtime.
+views. Electron supervises the packaged CLI over stdio. ACP and MCP use the same
+CLI bundle with Electron’s embedded Node runtime.
+
+After building, run `node tools/p6/performance.mjs 30 fresh` to time opening
+new directories. Use `same` to reopen one workspace, `alternate` to switch
+between two, and `delivered` to wait for publication before closing each window.
+Each mode runs five warmups and records 30 measured iterations under `dist/p6/`.
+Run each mode separately on an otherwise idle host. Linux CI uses `xvfb-run -a`.
+Compare CLI startup with `node tools/p6/compare-check.mjs /path/to/previous/cli.js`.
+The comparison checks identical output and an unchanged fixture on disk.

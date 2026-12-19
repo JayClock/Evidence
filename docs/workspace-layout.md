@@ -166,7 +166,9 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   validation. Renderer features use domain or projection entry points for
   selection, story and delivery behavior.
 - The runtime uses `evidence-model-io` for workspace files. Native path selection, external client registration and process startup stay in the desktop shell.
-- `pnpm boundaries:drill` verifies that forbidden imports and write calls fail lint.
+- A desktop window detaches after its final save. The runtime retains the writer lease until publication drains. Reopening creates a new session and shares the same publication queue. Explicit close and shutdown wait for the queue.
+- The runtime verifies the model, settings, suite and reachable contract files before acceptance. The HTTP runner consumes only prepared in-memory inputs. Reads and the final file swap share a per-workspace queue. HTTP requests run outside it.
+- `pnpm boundaries:drill` verifies forbidden imports and writes, removes the temporary probes, then runs the writer check. Run it alone in the checkout to keep the probes out of other scans.
 
 ## Architecture & extraction boundaries (C4 source of truth)
 

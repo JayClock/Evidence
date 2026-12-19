@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import pkg from '../package.json' with { type: 'json' };
 
 const desktop = fileURLToPath(new URL('../', import.meta.url));
 const [command, ...args] = process.argv.slice(2);
@@ -64,4 +65,21 @@ if (command === 'prepare-oasdiff') {
   )
     flags.push('--dry-run');
   run(forge, flags);
+  if (command === 'package' && values.unsigned) {
+    // A Forge process can exit before finalizing its output. Never cache an empty build.
+    const output = path.join(
+      desktop,
+      'out/check',
+      pkg.productName + '-' + platform + '-' + arch,
+    );
+    const resources =
+      platform === 'darwin' || platform === 'mas'
+        ? path.join(output, pkg.productName + '.app', 'Contents', 'Resources')
+        : path.join(output, 'resources');
+    for (const asset of ['app.asar', 'cli-host/dist/cli.js']) {
+      const file = statSync(path.join(resources, asset));
+      if (!file.isFile() || !file.size)
+        throw Error('Invalid check build asset ' + asset);
+    }
+  }
 }
