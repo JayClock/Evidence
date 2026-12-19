@@ -13,10 +13,10 @@
   "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"],
   "references": [
     {
-      "path": "../../libs/evidence-acceptance/tsconfig.lib.json"
+      "path": "../../libs/evidence-schema/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/evidence-schema/tsconfig.lib.json"
+      "path": "../../libs/evidence-runtime/tsconfig.lib.json"
     },
     {
       "path": "../../libs/evidence-protocol/tsconfig.lib.json"
@@ -32,6 +32,9 @@
     },
     {
       "path": "../../libs/evidence-acceptance-compiler/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/evidence-acceptance/tsconfig.lib.json"
     },
     {
       "path": "../../libs/evidence-fulfillment/tsconfig.lib.json"

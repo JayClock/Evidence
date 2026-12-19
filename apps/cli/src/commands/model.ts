@@ -1,13 +1,10 @@
-import path from 'node:path';
 import {
-  buildFmCheckReport,
-  compiledDocument,
-  derivedTraceability,
-} from '@evidence/model-core';
-import { compactCanonicalJson, prettyCanonicalJson } from '@evidence/schema';
-import { writeWorkspaceFile } from '@evidence/model-io';
+  deriveWorkspace,
+  inspectModel,
+  readCommandModel,
+} from '@evidence/runtime';
 import type { CommandOptions, CommandContext } from '../context.js';
-import { getWorkspace, loadModel } from '../model.js';
+import { getWorkspace } from '../model.js';
 
 export async function modelCommand(
   command: 'compile' | 'inspect' | 'lineage',
@@ -15,16 +12,11 @@ export async function modelCommand(
   context: CommandContext,
 ): Promise<number> {
   const workspace = getWorkspace(context, options);
-  const model = await loadModel(workspace.model);
   if (command === 'inspect') {
-    const summary = {
-      path: workspace.root,
-      modelId: model.manifest.id,
-      modelName: model.manifest.name,
-      entities: model.entities.length,
-      relationships: model.relationships.length,
-      rules: model.rules.length,
-    };
+    const summary = inspectModel(
+      workspace.root,
+      await readCommandModel(workspace.root),
+    );
     context.stdout(
       options.json
         ? JSON.stringify(summary, null, 2)
@@ -32,21 +24,8 @@ export async function modelCommand(
     );
     return 0;
   }
-  const { report } = buildFmCheckReport({ model });
-  if (!report.valid) throw new Error(report.errors.join('\n'));
-  const file = path.join(
-    workspace.derived,
-    command === 'compile' ? 'model.json' : 'lineage.json',
+  context.stdout(
+    await deriveWorkspace(workspace.root, command, options.compact === true),
   );
-  const document =
-    command === 'compile'
-      ? compiledDocument(model)
-      : derivedTraceability(model);
-  const json =
-    options.compact === true
-      ? compactCanonicalJson(document)
-      : prettyCanonicalJson(document);
-  await writeWorkspaceFile(workspace.root, file, json.trimEnd() + '\n');
-  context.stdout(file);
   return 0;
 }

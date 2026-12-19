@@ -13,7 +13,10 @@ import {
 import type { DomainModelDocument } from '@evidence/schema';
 import { withWorkspaceLease } from './lease.js';
 
-export async function readWorkspaceSnapshot(rootPath: string) {
+export async function readWorkspaceSnapshot(
+  rootPath: string,
+  issuePrefix = '',
+) {
   const { root, model } = openWorkspace(rootPath);
   for (let attempt = 0; attempt < 2; attempt++) {
     const parsed = await readModelDirectory(model);
@@ -22,9 +25,10 @@ export async function readWorkspaceSnapshot(rootPath: string) {
       continue;
     if (parsed.issues.length)
       throw new Error(
-        parsed.issues
-          .map((issue) => issue.path + ': ' + issue.message)
-          .join('\n'),
+        issuePrefix +
+          parsed.issues
+            .map((issue) => issue.path + ': ' + issue.message)
+            .join('\n'),
       );
     return {
       root,

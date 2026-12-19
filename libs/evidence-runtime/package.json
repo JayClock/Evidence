@@ -28,6 +28,7 @@
   "dependencies": {
     "@evidence/agent": "workspace:*",
     "@evidence/delivery-pipeline": "workspace:*",
+    "@evidence/model-core": "workspace:*",
     "@evidence/model-io": "workspace:*",
     "@evidence/model-session": "workspace:*",
     "@evidence/protocol": "workspace:*",

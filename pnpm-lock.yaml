@@ -315,6 +315,9 @@ importers:
       '@evidence/protocol':
         specifier: workspace:*
         version: link:../../libs/evidence-protocol
+      '@evidence/runtime':
+        specifier: workspace:*
+        version: link:../../libs/evidence-runtime
       '@evidence/schema':
         specifier: workspace:*
         version: link:../../libs/evidence-schema
@@ -1388,6 +1391,9 @@ importers:
       '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../evidence-delivery-pipeline
+      '@evidence/model-core':
+        specifier: workspace:*
+        version: link:../evidence-model-core
       '@evidence/model-io':
         specifier: workspace:*
         version: link:../evidence-model-io

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { createEmptyDomainModel } from '@evidence/schema';
-import { scaffoldWorkspace } from '@evidence/delivery-pipeline';
+import { createWorkspace } from '@evidence/runtime';
 import {
   stringOption,
   type CommandContext,
@@ -18,7 +18,7 @@ export async function initCommand(
   const name =
     stringOption(options.name) ?? (path.basename(root) || 'Evidence workspace');
   const model = createEmptyDomainModel({ name });
-  const paths = await scaffoldWorkspace(root, model, {
+  const paths = await createWorkspace(root, model, {
     githubWorkflows: options.github !== false,
   });
   context.stdout(`Initialized ${paths.manifest}`);

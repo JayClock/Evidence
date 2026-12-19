@@ -1,25 +1,22 @@
-import { EntityIdSchema } from '@evidence/schema';
-import { buildFmCheckReport, pendingAssumptionsOf } from '@evidence/model-core';
+import { checkModel, readCommandModel } from '@evidence/runtime';
 import {
   stringOption,
   type CommandContext,
   type CommandOptions,
 } from '../context.js';
-import { getWorkspace, loadModel } from '../model.js';
+import { getWorkspace } from '../model.js';
 import { reportPendingAssumptions } from './pendingAssumptions.js';
 
 export async function checkCommand(
   values: CommandOptions,
   context: CommandContext,
 ): Promise<number> {
-  const model = await loadModel(getWorkspace(context, values).model);
+  const model = await readCommandModel(getWorkspace(context, values).root);
   const scopeRefs = values.scope as string[] | undefined;
-  scopeRefs?.forEach((ref) => EntityIdSchema.parse(stringOption(ref)));
-  const { report } = buildFmCheckReport({
+  const { report, pendingAssumptions } = checkModel(
     model,
-    ...(scopeRefs ? { scopeRefs } : {}),
-  });
-  const pendingAssumptions = pendingAssumptionsOf(model);
+    scopeRefs?.map((ref) => stringOption(ref) ?? ''),
+  );
   const pendingGateFailed = reportPendingAssumptions(
     context,
     pendingAssumptions,
