@@ -287,17 +287,18 @@ These 4 colors encode Peter Coad's 4-color archetype model across both the **Com
     2. Center: Segmented `ToggleGroup` (`业务视角` | `工程视角 ⇧D`)
     3. Right: `[● 交付 / 交付就绪 N/M 步 ↗]` → `[◨ CompanionGraphToggle]` → `[🔍 ⌘K]` → `[⚙ Settings]`
   - **Left Rail (`FlowNavigatorRail`)**: Default `264px` width (resizable), `bg-surface`, `1px` right `$border`.
-    - Header (`38px`): `流程导航` + `折叠全部` (ghost/icon-xs).
+    - Header (`38px`): `流程导航` + `折叠全部` / `展开全部` (ghost/icon-xs). Search and quick commands share destinations for flows, step instances, review items and fields. Clearing filters restores the tree.
     - `Workbench.Rail` → `FlowNavigatorRail` → inline `FlowFilterBar`: `[搜索流程…]` (Input/sm), `[仅未就绪]` (outline/xs, accent when pressed) and `[全部 ⌄]` (SelectField/sm). Never move these into a popover.
-    - Show applicable sections in order: `待确认收件箱` (assumptions and disputes) → `端到端旅程` (acts / 幕) → `业务故事` (by context, with 主线 / 片段 / 违约 roles) → `自动推导流程` → `支撑域` → `查阅故事`. In `commodity-rfp`, `主线 · 直接签约` belongs to 商品销售订单, not a journey.
+    - Show applicable sections in order: `待确认收件箱` (assumptions and disputes) → `收藏` (workspace session shortcuts) → `端到端旅程` (acts / 幕) → `业务故事` (by context, with 主线 / 片段 / 违约 roles) → `自动推导流程` → `支撑域` → `查阅故事`. In `commodity-rfp`, `主线 · 直接签约` belongs to 商品销售订单. A favorite restores the last valid step using the same tree selection.
     - Distinguish `暂无业务流` from a filtered `没有匹配的业务流`. The initial empty inbox is absent; after the last item show `暂无待确认项`. Only pending assumptions produce the independent top-bar `待确认 N` (outline/xs), alongside the dark delivery action.
   - **Center Main Stage (`StoryFirstStage`)**: Flex-1 fluid width, `bg-surface` / `bg-background`.
-    - Top: Story title, optional `链式联调` button (Engineering Lens only), readiness counter (`已就绪 N/M 步`).
-    - Body: Vertical stack of expandable Story Step Cards (`PictogramSentenceRow` + evidence table + inline `StepEngineeringXRay` in Engineering Lens).
+    - Top: Flow context and rehearsal controls above the story name, favorite, example count and story tools. Keep the title height stable across lenses.
+    - Body: Expandable Story Step Cards with a shared `PictogramSentenceRow`. The active card places the receipt and `StepEngineeringXRay` in the same slot. The receipt determines its height. Engineering details scroll within that height. Only the visible lens accepts focus. Preserve all step heading positions, selected field, reading offset and camera on each switch.
     - Bottom Dock: Pinned 1-line `EditorAiComposer` (`bg-surface`, `1px` top `$border`, expands upward into `CanvasConversationDock`).
   - **Right Pane (`CompanionGraphPane`)**: Collapsible/resizable, `bg-background`, `1px` left `$border`.
-    - Header (`32px`): `伴随四色图` + `[⊞ 台账 ⌘1]` button.
+    - Header (`32px`): `伴随四色图` + `[⊞ 台账 ⌘1]` button. The graph scope switches between `当前步` and `全故事`. Rehearsal belongs to the story title.
     - Overlays: Top-left `CanvasScopeLegendPill` (`[全部 ⌄] [?]`), floating `FlowActiveBanner`, bottom-center `FloatingCanvasDock` (`- 100% + ⛶ 🗺`).
+- **Constrained containers**: Below 1180 CSS px the graph becomes a temporary pane. Below 920 the navigator does too. Open one temporary pane at a time and return focus to its trigger on dismissal. Below 390 shorten lens labels to 业务 and 工程 while keeping the full accessible names.
 - **Sheets & Modals**:
   - **Delivery Sheet (`DeliverySheet`)**: Slides from right below TopBar (`top-11`), width `min(94vw, 1180px)` below `xl`, then `min(84vw, 1180px)` (1279 → 1280 jumps from 1180 to 1075.2), 3 tabs (`OpenAPI 3.1 契约` | `会话变更 (Diff)` | `Bruno 黑盒验收`) + collapsible `DeliveryPreflightBar` at top of scroll area.
   - **Chain Debug Drawer (`ChainDebugDrawer`)**: Non-modal sheet from right (`top-11`), width `min(94vw, 760px)`, tabs `正向联调` | `负向用例`. Opening below 1360 collapses the rail; closing leaves it collapsed until manually reopened.

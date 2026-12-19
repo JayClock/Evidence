@@ -13703,6 +13703,28 @@
                           "children": [
                             {
                               "type": "text",
+                              "id": "pqe7D",
+                              "name": "收藏",
+                              "fill": "$ui:muted-foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "600",
+                              "content": "收藏"
+                            },
+                            {
+                              "id": "FrxiN",
+                              "type": "ref",
+                              "ref": "ui:Nav",
+                              "name": "收藏的直接签约",
+                              "width": "fill_container",
+                              "descendants": {
+                                "ui:NavLabel": {
+                                  "content": "★  直接签约"
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
                               "id": "GWT6C",
                               "name": "业务故事",
                               "fill": "$ui:muted-foreground",
@@ -13788,65 +13810,180 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "storyFirst4",
-                          "name": "舞台标题",
+                          "id": "xLstJ",
+                          "name": "故事标题与演练",
                           "width": "fill_container",
-                          "height": 46,
                           "stroke": "$ui:border",
                           "strokeWidth": {
                             "bottom": 1
                           },
+                          "layout": "vertical",
+                          "gap": 8,
                           "padding": [
-                            0,
-                            14
+                            8,
+                            16
                           ],
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
                           "children": [
                             {
-                              "type": "text",
-                              "id": "storyFirst3",
-                              "name": "采购下单至对账结算",
-                              "fill": "$ui:foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 18,
-                              "fontWeight": "600",
-                              "content": "直接签约"
-                            },
-                            {
                               "type": "frame",
-                              "id": "storyFirst2",
-                              "name": "对比变化点",
-                              "fill": "$ui:muted",
-                              "cornerRadius": 5,
-                              "padding": [
-                                4,
-                                7
-                              ],
+                              "id": "YX96h",
+                              "name": "业务域与演练",
+                              "width": "fill_container",
+                              "gap": 8,
                               "alignItems": "center",
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "storyFirst1",
-                                  "name": "对比变化点",
+                                  "id": "r4byfX",
+                                  "name": "业务故事  /  商品销售订单",
                                   "fill": "$ui:foreground",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
-                                  "fontWeight": "600",
-                                  "content": "对比变化点"
+                                  "fontWeight": "500",
+                                  "content": "业务故事  /  商品销售订单"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "EhKgH",
+                                  "name": "演练左侧留白",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "id": "DtYaH",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "上一步",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "chevron-left"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "上一步"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Kd8xH",
+                                  "name": "1 / 7",
+                                  "fill": "$ui:foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "500",
+                                  "content": "1 / 7"
+                                },
+                                {
+                                  "id": "qv1ps",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "下一步",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "chevron-right"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "下一步"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "EeP77",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "演练",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "play"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "演练"
+                                    }
+                                  }
                                 }
                               ]
                             },
                             {
-                              "id": "studio319",
-                              "type": "ref",
-                              "ref": "ui:BadgeSuccess",
-                              "name": "已就绪 7/7 步",
-                              "descendants": {
-                                "ui:BadgeSuccessLabel": {
-                                  "content": "已就绪 7/7 步"
+                              "type": "frame",
+                              "id": "jHUU4",
+                              "name": "故事与工具",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "TPUd7",
+                                  "name": "直接签约",
+                                  "fill": "$ui:foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 18,
+                                  "fontWeight": "600",
+                                  "content": "直接签约"
+                                },
+                                {
+                                  "id": "HsMq7",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "已收藏",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "star"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "已收藏"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "iJM5F",
+                                  "name": "标题留白",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "id": "tEVzq",
+                                  "type": "ref",
+                                  "ref": "ui:BadgeSuccess",
+                                  "name": "示例就绪",
+                                  "descendants": {
+                                    "ui:BadgeSuccessLabel": {
+                                      "content": "示例 7/7"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "Oy9n6",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "双例对照",
+                                  "descendants": {
+                                    "ui:ButtonXsLabel": {
+                                      "content": "双例对照"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "Ktwyh",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "故事工具",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "chevron-down"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "故事工具"
+                                    }
+                                  }
                                 }
-                              }
+                              ]
                             }
                           ]
                         },
@@ -13974,21 +14111,22 @@
                                       "id": "storyFirst22",
                                       "name": "业务单据",
                                       "width": "fill_container",
+                                      "height": 192,
                                       "fill": "$ui:background",
                                       "cornerRadius": 6,
                                       "layout": "vertical",
                                       "gap": 8,
-                                      "padding": 10,
+                                      "padding": 12,
                                       "children": [
                                         {
                                           "type": "text",
                                           "id": "storyFirst17",
-                                          "name": "《采购协议》模拟业务单据",
+                                          "name": "订单凭证",
                                           "fill": "$ui:foreground",
                                           "fontFamily": "Inter",
                                           "fontSize": 13,
                                           "fontWeight": "600",
-                                          "content": "⌄   《商品订单合同》模拟业务单据"
+                                          "content": "《商品订单合同》    ·    采购方与供货方签署"
                                         },
                                         {
                                           "type": "text",
@@ -14003,47 +14141,87 @@
                                         {
                                           "type": "text",
                                           "id": "studio324",
-                                          "name": "每件单价      ¥ 15.00     查看来源 ↗",
+                                          "name": "订单总价",
                                           "fill": "$ui:primary",
                                           "fontFamily": "Inter",
                                           "fontSize": "$ui:text-control",
                                           "fontWeight": "normal",
                                           "lineHeight": 1.45,
-                                          "content": "每件单价      ¥ 15.00     查看来源 ↗"
+                                          "content": "订单总价        ¥45.00    ·    规则派生"
                                         },
                                         {
                                           "type": "text",
                                           "id": "storyFirst19",
-                                          "name": "状态                 已生效               派生",
+                                          "name": "金额依据",
                                           "fill": "$ui:secondary-foreground",
                                           "fontFamily": "Inter",
                                           "fontSize": 12,
                                           "fontWeight": "500",
-                                          "content": "订购数量        3 件              合计 ¥ 45.00"
+                                          "content": "订购数量        3 件       ×       每件单价        ¥15.00"
                                         },
                                         {
                                           "type": "frame",
-                                          "id": "storyFirst21",
-                                          "name": "发起争议质询",
-                                          "fill": "$ui:warning-subtle",
-                                          "cornerRadius": 5,
-                                          "padding": [
-                                            4,
-                                            7
-                                          ],
+                                          "id": "jQSFB",
+                                          "name": "字段操作",
+                                          "width": "fill_container",
+                                          "gap": 8,
                                           "alignItems": "center",
                                           "children": [
                                             {
-                                              "type": "text",
-                                              "id": "storyFirst20",
-                                              "name": "发起争议质询",
-                                              "fill": "$ui:warning",
-                                              "fontFamily": "Inter",
-                                              "fontSize": 12,
-                                              "fontWeight": "600",
-                                              "content": "发起争议质询"
+                                              "id": "t5uGo",
+                                              "type": "ref",
+                                              "ref": "ui:ButtonXs",
+                                              "name": "质询",
+                                              "descendants": {
+                                                "ui:ButtonXsLabel": {
+                                                  "content": "质询"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "id": "PFGs4",
+                                              "type": "ref",
+                                              "ref": "ui:ButtonXs",
+                                              "name": "提意见",
+                                              "descendants": {
+                                                "ui:ButtonXsLabel": {
+                                                  "content": "提意见"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "S1tsGH",
+                                              "name": "字段操作间距",
+                                              "width": "fill_container",
+                                              "height": 1
+                                            },
+                                            {
+                                              "id": "VMHgi",
+                                              "type": "ref",
+                                              "ref": "ui:ButtonXs",
+                                              "name": "追溯字段",
+                                              "descendants": {
+                                                "ui:DDIkd": {
+                                                  "enabled": true,
+                                                  "icon": "arrow-right"
+                                                },
+                                                "ui:ButtonXsLabel": {
+                                                  "content": "追溯字段"
+                                                }
+                                              }
                                             }
                                           ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "UU8I9",
+                                          "name": "下一步    供货方发出《货款支付申请》",
+                                          "fill": "$ui:foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 12,
+                                          "fontWeight": "500",
+                                          "content": "下一步    供货方发出《货款支付申请》"
                                         }
                                       ]
                                     }
@@ -14338,27 +14516,34 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "storyFirst59",
+                          "id": "Z3ZeR",
                           "x": 16,
                           "y": 46,
-                          "name": "业务边界 · 全部",
-                          "fill": "$ui:surface",
-                          "cornerRadius": 5,
-                          "padding": [
-                            4,
-                            7
-                          ],
+                          "name": "伴随图显示范围",
+                          "gap": 4,
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "text",
-                              "id": "storyFirst58",
-                              "name": "业务边界 · 全部",
-                              "fill": "$ui:foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 12,
-                              "fontWeight": "600",
-                              "content": "业务边界 · 全部"
+                              "id": "LlkWO",
+                              "type": "ref",
+                              "ref": "ui:ToggleActive",
+                              "name": "当前步",
+                              "descendants": {
+                                "ui:ToggleActiveLabel": {
+                                  "content": "当前步"
+                                }
+                              }
+                            },
+                            {
+                              "id": "cY7c8",
+                              "type": "ref",
+                              "ref": "ui:Toggle",
+                              "name": "全故事",
+                              "descendants": {
+                                "ui:ToggleLabel": {
+                                  "content": "全故事"
+                                }
+                              }
                             }
                           ]
                         },
@@ -14857,6 +15042,28 @@
                           "children": [
                             {
                               "type": "text",
+                              "id": "LgDTK",
+                              "name": "收藏",
+                              "fill": "$ui:muted-foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "600",
+                              "content": "收藏"
+                            },
+                            {
+                              "id": "JCv0j",
+                              "type": "ref",
+                              "ref": "ui:Nav",
+                              "name": "收藏的直接签约",
+                              "width": "fill_container",
+                              "descendants": {
+                                "ui:NavLabel": {
+                                  "content": "★  直接签约"
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
                               "id": "PpFmq",
                               "name": "业务故事",
                               "fill": "$ui:muted-foreground",
@@ -14942,89 +15149,180 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "storyFirst86",
-                          "name": "舞台标题",
+                          "id": "P06bOJ",
+                          "name": "故事标题与演练",
                           "width": "fill_container",
-                          "height": 46,
                           "stroke": "$ui:border",
                           "strokeWidth": {
                             "bottom": 1
                           },
+                          "layout": "vertical",
+                          "gap": 8,
                           "padding": [
-                            0,
-                            14
+                            8,
+                            16
                           ],
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
                           "children": [
                             {
-                              "type": "text",
-                              "id": "storyFirst85",
-                              "name": "采购下单至对账结算",
-                              "fill": "$ui:foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 18,
-                              "fontWeight": "600",
-                              "content": "直接签约"
-                            },
-                            {
                               "type": "frame",
-                              "id": "storyFirst82",
-                              "name": "对比变化点",
-                              "fill": "$ui:muted",
-                              "cornerRadius": 5,
-                              "padding": [
-                                4,
-                                7
-                              ],
+                              "id": "u236Y",
+                              "name": "业务域与演练",
+                              "width": "fill_container",
+                              "gap": 8,
                               "alignItems": "center",
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "storyFirst81",
-                                  "name": "对比变化点",
+                                  "id": "x96TOi",
+                                  "name": "业务故事  /  商品销售订单",
                                   "fill": "$ui:foreground",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
-                                  "fontWeight": "600",
-                                  "content": "对比变化点"
+                                  "fontWeight": "500",
+                                  "content": "业务故事  /  商品销售订单"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "GkIfh",
+                                  "name": "演练左侧留白",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "id": "PoXNw",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "上一步",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "chevron-left"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "上一步"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "yi3lQ",
+                                  "name": "1 / 7",
+                                  "fill": "$ui:foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "500",
+                                  "content": "1 / 7"
+                                },
+                                {
+                                  "id": "rbHmo",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "下一步",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "chevron-right"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "下一步"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "ImiAk",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "演练",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "play"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "演练"
+                                    }
+                                  }
                                 }
                               ]
                             },
                             {
                               "type": "frame",
-                              "id": "storyFirst84",
-                              "name": "链式联调",
-                              "fill": "$ui:accent",
-                              "cornerRadius": 5,
-                              "padding": [
-                                4,
-                                7
-                              ],
+                              "id": "O3xE1h",
+                              "name": "故事与工具",
+                              "width": "fill_container",
+                              "gap": 8,
                               "alignItems": "center",
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "storyFirst83",
-                                  "name": "链式联调",
-                                  "fill": "$ui:primary",
+                                  "id": "s2i20",
+                                  "name": "直接签约",
+                                  "fill": "$ui:foreground",
                                   "fontFamily": "Inter",
-                                  "fontSize": 12,
+                                  "fontSize": 18,
                                   "fontWeight": "600",
-                                  "content": "链式联调"
+                                  "content": "直接签约"
+                                },
+                                {
+                                  "id": "w4lOS",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "已收藏",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "star"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "已收藏"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "c3i5lS",
+                                  "name": "标题留白",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "id": "eP8Fs",
+                                  "type": "ref",
+                                  "ref": "ui:BadgeSuccess",
+                                  "name": "示例就绪",
+                                  "descendants": {
+                                    "ui:BadgeSuccessLabel": {
+                                      "content": "示例 7/7"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "Wt3iN",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "双例对照",
+                                  "descendants": {
+                                    "ui:ButtonXsLabel": {
+                                      "content": "双例对照"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "j8coxN",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "故事工具",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "chevron-down"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "故事工具"
+                                    }
+                                  }
                                 }
                               ]
-                            },
-                            {
-                              "id": "studio350",
-                              "type": "ref",
-                              "ref": "ui:BadgeSuccess",
-                              "name": "已就绪 7/7 步",
-                              "descendants": {
-                                "ui:BadgeSuccessLabel": {
-                                  "content": "已就绪 7/7 步"
-                                }
-                              }
                             }
                           ]
                         },
@@ -15152,24 +15450,25 @@
                                       "id": "storyFirst103",
                                       "name": "工程契约 X 光",
                                       "width": "fill_container",
+                                      "height": 192,
                                       "stroke": "$ui:border",
                                       "strokeWidth": 1,
                                       "fill": "$ui:background",
                                       "cornerRadius": 6,
                                       "layout": "vertical",
                                       "gap": 8,
-                                      "padding": 8,
+                                      "padding": 12,
                                       "children": [
                                         {
                                           "type": "text",
                                           "id": "studio356",
-                                          "name": "契约 X 光    /    权限：采购方    /    字段来源：提",
+                                          "name": "契约分页",
                                           "fill": "$ui:dev-accent",
                                           "fontFamily": "Inter",
                                           "fontSize": 12,
                                           "fontWeight": "600",
                                           "lineHeight": 1.45,
-                                          "content": "契约 X 光    /    权限：采购方    /    字段来源：提交、派生"
+                                          "content": "字段来源       业务规则       权限与履约"
                                         },
                                         {
                                           "type": "text",
@@ -15204,99 +15503,60 @@
                                         {
                                           "type": "text",
                                           "id": "storyFirst102",
-                                          "name": "反例 · 签署时间晚于演练时点 · HTTP 422",
+                                          "name": "订单总价来源",
                                           "fill": "$ui:success",
                                           "fontFamily": "Inter",
                                           "fontSize": 11,
                                           "fontWeight": "500",
-                                          "content": "total_amount_minor    ·    派生    ·    4500"
-                                        },
-                                        {
-                                          "id": "studio357",
-                                          "type": "ref",
-                                          "ref": "ui:ButtonXs",
-                                          "name": "联调此步",
-                                          "descendants": {
-                                            "ui:ButtonXsLabel": {
-                                              "content": "联调此步"
-                                            }
-                                          }
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "storyFirst109",
-                                      "name": "业务单据",
-                                      "width": "fill_container",
-                                      "fill": "$ui:background",
-                                      "cornerRadius": 6,
-                                      "layout": "vertical",
-                                      "gap": 8,
-                                      "padding": 10,
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "storyFirst104",
-                                          "name": "《采购协议》模拟业务单据",
-                                          "fill": "$ui:foreground",
-                                          "fontFamily": "Inter",
-                                          "fontSize": 13,
-                                          "fontWeight": "600",
-                                          "content": "⌄   《商品订单合同》模拟业务单据"
-                                        },
-                                        {
-                                          "type": "text",
-                                          "id": "storyFirst105",
-                                          "name": "签署时间        2026-12-13     提交",
-                                          "fill": "$ui:secondary-foreground",
-                                          "fontFamily": "Inter",
-                                          "fontSize": 12,
-                                          "fontWeight": "500",
-                                          "content": "商品货号        cotton-01     提交"
-                                        },
-                                        {
-                                          "type": "text",
-                                          "id": "studio355",
-                                          "name": "每件单价      ¥ 15.00     查看来源 ↗",
-                                          "fill": "$ui:primary",
-                                          "fontFamily": "Inter",
-                                          "fontSize": "$ui:text-control",
-                                          "fontWeight": "normal",
-                                          "lineHeight": 1.45,
-                                          "content": "每件单价      ¥ 15.00     查看来源 ↗"
-                                        },
-                                        {
-                                          "type": "text",
-                                          "id": "storyFirst106",
-                                          "name": "状态                 已生效               派生",
-                                          "fill": "$ui:secondary-foreground",
-                                          "fontFamily": "Inter",
-                                          "fontSize": 12,
-                                          "fontWeight": "500",
-                                          "content": "订购数量        3 件              合计 ¥ 45.00"
+                                          "content": "订单总价    ·    total_amount_minor    ·    规则派生    ·    4500 分"
                                         },
                                         {
                                           "type": "frame",
-                                          "id": "storyFirst108",
-                                          "name": "发起争议质询",
-                                          "fill": "$ui:warning-subtle",
-                                          "cornerRadius": 5,
-                                          "padding": [
-                                            4,
-                                            7
-                                          ],
+                                          "id": "pZZ5I",
+                                          "name": "工程操作",
+                                          "width": "fill_container",
+                                          "gap": 8,
                                           "alignItems": "center",
                                           "children": [
                                             {
-                                              "type": "text",
-                                              "id": "storyFirst107",
-                                              "name": "发起争议质询",
-                                              "fill": "$ui:warning",
-                                              "fontFamily": "Inter",
-                                              "fontSize": 12,
-                                              "fontWeight": "600",
-                                              "content": "发起争议质询"
+                                              "id": "P9OE8w",
+                                              "type": "ref",
+                                              "ref": "ui:ButtonXs",
+                                              "name": "业务凭证",
+                                              "descendants": {
+                                                "ui:ButtonXsLabel": {
+                                                  "content": "业务凭证"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "XQZsV",
+                                              "name": "操作间距",
+                                              "width": "fill_container",
+                                              "height": 1
+                                            },
+                                            {
+                                              "id": "KVPGk",
+                                              "type": "ref",
+                                              "ref": "ui:ButtonXs",
+                                              "name": "请求与响应",
+                                              "descendants": {
+                                                "ui:ButtonXsLabel": {
+                                                  "content": "请求与响应"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "id": "ygLNJ",
+                                              "type": "ref",
+                                              "ref": "ui:ButtonXs",
+                                              "name": "联调此步",
+                                              "descendants": {
+                                                "ui:ButtonXsLabel": {
+                                                  "content": "联调此步"
+                                                }
+                                              }
                                             }
                                           ]
                                         }
@@ -15409,31 +15669,6 @@
                                           "fontSize": 11,
                                           "fontWeight": "500",
                                           "content": "2026-07-05"
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "storyFirst124",
-                                      "name": "工程契约 X 光",
-                                      "width": "fill_container",
-                                      "stroke": "$ui:border",
-                                      "strokeWidth": 1,
-                                      "fill": "$ui:background",
-                                      "cornerRadius": 6,
-                                      "layout": "vertical",
-                                      "gap": 8,
-                                      "padding": 8,
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "storyFirst123",
-                                          "name": "POST /purchase-orders/{id}/delivery-requests",
-                                          "fill": "$ui:secondary-foreground",
-                                          "fontFamily": "Inter",
-                                          "fontSize": 12,
-                                          "fontWeight": "500",
-                                          "content": "POST /commodity-orders/{contractId}/payment"
                                         }
                                       ]
                                     },
@@ -15570,31 +15805,6 @@
                                           "content": "2026-07-05"
                                         }
                                       ]
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "storyFirst141",
-                                      "name": "工程契约 X 光",
-                                      "width": "fill_container",
-                                      "stroke": "$ui:border",
-                                      "strokeWidth": 1,
-                                      "fill": "$ui:background",
-                                      "cornerRadius": 6,
-                                      "layout": "vertical",
-                                      "gap": 8,
-                                      "padding": 8,
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "storyFirst140",
-                                          "name": "POST /delivery-requests/{id}/confirmations",
-                                          "fill": "$ui:secondary-foreground",
-                                          "fontFamily": "Inter",
-                                          "fontSize": 12,
-                                          "fontWeight": "500",
-                                          "content": "POST /commodity-orders/{contractId}/payment/confirmation"
-                                        }
-                                      ]
                                     }
                                   ]
                                 }
@@ -15643,27 +15853,34 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "storyFirst150",
+                          "id": "C9t39j",
                           "x": 16,
                           "y": 46,
-                          "name": "业务边界 · 全部",
-                          "fill": "$ui:surface",
-                          "cornerRadius": 5,
-                          "padding": [
-                            4,
-                            7
-                          ],
+                          "name": "伴随图显示范围",
+                          "gap": 4,
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "text",
-                              "id": "storyFirst149",
-                              "name": "业务边界 · 全部",
-                              "fill": "$ui:foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 12,
-                              "fontWeight": "600",
-                              "content": "业务边界 · 全部"
+                              "id": "KYYd4",
+                              "type": "ref",
+                              "ref": "ui:ToggleActive",
+                              "name": "当前步",
+                              "descendants": {
+                                "ui:ToggleActiveLabel": {
+                                  "content": "当前步"
+                                }
+                              }
+                            },
+                            {
+                              "id": "se2lB",
+                              "type": "ref",
+                              "ref": "ui:Toggle",
+                              "name": "全故事",
+                              "descendants": {
+                                "ui:ToggleLabel": {
+                                  "content": "全故事"
+                                }
+                              }
                             }
                           ]
                         },
@@ -16240,6 +16457,28 @@
                           "children": [
                             {
                               "type": "text",
+                              "id": "Bj2NH",
+                              "name": "收藏",
+                              "fill": "$ui:muted-foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "600",
+                              "content": "收藏"
+                            },
+                            {
+                              "id": "YhtIK",
+                              "type": "ref",
+                              "ref": "ui:Nav",
+                              "name": "收藏的直接签约",
+                              "width": "fill_container",
+                              "descendants": {
+                                "ui:NavLabel": {
+                                  "content": "★  直接签约"
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
                               "id": "PHCwH",
                               "name": "业务故事",
                               "fill": "$ui:muted-foreground",
@@ -16325,65 +16564,180 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "storyFirst181",
-                          "name": "舞台标题",
+                          "id": "C5lUcU",
+                          "name": "故事标题与演练",
                           "width": "fill_container",
-                          "height": 46,
                           "stroke": "$ui:border",
                           "strokeWidth": {
                             "bottom": 1
                           },
+                          "layout": "vertical",
+                          "gap": 8,
                           "padding": [
-                            0,
-                            14
+                            8,
+                            16
                           ],
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
                           "children": [
                             {
-                              "type": "text",
-                              "id": "storyFirst180",
-                              "name": "采购下单至对账结算",
-                              "fill": "$ui:foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 18,
-                              "fontWeight": "600",
-                              "content": "直接签约"
-                            },
-                            {
                               "type": "frame",
-                              "id": "storyFirst179",
-                              "name": "对比变化点",
-                              "fill": "$ui:muted",
-                              "cornerRadius": 5,
-                              "padding": [
-                                4,
-                                7
-                              ],
+                              "id": "k0gb1",
+                              "name": "业务域与演练",
+                              "width": "fill_container",
+                              "gap": 8,
                               "alignItems": "center",
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "storyFirst178",
-                                  "name": "对比变化点",
+                                  "id": "A1Idj",
+                                  "name": "业务故事  /  商品销售订单",
                                   "fill": "$ui:foreground",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
-                                  "fontWeight": "600",
-                                  "content": "对比变化点"
+                                  "fontWeight": "500",
+                                  "content": "业务故事  /  商品销售订单"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "yOB1l",
+                                  "name": "演练左侧留白",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "id": "M8iNb",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "上一步",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "chevron-left"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "上一步"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "A4JJL",
+                                  "name": "1 / 7",
+                                  "fill": "$ui:foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "500",
+                                  "content": "1 / 7"
+                                },
+                                {
+                                  "id": "RFTHv",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "下一步",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "chevron-right"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "下一步"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "gEebt",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "演练",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "play"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "演练"
+                                    }
+                                  }
                                 }
                               ]
                             },
                             {
-                              "id": "studio383",
-                              "type": "ref",
-                              "ref": "ui:BadgeSuccess",
-                              "name": "已就绪 7/7 步",
-                              "descendants": {
-                                "ui:BadgeSuccessLabel": {
-                                  "content": "已就绪 7/7 步"
+                              "type": "frame",
+                              "id": "djSqm",
+                              "name": "故事与工具",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ao9JR",
+                                  "name": "直接签约",
+                                  "fill": "$ui:foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 18,
+                                  "fontWeight": "600",
+                                  "content": "直接签约"
+                                },
+                                {
+                                  "id": "bEuNq",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "已收藏",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "star"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "已收藏"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "laKR7",
+                                  "name": "标题留白",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "id": "aLjSO",
+                                  "type": "ref",
+                                  "ref": "ui:BadgeSuccess",
+                                  "name": "示例就绪",
+                                  "descendants": {
+                                    "ui:BadgeSuccessLabel": {
+                                      "content": "示例 7/7"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "IOSL6",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "双例对照",
+                                  "descendants": {
+                                    "ui:ButtonXsLabel": {
+                                      "content": "双例对照"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "e34qs",
+                                  "type": "ref",
+                                  "ref": "ui:ButtonXs",
+                                  "name": "故事工具",
+                                  "descendants": {
+                                    "ui:DDIkd": {
+                                      "enabled": true,
+                                      "icon": "chevron-down"
+                                    },
+                                    "ui:ButtonXsLabel": {
+                                      "content": "故事工具"
+                                    }
+                                  }
                                 }
-                              }
+                              ]
                             }
                           ]
                         },
@@ -16511,21 +16865,22 @@
                                       "id": "storyFirst199",
                                       "name": "业务单据",
                                       "width": "fill_container",
+                                      "height": 192,
                                       "fill": "$ui:background",
                                       "cornerRadius": 6,
                                       "layout": "vertical",
                                       "gap": 8,
-                                      "padding": 10,
+                                      "padding": 12,
                                       "children": [
                                         {
                                           "type": "text",
                                           "id": "storyFirst194",
-                                          "name": "《采购协议》模拟业务单据",
+                                          "name": "订单凭证",
                                           "fill": "$ui:foreground",
                                           "fontFamily": "Inter",
                                           "fontSize": 13,
                                           "fontWeight": "600",
-                                          "content": "⌄   《商品订单合同》模拟业务单据"
+                                          "content": "《商品订单合同》    ·    采购方与供货方签署"
                                         },
                                         {
                                           "type": "text",
@@ -16540,47 +16895,87 @@
                                         {
                                           "type": "text",
                                           "id": "studio388",
-                                          "name": "每件单价      ¥ 15.00     查看来源 ↗",
+                                          "name": "订单总价",
                                           "fill": "$ui:primary",
                                           "fontFamily": "Inter",
                                           "fontSize": "$ui:text-control",
                                           "fontWeight": "normal",
                                           "lineHeight": 1.45,
-                                          "content": "每件单价      ¥ 15.00     查看来源 ↗"
+                                          "content": "订单总价        ¥45.00    ·    规则派生"
                                         },
                                         {
                                           "type": "text",
                                           "id": "storyFirst196",
-                                          "name": "状态                 已生效               派生",
+                                          "name": "金额依据",
                                           "fill": "$ui:secondary-foreground",
                                           "fontFamily": "Inter",
                                           "fontSize": 12,
                                           "fontWeight": "500",
-                                          "content": "订购数量        3 件              合计 ¥ 45.00"
+                                          "content": "订购数量        3 件       ×       每件单价        ¥15.00"
                                         },
                                         {
                                           "type": "frame",
-                                          "id": "storyFirst198",
-                                          "name": "发起争议质询",
-                                          "fill": "$ui:warning-subtle",
-                                          "cornerRadius": 5,
-                                          "padding": [
-                                            4,
-                                            7
-                                          ],
+                                          "id": "hLgec",
+                                          "name": "字段操作",
+                                          "width": "fill_container",
+                                          "gap": 8,
                                           "alignItems": "center",
                                           "children": [
                                             {
-                                              "type": "text",
-                                              "id": "storyFirst197",
-                                              "name": "发起争议质询",
-                                              "fill": "$ui:warning",
-                                              "fontFamily": "Inter",
-                                              "fontSize": 12,
-                                              "fontWeight": "600",
-                                              "content": "发起争议质询"
+                                              "id": "MNqi4",
+                                              "type": "ref",
+                                              "ref": "ui:ButtonXs",
+                                              "name": "质询",
+                                              "descendants": {
+                                                "ui:ButtonXsLabel": {
+                                                  "content": "质询"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "id": "OgcuH",
+                                              "type": "ref",
+                                              "ref": "ui:ButtonXs",
+                                              "name": "提意见",
+                                              "descendants": {
+                                                "ui:ButtonXsLabel": {
+                                                  "content": "提意见"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "euCrg",
+                                              "name": "字段操作间距",
+                                              "width": "fill_container",
+                                              "height": 1
+                                            },
+                                            {
+                                              "id": "fdPDa",
+                                              "type": "ref",
+                                              "ref": "ui:ButtonXs",
+                                              "name": "追溯字段",
+                                              "descendants": {
+                                                "ui:DDIkd": {
+                                                  "enabled": true,
+                                                  "icon": "arrow-right"
+                                                },
+                                                "ui:ButtonXsLabel": {
+                                                  "content": "追溯字段"
+                                                }
+                                              }
                                             }
                                           ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "JxRDW",
+                                          "name": "下一步    供货方发出《货款支付申请》",
+                                          "fill": "$ui:foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 12,
+                                          "fontWeight": "500",
+                                          "content": "下一步    供货方发出《货款支付申请》"
                                         }
                                       ]
                                     }
@@ -16875,27 +17270,34 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "storyFirst236",
+                          "id": "foemb",
                           "x": 16,
                           "y": 46,
-                          "name": "业务边界 · 全部",
-                          "fill": "$ui:surface",
-                          "cornerRadius": 5,
-                          "padding": [
-                            4,
-                            7
-                          ],
+                          "name": "伴随图显示范围",
+                          "gap": 4,
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "text",
-                              "id": "storyFirst235",
-                              "name": "业务边界 · 全部",
-                              "fill": "$ui:foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 12,
-                              "fontWeight": "600",
-                              "content": "业务边界 · 全部"
+                              "id": "ySFK4",
+                              "type": "ref",
+                              "ref": "ui:ToggleActive",
+                              "name": "当前步",
+                              "descendants": {
+                                "ui:ToggleActiveLabel": {
+                                  "content": "当前步"
+                                }
+                              }
+                            },
+                            {
+                              "id": "RYHgc",
+                              "type": "ref",
+                              "ref": "ui:Toggle",
+                              "name": "全故事",
+                              "descendants": {
+                                "ui:ToggleLabel": {
+                                  "content": "全故事"
+                                }
+                              }
                             }
                           ]
                         },

@@ -239,12 +239,20 @@ export function checkWorkbench(canvas, library) {
     } else {
       const active = instance(list, 'Rail/selected', 'NavActive');
       const title = children(active)[0]?.content;
-      if (
-        !id.startsWith('storyFirst') &&
-        (children(list)[0]?.content !== '业务故事' ||
-          !title?.startsWith('主线 · 直接签约'))
-      )
-        fail('Rail/selected', title, '业务故事 / 主线 · 直接签约');
+      if (!id.startsWith('storyFirst')) {
+        const [favorites, shortcut, stories] = children(list);
+        if (
+          favorites?.content !== '收藏' ||
+          shortcut?.ref !== 'Nav' ||
+          !children(shortcut)[0]?.content?.includes('直接签约')
+        )
+          fail('Rail/favorites', describe(shortcut), '收藏 / 直接签约');
+        if (
+          stories?.content !== '业务故事' ||
+          !title?.startsWith('主线 · 直接签约')
+        )
+          fail('Rail/selected', title, '业务故事 / 主线 · 直接签约');
+      }
     }
   }
   const triage = region('vhH3v');
