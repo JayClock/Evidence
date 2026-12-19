@@ -1,4 +1,5 @@
 import { compareDiffTargets, OasdiffError } from '@evidence/acceptance';
+import { reviewRemovals } from '@evidence/runtime/delivery';
 import { getWorkspace } from '../model.js';
 import {
   stringOption,
@@ -21,7 +22,6 @@ export async function diffCommand(
         '--review-removals compares the workspace against its published contract',
       );
     const workspace = getWorkspace(context, options);
-    const { reviewRemovals } = await import('@evidence/runtime/delivery');
     const { operations, digest } = await reviewRemovals(workspace.root);
     context.stdout(
       format === 'json'
