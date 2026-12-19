@@ -49,3 +49,4 @@ export {
   findEntityByRef,
   resolveEntityInDraft,
 } from './mutations/resolveRef.js';
+export * from './session/editorProjection.js';

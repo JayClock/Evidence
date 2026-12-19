@@ -1,3 +1,5 @@
+import type { EditorSnapshot } from '@evidence/model-session';
+import { remoteProjection } from '../renderer/state/remoteProjection';
 import { workspaceBridge, type workspaceMethods } from '../workspaceBridge';
 import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -92,3 +94,60 @@ it('restricts preload calls to workspace intents', async () => {
   await bridge.request('h', 'workspace.snapshot');
   expect(send).toHaveBeenCalledTimes(1);
 });
+
+it('uses acknowledged snapshots for consecutive edits, restores and local focus', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'view-'));
+  const supervisor = createCliSupervisor({
+    directory,
+    executable,
+    native,
+    drafts: root,
+  });
+  try {
+    const server = await supervisor.start();
+    const { sessionId } = await server.call('workspace.create', {
+      root,
+      name: 'Test',
+      templateId: 'procurement',
+    });
+    const { handle } = await supervisor.attach(1, root, () => undefined);
+    await server.call('workspace.close', { sessionId });
+    const snapshot = await supervisor.invoke(1, handle, 'workspace.snapshot');
+    const request = vi.fn(supervisor.invoke.bind(supervisor, 1));
+    const projection = remoteProjection(
+      handle,
+      snapshot.data as EditorSnapshot,
+      { request },
+    );
+    const id = projection.view.getDocument().entities[0].id;
+    projection.view.select(id);
+    projection.view.clearSelection();
+    expect(request).not.toHaveBeenCalled();
+    const start = performance.now();
+    await Promise.all(
+      Array.from({ length: 10 }, (_, n) =>
+        projection.submit({
+          method: 'model.apply',
+          command: {
+            operator: 'update_model_manifest',
+            input: { name: 'edit' + n },
+          },
+        }),
+      ),
+    );
+    const elapsed = performance.now() - start;
+    expect(elapsed).toBeLessThan(10000);
+    console.info('10 acknowledged changes (ms)', elapsed);
+    expect(projection.view.getDocument().manifest.name).toBe('edit9');
+    expect(projection.state().revision).toBe(10);
+    await projection.submit({ method: 'model.undo' });
+    expect(projection.view.getDocument().manifest.name).toBe('edit8');
+    await projection.submit({ method: 'model.redo' });
+    expect(projection.view.getDocument().manifest.name).toBe('edit9');
+    projection.dispose();
+    await supervisor.detach(1);
+  } finally {
+    await supervisor.shutdown();
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 45000);

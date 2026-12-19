@@ -58,7 +58,11 @@ export const parameters = {
   'model.undo': z.strictObject(mutation),
   'model.redo': z.strictObject(mutation),
   'checkpoint.create': z.strictObject(mutation),
-  'checkpoint.restore': z.strictObject({ ...mutation, checkpointId: id }),
+  'checkpoint.restore': z.strictObject({
+    ...mutation,
+    checkpointId: id,
+    position: z.enum(['before', 'after']).optional(),
+  }),
   'assumption.resolve': z.strictObject({ ...mutation, input: jsonObject }),
   'check.run': z.strictObject({
     ...query,

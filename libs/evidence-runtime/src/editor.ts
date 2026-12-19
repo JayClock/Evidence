@@ -12,6 +12,7 @@ import {
 import {
   createModelSession,
   type OperatorCommand,
+  type TurnCheckpoint,
 } from '@evidence/model-session';
 import type { PatchTransaction } from '@evidence/protocol/agent';
 import type { Request } from '@evidence/protocol';
@@ -62,6 +63,8 @@ export interface WorkspaceEditor {
     document: DomainModelDocument;
     canUndo: boolean;
     canRedo: boolean;
+    checkpoints: readonly TurnCheckpoint[];
+    currentCheckpointId?: string;
   };
   hasOperation(id: string): boolean;
   commitTurn(transactions: readonly PatchTransaction[]): EditReceipt;
@@ -224,6 +227,10 @@ export async function openEditor(
         document: model.getDocument(),
         canUndo: model.canUndo(),
         canRedo: model.canRedo(),
+        checkpoints: model.getCheckpoints(),
+        currentCheckpointId: model
+          .getCheckpoints()
+          .findLast((cp) => cp.afterDocument === model.getDocument())?.turnId,
       }),
       hasOperation: (id) => receipts.has(id),
       edit(request) {
@@ -277,7 +284,12 @@ export async function openEditor(
             model.captureCheckpoint(receipt.checkpointId);
             break;
           case 'checkpoint.restore':
-            if (!model.restoreCheckpoint(request.params.checkpointId))
+            if (
+              !model.restoreCheckpoint(
+                request.params.checkpointId,
+                request.params.position,
+              )
+            )
               fail('CHECKPOINT_UNAVAILABLE');
             break;
         }

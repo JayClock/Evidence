@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CameraFollowMode } from '@evidence/canvas-interaction';
-import type { ModelSession } from '@evidence/model-session';
+import type { EditorView } from '@evidence/model-session';
 import { toast } from '@evidence/desktop-ui-kit';
 import { type CanvasViewportMemory } from '@evidence/desktop-feature-canvas';
 import { useWorkspaceLayoutState } from '../../state/useWorkspaceLayoutState';
@@ -20,7 +20,7 @@ export type StoryStageView =
   | { kind: 'variation_compare'; baseStoryId: string; variantStoryId?: string };
 
 export const useEditorSurfaces = (
-  session: ModelSession,
+  session: EditorView,
   preferences: EvidenceSettingsApi,
 ) => {
   const canvasStageRef = useRef<HTMLDivElement>(null);
