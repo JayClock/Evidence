@@ -35,7 +35,8 @@ jobs:
         name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Verify module boundaries
-        run: pnpm exec nx run-many -p workspace -t boundaries-drill,writer-check --skip-nx-cache
+        # The drill creates temporary writer violations in the checkout.
+        run: pnpm boundaries:drill
       - name: Verify architecture, documentation and unused code
         run: pnpm exec nx run-many -p workspace -t c4-check,docs-check,desktop-motion-check,knip
       - run: pnpm c4:test && pnpm docs:test

@@ -408,7 +408,7 @@ let failures = 0;
 for (const drillCase of CASES) {
   const absolute = path.join(ROOT, drillCase.file);
   mkdirSync(path.dirname(absolute), { recursive: true });
-  writeFileSync(absolute, drillCase.body, 'utf8');
+  writeFileSync(absolute, drillCase.body, { flag: 'wx' });
 
   let result;
   try {

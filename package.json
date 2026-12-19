@@ -13,7 +13,7 @@
     "prepare": "node .husky/install.mjs",
     "test": "nx run-many --target=test --all",
     "lint": "nx run-many --target=lint --all",
-    "boundaries:drill": "nx run workspace:boundaries-drill",
+    "boundaries:drill": "nx run workspace:boundaries-drill --skip-nx-cache && nx run workspace:writer-check --skip-nx-cache",
     "graph": "nx graph",
     "desktop": "nx start desktop",
     "demo:doctor": "node apps/desktop/scripts/recording/cli.mjs doctor",
