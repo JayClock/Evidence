@@ -25,7 +25,9 @@
         "{workspaceRoot}/docs/ui.lib.pen",
         "{workspaceRoot}/docs/workbench.pen",
         "{workspaceRoot}/tools/architecture/check-c4-drift.mjs",
-        { "runtime": "git ls-files --cached --others --exclude-standard -z" }
+        {
+          "runtime": "git ls-files --cached --others --exclude-standard -z"
+        }
       ]
     },
     "desktop-motion-check": {
@@ -64,6 +66,18 @@
       "cache": true,
       "inputs": ["oasdiffSetup"],
       "outputs": ["{workspaceRoot}/node_modules/.cache/evidence/oasdiff"]
+    },
+    "writer-check": {
+      "command": "node tools/workspace-rules/desktop-writer.mjs && node --test tools/workspace-rules/desktop-writer.test.mjs",
+      "cache": true,
+      "inputs": [
+        "nxProjectGraph",
+        "{projectRoot}/desktop-*.mjs",
+        "{workspaceRoot}/apps/desktop/src/**/*",
+        "{workspaceRoot}/libs/desktop/**/src/**/*",
+        "{workspaceRoot}/libs/evidence-protocol/src/**/*",
+        "{workspaceRoot}/{apps,libs}/**/package.json"
+      ]
     }
   }
 }

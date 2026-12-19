@@ -10,7 +10,7 @@ import {
 import {
   modelOperatorLabel,
   type TurnCheckpoint,
-} from '@evidence/model-session';
+} from '@evidence/model-session/view';
 import { checkpointFlowId } from '../../state/useTurnCheckpoints';
 
 export interface InlinePatchCardProps {

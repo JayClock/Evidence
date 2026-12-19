@@ -30,7 +30,8 @@
         "oasdiffSetup",
         "{workspaceRoot}/apps/cli/src/**/*",
         "{workspaceRoot}/tools/cli-release/**/*",
-        "{workspaceRoot}/pnpm-lock.yaml"
+        "{workspaceRoot}/pnpm-lock.yaml",
+        "{workspaceRoot}/tools/workspace-rules/desktop-bundle.mjs"
       ],
       "outputs": ["{projectRoot}/.vite", "{projectRoot}/out/check"],
       "options": {

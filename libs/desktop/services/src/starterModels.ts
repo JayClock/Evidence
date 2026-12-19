@@ -1,1 +1,1 @@
-export { createStarterModels, type StarterContext } from '@evidence/runtime';
+export { createStarterModels } from '@evidence/runtime/native';

@@ -3,7 +3,7 @@ import {
   type EditorClient,
   type EditorSnapshot,
   type EditorPort,
-} from '@evidence/model-session';
+} from '@evidence/model-session/view';
 import { isDomainModelDocumentShape } from '@evidence/schema';
 import type { workspaceBridge } from '../../workspaceBridge';
 
@@ -53,6 +53,25 @@ export function remoteProjection(
   const client: EditorClient = {
     ...projection.view,
     revision: () => projection.state().revision,
+    async deleteImpact(storyId, options) {
+      const revision = projection.state().revision;
+      const current = handle;
+      const response = (await bridge.request(handle, 'story.deleteImpact', {
+        storyId,
+        revision,
+        ...options,
+      })) as {
+        revision: number;
+        data: Awaited<ReturnType<EditorClient['deleteImpact']>>;
+      };
+      if (
+        response.revision !== revision ||
+        projection.state().revision !== revision ||
+        current !== handle
+      )
+        throw Error('REVISION_CONFLICT');
+      return response.data;
+    },
     requestEdit: (command) =>
       projection.submit({ method: 'model.apply', command }),
     undo: () => projection.submit({ method: 'model.undo' }),

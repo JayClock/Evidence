@@ -1,6 +1,6 @@
 import type { EvidenceDesktopApi } from '@evidence/desktop-contracts/ipc';
 import { useEffect, useRef, useState } from 'react';
-import type { EditorClient } from '@evidence/model-session';
+import type { EditorClient } from '@evidence/model-session/view';
 import type { DomainModelDocument } from '@evidence/schema';
 import type {
   LiveDeliveryPreview,

@@ -18,7 +18,6 @@ import {
   type AcpAgentSession,
   type AcpAgentSessionOptions,
   type AcpMcpServer,
-  type AcpLaunchSpec,
   type AgentStreamEvent,
 } from '@evidence/agent';
 import type { WhatIfFocusContext } from '@evidence/fulfillment';
@@ -57,26 +56,19 @@ const unconfiguredAgentSessionState = (
   configOptions: [],
 });
 
-export interface AgentLaunchSelection {
-  agentId: string;
-  launch: AcpLaunchSpec;
-  supportsMcpPassthrough: boolean;
-}
-
+import {
+  AgentLaunchUnavailableError,
+  type AgentLaunchSelection,
+} from './native.js';
+export {
+  AgentLaunchUnavailableError,
+  type AgentLaunchSelection,
+} from './native.js';
 export function workspaceAgentSessionDirectory(rootPath: string) {
   const { root, cache } = openWorkspace(rootPath);
   const directory = path.join(cache, 'sessions');
   checkWorkspacePath(root, directory, 'directory');
   return directory;
-}
-
-export class AgentLaunchUnavailableError extends Error {
-  constructor(
-    readonly agentId: string,
-    message: string,
-  ) {
-    super(message);
-  }
 }
 
 export interface AgentRuntimeTransport {

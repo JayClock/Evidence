@@ -2,7 +2,7 @@ import {
   MODEL_OPERATOR_NAMES,
   modelOperatorLabel,
   type ModelOperatorName,
-} from '@evidence/model-session';
+} from '@evidence/model-session/view';
 import { isRecord } from '@evidence/schema';
 
 export type ToolCategory = 'read' | 'write' | 'check' | 'delivery';

@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import type { EditorClient, TurnCheckpoint } from '@evidence/model-session';
+import type {
+  EditorClient,
+  TurnCheckpoint,
+} from '@evidence/model-session/view';
 
 export const checkpointFlowId = ({
   changes,

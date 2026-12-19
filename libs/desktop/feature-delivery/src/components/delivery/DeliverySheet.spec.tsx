@@ -525,7 +525,7 @@ it('expands all delivery blockers and dispatches preflight actions', () => {
   expect(onRepairBlockers).toHaveBeenCalledOnce();
 });
 
-it('opens a read story, previews its removal and commits only on confirmation', () => {
+it('opens a read story, previews its removal and commits only on confirmation', async () => {
   const model = createProcurementModel();
   const source = createPaymentStory();
   model.stories.push(source);
@@ -568,11 +568,11 @@ it('opens a read story, previews its removal and commits only on confirmation', 
   const remove = () =>
     fireEvent.click(screen.getByRole('button', { name: '删除故事 付款记录' }));
   remove();
-  expect(screen.getByText('下线接口 · 1')).toBeVisible();
+  expect(await screen.findByText('下线接口 · 1')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '取消' }));
   expect(session.getDocument().readStories).toHaveLength(1);
   remove();
-  fireEvent.click(screen.getByRole('button', { name: '确认删除' }));
+  fireEvent.click(await screen.findByRole('button', { name: '确认删除' }));
   expect(session.getDocument().readStories).toEqual([]);
   expect(session.getDocument().stories).toEqual([source]);
   expect(session.undo()).toBe(true);

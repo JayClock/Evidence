@@ -11,7 +11,7 @@ import {
   describeSelectionContext,
   type ModelSelection,
   type StoryReviewFocus,
-} from '@evidence/model-session';
+} from '@evidence/model-session/contracts';
 import {
   canonicalStepRef,
   isContextEntity,

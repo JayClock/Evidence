@@ -6,7 +6,6 @@ import {
   type JsonPatchOperation,
 } from '@evidence/schema';
 import {
-  MODEL_OPERATORS,
   MODEL_OPERATOR_NAMES,
   type ModelOperatorName,
   type OperatorCommand,
@@ -19,8 +18,7 @@ import { executeOperator } from '../operators/execute.js';
 export type OperatorSource = 'ui' | 'agent' | 'mcp';
 export type ExternalOperatorSource = Exclude<OperatorSource, 'ui'>;
 
-export const modelOperatorLabel = (operator: ModelOperatorName): string =>
-  MODEL_OPERATORS[operator].label;
+export { modelOperatorLabel } from '../operatorLabels.js';
 
 export interface ModelTransaction<
   TSource extends OperatorSource = OperatorSource,

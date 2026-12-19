@@ -46,7 +46,7 @@ import {
   primaryNodeIdOf,
   selectedNodeIdsOf,
   type ModelSelection,
-} from '@evidence/model-session';
+} from '@evidence/model-session/view';
 import type {
   DomainGraph,
   DiagnosticIndex,

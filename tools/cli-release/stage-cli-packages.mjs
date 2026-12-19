@@ -87,9 +87,15 @@ const require = createRuntimeRequire(createRuntimeRequire(import.meta.url).resol
     },
   ],
 });
+for (const input of Object.keys(metafile.inputs)) {
+  if (/^(?:apps|libs)[/]desktop[/]|^libs[/]evidence-evals[/]/.test(input))
+    throw Error('Unexpected CLI input ' + input);
+}
 for (const output of Object.values(metafile.outputs)) {
   for (const reference of output.imports.filter(({ external }) => external)) {
     const name = packageName(reference.path);
+    if (['electron', 'react', 'react-dom'].includes(name))
+      throw Error('Unexpected desktop dependency in CLI: ' + name);
     if (
       !isBuiltin(reference.path) &&
       !Object.hasOwn(dependencies, name) &&

@@ -9,7 +9,10 @@ import { workspaceAgentSessionDirectory } from './agentRuntimeService.js';
 import { automateWorkspace } from './automation.js';
 import { bindWorkspaceMcp } from './workspaceMcp.js';
 import type { EvidenceMcpAppRequest, McpPatchInput } from '@evidence/mcp';
-import type { ModelSelection } from '@evidence/model-session';
+import {
+  analyzeStoryDeleteImpact,
+  type ModelSelection,
+} from '@evidence/model-session';
 import { createWorkspaceSettingsService } from './workspaceSettingsService.js';
 import { randomUUID } from 'node:crypto';
 import { realpathSync } from 'node:fs';
@@ -74,6 +77,7 @@ export const capabilities: Method[] = [
   'model.inspect',
   'model.lineage',
   'story.compare',
+  'story.deleteImpact',
   'story.step',
   'story.project',
   'story.simulate',
@@ -553,6 +557,14 @@ export function createRuntimeHost(
           after: project(document, variantId),
         });
       }
+      case 'story.deleteImpact':
+        return view(
+          analyzeStoryDeleteImpact(
+            document,
+            request.params.storyId,
+            request.params,
+          ),
+        );
       case 'story.step': {
         const { flowId, stepRef } = request.params;
         const flow = projectModelStories(document, { targetFlowId: flowId })

@@ -1,0 +1,35 @@
+/** Inspect rendered modules, including lazy chunks. A tree-shaken type import carries no write capability. */
+export function checkDesktopBundle(bundle, target = 'renderer') {
+  const writers = [];
+  for (const chunk of Object.values(bundle)) {
+    if (chunk.type !== 'chunk') continue;
+    for (const [id, info] of Object.entries(chunk.modules)) {
+      if (info.renderedLength === 0) continue;
+      const file = id.split(String.fromCharCode(92)).join('/');
+      if (
+        (target === 'main'
+          ? /[/]evidence-model-session[/](?:src|dist)[/](?:operators[/](?:registry|execute)[.]|session[/]createModelSession)/.test(
+              file,
+            )
+          : /[/]evidence-model-session[/](?:src|dist)[/](?:mutations[/](?!errors[.])|operators|session[/]createModelSession)/.test(
+              file,
+            )) ||
+        /[/]evidence-runtime[/](?:src|dist)[/](?!native[.]|localConfig[.]|starterModels[.])|[/]evidence-delivery-pipeline[/](?:src|dist)[/]/.test(
+          file,
+        )
+      )
+        writers.push(file);
+    }
+  }
+  if (writers.length) console.error(writers);
+  if (writers.length)
+    throw Error('Desktop bundled a workspace writer: ' + writers.join(', '));
+}
+export function desktopBoundary(target = 'renderer') {
+  return {
+    name: 'evidence-desktop-boundary',
+    generateBundle(_options, bundle) {
+      checkDesktopBundle(bundle, target);
+    },
+  };
+}

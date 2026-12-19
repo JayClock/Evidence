@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { realpathSync, lstatSync } from 'node:fs';
+import { isDraft } from './native.js';
+export { isDraft } from './native.js';
 import path from 'node:path';
 import { scaffoldWorkspace } from '@evidence/delivery-pipeline';
 import {
@@ -58,21 +59,6 @@ export function createDraft(directory: string, document: DomainModelDocument) {
     createDirectory: true,
     githubWorkflows: false,
   });
-}
-export function isDraft(root: string, directory?: string) {
-  if (
-    !directory ||
-    !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(path.basename(root))
-  )
-    return false;
-  try {
-    return (
-      lstatSync(root).isDirectory() &&
-      path.dirname(realpathSync(root)) === realpathSync(directory)
-    );
-  } catch {
-    return false;
-  }
 }
 export function saveDraft(
   root: string,

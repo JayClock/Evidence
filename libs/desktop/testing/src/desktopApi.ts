@@ -4,6 +4,7 @@ import {
 } from '@evidence/desktop-contracts/aiConfig';
 import {
   createModelSession,
+  analyzeStoryDeleteImpact,
   prepareCommittedTransaction,
   type ExternalOperatorSource,
   type OperatorCommand,
@@ -602,6 +603,15 @@ export const installDesktopApi = ({
       },
       async request(sessionId, method, params = {}) {
         if (!live || live.editorId !== sessionId) throw Error('SESSION_CLOSED');
+        if (method === 'story.deleteImpact')
+          return {
+            revision: live.revision,
+            data: analyzeStoryDeleteImpact(
+              live.document,
+              String(params.storyId),
+              params,
+            ),
+          };
         if (method === 'workspace.snapshot')
           return { sessionId, revision: live.revision, data: snapshot() };
         const { expectedRevision, operationId, ...command } = params;
@@ -846,6 +856,8 @@ export function editorClientForTest(
   return {
     ...session,
     revision: () => revision,
+    deleteImpact: async (id, options) =>
+      analyzeStoryDeleteImpact(session.getDocument(), id, options),
     requestEdit: async (command) => {
       const before = session.getDocument();
       session.dispatch(command);

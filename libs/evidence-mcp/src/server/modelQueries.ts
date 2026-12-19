@@ -1,4 +1,7 @@
-import { EntityRefSchema, resolveEntityInDraft } from '@evidence/model-session';
+import {
+  EntityRefSchema,
+  resolveEntityInDraft,
+} from '@evidence/model-session/contracts';
 import {
   buildForkTreeGroups,
   createDomainGraph,

@@ -29,11 +29,12 @@ export const editorWriteImports = {
   group: ['@evidence/model-session'],
   importNames: [
     'MODEL_OPERATORS',
+    'createModelSession',
+    'applyModelPatches',
     'executeOperator',
     'prepareCommittedTransaction',
   ],
-  message:
-    'Route editor writes through session.dispatch. The main process prepares external transactions.',
+  message: 'Route editor mutations through the CLI workspace session.',
 };
 const desktopSyntax = [
   {
@@ -58,7 +59,7 @@ const enginePackages =
   'model-core|model-session|fulfillment|api|acceptance|acceptance-compiler|delivery-pipeline|sensors|model-io';
 const rendererSensorsPattern = '^@evidence/sensors(?:/|$)';
 const rendererSensorsMessage =
-  'Run sensors through desktop-services over IPC; read diagnostics from evidence-model-core.';
+  'Run sensors through the CLI workspace session; read diagnostics from evidence-model-core.';
 const rendererSensorsImport = {
   regex: rendererSensorsPattern,
   message: rendererSensorsMessage,
@@ -67,7 +68,7 @@ const mainEnginePattern = `^@evidence/(?:${enginePackages}|schema)(?:/|$)`;
 const contractEnginePattern = `^@evidence/(?:${enginePackages}|agent)(?:/|$)`;
 const schemaPattern = '^@evidence/schema(?:/|$)';
 const mainEngineMessage =
-  'Compose model transactions, validation and delivery through desktop-services or evidence-agent.';
+  'Compose model transactions, validation and delivery through the CLI workspace session.';
 const contractEngineMessage =
   'Desktop contracts may import engine types only. Move runtime logic to the owning layer.';
 
@@ -90,6 +91,21 @@ export default [
   ...nx.configs['flat/base'],
   ...nx.configs['flat/typescript'],
   ...nx.configs['flat/javascript'],
+  {
+    basePath: import.meta.dirname,
+    files: ['libs/evidence-protocol/src/**/*.ts'],
+    ignores: tests,
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'Literal[value=/^(node:|fs$|child_process$|os$|path$|stream$)/]',
+          message: 'CLI protocol is platform independent.',
+        },
+      ],
+    },
+  },
   {
     ignores: [
       '**/dist',
@@ -289,6 +305,30 @@ export default [
             // both runtimes share, so it may not lean on either side; a
             // browser library may reach a Node project only through the
             // surface it explicitly publishes for the browser.
+            {
+              sourceTag: 'surface:runtime',
+              notDependOnLibsWithTags: ['scope:desktop', 'layer:testing'],
+              bannedExternalImports: ['electron', 'react', 'react-dom'],
+            },
+            {
+              sourceTag: 'scope:cli',
+              notDependOnLibsWithTags: ['scope:desktop'],
+              bannedExternalImports: ['electron'],
+            },
+            {
+              sourceTag: 'surface:protocol',
+              bannedExternalImports: [
+                'electron',
+                'react',
+                'node:*',
+                'fs',
+                'path',
+                'os',
+                'child_process',
+                'stream',
+              ],
+              notDependOnLibsWithTags: ['scope:desktop', 'platform:node'],
+            },
             {
               sourceTag: 'platform:universal',
               onlyDependOnLibsWithTags: ['platform:universal'],
@@ -533,11 +573,7 @@ export default [
   {
     basePath: import.meta.dirname,
     files: desktopModelEditors,
-    ignores: [
-      ...tests,
-      'apps/desktop/src/renderer/state/useLiveModelBridge.ts',
-      'apps/desktop/src/renderer/state/useEditorSession.ts',
-    ],
+    ignores: tests,
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -545,9 +581,8 @@ export default [
         ...runtimeImportSyntax(rendererSensorsPattern, rendererSensorsMessage),
         {
           selector:
-            'CallExpression[callee.type="MemberExpression"]:matches([callee.property.name=/^(applyCommittedTransaction|reloadDocument)$/], [callee.property.value=/^(applyCommittedTransaction|reloadDocument)$/])',
-          message:
-            'The editor session and live model bridge adopt external documents and replay committed transactions.',
+            'CallExpression[callee.type="MemberExpression"]:matches([callee.property.name=/^(applyCommittedTransaction|applyCommittedTurn|reloadDocument|createModelSession|executeOperator|applyModelPatches)$/], [callee.property.value=/^(applyCommittedTransaction|applyCommittedTurn|reloadDocument|createModelSession|executeOperator|applyModelPatches)$/])',
+          message: 'Only the CLI workspace session can commit model changes.',
         },
       ],
     },

@@ -5,7 +5,7 @@ import {
   ModelMutationError,
   type OperatorCommand,
   type EditorClient,
-} from '@evidence/model-session';
+} from '@evidence/model-session/view';
 import { ZodError } from 'zod';
 
 export function useCanvasQuickMutations(

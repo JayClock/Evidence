@@ -8,8 +8,8 @@ export { createStarterModels } from './starterModels.js';
 export {
   AgentLaunchUnavailableError,
   type AgentLaunchSelection,
-} from '@evidence/runtime';
-export { createLocalConfig } from '@evidence/runtime';
+} from '@evidence/runtime/native';
+export { createLocalConfig } from '@evidence/runtime/native';
 export { startMcpBridgeRuntime } from './mcpBridgeRuntime.js';
 export { registerMcpIpc } from './mcpIpcHandlers.js';
 export {

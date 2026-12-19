@@ -1,3 +1,4 @@
+import { desktopBoundary } from '../../tools/workspace-rules/desktop-bundle.mjs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -10,7 +11,7 @@ import { defineConfig } from 'vite';
  * library that also ships a disk or MCP adapter.
  */
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [desktopBoundary(), react(), tailwindcss()],
   optimizeDeps: { exclude: ['libavoid-js'] },
   resolve: {
     // Override Forge's default so linked workspace packages stay source, not optimized deps.

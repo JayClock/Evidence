@@ -106,3 +106,29 @@ it('rejects a receipt from another operation or session', () => {
       parseResponse({ ...response, result: { ...result, ...changes } }, r),
     ).toThrow();
 });
+
+it('admits local HTTP targets but refuses embedded credentials and query strings', () => {
+  const debug = (baseUrl: string) =>
+    parameters['debug.start'].safeParse({
+      sessionId: 'w',
+      revision: 1,
+      chainId: '12345678-1234-4123-8123-123456789abc',
+      flowId: 'sign',
+      target: { mode: 'backend', baseUrl },
+    }).success;
+  for (const origin of [
+    'http://127.0.0.1:4012',
+    'https://[::1]/service',
+    'http://localhost',
+    'https://orders',
+  ])
+    expect(debug(origin)).toBe(true);
+  for (const origin of [
+    'https://user@host',
+    'file:///tmp',
+    'http://localhost?token=fake',
+    'http://localhost#secret',
+    'http://',
+  ])
+    expect(debug(origin)).toBe(false);
+});

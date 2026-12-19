@@ -13,6 +13,7 @@ export const workspaceMethods = [
   'model.lineage',
   'check.run',
   'story.compare',
+  'story.deleteImpact',
   'story.step',
   'debug.start',
   'debug.invoke',

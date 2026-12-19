@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { createLocalConfig } from '@evidence/runtime';
+import { createLocalConfig } from '@evidence/runtime/native';
 
-import { isDraft as isRuntimeDraft } from '@evidence/runtime';
+import { isDraft as isRuntimeDraft } from '@evidence/runtime/native';
 import { modelDirectoryExists, workspacePaths } from '@evidence/model-io';
 import { type DomainModelDocument } from '@evidence/schema';
 

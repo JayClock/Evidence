@@ -5,7 +5,7 @@ import {
   type McpPatchInput,
   type McpPatchResult,
   type McpScreenshot,
-} from '@evidence/mcp';
+} from '@evidence/mcp/bridge';
 import type { McpRendererMethod } from '@evidence/desktop-contracts/mcpIpc';
 
 /** Only geometry crosses the renderer boundary. */

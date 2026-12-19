@@ -1,8 +1,5 @@
-import { useMemo, useState } from 'react';
-import {
-  analyzeStoryDeleteImpact,
-  type EditorClient,
-} from '@evidence/model-session';
+import { useMemo, useEffect, useState } from 'react';
+import type { EditorClient } from '@evidence/model-session/view';
 import type { DomainModelDocument } from '@evidence/schema';
 import { Button, Checkbox, WorkbenchDialog } from '@evidence/desktop-ui-kit';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
@@ -26,14 +23,50 @@ export function StoryDeleteDialog({
   const [deleteJourneys, setJourneys] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState('');
-  const impact = useMemo(
-    () =>
-      analyzeStoryDeleteImpact(document, storyId, {
-        recycleDomainRefs,
-        deleteJourneys,
-      }),
+  const input = useMemo(
+    () => ({ document, storyId, recycleDomainRefs, deleteJourneys }),
     [document, storyId, recycleDomainRefs, deleteJourneys],
   );
+  const [result, setResult] = useState<{
+    input: typeof input;
+    impact?: Awaited<ReturnType<EditorClient['deleteImpact']>>;
+    error?: string;
+  }>();
+  useEffect(() => {
+    let active = true;
+    void session
+      .deleteImpact(input.storyId, {
+        recycleDomainRefs: input.recycleDomainRefs,
+        deleteJourneys: input.deleteJourneys,
+      })
+      .then(
+        (impact) => {
+          if (active) setResult({ input, impact });
+        },
+        () => {
+          if (active)
+            setResult({ input, error: '无法核对删除影响，请刷新工作区。' });
+        },
+      );
+    return () => {
+      active = false;
+    };
+  }, [session, input]);
+  const impact = result?.input === input ? result.impact : undefined;
+  if (!impact)
+    return (
+      <WorkbenchDialog
+        size="lg"
+        title="删除故事影响分析"
+        description="正在核对依赖"
+        busy={false}
+        onClose={onClose}
+      >
+        <div role="status">
+          {(result?.input === input && result.error) || '正在核对删除影响…'}
+        </div>
+      </WorkbenchDialog>
+    );
   const names = new Map(
     [
       ...document.entities,

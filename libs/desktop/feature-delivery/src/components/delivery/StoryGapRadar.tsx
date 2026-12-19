@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { rootEntries } from '@evidence/api/delivery';
 import { auditUnpairedRequests } from '@evidence/model-core';
-import { type EditorClient } from '@evidence/model-session';
+import { type EditorClient } from '@evidence/model-session/view';
 import type { DomainModelDocument } from '@evidence/schema';
 import {
   Badge,

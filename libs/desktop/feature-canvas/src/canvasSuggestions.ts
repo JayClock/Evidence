@@ -16,7 +16,7 @@ import {
 import {
   selectionOperators,
   type SelectionOperator,
-} from '@evidence/model-session';
+} from '@evidence/model-session/view';
 import {
   isRoleEntity,
   isContractContext,

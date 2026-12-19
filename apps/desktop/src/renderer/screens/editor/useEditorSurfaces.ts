@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CameraFollowMode } from '@evidence/canvas-interaction';
-import type { EditorView } from '@evidence/model-session';
+import type { EditorView } from '@evidence/model-session/view';
 import { toast } from '@evidence/desktop-ui-kit';
 import { type CanvasViewportMemory } from '@evidence/desktop-feature-canvas';
 import { useWorkspaceLayoutState } from '../../state/useWorkspaceLayoutState';

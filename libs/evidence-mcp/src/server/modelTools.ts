@@ -13,13 +13,13 @@ import {
 import {
   EntityRefSchema,
   findEntityByRef,
-  MODEL_OPERATORS,
+  operatorContracts,
   ModelMutationError,
   type ModelOperatorName,
   type ModelPatchRequest,
   type ModelPatchResult,
   type OperatorCommand,
-} from '@evidence/model-session';
+} from '@evidence/model-session/contracts';
 import {
   createDomainGraph,
   deriveContextMapGraph,
@@ -39,7 +39,7 @@ import {
 export type {
   ModelPatchRequest,
   ModelPatchResult,
-} from '@evidence/model-session';
+} from '@evidence/model-session/contracts';
 
 const internalOperators = ['review_dispute', 'rename_ubiquitous_term'] as const;
 export type McpModelOperatorName = Exclude<
@@ -47,13 +47,13 @@ export type McpModelOperatorName = Exclude<
   (typeof internalOperators)[number]
 >;
 export const MCP_MODEL_OPERATOR_NAMES = (
-  Object.keys(MODEL_OPERATORS) as ModelOperatorName[]
+  Object.keys(operatorContracts) as ModelOperatorName[]
 ).filter(
   (name): name is McpModelOperatorName =>
     !(internalOperators as readonly string[]).includes(name),
 );
 const operatorDefinitions = MCP_MODEL_OPERATOR_NAMES.map(
-  (name) => MODEL_OPERATORS[name],
+  (name) => operatorContracts[name],
 );
 export const MODEL_TOOL_NAMES = {
   matchBusinessArchetype: 'match_business_archetype',

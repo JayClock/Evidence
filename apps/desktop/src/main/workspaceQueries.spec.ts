@@ -65,6 +65,26 @@ it('projects the saved workspace, runs steps in a window-owned chain, and reject
     await expect(
       story.load({ ...input, preferredFlowId: ' ' }),
     ).rejects.toThrow();
+    const impact = await host.invoke(1, handle, 'story.deleteImpact', {
+      revision: 0,
+      storyId: 'payment',
+    });
+    expect(impact).toMatchObject({
+      revision: 0,
+      data: { removedIds: expect.arrayContaining(['payment']) },
+    });
+    const credentials = crypto.randomUUID();
+    await expect(
+      host.invoke(1, handle, 'debug.start', {
+        revision: 0,
+        flowId: flow.flowId,
+        chainId: crypto.randomUUID(),
+        target: {
+          mode: 'backend',
+          baseUrl: 'http://localhost/?token=' + credentials,
+        },
+      }),
+    ).rejects.toThrow();
     const id = crypto.randomUUID();
     const initial = await chainDebug.startSession({
       id,

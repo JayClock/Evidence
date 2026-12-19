@@ -1,3 +1,4 @@
+import { desktopBoundary } from '../../tools/workspace-rules/desktop-bundle.mjs';
 import { defineConfig } from 'vite';
 
 /**
@@ -17,6 +18,7 @@ const SOURCE_CONDITIONS = [
 
 export default defineConfig({
   plugins: [
+    desktopBoundary('main'),
     {
       name: 'prism-uri-template-commonjs',
       enforce: 'pre',

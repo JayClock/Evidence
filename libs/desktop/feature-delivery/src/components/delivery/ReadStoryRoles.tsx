@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReadRouteBinding } from '@evidence/desktop-contracts/delivery';
-import type { EditorClient } from '@evidence/model-session';
+import type { EditorClient } from '@evidence/model-session/view';
 import type { ReadStoryAST } from '@evidence/schema';
 import { Checkbox } from '@evidence/desktop-ui-kit';
 

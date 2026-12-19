@@ -1,3 +1,4 @@
+import { desktopBoundary } from '../../tools/workspace-rules/desktop-bundle.mjs';
 import { defineConfig } from 'vite';
 
 /**
@@ -8,6 +9,7 @@ import { defineConfig } from 'vite';
  * would emit `.vite/build/index.js`. Pin the name the window code loads.
  */
 export default defineConfig({
+  plugins: [desktopBoundary()],
   resolve: {
     conditions: [
       '@evidence/source',

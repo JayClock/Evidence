@@ -28,7 +28,7 @@ import {
   type DomainGraph,
   type EntityStoryRef,
 } from '@evidence/model-core';
-import type { ModelSelection } from '@evidence/model-session';
+import type { ModelSelection } from '@evidence/model-session/view';
 import type { CardinalityAST } from '@evidence/schema';
 import { InlineName } from './InlineName';
 

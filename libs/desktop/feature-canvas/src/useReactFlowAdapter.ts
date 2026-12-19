@@ -21,7 +21,7 @@ import {
   selectedNodeIdsOf,
   selectedEdgeIdOf,
   type ModelSelection,
-} from '@evidence/model-session';
+} from '@evidence/model-session/view';
 import {
   relationshipCapabilities,
   type DomainGraph,

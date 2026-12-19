@@ -10,7 +10,7 @@ import {
   type McpBridgeContext,
   EvidenceMcpError,
   type McpPatchResult,
-} from '@evidence/mcp';
+} from '@evidence/mcp/bridge';
 
 import {
   EVIDENCE_MCP_IPC_CHANNELS,

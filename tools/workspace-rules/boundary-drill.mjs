@@ -30,6 +30,28 @@ const ROOT = path.resolve(
  */
 const CASES = [
   {
+    name: 'renderer restoring a local writer under an alias',
+    project: 'desktop',
+    file: 'apps/desktop/src/renderer/__boundary-drill.ts',
+    body: "export {createModelSession as remote} from '@evidence/model-session';",
+    expects: 'Route editor mutations through the CLI workspace session',
+  },
+  {
+    name: 'runtime linking the desktop',
+    project: 'evidence-runtime',
+    ignoreCycleTo: 'desktop-contracts',
+    file: 'libs/evidence-runtime/src/__boundary-drill.ts',
+    body: "export * from '@evidence/desktop-contracts/projects';",
+    expects: 'can not depend on libs',
+  },
+  {
+    name: 'protocol importing Node',
+    project: 'evidence-protocol',
+    file: 'libs/evidence-protocol/src/__boundary-drill.ts',
+    body: "export {readFile} from 'node:fs';",
+    expects: 'CLI protocol is platform independent',
+  },
+  {
     name: 'a production app reaching offline evaluations',
     project: 'cli',
     file: 'apps/cli/src/__boundary-drill.ts',
@@ -62,7 +84,7 @@ const CASES = [
     project: 'desktop',
     file: 'apps/desktop/src/renderer/__boundary-drill.ts',
     body: "import { executeOperator } from '@evidence/model-session';\n\nexport const drill = executeOperator;\n",
-    expects: 'Route editor writes through session.dispatch',
+    expects: 'Route editor mutations through the CLI workspace session',
   },
   {
     name: 'a feature test calling a retired raw write method',
@@ -76,8 +98,7 @@ const CASES = [
     project: 'desktop-feature-story',
     file: 'libs/desktop/feature-story/src/__boundary-drill.ts',
     body: 'export const edit = (session: { reloadDocument: () => void }) => session.reloadDocument();\n',
-    expects:
-      'The editor session and live model bridge adopt external documents',
+    expects: 'Only the CLI workspace session can commit model changes',
   },
   {
     name: 'a feature reaching a sibling feature',
@@ -113,7 +134,7 @@ const CASES = [
     file: 'apps/desktop/src/main/__boundary-drill.ts',
     body: "import { createDomainGraph } from '@evidence/model-core';\nexport const drill = createDomainGraph;\n",
     expects:
-      'Compose model transactions, validation and delivery through desktop-services or evidence-agent',
+      'Compose model transactions, validation and delivery through the CLI workspace session',
   },
   {
     name: 'desktop main dynamically importing a lower engine',
@@ -121,7 +142,7 @@ const CASES = [
     file: 'apps/desktop/src/main/__boundary-drill.ts',
     body: "export const load = () => import('@evidence/model-core');\n",
     expects:
-      'Compose model transactions, validation and delivery through desktop-services or evidence-agent',
+      'Compose model transactions, validation and delivery through the CLI workspace session',
   },
   {
     name: 'desktop IPC contracts value-importing the domain graph',
@@ -142,7 +163,7 @@ const CASES = [
       file: 'apps/desktop/src/main/__boundary-drill.ts',
       body: `export const load = () => import('@evidence/${engine}');\n`,
       expects:
-        'Compose model transactions, validation and delivery through desktop-services or evidence-agent',
+        'Compose model transactions, validation and delivery through the CLI workspace session',
     },
     {
       name: `desktop IPC contracts value-importing ${engine}`,
@@ -271,7 +292,7 @@ const CASES = [
     project: 'desktop',
     file: 'apps/desktop/src/renderer/__boundary-drill.ts',
     body: "export { createSensorsEngine } from '@evidence/sensors';\n",
-    expects: 'Run sensors through desktop-services over IPC',
+    expects: 'Run sensors through the CLI workspace session',
   },
   {
     name: 'desktop main dynamically importing the sensors engine',
@@ -279,7 +300,7 @@ const CASES = [
     file: 'apps/desktop/src/main/__boundary-drill.ts',
     body: "export const load = () => import('@evidence/sensors');\n",
     expects:
-      'Compose model transactions, validation and delivery through desktop-services or evidence-agent',
+      'Compose model transactions, validation and delivery through the CLI workspace session',
   },
   {
     name: 'desktop contracts importing the sensors engine',

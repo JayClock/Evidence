@@ -7,11 +7,17 @@ import {
 } from '@evidence/schema';
 import type { ModelSessionEvent } from './types.js';
 import {
-  createModelSelection,
   type ModelSession,
   type TurnCheckpoint,
-  type SelectionActions,
 } from './createModelSession.js';
+import {
+  createModelSelection,
+  type SelectionActions,
+} from './modelSelection.js';
+import type {
+  analyzeStoryDeleteImpact,
+  StoryDeleteOptions,
+} from '../mutations/storyCascadeGc.js';
 import type { OperatorCommand } from '../operators/registry.js';
 
 export type EditorView = SelectionActions &
@@ -28,6 +34,10 @@ export type EditorView = SelectionActions &
   >;
 /** A window can request an edit but cannot apply it. */
 export type EditorClient = EditorView & {
+  deleteImpact: (
+    storyId: string,
+    options: StoryDeleteOptions,
+  ) => Promise<ReturnType<typeof analyzeStoryDeleteImpact>>;
   requestEdit: (command: OperatorCommand) => Promise<boolean>;
   undo: () => Promise<boolean>;
   redo: () => Promise<boolean>;

@@ -3,7 +3,7 @@ import {
   EntityRefSchema,
   resolveEntityInDraft,
   StoryReviewFocusSchema,
-} from '@evidence/model-session';
+} from '@evidence/model-session/contracts';
 import {
   DomainIdSchema,
   EntityIdSchema,

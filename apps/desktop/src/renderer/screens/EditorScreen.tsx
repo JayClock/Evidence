@@ -6,7 +6,10 @@ import {
 } from '@evidence/desktop-feature-canvas';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, GitBranch, Sparkles } from 'lucide-react';
-import { type EditorSnapshot, primaryNodeIdOf } from '@evidence/model-session';
+import {
+  type EditorSnapshot,
+  primaryNodeIdOf,
+} from '@evidence/model-session/view';
 import {
   projectBoundaryIndependence,
   alignStoryVariations,

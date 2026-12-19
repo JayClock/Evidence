@@ -29,7 +29,26 @@ const path = z
   .min(1)
   .max(32768)
   .refine((s) => !s.includes('\0'));
-const target = z.httpUrl();
+// Debugging also targets loopback, private IPs and service names without a public suffix.
+const target = z
+  .string()
+  .max(2048)
+  .refine((value) => {
+    if (
+      value !== value.trim() ||
+      value.includes('?') ||
+      value.includes('#') ||
+      value.includes(String.fromCharCode(92)) ||
+      !/^https?:[/][/]/i.test(value)
+    )
+      return false;
+    try {
+      const url = new URL(value);
+      return !!url.hostname && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  }, 'Expected an HTTP(S) service URL without credentials, query or fragment');
 export const parameters = {
   initialize: z.strictObject({ version, buildId: id.optional() }),
   shutdown: empty,
@@ -102,6 +121,13 @@ export const parameters = {
     ...flow,
     variantId: id.optional(),
     checkpointId: id.optional(),
+  }),
+  'story.deleteImpact': z.strictObject({
+    ...query,
+    storyId: id,
+    recycleDomainRefs: z.array(id).optional(),
+    deleteJourneys: z.boolean().optional(),
+    cascade: z.boolean().optional(),
   }),
   'story.step': z.strictObject({ ...flow, stepRef: id }),
   'story.project': z.strictObject({ ...query, flowId: id.optional() }),

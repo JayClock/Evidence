@@ -1,4 +1,4 @@
-import { matchesCanvasFocus } from '@evidence/model-session';
+import { matchesCanvasFocus } from '@evidence/model-session/view';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import type { CanvasAiIntent } from '@evidence/desktop-contracts/canvas';
 import {
