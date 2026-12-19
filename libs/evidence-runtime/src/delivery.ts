@@ -51,9 +51,12 @@ export async function planAndDeliver(
   root: string,
   options: DeliveryOptions,
   isCurrent: () => boolean,
+  expectedDigest?: string,
 ): Promise<DeliveryResult> {
   const { workspace, document, sourceDigest, rulePaths } =
     await deliverySource(root);
+  if (expectedDigest !== undefined && expectedDigest !== sourceDigest)
+    throw Error('SOURCE_CHANGED');
   const inputs = readWorkspaceDeliverableInputs(workspace, options);
   const guard = createWorkspaceRevisionGuard(workspace, {
     sourceDigest,

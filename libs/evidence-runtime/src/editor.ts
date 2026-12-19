@@ -16,6 +16,7 @@ import {
 import type { Request } from '@evidence/protocol';
 import {
   compactCanonicalJson,
+  assertValidDomainModel,
   type DomainModelDocument,
 } from '@evidence/schema';
 import { acquireWorkspaceLease } from './lease.js';
@@ -30,6 +31,7 @@ export type EditRequest = Extract<
   Request,
   {
     method:
+      | 'story.syncReads'
       | 'model.apply'
       | 'model.undo'
       | 'model.redo'
@@ -60,6 +62,7 @@ export interface WorkspaceEditor {
     canUndo: boolean;
     canRedo: boolean;
   };
+  hasOperation(id: string): boolean;
   edit(request: EditRequest): EditReceipt;
   flush(): Promise<EditorState>;
   close(discard?: boolean): Promise<void>;
@@ -169,6 +172,7 @@ export async function openEditor(
         canUndo: model.canUndo(),
         canRedo: model.canRedo(),
       }),
+      hasOperation: (id) => receipts.has(id),
       edit(request) {
         const { operationId, expectedRevision } = request.params;
         if (closing || closed || request.params.sessionId !== sessionId)
@@ -201,6 +205,12 @@ export async function openEditor(
             } as OperatorCommand);
             if (transaction)
               receipt.data = { createdIds: transaction.createdIds };
+            break;
+          }
+          case 'story.syncReads': {
+            const readStories = synthesizeReadStories(before, hypermedia);
+            assertValidDomainModel({ ...before, readStories });
+            model.syncReads(readStories);
             break;
           }
           case 'model.undo':

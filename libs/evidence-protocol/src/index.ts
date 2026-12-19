@@ -2,7 +2,11 @@ import { z } from 'zod';
 
 export const VERSION = { major: 1, minor: 0 } as const;
 export const MAX_FRAME_BYTES = 4 * 1024 * 1024;
-const id = z.string().trim().min(1).max(512);
+const id = z
+  .string()
+  .min(1)
+  .max(512)
+  .refine((value) => value === value.trim());
 const counter = z.int().nonnegative();
 const jsonObject = z.record(z.string(), z.json());
 const version = z.strictObject({
@@ -33,8 +37,9 @@ export const parameters = {
     readOnly: z.boolean().optional(),
   }),
   'workspace.create': z.strictObject({
-    root: path,
+    root: path.optional(),
     name: id,
+    modelId: id.optional(),
     templateId: id.optional(),
   }),
   'workspace.saveDraft': z.strictObject({ ...mutation, destination: path }),

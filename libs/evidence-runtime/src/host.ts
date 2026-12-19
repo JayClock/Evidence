@@ -1,0 +1,446 @@
+import { randomUUID } from 'node:crypto';
+import { realpathSync } from 'node:fs';
+import {
+  MAX_FRAME_BYTES,
+  event,
+  type Method,
+  type Request,
+} from '@evidence/protocol';
+import {
+  compactCanonicalJson,
+  deriveModelId,
+  createEmptyDomainModel,
+} from '@evidence/schema';
+import { acceptWorkspace } from './acceptance.js';
+import { startChainDebug } from './chainDebugService.js';
+import { planAndDeliver, reviewRemovals } from './delivery.js';
+import { openEditor, EditorError, type WorkspaceEditor } from './editor.js';
+import { previewDelivery } from './preview.js';
+import { checkModel, inspectModel, projectModel } from './queries.js';
+import { runJourney, simulateStory } from './simulation.js';
+import { loadStorySnapshot } from './storyService.js';
+import { createStarterModels } from './starterModels.js';
+import {
+  createDraft,
+  isDraft,
+  createWorkspace,
+  workspaceFingerprint,
+} from './workspaces.js';
+
+export const capabilities: Method[] = [
+  'shutdown',
+  'workspace.open',
+  'workspace.create',
+  'workspace.snapshot',
+  'workspace.saveDraft',
+  'story.syncReads',
+  'workspace.flush',
+  'workspace.close',
+  'model.apply',
+  'model.undo',
+  'model.redo',
+  'checkpoint.create',
+  'checkpoint.restore',
+  'assumption.resolve',
+  'check.run',
+  'model.compile',
+  'model.inspect',
+  'model.lineage',
+  'story.project',
+  'story.simulate',
+  'journey.run',
+  'delivery.preview',
+  'delivery.verify',
+  'delivery.diff',
+  'delivery.export',
+  'acceptance.run',
+  'debug.run',
+  'task.cancel',
+  'events.resume',
+];
+type Notification = ReturnType<typeof event.parse>;
+type Pending = { controller: AbortController; done: Promise<void> };
+type Entry = {
+  editor: WorkspaceEditor;
+  baseline: ReturnType<WorkspaceEditor['snapshot']>['document'];
+  seq: number;
+  events: Notification[];
+  tasks: Map<string, Pending>;
+  seen: Set<string>;
+  exports: Map<string, { key: string; receipt: unknown }>;
+  clients: number;
+};
+const json = (value: unknown) => JSON.parse(JSON.stringify(value));
+export function createRuntimeHost(
+  notify: (message: Notification) => void,
+  options: { drafts?: string; templates?: string } = {},
+) {
+  const starters = options.templates
+    ? createStarterModels(options.templates)
+    : undefined;
+  const sessions = new Map<string, Entry>();
+  function emit(
+    entry: Entry,
+    revision: number,
+    type: Notification['params']['type'],
+    data: unknown = {},
+    taskId?: string,
+  ) {
+    const { sessionId } = entry.editor.state();
+    const message = event.parse({
+      jsonrpc: '2.0',
+      method: 'event',
+      params: {
+        sessionId,
+        revision,
+        seq: entry.seq + 1,
+        type,
+        data: json(data),
+        taskId,
+      },
+    });
+    if (Buffer.byteLength(JSON.stringify(message)) > MAX_FRAME_BYTES) {
+      message.params.type = 'failed';
+      message.params.data = { code: 'FRAME_TOO_LARGE' };
+    }
+    entry.seq++;
+    entry.events.push(message);
+    if (entry.events.length > 128) entry.events.shift();
+    notify(message);
+  }
+  async function open(root: string, readOnly = false) {
+    const real = realpathSync(root);
+    for (const entry of sessions.values())
+      if (
+        entry.editor.root === real &&
+        entry.editor.state().readOnly === readOnly
+      ) {
+        entry.clients++;
+        return entry.editor.state();
+      }
+    if (sessions.size >= 64) throw Error('SESSION_LIMIT');
+    const editor = await openEditor(real, {
+      readOnly,
+      applied: (state) => emit(entry, state.revision, 'applied'),
+      persisted: (saved) =>
+        emit(entry, saved.revision, 'persisted', {
+          sourceDigest: saved.sourceDigest,
+        }),
+      status: (status) => {
+        if (status.kind === 'conflict' || status.kind === 'failed')
+          emit(entry, status.revision, status.kind);
+      },
+    });
+    const entry: Entry = {
+      editor,
+      baseline: editor.snapshot().document,
+      seq: 0,
+      events: [],
+      tasks: new Map(),
+      seen: new Set(),
+      exports: new Map(),
+      clients: 1,
+    };
+    sessions.set(editor.state().sessionId, entry);
+    return editor.state();
+  }
+  async function close(entry: Entry, discard = false) {
+    for (const task of entry.tasks.values()) task.controller.abort();
+    await Promise.allSettled(
+      [...entry.tasks.values()].map((task) => task.done),
+    );
+    await entry.editor.close(discard);
+    sessions.delete(entry.editor.state().sessionId);
+  }
+  function start(
+    entry: Entry,
+    taskId: string,
+    execute: (signal: AbortSignal) => Promise<unknown>,
+  ) {
+    if (entry.seen.has(taskId)) throw Error('TASK_ID_REUSED');
+    if (entry.tasks.size >= 8 || entry.seen.size >= 10000)
+      throw Error('TASK_LIMIT');
+    const { sessionId, revision } = entry.editor.state();
+    entry.seen.add(taskId);
+    const controller = new AbortController();
+    const done = Promise.resolve()
+      .then(() => execute(controller.signal))
+      .then((data) => {
+        controller.signal.throwIfAborted();
+        emit(entry, revision, 'completed', data, taskId);
+      })
+      .catch(() =>
+        emit(
+          entry,
+          revision,
+          controller.signal.aborted ? 'cancelled' : 'failed',
+          {},
+          taskId,
+        ),
+      )
+      .finally(() => {
+        entry.tasks.delete(taskId);
+      });
+    entry.tasks.set(taskId, { controller, done });
+    return { sessionId, taskId, accepted: true };
+  }
+  async function handle(request: Request): Promise<unknown> {
+    if (request.method === 'workspace.open')
+      return open(request.params.root, request.params.readOnly);
+    if (request.method === 'workspace.create') {
+      const {
+        root,
+        name,
+        templateId = 'blank',
+        modelId = deriveModelId(name),
+      } = request.params;
+      const template = starters
+        ?.listProjectTemplates()
+        .find((t) => t.id === templateId);
+      if (!template && templateId !== 'blank')
+        throw Error('TEMPLATE_UNAVAILABLE');
+      const doc =
+        template && starters
+          ? starters.createStarterDocument(template.id, { modelId, name })
+          : createEmptyDomainModel({ name, id: modelId });
+      if (root) {
+        await createWorkspace(root, doc);
+        return open(root);
+      }
+      if (!options.drafts) throw Error('DRAFT_UNAVAILABLE');
+      return open((await createDraft(options.drafts, doc)).root);
+    }
+    if (!('sessionId' in request.params)) throw Error('METHOD_NOT_FOUND');
+    const { sessionId } = request.params;
+    const entry = sessions.get(sessionId);
+    if (!entry) throw Error('SESSION_CLOSED');
+    const { editor } = entry;
+    const { revision, sourceDigest, document, readOnly } = editor.snapshot();
+    const root = editor.root;
+    const view = (data: unknown) => ({
+      sessionId,
+      revision,
+      sourceDigest,
+      data: json(data),
+    });
+    const requireSaved = async () => {
+      const state = await editor.flush();
+      if ((await workspaceFingerprint(root)) !== state.sourceDigest)
+        throw new EditorError('SOURCE_CHANGED', revision);
+      return state.sourceDigest;
+    };
+    if ('revision' in request.params && request.params.revision !== revision)
+      throw new EditorError('REVISION_CONFLICT', revision);
+    if (
+      readOnly &&
+      (request.method === 'acceptance.run' || request.method === 'debug.run')
+    )
+      throw Error('READ_ONLY');
+    switch (request.method) {
+      case 'workspace.snapshot':
+        return view({
+          ...editor.snapshot(),
+          root,
+          draft: isDraft(root, options.drafts),
+          seq: entry.seq,
+        });
+      case 'workspace.flush':
+        return editor.flush();
+      case 'workspace.close':
+        if (entry.clients > 1) entry.clients--;
+        else await close(entry, request.params.discard);
+        return {};
+      case 'events.resume': {
+        const { after } = request.params;
+        const snapshotRequired =
+          after > entry.seq || after < entry.seq - entry.events.length;
+        return {
+          seq: entry.seq,
+          snapshotRequired,
+          events: snapshotRequired
+            ? []
+            : entry.events.filter((e) => e.params.seq > after),
+        };
+      }
+      case 'story.syncReads':
+      case 'model.apply':
+      case 'model.undo':
+      case 'model.redo':
+      case 'assumption.resolve':
+      case 'checkpoint.create':
+      case 'checkpoint.restore':
+        if (entry.exports.has(request.params.operationId))
+          throw Error('OPERATION_ID_REUSED');
+        return editor.edit(request);
+      case 'model.inspect':
+        return view(inspectModel(root, document));
+      case 'model.compile':
+        return view({ document: projectModel(document, 'compile') });
+      case 'model.lineage':
+        return view({ document: projectModel(document, 'lineage') });
+      case 'check.run': {
+        const { report, pendingAssumptions } = checkModel(
+          document,
+          request.params.scope,
+        );
+        return view({
+          ...report,
+          pendingAssumptions,
+          valid:
+            report.valid &&
+            !(request.params.strict && pendingAssumptions.length),
+        });
+      }
+      case 'story.project':
+        return view(
+          await loadStorySnapshot({
+            rootPath: root,
+            document,
+            preferredFlowId: request.params.flowId,
+          }),
+        );
+      case 'story.simulate': {
+        const { flowId, changes } = request.params;
+        const { stepRef, triggerId } = changes;
+        if (
+          typeof stepRef !== 'string' ||
+          (triggerId !== undefined && typeof triggerId !== 'string')
+        )
+          throw Error('INVALID_PARAMS');
+        return view(simulateStory(root, document, flowId, stepRef, triggerId));
+      }
+      case 'journey.run':
+        return view(runJourney(root, document, request.params.flowId));
+      case 'delivery.preview':
+        return view(
+          await previewDelivery({
+            rootPath: root,
+            revision,
+            document,
+            baseDocument: entry.baseline,
+          }),
+        );
+      case 'delivery.diff':
+        await requireSaved();
+        return {
+          ...view(await reviewRemovals(root)),
+          sourceDigest: editor.state().sourceDigest,
+        };
+      case 'delivery.verify': {
+        const digest = await requireSaved();
+        const { plan, differences } = await planAndDeliver(
+          root,
+          { openapi: true, tests: true, verify: true },
+          () => editor.state().revision === revision,
+          digest,
+        );
+        return {
+          ...view({
+            differences,
+            pendingAssumptions: plan.pendingAssumptions,
+            valid:
+              !differences.length &&
+              !(request.params.strict && plan.pendingAssumptions.length),
+          }),
+          sourceDigest: digest,
+        };
+      }
+      case 'workspace.saveDraft':
+      case 'delivery.export': {
+        const { operationId, expectedRevision } = request.params;
+        if (readOnly) throw Error('READ_ONLY');
+        if (editor.hasOperation(operationId))
+          throw Error('OPERATION_ID_REUSED');
+        const key = compactCanonicalJson([request.method, request.params]);
+        const prior = entry.exports.get(operationId);
+        if (prior) {
+          if (prior.key !== key) throw Error('OPERATION_ID_REUSED');
+          return prior.receipt;
+        }
+        if (expectedRevision !== revision)
+          throw new EditorError('REVISION_CONFLICT', revision);
+        if (entry.exports.size >= 10000) throw Error('SESSION_OPERATION_LIMIT');
+        const digest = await requireSaved();
+        if (request.method === 'workspace.saveDraft') {
+          if (!isDraft(root, options.drafts)) throw Error('NOT_DRAFT');
+          const saved = await createWorkspace(
+            request.params.destination,
+            document,
+            { githubWorkflows: false },
+          );
+          const receipt = {
+            sessionId,
+            operationId,
+            revision,
+            data: { root: saved.root },
+          };
+          entry.exports.set(operationId, { key, receipt });
+          return receipt;
+        }
+        const { confirmRemoval } = request.params;
+        const { plan } = await planAndDeliver(
+          root,
+          {
+            openapi: true,
+            tests: true,
+            removal: confirmRemoval ? { confirm: confirmRemoval } : undefined,
+          },
+          () => editor.state().revision === revision,
+          digest,
+        );
+        const receipt = {
+          sessionId,
+          operationId,
+          revision,
+          data: { stats: plan.stats },
+        };
+        entry.exports.set(operationId, { key, receipt });
+        emit(entry, revision, 'delivered');
+        return receipt;
+      }
+      case 'task.cancel': {
+        const { taskId } = request.params;
+        const task = entry.tasks.get(taskId);
+        task?.controller.abort();
+        return { sessionId, taskId, accepted: !!task };
+      }
+      case 'acceptance.run': {
+        await requireSaved();
+        const { taskId, target, scope, asOf } = request.params;
+        return start(entry, taskId, (signal) =>
+          acceptWorkspace(root, { signal, scope, asOf, targetUrl: target }),
+        );
+      }
+      case 'debug.run': {
+        const { taskId, flowId, target } = request.params;
+        return start(entry, taskId, async (signal) => {
+          const chain = await startChainDebug(
+            {
+              rootPath: root,
+              document,
+              id: randomUUID(),
+              flowId,
+              target: target
+                ? { mode: 'backend', baseUrl: target }
+                : { mode: 'stub' },
+            },
+            signal,
+          );
+          try {
+            return { snapshot: chain.snapshot() };
+          } finally {
+            await chain.close();
+          }
+        });
+      }
+      default:
+        throw Error('METHOD_NOT_FOUND');
+    }
+  }
+  return {
+    handle,
+    async shutdown(discard = false) {
+      for (const entry of sessions.values()) await close(entry, discard);
+    },
+  };
+}

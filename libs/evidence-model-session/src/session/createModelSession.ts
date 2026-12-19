@@ -80,6 +80,7 @@ export interface ModelSession {
     transactions: readonly CommittedOperatorTransaction[],
     turn: ModelTurn,
   ): void;
+  syncReads(readStories: DomainModelDocument['readStories']): void;
   captureCheckpoint(turnId: string): void;
   getCheckpoints(): readonly TurnCheckpoint[];
   restoreCheckpoint(turnId: string, position?: 'before' | 'after'): boolean;
@@ -328,6 +329,15 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     return true;
   };
   return {
+    syncReads(readStories) {
+      assertWritable();
+      if (!equalJsonData(document.readStories, readStories))
+        commit({
+          before: document,
+          after: freeze({ ...document, readStories }, true),
+          transactions: [],
+        });
+    },
     getDocument: () => document,
     getGraph,
     getSelection: () => selection,

@@ -1,8 +1,14 @@
-import { randomUUID } from 'node:crypto';
+import {
+  createRuntimeHost,
+  capabilities,
+  EditorError,
+} from '@evidence/runtime';
+import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import type { Readable, Writable } from 'node:stream';
 import {
   failure,
+  chunk,
   methods,
   parseRequest,
   parseResponse,
@@ -35,14 +41,24 @@ async function* frames(input: Readable) {
   if (length)
     yield length > MAX_FRAME_BYTES ? null : buffer.subarray(0, length);
 }
-function errorReply(id: string | number | null, code: number, message: string) {
+function errorReply(
+  id: string | number | null,
+  code: number,
+  message: string,
+  currentRevision?: number,
+) {
   return failure.parse({
     jsonrpc: '2.0',
     id,
     error: {
       code,
       message,
-      data: { code: message, retryable: false, correlationId: randomUUID() },
+      data: {
+        code: message,
+        retryable: message === 'WORKSPACE_BUSY',
+        currentRevision,
+        correlationId: randomUUID(),
+      },
     },
   });
 }
@@ -52,87 +68,172 @@ export async function serve(
   output: Writable = process.stdout,
 ) {
   let initialized = false;
-  async function send(value: unknown) {
+  let pending = Promise.resolve();
+  let queued = 0;
+  function send(value: unknown) {
     const frame = JSON.stringify(value);
     if (Buffer.byteLength(frame) > MAX_FRAME_BYTES)
       throw Error('FRAME_TOO_LARGE');
-    if (!output.write(frame + '\n')) await once(output, 'drain');
-  }
-  for await (const bytes of frames(input)) {
-    if (!bytes) {
-      await send(errorReply(null, -32600, 'FRAME_TOO_LARGE'));
-      continue;
-    }
-    let value: unknown;
-    try {
-      value = JSON.parse(
-        new TextDecoder('utf8', { fatal: true }).decode(bytes),
-      );
-    } catch {
-      await send(errorReply(null, -32700, 'PARSE_ERROR'));
-      continue;
-    }
-    if (
-      !value ||
-      typeof value !== 'object' ||
-      !('jsonrpc' in value) ||
-      value.jsonrpc !== '2.0' ||
-      !('id' in value) ||
-      !('method' in value) ||
-      typeof value.method !== 'string' ||
-      !(
-        (typeof value.id === 'string' &&
-          value.id.trim() &&
-          value.id.length <= 512) ||
-        (typeof value.id === 'number' &&
-          Number.isSafeInteger(value.id) &&
-          value.id >= 0)
-      )
-    ) {
-      await send(errorReply(null, -32600, 'INVALID_REQUEST'));
-      continue;
-    }
-    const id = value.id;
-    if (!methods.some((name) => name === value.method)) {
-      await send(errorReply(id, -32601, 'METHOD_NOT_FOUND'));
-      continue;
-    }
-    let request: Request;
-    try {
-      request = parseRequest(value);
-    } catch {
-      await send(errorReply(id, -32602, 'INVALID_PARAMS'));
-      continue;
-    }
-    const success = (result: unknown) =>
-      send(parseResponse({ jsonrpc: '2.0', id, result }, request));
-    if (request.method === 'initialize') {
-      if (initialized) {
-        await send(errorReply(id, -32600, 'ALREADY_INITIALIZED'));
-        continue;
-      }
-      if (request.params.buildId && request.params.buildId !== buildId) {
-        await send(errorReply(id, -32000, 'BUILD_MISMATCH'));
-        continue;
-      }
-      await success({
-        version: VERSION,
-        buildId,
-        capabilities: ['shutdown'],
-        maxFrameBytes: MAX_FRAME_BYTES,
+    if (queued >= 128) throw Error('OUTPUT_LIMIT');
+    queued++;
+    pending = pending
+      .then(async () => {
+        if (!output.write(frame + '\n')) await once(output, 'drain');
+      })
+      .finally(() => {
+        queued--;
       });
-      initialized = true;
-      continue;
-    }
-    if (!initialized) {
-      await send(errorReply(id, -32002, 'NOT_INITIALIZED'));
-      continue;
-    }
-    if (request.method === 'shutdown') {
-      await success({});
-      return 0;
-    }
-    await send(errorReply(id, -32601, 'METHOD_NOT_FOUND'));
+    return pending;
   }
-  return 0;
+  const host = createRuntimeHost(
+    (message) => {
+      try {
+        void send(message).catch(() => input.destroy());
+      } catch {
+        input.destroy();
+      }
+    },
+    {
+      drafts: process.env.EVIDENCE_DRAFTS_DIR,
+      templates: process.env.EVIDENCE_STARTERS_DIR,
+    },
+  );
+  try {
+    for await (const bytes of frames(input)) {
+      if (!bytes) {
+        await send(errorReply(null, -32600, 'FRAME_TOO_LARGE'));
+        continue;
+      }
+      let value: unknown;
+      try {
+        value = JSON.parse(
+          new TextDecoder('utf8', { fatal: true }).decode(bytes),
+        );
+      } catch {
+        await send(errorReply(null, -32700, 'PARSE_ERROR'));
+        continue;
+      }
+      if (
+        !value ||
+        typeof value !== 'object' ||
+        !('jsonrpc' in value) ||
+        value.jsonrpc !== '2.0' ||
+        !('id' in value) ||
+        !('method' in value) ||
+        typeof value.method !== 'string' ||
+        !(
+          (typeof value.id === 'string' &&
+            value.id.trim() &&
+            value.id.trim() === value.id &&
+            value.id.length <= 512) ||
+          (typeof value.id === 'number' &&
+            Number.isSafeInteger(value.id) &&
+            value.id >= 0)
+        )
+      ) {
+        await send(errorReply(null, -32600, 'INVALID_REQUEST'));
+        continue;
+      }
+      const id = value.id;
+      if (!methods.some((name) => name === value.method)) {
+        await send(errorReply(id, -32601, 'METHOD_NOT_FOUND'));
+        continue;
+      }
+      let request: Request;
+      try {
+        request = parseRequest(value);
+      } catch {
+        await send(errorReply(id, -32602, 'INVALID_PARAMS'));
+        continue;
+      }
+      const success = async (result: unknown) => {
+        const response = parseResponse(
+          { jsonrpc: '2.0', id, result: JSON.parse(JSON.stringify(result)) },
+          request,
+        );
+        const bytes = Buffer.from(JSON.stringify(response));
+        if (bytes.length <= MAX_FRAME_BYTES) return send(response);
+        if (!('result' in response)) throw Error('FRAME_TOO_LARGE');
+        const { sessionId, revision } = response.result;
+        const size = 1024 * 1024;
+        const count = Math.ceil(bytes.length / size);
+        const sha256 = createHash('sha256').update(bytes).digest('hex');
+        for (let index = 0; index < count; index++)
+          await send({
+            jsonrpc: '2.0',
+            method: 'chunk',
+            params: {
+              id,
+              ...chunk.parse({
+                sessionId,
+                revision,
+                index,
+                count,
+                sha256,
+                content: bytes
+                  .subarray(index * size, (index + 1) * size)
+                  .toString('base64'),
+              }),
+            },
+          });
+      };
+      if (request.method === 'initialize') {
+        if (initialized) {
+          await send(errorReply(id, -32600, 'ALREADY_INITIALIZED'));
+          continue;
+        }
+        if (request.params.buildId && request.params.buildId !== buildId) {
+          await send(errorReply(id, -32000, 'BUILD_MISMATCH'));
+          continue;
+        }
+        await success({
+          version: VERSION,
+          buildId,
+          capabilities,
+          maxFrameBytes: MAX_FRAME_BYTES,
+        });
+        initialized = true;
+        continue;
+      }
+      if (!initialized) {
+        await send(errorReply(id, -32002, 'NOT_INITIALIZED'));
+        continue;
+      }
+      try {
+        if (request.method === 'shutdown') {
+          await host.shutdown();
+          await success({});
+          return 0;
+        }
+        if (!capabilities.includes(request.method)) {
+          await send(errorReply(id, -32601, 'METHOD_NOT_FOUND'));
+          continue;
+        }
+        await success(await host.handle(request));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        const code =
+          error instanceof EditorError
+            ? error.code
+            : /^[A-Z][A-Z_]+$/.test(message)
+              ? message
+              : message.startsWith('WORKSPACE_BUSY:')
+                ? 'WORKSPACE_BUSY'
+                : 'OPERATION_FAILED';
+        await send(
+          errorReply(
+            id,
+            -32001,
+            code,
+            error instanceof EditorError ? error.currentRevision : undefined,
+          ),
+        );
+      }
+    }
+    await host.shutdown();
+    return 0;
+  } finally {
+    await host.shutdown(true);
+    await pending;
+  }
 }
