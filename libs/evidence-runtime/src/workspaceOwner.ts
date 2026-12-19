@@ -11,10 +11,7 @@ export class WorkspaceQueue {
     const keys = [...new Set(ids.flat())].sort();
     if (!keys.length) keys.push('draft');
     const prior = keys.map((key) => this.tails.get(key));
-    const done = Promise.withResolvers<void>();
-    for (const key of keys) this.tails.set(key, done.promise);
-    try {
-      await Promise.all(prior);
+    const result = Promise.all(prior).then(() => {
       // A missing target can be created by a predecessor. Existing identities
       // must not change while a request waits behind another operation.
       for (const [i, root] of roots.entries()) {
@@ -22,12 +19,21 @@ export class WorkspaceQueue {
         if (ids[i].some((key, j) => actual[j] !== key))
           throw Error('SOURCE_CHANGED');
       }
-      return await work();
+      return work();
+    });
+    // Queue tails are barriers only. Return the operation error to its caller
+    // without poisoning the next task or relying on Promise.withResolvers.
+    const done = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    for (const key of keys) this.tails.set(key, done);
+    try {
+      return await result;
     } finally {
       for (const key of keys) {
-        if (this.tails.get(key) === done.promise) this.tails.delete(key);
+        if (this.tails.get(key) === done) this.tails.delete(key);
       }
-      done.resolve();
     }
   }
 
