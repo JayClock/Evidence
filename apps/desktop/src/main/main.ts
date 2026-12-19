@@ -151,11 +151,14 @@ const startApplication = async (): Promise<void> => {
       if (success) app.quit();
     });
   });
-  const storyIpc = registerStoryIpc({ ownsProject: ownsEditorProject });
+  const storyIpc = registerStoryIpc({
+    ownsProject: ownsEditorProject,
+    runtime: cliSupervisor,
+  });
   const aiConfigIpc = registerAiConfigIpc(aiConfig, agentIpc.resetModels);
   app.once('will-quit', () => aiConfigIpc.dispose());
   app.once('will-quit', () => storyIpc.dispose());
-  registerDeliveryIpc(ownsEditorProject);
+  registerDeliveryIpc(ownsEditorProject, cliSupervisor);
   app.once('will-quit', registerChainDebugIpc(ownsEditorProject));
   registerSettingsIpc({
     ownsProject: ownsEditorProject,

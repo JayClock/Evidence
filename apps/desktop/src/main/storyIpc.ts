@@ -2,6 +2,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ipcMain, type WebContents } from 'electron';
 import { loadStorySnapshot } from '@evidence/desktop-services';
+import type { createCliSupervisor } from './cliSupervisor';
 import type { DomainModelDocument } from '@evidence/schema';
 import {
   STORY_IPC_CHANNELS,
@@ -12,13 +13,16 @@ import {
 export interface StoryIpcOptions {
   readModel?: (rootPath: string) => Promise<DomainModelDocument>;
   ownsProject?: (sender: WebContents, rootPath: string) => boolean;
+  runtime?: ReturnType<typeof createCliSupervisor>;
 }
 
 export const registerStoryIpc = ({
   readModel,
   ownsProject = () => true,
+  runtime,
 }: StoryIpcOptions = {}) => {
   const pending = new Map<WebContents, string>();
+  const handles = new Map<WebContents, string>();
   ipcMain.handle(
     STORY_IPC_CHANNELS.LOAD,
     async ({ sender }, input: StoryLoadInput): Promise<StorySnapshot> => {
@@ -38,6 +42,29 @@ export const registerStoryIpc = ({
       const snapshotId = randomUUID();
       pending.set(sender, snapshotId);
       try {
+        if (runtime) {
+          let handle = handles.get(sender);
+          if (!handle) {
+            const attached = await runtime.attach(
+              sender.id,
+              rootPath,
+              (event) => {
+                if (!sender.isDestroyed())
+                  sender.send('evidence:runtime:event', event);
+              },
+            );
+            handle = String(attached.handle);
+            handles.set(sender, handle);
+          }
+          const attached = await runtime.invoke(
+            sender.id,
+            handle,
+            'story.project',
+            { revision: 0, flowId: preferredFlowId },
+          );
+          const data = (attached as { data?: StorySnapshot }).data;
+          return { snapshotId, ...(data ?? { flows: [] }) };
+        }
         const snapshot = await loadStorySnapshot(
           { rootPath, preferredFlowId, document },
           readModel,
@@ -57,6 +84,7 @@ export const registerStoryIpc = ({
   return {
     dispose: () => {
       pending.clear();
+      handles.clear();
       ipcMain.removeHandler(STORY_IPC_CHANNELS.LOAD);
     },
   };
