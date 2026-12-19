@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { Assumption } from '@evidence/schema';
 import { AssumptionCard } from './AssumptionCard';
@@ -19,50 +19,43 @@ const assumption: Assumption = {
   targetRefs: [{ storyId: 'procurement', stepId: 'step-2' }],
 };
 
-it('shows the recommendation and alternatives with their effects and applies an option in one click', () => {
+it('opens discussion without resolving and confirms only the shown choice', () => {
   const onResolve = vi.fn();
+  const onDiscuss = vi.fn();
   render(
-    <AssumptionCard assumption={assumption} canRewrite onResolve={onResolve} />,
+    <AssumptionCard
+      assumption={assumption}
+      onResolve={onResolve}
+      onDiscuss={onDiscuss}
+    />,
   );
-  const choices = within(screen.getByRole('group', { name: '选择业务口径' }));
-  const recommended = choices.getByRole('button', {
-    name: /确认当前口径.*周五交付/,
-  });
-  const alternative = choices.getByRole('button', {
-    name: /下周一交付.*增加两个备货日/,
-  });
-  expect(recommended).toHaveTextContent('周末前完成收货。');
-  expect(alternative).toBeVisible();
-  expect(screen.getByText(assumption.rationale)).not.toBeVisible();
-  fireEvent.click(alternative);
-  fireEvent.click(recommended);
-  expect(onResolve.mock.calls).toEqual([
-    [
-      {
-        id: assumption.id,
-        action: 'select_alternative',
-        alternativeId: 'monday',
-      },
-    ],
-    [{ id: assumption.id, action: 'confirm' }],
-  ]);
+  expect(screen.getByText(/当前口径 · 周五交付/)).toBeVisible();
+  expect(screen.getByText('周末前完成收货。')).toBeVisible();
+  expect(screen.getByText(assumption.rationale)).toBeVisible();
+  expect(screen.queryByRole('button', { name: /下周一交付/ })).toBeNull();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '补充意图' }));
+  expect(onDiscuss).toHaveBeenCalledOnce();
+  expect(onResolve).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '沿用当前口径' }));
+  expect(onResolve).toHaveBeenCalledExactlyOnceWith('confirm');
 });
 
-it('accepts a custom choice from its own disclosure', () => {
+it('shows historical decisions and only offers reopening', () => {
   const onResolve = vi.fn();
   render(
-    <AssumptionCard assumption={assumption} canRewrite onResolve={onResolve} />,
+    <AssumptionCard
+      assumption={{
+        ...assumption,
+        status: 'user_overridden',
+        currentChoice: '周二交付',
+      }}
+      onResolve={onResolve}
+      onDiscuss={vi.fn()}
+    />,
   );
-  fireEvent.click(screen.getByText('填写其他口径'));
-  const submit = screen.getByRole('button', { name: '按新口径修订' });
-  expect(submit).toBeDisabled();
-  fireEvent.change(screen.getByRole('textbox', { name: '其他业务口径' }), {
-    target: { value: ' 周二交付 ' },
-  });
-  fireEvent.click(submit);
-  expect(onResolve).toHaveBeenCalledExactlyOnceWith({
-    id: assumption.id,
-    action: 'override',
-    choice: '周二交付',
-  });
+  expect(screen.getByText('已拍板 · 周二交付')).toBeVisible();
+  expect(screen.queryByRole('button', { name: '补充意图' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '重新审阅' }));
+  expect(onResolve).toHaveBeenCalledExactlyOnceWith('reopen');
 });

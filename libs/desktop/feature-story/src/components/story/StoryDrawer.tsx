@@ -37,11 +37,7 @@ import {
   StoryScriptView,
   type StoryEngineeringNavigation,
 } from './StoryScriptView';
-import type {
-  Assumption,
-  AssumptionResolution,
-  StoryReviewRequest,
-} from '@evidence/schema';
+import type { Assumption, StoryReviewRequest } from '@evidence/schema';
 import type { ReactNode } from 'react';
 import { DisputePlaybackPane } from './DisputePlaybackPane';
 import { disputeStepIn } from '../../state/disputeStepIn';
@@ -92,12 +88,20 @@ interface StoryDrawerProps {
   onReviewStep?: (sequence: number) => void;
   diff?: StoryProjectionDiff;
   assumptions?: readonly Assumption[];
-  revisingAssumptionId?: string;
-  revisedAssumptionId?: string;
-  onResolveAssumption?: (resolution: AssumptionResolution) => void;
+  onResolveAssumption?: (resolution: {
+    id: string;
+    action: 'confirm' | 'reopen';
+  }) => void;
+  onDiscussReview?: (item: Assumption, scene?: StoryScene) => void;
+  onDiscussDispute?: (
+    item: { id: string; title: string },
+    scene: StoryScene,
+  ) => void;
   disputes?: NonNullable<StoryPlaybackController['projection']>['disputes'];
   onReviewDispute?: (id: string, status: 'accepted' | 'gap_reported') => void;
-  onReviewRequest?: (request: StoryReviewRequest) => void | Promise<boolean>;
+  onReviewRequest?: (
+    request: Extract<StoryReviewRequest, { kind: 'dispute' }>,
+  ) => void | Promise<boolean>;
   onRename?: RenameSemanticTerm;
   checkpointControl?: ReactNode;
   reviewJump?: StoryLocationRequest;
@@ -143,9 +147,9 @@ export const StoryDrawer = ({
   onReviewStep,
   diff,
   assumptions,
-  revisingAssumptionId,
-  revisedAssumptionId,
   onResolveAssumption,
+  onDiscussReview,
+  onDiscussDispute,
   disputes = playback.projection?.disputes,
   onReviewDispute,
   onReviewRequest,
@@ -556,6 +560,13 @@ export const StoryDrawer = ({
             disputes={records}
             disabled={busy}
             onReview={onReviewDispute}
+            onDiscuss={
+              onDiscussDispute &&
+              ((dispute) => {
+                transport.stop();
+                onDiscussDispute(dispute, item);
+              })
+            }
             onFix={
               onReviewRequest &&
               ((disputeId) => {
@@ -904,10 +915,8 @@ export const StoryDrawer = ({
               onComment={openComment}
               diff={diff}
               assumptions={assumptions}
-              revisingAssumptionId={revisingAssumptionId}
-              revisedAssumptionId={revisedAssumptionId}
               onResolveAssumption={onResolveAssumption}
-              canRewrite={!!onReviewRequest}
+              onDiscussReview={onDiscussReview}
               busy={busy}
               engineering={engineering}
               renderEngineering={renderEngineering}

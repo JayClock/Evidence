@@ -16,6 +16,12 @@ import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
+import { DraftRestore } from '@evidence/desktop-ui-chat';
+import {
+  EditorReviewProposal,
+  type ReviewSource,
+} from './EditorReviewProposal';
+import type { EditorReview } from './useEditorReview';
 import type { EditorPlayback } from './useEditorPlayback';
 
 const canvasFocus = { kind: 'canvas' } as const;
@@ -23,6 +29,8 @@ export const EditorAiComposer = ({
   state,
   surfaces,
   modeling,
+  review,
+  locateReviewSource,
   navigation,
   playback,
   initialPrompt,
@@ -31,6 +39,8 @@ export const EditorAiComposer = ({
   state: EditorSessionState;
   surfaces: EditorSurfaces;
   modeling: EditorModeling;
+  review: EditorReview;
+  locateReviewSource: (source: ReviewSource) => void;
   navigation: CanvasNavigation;
   playback: EditorPlayback;
   initialPrompt?: string;
@@ -81,7 +91,12 @@ export const EditorAiComposer = ({
       playback.story.scene,
     ],
   );
-  const label = canvasFocusLabel(state.graph, activeFocus);
+  const label = review.subject
+    ? `${review.subject.label}${review.subject.sequence ? ` · 第 ${review.subject.sequence} 步` : ''}`
+    : canvasFocusLabel(state.graph, activeFocus);
+  const reviewBlocked =
+    !!review.subject &&
+    (state.persistence.kind === 'conflict' || !!state.reloadError);
   const focusForMessage = useCallback(
     (messageId: string): InquiryFocus | undefined => {
       const targets = changedTargetsByMessageId.get(messageId);
@@ -107,8 +122,20 @@ export const EditorAiComposer = ({
     [focusForMessage, focusInquiry],
   );
   const resolveLabel = useCallback(
-    (focus: AgentTurnFocus) => canvasFocusLabel(state.graph, focus),
-    [state.graph],
+    (focus: AgentTurnFocus) => {
+      const discussion = focus.kind === 'canvas' && focus.reviewDiscussion;
+      if (!discussion) return canvasFocusLabel(state.graph, focus);
+      const { target, sequence } = discussion;
+      const label =
+        target.kind === 'assumption'
+          ? state.document.assumptions?.find(({ id }) => id === target.id)
+              ?.summary
+          : target.kind === 'dispute'
+            ? state.document.disputes?.find(({ id }) => id === target.id)?.title
+            : '业务步骤';
+      return `${label ?? '业务审阅'}${sequence ? ` · 第 ${sequence} 步` : ''}`;
+    },
+    [state.document, state.graph],
   );
   const selectFocus = useCallback(
     (focus: AgentTurnFocus) => {
@@ -120,15 +147,15 @@ export const EditorAiComposer = ({
   );
   return (
     <AgentComposer
-      agent={agent}
-      activeFocus={activeFocus}
+      agent={review.subject ? { ...agent, stop: review.stop } : agent}
+      activeFocus={review.subject ? canvasFocus : activeFocus}
       label={label}
       emptyModel={!state.document.entities.length}
       suggestions={suggestions}
       dispatchIntent={dispatchIntent}
       retryLastTurn={retryLastTurn}
       error={dock.error}
-      modelActionsBlocked={modelActionsBlocked}
+      modelActionsBlocked={modelActionsBlocked || reviewBlocked}
       commandBarRef={surfaces.commandBarRef}
       threadOpen={threadOpen}
       openCanvasAi={openCanvasAi}
@@ -136,12 +163,39 @@ export const EditorAiComposer = ({
       expandConversation={modeling.expandConversation}
       focusComposer={modeling.focusComposer}
       onDismissFocus={
-        whatIfFocus ? () => dismissWhatIfFocus(whatIfFocus) : undefined
+        review.subject
+          ? () => review.exit(true)
+          : whatIfFocus
+            ? () => dismissWhatIfFocus(whatIfFocus)
+            : undefined
       }
       checkpoints={checkpoints}
       onOpenStory={surfaces.enterStoryReview}
       initialPrompt={initialPrompt}
-      composerDraft={modeling.composerDraft}
+      composerDraft={review.subject ? undefined : modeling.composerDraft}
+      reviewDraft={review.restoreDraft}
+      reviewScope={review.scope}
+      sendReview={review.subject ? review.send : undefined}
+      onReviewDraftEdit={review.subject ? review.editDraft : undefined}
+      renderAssistantMessageFooter={(messageId) => {
+        const receipt = review.receipts.get(messageId);
+        return (
+          receipt && (
+            <EditorReviewProposal
+              receipt={receipt}
+              onApprove={review.approve}
+              onDeny={review.deny}
+              blocked={
+                modelActionsBlocked ||
+                reviewBlocked ||
+                (!!receipt.proposal.preview && !review.aiAvailable)
+              }
+              revision={state.persistenceRevision}
+              onLocate={locateReviewSource}
+            />
+          )
+        );
+      }}
       startAiDraft={startAiDraft}
       ready={ai?.status !== null}
       startImportedSketch={modeling.startImportedSketch}
@@ -150,16 +204,37 @@ export const EditorAiComposer = ({
       onLocateMessage={locate}
       resolveFocusLabel={resolveLabel}
       onSelectFocus={selectFocus}
-      aiConfigured={ai?.aiConfigured}
+      aiConfigured={review.subject ? review.aiAvailable : ai?.aiConfigured}
       onConfigureAi={ai?.openBuiltinSettings}
       onConfigureExternal={ai?.openExternalSettings}
       settings={
-        ai && (
-          <>
-            <AiModelStatusPill size="xs" />
-            <AgentSwitch />
-          </>
-        )
+        <>
+          {review.subject && (
+            <div className="w-full space-y-1 text-xs">
+              <p className="font-medium">{label}</p>
+              <p className="text-muted-foreground">
+                关闭工作区会丢弃本次讨论的原话和未发草稿。
+              </p>
+              {review.unsupportedAgent && (
+                <p role="status">受控审阅需要支持 Evidence MCP 的对话引擎。</p>
+              )}
+              {review.notice && <p role="status">{review.notice}</p>}
+              {review.recentInput && (
+                <DraftRestore
+                  draft={review.recentInput}
+                  onRestore={() => review.restore(review.recentInput!)}
+                  onDiscard={review.discardRecentInput}
+                />
+              )}
+            </div>
+          )}
+          {ai && (
+            <>
+              <AiModelStatusPill size="xs" />
+              <AgentSwitch />
+            </>
+          )}
+        </>
       }
       renderDock={(id, content) => (
         <CanvasConversationDock
@@ -169,13 +244,16 @@ export const EditorAiComposer = ({
           session={{
             hasMessages: agent.messages.length > 0,
             onClose: closeCanvasAi,
-            onClear: agent.reset,
+            onClear: () => {
+              review.clear();
+              agent.reset();
+            },
             content,
           }}
           focusLabel={label}
-          whatIf={activeFocus.kind === 'what_if'}
+          whatIf={!review.subject && activeFocus.kind === 'what_if'}
           busy={agent.running}
-          onStop={agent.stop}
+          onStop={review.subject ? review.stop : agent.stop}
         />
       )}
     />

@@ -7,11 +7,13 @@ type Dispute = NonNullable<BusinessStoryProjection['disputes']>[number];
 export function DisputePlaybackPane({
   disputes,
   onReview,
+  onDiscuss,
   onFix,
   onJump,
   disabled,
 }: {
   disputes: readonly Dispute[];
+  onDiscuss?: (dispute: Dispute) => void;
   onReview?: (id: string, status: 'accepted' | 'gap_reported') => void;
   onFix?: (id: string) => void;
   onJump?: (storyId: string, stepId: string) => void;
@@ -83,6 +85,15 @@ export function DisputePlaybackPane({
               <p className="text-warning">{dispute.suggestedGapFix}</p>
             )}
             <div className="flex flex-wrap gap-2">
+              {onDiscuss && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  onClick={() => onDiscuss(dispute)}
+                >
+                  和 AI 核对
+                </Button>
+              )}
               {hasGap ? (
                 <Button
                   size="xs"

@@ -190,6 +190,7 @@ export type ThreadComponents = {
   renderUserMessageHeader?: (messageId: string) => ReactNode;
   renderAssistantMessageFooter?: (messageId: string) => ReactNode;
   renderAssistantActionBarExtra?: (messageId: string) => ReactNode;
+  canReloadMessage?: (messageId: string) => boolean;
 };
 
 const messageGroupBy = groupPartByType({
@@ -223,7 +224,12 @@ const taskAwareGroupBy = (
 
 export type ThreadComposerProps = Pick<
   ComposerPrimitive.Input.Props,
-  'aria-label' | 'aria-keyshortcuts' | 'onFocus' | 'autoFocus' | 'placeholder'
+  | 'aria-label'
+  | 'aria-keyshortcuts'
+  | 'onFocus'
+  | 'onChange'
+  | 'autoFocus'
+  | 'placeholder'
 > & {
   ComposerExtra?: ComponentType;
   formLabel?: string;
@@ -684,7 +690,9 @@ const AssistantMessage: FC = () => {
 };
 
 const AssistantActionBar: FC = () => {
-  const { renderAssistantActionBarExtra } = useContext(ThreadComponentsContext);
+  const { renderAssistantActionBarExtra, canReloadMessage } = useContext(
+    ThreadComponentsContext,
+  );
   const messageId = useAuiState((s) => s.message.id);
   const extra = renderAssistantActionBarExtra?.(messageId);
   return (
@@ -728,7 +736,12 @@ const AssistantActionBar: FC = () => {
           </Button>
         </ActionBarPrimitive.FeedbackNegative>
       </AuiIf>
-      <AuiIf condition={(s) => s.thread.capabilities.reload}>
+      <AuiIf
+        condition={(s) =>
+          s.thread.capabilities.reload &&
+          (canReloadMessage?.(messageId) ?? true)
+        }
+      >
         <ActionBarPrimitive.Reload asChild>
           <Button type="button" variant="ghost" size="xs">
             <RefreshCwIcon aria-hidden className="size-3.5" />

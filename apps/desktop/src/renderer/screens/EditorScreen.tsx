@@ -56,6 +56,8 @@ import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
 import { WorkbenchTopBar } from './editor/WorkbenchTopBar';
 import { StoryFirstStage } from './editor/StoryFirstStage';
 import { EditorAiComposer } from './editor/EditorAiComposer';
+import { useEditorReview } from './editor/useEditorReview';
+import type { ReviewSource } from './editor/EditorReviewProposal';
 import { AgentSessionProvider } from '../state/AgentSessionState';
 import { CompanionGraphPane } from './editor/CompanionGraphPane';
 import { WorkbenchSplitter } from './editor/WorkbenchSplitters';
@@ -141,6 +143,7 @@ const EditorWorkspace = ({
   const { state, flush, reloadFromDisk } = session;
   const modeling = useEditorModeling(state, surfaces);
   const { liveModel, modelActionsBlocked } = modeling;
+  const review = useEditorReview(state, surfaces, modeling);
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
   const [preflightInitiallyExpanded, setPreflightInitiallyExpanded] =
     useState(false);
@@ -212,6 +215,34 @@ const EditorWorkspace = ({
       playback.locate({ flowId, stepKey, item: { kind, id }, source: 'review' })
     )
       showLocatedStory();
+  };
+  const locateReviewSource = (source: ReviewSource) => {
+    const flows = playback.localFlows;
+    const flow = [
+      flows.find(({ flowId }) => flowId === selectedFlowId),
+      ...flows,
+    ].find((candidate) =>
+      candidate?.steps.some(
+        (step) =>
+          step.storyId === source.storyId &&
+          step.stepId === source.stepId &&
+          (candidate.journey || step.origin === 'local'),
+      ),
+    );
+    const step = flow?.steps.find(
+      (entry) =>
+        entry.storyId === source.storyId &&
+        entry.stepId === source.stepId &&
+        (flow.journey || entry.origin === 'local'),
+    );
+    if (flow && step)
+      playback.locate({
+        flowId: flow.flowId,
+        stepKey: step.ref,
+        fieldName: source.fieldName,
+        engineering: false,
+        source: 'receipt',
+      });
   };
   const navigation = useCanvasNavigation(
     state,
@@ -825,6 +856,8 @@ const EditorWorkspace = ({
                 state={state}
                 surfaces={surfaces}
                 modeling={modeling}
+                review={review}
+                locateReviewSource={locateReviewSource}
                 navigation={navigation}
                 playback={playback}
                 initialPrompt={initialPrompt}
@@ -889,6 +922,30 @@ const EditorWorkspace = ({
               source={comparisonSource}
               graph={state.graph}
               edits={state.session}
+              revision={state.persistenceRevision}
+              onDiscussReview={(assumption, scene) =>
+                review.open({
+                  label: `待确认 · ${assumption.summary}`,
+                  target: { kind: 'assumption', id: assumption.id },
+                  ...(scene &&
+                    selectedFlowId && {
+                      flowId: selectedFlowId,
+                      step: { storyId: scene.storyId, stepId: scene.stepId },
+                      sequence: scene.stepIndex,
+                    }),
+                })
+              }
+              onDiscussDispute={(dispute, scene) =>
+                review.open({
+                  label: `核对举证 · ${dispute.title}`,
+                  target: { kind: 'dispute', id: dispute.id },
+                  ...(selectedFlowId && {
+                    flowId: selectedFlowId,
+                    step: { storyId: scene.storyId, stepId: scene.stepId },
+                    sequence: scene.stepIndex,
+                  }),
+                })
+              }
               allowModelAction={surfaces.allowModelAction}
               checkpoint={modeling.checkpoints.latest}
               onRevertRename={
@@ -945,8 +1002,7 @@ const EditorWorkspace = ({
               clearWhatIfFocus={surfaces.clearWhatIfFocus}
               aiConfigured={ai?.aiConfigured}
               onConfigureAi={ai?.openSettings}
-              running={modeling.agent.running}
-              modelActionsBlocked={modelActionsBlocked}
+              modelActionsBlocked={modelActionsBlocked || externalConflict}
               dispatchIntent={modeling.dispatchIntent}
               gapSlotPrompt={gapSlotPrompt}
               story={story}
@@ -983,6 +1039,29 @@ const EditorWorkspace = ({
                       <span className="hidden @min-[560px]/workspace:inline">
                         对比变化点
                       </span>
+                    </Button>
+                  )}
+                  {story.scene && story.projection?.source === 'authored' && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => {
+                        const scene = story.scene;
+                        if (!scene || !selectedFlowId) return;
+                        const step = {
+                          storyId: scene.storyId,
+                          stepId: scene.stepId,
+                        };
+                        review.open({
+                          label: '核对本步',
+                          target: { kind: 'step', ...step },
+                          flowId: selectedFlowId,
+                          step,
+                          sequence: scene.stepIndex,
+                        });
+                      }}
+                    >
+                      核对本步
                     </Button>
                   )}
                   {chainAction}

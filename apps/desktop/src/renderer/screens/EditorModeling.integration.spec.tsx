@@ -39,7 +39,11 @@ import {
   loadStorySnapshot,
   previewDelivery as livePreviewOf,
 } from '@evidence/runtime';
-import type { AgentSessionState } from '@evidence/desktop-contracts/agentIpc';
+import type {
+  AgentPromptInput,
+  AgentSessionState,
+  ReviewProposal,
+} from '@evidence/desktop-contracts/agentIpc';
 import {
   commodityRfpRoot,
   deliveryDecisionId,
@@ -47,6 +51,36 @@ import {
   loadStoryLensScenario,
   paymentDecisionId,
 } from '../../../tests/fixtures/storyLensCutover';
+
+function reviewReply(
+  input: AgentPromptInput,
+  content: Pick<
+    ReviewProposal,
+    'suggestion' | 'sources' | 'currentChoice' | 'preview'
+  >,
+): ReviewProposal {
+  const discussion =
+    input.focus?.kind === 'canvas' && input.focus.reviewDiscussion;
+  assert(discussion);
+  const { revision, target, flowId, step, sequence } = discussion;
+  return {
+    revision,
+    target,
+    flowId,
+    step,
+    sequence,
+    requestId: input.turnId!,
+    rootPath: input.rootPath,
+    original: input.text,
+    ...content,
+  };
+}
+
+function sendReviewText(text: string) {
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  fireEvent.change(input, { target: { value: text } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+}
 
 it.each([
   { id: paymentDecisionId, title: '付款申请多久有效？', step: 2 },
@@ -84,21 +118,25 @@ it.each([
       String(step),
     );
     const actions = within(card);
-    fireEvent.click(actions.getByRole('button', { name: /48 小时/ }));
+    fireEvent.click(actions.getByRole('button', { name: '补充意图' }));
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    expect(input).toHaveFocus();
+    expect(api.calls.prompt).toHaveLength(0);
+    fireEvent.change(input, { target: { value: '为什么需要确认？' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
     await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
     expect(api.calls.prompt[0]?.focus).toMatchObject({
-      reviewRequest: {
-        kind: 'assumption',
-        resolution: {
-          id,
-          action: 'select_alternative',
-          alternativeId: 'two-days',
-        },
+      kind: 'canvas',
+      readOnly: true,
+      reviewDiscussion: {
+        target: { kind: 'assumption', id },
+        sequence: step,
       },
     });
+    expect(api.calls.prompt[0]?.focus).not.toHaveProperty('reviewRequest');
     expect(api.calls.persistence).toHaveLength(0);
 
-    const confirm = actions.getByRole('button', { name: /^确认当前口径/ });
+    const confirm = actions.getByRole('button', { name: '沿用当前口径' });
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
     expect(
@@ -646,15 +684,11 @@ describe('Editor modeling and patch review', () => {
       expect(await drawer.findByText('签署即生效')).toBeVisible();
       fireEvent.click(
         drawer.getByRole('button', {
-          name: mode === 'batch' ? '全部按当前口径确认' : /^确认当前口径/,
+          name: mode === 'batch' ? '全部按当前口径确认' : '沿用当前口径',
         }),
       );
       expect(
-        (
-          await drawer.findAllByRole('button', {
-            name: /已拍板.*双方签署时生效/,
-          })
-        )[0],
+        (await drawer.findAllByText('已拍板 · 双方签署时生效'))[0],
       ).toBeVisible();
       expect(inbox.getByText('暂无待确认项')).toBeVisible();
       expect(badge).not.toBeInTheDocument();
@@ -688,7 +722,7 @@ describe('Editor modeling and patch review', () => {
   );
 
   it.each(['select_alternative', 'override'] as const)(
-    'shows inline progress while the main conversation applies %s',
+    'W2/W7 authorizes the exact %s preview, then reopens and undoes it',
     async (action) => {
       const document = createDesktopStoryFixture();
       const story = document.stories[0]!;
@@ -714,12 +748,12 @@ describe('Editor modeling and patch review', () => {
           targetRefs: [{ storyId: story.id, stepId: first.id }],
         },
       ];
+      const choice =
+        action === 'select_alternative' ? '定金到账后生效' : '双方盖章后生效';
       const resolution =
         action === 'select_alternative'
           ? { id, action, alternativeId: 'deposit' }
-          : { id, action, choice: '双方盖章后生效' };
-      const choice =
-        'choice' in resolution ? resolution.choice : '定金到账后生效';
+          : { id, action, choice };
       const rewrite = {
         operator: 'upsert_stories',
         input: {
@@ -746,9 +780,38 @@ describe('Editor modeling and patch review', () => {
       const completion = new Promise<void>((resolve) => {
         finish = resolve;
       });
+      const previewId = crypto.randomUUID();
       const submit = api.agent.prompt;
       api.agent.prompt = async (input) => {
         const result = await submit(input);
+        if (input.focus?.kind === 'canvas' && input.focus.reviewDiscussion) {
+          const source = { storyId: story.id, stepId: first.id };
+          return {
+            ...result,
+            reviewProposal: reviewReply(input, {
+              currentChoice: '签署生效',
+              suggestion: {
+                kind: 'revise',
+                choice,
+                evidence: [source],
+                rules: [],
+                unresolved: [],
+              },
+              sources: [{ ...source, label: first.activity }],
+              preview: {
+                id: previewId,
+                resolution,
+                beforeChoice: '签署生效',
+                choice,
+                rules: [],
+                entities: [],
+                flows: [{ id: story.id, label: story.title }],
+                steps: [{ ...source, label: first.activity }],
+                facts: [],
+              },
+            }),
+          };
+        }
         await completion;
         const revised = executeOperator(document, rewrite).document;
         const { transaction: storyChange } = api.agentMock.commitPatch(
@@ -770,32 +833,60 @@ describe('Editor modeling and patch review', () => {
           await screen.findByRole('heading', { name: '生效条件待确认' })
         ).closest('article')!,
       );
-      if (action === 'select_alternative') {
-        fireEvent.click(card.getByRole('button', { name: /定金到账后生效/ }));
-      } else {
-        fireEvent.click(card.getByText('填写其他口径'));
-        fireEvent.change(card.getByRole('textbox', { name: '其他业务口径' }), {
-          target: { value: choice },
-        });
-        fireEvent.click(card.getByRole('button', { name: '按新口径修订' }));
-      }
-      expect(
-        await card.findByText('AI 正在按新口径修订单据与规则…'),
-      ).toBeVisible();
-      expect(api.calls.prompt[0]?.focus).toMatchObject({
+      fireEvent.click(card.getByRole('button', { name: '补充意图' }));
+      sendReviewText(choice);
+      const confirmation = await screen.findByRole('button', {
+        name: '确认这项修订',
+      });
+      expect(api.calls.prompt).toHaveLength(1);
+      expect(api.calls.persistence).toHaveLength(0);
+      fireEvent.click(confirmation);
+      fireEvent.click(confirmation);
+      await waitFor(() => expect(api.calls.prompt).toHaveLength(2));
+      expect(api.calls.prompt[1]?.focus).toMatchObject({
         kind: 'canvas',
         reviewRequest: { kind: 'assumption', resolution },
+        reviewExecution: {
+          kind: 'assumption',
+          previewId,
+          revision: api.calls.prompt[0]?.revision,
+        },
       });
-      fireEvent.click(screen.getByRole('button', { name: '收起对话' }));
-      expect(card.getByText('AI 正在按新口径修订单据与规则…')).toBeVisible();
+      expect(await screen.findByText('正在提交这项审阅…')).toBeVisible();
       await act(async () => finish());
-      expect(await card.findByText('本轮已按新口径更新')).toBeVisible();
+      expect(await screen.findByText('本次审阅已提交')).toBeVisible();
       expect(
         api.calls.persistence.at(-1)?.document.stories[0]?.steps[0]?.narration,
       ).toBe(choice);
       expect(
         screen.queryByRole('button', { name: '待确认 1' }),
       ).not.toBeInTheDocument();
+      fireEvent.click(await card.findByRole('button', { name: '重新审阅' }));
+      await waitFor(() =>
+        expect(
+          api.agentMock.liveModel()?.document.assumptions?.[0],
+        ).toMatchObject({
+          currentChoice: choice,
+          status: 'ai_assumed',
+        }),
+      );
+      const live = api.agentMock.liveModel()!;
+      await act(async () => {
+        await api.projects.request(live.editorId, 'checkpoint.restore', {
+          operationId: crypto.randomUUID(),
+          expectedRevision: live.revision,
+          checkpointId: api.calls.prompt[1]!.turnId,
+          position: 'before',
+        });
+      });
+      await waitFor(() =>
+        expect(
+          api.agentMock.liveModel()?.document.assumptions?.[0],
+        ).toMatchObject({
+          currentChoice: '签署生效',
+          status: 'ai_assumed',
+        }),
+      );
     },
   );
 

@@ -364,6 +364,9 @@ importers:
       '@evidence/desktop-native':
         specifier: workspace:*
         version: link:../../libs/desktop/native
+      '@evidence/desktop-ui-chat':
+        specifier: workspace:*
+        version: link:../../libs/desktop/ui-chat
       '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../../libs/desktop/ui-kit

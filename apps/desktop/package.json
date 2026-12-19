@@ -15,6 +15,7 @@
     "@evidence/desktop-feature-ledger": "workspace:*",
     "@evidence/desktop-feature-story": "workspace:*",
     "@evidence/desktop-native": "workspace:*",
+    "@evidence/desktop-ui-chat": "workspace:*",
     "@evidence/desktop-ui-kit": "workspace:*",
     "@evidence/mcp": "workspace:*",
     "@evidence/model-core": "workspace:*",

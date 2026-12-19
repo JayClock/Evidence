@@ -21,3 +21,8 @@ export {
   ToolCardShell,
   type ToolCardStatus,
 } from './assistant-ui/elements/tool-card.js';
+export {
+  ApprovalCard,
+  DraftRestore,
+  ReviewSources,
+} from './assistant-ui/elements/review-receipt.js';

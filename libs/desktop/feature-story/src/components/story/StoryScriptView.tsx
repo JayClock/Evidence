@@ -18,7 +18,7 @@ import {
   type StoryScene,
 } from '@evidence/model-core';
 import { Button, Card, DisclosureContent } from '@evidence/desktop-ui-kit';
-import type { Assumption, AssumptionResolution } from '@evidence/schema';
+import type { Assumption } from '@evidence/schema';
 import { AssumptionCard } from './AssumptionCard';
 import { StorySceneSheet } from './StorySceneSheet';
 import { PictogramSentenceRow } from './PictogramSentenceRow';
@@ -51,10 +51,8 @@ export function StoryScriptView({
   onComment,
   diff,
   assumptions = projection.assumptions,
-  revisingAssumptionId,
-  revisedAssumptionId,
   onResolveAssumption,
-  canRewrite,
+  onDiscussReview,
   busy,
   engineering,
   renderEngineering,
@@ -87,10 +85,11 @@ export function StoryScriptView({
   ) => void;
   diff?: StoryProjectionDiff;
   assumptions?: readonly Assumption[];
-  revisingAssumptionId?: string;
-  revisedAssumptionId?: string;
-  onResolveAssumption?: (resolution: AssumptionResolution) => void;
-  canRewrite?: boolean;
+  onResolveAssumption?: (resolution: {
+    id: string;
+    action: 'confirm' | 'reopen';
+  }) => void;
+  onDiscussReview?: (item: Assumption, scene?: StoryScene) => void;
   busy?: boolean;
   engineering?: boolean;
   onZoomDomain?: (contextRef: string) => void;
@@ -157,20 +156,25 @@ export function StoryScriptView({
     if (activeStep !== undefined) scrollToActiveStep();
   }, [activeStep, stepFocusVersion, revealVersion]);
   const cards = (target?: StoryScene) =>
-    assumptionsByScene
-      .get(target)
-      ?.map((item) => (
-        <AssumptionCard
-          key={item.id}
-          assumption={item}
-          disabled={busy}
-          canRewrite={canRewrite}
-          changed={diff?.changedAssumptionIds.includes(item.id)}
-          revising={revisingAssumptionId === item.id}
-          revised={revisedAssumptionId === item.id}
-          onResolve={onResolveAssumption}
-        />
-      ));
+    assumptionsByScene.get(target)?.map((item) => (
+      <AssumptionCard
+        key={item.id}
+        assumption={item}
+        disabled={busy}
+        changed={diff?.changedAssumptionIds.includes(item.id)}
+        onResolve={
+          onResolveAssumption &&
+          ((action) => onResolveAssumption({ id: item.id, action }))
+        }
+        onDiscuss={
+          onDiscussReview &&
+          (() => {
+            onInteraction?.();
+            onDiscussReview(item, target);
+          })
+        }
+      />
+    ));
   return (
     <div className="space-y-2">
       {cards()}

@@ -26,7 +26,8 @@ const emptyTranscript: Transcript = {
 
 /** One in-flight IPC turn per editor, with its original canvas focus. */
 export const useAgentConversation = (
-  api: Pick<EvidenceAgentApi, 'onEvent' | 'abort'>,
+  api: Pick<EvidenceAgentApi, 'onEvent' | 'abort'> &
+    Partial<Pick<EvidenceAgentApi, 'discardReviewPreview'>>,
   rootPath: string,
   executePrompt: ExecutePrompt,
 ) => {
@@ -84,7 +85,7 @@ export const useAgentConversation = (
       focus?: AgentTurnFocus,
       promptPrefix = '',
       retryOfTurnId?: string,
-    ): Promise<AgentPromptResult> => {
+    ): Promise<AgentPromptResult & { turnId?: string }> => {
       const trimmed = text.trim();
       if (!trimmed || active.current)
         return { success: false, error: '请等待当前问询结束并输入业务内容。' };
@@ -134,8 +135,17 @@ export const useAgentConversation = (
           error: error instanceof Error ? error.message : '访谈请求失败。',
         };
       }
-      if (active.current !== turn)
+      const discardPreview = () => {
+        const previewId = result.reviewProposal?.preview?.id;
+        if (previewId)
+          void api
+            .discardReviewPreview?.({ rootPath, previewId })
+            .catch(() => undefined);
+      };
+      if (active.current !== turn) {
+        discardPreview();
         return { success: false, error: '项目已切换。' };
+      }
       cancelFrame();
       const settled = result.events
         ? Object.assign(new AgentTurnMessages(), {
@@ -155,11 +165,15 @@ export const useAgentConversation = (
       );
       active.current = null;
       setRunning(false);
-      if (!result.success) return result;
+      if (!result.success || settled.interrupted || error !== null)
+        discardPreview();
       if (settled.interrupted) return { success: false, error: '本轮已取消。' };
-      return error === null ? result : { success: false, error };
+      if (!result.success) return result;
+      return error === null
+        ? { ...result, turnId: turn.id }
+        : { success: false, error };
     },
-    [executePrompt, rootPath, update, cancelFrame],
+    [api, executePrompt, rootPath, update, cancelFrame],
   );
 
   const reload = useCallback(
@@ -171,10 +185,16 @@ export const useAgentConversation = (
               (message) => message.id === parentId && message.role === 'user',
             );
       if (!user?.id || typeof user.content !== 'string') return;
+      const focus = transcript.focusByMessageId.get(user.id);
+      if (
+        focus?.kind === 'canvas' &&
+        (focus.reviewDiscussion || focus.reviewExecution)
+      )
+        return;
       const prefix = user.metadata?.custom?.promptPrefix;
       return submit(
         user.content,
-        transcript.focusByMessageId.get(user.id),
+        focus,
         typeof prefix === 'string' ? prefix : '',
         user.id.slice(0, -':user'.length),
       );

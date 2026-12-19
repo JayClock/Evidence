@@ -44,6 +44,7 @@ export interface EvidenceAgentThreadProps {
     'messages' | 'stopError' | 'focusByMessageId'
   >;
 
+  renderAssistantMessageFooter?: ThreadComponents['renderAssistantMessageFooter'];
   canLocateMessage?: (messageId: string) => boolean;
   onLocateMessage?: (messageId: string) => void;
   resolveFocusLabel?: (focus: AgentTurnFocus) => string;
@@ -57,6 +58,7 @@ export interface EvidenceAgentThreadProps {
 /** The official Thread owns chat rendering; Evidence supplies scope and actions. */
 export const EvidenceAgentThread = ({
   conversation,
+  renderAssistantMessageFooter,
 
   canLocateMessage,
   onLocateMessage,
@@ -70,6 +72,14 @@ export const EvidenceAgentThread = ({
   const { messages, stopError, focusByMessageId } = conversation;
   const components = useMemo<ThreadComponents>(
     () => ({
+      renderAssistantMessageFooter,
+      canReloadMessage: (messageId) => {
+        const focus = focusByMessageId.get(`${messageId}:user`);
+        return (
+          focus?.kind !== 'canvas' ||
+          (!focus.reviewDiscussion && !focus.reviewExecution)
+        );
+      },
       Welcome: EvidenceThreadWelcome,
       ToolCard: EvidenceToolCard,
       summarizeToolGroup: summarizeEvidenceToolGroup,
@@ -93,7 +103,12 @@ export const EvidenceAgentThread = ({
         const readOnly =
           (focus.kind === 'entities' || focus.kind === 'relationship') &&
           focus.readOnly === true;
-        const caption = readOnly ? `只读体检 · ${label}` : label;
+        const caption =
+          focus.kind === 'canvas' && focus.reviewDiscussion
+            ? `只读审阅 · ${label}`
+            : readOnly
+              ? `只读体检 · ${label}`
+              : label;
         const variant =
           readOnly || focus.kind === 'what_if'
             ? 'warning'
@@ -120,6 +135,7 @@ export const EvidenceAgentThread = ({
       },
     }),
     [
+      renderAssistantMessageFooter,
       canLocateMessage,
       onLocateMessage,
 

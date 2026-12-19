@@ -64,6 +64,25 @@ function ImportedSketch({
   return null;
 }
 
+function ComposerScope({
+  scope,
+  drafts,
+}: {
+  scope: string | undefined;
+  drafts: Map<string | undefined, string>;
+}) {
+  const aui = useAui();
+  const current = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (current.current === scope) return;
+    const composer = aui.composer();
+    drafts.set(current.current, composer.getState().text);
+    current.current = scope;
+    composer.setText(drafts.get(scope) ?? '');
+  }, [aui, drafts, scope]);
+  return null;
+}
+
 function ComposerDraft({ draft }: { draft?: { text: string } }) {
   const aui = useAui();
   const applied = useRef<typeof draft>(undefined);
@@ -95,6 +114,9 @@ interface AgentComposerProps
   closeCanvasAi: () => void;
   focusComposer: () => void;
   onDismissFocus?: () => void;
+  reviewScope?: string;
+  reviewDraft?: { text: string };
+  onReviewDraftEdit?: (text: string) => void;
   error: string | null;
   checkpoints: ReturnType<typeof useTurnCheckpoints>;
   onOpenStory: (flowId: string) => void;
@@ -130,6 +152,8 @@ export function AgentComposer(props: AgentComposerProps) {
     error,
     renderDock,
   } = props;
+  const { reviewScope, onReviewDraftEdit } = props;
+  const drafts = useRef(new Map<string | undefined, string>());
   const adapter = useAgentThreadAdapter(props);
   const panelId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -159,15 +183,17 @@ export function AgentComposer(props: AgentComposerProps) {
     };
   }, [threadOpen, retained]);
   const empty = emptyModel && !agent.messages.length;
-  const placeholder = empty
-    ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
-    : activeFocus.kind === 'what_if'
-      ? '讲出接下来的异常故事，或说明为何不算违约…'
-      : activeFocus.kind === 'canvas'
-        ? '描述业务变化或提问，AI 将辅助建模…'
-        : activeFocus.kind === 'entities' && activeFocus.nodeIds.length > 1
-          ? `围绕${label}继续提问…`
-          : `围绕「${label}」提问或描述修改…`;
+  const placeholder = reviewScope
+    ? '补充业务条件或询问依据…'
+    : empty
+      ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
+      : activeFocus.kind === 'what_if'
+        ? '讲出接下来的异常故事，或说明为何不算违约…'
+        : activeFocus.kind === 'canvas'
+          ? '描述业务变化或提问，AI 将辅助建模…'
+          : activeFocus.kind === 'entities' && activeFocus.nodeIds.length > 1
+            ? `围绕${label}继续提问…`
+            : `围绕「${label}」提问或描述修改…`;
   const [dismissedPatch, setDismissedPatch] = useState<string>();
   const patch = checkpoints.latest;
   const latestResponse = agent.messages.findLast(
@@ -182,14 +208,16 @@ export function AgentComposer(props: AgentComposerProps) {
       : error;
   return (
     <ExternalThreadProvider adapter={adapter}>
+      <ComposerScope scope={reviewScope} drafts={drafts.current} />
       <ComposerDraft draft={props.composerDraft} />
+      <ComposerDraft draft={props.reviewDraft} />
       {initialPrompt && (
         <ImportedSketch
           key={initialPrompt}
           prompt={initialPrompt}
           autoStart={startAiDraft}
           showComposer={focusComposer}
-          ready={ready && !modelActionsBlocked}
+          ready={ready && !modelActionsBlocked && !reviewScope}
           start={startImportedSketch}
         />
       )}
@@ -216,6 +244,9 @@ export function AgentComposer(props: AgentComposerProps) {
                 `${panelId}-body`,
                 <EvidenceAgentThread
                   conversation={agent}
+                  renderAssistantMessageFooter={
+                    props.renderAssistantMessageFooter
+                  }
                   engineeringLens={engineeringLens}
                   canLocateMessage={props.canLocateMessage}
                   onLocateMessage={props.onLocateMessage}
@@ -272,7 +303,7 @@ export function AgentComposer(props: AgentComposerProps) {
             aria-hidden="true"
             className="size-4 shrink-0 text-primary"
           />
-          {activeFocus.kind !== 'canvas' && (
+          {(reviewScope || activeFocus.kind !== 'canvas') && (
             <div className="flex min-h-6 min-w-0 shrink-0 items-center rounded-full bg-accent text-xs font-medium text-primary">
               <span title={label} className="max-w-[6rem] truncate px-2">
                 {label}
@@ -282,10 +313,10 @@ export function AgentComposer(props: AgentComposerProps) {
                   type="button"
                   size="icon-xs"
                   variant="ghost"
-                  aria-label="移除对话对象"
+                  aria-label={reviewScope ? '退出审阅讨论' : '移除对话对象'}
                   onClick={() => {
                     onDismissFocus();
-                    focusComposer();
+                    if (!reviewScope) focusComposer();
                   }}
                 >
                   <X aria-hidden="true" />
@@ -302,6 +333,7 @@ export function AgentComposer(props: AgentComposerProps) {
             placeholder={placeholder}
             disabled={modelActionsBlocked && !agent.running}
             onFocus={openCanvasAi}
+            onChange={(event) => onReviewDraftEdit?.(event.currentTarget.value)}
           />
           <Button
             type="button"

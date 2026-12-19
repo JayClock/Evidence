@@ -2,7 +2,7 @@ import {
   useStoryComparison,
   type StoryComparisonSource,
 } from '../../state/useStoryComparison';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type {
   DeliveryReviewRoute,
   LiveDeliveryPreview,
@@ -31,10 +31,7 @@ import type {
 import { ArrowDown } from 'lucide-react';
 import { Button, toast } from '@evidence/desktop-ui-kit';
 import type { TriageItem } from '../../model/triageItems';
-import type {
-  AssumptionResolution,
-  StoryReviewRequest,
-} from '@evidence/schema';
+import type { Assumption, StoryReviewRequest } from '@evidence/schema';
 import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
 import {
   computeStoryProjectionDiff,
@@ -48,6 +45,9 @@ export const StoryReviewStage = ({
   source,
   graph,
   edits,
+  revision,
+  onDiscussReview,
+  onDiscussDispute,
   allowModelAction,
   checkpoint,
   onRevertRename,
@@ -62,7 +62,6 @@ export const StoryReviewStage = ({
   clearWhatIfFocus,
   aiConfigured,
   onConfigureAi,
-  running,
   modelActionsBlocked,
   dispatchIntent,
   gapSlotPrompt,
@@ -96,7 +95,13 @@ export const StoryReviewStage = ({
 }: {
   source: StoryComparisonSource;
   graph: DomainGraph;
-  edits: Pick<EditorClient, 'requestEdit' | 'getDocument'>;
+  edits: Pick<EditorClient, 'requestEdit' | 'getDocument' | 'revision'>;
+  revision: number;
+  onDiscussReview?: (item: Assumption, scene?: StoryScene) => void;
+  onDiscussDispute?: (
+    item: { id: string; title: string },
+    scene: StoryScene,
+  ) => void;
   allowModelAction: () => boolean;
   checkpoint?: TurnCheckpoint;
   onRevertRename?: () => void;
@@ -111,7 +116,6 @@ export const StoryReviewStage = ({
   clearWhatIfFocus: () => void;
   aiConfigured?: boolean;
   onConfigureAi?: () => void;
-  running: boolean;
   modelActionsBlocked: boolean;
   dispatchIntent: (intent: CanvasAiIntent) => Promise<boolean>;
   gapSlotPrompt: (flowId: string, slot: FlowGapSlot) => string;
@@ -180,8 +184,6 @@ export const StoryReviewStage = ({
       structural,
     };
   }, [analysis, selectedFlowId]);
-  const [revisingAssumptionId, setRevisingAssumptionId] = useState<string>();
-  const [revisedAssumptionId, setRevisedAssumptionId] = useState<string>();
   const projectedAssumptions = story.projection?.assumptions;
   const assumptions = useMemo(() => {
     const byId = new Map(document.assumptions?.map((item) => [item.id, item]));
@@ -231,28 +233,45 @@ export const StoryReviewStage = ({
           sketch: false,
         });
       };
-  const onReviewRequest = (reviewRequest: StoryReviewRequest) => {
-    const prompt =
-      reviewRequest.kind === 'assumption'
-        ? '按我选定的业务口径修订关联单据与演练，完成后记录我的决议。'
-        : reviewRequest.kind === 'dispute'
-          ? reviewRequest.targetStepRef
-            ? '请从对方立场质询所选字段，引用原始样本或明确指出缺证。'
-            : '请核对这条争议的缺失凭证，有可靠依据时补齐并更新举证链。'
-          : '请按我选定的变化点补写第二个例子。';
-    return dispatchIntent({
-      focus: { kind: 'canvas', reviewRequest },
-      prompt,
+  const onReviewRequest = (
+    reviewRequest: Extract<StoryReviewRequest, { kind: 'dispute' }>,
+  ) =>
+    dispatchIntent({
+      focus: {
+        kind: 'canvas',
+        reviewRequest,
+        reviewExecution: { kind: 'dispute', revision: edits.revision() },
+      },
+      prompt: reviewRequest.targetStepRef
+        ? '请从对方立场质询所选字段，引用原始样本或明确指出缺证。'
+        : '请核对这条争议的缺失凭证，有可靠依据时补齐并更新举证链。',
       sketch: false,
     });
-  };
-  const resolveLocally = async (resolutions: AssumptionResolution[]) => {
+  const resolveLocally = async (
+    resolutions: { id: string; action: 'confirm' | 'reopen' }[],
+  ) => {
     if (modelActionsBlocked || !allowModelAction()) return;
     try {
-      await edits.requestEdit({
-        operator: 'resolve_assumptions',
-        input: { resolutions },
-      });
+      const live = edits.getDocument();
+      if (
+        edits.revision() !== revision ||
+        resolutions.some(({ id, action }) => {
+          const rendered = document.assumptions?.find((item) => item.id === id);
+          const current = live.assumptions?.find((item) => item.id === id);
+          return (
+            !rendered ||
+            !current ||
+            rendered.currentChoice !== current.currentChoice ||
+            rendered.status !== current.status ||
+            (action === 'confirm') !== (current.status === 'ai_assumed')
+          );
+        })
+      )
+        throw Error('业务口径已变化，请重新核对。');
+      await edits.requestEdit(
+        { operator: 'resolve_assumptions', input: { resolutions } },
+        { expectedRevision: revision },
+      );
       if (resolutions.every(({ action }) => action === 'confirm'))
         toast.success(
           resolutions.length > 1
@@ -263,38 +282,6 @@ export const StoryReviewStage = ({
       toast.error(
         error instanceof Error ? error.message : '未能保存业务拍板。',
       );
-    }
-  };
-  const resolve = async (resolution: AssumptionResolution) => {
-    if (
-      resolution.action !== 'select_alternative' &&
-      resolution.action !== 'override'
-    ) {
-      await resolveLocally([resolution]);
-      return;
-    }
-    if (modelActionsBlocked || revisingAssumptionId || aiConfigured === false)
-      return;
-    setRevisingAssumptionId(resolution.id);
-    setRevisedAssumptionId(undefined);
-    try {
-      const success = await onReviewRequest({ kind: 'assumption', resolution });
-      if (
-        success &&
-        edits
-          .getDocument()
-          .assumptions?.some(
-            ({ id, status }) =>
-              id === resolution.id && status === 'user_overridden',
-          )
-      )
-        setRevisedAssumptionId(resolution.id);
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : '未能按新口径修订。',
-      );
-    } finally {
-      setRevisingAssumptionId(undefined);
     }
   };
   const rename: RenameSemanticTerm = async (target, previousLabel, label) => {
@@ -401,7 +388,7 @@ export const StoryReviewStage = ({
       stepFocusVersion={stepFocusVersion}
       onReviewStep={selectFlowStep}
       diff={storyDiff}
-      busy={modelActionsBlocked || !!revisingAssumptionId}
+      busy={modelActionsBlocked}
       onRename={modelActionsBlocked ? undefined : rename}
       checkpointControl={
         checkpoint?.transactions[0]?.operator === 'rename_ubiquitous_term' &&
@@ -427,8 +414,6 @@ export const StoryReviewStage = ({
       favorite={favorite}
       onToggleFavorite={onToggleFavorite}
       assumptions={assumptions}
-      revisingAssumptionId={running ? revisingAssumptionId : undefined}
-      revisedAssumptionId={revisedAssumptionId}
       reviewStrip={
         nextTriage && (
           <>
@@ -464,7 +449,9 @@ export const StoryReviewStage = ({
           </>
         )
       }
-      onResolveAssumption={(resolution) => void resolve(resolution)}
+      onDiscussReview={onDiscussReview}
+      onDiscussDispute={onDiscussDispute}
+      onResolveAssumption={(resolution) => void resolveLocally([resolution])}
       onReviewRequest={
         modelActionsBlocked || aiConfigured === false
           ? undefined

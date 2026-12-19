@@ -22,18 +22,27 @@ export interface AgentThreadOptions {
     prompt: string;
   })[];
   dispatchIntent: (intent: CanvasAiIntent) => Promise<boolean>;
+  sendReview?: (prompt: string) => Promise<boolean>;
   retryLastTurn: (parentId: string | null) => Promise<void>;
 }
 
-const convertMessage = (message: ThreadMessageLike): ThreadMessageLike => {
+const stripProtocol = (text: string) =>
+  stripStorySuggestions(text).replace(
+    /^\s*```evidence-review[^\n]*(?:\n[\s\S]*?(?:^\s*```\s*$|$(?![\s\S])))?/gm,
+    '',
+  );
+
+const convertMessage = (
+  message: ThreadMessageLike,
+  review: boolean,
+): ThreadMessageLike => {
+  const strip = review ? stripProtocol : stripStorySuggestions;
   if (message.role !== 'assistant') return message;
   const content =
     typeof message.content === 'string'
-      ? stripStorySuggestions(message.content)
+      ? strip(message.content)
       : message.content.map((part) =>
-          part.type === 'text'
-            ? { ...part, text: stripStorySuggestions(part.text) }
-            : part,
+          part.type === 'text' ? { ...part, text: strip(part.text) } : part,
         );
   return { ...message, content };
 };
@@ -46,22 +55,39 @@ export function useAgentThreadAdapter({
   suggestions,
   dispatchIntent,
   retryLastTurn,
+  sendReview,
 }: AgentThreadOptions) {
   const unconfigured = aiConfigured === false;
   return useMemo<ExternalThreadAdapter>(
     () => ({
       messages: agent.messages,
-      convertMessage,
+      convertMessage: (message) => {
+        const focus = agent.focusByMessageId.get(`${message.id}:user`);
+        return convertMessage(
+          message,
+          focus?.kind === 'canvas' && !!focus.reviewDiscussion,
+        );
+      },
       isRunning: agent.running,
       isDisabled: modelActionsBlocked && !agent.running,
       isSendDisabled: modelActionsBlocked || unconfigured,
-      suggestions,
+      suggestions: sendReview ? [] : suggestions,
       onNew: async (message) => {
         const prompt = message.content
           .filter((part) => part.type === 'text')
           .map((part) => part.text)
           .join('\n')
           .trim();
+        if (sendReview) {
+          if (
+            !prompt ||
+            modelActionsBlocked ||
+            unconfigured ||
+            !(await sendReview(prompt))
+          )
+            throw new MessageNotSentError();
+          return;
+        }
         const suggestion = suggestions.find((item) => item.prompt === prompt);
         if (
           prompt &&
@@ -75,14 +101,16 @@ export function useAgentThreadAdapter({
           throw new MessageNotSentError();
       },
       onCancel: agent.stop,
-      onReload: unconfigured
-        ? undefined
-        : async (parentId) => {
-            await retryLastTurn(parentId);
-          },
+      onReload:
+        unconfigured || sendReview
+          ? undefined
+          : async (parentId) => {
+              await retryLastTurn(parentId);
+            },
     }),
     [
       agent.messages,
+      agent.focusByMessageId,
       agent.running,
       agent.stop,
       modelActionsBlocked,
@@ -91,6 +119,7 @@ export function useAgentThreadAdapter({
       dispatchIntent,
       activeFocus,
       retryLastTurn,
+      sendReview,
     ],
   );
 }

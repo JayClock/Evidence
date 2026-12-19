@@ -101,7 +101,7 @@ describe('EditorScreen stage navigation', () => {
     ).closest('article');
     await waitFor(() => expect(assumption).toHaveFocus());
     expect(review.queryByRole('navigation', { name: '争议待核对' })).toBeNull();
-    fireEvent.click(review.getByRole('button', { name: /^确认当前口径/ }));
+    fireEvent.click(review.getByRole('button', { name: '沿用当前口径' }));
     await waitFor(() => expect(review.queryByText(/本故事待确认/)).toBeNull());
     expect(top.queryByRole('button', { name: /^待确认/ })).toBeNull();
     expect(inbox.queryByRole('button', { name: /签署即生效/ })).toBeNull();

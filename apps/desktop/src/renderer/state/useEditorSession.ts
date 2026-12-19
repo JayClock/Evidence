@@ -199,15 +199,27 @@ export const useEditorSession = (
         response: AgentPromptResult | undefined;
       try {
         await projection.drain();
+        const review =
+          input.focus?.kind === 'canvas'
+            ? (input.focus.reviewDiscussion ?? input.focus.reviewExecution)
+            : undefined;
+        if (input.focus?.kind === 'canvas' && input.focus.reviewExecution)
+          await projection.refresh();
+        if (review && review.revision !== session.revision())
+          return { success: false, error: '审阅版本已变化，请重新核对。' };
         if (isCancelled?.()) return { success: false, error: '访谈已取消。' };
         if (!session.getDocument().entities.length)
           draft = observeDraft(input, started);
         const before = session.revision();
-        response = await window.evidenceAPI.agent.prompt({
-          ...input,
-          revision: session.revision(),
-        });
-        await projection.refresh();
+        try {
+          response = await window.evidenceAPI.agent.prompt({
+            ...input,
+            revision: session.revision(),
+          });
+        } finally {
+          if (review) await projection.refresh();
+        }
+        if (!review) await projection.refresh();
         if (input.turnId && session.revision() > before)
           draft?.progress(input.turnId, session.getDocument().entities);
         return response;
