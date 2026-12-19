@@ -244,7 +244,7 @@ export const state = z
   .refine((v) => v.persistedRevision <= v.revision);
 const digest = z.string().regex(/^[0-9a-f]{64}$/);
 const identity = {
-  sourceDigest: digest,
+  sourceDigest: z.string().regex(/^sha256:[0-9a-f]{64}$/),
   configDigest: digest,
   suiteDigest: digest,
 };

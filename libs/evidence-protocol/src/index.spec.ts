@@ -136,7 +136,7 @@ it('admits local HTTP targets but refuses embedded credentials and query strings
 it('checks acceptance input identity and preparation failures on both event boundaries', () => {
   const d = 'a'.repeat(64);
   const current = {
-    sourceDigest: d,
+    sourceDigest: 'sha256:' + d,
     configDigest: d,
     suiteDigest: d,
     contractMode: 'manifest',
@@ -170,6 +170,7 @@ it('checks acceptance input identity and preparation failures on both event boun
   }
   for (const fields of [
     { selectionDigest: 'invalid' },
+    { current: { ...current, sourceDigest: d } },
     { executedSide: 'baseline' },
     { current: { ...current, contractMode: 'published' } },
     { current: { ...current, credentials: 'fixture' } },
