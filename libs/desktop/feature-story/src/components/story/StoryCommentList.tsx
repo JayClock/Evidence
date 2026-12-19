@@ -9,6 +9,7 @@ import type {
 export function StoryCommentList({
   comments,
   flowLabels,
+  flowId,
   busy,
   send,
   validate,
@@ -16,6 +17,7 @@ export function StoryCommentList({
   onClose,
 }: {
   comments: ReturnType<typeof useStoryReviewComments>;
+  flowId?: string;
   flowLabels?: ReadonlyMap<string, string>;
   busy: boolean;
   send?: (focus: StoryReviewFocus) => Promise<boolean>;
@@ -28,7 +30,11 @@ export function StoryCommentList({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
   const inFlight = useRef(false);
-  const { queue } = comments;
+  const [allFlows, setAllFlows] = useState(false);
+  const queue =
+    flowId && !allFlows
+      ? comments.queue.filter((item) => item.flowId === flowId)
+      : comments.queue;
   const sendAll = async () => {
     if (!send || !queue.length || inFlight.current || busy) return;
     inFlight.current = true;
@@ -65,6 +71,18 @@ export function StoryCommentList({
       busy={sending}
       onClose={onClose}
     >
+      {flowId && comments.queue.some((item) => item.flowId !== flowId) && (
+        <Button
+          size="xs"
+          variant="outline"
+          className="self-start"
+          aria-pressed={allFlows}
+          disabled={sending || !!editing}
+          onClick={() => setAllFlows(!allFlows)}
+        >
+          查看全部流程
+        </Button>
+      )}
       <ul className="min-h-0 space-y-2 overflow-y-auto text-xs">
         {queue.map((item) => {
           const { id, flowId, comment } = item;

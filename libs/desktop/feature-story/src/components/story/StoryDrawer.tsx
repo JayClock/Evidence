@@ -83,6 +83,7 @@ interface StoryDrawerProps {
   playback: StoryPlaybackController;
   focusWhatIf?: boolean;
   onWhatIfFocused?: () => void;
+  onOpenWhatIf?: () => void;
   flowTitle?: string;
   collapsed?: boolean;
   aiConfigured?: boolean;
@@ -147,7 +148,10 @@ interface StoryDrawerProps {
   renderDiagnostics?: (scene: StoryScene) => ReactNode;
   reviewStrip?: ReactNode;
   stageActions?: ReactNode;
+  commentListOpen?: boolean;
+  onCommentListClose?: () => void;
   walkControls?: ReactNode;
+  structuralSources?: ReactNode;
   storyBadge?: keyof typeof STORY_ROLE_BADGES;
   onOpenEngineering?: () => void;
   onOpenBusiness?: () => void;
@@ -155,7 +159,7 @@ interface StoryDrawerProps {
   rehearsalUnavailable?: boolean;
   rehearsalSuspended?: boolean;
   rehearsalInterruption?: number;
-  onZoomDomain?: (contextRef: string) => void;
+  toolInterruption?: number;
   onGapSlot?: (slot: FlowGapSlot) => void;
   onRehearsalPrefix?: (scope: RehearsalScope) => void;
 }
@@ -165,6 +169,7 @@ export const StoryDrawer = ({
   playback,
   focusWhatIf = false,
   onWhatIfFocused,
+  onOpenWhatIf,
   flowTitle,
   collapsed = false,
   aiConfigured = true,
@@ -204,7 +209,10 @@ export const StoryDrawer = ({
   renderEngineering,
   renderDiagnostics,
   stageActions,
+  commentListOpen: controlledCommentList,
+  onCommentListClose,
   walkControls,
+  structuralSources,
   storyBadge,
   onOpenEngineering,
   onOpenBusiness,
@@ -212,8 +220,8 @@ export const StoryDrawer = ({
   rehearsalUnavailable = false,
   rehearsalSuspended = false,
   rehearsalInterruption,
+  toolInterruption,
   reviewStrip,
-  onZoomDomain,
   onGapSlot,
   onRehearsalPrefix,
 }: StoryDrawerProps) => {
@@ -227,7 +235,7 @@ export const StoryDrawer = ({
     setSystemFields,
   } = viewState ?? localView;
   const comments = reviewComments ?? localComments;
-  const [commentListOpen, setCommentListOpen] = useState(false);
+  const [localCommentListOpen, setCommentListOpen] = useState(false);
   const [stepJump, setStepJump] = useState<{
     flowId?: string;
     sequence: number;
@@ -296,6 +304,7 @@ export const StoryDrawer = ({
     suspended: rehearsalSuspended,
     unavailable: collapsed || busy || rehearsalUnavailable,
     interruption: rehearsalInterruption,
+    toolInterruption,
     cursorVersion: stepFocusVersion,
     onStart: onStartRehearsal,
     reveal: () => setRevealVersion((version) => version + 1),
@@ -373,6 +382,7 @@ export const StoryDrawer = ({
     disputes,
   ]);
   const selectStep = onReviewStep ?? playback.jumpToStep;
+  const [localWhatIfStep, setLocalWhatIfStep] = useState<string>();
   const title = flowTitle ?? projection?.storyTitle;
   const kind = storyBadge ? STORY_ROLE_BADGES[storyBadge] : undefined;
   const act = playback.activeAct;
@@ -828,14 +838,15 @@ export const StoryDrawer = ({
         </header>
       )}
       {walkControls}
-      {(reviewStrip || comments.queue.length > 0) && (
+      {(reviewStrip ||
+        (controlledCommentList === undefined && comments.queue.length > 0)) && (
         <div
           role="group"
           aria-label="本故事审阅摘要"
           className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-border bg-surface px-3.5 py-1 text-xs"
         >
           {reviewStrip}
-          {comments.queue.length > 0 && (
+          {controlledCommentList === undefined && comments.queue.length > 0 && (
             <Button
               size="xs"
               variant="ghost"
@@ -874,9 +885,12 @@ export const StoryDrawer = ({
       >
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3.5 pt-3 pb-4">
           {playback.projection?.source === 'structural' ? (
-            <Badge variant="outline">
-              {FLOW_SECTION_LABELS.structural}（仅预览）
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="outline">
+                {FLOW_SECTION_LABELS.structural}（仅预览）
+              </Badge>
+              {structuralSources}
+            </div>
           ) : (
             (rehearsal ||
               (progress?.frontierCategory === 'modeling' &&
@@ -1004,7 +1018,6 @@ export const StoryDrawer = ({
               engineering={engineering}
               renderEngineering={renderEngineering}
               renderDiagnostics={renderDiagnostics}
-              onZoomDomain={onZoomDomain}
               onRename={onRename}
               onDispute={onDispute}
               onQuestion={
@@ -1021,14 +1034,24 @@ export const StoryDrawer = ({
               renderWhatIf={(scene) =>
                 step?.sequence === scene.stepIndex && (
                   <StorySandboxPane
+                    key={step.ref}
                     playback={playback}
-                    focusRequested={focusWhatIf}
-                    onFocused={onWhatIfFocused}
+                    focusRequested={focusWhatIf || localWhatIfStep === step.ref}
+                    onFocused={() => {
+                      setLocalWhatIfStep(undefined);
+                      onWhatIfFocused?.();
+                    }}
                     aiConfigured={aiConfigured}
                     onConfigureAi={onConfigureAi}
                     onOpenBranchEntity={onOpenBranchEntity}
                     onDiscussWhatIf={onDiscussWhatIf}
                     onPlayBranch={playback.selectFlow}
+                    onOpenRequest={(request) => {
+                      transport.stop();
+                      playback.jumpToStep(request.sequence);
+                      if (onOpenWhatIf) onOpenWhatIf();
+                      else setLocalWhatIfStep(request.ref);
+                    }}
                   />
                 )
               }
@@ -1100,15 +1123,16 @@ export const StoryDrawer = ({
           )}
         </footer>
       )}
-      {commentListOpen && (
+      {(controlledCommentList ?? localCommentListOpen) && (
         <StoryCommentList
           comments={comments}
           flowLabels={commentFlowLabels}
+          flowId={controlledCommentList === undefined ? undefined : flowId}
           busy={busy}
           send={onReview}
           validate={validateComments}
           onLocate={onLocateComment}
-          onClose={() => setCommentListOpen(false)}
+          onClose={onCommentListClose ?? (() => setCommentListOpen(false))}
         />
       )}
     </section>

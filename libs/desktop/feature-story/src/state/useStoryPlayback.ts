@@ -242,6 +242,47 @@ export const useStoryPlayback = ({
       ? { status: 'eligible', triggers }
       : { status: 'story_only' };
   }, [ready, graph, step, currentDetail]);
+  const whatIfRequestOptions = useMemo(() => {
+    if (
+      !step ||
+      !graph ||
+      !flow ||
+      isFulfillmentRequest(graph.getEntity(step.entityId))
+    )
+      return;
+    const requests = flow.steps.filter((candidate) =>
+      isFulfillmentRequest(graph.getEntity(candidate.entityId)),
+    );
+    const prior = requests.filter(({ sequence }) => sequence < step.sequence);
+    const related = new Set(
+      scene?.activity.fulfillment?.requests.map(({ stepIndex }) => stepIndex),
+    );
+    const linked = prior.filter(({ sequence }) => related.has(sequence));
+    if (linked.length) return { linked, alternatives: [] };
+    const paired = prior.filter(({ entityId }) => {
+      const pair = graph.fulfillmentPair(entityId);
+      return [
+        ...(pair?.confirmations ?? []),
+        ...(pair?.proofs ?? []),
+        ...(pair?.confirmationRoles ?? []),
+      ].some(({ id }) => id === step.entityId);
+    });
+    const ancestors = new Set(step.basedOn);
+    for (const candidate of [...flow.steps].reverse()) {
+      if (candidate.sequence >= step.sequence || !ancestors.has(candidate.ref))
+        continue;
+      for (const ref of candidate.basedOn) ancestors.add(ref);
+    }
+    const causalMatches = paired.filter(({ ref }) => ancestors.has(ref));
+    return {
+      linked: causalMatches.length ? causalMatches : paired,
+      alternatives: requests.filter(
+        (candidate) => flow.journey || candidate.origin === 'local',
+      ),
+    };
+  }, [flow, graph, scene, step]);
+  const isWhatIfRequest =
+    !!step && !!graph && isFulfillmentRequest(graph.getEntity(step.entityId));
   const openAtEntityExample = useCallback(
     (entityId: string) => {
       if (ready) {
@@ -314,6 +355,7 @@ export const useStoryPlayback = ({
   const [trial, setTrial] = useState<{
     key: object;
     evaluation?: WhatIfTriggerEvaluation;
+    pendingId?: string;
     discussing?: boolean;
     error?: string;
   }>();
@@ -329,11 +371,14 @@ export const useStoryPlayback = ({
       ({ id }) => id === trigger.id,
     );
     if (!selected) return;
-    if (selected.id === activeEvaluation?.trigger.id) {
+    if (
+      selected.id === (activeTrial?.pendingId ?? activeEvaluation?.trigger.id)
+    ) {
       resetSceneTrial();
       return;
     }
     const ticket = ++attempt.current;
+    setTrial({ key: sandboxKey, pendingId: selected.id });
     try {
       const { evaluation } = await api.simulate({
         rootPath,
@@ -456,6 +501,7 @@ export const useStoryPlayback = ({
     error: error ?? currentDetail?.error,
     stale,
     ready,
+    stepError: currentDetail?.error,
     stepDetailReady: currentDetail?.data !== undefined,
     stepCount: localSteps.length,
     stepNumber: step ? index + 1 : 0,
@@ -478,6 +524,15 @@ export const useStoryPlayback = ({
     },
     retry: () => setRefresh((value) => value + 1),
     whatIfCapability,
+    whatIfRequests: whatIfRequestOptions?.linked.length
+      ? whatIfRequestOptions.linked
+      : (whatIfRequestOptions?.alternatives ?? []),
+    whatIfRequestTarget:
+      whatIfRequestOptions?.linked.length === 1
+        ? whatIfRequestOptions.linked[0]
+        : undefined,
+    isWhatIfRequest,
+    pendingWhatIfTrigger: activeTrial?.pendingId,
     jumpToStep,
     selectWhatIfTrigger,
     activeEvaluation,

@@ -39,10 +39,22 @@ export const selectWorkbenchTab = (
   fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
 };
 
-export const openChainWorkbench = () => {
-  if (!screen.queryByRole('dialog', { name: '链式联调' }))
-    fireEvent.click(screen.getByRole('button', { name: '链式联调' }));
-  return within(screen.getByRole('dialog', { name: '链式联调' }));
+export async function selectStoryTool(name: string) {
+  const trigger = await screen.findByRole('button', { name: '故事工具' });
+  fireEvent.keyDown(trigger, { key: 'Enter' });
+  const menu = await screen.findByRole('menu');
+  fireEvent.click(within(menu).getByRole('menuitem', { name }));
+}
+
+export const openChainWorkbench = async () => {
+  if (!screen.queryByRole('dialog', { name: '链式联调' })) {
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    const commands = await screen.findByRole('dialog', { name: '快速命令' });
+    fireEvent.click(
+      within(commands).getByRole('option', { name: /打开链式联调/ }),
+    );
+  }
+  return within(await screen.findByRole('dialog', { name: '链式联调' }));
 };
 
 export const closeWorkbenchDialog = (name: '交付' | '实体总台账') =>

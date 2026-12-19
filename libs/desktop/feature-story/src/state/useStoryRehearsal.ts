@@ -15,6 +15,7 @@ export function useStoryRehearsal({
   unavailable,
   suspended,
   interruption,
+  toolInterruption,
   cursorVersion,
   onStart,
   reveal,
@@ -24,6 +25,7 @@ export function useStoryRehearsal({
   unavailable: boolean;
   suspended: boolean;
   interruption?: number;
+  toolInterruption?: number;
   cursorVersion?: number;
   onStart?: () => void;
   reveal: () => void;
@@ -59,6 +61,10 @@ export function useStoryRehearsal({
   useLayoutEffect(() => {
     if (interruption !== undefined) stop();
   }, [interruption, stop]);
+
+  useLayoutEffect(() => {
+    if (toolInterruption) stop();
+  }, [stop, toolInterruption]);
 
   const previousCursor = useRef({ position, cursorVersion });
   useLayoutEffect(() => {

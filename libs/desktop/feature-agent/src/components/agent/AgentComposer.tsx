@@ -122,6 +122,7 @@ interface AgentComposerProps
   onOpenStory: (flowId: string) => void;
   initialPrompt?: string;
   composerDraft?: { text: string };
+  draftScope?: string;
   startAiDraft?: boolean;
   ready: boolean;
   startImportedSketch: (prompt: string) => Promise<boolean>;
@@ -208,7 +209,10 @@ export function AgentComposer(props: AgentComposerProps) {
       : error;
   return (
     <ExternalThreadProvider adapter={adapter}>
-      <ComposerScope scope={reviewScope} drafts={drafts.current} />
+      <ComposerScope
+        scope={reviewScope ?? props.draftScope}
+        drafts={drafts.current}
+      />
       <ComposerDraft draft={props.composerDraft} />
       <ComposerDraft draft={props.reviewDraft} />
       {initialPrompt && (

@@ -58,7 +58,6 @@ export function StoryScriptView({
   engineering,
   renderEngineering,
   renderDiagnostics,
-  onZoomDomain,
   onRename,
   onDispute,
   onQuestion,
@@ -95,7 +94,6 @@ export function StoryScriptView({
   onDiscussReview?: (item: Assumption, scene?: StoryScene) => void;
   busy?: boolean;
   engineering?: boolean;
-  onZoomDomain?: (contextRef: string) => void;
   onRename?: RenameSemanticTerm;
   onDispute?: (scene: StoryScene, fieldName: string) => void;
   onQuestion?: (scene: StoryScene, fieldName: string) => void;
@@ -194,7 +192,6 @@ export function StoryScriptView({
         const modelingGaps =
           scene.gapSlots?.filter(({ category }) => category === 'modeling') ??
           [];
-        const zoom = scene.zoomableContextRef;
         const open = expandedStep === scene.stepIndex;
         const id = `${contentId}-${scene.stepIndex}`;
         const selectedField =
@@ -379,16 +376,6 @@ export function StoryScriptView({
                         onClick={() => onComment(scene)}
                       >
                         添加修改意见
-                      </Button>
-                    )}
-                    {zoom && onZoomDomain && (
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        onClick={() => onZoomDomain(zoom.contextRef)}
-                      >
-                        查看「{zoom.label}」内部流程 ({zoom.stepCount} 步) →
                       </Button>
                     )}
                     {renderWhatIf?.(scene)}

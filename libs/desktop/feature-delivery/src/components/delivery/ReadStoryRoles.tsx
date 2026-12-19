@@ -97,7 +97,7 @@ export function ReadStoryRoles({
       disabled={disabled}
     >
       <legend className="px-1 font-medium">
-        查阅角色 · {story.origin === 'ai_derived' ? 'AI 生成' : '手写'}
+        查阅权限 · {story.origin === 'ai_derived' ? 'AI 生成' : '手写'}
       </legend>
       {roles.map(({ id, label }) => {
         const checked = allowed.has(id);

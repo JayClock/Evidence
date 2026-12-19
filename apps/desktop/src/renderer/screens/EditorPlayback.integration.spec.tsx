@@ -38,6 +38,7 @@ import {
   openChainWorkbench,
   readyProject,
   selectCanvasFlow,
+  selectStoryTool,
 } from '../../../tests/editorScreenFixture';
 
 describe('Editor playback', () => {
@@ -243,7 +244,7 @@ describe('Editor playback', () => {
         ),
       );
       fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-      const chain = openChainWorkbench();
+      const chain = await openChainWorkbench();
       expect(chain.getByRole('tab', { name: '正向联调' })).toBeVisible();
       fireEvent.keyDown(chain.getByRole('tab', { name: '正向联调' }), {
         key: 'Escape',
@@ -323,12 +324,12 @@ describe('Editor playback', () => {
     await act(async () => undefined);
     fireEvent.click(
       story.getByRole('button', {
-        name: '如果这一步出现违约或超时？',
+        name: '如果违约或超时',
         expanded: false,
       }),
     );
     expect(
-      story.getByRole('heading', { name: '如果这一步出现违约或超时？' }),
+      story.getByRole('heading', { name: '如果违约或超时' }),
     ).toBeVisible();
     const confirmation = screen.getByRole('button', { name: /^交付确认（/ });
     for (let click = 0; click < 2; click += 1) {
@@ -499,7 +500,7 @@ describe('Editor playback', () => {
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     const left = within(screen.getByRole('complementary', { name: '业务流' }));
-    const right = openChainWorkbench();
+    const right = await openChainWorkbench();
     const select = await right.findByRole('combobox', { name: '联调业务流' });
     expect(select).toHaveTextContent(`${primary.title}3/3 就绪`);
     chooseOption(select, /逾期交付.*就绪/);
@@ -644,12 +645,8 @@ describe('Editor playback', () => {
         error: '外部源文件已更新',
       });
     });
-    expect(
-      screen.queryByRole('button', { name: '如果这一步出现违约或超时？' }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole('region', { name: '如果这一步出现违约或超时？' }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: '如果违约或超时' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '如果违约或超时' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', {
@@ -705,7 +702,7 @@ describe('Editor playback', () => {
     expect(receipt).toHaveTextContent('交付请求');
     fireEvent.click(
       await screen.findByRole('button', {
-        name: '如果这一步出现违约或超时？',
+        name: '如果违约或超时',
         expanded: false,
       }),
     );
@@ -790,7 +787,7 @@ describe('Editor playback', () => {
     const sandbox = within(screen.getByRole('region', { name: '业务故事' }));
     fireEvent.click(
       await screen.findByRole('button', {
-        name: '如果这一步出现违约或超时？',
+        name: '如果违约或超时',
         expanded: false,
       }),
     );
@@ -858,7 +855,7 @@ describe('Editor playback', () => {
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     fireEvent.click(
       await screen.findByRole('button', {
-        name: '如果这一步出现违约或超时？',
+        name: '如果违约或超时',
         expanded: false,
       }),
     );
@@ -988,7 +985,7 @@ describe('Editor playback', () => {
     await act(async () => undefined);
     fireEvent.click(
       pane.getByRole('button', {
-        name: '如果这一步出现违约或超时？',
+        name: '如果违约或超时',
         expanded: false,
       }),
     );
@@ -1145,7 +1142,7 @@ describe('Editor playback', () => {
     await act(async () => undefined);
     fireEvent.click(
       pane.getByRole('button', {
-        name: '如果这一步出现违约或超时？',
+        name: '如果违约或超时',
         expanded: false,
       }),
     );
@@ -1293,18 +1290,29 @@ describe('Editor playback', () => {
     fireEvent.click(
       await stage.findByRole('button', { name: /发起.*交付请求/ }),
     );
-    fireEvent.click(
-      await stage.findByRole('button', {
-        name: /查看「目录」内部流程 \(3 步\)/,
-      }),
+    await selectStoryTool('聚合生命周期');
+    const zoom = within(
+      await screen.findByRole('region', { name: '领域生命周期' }),
     );
-    const zoom = within(screen.getByRole('region', { name: '领域生命周期' }));
     expect(
       zoom.getByRole('heading', { name: '弹性边界独立性契约' }),
     ).toBeVisible();
     expect(zoom.getByText(/交付请求 → party.publisher/)).toBeVisible();
     expect(zoom.getByText('Intro')).toBeVisible();
+    expect(zoom.getByText('未声明边界隔离约束。')).toBeVisible();
     expect(screen.getByRole('region', { name: '领域聚合' })).toBeVisible();
+    fireEvent.click(zoom.getByRole('button', { name: '商品采购' }));
+    expect(
+      zoom.getByRole('heading', { name: '商品采购 · 聚合生命周期' }),
+    ).toBeVisible();
+    fireEvent.click(zoom.getByRole('button', { name: '上一个边界' }));
+    expect(
+      zoom.getByRole('heading', { name: '目录 · 聚合生命周期' }),
+    ).toBeVisible();
+    fireEvent.click(zoom.getByRole('button', { name: '下一个边界' }));
+    expect(
+      zoom.getByRole('heading', { name: '商品采购 · 聚合生命周期' }),
+    ).toBeVisible();
     fireEvent.click(zoom.getByRole('button', { name: /返回全景履约故事/ }));
     expect(
       stage.getByRole('button', { name: /发起.*交付请求/, expanded: true }),
@@ -1340,15 +1348,41 @@ describe('Editor playback', () => {
     expect(comparison.getByRole('combobox')).toHaveTextContent(
       alternative.title,
     );
-    expect(comparison.getByText('共享不变核')).toBeVisible();
-    expect(comparison.getByText('变化点分叉区')).toBeVisible();
+    expect((await comparison.findAllByText('共享履约'))[0]).toBeVisible();
+    expect(comparison.getByText('变化点')).toBeVisible();
+    const unmatched = comparison.getByText('无对应步骤').parentElement!;
+    expect(
+      within(unmatched).queryByRole('button', { name: '查看这一步' }),
+    ).toBeNull();
+    const exampleSteps = comparison.getAllByRole('heading', {
+      name: alternative.title,
+    });
+    const secondExample = exampleSteps[1]!.parentElement!;
+    fireEvent.click(
+      within(secondExample).getByRole('button', { name: '查看这一步' }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: alternative.title }),
+    ).toBeVisible();
+    expect(screen.getByRole('group', { name: '故事演练' })).toHaveTextContent(
+      '2/2',
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: '返回双例对照' }),
+    );
+    expect(
+      await screen.findByRole('region', { name: '双例同屏对照' }),
+    ).toBeVisible();
     expect(screen.getByRole('complementary', { name: '伴随四色图' })).toBe(
       graph,
     );
-    fireEvent.click(
-      comparison.getByRole('button', { name: '返回全景履约故事' }),
+    fireEvent.click(screen.getByRole('button', { name: '返回全景履约故事' }));
+    expect(
+      await screen.findByRole('heading', { name: base.title }),
+    ).toBeVisible();
+    expect(screen.getByRole('group', { name: '故事演练' })).toHaveTextContent(
+      '1/3',
     );
-    expect(screen.getByRole('heading', { name: base.title })).toBeVisible();
     expect(screen.getByRole('complementary', { name: '伴随四色图' })).toBe(
       graph,
     );

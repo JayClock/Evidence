@@ -33,6 +33,7 @@ import {
   selectWorkbenchTab,
   selectCanvasFlow,
   readyProject,
+  selectStoryTool,
 } from '../../../tests/editorScreenFixture';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
 import {
@@ -683,11 +684,9 @@ describe('Editor modeling and patch review', () => {
       );
       expect(await drawer.findByText('签署即生效')).toBeVisible();
       if (mode === 'batch') {
-        fireEvent.click(
-          drawer.getByRole('button', { name: /本故事待确认 2 项/ }),
-        );
+        await selectStoryTool('审阅记录');
         const list = within(
-          screen.getByRole('dialog', { name: '本故事审阅清单' }),
+          await screen.findByRole('dialog', { name: '本故事审阅清单' }),
         );
         expect(
           list.getByRole('button', { name: '确认所选 0 项' }),
@@ -1198,8 +1197,10 @@ describe('Editor modeling and patch review', () => {
       await screen.findByRole('menuitem', { name: '提修改意见' }),
     );
     submitComment('实付 190 分。');
-    fireEvent.click(script.getByRole('button', { name: '修改意见 2' }));
-    fireEvent.click(screen.getByRole('button', { name: '提交 2 条修改意见' }));
+    await selectStoryTool('修改意见');
+    fireEvent.click(
+      await screen.findByRole('button', { name: '提交 2 条修改意见' }),
+    );
     await waitFor(() =>
       expect(api.calls.prompt[1]?.focus).toMatchObject({
         kind: 'canvas',
@@ -1289,8 +1290,11 @@ describe('Editor modeling and patch review', () => {
     await selectCanvasFlow(/第二条履约流/);
     await script.findByRole('heading', { name: alternate.title });
     await add('第二条流程原意见');
-    fireEvent.click(script.getByRole('button', { name: '修改意见 2' }));
-    const list = within(screen.getByRole('dialog', { name: '修改意见' }));
+    await selectStoryTool('修改意见');
+    const list = within(
+      await screen.findByRole('dialog', { name: '修改意见' }),
+    );
+    fireEvent.click(list.getByRole('button', { name: '查看全部流程' }));
     expect(list.getByText(/第二条履约流 · 第 1 步/)).toBeVisible();
     const alternateRow = list.getByText('第二条流程原意见').closest('li')!;
     fireEvent.click(within(alternateRow).getByRole('button', { name: '编辑' }));
@@ -1977,7 +1981,7 @@ describe('Editor modeling and patch review', () => {
     );
     expect(
       await story.findByRole('button', {
-        name: '如果这一步出现违约或超时？',
+        name: '如果违约或超时',
         expanded: true,
       }),
     ).toHaveFocus();
@@ -2629,7 +2633,7 @@ describe('Editor modeling and patch review', () => {
     expect(card.querySelector('details')).toBeNull();
     fireEvent.click(
       story.getByRole('button', {
-        name: '如果这一步出现违约或超时？',
+        name: '如果违约或超时',
         expanded: false,
       }),
     );

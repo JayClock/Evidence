@@ -137,7 +137,6 @@ export const EditorCanvasStage = ({
                     : dispatchIntent
                 }
                 onViewLedger={surfaces.openLedger}
-                onOpenDomain={domainFocus ? undefined : surfaces.openDomain}
                 onNavigateStory={(id, sequence, label) => {
                   playback.navigateStory(id, sequence, label);
                   surfaces.showEngineering();

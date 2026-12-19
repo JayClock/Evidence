@@ -71,6 +71,7 @@ export const StoryReviewStage = ({
   domainOpen,
   focusWhatIf,
   clearWhatIfFocus,
+  openWhatIf,
   aiConfigured,
   onConfigureAi,
   modelActionsBlocked,
@@ -90,10 +91,13 @@ export const StoryReviewStage = ({
   onSelectTriageItem,
   reviewedCount,
   otherTriageCount,
-  onOpenReviewList,
   analysis,
   stageActions,
+  commentListOpen,
+  onCommentListClose,
+  onDiscussWhatIf,
   walkControls,
+  structuralSources,
   storyBadge,
   onOpenEngineering,
   onOpenBusiness,
@@ -101,6 +105,7 @@ export const StoryReviewStage = ({
   rehearsalUnavailable,
   rehearsalSuspended,
   rehearsalInterruption,
+  toolInterruption,
   quickMutate,
   onOpenChainDebug,
   onOpenDiagnostics,
@@ -143,6 +148,7 @@ export const StoryReviewStage = ({
   domainOpen: boolean;
   focusWhatIf: boolean;
   clearWhatIfFocus: () => void;
+  openWhatIf?: () => void;
   aiConfigured?: boolean;
   onConfigureAi?: () => void;
   modelActionsBlocked: boolean;
@@ -162,10 +168,13 @@ export const StoryReviewStage = ({
   onSelectTriageItem: (item: TriageItem) => void;
   reviewedCount: number;
   otherTriageCount: number;
-  onOpenReviewList: () => void;
   analysis: LiveDeliveryPreview | null;
   stageActions?: ReactNode;
+  commentListOpen?: boolean;
+  onCommentListClose?: () => void;
+  onDiscussWhatIf?: React.ComponentProps<typeof StoryDrawer>['onDiscussWhatIf'];
   walkControls?: ReactNode;
+  structuralSources?: ReactNode;
   storyBadge?: NonNullable<
     React.ComponentProps<typeof StoryDrawer>['storyBadge']
   >;
@@ -175,6 +184,7 @@ export const StoryReviewStage = ({
   rehearsalUnavailable?: boolean;
   rehearsalSuspended?: boolean;
   rehearsalInterruption?: number;
+  toolInterruption?: number;
   quickMutate?: CanvasQuickMutatorActions;
   onOpenChainDebug?: (intent: ChainStepOpenIntent) => void;
   onOpenDiagnostics?: () => void;
@@ -425,7 +435,10 @@ export const StoryReviewStage = ({
         );
       }}
       stageActions={stageActions}
+      commentListOpen={commentListOpen}
+      onCommentListClose={onCommentListClose}
       walkControls={walkControls}
+      structuralSources={structuralSources}
       storyBadge={storyBadge}
       onOpenEngineering={onOpenEngineering}
       onOpenBusiness={onOpenBusiness}
@@ -433,7 +446,7 @@ export const StoryReviewStage = ({
       rehearsalUnavailable={rehearsalUnavailable}
       rehearsalSuspended={rehearsalSuspended}
       rehearsalInterruption={rehearsalInterruption}
-      onZoomDomain={openDomain}
+      toolInterruption={toolInterruption}
       activeReviewStep={activeFlowStep ?? undefined}
       stepFocusVersion={stepFocusVersion}
       onReviewStep={selectFlowStep}
@@ -468,34 +481,11 @@ export const StoryReviewStage = ({
       assumptions={assumptions}
       reviewStrip={
         <div className="flex flex-wrap items-center gap-1">
-          {triageCount + reviewedCount > 0 ? (
-            <Button
-              size="xs"
-              variant="ghost"
-              className="tabular-nums"
-              onClick={onOpenReviewList}
-            >
-              <span
-                aria-hidden="true"
-                className="grid size-4 place-items-center rounded-full"
-                style={{
-                  background: `conic-gradient(var(--color-primary) ${(reviewedCount / (triageCount + reviewedCount)) * 100}%, var(--color-border) 0)`,
-                }}
-              >
-                <span className="size-3 rounded-full bg-surface" />
-              </span>
+          {triageCount + reviewedCount > 0 && (
+            <span className="tabular-nums text-muted-foreground">
               已审阅 {reviewedCount}/{triageCount + reviewedCount} ·
               本故事待确认 {triageCount} 项
-            </Button>
-          ) : (
-            <Button
-              size="xs"
-              variant="ghost"
-              className="tabular-nums text-muted-foreground"
-              onClick={onOpenReviewList}
-            >
-              {story.projection?.scenes.length ?? 0} 步 · 审阅清单
-            </Button>
+            </span>
           )}
           {nextTriage && (
             <Button
@@ -585,6 +575,7 @@ export const StoryReviewStage = ({
       }
       focusWhatIf={focusWhatIf}
       onWhatIfFocused={clearWhatIfFocus}
+      onOpenWhatIf={openWhatIf}
       onOpenBranchEntity={revealOnGraph}
       onOpenPrerequisite={onOpenPrerequisite}
       onGapSlot={
@@ -629,13 +620,7 @@ export const StoryReviewStage = ({
             }
       }
       onRehearsalPrefix={onRehearsalPrefix}
-      onDiscussWhatIf={
-        modelActionsBlocked
-          ? undefined
-          : (focus) => {
-              void dispatchIntent({ focus });
-            }
-      }
+      onDiscussWhatIf={modelActionsBlocked ? undefined : onDiscussWhatIf}
       playback={story}
     />
   );

@@ -555,7 +555,7 @@ describe('EditorScreen', () => {
     const mode = (name: string) =>
       screen.getByRole('radio', { name, checked: true });
     await waitFor(() => expect(mode('工程视角')).toBeVisible());
-    expect(screen.getByRole('button', { name: '链式联调' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '故事工具' })).toBeVisible();
     expect(
       container.querySelector('[data-region="canvas-viewport"]'),
     ).toHaveClass('bg-background');
@@ -633,7 +633,7 @@ describe('EditorScreen', () => {
         .closest('[data-engineering-contract]') as HTMLElement,
     );
     expect(contract.getByText('未纳入导出')).toBeVisible();
-    const drawer = openChainWorkbench();
+    const drawer = await openChainWorkbench();
     expect(
       within(drawer.getByRole('tablist', { name: '联调用例' })).getAllByRole(
         'tab',
@@ -678,7 +678,7 @@ describe('EditorScreen', () => {
       );
       await readyCanvas();
       fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-      const drawer = openChainWorkbench();
+      const drawer = await openChainWorkbench();
       await waitFor(() =>
         expect(
           drawer.getByRole('combobox', { name: '联调业务流' }),
@@ -732,7 +732,7 @@ describe('EditorScreen', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    const drawer = openChainWorkbench();
+    const drawer = await openChainWorkbench();
     expect(await drawer.findByLabelText('请求 URL')).toBeVisible();
     fireEvent.click(
       screen.getByRole('button', { name: '交付确认（履约确认）' }),
@@ -786,7 +786,7 @@ describe('EditorScreen', () => {
     const input = screen.getByLabelText('业务场景');
     fireEvent.change(input, { target: { value: '待补充的意图' } });
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    const drawer = openChainWorkbench();
+    const drawer = await openChainWorkbench();
     await drawer.findByLabelText('请求 URL');
     fireEvent.keyDown(drawer.getByRole('button', { name: '关闭' }), {
       key: '/',
@@ -795,7 +795,7 @@ describe('EditorScreen', () => {
     expect(input).toHaveValue('待补充的意图');
     expect(screen.queryByRole('dialog', { name: '链式联调' })).toBeNull();
     expect(stop).not.toHaveBeenCalled();
-    openChainWorkbench();
+    await openChainWorkbench();
     expect(screen.queryByRole('region', { name: '画布 AI 对话' })).toBeNull();
     expect(input).toHaveValue('待补充的意图');
     expect(start).toHaveBeenCalledOnce();
@@ -821,7 +821,7 @@ describe('EditorScreen', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    const drawer = openChainWorkbench();
+    const drawer = await openChainWorkbench();
     const openConfig = async (target: string) => {
       const environment = await drawer.findByRole('button', {
         name: `配置联调环境：${target}`,
@@ -1024,7 +1024,7 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    openChainWorkbench();
+    await openChainWorkbench();
     await waitFor(() =>
       expect(
         container.querySelector('[data-chain-status="ready"]'),
@@ -1038,7 +1038,7 @@ describe('EditorScreen', () => {
       screen.getByRole('complementary', { name: '伴随四色图' }),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: /导出 \.bru/ })).toBeNull();
-    const drawer = openChainWorkbench();
+    const drawer = await openChainWorkbench();
     expect(await drawer.findByText('201 · 5 ms')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '收起伴随图' }));
     expect(drawer.getByText('201 · 5 ms')).toBeVisible();
@@ -1306,7 +1306,7 @@ describe('EditorScreen', () => {
           '[data-region="canvas-viewport"]',
         )!,
       );
-      const drawer = openChainWorkbench();
+      const drawer = await openChainWorkbench();
       const lockedRun = await canvas.findByRole('button', {
         name: '▶ 运行至此',
       });
@@ -1408,7 +1408,7 @@ describe('EditorScreen', () => {
           '/requests',
         );
         fireEvent.click(drawer.getByRole('button', { name: '关闭' }));
-        const reopened = openChainWorkbench();
+        const reopened = await openChainWorkbench();
         expect(await reopened.findByLabelText('请求 URL')).toHaveAttribute(
           'title',
           target.path,
@@ -1610,10 +1610,10 @@ describe('EditorScreen', () => {
     fireEvent.click(node);
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     const opener = screen.getByRole('button', {
-      name: '链式联调',
+      name: '故事工具',
     });
     opener.focus();
-    const chain = openChainWorkbench();
+    const chain = await openChainWorkbench();
     const close = chain.getByRole('button', { name: '关闭' });
     close.focus();
     fireEvent.click(close);

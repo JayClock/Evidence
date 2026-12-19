@@ -408,6 +408,37 @@ describe('story playback', () => {
     expect(hook.result.current.activeWhatIfFocus).toBeNull();
   });
 
+  it('uses the receipt relation and cancels an unfinished trial when toggled off', async () => {
+    const { api, hook, flow, tick } = setup();
+    await tick(0);
+    await act(async () => hook.result.current.jumpToStep(3));
+    expect(hook.result.current.whatIfRequests.map(({ ref }) => ref)).toEqual([
+      flow.steps[1]!.ref,
+    ]);
+    await act(async () => hook.result.current.jumpToStep(2));
+    const capability = hook.result.current.whatIfCapability;
+    if (capability?.status !== 'eligible')
+      throw Error('Missing request hypotheses');
+    const trigger = capability.triggers[0]!;
+    const simulate = api.story.simulate;
+    let release!: () => void;
+    api.story.simulate = vi.fn(async (input) => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return simulate(input);
+    });
+    act(() => {
+      void hook.result.current.selectWhatIfTrigger(trigger);
+    });
+    expect(hook.result.current.pendingWhatIfTrigger).toBe(trigger.id);
+    await act(async () => hook.result.current.selectWhatIfTrigger(trigger));
+    await act(async () => release());
+    expect(hook.result.current.pendingWhatIfTrigger).toBeUndefined();
+    expect(hook.result.current.activeEvaluation).toBeUndefined();
+    expect(hook.result.current.blockedScenes.size).toBe(0);
+  });
+
   it('clears an open-ended interview when its snapshot is revised', async () => {
     const { hook, tick } = setup();
     const document = createDesktopFixture();

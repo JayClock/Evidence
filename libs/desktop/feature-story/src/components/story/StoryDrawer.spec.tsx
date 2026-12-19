@@ -159,7 +159,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const whatIfName = '如果这一步出现违约或超时？';
+const whatIfName = '如果违约或超时';
 const showWhatIf = () =>
   fireEvent.click(
     screen.getByRole('button', { name: whatIfName, expanded: false }),
@@ -352,8 +352,8 @@ describe('StoryDrawer', () => {
       screen.queryByRole('button', { name: '技术验证与规则求值' }),
     ).toBeNull();
     expect(
-      screen.queryByRole('heading', { name: '如果这一步出现违约或超时？' }),
-    ).toBeNull();
+      screen.getByRole('heading', { name: '如果违约或超时' }),
+    ).toBeVisible();
     expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
     expect(screen.getByRole('article', { name: '本幕叙事' })).toHaveTextContent(
       '采购方向供应方签署《采购协议》。',
@@ -407,9 +407,7 @@ describe('StoryDrawer', () => {
         selectFlow: onPlayBranch,
       }),
     });
-    expect(
-      screen.queryByRole('region', { name: '如果这一步出现违约或超时？' }),
-    ).toBeNull();
+    expect(screen.queryByRole('region', { name: '如果违约或超时' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
     await act(async () => undefined);
     showWhatIf();
@@ -426,7 +424,7 @@ describe('StoryDrawer', () => {
     await act(async () => undefined);
     showWhatIf();
     const sandbox = within(
-      screen.getByRole('region', { name: '如果这一步出现违约或超时？' }),
+      screen.getByRole('region', { name: '如果违约或超时' }),
     );
     const late = sandbox.getByRole('button', {
       name: /^超时后才/,
@@ -550,18 +548,23 @@ describe('StoryDrawer', () => {
     ).toBeVisible();
   });
 
-  it('offers What-If only at the fulfillment request', async () => {
+  it('offers What-If on each authored step and returns from the receipt to its request', async () => {
     await setup({ engineering: false });
     const name = whatIfName;
     const next = screen.getByRole('button', { name: '下一步' });
-    expect(screen.queryByRole('button', { name })).toBeNull();
+    showWhatIf();
+    expect(screen.getByRole('heading', { name: '选择履约申请' })).toBeVisible();
     fireEvent.click(next);
     await act(async () => undefined);
     showWhatIf();
     const sandbox = within(screen.getByRole('region', { name }));
     expect(sandbox.getByRole('button', { name: /^到期仍未/ })).toBeVisible();
     fireEvent.click(next);
-    expect(screen.queryByRole('button', { name })).toBeNull();
+    await act(async () => undefined);
+    showWhatIf();
+    await act(async () => undefined);
+    expect(currentStep()).toHaveAttribute('data-story-step', '2');
+    expect(screen.getByRole('button', { name, expanded: true })).toHaveFocus();
   });
 
   it('opens an unselected request for discussion and toggles a chosen hypothesis back to normal', async () => {
@@ -570,7 +573,7 @@ describe('StoryDrawer', () => {
     await act(async () => undefined);
     showWhatIf();
     const panel = screen.getByRole('region', {
-      name: '如果这一步出现违约或超时？',
+      name: '如果违约或超时',
     });
     expect(panel.parentElement).toHaveClass('bg-surface');
     fireEvent.click(
@@ -749,7 +752,9 @@ describe('StoryDrawer', () => {
       within(summary.closest('details')!).getByText(/采购履约流.*交付请求/),
     ).toBeVisible();
     expect(currentStep()).toHaveAttribute('data-story-step', '3');
-    expect(screen.queryByRole('button', { name: whatIfName })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: whatIfName, expanded: false }),
+    ).toBeVisible();
     expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
   });
 
@@ -905,7 +910,9 @@ it('keeps all journey acts visible while focusing a different step', async () =>
       ),
     },
   });
-  const headings = screen.getAllByRole('heading', { level: 3 });
+  const headings = screen
+    .getAllByRole('heading', { level: 3 })
+    .filter(({ textContent }) => textContent !== whatIfName);
   expect(headings.map(({ textContent }) => textContent)).toEqual([
     expect.stringContaining('[sub1]'),
     expect.stringContaining('[sub2]'),

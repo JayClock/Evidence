@@ -15,16 +15,23 @@ const surfaceSelectors = {
   delivery: '[data-workbench-delivery]',
 };
 
+type DomainStage = {
+  kind: 'domain_zoom';
+  parentFlowId: string | null;
+  contextRef: string;
+  domainStoryId?: string;
+  stepRef?: string;
+};
+
 export type StoryStageView =
   | { kind: 'story'; flowId: string | null }
+  | DomainStage
   | {
-      kind: 'domain_zoom';
+      kind: 'variation_compare';
+      baseStoryId: string;
+      variantStoryId?: string;
       parentFlowId: string | null;
-      contextRef: string;
-      domainStoryId?: string;
-      stepRef?: string;
-    }
-  | { kind: 'variation_compare'; baseStoryId: string; variantStoryId?: string };
+    };
 
 export const useEditorSurfaces = (
   session: EditorView,
@@ -181,28 +188,79 @@ export const useEditorSurfaces = (
     flowId: null,
   });
   const selectedFlowId =
-    stageView.kind === 'story'
-      ? stageView.flowId
-      : stageView.kind === 'domain_zoom'
-        ? stageView.parentFlowId
-        : stageView.baseStoryId;
+    stageView.kind === 'story' ? stageView.flowId : stageView.parentFlowId;
   const domainFocus = stageView.kind === 'domain_zoom' ? stageView : null;
-  const openDomain = useCallback(
-    (contextRef: string, domainStoryId?: string) => {
-      setStageView({
-        kind: 'domain_zoom',
-        contextRef,
-        parentFlowId: selectedFlowId,
-        domainStoryId,
-      });
-      session.select(contextRef);
-    },
-    [selectedFlowId, session],
-  );
-  const exitDomain = useCallback(() => {
+  const domainHistory = useRef<{ past: DomainStage[]; future: DomainStage[] }>({
+    past: [],
+    future: [],
+  });
+  const stageOrigin = useRef<{
+    lens: typeof lens.canvasLens;
+    focus: HTMLElement | null;
+  }>(undefined);
+  const rememberStageOrigin = () => {
+    const focus = document.activeElement;
+    stageOrigin.current = {
+      lens: lens.canvasLens,
+      focus: focus instanceof HTMLElement ? focus : null,
+    };
+  };
+  const openDomain = (contextRef: string, domainStoryId?: string) => {
+    if (
+      domainFocus &&
+      domainFocus.contextRef === contextRef &&
+      domainFocus.domainStoryId === domainStoryId
+    )
+      return;
+    if (domainFocus) {
+      domainHistory.current.past.push(domainFocus);
+      domainHistory.current.future = [];
+    } else {
+      rememberStageOrigin();
+      domainHistory.current = { past: [], future: [] };
+    }
+    setStageView({
+      kind: 'domain_zoom',
+      contextRef,
+      parentFlowId: selectedFlowId,
+      domainStoryId,
+    });
+    session.select(contextRef);
+  };
+  const moveDomain = (direction: 'past' | 'future') => {
+    if (!domainFocus) return;
+    const target = domainHistory.current[direction].pop();
+    if (!target) return;
+    domainHistory.current[direction === 'past' ? 'future' : 'past'].push(
+      domainFocus,
+    );
+    setStageView(target);
+    session.select(target.contextRef);
+  };
+  const restoreStageOrigin = () => {
+    const origin = stageOrigin.current;
+    stageOrigin.current = undefined;
+    if (origin) lens.setCanvasLens(origin.lens);
+    requestAnimationFrame(() => {
+      if (
+        origin?.focus?.isConnected &&
+        !origin.focus.closest('[hidden], [inert]')
+      ) {
+        origin.focus.focus({ preventScroll: true });
+        return;
+      }
+      workspaceRef.current
+        ?.querySelector<HTMLElement>(
+          '[data-workbench-story-reading]:not([hidden]) [aria-current="step"], [data-workbench-story-reading]:not([hidden]) h1[tabindex]',
+        )
+        ?.focus({ preventScroll: true });
+    });
+  };
+  const exitDomain = () => {
     setStageView({ kind: 'story', flowId: selectedFlowId });
     session.clearSelection();
-  }, [selectedFlowId, session]);
+    restoreStageOrigin();
+  };
   const selectDomainStep = (
     domainStoryId: string,
     entityRef: string,
@@ -219,7 +277,13 @@ export const useEditorSurfaces = (
     baseStoryId: string,
     variantStoryId?: string,
   ) => {
-    setStageView({ kind: 'variation_compare', baseStoryId, variantStoryId });
+    if (stageView.kind !== 'variation_compare') rememberStageOrigin();
+    setStageView({
+      kind: 'variation_compare',
+      baseStoryId,
+      variantStoryId,
+      parentFlowId: selectedFlowId,
+    });
   };
   const exitStageView = useCallback(() => {
     setStageView({ kind: 'story', flowId: selectedFlowId });
@@ -329,7 +393,11 @@ export const useEditorSurfaces = (
     stageView,
     openVariationComparison,
     exitStageView,
+    restoreStageOrigin,
     domainFocus,
+    moveDomain,
+    canMoveDomainBack: domainHistory.current.past.length > 0,
+    canMoveDomainForward: domainHistory.current.future.length > 0,
     selectDomainStep,
     openDomain,
     exitDomain,

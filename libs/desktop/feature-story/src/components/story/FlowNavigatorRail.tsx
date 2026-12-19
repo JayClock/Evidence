@@ -66,6 +66,7 @@ type FlowNavigatorRailProps = {
   contextKinds?: ReadonlyMap<string, ContextKind>;
   domainStories?: readonly AggregateStory[];
   readStories?: readonly { id: string; title: string }[];
+  onOpenWhatIf?: () => void;
   onOpenReadStory?: (id: string) => void;
   activeDomainRef?: string;
   activeDomainStoryId?: string;
@@ -428,6 +429,7 @@ export function FlowNavigatorRail({
   domainStories = [],
   readStories = [],
   onOpenReadStory,
+  onOpenWhatIf,
   activeDomainRef,
   activeDomainStoryId,
   onOpenDomain,
@@ -1088,7 +1090,14 @@ export function FlowNavigatorRail({
                 aria-label="当前流程步骤"
                 className="mt-2 border-t border-border"
               >
-                <h3 className={headingClass}>当前流程步骤</h3>
+                <div className="flex items-center justify-between gap-1">
+                  <h3 className={headingClass}>当前流程步骤</h3>
+                  {onOpenWhatIf && activeStep != null && (
+                    <Button variant="ghost" size="xs" onClick={onOpenWhatIf}>
+                      如果违约或超时
+                    </Button>
+                  )}
+                </div>
                 {steps.map(
                   ({ id, label, detail, step, destination }) =>
                     destination.kind === 'flow' && (

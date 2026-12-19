@@ -11,7 +11,7 @@ import {
   CATEGORY_TOKENS,
 } from '@evidence/desktop-ui-kit';
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 const operationLabels = {
   create: '创建',
@@ -21,8 +21,16 @@ const operationLabels = {
   delete: '删除',
 };
 
+export interface DomainStorySource {
+  flowId: string;
+  stepRef: string;
+  label: string;
+  fieldName?: string;
+}
+
 export function DomainBoundaryZoomView({
   title,
+  contextRef,
   parentTitle,
   boundary,
   stories,
@@ -36,9 +44,14 @@ export function DomainBoundaryZoomView({
   onOpenChainDebug,
   revision,
   exportedRoutes,
-  actions,
+  onOpenRelated,
+  onGoBack,
+  onGoForward,
+  sources,
+  onOpenSource,
 }: {
   title: string;
+  contextRef: string;
   parentTitle?: string;
   boundary: BoundaryIndependence;
   stories: readonly AggregateStory[];
@@ -52,8 +65,16 @@ export function DomainBoundaryZoomView({
   onOpenChainDebug?: (intent: ChainStepOpenIntent) => void;
   revision?: number;
   exportedRoutes?: LiveDeliveryPreview['reviewRoutes'];
-  actions?: ReactNode;
+  onOpenRelated: (contextRef: string) => void;
+  onGoBack?: () => void;
+  onGoForward?: () => void;
+  sources: readonly DomainStorySource[];
+  onOpenSource: (source: DomainStorySource) => void;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, [title]);
   const renderEngineering = (
     story: AggregateStory,
     step: DomainStoryStep,
@@ -114,9 +135,28 @@ export function DomainBoundaryZoomView({
             返回全景履约故事{parentTitle && ` · ${parentTitle}`}
           </Button>
           <span className="text-xs text-muted-foreground">/ {title}</span>
-          <div className="ml-auto">{actions}</div>
+          <div className="ml-auto flex gap-1">
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={!onGoBack}
+              onClick={onGoBack}
+            >
+              上一个边界
+            </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={!onGoForward}
+              onClick={onGoForward}
+            >
+              下一个边界
+            </Button>
+          </div>
         </div>
-        <h1 className="text-lg font-semibold">{title} · 聚合生命周期</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-lg font-semibold">
+          {title} · 聚合生命周期
+        </h1>
         <Card className="space-y-2 border-primary/25 bg-accent/40 p-3">
           <h2 className="flex items-center gap-1.5 font-semibold">
             <ShieldCheck aria-hidden="true" className="size-4 text-primary" />{' '}
@@ -130,7 +170,25 @@ export function DomainBoundaryZoomView({
                   {boundary.dependencies.map((edge) => (
                     <li key={edge.id} className="text-xs">
                       <p>
-                        {edge.consumer} → {edge.provider}{' '}
+                        {[edge.consumerRef, edge.providerRef].map(
+                          (ref, index) => (
+                            <span key={ref}>
+                              {index > 0 && ' → '}
+                              {ref === contextRef ? (
+                                label(ref)
+                              ) : (
+                                <Button
+                                  type="button"
+                                  size="xs"
+                                  variant="ghost"
+                                  onClick={() => onOpenRelated(ref)}
+                                >
+                                  {label(ref)}
+                                </Button>
+                              )}
+                            </span>
+                          ),
+                        )}{' '}
                         <span className="text-muted-foreground">
                           · {edge.kind}
                         </span>
@@ -159,9 +217,44 @@ export function DomainBoundaryZoomView({
               >
                 {boundary.isolation}
               </p>
+              {boundary.constraints.length > 0 && (
+                <h3 className="mt-2 text-xs font-semibold">本域不变量</h3>
+              )}
+              {boundary.constraints.map(
+                ({ id, label, description, expression }) => (
+                  <p key={id} className="mt-1 text-xs wrap-anywhere">
+                    {label}
+                    {description && ` · ${description}`}
+                    {engineering && <code className="block">{expression}</code>}
+                  </p>
+                ),
+              )}
             </div>
           </div>
         </Card>
+        {sources.length > 0 && (
+          <section
+            aria-label="可追溯步骤"
+            className="flex flex-col items-start gap-1"
+          >
+            <h2 className="font-semibold">可追溯步骤</h2>
+            {sources.map((source) => (
+              <Button
+                key={JSON.stringify([
+                  source.flowId,
+                  source.stepRef,
+                  source.fieldName,
+                ])}
+                size="xs"
+                variant="outline"
+                className="h-auto max-w-full whitespace-normal"
+                onClick={() => onOpenSource(source)}
+              >
+                {source.label}
+              </Button>
+            ))}
+          </section>
+        )}
         {!stories.length && (
           <p className="text-muted-foreground">尚未编写领域故事。</p>
         )}

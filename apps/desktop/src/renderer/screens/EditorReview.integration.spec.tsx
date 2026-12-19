@@ -15,7 +15,10 @@ import {
 import { EditorScreen } from './EditorScreen';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
 import { aiConfigStatus } from '@evidence/desktop-testing/desktopApi';
-import { readyProject } from '../../../tests/editorScreenFixture';
+import {
+  readyProject,
+  selectStoryTool,
+} from '../../../tests/editorScreenFixture';
 import { pendingAssumptionsOf } from '@evidence/model-core';
 import type { DomainModelDocument } from '@evidence/schema';
 import { loadStorySnapshot } from '@evidence/runtime';
@@ -483,8 +486,8 @@ it('W3 invalidates a displayed receipt after another client changes the revision
 });
 
 const openStoryReviewList = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /本故事待确认/ }));
-  return within(screen.getByRole('dialog', { name: '本故事审阅清单' }));
+  await selectStoryTool('审阅记录');
+  return within(await screen.findByRole('dialog', { name: '本故事审阅清单' }));
 };
 
 it('N2 keeps same-step disputes separate through the journey and filters the next discussion', async () => {

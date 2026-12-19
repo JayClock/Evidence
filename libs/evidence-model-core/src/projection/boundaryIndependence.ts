@@ -27,11 +27,18 @@ export function projectBoundaryIndependence(
           ownerContextOf(graph.getEntity(step.entityRef)) !== contextRef,
       ),
   );
-  const declared = graph.getEntity(contextRef);
+  const constraints = graph
+    .rules()
+    .filter(
+      ({ contextRef: owner, kind }) =>
+        owner === contextRef && kind === 'invariant',
+    );
   return {
     dependencies: links.map(
       ({ id, sourceRef, targetRef, kind, originRefs, socketRefs }) => ({
         id,
+        consumerRef: sourceRef,
+        providerRef: targetRef,
         consumer: label(sourceRef),
         provider: label(targetRef),
         kind: CONTEXT_MAP_LINK_LABELS[kind],
@@ -46,9 +53,8 @@ export function projectBoundaryIndependence(
     ),
     isolation: writesBack
       ? '检测到跨边界写入，需核对聚合归属。'
-      : isContextEntity(declared) && declared.kind === 'domain'
-        ? '写入限于本域聚合。外部通过显式引用、能力或确认凭据取得结果。'
-        : '外部依赖以已建模的引用和凭据为准。',
+      : '未声明边界隔离约束。',
+    constraints,
     writesBack,
   };
 }

@@ -66,6 +66,18 @@ export const EditorAiComposer = ({
     dismissWhatIfFocus,
   } = modeling;
   const { activeWhatIfFocus } = playback.story;
+  const draftFocus = modeling.composerDraft?.focus;
+  const whatIfDraft =
+    draftFocus?.kind === 'what_if' &&
+    activeWhatIfFocus &&
+    draftFocus.flowId === activeWhatIfFocus.flowId &&
+    draftFocus.storyId === activeWhatIfFocus.storyId &&
+    draftFocus.stepId === activeWhatIfFocus.stepId &&
+    draftFocus.triggerKind === activeWhatIfFocus.triggerKind
+      ? modeling.composerDraft
+      : undefined;
+  const composerDraft =
+    draftFocus?.kind === 'what_if' ? whatIfDraft : modeling.composerDraft;
   const whatIfFocus =
     state.selection.kind === 'none' &&
     activeWhatIfFocus !== dismissedWhatIfFocus
@@ -173,7 +185,23 @@ export const EditorAiComposer = ({
       checkpoints={checkpoints}
       onOpenStory={surfaces.enterStoryReview}
       initialPrompt={initialPrompt}
-      composerDraft={review.subject ? undefined : modeling.composerDraft}
+      composerDraft={
+        review.subject || (whatIfDraft && !whatIfFocus)
+          ? undefined
+          : composerDraft
+      }
+      draftScope={
+        whatIfFocus
+          ? JSON.stringify([
+              'what_if',
+              whatIfFocus.flowId,
+              whatIfFocus.storyId,
+              whatIfFocus.stepId,
+              whatIfFocus.triggerKind,
+              whatIfFocus.targetedRuleId,
+            ])
+          : undefined
+      }
       reviewDraft={review.restoreDraft}
       reviewScope={review.scope}
       sendReview={review.subject ? review.send : undefined}

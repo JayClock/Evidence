@@ -6,7 +6,18 @@ import {
   gapSlotPrompt,
 } from '@evidence/desktop-feature-canvas';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, GitBranch, Sparkles, X } from 'lucide-react';
+import {
+  Activity,
+  ArrowLeftRight,
+  GitBranch,
+  History,
+  ListChecks,
+  MessageSquare,
+  Search,
+  Sparkles,
+  Table2,
+  X,
+} from 'lucide-react';
 import {
   type EditorSnapshot,
   primaryNodeIdOf,
@@ -15,11 +26,13 @@ import {
   projectBoundaryIndependence,
   rehearsalPrefixPrompt,
   resolveStoryTraces,
+  zoomableContextForStep,
   type SensorIssue,
 } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
 import {
   canonicalStepRef,
+  isContextEntity,
   equalJsonData,
   type Assumption,
   type DomainModelDocument,
@@ -31,6 +44,7 @@ import { EntityLedgerSheet } from '@evidence/desktop-feature-ledger';
 import {
   DomainBoundaryZoomView,
   StoryVariationComparison,
+  StoryToolsMenu,
   FlowNavigatorRail,
   StoryReviewStage,
   StoryReviewList,
@@ -79,6 +93,7 @@ import { useEditorModeling } from './editor/useEditorModeling';
 import { useEditorPlayback } from './editor/useEditorPlayback';
 import { useEditorDiagnostics } from './editor/useEditorDiagnostics';
 import { useWorkspaceCommands } from './editor/useWorkspaceCommands';
+import { domainStorySources } from './editor/domainStorySources';
 import { WorkbenchShortcutHelp } from './editor/WorkbenchShortcutHelp';
 
 export const EditorScreen = ({ rootPath }: { rootPath: string }) => (
@@ -156,6 +171,8 @@ const EditorWorkspace = ({
   const { liveModel, modelActionsBlocked } = modeling;
   const review = useEditorReview(state, surfaces, modeling);
   const reviewComments = useStoryReviewComments();
+  const [commentListOpen, setCommentListOpen] = useState(false);
+  const [storyToolsOpenCount, setStoryToolsOpenCount] = useState(0);
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
   const [preflightInitiallyExpanded, setPreflightInitiallyExpanded] =
     useState(false);
@@ -424,11 +441,22 @@ const EditorWorkspace = ({
     !delivery.stale && delivery.analysis?.revision === state.persistenceRevision
       ? delivery.analysis
       : null;
+  const [announcement, setAnnouncement] = useState('');
   const domain = surfaces.domainFocus;
+  const resetSceneTrial = story.resetSceneTrial;
+  useLayoutEffect(() => {
+    if (domain) resetSceneTrial();
+  }, [domain, resetSceneTrial]);
   const boundary = useMemo(
     () => domain && projectBoundaryIndependence(state.graph, domain.contextRef),
     [state.graph, domain?.contextRef],
   );
+  useLayoutEffect(() => {
+    if (domain && !isContextEntity(state.graph.getEntity(domain.contextRef))) {
+      surfaces.exitDomain();
+      setAnnouncement('原边界已删除，已返回来源故事。');
+    }
+  }, [domain, state.graph, surfaces]);
   const comparison =
     surfaces.stageView.kind === 'variation_compare'
       ? surfaces.stageView
@@ -461,20 +489,6 @@ const EditorWorkspace = ({
     modeling.closeCanvasAi(false);
     surfaces.openChainDebug(intent.mode === 'sample' ? 'sample' : 'execute');
   };
-  const chainAction = (
-    <Button
-      size="xs"
-      variant="outline"
-      aria-label="链式联调"
-      data-workbench-trigger="chain"
-      className={engineering ? undefined : 'invisible'}
-      disabled={!engineering || externalConflict}
-      onClick={openChainDebug}
-    >
-      <GitBranch aria-hidden="true" className="size-3.5" />
-      <span className="hidden @min-[560px]/workspace:inline">链式联调</span>
-    </Button>
-  );
   const domainStories = (state.document.domainStories ?? []).filter(
     (item) => item.contextRef === domain?.contextRef,
   );
@@ -484,6 +498,15 @@ const EditorWorkspace = ({
   const activeStory = playback.localFlows.find(
     ({ flowId }) => flowId === selectedFlowId,
   );
+  useLayoutEffect(() => {
+    if (
+      !domain?.domainStoryId ||
+      domainStories.some(({ id }) => id === domain.domainStoryId)
+    )
+      return;
+    surfaces.openDomain(domain.contextRef);
+    setAnnouncement('原领域故事已删除，已返回所属边界。');
+  }, [domain, domainStories, surfaces]);
   const chainOwner = JSON.stringify([
     selectedFlowId,
     lifecycle?.id,
@@ -708,11 +731,135 @@ const EditorWorkspace = ({
       <X aria-hidden="true" />
     </Button>
   );
+  const comparisonOrigin = useRef<{
+    location: StoryLocation;
+    lens: typeof surfaces.canvasLens;
+    scroll: number;
+  }>(undefined);
+  const [comparisonReturn, setComparisonReturn] = useState<{
+    view: NonNullable<typeof comparison>;
+    target: { flowId: string; stepRef: string };
+  }>();
+  const getStoryScroll = () =>
+    workspaceRef.current?.querySelector<HTMLElement>('[data-story-scroll]');
   const openComparison =
-    selectedFlowId && story.projection?.source === 'authored'
-      ? () => surfaces.openVariationComparison(selectedFlowId)
+    selectedFlowId && activeStory?.source === 'authored'
+      ? () => {
+          story.resetSceneTrial();
+          setComparisonReturn(undefined);
+          comparisonOrigin.current = {
+            location: {
+              flowId: selectedFlowId,
+              stepKey: activeStory.steps.find(
+                ({ sequence }) => sequence === surfaces.activeFlowStep,
+              )?.ref,
+              fieldName:
+                getStoryScroll()?.querySelector<HTMLElement>(
+                  '[data-story-field][aria-current="true"]:not([inert] *)',
+                )?.dataset.storyField ?? storyLocation?.fieldName,
+              source: 'history',
+              engineering,
+            },
+            lens: surfaces.canvasLens,
+            scroll: getStoryScroll()?.scrollTop ?? 0,
+          };
+          surfaces.openVariationComparison(selectedFlowId);
+        }
+      : undefined;
+  const [comparisonScroll, setComparisonScroll] = useState<{
+    flowId: string;
+    top: number;
+  }>();
+  useLayoutEffect(() => {
+    if (
+      !comparisonScroll ||
+      comparison ||
+      domain ||
+      story.stale ||
+      story.loading
+    )
+      return;
+    if (selectedFlowId !== comparisonScroll.flowId) {
+      setComparisonScroll(undefined);
+      return;
+    }
+    const scroll = workspaceRef.current?.querySelector<HTMLElement>(
+      '[data-story-scroll]',
+    );
+    if (scroll) scroll.scrollTop = comparisonScroll.top;
+    setComparisonScroll(undefined);
+  }, [
+    comparisonScroll,
+    comparison,
+    domain,
+    selectedFlowId,
+    story.stale,
+    story.loading,
+    workspaceRef,
+  ]);
+  const closeComparison = (restoreFocus = true) => {
+    const origin = comparisonOrigin.current;
+    comparisonOrigin.current = undefined;
+    setComparisonReturn(undefined);
+    surfaces.exitStageView();
+    if (origin) {
+      const hasStep = playback.localFlows
+        .find(({ flowId }) => flowId === origin.location.flowId)
+        ?.steps.some(({ ref }) => ref === origin.location.stepKey);
+      if (comparisonReturn) {
+        if (!playback.locate(origin.location, !origin.location.stepKey))
+          setAnnouncement('来源故事已删除，已返回可用故事。');
+      } else if (origin.location.stepKey && !hasStep) {
+        playback.locate(origin.location);
+      }
+      surfaces.setCanvasLens(origin.lens);
+      setComparisonScroll({
+        flowId: origin.location.flowId,
+        top: origin.scroll,
+      });
+    }
+    if (restoreFocus) surfaces.restoreStageOrigin();
+  };
+  const returnToComparison =
+    comparisonReturn?.target.flowId === selectedFlowId &&
+    comparisonReturn.target.stepRef === story.step?.ref
+      ? comparisonReturn
       : undefined;
   const selectedContext = primaryNodeIdOf(state.selection);
+  const stepContext =
+    story.step &&
+    zoomableContextForStep(state.graph, story.step.entityId)?.contextRef;
+  const structuralSources =
+    activeStory?.source === 'structural' && story.step
+      ? (playback.entityToStories.get(story.step.entityId) ?? []).filter(
+          ({ journey }) => !journey,
+        )
+      : [];
+  const lifecycleContext = stepContext ?? activeStory?.primaryContextRef;
+  const canOpenLifecycle =
+    !!lifecycleContext &&
+    isContextEntity(state.graph.getEntity(lifecycleContext));
+  const stepRouteId = currentAnalysis?.storyFlows
+    .find(({ storyId }) => storyId === selectedFlowId)
+    ?.steps.find(({ ref }) => ref === story.step?.ref)?.routeId;
+  const [diagnosticFocus, setDiagnosticFocus] = useState<{
+    flowId: string;
+    sequence?: number;
+  }>();
+  useLayoutEffect(() => {
+    if (!isDeliveryOpen && diagnosticFocus) setDiagnosticFocus(undefined);
+  }, [diagnosticFocus, isDeliveryOpen]);
+  const openStepDiagnostics = () => {
+    setPreflightInitiallyExpanded(true);
+    setDeliveryReadTarget(undefined);
+    if (selectedFlowId)
+      setDiagnosticFocus({
+        flowId: selectedFlowId,
+        sequence: story.step?.sequence,
+      });
+    setDeliveryTab('openapi');
+    showDelivery();
+  };
   const {
     commands,
     commandTargets,
@@ -745,10 +892,11 @@ const EditorWorkspace = ({
           ({ contextRef }) => contextRef === selectedContext,
         )
           ? () => surfaces.openDomain(selectedContext)
-          : undefined,
+          : canOpenLifecycle
+            ? () => surfaces.openDomain(lifecycleContext)
+            : undefined,
     },
   );
-  const [announcement, setAnnouncement] = useState('');
   const tellAi = (findings: readonly HealthFinding[], bulk = false) => {
     if (modelActionsBlocked) return;
     const intent = repairIntent(findings, bulk);
@@ -956,6 +1104,14 @@ const EditorWorkspace = ({
               domainStories={state.document.domainStories}
               readStories={state.document.readStories}
               onOpenReadStory={openReadStory}
+              onOpenWhatIf={
+                story.projection && !externalConflict && !story.stale
+                  ? () => {
+                      showLocatedStory();
+                      surfaces.openWhatIf();
+                    }
+                  : undefined
+              }
               searchIndex={storySearchIndex}
               detailsLoading={delivery.loading || delivery.stale}
               onOpenSearchResult={(result) =>
@@ -970,7 +1126,11 @@ const EditorWorkspace = ({
               location={storyLocation}
               activeDomainRef={domain?.contextRef}
               activeDomainStoryId={domain?.domainStoryId}
-              onOpenDomain={surfaces.openDomain}
+              onOpenDomain={(contextRef, storyId) => {
+                story.resetSceneTrial();
+                surfaces.openDomain(contextRef, storyId);
+                showLocatedStory();
+              }}
               structuralFlows={structuralFlows}
               triageItems={inbox}
               activeTriageItem={reviewItem}
@@ -1022,7 +1182,40 @@ const EditorWorkspace = ({
           {domain && boundary && (
             <DomainBoundaryZoomView
               title={contextLabels.get(domain.contextRef) ?? domain.contextRef}
-              parentTitle={story.projection?.storyTitle}
+              contextRef={domain.contextRef}
+              parentTitle={activeStory?.flowTitle}
+              onOpenRelated={surfaces.openDomain}
+              onGoBack={
+                surfaces.canMoveDomainBack
+                  ? () => surfaces.moveDomain('past')
+                  : undefined
+              }
+              onGoForward={
+                surfaces.canMoveDomainForward
+                  ? () => surfaces.moveDomain('future')
+                  : undefined
+              }
+              sources={domainStorySources(
+                state.graph,
+                playback.localFlows,
+                domain.contextRef,
+                lifecycle?.steps.find(
+                  ({ id }) =>
+                    domain.stepRef === canonicalStepRef(lifecycle.id, id),
+                )?.entityRef,
+              )}
+              onOpenSource={({ flowId, stepRef, fieldName }) => {
+                if (
+                  !playback.locate({
+                    flowId,
+                    stepKey: stepRef,
+                    fieldName,
+                    source: 'receipt',
+                    viaLabel: '聚合生命周期',
+                  })
+                )
+                  setAnnouncement('来源步骤已变化，请重新选择。');
+              }}
               boundary={boundary}
               stories={domainStories}
               activeRef={domainStepRef}
@@ -1046,7 +1239,6 @@ const EditorWorkspace = ({
                   : (intent) =>
                       openStepDebug(intent, intent.stepRef.split('#')[0])
               }
-              actions={chainAction}
             />
           )}
           {comparison && (
@@ -1055,12 +1247,49 @@ const EditorWorkspace = ({
               flows={playback.localFlows}
               baseStoryId={comparison.baseStoryId}
               variantStoryId={comparison.variantStoryId}
-              modelActionsBlocked={modelActionsBlocked}
-              onBack={surfaces.exitStageView}
+              originStepRef={comparisonOrigin.current?.location.stepKey}
+              engineering={engineering}
+              analysis={currentAnalysis}
+              busy={modelActionsBlocked || externalConflict}
+              onBack={() => closeComparison()}
               onSelect={surfaces.openVariationComparison}
-              dispatchIntent={
-                ai?.aiConfigured === false ? undefined : modeling.dispatchIntent
-              }
+              onVisit={(flowId, stepRef, variantStoryId) => {
+                const flow = playback.localFlows.find(
+                  ({ flowId: id }) => id === flowId,
+                );
+                const step = flow?.steps.find(({ ref }) => ref === stepRef);
+                if (!step || !flow) return false;
+                if (!flow.journey && step.origin !== 'local') {
+                  const owner = playback.localFlows.find(
+                    ({ flowId }) => flowId === step.storyId,
+                  );
+                  const source = owner?.steps.find(
+                    ({ origin, stepId }) =>
+                      origin === 'local' && stepId === step.stepId,
+                  );
+                  if (!owner || !source) return false;
+                  flowId = owner.flowId;
+                  stepRef = source.ref;
+                }
+                const located = playback.locate({
+                  flowId,
+                  stepKey: stepRef,
+                  engineering,
+                  source: 'receipt',
+                  viaLabel: '双例同屏对照',
+                });
+                if (located)
+                  setComparisonReturn({
+                    view: { ...comparison, variantStoryId },
+                    target: { flowId, stepRef },
+                  });
+                return located;
+              }}
+              onDraft={(intent) => {
+                closeComparison(false);
+                review.exit(false);
+                modeling.stageComposerDraft(intent);
+              }}
             />
           )}
           <div
@@ -1200,6 +1429,8 @@ const EditorWorkspace = ({
               rehearsalUnavailable={
                 !!domain ||
                 !!comparison ||
+                !!reviewList ||
+                commentListOpen ||
                 !!activeOverlay ||
                 isDeliveryOpen ||
                 ledgerOpen ||
@@ -1210,10 +1441,37 @@ const EditorWorkspace = ({
                 modeling.threadOpen || surfaces.chainDebugOpen
               }
               rehearsalInterruption={storyLocation?.nonce}
+              toolInterruption={storyToolsOpenCount}
               storyBadge={
                 playback.controls.navigation?.flows.find(
                   ({ flowId }) => flowId === selectedFlowId,
                 )?.badge ?? (story.projection?.journey ? 'journey' : undefined)
+              }
+              structuralSources={
+                structuralSources.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {structuralSources.map(
+                      ({ flowId, title, sequence, stepId, stepNumber }) => (
+                        <Button
+                          key={JSON.stringify([flowId, sequence])}
+                          size="xs"
+                          variant="ghost"
+                          onClick={() =>
+                            openStep(
+                              flowId,
+                              sequence,
+                              stepId,
+                              engineering,
+                              'receipt',
+                            )
+                          }
+                        >
+                          查看作者故事 · {title} · 第 {stepNumber} 步
+                        </Button>
+                      ),
+                    )}
+                  </div>
+                )
               }
               walkControls={
                 navigation.flowHighlight && (
@@ -1232,6 +1490,7 @@ const EditorWorkspace = ({
               openDomain={surfaces.openDomain}
               domainOpen={!!domain}
               focusWhatIf={surfaces.focusWhatIf}
+              openWhatIf={surfaces.openWhatIf}
               clearWhatIfFocus={surfaces.clearWhatIfFocus}
               aiConfigured={ai?.aiConfigured}
               onConfigureAi={ai?.openSettings}
@@ -1246,10 +1505,32 @@ const EditorWorkspace = ({
                 diagnosticsStale ? undefined : sensors.report?.issues
               }
               onFieldDraft={modeling.stageComposerDraft}
-              onOpenDiagnostics={() => {
-                setPreflightInitiallyExpanded(true);
-                setDeliveryTab('openapi');
-                showDelivery();
+              onOpenDiagnostics={openStepDiagnostics}
+              onDiscussWhatIf={(focus) => {
+                review.exit(false);
+                state.session.clearSelection();
+                const evaluation = story.activeEvaluation;
+                const effects = [...story.blockedScenes.values()].map(
+                  ({ activity }) => activity.workObject.entityLabel,
+                );
+                const evidence =
+                  evaluation?.trigger.expectedItems.map(({ label }) => label) ??
+                  [];
+                modeling.stageComposerDraft({
+                  focus,
+                  prompt: [
+                    `请围绕申请「${story.step?.entityLabel ?? focus.entityId}」（${focus.storyId}#${focus.stepId}）续写异常分支。`,
+                    focus.triggerSummary && `假设：${focus.triggerSummary}`,
+                    evidence.length > 0 && `所需凭证：${evidence.join('、')}。`,
+                    evaluation &&
+                      (effects.length > 0
+                        ? `受影响环节：${effects.join('、')}。`
+                        : '本次推演未发现受影响的后续步骤。'),
+                    '请先核对已有分支，明确责任方、触发条件、处置动作和补救凭证。保留正常履约流程。',
+                  ]
+                    .filter(Boolean)
+                    .join('\n'),
+                });
               }}
               onOpenChainDebug={
                 externalConflict
@@ -1261,19 +1542,23 @@ const EditorWorkspace = ({
               }
               stageActions={
                 <>
-                  {openComparison && (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      aria-label="对比变化点"
-                      onClick={openComparison}
-                    >
-                      <ArrowLeftRight aria-hidden="true" className="size-3.5" />{' '}
-                      <span className="hidden @min-[560px]/workspace:inline">
-                        对比变化点
-                      </span>
-                    </Button>
-                  )}
+                  {openComparison &&
+                    story.projection?.flowId === selectedFlowId && (
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        aria-label="对比变化点"
+                        onClick={openComparison}
+                      >
+                        <ArrowLeftRight
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />{' '}
+                        <span className="hidden @min-[560px]/workspace:inline">
+                          对比变化点
+                        </span>
+                      </Button>
+                    )}
                   {story.scene && story.projection?.source === 'authored' && (
                     <Button
                       size="xs"
@@ -1295,7 +1580,111 @@ const EditorWorkspace = ({
                       返回审阅位置
                     </Button>
                   )}
-                  {chainAction}
+                  {returnToComparison && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() =>
+                        surfaces.openVariationComparison(
+                          returnToComparison.view.baseStoryId,
+                          returnToComparison.view.variantStoryId,
+                        )
+                      }
+                    >
+                      返回双例对照
+                    </Button>
+                  )}
+                  {activeStory && (
+                    <StoryToolsMenu
+                      flowTitle={activeStory.flowTitle}
+                      stepLabel={
+                        story.scene &&
+                        `第 ${story.scene.localStepIndex ?? story.scene.stepIndex} 步`
+                      }
+                      evidence={story.scene?.activity.workObject.entityLabel}
+                      onOpen={() =>
+                        setStoryToolsOpenCount((count) => count + 1)
+                      }
+                      actions={[
+                        {
+                          label: '审阅记录',
+                          icon: History,
+                          run: () =>
+                            setReviewList({ flowId: activeStory.flowId }),
+                        },
+                        {
+                          label: '修改意见',
+                          icon: MessageSquare,
+                          run: () => setCommentListOpen(true),
+                        },
+                        {
+                          label: '双例同屏对照',
+                          icon: ArrowLeftRight,
+                          unavailable: openComparison
+                            ? undefined
+                            : '仅作者故事可对照。',
+                          run: () => openComparison?.(),
+                        },
+                        {
+                          label: '聚合生命周期',
+                          icon: Activity,
+                          unavailable: canOpenLifecycle
+                            ? undefined
+                            : '当前故事没有可追溯的领域关联。',
+                          run: () =>
+                            lifecycleContext &&
+                            surfaces.openDomain(lifecycleContext),
+                        },
+                        {
+                          label: '交付诊断',
+                          icon: ListChecks,
+                          run: openStepDiagnostics,
+                        },
+                        {
+                          label: '链式联调',
+                          icon: GitBranch,
+                          unavailable: externalConflict
+                            ? '请先处理本地文件冲突。'
+                            : !currentAnalysis
+                              ? delivery.error
+                                ? '交付契约读取失败，请重新检查。'
+                                : '交付契约正在同步。'
+                              : !story.step || !stepRouteId
+                                ? '当前步骤没有可联调的契约。'
+                                : undefined,
+                          run: () => {
+                            if (!story.step || !stepRouteId) return;
+                            openStep(
+                              activeStory.flowId,
+                              story.step.sequence,
+                              story.step.stepId,
+                              true,
+                              'receipt',
+                            );
+                            openStepDebug(
+                              {
+                                mode: 'positive',
+                                stepRef: story.step.ref,
+                                sequence: story.step.sequence,
+                                routeId: stepRouteId,
+                              },
+                              activeStory.flowId,
+                            );
+                          },
+                        },
+                        {
+                          label: '实体总台账',
+                          icon: Table2,
+                          run: surfaces.openLedger,
+                        },
+                        {
+                          label: '快速命令',
+                          icon: Search,
+                          run: () => setPaletteOpen(true),
+                        },
+                      ]}
+                    />
+                  )}
                 </>
               }
               reviewJump={externalConflict ? undefined : storyLocation}
@@ -1338,9 +1727,8 @@ const EditorWorkspace = ({
                 storyTriage?.filter(({ processed }) => processed).length ?? 0
               }
               otherTriageCount={otherInStory}
-              onOpenReviewList={() =>
-                selectedFlowId && setReviewList({ flowId: selectedFlowId })
-              }
+              commentListOpen={commentListOpen}
+              onCommentListClose={() => setCommentListOpen(false)}
               onSelectTriageItem={openTriageItem}
               revealOnGraph={revealOnGraph}
               onOpenPrerequisite={(storyId, stepId) => {
@@ -1557,10 +1945,34 @@ const EditorWorkspace = ({
               }
         }
         initialStoryId={deliveryReadTarget?.id ?? selectedFlowId}
-        initialRouteId={deliveryReadTarget?.routeId}
+        initialRouteId={
+          deliveryReadTarget?.routeId ??
+          (diagnosticFocus ? (stepRouteId ?? undefined) : undefined)
+        }
         sync={deliverySync}
         acceptance={artifacts?.acceptance ?? null}
-        findings={findings}
+        findings={
+          diagnosticFocus
+            ? (() => {
+                const { flowId, sequence } = diagnosticFocus;
+                const frontier = flowProgress.get(flowId)?.frontierStepSequence;
+                const scoped = [
+                  ...new Set([
+                    ...(sequence === undefined
+                      ? []
+                      : (findingsByStep.get(flowId)?.get(sequence) ?? [])),
+                    ...(frontier === undefined
+                      ? []
+                      : (findingsByStep.get(flowId)?.get(frontier) ?? [])),
+                  ]),
+                ];
+                return [
+                  ...scoped,
+                  ...findings.filter((finding) => !scoped.includes(finding)),
+                ];
+              })()
+            : findings
+        }
         checking={checking}
         onCheck={checkAgain}
         onHealthAction={handleHealthAction}
@@ -1647,11 +2059,11 @@ const EditorWorkspace = ({
           revealOnGraph(id);
           setAnnouncement(`已定位「${target.label}」`);
         }}
-        restoreFocus={() =>
+        restoreFocus={() => {
           workspaceRef.current
             ?.querySelector<HTMLElement>('[data-workbench-trigger="commands"]')
-            ?.focus({ preventScroll: true })
-        }
+            ?.focus({ preventScroll: true });
+        }}
       />
       {shortcutsOpen && (
         <WorkbenchShortcutHelp onClose={() => setShortcutsOpen(false)} />

@@ -1,6 +1,9 @@
 export { useStoryPlayback } from './state/useStoryPlayback';
 export { disputeStepIn } from './state/disputeStepIn';
-export { DomainBoundaryZoomView } from './components/story/DomainBoundaryZoomView';
+export {
+  DomainBoundaryZoomView,
+  type DomainStorySource,
+} from './components/story/DomainBoundaryZoomView';
 export { FlowNavigatorRail } from './components/story/FlowNavigatorRail';
 export type { StoryEngineeringNavigation } from './components/story/StoryScriptView';
 export { StoryReviewStage } from './components/story/StoryReviewStage';
@@ -26,3 +29,4 @@ export {
   type LocalReviewQuestion,
 } from './components/story/StoryReviewList';
 export { useStoryReviewComments } from './state/useStoryReviewComments';
+export { StoryToolsMenu } from './components/story/StoryToolsMenu';

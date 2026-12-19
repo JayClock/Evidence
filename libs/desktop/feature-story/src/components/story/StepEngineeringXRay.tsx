@@ -16,6 +16,7 @@ import {
 } from '@evidence/desktop-ui-kit';
 import {
   whatIfRulesForStep,
+  zoomableContextForStep,
   type DomainGraph,
   type SensorIssue,
   type StoryScene,
@@ -211,10 +212,12 @@ export function StepEngineeringXRay({
         {counterexamples(rule)}
       </>
     );
-  const context =
+  const owningContext =
     stepEntity && 'contextRef' in stepEntity && stepEntity.contextRef
       ? graph?.getEntity(stepEntity.contextRef)
       : undefined;
+  const zoom = graph && onOpenDomain && zoomableContextForStep(graph, entityId);
+  const context = zoom ? graph?.getEntity(zoom.contextRef) : owningContext;
   const roleLabels = (refs: readonly string[]) =>
     refs.map((id) => graph?.getEntity(id)?.label ?? id).join('、');
   const roles = route
@@ -520,17 +523,15 @@ export function StepEngineeringXRay({
               查阅输出
             </Button>
           )}
-          {context?.category === 'context' &&
-            context.kind === 'domain' &&
-            onOpenDomain && (
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() => onOpenDomain(context.id)}
-              >
-                查看所属聚合：{context.label}
-              </Button>
-            )}
+          {context?.category === 'context' && onOpenDomain && (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => onOpenDomain(context.id)}
+            >
+              查看所属聚合：{context.label}
+            </Button>
+          )}
           {onOpenDebug &&
             negativeCases
               ?.filter(

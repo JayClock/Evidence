@@ -184,7 +184,10 @@ export const useEditorModeling = (
         ?.focus({ preventScroll: true });
   }, [commandBarRef, composerFocusToken]);
 
-  const [composerDraft, setComposerDraft] = useState<{ text: string }>();
+  const [composerDraft, setComposerDraft] = useState<{
+    text: string;
+    focus: CanvasAiIntent['focus'];
+  }>();
   const stageComposerDraft = useCallback(
     ({ focus, prompt }: CanvasAiIntent) => {
       const text = prompt?.trim();
@@ -199,7 +202,8 @@ export const useEditorModeling = (
         if (!matchesCanvasFocus(focus, session.getSelection()))
           session.selectNodes(focus.nodeIds);
       }
-      setComposerDraft({ text });
+      if (focus.kind === 'what_if') setDismissedWhatIfFocus(null);
+      setComposerDraft({ text, focus });
       focusComposer();
     },
     [allowModelAction, focusComposer, running, session],

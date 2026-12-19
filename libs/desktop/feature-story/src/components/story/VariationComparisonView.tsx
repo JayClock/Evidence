@@ -1,220 +1,266 @@
 import type { StoryScene, VariationAlignmentRow } from '@evidence/model-core';
-import type { StoryReviewRequest } from '@evidence/schema';
 import {
   Badge,
   Button,
   Card,
+  Empty,
+  EmptyTitle,
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
   cn,
 } from '@evidence/desktop-ui-kit';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
-type VariationKind = Extract<
-  StoryReviewRequest,
-  { kind: 'variation' }
->['variationKind'];
-const choices = [
-  {
-    kind: 'pre_contract',
-    title: '抽离签约前渠道',
-    detail:
-      '让各渠道独立处理定价、资格与协商，共用签约及后续履约。新增渠道时，将终局提案连到合同。',
-  },
-  {
-    kind: 'roleify_and_invert_dependency',
-    title: '按确认凭据替换履约方式',
-    detail:
-      '核心履约只依赖约定的确认凭据。不同服务方通过同一角色提供凭据，各自承担实现与维护。',
-  },
-] as const;
+type Side = 'base' | 'variant';
+const sceneRef = (scene: StoryScene) =>
+  scene.stepRef ?? `${scene.storyId}#${scene.stepId}`;
 
 export function VariationComparisonView({
   baseTitle,
+  variantTitle,
   examples,
   variantId,
   rows,
+  loading,
+  error,
   busy,
+  engineering,
+  originStepRef,
+  routeLabel,
   onBack,
   onSelect,
-  onDecide,
+  onRetry,
+  onVisit,
+  onDraft,
 }: {
   baseTitle: string;
+  variantTitle?: string;
   examples: readonly { id: string; title: string }[];
   variantId?: string;
   rows: readonly VariationAlignmentRow[];
+  loading: boolean;
+  error?: string;
   busy: boolean;
+  engineering: boolean;
+  originStepRef?: string;
+  routeLabel: (side: Side, stepRef: string) => string | undefined;
   onBack: () => void;
   onSelect: (id: string) => void;
-  onDecide?: (kind: VariationKind) => Promise<boolean>;
+  onRetry: () => void;
+  onVisit: (side: Side, stepRef: string) => boolean;
+  onDraft: (task: string) => void;
 }) {
-  const [declined, setDeclined] = useState(false);
-  const [saved, setSaved] = useState<VariationKind>();
-  const lastFork = rows.findLastIndex(({ kind }) => kind === 'variation_fork');
-  const firstSharedAfterFork = rows.findIndex(
-    ({ kind }, index) =>
-      index > 0 &&
-      kind === 'shared_core' &&
-      rows[index - 1].kind === 'variation_fork',
-  );
-  const decisionIndex =
-    firstSharedAfterFork >= 0 ? firstSharedAfterFork : lastFork + 1;
-  const decision = (
-    <Card className="gap-2 border-primary/25 bg-accent/50 p-3">
-      <h2 className="font-semibold">
-        {variantId ? '如何复用这两条故事？' : '为这条故事补一个可对照的例子'}
-      </h2>
-      {declined ? (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span>保留两条例子的独立流程。</span>
-          <Button size="xs" variant="ghost" onClick={() => setDeclined(false)}>
-            重新考虑
-          </Button>
-        </div>
-      ) : (
-        <>
-          {saved && (
-            <p role="status" className="text-xs text-success">
-              {saved === 'pre_contract'
-                ? '已更新签约渠道与共享履约的连接。'
-                : '已更新凭据角色与履约方式的连接。'}
-            </p>
-          )}
-          {choices.map(({ kind, title, detail }) => (
-            <div
-              key={kind}
-              className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"
-            >
-              <p className="flex-1 basis-44 text-xs text-muted-foreground">
-                {detail}
-              </p>
-              {onDecide && (
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (await onDecide(kind)) setSaved(kind);
-                  }}
-                >
-                  {variantId ? title : `补写例子 · ${title}`}
-                </Button>
-              )}
-            </div>
-          ))}
-          {variantId && (
-            <Button
-              size="xs"
-              variant="ghost"
-              className="self-start"
-              disabled={busy}
-              onClick={() => {
-                setDeclined(true);
-                setSaved(undefined);
-              }}
-            >
-              暂不抽象
-            </Button>
-          )}
-        </>
-      )}
-    </Card>
-  );
+  const back = useRef<HTMLButtonElement>(null);
+  const [visitError, setVisitError] = useState(false);
+  useLayoutEffect(() => back.current?.focus({ preventScroll: true }), []);
   return (
     <section
       aria-label="双例同屏对照"
-      className="h-full overflow-auto bg-surface"
+      className="@container h-full overflow-auto bg-surface"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pt-4 pb-4 text-sm">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-4 text-sm">
         <Button
+          ref={back}
           size="xs"
           variant="ghost"
           className="self-start"
           onClick={onBack}
         >
-          <ArrowLeft aria-hidden="true" className="size-3.5" /> 返回全景履约故事
+          <ArrowLeft aria-hidden="true" data-icon="inline-start" />{' '}
+          返回全景履约故事
         </Button>
         <h1 className="text-lg font-semibold">双例同屏对照</h1>
-        <div className="grid grid-cols-2 items-center gap-2">
-          <h2 className="text-sm font-semibold wrap-anywhere">{baseTitle}</h2>
-          {examples.length > 0 ? (
-            <Select value={variantId} onValueChange={onSelect}>
-              <SelectTrigger
-                aria-label="选择对照故事"
-                className="w-full min-w-0"
-              >
-                <SelectValue placeholder="选择第二例" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold wrap-anywhere">{baseTitle}</h2>
+          {examples.length > 0 && (
+            <Select
+              value={variantId}
+              onValueChange={(id) => {
+                setVisitError(false);
+                onSelect(id);
+              }}
+            >
+              <SelectTrigger aria-label="选择对照故事" className="min-w-0">
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {examples.map(({ id, title }) => (
-                  <SelectItem key={id} value={id}>
-                    {title}
-                  </SelectItem>
-                ))}
+                <SelectGroup>
+                  {examples.map(({ id, title }) => (
+                    <SelectItem key={id} value={id}>
+                      {title}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               </SelectContent>
             </Select>
-          ) : (
-            <p className="text-sm text-muted-foreground">暂无可对照的第二例</p>
           )}
         </div>
-        {rows.map((row, index) => (
-          <Fragment
-            key={`${row.base?.stepIndex ?? ''}:${row.variant?.stepIndex ?? ''}`}
+        {!variantId && (
+          <Empty>
+            <EmptyTitle>暂无可对照的第二例</EmptyTitle>
+          </Empty>
+        )}
+        {loading && <p role="status">正在加载对照故事…</p>}
+        {error && (
+          <div className="flex items-center gap-2">
+            <p role="alert" className="text-destructive">
+              无法加载对照：{error}
+            </p>
+            <Button size="xs" variant="outline" onClick={onRetry}>
+              重试
+            </Button>
+          </div>
+        )}
+        {visitError && <p role="status">目标步骤已变化，请重新选择。</p>}
+        {rows.map(({ kind, base, variant }) => (
+          <Card
+            key={JSON.stringify([base?.stepIndex, variant?.stepIndex])}
+            className="gap-2 p-2"
           >
-            {index === decisionIndex && lastFork >= 0 && decision}
-            <div
-              className={cn(
-                'grid grid-cols-2 gap-2 rounded-lg border p-2',
-                row.kind === 'shared_core'
-                  ? 'border-success-border bg-success-subtle'
-                  : 'border-warning-border bg-warning-subtle',
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="outline">
+                {kind === 'shared_core' ? '共享履约' : '变化点'}
+              </Badge>
+              {base && sceneRef(base) === originStepRef && (
+                <span className="text-xs text-muted-foreground">来源步骤</span>
               )}
-            >
-              {(index === 0 || rows[index - 1].kind !== row.kind) && (
-                <div className="col-span-2">
-                  <Badge
-                    variant="outline"
-                    className={
-                      row.kind === 'shared_core'
-                        ? 'text-success'
-                        : 'text-warning'
-                    }
-                  >
-                    {row.kind === 'shared_core' ? '共享不变核' : '变化点分叉区'}
-                  </Badge>
-                </div>
-              )}
-              <SceneCell scene={row.base} />
-              <SceneCell scene={row.variant} />
             </div>
-          </Fragment>
+            <div className="grid gap-2 @min-[480px]:grid-cols-2">
+              {(
+                [
+                  { side: 'base', title: baseTitle, scene: base },
+                  { side: 'variant', title: variantTitle, scene: variant },
+                ] as const
+              ).map(({ side, title, scene }) => (
+                <div
+                  key={side}
+                  className="flex min-w-0 flex-col items-start gap-1 rounded border border-border p-2 text-xs wrap-anywhere"
+                >
+                  <h3 className="font-semibold">{title}</h3>
+                  {scene ? (
+                    <>
+                      <p
+                        className={cn(
+                          'tabular-nums',
+                          side === 'base' &&
+                            sceneRef(scene) === originStepRef &&
+                            'font-semibold',
+                        )}
+                      >
+                        第 {scene.localStepIndex ?? scene.stepIndex} 步 ·{' '}
+                        {scene.activity.actor.roleLabel}
+                        {scene.activity.verb}《
+                        {scene.activity.workObject.entityLabel}》
+                      </p>
+                      {scene.documentCard.submittedFields.map(
+                        ({ name, label, value, unit }) => (
+                          <p key={name} className="tabular-nums">
+                            {label} · {value}
+                            {unit && ` ${unit}`}
+                          </p>
+                        ),
+                      )}
+                      {scene.expectation && (
+                        <p>
+                          约定 · {scene.expectation.assignedToRoleLabel}提供《
+                          {scene.expectation.expectedWorkObject}》
+                          {scene.expectation.deadlineNotice &&
+                            ` · ${scene.expectation.deadlineNotice}`}
+                        </p>
+                      )}
+                      {engineering && (
+                        <>
+                          <code>
+                            {routeLabel(side, sceneRef(scene)) ??
+                              '暂无已绑定路由'}
+                          </code>
+                          {scene.engineeringXRay?.derived.length ? (
+                            <p>
+                              推导字段 ·{' '}
+                              {scene.engineeringXRay.derived.join('、')}
+                            </p>
+                          ) : null}
+                          {scene.engineeringXRay?.rules.map(
+                            ({ id, label, expression }) => (
+                              <p key={id}>
+                                {label} · <code>{expression}</code>
+                              </p>
+                            ),
+                          )}
+                        </>
+                      )}
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() =>
+                          setVisitError(!onVisit(side, sceneRef(scene)))
+                        }
+                      >
+                        查看这一步
+                      </Button>
+                    </>
+                  ) : (
+                    <p className="text-muted-foreground">无对应步骤</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </Card>
         ))}
-        {(!rows.length || decisionIndex === rows.length || lastFork < 0) &&
-          decision}
+        {(!variantId || (!loading && !error)) && (
+          <div className="flex flex-wrap gap-2">
+            {variantId ? (
+              <>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    onDraft(
+                      '请起草抽离签约前渠道的方案，说明共用签约和履约步骤。',
+                    )
+                  }
+                >
+                  抽离签约前渠道
+                </Button>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    onDraft(
+                      '请起草复用履约的方案，核对可复用步骤、确认凭据、角色和依赖方向。',
+                    )
+                  }
+                >
+                  复用履约
+                </Button>
+                <Button size="xs" variant="ghost" onClick={onBack}>
+                  暂不抽象
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={busy}
+                onClick={() =>
+                  onDraft(
+                    '请起草可对照的第二例，明确改变的输入及其与主例共用的履约事实。',
+                  )
+                }
+              >
+                补写第二例
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </section>
-  );
-}
-
-function SceneCell({ scene }: { scene?: StoryScene }) {
-  if (!scene)
-    return (
-      <span className="px-2 text-muted-foreground" aria-label="无对应步骤">
-        —
-      </span>
-    );
-  const { activity, stepIndex } = scene;
-  return (
-    <p className="flex min-w-0 flex-wrap items-center gap-1 rounded bg-surface p-2 text-xs wrap-anywhere">
-      <span className="tabular-nums text-muted-foreground">{stepIndex}</span>
-      <span>{activity.actor.roleLabel}</span>
-      <span>{activity.verb}</span>
-      <ArrowRight aria-hidden="true" className="size-3" />
-      <strong>《{activity.workObject.entityLabel}》</strong>
-    </p>
   );
 }

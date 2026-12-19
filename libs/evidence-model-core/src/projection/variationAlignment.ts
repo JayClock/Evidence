@@ -12,43 +12,51 @@ export interface VariationAlignmentRow {
 export function alignStoryVariations(
   base: BusinessStoryProjection,
   variant: BusinessStoryProjection,
-  document: DomainModelDocument,
 ): VariationAlignmentRow[] {
   const left = base.scenes;
   const right = variant.scenes;
-  const entities = new Map(
-    document.entities.map((entity) => [entity.id, entity]),
-  );
+  const authoredKey = (scene: StoryScene) =>
+    JSON.stringify([scene.storyId, scene.stepId]);
+  const operationKey = (scene: StoryScene) =>
+    JSON.stringify([
+      scene.activity.workObject.entityId,
+      scene.activity.actor.roleId,
+      scene.activity.verb,
+      scene.activity.fulfillment?.phase,
+    ]);
+  const count = (
+    scenes: readonly StoryScene[],
+    keyOf: (scene: StoryScene) => string,
+  ) => {
+    const counts = new Map<string, number>();
+    for (const scene of scenes) {
+      const key = keyOf(scene);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  };
+  const leftAuthored = count(left, authoredKey);
+  const rightAuthored = count(right, authoredKey);
+  const leftOperations = count(left, operationKey);
+  const rightOperations = count(right, operationKey);
   const match = (a: StoryScene, b: StoryScene) => {
-    const first = a.activity.workObject;
-    const second = b.activity.workObject;
-    if (first.entityId === second.entityId) return 3;
+    const authored = authoredKey(a);
+    if (a.stepRef && a.stepRef === b.stepRef && authored === authoredKey(b))
+      return 4;
     if (
-      first.playedRoles.some(({ roleId }) =>
-        second.playedRoles.some((role) => role.roleId === roleId),
-      )
+      authored === authoredKey(b) &&
+      leftAuthored.get(authored) === 1 &&
+      rightAuthored.get(authored) === 1
+    )
+      return 3;
+    const operation = operationKey(a);
+    if (
+      operation === operationKey(b) &&
+      leftOperations.get(operation) === 1 &&
+      rightOperations.get(operation) === 1
     )
       return 2;
-    if (
-      first.entityKind === 'evidence' &&
-      second.playedRoles.some(({ roleId }) => roleId === first.entityId)
-    )
-      return 2;
-    if (
-      second.entityKind === 'evidence' &&
-      first.playedRoles.some(({ roleId }) => roleId === second.entityId)
-    )
-      return 2;
-    if (first.entityKind !== second.entityKind) return 0;
-    const firstEntity = entities.get(first.entityId);
-    const secondEntity = entities.get(second.entityId);
-    return firstEntity &&
-      secondEntity &&
-      (firstEntity.name === secondEntity.name ||
-        firstEntity.key.split('.').at(-1) ===
-          secondEntity.key.split('.').at(-1))
-      ? 1
-      : 0;
+    return 0;
   };
   const scores = Array.from(
     { length: left.length + 1 },
@@ -70,18 +78,10 @@ export function alignStoryVariations(
   let startLeft = 0;
   let startRight = 0;
   const emitFork = () => {
-    for (
-      let offset = 0;
-      offset < Math.max(i - startLeft, j - startRight);
-      offset++
-    ) {
-      rows.push({
-        kind: 'variation_fork',
-        base: startLeft + offset < i ? left[startLeft + offset] : undefined,
-        variant:
-          startRight + offset < j ? right[startRight + offset] : undefined,
-      });
-    }
+    for (const base of left.slice(startLeft, i))
+      rows.push({ kind: 'variation_fork', base });
+    for (const variant of right.slice(startRight, j))
+      rows.push({ kind: 'variation_fork', variant });
   };
   while (i < left.length && j < right.length) {
     const weight = match(left[i], right[j]);

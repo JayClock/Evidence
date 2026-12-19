@@ -127,9 +127,37 @@ export function WhatIfSection({
 }) {
   const { activeEvaluation, blockedScenes } = playback;
   const openEnded = capability.status === 'eligible' && !activeEvaluation;
+  const { scene } = playback;
+  const conditions =
+    scene?.engineeringXRay?.rules.filter(({ kind }) => kind === 'completion') ??
+    [];
   const triggers = capability.status === 'eligible' ? capability.triggers : [];
+  const expectedItems = new Set(
+    triggers.flatMap(({ expectedItems }) =>
+      expectedItems.map(({ label }) => label),
+    ),
+  );
   return (
     <>
+      {conditions.map(({ id, label, description }) => (
+        <p key={id} className="text-muted-foreground">
+          守约条件 · {label}
+          {description && ` · ${description}`}
+        </p>
+      ))}
+      {expectedItems.size > 0 && (
+        <p className="text-muted-foreground">
+          所需凭证 · {[...expectedItems].join('、')}
+        </p>
+      )}
+      {scene?.expectation && (
+        <p className="text-muted-foreground">
+          守约条件 · {scene.expectation.assignedToRoleLabel}提供《
+          {scene.expectation.expectedWorkObject}》
+          {scene.expectation.deadlineNotice &&
+            ` · ${scene.expectation.deadlineNotice}`}
+        </p>
+      )}
       {capability.status === 'eligible' && (
         <fieldset className="min-w-0">
           <legend className="sr-only">选择一种异常假设</legend>
@@ -138,7 +166,11 @@ export function WhatIfSection({
               <div key={trigger.id} className="flex flex-col gap-1.5">
                 <TriggerCard
                   trigger={trigger}
-                  selected={trigger.id === activeEvaluation?.trigger.id}
+                  selected={
+                    trigger.id ===
+                    (playback.pendingWhatIfTrigger ??
+                      activeEvaluation?.trigger.id)
+                  }
                   onSelect={playback.selectWhatIfTrigger}
                 />
               </div>
@@ -146,6 +178,7 @@ export function WhatIfSection({
           </div>
         </fieldset>
       )}
+      {playback.pendingWhatIfTrigger && <p role="status">正在推演…</p>}
       {playback.evaluationError && (
         <p role="alert">
           当前示例无法计算全部判定规则，请在画布核对相关规则与前序凭证。
@@ -161,6 +194,25 @@ export function WhatIfSection({
             <p className="text-muted-foreground">
               仅标出受影响环节，尚未校验具体金额、时点或条件规则。
             </p>
+          )}
+          {activeEvaluation.ruleOutcomes.length > 0 && (
+            <ul aria-label="执行规则判定" className="my-2 list-disc ps-4">
+              {activeEvaluation.ruleOutcomes.map(
+                ({ ruleId, label, result, description }) => (
+                  <li key={ruleId}>
+                    {label} · {result ? '判定成立' : '判定未成立'}
+                    {description && ` · ${description}`}
+                  </li>
+                ),
+              )}
+            </ul>
+          )}
+          {activeEvaluation.unevaluatedRules?.map(
+            ({ ruleId, label, reason }) => (
+              <p key={ruleId} className="text-muted-foreground">
+                {label} · 未执行判定 · {reason}
+              </p>
+            ),
           )}
           {activeEvaluation.missingRemedy && (
             <p>{activeEvaluation.missingRemedy}</p>
@@ -198,7 +250,7 @@ export function WhatIfSection({
               <Button
                 type="button"
                 variant={openEnded ? 'outline' : 'default'}
-                disabled={!onDiscussWhatIf}
+                disabled={!onDiscussWhatIf || !!playback.pendingWhatIfTrigger}
                 onClick={() => {
                   const focus = playback.beginWhatIfDiscussion();
                   if (focus) onDiscussWhatIf?.(focus);

@@ -106,7 +106,7 @@ export function StoryReviewList({
     >
       <div className="min-h-0 space-y-3 overflow-y-auto text-xs">
         {items.length === 0 && (
-          <p className="text-muted-foreground">暂无待确认项</p>
+          <p className="text-muted-foreground">暂无待确认项或审阅记录</p>
         )}
         {([false, true] as const).map((processed) => {
           const rows = items.filter((item) => !!item.processed === processed);

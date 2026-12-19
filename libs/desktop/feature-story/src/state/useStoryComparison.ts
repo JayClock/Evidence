@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import type {
   Comparison,
   EvidenceStoryApi,
@@ -12,7 +12,7 @@ export interface StoryComparisonSource {
   document: DomainModelDocument;
 }
 
-export function useStoryComparison({
+export function useStoryComparisonState({
   compare,
   document,
   rootPath,
@@ -25,31 +25,53 @@ export function useStoryComparison({
   variantId?: string;
   checkpointId?: string;
 }) {
+  const [attempt, retry] = useReducer((count: number) => count + 1, 0);
   const request = useMemo(
     () =>
       flowId && (variantId || checkpointId)
         ? { document, rootPath, revision, flowId, variantId, checkpointId }
         : undefined,
+    // Keep each retry distinct so earlier responses cannot become current.
     [document, rootPath, revision, flowId, variantId, checkpointId],
   );
   const [result, setResult] = useState<{
     key: typeof request;
-    data: Comparison;
+    attempt: number;
+    data?: Comparison;
+    error?: string;
   }>();
   useEffect(() => {
     if (!request) return;
     let active = true;
     void compare(request).then(
       (data) => {
-        if (active) setResult({ key: request, data });
+        if (active) setResult({ key: request, attempt, data });
       },
-      () => {
-        if (active) setResult(undefined);
+      (error: unknown) => {
+        if (active)
+          setResult({
+            key: request,
+            attempt,
+            error: error instanceof Error ? error.message : String(error),
+          });
       },
     );
     return () => {
       active = false;
     };
-  }, [compare, request]);
-  return result && result.key === request ? result.data : undefined;
+  }, [attempt, compare, request]);
+  const current =
+    result?.key === request && result?.attempt === attempt ? result : undefined;
+  return {
+    data: current?.data,
+    error: current?.error,
+    loading: !!request && !current,
+    retry,
+  };
+}
+
+export function useStoryComparison(
+  input: Parameters<typeof useStoryComparisonState>[0],
+) {
+  return useStoryComparisonState(input).data;
 }
