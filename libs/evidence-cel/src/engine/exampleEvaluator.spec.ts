@@ -18,6 +18,13 @@ model.entities.push({
   label: '支付申请',
   attributes: [
     {
+      name: 'amount',
+      label: 'Amount',
+      meaning: 'Quantity times unit price',
+      valueType: 'decimal',
+      required: false,
+    },
+    {
       name: 'quantity',
       label: 'Quantity',
       meaning: 'Quantity',
@@ -41,13 +48,20 @@ model.entities.push({
     },
   ],
 });
-const rule: RuleAST = {
+const common = {
   type: 'rule',
   id: 'rule.amount',
-  kind: 'derivation',
   label: 'Amount',
   description: 'Amount',
   contextRef: '5dd237a9-522f-5abd-aa26-5faf5610fba9',
+} as const;
+const rule: RuleAST = {
+  ...common,
+  kind: 'derivation',
+  target: {
+    entityRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+    attribute: 'amount',
+  },
   bindings: { request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' } },
   expression: 'double(request.quantity) * request.unit_price',
   resultType: 'decimal',
@@ -67,7 +81,7 @@ describe('transient example oracle', () => {
   });
   it('converts typed timestamps and injects only an explicit clock', () => {
     const clockRule: RuleAST = {
-      ...rule,
+      ...common,
       kind: 'breach',
       trigger: {
         event: 'on_deadline',

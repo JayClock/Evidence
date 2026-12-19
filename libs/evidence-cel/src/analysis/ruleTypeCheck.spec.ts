@@ -24,6 +24,13 @@ model.entities.push(
     label: '支付申请',
     attributes: [
       {
+        name: 'amount',
+        label: 'Amount',
+        meaning: 'Quantity times unit price',
+        valueType: 'decimal',
+        required: false,
+      },
+      {
         name: 'quantity',
         label: 'Quantity',
         meaning: 'Quantity',
@@ -69,13 +76,17 @@ model.entities.push(
   },
 );
 
-const baseRule: RuleAST = {
+const common = {
   type: 'rule',
   id: 'rule.demo',
-  kind: 'derivation',
   label: 'Demo',
   description: 'Demo',
   contextRef: CONTEXT_ID,
+} as const;
+const baseRule: RuleAST = {
+  ...common,
+  kind: 'derivation',
+  target: { entityRef: REQUEST_ID, attribute: 'amount' },
   bindings: {
     request: { ref: REQUEST_ID },
   },
@@ -88,7 +99,7 @@ describe('analyzeRule', () => {
     expect(analyzeRule(model, baseRule)).toBeUndefined();
     expect(
       analyzeRule(model, {
-        ...baseRule,
+        ...common,
         kind: 'breach',
         trigger: { event: 'on_deadline', subjectRef: REQUEST_ID },
         bindings: {
