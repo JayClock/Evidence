@@ -12,6 +12,7 @@ import path from 'node:path';
 import writeFileAtomic from 'write-file-atomic';
 
 import { outputPathSegments } from './outputPaths.js';
+import { verifyDirectoryOutput } from '../directoryDiff.js';
 
 /** Stage a sibling file, then publish it with a rename or a no-clobber link. */
 export async function writeFileAtomically(
@@ -64,6 +65,8 @@ const writeFileDurably = (
 type DirectoryOutput = {
   directory: string;
   files: Readonly<Record<string, string>>;
+  /** Regular files already verified byte-for-byte against this generation. */
+  unchanged?: ReadonlySet<string>;
 };
 
 interface Stage {
@@ -151,10 +154,11 @@ export async function withStagedDirectories(
   publish: (swap: () => void) => Promise<boolean>,
 ): Promise<boolean> {
   const staged: Stage[] = [];
+  const linked = new Map<Stage, DirectoryOutput['files']>();
   let swapped = false,
     active = true;
   try {
-    for (const { directory, files } of outputs) {
+    for (const { directory, files, unchanged } of outputs) {
       const entry = beginStage(directory);
       staged.push(entry);
       const entries = Object.entries(files);
@@ -163,8 +167,31 @@ export async function withStagedDirectories(
       for (let i = 0; i < entries.length; i += 8) {
         const batch = await Promise.allSettled(
           entries.slice(i, i + 8).map(async ([name, content]) => {
-            const file = path.join(entry.stage, ...outputPathSegments(name));
+            const segments = outputPathSegments(name);
+            const file = path.join(entry.stage, ...segments);
             await mkdir(path.dirname(file), { recursive: true });
+            if (unchanged?.has(name)) {
+              // Preserve the existing inode just as for an unchanged tree.
+              // Never write through a link, even if a concurrent edit occurs.
+              try {
+                await link(path.join(directory, ...segments), file);
+                linked.set(entry, files);
+                return;
+              } catch (error) {
+                if (
+                  ![
+                    'ENOSYS',
+                    'ENOTSUP',
+                    'EPERM',
+                    'EXDEV',
+                    'EMLINK',
+                    'EACCES',
+                    'ENOENT',
+                  ].includes((error as NodeJS.ErrnoException).code ?? '')
+                )
+                  throw error;
+              }
+            }
             await writeFile(file, content, { flag: 'wx', flush: true });
           }),
         );
@@ -175,6 +202,11 @@ export async function withStagedDirectories(
     return await publish(() => {
       if (!active || swapped) throw Error('DELIVERY_STAGE_CLOSED');
       active = false;
+      // A matching path could have been replaced after inspection and then
+      // restored. Recheck the staged bytes themselves before any rename.
+      for (const [entry, files] of linked)
+        if (!verifyDirectoryOutput(entry.stage, files).synchronized)
+          throw Error('DELIVERY_OUTPUT_CHANGED: staged files changed');
       swapDirectories(staged);
       swapped = true;
     });

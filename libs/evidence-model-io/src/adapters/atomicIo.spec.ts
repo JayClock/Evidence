@@ -4,6 +4,8 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -103,6 +105,50 @@ it('stages both delivery trees and restores the contract if acceptance cannot be
       expect(readFileSync(acceptance, 'utf8')).toBe('not a directory');
       expect(readdirSync(root).sort()).toEqual(['acceptance', 'release']);
     }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('preserves matching files across a swap and rejects a modified staged inode', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'evidence-reuse-'));
+  try {
+    const directory = path.join(root, 'release');
+    const same = path.join(directory, 'nested/file');
+    const other = path.join(directory, 'changed');
+    writeDirectoryAtomically(directory, {
+      'nested/file': 'stable',
+      changed: 'before',
+    });
+    const inode = statSync(same).ino;
+    const output = {
+      directory,
+      files: { 'nested/file': 'stable', changed: 'after' },
+      unchanged: new Set(['nested/file']),
+    };
+    await expect(
+      withStagedDirectories([output], async (swap) => {
+        const stage = readdirSync(root).find((name) =>
+          name.startsWith('.release.stage-'),
+        )!;
+        // Replace just the staged path, leaving the original tree unchanged.
+        const staged = path.join(root, stage, 'nested/file');
+        rmSync(staged);
+        writeFileSync(staged, 'unexpected');
+        swap();
+        return true;
+      }),
+    ).rejects.toThrow('DELIVERY_OUTPUT_CHANGED');
+    expect(readFileSync(other, 'utf8')).toBe('before');
+    expect(readFileSync(same, 'utf8')).toBe('stable');
+    await withStagedDirectories([output], async (swap) => {
+      swap();
+      return true;
+    });
+    expect(statSync(same).ino).toBe(inode);
+    expect(statSync(same).nlink).toBe(1);
+    expect(readFileSync(other, 'utf8')).toBe('after');
+    expect(readdirSync(root)).toEqual(['release']);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

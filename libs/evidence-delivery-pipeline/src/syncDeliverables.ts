@@ -333,12 +333,23 @@ function inspectOutput({
   files: Files;
 }) {
   const tree: string[] = [];
-  const { synchronized } = verifyDirectoryOutput(directory, files, {
-    observe(relative, kind, bytes) {
-      tree.push(JSON.stringify([relative, kind, bytes && digestBytes(bytes)]));
+  const { synchronized, missingFiles, staleFiles } = verifyDirectoryOutput(
+    directory,
+    files,
+    {
+      observe(relative, kind, bytes) {
+        tree.push(
+          JSON.stringify([relative, kind, bytes && digestBytes(bytes)]),
+        );
+      },
     },
-  });
-  return { synchronized, fingerprint: digestBytes(tree.sort().join('\n')) };
+  );
+  return {
+    synchronized,
+    missingFiles,
+    staleFiles,
+    fingerprint: digestBytes(tree.sort().join('\n')),
+  };
 }
 
 /** Publish the selected outputs, leaving byte-identical files and trees untouched. */
@@ -352,7 +363,14 @@ export async function commitWorkspaceDeliverables(
   checkOutputs(workspace, plan, true);
   const outputs = outputsOf(workspace, plan);
   const initial = outputs.map(inspectOutput);
-  const changed = outputs.filter((_, i) => !initial[i]?.synchronized);
+  const changed = outputs.flatMap((output, i) => {
+    const { synchronized, missingFiles, staleFiles } = initial[i]!;
+    if (synchronized) return [];
+    const unchanged = new Set(Object.keys(output.files));
+    for (const file of missingFiles) unchanged.delete(file);
+    for (const file of staleFiles) unchanged.delete(file);
+    return [{ ...output, unchanged }];
+  });
   const protectAcceptance =
     hooks.guardExternalEdits &&
     changed.some(({ directory }) => directory === workspace.acceptance);
