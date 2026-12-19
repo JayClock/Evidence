@@ -90,9 +90,9 @@ export function trafficLightReport(
     '',
     'Test Summary:',
     `  Status:   ${!all.length ? 'NOT RUN' : report.passed ? paint(32, 'PASSED (Green)') : report.pending ? paint(33, 'PENDING (DoD WIP; not passed)') : paint(31, 'FAILED (Red)')}`,
-    ...(report.gate === 'dod'
+    ...(report.gate === 'dod' && all.length
       ? [
-          `  Completion: ${all.length ? Math.floor((100 * passed) / all.length) : 100}% (${passed}/${all.length} steps passed)`,
+          `  Completion: ${Math.floor((100 * passed) / all.length)}% (${passed}/${all.length} steps passed)`,
         ]
       : []),
     ...summarizeTiers(report).map(

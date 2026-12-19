@@ -63,25 +63,31 @@ export function markdownReport(report: AcceptanceReport): string {
   ].join('\n');
 }
 
+const property = (name: string, value: string) =>
+  `<property name="evidence.${name}" value="${xml(value)}"/>`;
+
 /** JUnit retains failures even when an explicit WIP policy permits exit zero. */
 export function junitReport(report: AcceptanceReport): string {
   const steps = report.suites.flatMap((suite) => suite.steps);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<testsuites tests="${steps.length}" failures="${steps.filter((step) => !step.passed && !step.skipped).length}" skipped="${steps.filter((step) => step.skipped).length}" time="${report.totalDurationMs / 1000}">`,
-    ...report.suites.map(
-      (suite) =>
-        `<testsuite name="${xml(suite.suitePath)}" tests="${suite.steps.length}" failures="${suite.steps.filter((step) => !step.passed && !step.skipped).length}" skipped="${suite.steps.filter((step) => step.skipped).length}"><properties><property name="evidence.input" value="${xml(acceptanceSource(report))}"/></properties>${suite.steps
-          .map((step) => {
-            const details = JSON.stringify({
-              assertions: step.assertions.filter((check) => !check.passed),
-              drift: step.driftIssues,
-              error: step.failureDetails,
-            });
-            return `<testcase classname="${xml(step.flow)}" name="${xml(step.name)}" time="${step.durationMs / 1000}">${step.skipped ? (step.skipReason ? `<skipped message="${xml(step.skipReason)}"/>` : '<skipped/>') : step.passed ? '' : `<failure message="Acceptance failed">${xml(details)}</failure>`}${step.driftIssues?.length ? `<system-out>${xml(JSON.stringify(step.driftIssues))}</system-out>` : ''}</testcase>`;
-          })
-          .join('')}</testsuite>`,
-    ),
+    ...report.suites.map((suite) => {
+      const properties = [property('input', acceptanceSource(report))];
+      if (!suite.steps.length) properties.push(property('status', 'NOT RUN'));
+      if (suite.emptyReason)
+        properties.push(property('emptyReason', suite.emptyReason));
+      return `<testsuite name="${xml(suite.suitePath)}" tests="${suite.steps.length}" failures="${suite.steps.filter((step) => !step.passed && !step.skipped).length}" skipped="${suite.steps.filter((step) => step.skipped).length}"><properties>${properties.join('')}</properties>${suite.steps
+        .map((step) => {
+          const details = JSON.stringify({
+            assertions: step.assertions.filter((check) => !check.passed),
+            drift: step.driftIssues,
+            error: step.failureDetails,
+          });
+          return `<testcase classname="${xml(step.flow)}" name="${xml(step.name)}" time="${step.durationMs / 1000}">${step.skipped ? (step.skipReason ? `<skipped message="${xml(step.skipReason)}"/>` : '<skipped/>') : step.passed ? '' : `<failure message="Acceptance failed">${xml(details)}</failure>`}${step.driftIssues?.length ? `<system-out>${xml(JSON.stringify(step.driftIssues))}</system-out>` : ''}</testcase>`;
+        })
+        .join('')}</testsuite>`;
+    }),
     '</testsuites>',
   ].join('\n');
 }
