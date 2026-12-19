@@ -30,14 +30,11 @@ function manifestJson(value: object, indent = '', position = ''): string {
   return fields.length ? `{\n${fields.join(',\n')}\n${indent}}` : '{}';
 }
 
-export function renderAcceptanceSuite(
-  projection: SuiteProjection,
-  {
-    indexContext,
-  }: {
-    readonly indexContext?: BrunoIndexContext;
-  } = {},
-): Record<string, string> {
+/** The executable manifest omits UI-only route fields. Both export and verification use this projection. */
+export function nativeAcceptanceSuite(projection: SuiteProjection): {
+  canonical: object;
+  parsed: SuiteProjection;
+} {
   const stepDefinitions: SuiteStep[] = [];
   const stepIndexes = new Map<string, number>();
   function indexStep({ route, ...step }: SuiteStep) {
@@ -90,6 +87,18 @@ export function renderAcceptanceSuite(
   // always agree, including the order of keys in rendered request bodies.
   const canonical: typeof snapshot = JSON.parse(compactCanonicalJson(snapshot));
   const parsed = validateSuiteManifest(canonical);
+  return { canonical, parsed };
+}
+
+export function renderAcceptanceSuite(
+  projection: SuiteProjection,
+  {
+    indexContext,
+  }: {
+    readonly indexContext?: BrunoIndexContext;
+  } = {},
+): Record<string, string> {
+  const { canonical, parsed } = nativeAcceptanceSuite(projection);
   // Replay and races still need the native runner. Bruno uses two ordered GETs.
   const brunoProjection = {
     ...parsed,

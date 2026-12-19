@@ -47,10 +47,9 @@ function validatedDelivery(delivery: EvidenceApiSnapshot) {
 
 /** Compile a baseline through the same delivery validation as an export. */
 export async function compileWorkspaceAcceptanceBaseline(
-  workspace: ReturnType<typeof openWorkspace>,
+  effectiveConfig: ResolvedWorkspaceConfig,
   model: DomainModelDocument,
 ) {
-  const { effectiveConfig } = readWorkspaceDeliverableInputs(workspace);
   const delivery = validatedDelivery(
     buildDelivery(model, effectiveConfig.delivery, () => false),
   );
@@ -92,18 +91,19 @@ export function compileWorkspaceStoryContext(
   return { readiness, delivery: snapshot };
 }
 
-/** Compile everything before the caller atomically publishes a single output tree. */
-export async function renderDeliverables(
+interface ProjectionOptions {
+  openapi: boolean;
+  tests: boolean;
+  effectiveConfig?: ResolvedWorkspaceConfig;
+  isolatePrefixes?: boolean;
+  published?: DeliveryContract;
+  removal?: RemovalDecision;
+}
+
+/** Reproduce the executable inputs without rendering or reading any project files. */
+export async function projectDeliverables(
   model: DomainModelDocument,
-  options: {
-    openapi: boolean;
-    tests: boolean;
-    effectiveConfig?: ResolvedWorkspaceConfig;
-    rulePaths?: ReadonlyMap<string, string>;
-    isolatePrefixes?: boolean;
-    published?: DeliveryContract;
-    removal?: RemovalDecision;
-  },
+  options: ProjectionOptions,
 ) {
   const previewsOnly = options.isolatePrefixes && !options.openapi;
   const { value: projection, delivery } = buildDeliveryWithExamples(
@@ -134,7 +134,6 @@ export async function renderDeliverables(
     },
   );
   if (!previewsOnly) validatedDelivery(delivery);
-  const files: Record<string, string> = {};
   const contract =
     options.published && options.effectiveConfig
       ? protectStoryRemovals(
@@ -146,6 +145,19 @@ export async function renderDeliverables(
       : delivery.openapi;
   const split = splitOpenApiContract(contract);
   if (!previewsOnly) await assertOpenApiContract(split.files);
+  return { projection, delivery, contract, split };
+}
+
+/** Compile everything before the caller atomically publishes a single output tree. */
+export async function renderDeliverables(
+  model: DomainModelDocument,
+  options: ProjectionOptions & { rulePaths?: ReadonlyMap<string, string> },
+) {
+  const { projection, delivery, contract, split } = await projectDeliverables(
+    model,
+    options,
+  );
+  const files: Record<string, string> = {};
   const pendingAssumptions = pendingAssumptionsOf(model);
   const releaseFiles = options.openapi
     ? Object.fromEntries(

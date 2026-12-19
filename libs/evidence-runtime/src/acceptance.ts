@@ -116,7 +116,7 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
   checkWorkspacePath(workspace.root, suitePath, 'directory');
   const baseline = baselineWorkspace
     ? await compileWorkspaceAcceptanceBaseline(
-        baselineWorkspace,
+        resolveWorkspaceConfig(readWorkspaceConfig(baselineWorkspace.root)),
         await readCommandModel(baselineWorkspace.root),
       )
     : undefined;
