@@ -126,6 +126,13 @@ const startApplication = async (): Promise<void> => {
       }),
     resolveLaunchSpec: (dir) => aiConfig.resolveLaunchSpec(dir),
   });
+  ipcMain.handle(EVIDENCE_IPC_CHANNELS.toggleWindowMaximize, ({ sender }) => {
+    const window = BrowserWindow.fromWebContents(sender);
+    if (!window) throw Error('WINDOW_UNAVAILABLE');
+    if (window.isMaximized()) window.unmaximize();
+    else window.maximize();
+    return window.isMaximized();
+  });
   const persistence = createWorkspaceWindows(
     supervisor,
     projectStore,

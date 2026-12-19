@@ -132,6 +132,7 @@ const api: EvidenceDesktopApi = {
   },
   system: {
     platform: process.platform,
+    toggleWindowMaximize: query<boolean>(WORKSPACE.toggleWindowMaximize),
     getPathForFile(file) {
       const root = webUtils.getPathForFile(file);
       if (root) ipcRenderer.send(WORKSPACE.droppedDirectory, root);

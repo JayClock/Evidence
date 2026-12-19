@@ -46,6 +46,7 @@ export const EVIDENCE_IPC_CHANNELS = {
   projectsRevealInFinder: 'evidence:projects:reveal-in-finder',
   projectsResolveDefaultPath: 'evidence:projects:resolve-default-path',
   openEditorWindow: 'evidence:project:open-editor-window',
+  toggleWindowMaximize: 'evidence:window:toggle-maximize',
 
   artifactStatus: 'evidence:project:artifact-status',
 } as const;
@@ -114,6 +115,7 @@ export interface EvidenceDesktopApi {
   mcp: EvidenceMcpApi;
   system: {
     platform: NodeJS.Platform;
+    toggleWindowMaximize: () => Promise<boolean>;
     /** Resolve an OS-backed DOM File in the sandboxed preload. */
     getPathForFile: (file: File) => string;
   };

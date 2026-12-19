@@ -67,9 +67,18 @@ export const WorkbenchTopBar = ({
     <header
       data-workbench-chrome=""
       aria-label="工作台顶栏"
+      onDoubleClick={(event) => {
+        const target = event.target;
+        if (
+          target instanceof Element &&
+          target.closest('button, a, input, textarea, select, [role="button"]')
+        )
+          return;
+        void window.evidenceAPI.system.toggleWindowMaximize();
+      }}
       className="evidence-drag-region grid h-topbar-height shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border bg-surface pr-3.5 pl-[var(--evidence-traffic-light-space)]"
     >
-      <div className="evidence-no-drag flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <Button
           type="button"
           variant="ghost"
@@ -83,7 +92,7 @@ export const WorkbenchTopBar = ({
           <PanelLeft aria-hidden="true" className="size-4" />
         </Button>
         <span
-          className="min-w-0 truncate text-[13px] font-semibold"
+          className="min-w-0 truncate text-[13px] font-semibold select-none"
           title={state.project.name}
         >
           {state.project.name}
@@ -123,7 +132,7 @@ export const WorkbenchTopBar = ({
           </span>
         </ToggleGroupItem>
       </ToggleGroup>
-      <div className="evidence-no-drag flex items-center justify-end gap-1.5">
+      <div className="flex items-center justify-end gap-1.5">
         <Button
           type="button"
           size="sm"

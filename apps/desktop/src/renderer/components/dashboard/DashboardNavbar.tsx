@@ -14,6 +14,15 @@ export function DashboardNavbar({
 }) {
   return (
     <header
+      onDoubleClick={(event) => {
+        const target = event.target;
+        if (
+          target instanceof Element &&
+          target.closest('button, a, input, textarea, select, [role="button"]')
+        )
+          return;
+        void window.evidenceAPI.system.toggleWindowMaximize();
+      }}
       className={cn(
         'evidence-drag-region flex min-h-dashboard-navbar-height shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border bg-surface px-8 py-2',
         isMac && 'pl-[var(--evidence-traffic-light-space)]',

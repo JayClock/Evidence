@@ -188,8 +188,10 @@ body {
 
 .evidence-drag-region {
   -webkit-app-region: drag;
+  user-select: none;
 }
 
+.evidence-drag-region button,
 .evidence-no-drag {
   -webkit-app-region: no-drag;
 }
