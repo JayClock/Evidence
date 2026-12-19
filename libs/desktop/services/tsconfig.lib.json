@@ -16,12 +16,6 @@
     },
     {
       "path": "../contracts/tsconfig.lib.json"
-    },
-    {
-      "path": "../../evidence-api/tsconfig.lib.json"
-    },
-    {
-      "path": "../../evidence-delivery-pipeline/tsconfig.lib.json"
     }
   ],
   "exclude": [

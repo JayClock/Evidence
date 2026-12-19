@@ -3,11 +3,11 @@ import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { releaseFilesOf } from '@evidence/api';
-import { readDelivery } from '@evidence/runtime';
+import { readDelivery } from './readDelivery.js';
 
 const modelRoot = path.resolve(
   import.meta.dirname,
-  '../../../../libs/evidence-api/tests/fixtures/full-lifecycle/fm',
+  '../../evidence-api/tests/fixtures/full-lifecycle/fm',
 );
 
 describe('live delivery inputs', () => {

@@ -338,11 +338,11 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "692be47cd57b0a4b118feff9c89ed4448be9829f85e7f738a20f745b747f70c7",
+    "i18n.zh-CN.json": "3259d2629ef1e4ecb8a9157530add3bd05b6a0c9a9758a974a7de2cd81c28bf5",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
     "model-core-libs.c4": "f9f25127a819bded689210d0d8616bd982fe26ddb4d04c47b27310e56cf2e18c",
-    "model-desktop-libs.c4": "e974e1d8a9f39f0b337c029b52de631f947a56f91b2b60b533914044a26d9f3a",
+    "model-desktop-libs.c4": "7132a4c5db263c176af4b1141e48bb7f3b907150aa22deaf2031418f05c9fcca",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -447,7 +447,6 @@
     "Reads model types and hashes revisions and artifacts",
     "Reads model, story, and value schemas",
     "Reads operator definitions and prepares model transactions",
-    "Reads saved OpenAPI & delivery topology",
     "Reads suite manifests, release contracts, and workspace sources",
     "Reads/watches .evidence/model and writes atomic files",
     "Reads/writes .evidence/model and derived artifacts",
@@ -517,8 +516,8 @@
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "f30315107fe0288dd1992e4ba9236a2b01e3d81e04fb0692025b09d8cafdef11",
-    "agent-mcp-zh.svg": "b6502fd705e84ab6fd51a3cca6f1627a85220abfe04d4fef4ced3be43a827182",
+    "agent-mcp-en.svg": "ca80e4962a342f5d38dea169ca54f769e0e1395069786842244a210892bf7bf6",
+    "agent-mcp-zh.svg": "680a0cb6befee9a0dc0282f6b5daf5144a681ac187c6a5270fcf89d2dd268b4d",
     "containers-en.svg": "59d74b0f4d7bffac494606793f72301e41b34fa93aa90cac110f6d2de304be5c",
     "containers-zh.svg": "32984524dbc797dce78ce082bd5b26fb0d8007d88190cac92f7fd1c1a96f0bc2",
     "core-pipeline-en.svg": "9279943337cfb13352a9eb52c9d1dc6e2e87c05678b3299fcd522b3ca97a756b",
@@ -1701,18 +1700,6 @@
       "target": "evidence.libs.desktop-contracts",
       "kind": "inproc",
       "title": "Implements typed workspace, story, agent and delivery IPC operations"
-    },
-    {
-      "source": "evidence.libs.desktop-services",
-      "target": "evidence.libs.evidence-api",
-      "kind": "testdep",
-      "title": "Reads saved OpenAPI & delivery topology"
-    },
-    {
-      "source": "evidence.libs.desktop-services",
-      "target": "evidence.libs.evidence-delivery-pipeline",
-      "kind": "testdep",
-      "title": "Tests artifact generation"
     },
     {
       "source": "evidence.libs.desktop-services",

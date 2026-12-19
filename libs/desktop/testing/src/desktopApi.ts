@@ -479,6 +479,7 @@ export const installDesktopApi = ({
     autoUpdateDisabledByEnvironment: false,
   };
   let lensPersisted = false;
+  let maximized = false;
   const preferenceListeners = new Set<
     (snapshot: AppPreferencesSnapshot) => void
   >();
@@ -828,7 +829,14 @@ export const installDesktopApi = ({
           : { flows: [] }),
       }),
     },
-    system: { platform: 'darwin', getPathForFile: () => '' },
+    system: {
+      platform: 'darwin',
+      toggleWindowMaximize: async () => {
+        maximized = !maximized;
+        return maximized;
+      },
+      getPathForFile: () => '',
+    },
   };
 
   Object.defineProperty(window, 'evidenceAPI', {

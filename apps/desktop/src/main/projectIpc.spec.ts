@@ -236,11 +236,12 @@ describe('project persistence IPC', () => {
       const projects = connect(projectStore, root, ownsEditorProject);
       const created = await projects.create({
         targetPath: root,
-        name: 'Imported project',
+        name: 'Procurement',
         templateId: 'blank',
       });
       expect(created).toMatchObject({
         success: true,
+        project: { modelId: 'procurement' },
         document: { entities: [] },
       });
       registerProjectIpc({
@@ -526,5 +527,98 @@ it('starts a draft with source text and saves persisted changes into an existing
   } finally {
     await stopHosts();
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('remembers only successful CLI creates and opens and preserves starter files', async () => {
+  const tempRoot = await realpath(
+    await mkdtemp(path.join(tmpdir(), 'catalog-ipc-')),
+  );
+  const projectStore = createProjectStore({
+    starterModelsDirectory,
+    recentProjectsFile: path.join(tempRoot, 'recents.json'),
+    now: () => new Date('2026-11-11T08:00:00.000Z'),
+  });
+  const projects = connect(projectStore, tempRoot);
+  const sender = editor(1);
+  registerProjectIpc({
+    isDashboard: () => true,
+    ownsProject: (contents, root) =>
+      contents.id === sender.id && path.dirname(root) === tempRoot,
+    projects,
+    projectStore,
+    preferences: createAppPreferences(tempRoot, tempRoot),
+    openEditorWindow: vi.fn(),
+  });
+  try {
+    const projectRoot = path.join(tempRoot, 'procurement-model');
+    const workflows = path.join(projectRoot, '.github/workflows');
+    await mkdir(workflows, { recursive: true });
+    await writeFile(path.join(workflows, 'ci.yml'), 'user CI');
+
+    const open = () =>
+      invoke<OpenProjectResult>(channels.open, sender, projectRoot);
+    expect(await open()).toMatchObject({ success: false });
+    expect(await projectStore.listRecent()).toEqual([]);
+    const result = await projects.create({
+      targetPath: projectRoot,
+      name: '采购履约模型',
+      modelId: 'procurement-demo',
+      templateId: 'procurement',
+    });
+    if (!result.success) throw Error(result.error);
+    expect(result.project).toMatchObject({
+      name: '采购履约模型',
+      modelId: 'procurement-demo',
+      entityCount: result.document.entities.length,
+      lastOpenedAt: '2026-11-11T08:00:00.000Z',
+    });
+    expect(result.project.modelDirectory).toBe(
+      await realpath(path.join(projectRoot, '.evidence/model')),
+    );
+
+    const manifest = JSON.parse(
+      await readFile(
+        path.join(result.project.modelDirectory, 'model.json'),
+        'utf8',
+      ),
+    );
+
+    expect(manifest.id).toBe('procurement-demo');
+    expect(result.document.entities.length).toBeGreaterThan(0);
+    expect(await readFile(path.join(workflows, 'ci.yml'), 'utf8')).toBe(
+      'user CI',
+    );
+    expect(
+      await readFile(
+        path.join(workflows, 'evidence-contract-gate.yml'),
+        'utf8',
+      ),
+    ).toContain('revision: .evidence/delivery/release/openapi.json');
+
+    const [recent] = await projectStore.listRecent();
+
+    expect(recent?.rootPath).toBe(await realpath(projectRoot));
+
+    expect(result.project.relationshipCount).toBe(
+      result.document.relationships.length,
+    );
+    expect(result.project.ruleCount).toBe(result.document.rules.length);
+    await projectStore.removeRecent(projectRoot);
+    expect(
+      await projects.create({ targetPath: projectRoot, name: 'collision' }),
+    ).toMatchObject({ success: false });
+    expect(await projectStore.listRecent()).toEqual([]);
+    const reopened = await open();
+    if (!reopened.success) throw Error(reopened.error);
+    expect(reopened.document.entities.map((e) => e.id).sort()).toEqual(
+      result.document.entities.map((e) => e.id).sort(),
+    );
+    expect(await projectStore.listRecent()).toEqual([
+      { ...result.project, exists: true },
+    ]);
+  } finally {
+    await stopHosts();
+    await rm(tempRoot, { recursive: true, force: true });
   }
 });

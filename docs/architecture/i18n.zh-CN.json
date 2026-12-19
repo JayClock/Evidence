@@ -373,7 +373,6 @@
     "Reads entity kinds, context boundaries, and flows": "读取实体类型、上下文边界与业务流",
     "Reads saved .evidence/model trees": "读取已保存的 .evidence/model 目录树",
     "Builds modeling turn focus": "构建建模会话焦点",
-    "Reads saved OpenAPI & delivery topology": "读取已保存的 OpenAPI 契约与交付拓扑",
     "Reads saved workspace models on disk": "读取磁盘上已保存的工作区模型",
     "Reads story ASTs": "读取故事 AST",
     "Reads/watches .evidence/model and writes atomic files": "监听并原子读写 .evidence/model 文件",

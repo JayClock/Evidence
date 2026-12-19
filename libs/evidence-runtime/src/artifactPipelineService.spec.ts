@@ -16,14 +16,10 @@ import {
 } from '@evidence/model-io';
 import { buildDelivery } from '@evidence/api';
 import { renderDeliverables } from '@evidence/delivery-pipeline';
-import {
-  createArtifactPipeline,
-  createLivePersistence,
-  deliverWorkspace,
-  workspaceFingerprint,
-  saveWorkspace,
-} from '@evidence/runtime';
-
+import { createArtifactPipeline } from './artifactPipelineService.js';
+import { createLivePersistence } from './livePersistence.js';
+import { deliverWorkspace } from './delivery.js';
+import { workspaceFingerprint, saveWorkspace } from './workspaces.js';
 let root: string;
 beforeEach(async () => {
   root = await realpath(
@@ -35,7 +31,7 @@ afterEach(async () => rm(root, { recursive: true, force: true }));
 const fixture = async (relative: string) =>
   (
     await readModelRoot(
-      path.resolve(import.meta.dirname, '../../../../', relative),
+      path.resolve(import.meta.dirname, '../../../', relative),
     )
   ).document;
 

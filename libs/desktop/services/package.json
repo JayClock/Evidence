@@ -37,8 +37,6 @@
     "electron": "^38.4.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
-    "@evidence/delivery-pipeline": "workspace:*",
-    "@evidence/api": "workspace:*"
+    "@modelcontextprotocol/sdk": "1.32.2"
   }
 }

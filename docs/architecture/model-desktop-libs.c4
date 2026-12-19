@@ -35,8 +35,6 @@ model {
         scope 'desktop'
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Implements typed workspace, story, agent and delivery IPC operations'
-      -[testdep]-> evidence.libs.evidence-delivery-pipeline 'Tests artifact generation'
-      -[testdep]-> evidence.libs.evidence-api 'Reads saved OpenAPI & delivery topology'
       -[inproc]-> evidence.libs.evidence-mcp 'Hosts local MCP bridge server and request handler'
       -[inproc]-> evidence.libs.evidence-runtime 'Delegates workspace operations and draft promotion'
       -[inproc]-> evidence.libs.evidence-model-io 'Reads and watches workspace sources, commits model revisions, and saves settings'

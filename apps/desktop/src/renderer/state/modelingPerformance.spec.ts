@@ -124,7 +124,7 @@ it('skips non-drafts and tolerates disabled storage and disposal', () => {
   abandoned.settle({ success: true });
   expect(read()).toBeNull();
   const denied = vi
-    .spyOn(Storage.prototype, 'setItem')
+    .spyOn(Object.getPrototypeOf(sessionStorage) as Storage, 'setItem')
     .mockImplementation(() => {
       throw new Error('disabled');
     });

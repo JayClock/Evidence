@@ -1,3 +1,4 @@
+import { createEmptyDomainModel } from '@evidence/schema';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -151,4 +152,42 @@ it('drops late projections, never transmits a caller-supplied model and keeps ea
     'story.project',
     { revision: 7, flowId: undefined },
   );
+});
+
+it('maps delivery preview results and retains the requested revision on failure', async () => {
+  const invoke = vi
+    .fn()
+    .mockResolvedValue({ revision: 7, data: { revision: 7 } });
+  const bridge = workspaceBridge(invoke, () => vi.fn());
+  const agent = agentClient(bridge);
+  agent.bind('/draft', 'owner', 7);
+  const { preview } = workspaceQueries(agent, bridge);
+  const document = createEmptyDomainModel();
+  const input = {
+    rootPath: '/draft',
+    revision: 7,
+    document,
+    baseDocument: document,
+  };
+  expect(await preview(input)).toEqual({
+    success: true,
+    analysis: { revision: 7 },
+  });
+  expect(invoke).toHaveBeenLastCalledWith(
+    'workspace:invoke',
+    'owner',
+    'delivery.preview',
+    { revision: 7 },
+  );
+  expect(await preview({ ...input, revision: 6 })).toMatchObject({
+    success: false,
+    revision: 6,
+    error: expect.stringContaining('REVISION_CONFLICT'),
+  });
+  invoke.mockRejectedValueOnce(Error('offline'));
+  expect(await preview(input)).toMatchObject({
+    success: false,
+    revision: 7,
+    error: expect.stringContaining('offline'),
+  });
 });
