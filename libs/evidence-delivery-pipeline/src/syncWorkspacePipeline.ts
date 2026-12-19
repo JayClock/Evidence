@@ -70,6 +70,7 @@ export async function syncWorkspacePipeline({
   onDelivery,
   sensors,
   tools = {},
+  publish = (commit) => commit(),
 }: {
   workspace: Workspace;
   document: DomainModelDocument;
@@ -80,6 +81,7 @@ export async function syncWorkspacePipeline({
   onDelivery?: (status: WorkspaceDeliverySync) => void;
   sensors?: (isStillCurrent: () => Promise<boolean>) => Promise<void>;
   tools?: WorkspacePipelineTools;
+  publish?: (commit: () => Promise<boolean>) => Promise<boolean>;
 }) {
   if (!(await guard())) return;
   onStart?.();
@@ -95,7 +97,6 @@ export async function syncWorkspacePipeline({
           document.domainStories?.length
         ),
         clearAcceptance: true,
-        workspaceMetadata: false,
         rulePaths,
         render: tools.render,
       });
@@ -109,9 +110,11 @@ export async function syncWorkspacePipeline({
           workflows: 'missing-only',
         });
         if (workflows.workflows)
-          await commitWorkspaceDeliverables(workspace, workflows, {
-            beforeCommit: guard,
-          });
+          await publish(() =>
+            commitWorkspaceDeliverables(workspace, workflows, {
+              beforeCommit: guard,
+            }),
+          );
       } catch (workflowError) {
         return {
           kind: 'failed',
@@ -122,10 +125,12 @@ export async function syncWorkspacePipeline({
     }
     try {
       if (
-        !(await commitWorkspaceDeliverables(workspace, plan, {
-          beforeCommit: guard,
-          guardExternalEdits: true,
-        }))
+        !(await publish(() =>
+          commitWorkspaceDeliverables(workspace, plan, {
+            beforeCommit: guard,
+            guardExternalEdits: true,
+          }),
+        ))
       )
         return;
       return { kind: 'synced', plan };

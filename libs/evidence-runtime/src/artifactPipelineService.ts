@@ -1,11 +1,11 @@
-import type { ArtifactStatus } from '@evidence/desktop-contracts/delivery';
+import type { ArtifactStatus } from './artifactStatus.js';
 import { createSensorsEngine } from '@evidence/sensors';
 import { openWorkspace } from '@evidence/model-io';
 import {
   syncDesktopArtifacts,
   type DesktopArtifactOptions,
 } from './syncDesktopArtifacts.js';
-import type { PersistedModel } from '@evidence/runtime';
+import type { PersistedModel } from './livePersistence.js';
 
 type Job = {
   snapshot: PersistedModel;
@@ -25,8 +25,7 @@ export function createArtifactPipeline({
   const lanes = new Map<string, Lane>();
 
   async function project({ snapshot, isCurrent, publish }: Job) {
-    const { rootPath, document, persistenceId, revision, sourceDigest } =
-      snapshot;
+    const { rootPath, persistenceId, revision, sourceDigest } = snapshot;
     let status: ArtifactStatus = {
       persistenceId,
       revision,
@@ -44,7 +43,6 @@ export function createArtifactPipeline({
       await syncDesktopArtifacts({
         ...options,
         workspace: openWorkspace(rootPath),
-        document,
         sourceDigest,
         isCurrent,
         update,

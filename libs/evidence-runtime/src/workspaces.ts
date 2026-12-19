@@ -3,6 +3,7 @@ import { realpathSync, lstatSync } from 'node:fs';
 import path from 'node:path';
 import { scaffoldWorkspace } from '@evidence/delivery-pipeline';
 import {
+  readModelRootBytes,
   createWorkspaceRoot,
   openWorkspace,
   modelDigestOf,
@@ -99,3 +100,10 @@ export function saveWorkspace(
   );
 }
 export { ModelSourceChangedError };
+
+export async function workspaceFingerprint(root: string) {
+  const files = await readModelRootBytes(openWorkspace(root).model);
+  return files.length
+    ? modelDigestOf(files.map(({ path, bytes }) => ({ path, content: bytes })))
+    : null;
+}

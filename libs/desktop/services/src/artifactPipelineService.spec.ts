@@ -16,8 +16,12 @@ import {
 } from '@evidence/model-io';
 import { buildDelivery } from '@evidence/api';
 import { renderDeliverables } from '@evidence/delivery-pipeline';
-import { createArtifactPipeline } from './artifactPipelineService.js';
-import { createLivePersistence } from '@evidence/runtime';
+import {
+  createArtifactPipeline,
+  createLivePersistence,
+  deliverWorkspace,
+  workspaceFingerprint,
+} from '@evidence/runtime';
 import { createProjectStore } from './projectStoreService.js';
 
 let root: string;
@@ -200,16 +204,17 @@ it('drops the outputs of a superseded pending plan even if it completes', async 
   const status = vi.fn();
   let current = 1;
   const pipeline = createArtifactPipeline({
-    fingerprint: async () => 'same',
     render,
   });
+  const digest = await workspaceFingerprint(root);
+  if (!digest) throw Error('missing source digest');
   const schedule = (revision: number) =>
     pipeline.schedule({
       snapshot: {
         persistenceId: 'editor',
         rootPath: root,
         revision,
-        sourceDigest: 'same',
+        sourceDigest: digest,
         document,
       },
       isCurrent: () => current === revision,
@@ -258,17 +263,31 @@ it('syncs the split release and workflow defaults using the same settings as CLI
     pipeline.schedule({ snapshot, isCurrent: () => true, publish });
     await pipeline.drain();
   };
+  const instructions = path.join(root, 'AGENTS.md');
+  await writeFile(instructions, 'User instructions.\n');
   await sync();
+  const managed = await readFile(instructions, 'utf8');
+  expect(managed).toContain('User instructions.');
+  expect(managed).toContain('<!-- EVIDENCE:START -->');
+  const result = await deliverWorkspace(root, {
+    openapi: true,
+    tests: true,
+    verify: true,
+  });
+  expect(result.differences).toEqual([]);
+  await writeFile(instructions, 'Owner only.\n');
   const bruno = path.join(workspace.acceptance, 'collection.bru');
   const previousBruno = await readFile(bruno, 'utf8');
   const config = {
     delivery: {
       githubWorkflows: true,
+      agentsMd: false,
     },
     acceptance: { concurrency: 9 },
   } as const;
   await writeWorkspaceConfig(root, config);
   await sync();
+  expect(await readFile(instructions, 'utf8')).toBe('Owner only.\n');
   expect(publish).toHaveBeenLastCalledWith(
     expect.objectContaining({
       acceptance: expect.objectContaining({ kind: 'synced' }),
@@ -314,4 +333,4 @@ it('syncs the split release and workflow defaults using the same settings as CLI
       acceptance: expect.objectContaining({ kind: 'failed' }),
     }),
   );
-});
+}, 20000);

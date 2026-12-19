@@ -3,7 +3,7 @@ import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { releaseFilesOf } from '@evidence/api';
-import { readDelivery } from './readDelivery.js';
+import { readDelivery } from '@evidence/runtime';
 
 const modelRoot = path.resolve(
   import.meta.dirname,

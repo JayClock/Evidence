@@ -1,6 +1,5 @@
-import { getWorkspace, readSourceModel } from '../model.js';
-import { planWorkspaceDeliverables } from '@evidence/delivery-pipeline';
-import { runDiff } from '@evidence/acceptance/commands';
+import { getWorkspace } from '../model.js';
+import { reviewRemovals, runDiff } from '@evidence/runtime';
 import {
   stringOption,
   type CommandOptions,
@@ -22,20 +21,7 @@ export async function diffCommand(
         '--review-removals compares the workspace against its published contract',
       );
     const workspace = getWorkspace(context, options);
-    const { document } = await readSourceModel(workspace.model);
-    let operations: string[] = [];
-    let digest: string | undefined;
-    await planWorkspaceDeliverables(workspace, document, {
-      openapi: true,
-      tests: false,
-      verify: true,
-      removal: {
-        review: (items, hash) => {
-          operations = items;
-          digest = hash;
-        },
-      },
-    });
+    const { operations, digest } = await reviewRemovals(workspace.root);
     context.stdout(
       format === 'json'
         ? JSON.stringify({ operations, digest })

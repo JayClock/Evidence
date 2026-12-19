@@ -52,7 +52,7 @@ import {
   type StoryReviewRequest,
 } from '@evidence/schema';
 import { parseLiveDeliveryInput } from './liveDeliveryPreview.js';
-import { readDelivery } from './readDelivery.js';
+import { readDelivery } from '@evidence/runtime';
 import { storyReadinessFor } from '@evidence/runtime';
 
 export const isMcpModelWrite = (name: string) =>

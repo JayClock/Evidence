@@ -7,3 +7,8 @@ export * from './storyService.js';
 export * from './chainDebugService.js';
 export * from './stories.js';
 export * from './simulation.js';
+export * from './artifactPipelineService.js';
+export * from './syncDesktopArtifacts.js';
+export * from './readDelivery.js';
+export * from './preview.js';
+export * from './delivery.js';

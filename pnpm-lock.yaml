@@ -736,18 +736,12 @@ importers:
 
   libs/desktop/services:
     dependencies:
-      '@evidence/acceptance-compiler':
-        specifier: workspace:*
-        version: link:../../evidence-acceptance-compiler
       '@evidence/agent':
         specifier: workspace:*
         version: link:../../evidence-agent
       '@evidence/api':
         specifier: workspace:*
         version: link:../../evidence-api
-      '@evidence/delivery-pipeline':
-        specifier: workspace:*
-        version: link:../../evidence-delivery-pipeline
       '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -788,6 +782,9 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@evidence/delivery-pipeline':
+        specifier: workspace:*
+        version: link:../../evidence-delivery-pipeline
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(supports-color@10.2.2)(zod@4.6.7)
@@ -1415,6 +1412,9 @@ importers:
       '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
+      '@evidence/sensors':
+        specifier: workspace:*
+        version: link:../evidence-sensors
       tslib:
         specifier: ^2.3.0
         version: 2.9.1

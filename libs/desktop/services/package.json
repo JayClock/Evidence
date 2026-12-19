@@ -25,10 +25,8 @@
     ]
   },
   "dependencies": {
-    "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/agent": "workspace:*",
     "@evidence/api": "workspace:*",
-    "@evidence/delivery-pipeline": "workspace:*",
     "@evidence/desktop-contracts": "workspace:*",
     "@evidence/fulfillment": "workspace:*",
     "@evidence/mcp": "workspace:*",
@@ -46,6 +44,7 @@
     "electron": "^38.4.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2"
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@evidence/delivery-pipeline": "workspace:*"
   }
 }

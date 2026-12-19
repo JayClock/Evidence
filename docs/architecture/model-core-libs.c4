@@ -31,6 +31,7 @@ model {
       -[inproc]-> evidence.libs.evidence-api 'Builds story route snapshots'
       -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Compiles story readiness and chain steps'
       -[inproc]-> evidence.libs.evidence-fulfillment 'Evaluates isolated what-if scenarios'
+      -[inproc]-> evidence.libs.evidence-sensors 'Checks live previews and persisted artifacts'
       -[inproc]-> evidence.libs.evidence-model-io 'Opens workspaces and conditionally commits model sources'
       -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Scaffolds workspace delivery policy'
       -[inproc]-> evidence.libs.evidence-schema 'Shares domain document types'

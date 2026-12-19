@@ -337,11 +337,11 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "d4030077e5d820709559399b863801547dd06584c514e31ec096214ba910887e",
+    "i18n.zh-CN.json": "54de8e63d8dc15cc340520dae0ea09290b5a4acc50b01c42e9081aca2922c98b",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
-    "model-core-libs.c4": "abb8ff6ae067bb9fea5442aeee55040f0104954f1c4d578315d3ecd583a42789",
-    "model-desktop-libs.c4": "4ba9c46ddf573cc09d78b2a9d795849fcc6116997c98fb3c8658fa099d7fc646",
+    "model-core-libs.c4": "cd55f402a90a28df7a9c74742a7363bfa65bbfdd9d151bc1ce1390cb4aa997c5",
+    "model-desktop-libs.c4": "0348cd7c94eb32faea2ce3cabbd1a6c6c8e92d15d33418435db6d5df80ca3dec",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -1678,12 +1678,6 @@
     },
     {
       "source": "evidence.libs.desktop-services",
-      "target": "evidence.libs.evidence-acceptance-compiler",
-      "kind": "inproc",
-      "title": "Projects story steps and negative defenses for live delivery"
-    },
-    {
-      "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-agent",
       "kind": "inproc",
       "title": "Runs ACP sessions and model-focused turns"
@@ -1697,8 +1691,8 @@
     {
       "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-delivery-pipeline",
-      "kind": "inproc",
-      "title": "Scaffolds workspaces and synchronizes release and acceptance artifacts"
+      "kind": "testdep",
+      "title": "Tests artifact generation"
     },
     {
       "source": "evidence.libs.desktop-services",
@@ -2185,6 +2179,12 @@
       "target": "evidence.libs.evidence-schema",
       "kind": "inproc",
       "title": "Shares domain document types"
+    },
+    {
+      "source": "evidence.libs.evidence-runtime",
+      "target": "evidence.libs.evidence-sensors",
+      "kind": "inproc",
+      "title": "Checks live previews and persisted artifacts"
     },
     {
       "source": "evidence.libs.evidence-sensors",

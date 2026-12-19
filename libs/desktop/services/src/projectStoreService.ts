@@ -7,6 +7,7 @@ import {
   saveDraft,
   isDraft as isRuntimeDraft,
   readWorkspaceSnapshot,
+  workspaceFingerprint,
   saveWorkspace,
   ModelSourceChangedError,
 } from '@evidence/runtime';
@@ -151,7 +152,7 @@ export const createProjectStore = ({
 
   const fingerprint = async (rootPath: string): Promise<string | null> => {
     try {
-      return (await readWorkspaceSnapshot(rootPath)).sourceDigest;
+      return await workspaceFingerprint(rootPath);
     } catch {
       return null;
     }

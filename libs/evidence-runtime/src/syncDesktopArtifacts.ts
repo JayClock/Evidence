@@ -1,6 +1,7 @@
-import type { ArtifactStatus } from '@evidence/desktop-contracts/delivery';
+import { withWorkspaceLease } from './lease.js';
+import { deliverySource } from './delivery.js';
+import type { ArtifactStatus } from './artifactStatus.js';
 import type { SensorsEngine } from '@evidence/sensors';
-import type { DomainModelDocument } from '@evidence/schema';
 import type { workspacePaths } from '@evidence/model-io';
 import {
   createWorkspaceRevisionGuard,
@@ -17,7 +18,6 @@ export type DesktopArtifactOptions = WorkspacePipelineTools & {
 
 export async function syncDesktopArtifacts({
   workspace,
-  document,
   sourceDigest,
   isCurrent,
   update,
@@ -26,7 +26,6 @@ export async function syncDesktopArtifacts({
   ...tools
 }: DesktopArtifactOptions & {
   workspace: ReturnType<typeof workspacePaths>;
-  document: DomainModelDocument;
   sourceDigest: string;
   isCurrent: () => boolean;
   update: (change: Partial<ArtifactStatus>) => void;
@@ -38,7 +37,12 @@ export async function syncDesktopArtifacts({
     isCurrent,
     fingerprint,
   });
+  const saved = await deliverySource(workspace.root);
+  if (saved.sourceDigest !== sourceDigest || !isCurrent()) return;
+  const { document } = saved;
   await syncWorkspacePipeline({
+    publish: (commit) => withWorkspaceLease([workspace.root], commit),
+    rulePaths: saved.rulePaths,
     workspace,
     document,
     inputs,

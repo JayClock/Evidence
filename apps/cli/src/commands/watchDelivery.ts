@@ -3,14 +3,10 @@ import {
   readWorkspaceDeliverableInputs,
   syncWorkspacePipeline,
 } from '@evidence/delivery-pipeline';
-import {
-  openWorkspace,
-  readStableModelRoot,
-  watchModelSource,
-} from '@evidence/model-io';
+import { openWorkspace, watchModelSource } from '@evidence/model-io';
 import { equalJsonData } from '@evidence/schema';
 import type { CommandContext } from '../context.js';
-import { rulePathsOf } from '../model.js';
+import { deliverySource } from '@evidence/runtime';
 import { reportPendingAssumptions } from './pendingAssumptions.js';
 
 /** Watch stable saved inputs and publish with the same guards as desktop autosync. */
@@ -18,27 +14,6 @@ export async function watchDelivery(
   root: string,
   context: CommandContext,
 ): Promise<number> {
-  async function read() {
-    const workspace = openWorkspace(root);
-    const { document, digest, changedDuringRead, issues, files } =
-      await readStableModelRoot(workspace.model, { verifyUnchanged: true });
-    if (changedDuringRead)
-      throw new Error('SOURCE_CHANGED: FM 输入在读取期间发生变化');
-    if (issues.length)
-      throw new Error(
-        issues
-          .map(({ path, message }) => `FM_INVALID: ${path}: ${message}`)
-          .join('\n'),
-      );
-    const inputs = readWorkspaceDeliverableInputs(workspace);
-    return {
-      workspace,
-      inputs,
-      document,
-      rulePaths: rulePathsOf(files),
-      sourceDigest: digest,
-    };
-  }
   let synced: unknown;
   let lastError: string | undefined;
   let dirty = false;
@@ -54,7 +29,11 @@ export async function watchDelivery(
 
   async function sync() {
     try {
-      const job = await read();
+      const source = await deliverySource(root);
+      const job = {
+        ...source,
+        inputs: readWorkspaceDeliverableInputs(source.workspace),
+      };
       const { workspace, inputs, sourceDigest } = job;
       const key = [sourceDigest, inputs.effectiveConfig];
       if (equalJsonData(key, synced) || stopping) return;

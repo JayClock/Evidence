@@ -57,8 +57,6 @@ interface PlanOptions extends ResolveEffectiveConfigOptions {
   verify?: boolean;
   /** Clear the previous generated suite when the last story is removed. */
   clearAcceptance?: boolean;
-  /** Automatic saves do not change repository instructions or the index. */
-  workspaceMetadata?: boolean;
   /** A blocked delivery may bootstrap missing workflows, but never replace them. */
   workflows?: 'configured' | 'missing-only';
   inputs?: Inputs;
@@ -131,7 +129,6 @@ export async function planWorkspaceDeliverables(
     tests,
     verify = false,
     clearAcceptance = false,
-    workspaceMetadata = true,
     render = renderDeliverables,
     isolatePrefixes,
   } = options;
@@ -164,9 +161,8 @@ export async function planWorkspaceDeliverables(
           : undefined,
     workflows: workflowsOf(workspace, inputs, options.workflows),
     workflowsMissingOnly: options.workflows === 'missing-only',
-    workspaceIndex: workspaceMetadata ? rendered?.workspaceIndex : undefined,
-    agentEntryBlock:
-      workspaceMetadata && agentsMd ? rendered?.agentsEntryBlock : undefined,
+    workspaceIndex: rendered?.workspaceIndex,
+    agentEntryBlock: agentsMd ? rendered?.agentsEntryBlock : undefined,
     effectiveConfig,
     warnings: rendered?.warnings ?? [],
     pendingAssumptions:

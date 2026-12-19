@@ -463,6 +463,7 @@
     "Builds story route snapshots": "构建故事路由快照",
     "Compiles story readiness and chain steps": "编译故事就绪状态和调用链步骤",
     "Evaluates isolated what-if scenarios": "执行隔离的假设推演",
+    "Checks live previews and persisted artifacts": "检查实时预览和已落盘交付物",
     "Shares patch, operator, and selection types": "共享补丁、算子与选区类型",
     "Projects story snapshots": "投影故事快照",
     "Builds What-If context for agent focus": "为 Agent 焦点构建 What-If 上下文",

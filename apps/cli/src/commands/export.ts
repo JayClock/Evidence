@@ -1,8 +1,4 @@
-import {
-  commitWorkspaceDeliverables,
-  planWorkspaceDeliverables,
-  verifyWorkspaceDeliverables,
-} from '@evidence/delivery-pipeline';
+import { deliverWorkspace, withWorkspaceLease } from '@evidence/runtime';
 import { watchDelivery } from './watchDelivery.js';
 import { reportPendingAssumptions } from './pendingAssumptions.js';
 import {
@@ -10,7 +6,7 @@ import {
   type CommandContext,
   type CommandOptions,
 } from '../context.js';
-import { getWorkspace, readSourceModel } from '../model.js';
+import { getWorkspace } from '../model.js';
 
 export async function exportCommand(
   values: CommandOptions,
@@ -47,16 +43,16 @@ export async function exportCommand(
       throw new Error(
         '--watch uses workspace settings; remove the GitHub or agent entry flags',
       );
-    return watchDelivery(workspace.root, context);
+    return withWorkspaceLease([workspace.root], () =>
+      watchDelivery(workspace.root, context),
+    );
   }
   const openapi = !githubOnly && (values.openapi === true || !values.tests);
   const tests = !githubOnly && (values.tests === true || !values.openapi);
-  const { document, rulePaths } = await readSourceModel(workspace.model);
-  const plan = await planWorkspaceDeliverables(workspace, document, {
+  const { plan, differences } = await deliverWorkspace(workspace.root, {
     openapi,
     tests,
     verify,
-    rulePaths,
     removal: confirm ? { confirm } : sunset ? { sunset } : undefined,
     overrides: {
       ...(typeof values.agentsMd === 'boolean' && {
@@ -77,7 +73,6 @@ export async function exportCommand(
     strict,
   );
   if (verify) {
-    const differences = verifyWorkspaceDeliverables(workspace, plan);
     if (differences.length) {
       context.stderr(
         differences
@@ -95,7 +90,6 @@ export async function exportCommand(
     );
     return 0;
   }
-  await commitWorkspaceDeliverables(workspace, plan);
   const stats = plan.stats;
   if (stats)
     context.stdout(

@@ -17,25 +17,11 @@ export function getWorkspace(context: CommandContext, options: CommandOptions) {
     : openWorkspace(path.resolve(context.cwd, workspace));
 }
 
-export async function readSourceModel(source: string) {
-  const { document, issues, files } = await readModelRoot(source);
+export async function loadModel(source: string) {
+  const { document, issues } = await readModelRoot(source);
   if (issues.length)
     throw new Error(
       `FM_INVALID:\n${issues.map((issue) => `${issue.path}: ${issue.message}`).join('\n')}`,
     );
-  return { document, rulePaths: rulePathsOf(files) };
-}
-
-export function rulePathsOf(
-  files: readonly { path: string; content: string }[],
-) {
-  return new Map(
-    files
-      .filter(({ path }) => path.startsWith('rules/'))
-      .map(({ path, content }) => [String(JSON.parse(content).id), path]),
-  );
-}
-
-export async function loadModel(source: string) {
-  return (await readSourceModel(source)).document;
+  return document;
 }

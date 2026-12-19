@@ -1,7 +1,7 @@
 export {
   syncDesktopArtifacts,
   type DesktopArtifactOptions,
-} from './syncDesktopArtifacts.js';
+} from '@evidence/runtime';
 export {
   createProjectStore,
   RECENT_PROJECTS_FILE,
@@ -10,7 +10,7 @@ export {
 export { createProjectEditorService } from './projectEditorService.js';
 export type { PersistedModel } from '@evidence/runtime';
 export { createStarterModels } from './starterModels.js';
-export { createArtifactPipeline } from './artifactPipelineService.js';
+export { createArtifactPipeline } from '@evidence/runtime';
 export {
   AgentLaunchUnavailableError,
   createAgentRuntime,
