@@ -134,14 +134,19 @@ export function createWorkspaceWindows(
     }
     if (!sender.isDestroyed()) sender.send(runtimeChannels.event, event);
   }
-  async function close(b: Binding, discard = false) {
-    await supervisor.close(b.id, b.handle, discard);
+  async function close(b: Binding, discard = false, windowLeaving = false) {
+    await supervisor.close(
+      b.id,
+      b.handle,
+      discard,
+      windowLeaving ? 'workspace.detach' : 'workspace.close',
+    );
     if (editors.get(b.sender) === b) editors.delete(b.sender);
   }
-  async function finish(b: Binding): Promise<boolean> {
+  async function finish(b: Binding, windowLeaving: boolean): Promise<boolean> {
     const window = BrowserWindow.fromWebContents(b.sender);
     try {
-      await close(b);
+      await close(b, false, windowLeaving);
       return true;
     } catch {
       if (!window || window.isDestroyed()) return false;
@@ -152,7 +157,7 @@ export function createWorkspaceWindows(
         defaultId: 0,
         cancelId: 0,
       });
-      if (response === 1) return finish(b);
+      if (response === 1) return finish(b, windowLeaving);
       if (response === 2) {
         const target = await dialog.showOpenDialog(window, {
           properties: ['openDirectory', 'createDirectory'],
@@ -162,12 +167,12 @@ export function createWorkspaceWindows(
           destination: target.filePaths[0],
         });
       } else if (response !== 3) return false;
-      await close(b, true);
+      await close(b, true, windowLeaving);
       return true;
     }
   }
-  function drain(b: Binding) {
-    return (b.closing ??= finish(b)
+  function drain(b: Binding, windowLeaving = false) {
+    return (b.closing ??= finish(b, windowLeaving)
       .catch(() => false)
       .finally(() => {
         delete b.closing;
@@ -182,13 +187,16 @@ export function createWorkspaceWindows(
       if (!b) return;
       event.preventDefault();
       if (!b.closing)
-        void drain(b).then((ok) => {
+        void drain(b, true).then((ok) => {
           if (ok && !window.isDestroyed()) window.close();
         });
     });
     sender.once('destroyed', () => {
       const b = editors.get(sender);
-      if (b) void close(b).catch(() => undefined);
+      if (b && !b.closing)
+        void close(b, false, true).catch(() =>
+          console.warn('Workspace detach failed'),
+        );
     });
   }
   async function transient(
@@ -351,9 +359,9 @@ export function createWorkspaceWindows(
       await Promise.allSettled(
         [...opening.values()].map((item) => item.result),
       );
-      return (await Promise.all([...editors.values()].map(drain))).every(
-        Boolean,
-      );
+      return (
+        await Promise.all([...editors.values()].map((b) => drain(b)))
+      ).every(Boolean);
     },
   };
 }

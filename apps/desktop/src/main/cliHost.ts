@@ -48,7 +48,8 @@ export async function launchCli(options: CliOptions) {
     deployment.arch !== process.arch ||
     deployment.buildId !== buildId ||
     digest(JSON.stringify(metadata)) !== buildId ||
-    metadata.protocol.major !== VERSION.major
+    metadata.protocol.major !== VERSION.major ||
+    metadata.protocol.minor !== VERSION.minor
   )
     throw Error('HOST_INCOMPATIBLE');
   for (const name of [
@@ -243,6 +244,7 @@ export async function launchCli(options: CliOptions) {
     for (const method of [
       'workspace.open',
       'workspace.close',
+      'workspace.detach',
       'workspace.snapshot',
       'workspace.flush',
       'shutdown',

@@ -6,6 +6,7 @@ import { workspaceMethods } from '../workspaceBridge';
 const allowed = new Set<Method>(workspaceMethods);
 type Owner = {
   chains: Map<string, string>;
+  closing?: Promise<void>;
   windowId: number;
   sessionId: string;
   notify: (message: RuntimeEvent | { type: 'disconnected' }) => void;
@@ -32,21 +33,34 @@ export function createCliSupervisor(options: CliOptions) {
       throw error;
     }));
   }
-  function ownerOf(windowId: number, handle: string) {
+  function ownerOf(windowId: number, handle: string, closing = false) {
     const owner = handles.get(handle);
-    if (!owner || owner.windowId !== windowId)
+    if (!owner || owner.windowId !== windowId || (!closing && owner.closing))
       throw Error('INVALID_WORKSPACE_HANDLE');
     return owner;
   }
-  async function close(windowId: number, handle: string, discard = false) {
-    const owner = ownerOf(windowId, handle);
-    const host = await running;
-    if (!host) throw Error('SESSION_CLOSED');
-    for (const chainId of owner.chains.values())
-      await host.call('debug.stop', { sessionId: owner.sessionId, chainId });
-    owner.chains.clear();
-    await host.call('workspace.close', { sessionId: owner.sessionId, discard });
-    handles.delete(handle);
+  async function close(
+    windowId: number,
+    handle: string,
+    discard = false,
+    mode: 'workspace.close' | 'workspace.detach' = 'workspace.close',
+  ) {
+    const owner = ownerOf(windowId, handle, true);
+    // BrowserWindow.close, WebContents.destroyed and application quit may race.
+    // Each handle represents exactly one runtime reference.
+    if (owner.closing) return owner.closing;
+    owner.closing = (async () => {
+      const host = await running;
+      if (!host) throw Error('SESSION_CLOSED');
+      for (const chainId of owner.chains.values())
+        await host.call('debug.stop', { sessionId: owner.sessionId, chainId });
+      owner.chains.clear();
+      await host.call(mode, { sessionId: owner.sessionId, discard });
+      handles.delete(handle);
+    })().finally(() => {
+      delete owner.closing;
+    });
+    return owner.closing;
   }
   async function request(
     windowId: number,
@@ -58,6 +72,7 @@ export function createCliSupervisor(options: CliOptions) {
     if ('sessionId' in params) throw Error('INVALID_WORKSPACE_METHOD');
     const host = await running;
     if (!host) throw Error('SESSION_CLOSED');
+    ownerOf(windowId, handle);
     const key = typeof params.chainId === 'string' ? params.chainId : undefined;
     if (method.startsWith('debug.') && key) {
       if (method === 'debug.start') {

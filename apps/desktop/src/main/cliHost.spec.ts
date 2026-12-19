@@ -232,3 +232,56 @@ it('serializes two windows and the MCP bridge while blocking standalone writers'
     rmSync(root, { recursive: true, force: true });
   }
 }, 45000);
+
+it('detaches a closing window only once, preserving another writer and resetting session handles on reopen', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'window lifecycle '));
+  const supervisor = createCliSupervisor({
+    directory,
+    executable,
+    native,
+    drafts: root,
+  });
+  try {
+    const host = await supervisor.start();
+    const { sessionId } = await host.call('workspace.create', {
+      root,
+      name: 'base',
+    });
+    const a = await supervisor.attach(1, root, vi.fn());
+    const b = await supervisor.attach(2, root, vi.fn());
+    await host.call('workspace.close', { sessionId });
+    await expect(
+      supervisor.invoke(1, a.handle, 'workspace.detach'),
+    ).rejects.toThrow('INVALID_WORKSPACE_METHOD');
+    const first = supervisor.close(1, a.handle, false, 'workspace.detach');
+    const again = supervisor.close(1, a.handle, false, 'workspace.detach');
+    await expect(
+      supervisor.invoke(1, a.handle, 'workspace.snapshot'),
+    ).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
+    await Promise.all([first, again]);
+    await supervisor.invoke(2, b.handle, 'model.apply', {
+      expectedRevision: 0,
+      operationId: 'edit',
+      operator: 'update_model_manifest',
+      input: { name: 'changed' },
+    });
+    await supervisor.close(2, b.handle, false, 'workspace.detach');
+    await expect(
+      host.call('events.resume', { sessionId, after: 0 }),
+    ).rejects.toThrow('SESSION_CLOSED');
+    const reopened = await supervisor.attach(2, root, vi.fn());
+    expect(reopened.handle).not.toBe(b.handle);
+    await expect(
+      supervisor.invoke(2, b.handle, 'workspace.snapshot'),
+    ).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
+    expect(
+      await supervisor.invoke(2, reopened.handle, 'model.inspect', {
+        revision: 0,
+      }),
+    ).toMatchObject({ data: { modelName: 'changed' } });
+    await supervisor.close(2, reopened.handle, false, 'workspace.detach');
+  } finally {
+    await supervisor.shutdown();
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 30000);
