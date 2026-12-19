@@ -1,3 +1,4 @@
+import type { StoryLocationRequest } from '@evidence/desktop-feature-story';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CameraFollowMode } from '@evidence/canvas-interaction';
 import type { EditorView } from '@evidence/model-session/view';
@@ -198,6 +199,8 @@ export const useEditorSurfaces = (
   }, [selectedFlowId]);
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
+  const [storyLocation, setStoryLocation] = useState<StoryLocationRequest>();
+  const clearStoryLocation = useCallback(() => setStoryLocation(undefined), []);
   const [stepFocusVersion, setStepFocusVersion] = useState(0);
   const [previewFlowStep, setPreviewFlowStep] = useState<number | null>(null);
   const [collapsedContextIds, setCollapsedContextIds] = useState<
@@ -221,7 +224,12 @@ export const useEditorSurfaces = (
     session.clearSelection();
   }, [session]);
   const selectFlow = useCallback(
-    (id: string | null, step: number | null = null) => {
+    (
+      id: string | null,
+      step: number | null = null,
+      location?: StoryLocationRequest,
+    ) => {
+      setStoryLocation(location);
       setFocusWhatIf(false);
       setStageView({ kind: 'story', flowId: id });
       setActiveFlowStep(step);
@@ -234,6 +242,7 @@ export const useEditorSurfaces = (
   );
   const selectFlowStep = useCallback(
     (step: number | null) => {
+      setStoryLocation(undefined);
       setActiveFlowStep(step);
       setStepFocusVersion((version) => version + 1);
       setPreviewFlowStep(null);
@@ -263,13 +272,14 @@ export const useEditorSurfaces = (
       flowId: string,
       step: number | null = null,
       lens: 'business' | 'engineering' = 'business',
+      location?: StoryLocationRequest,
     ) => {
       closeDelivery();
       setLedgerOpen(false);
       if (lens === 'engineering') showEngineering();
       else showReview();
       setSelectedScope(null);
-      selectFlow(flowId, step);
+      selectFlow(flowId, step, location);
     },
     [closeDelivery, showEngineering, showReview, selectFlow],
   );
@@ -305,6 +315,8 @@ export const useEditorSurfaces = (
     activeFlowStep,
     stepFocusVersion,
     selectFlowStep,
+    storyLocation,
+    clearStoryLocation,
     previewFlowStep,
     setPreviewFlowStep,
     collapsedContextIds,

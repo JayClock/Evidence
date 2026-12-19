@@ -400,9 +400,9 @@ describe('Editor playback', () => {
     expect(last).not.toHaveAttribute('aria-current');
     expect(acts.queryByRole('list')).toBeNull();
     expect(
-      within(screen.getByRole('group', { name: '当前业务流' })).getByText(
-        '1/7',
-      ),
+      await within(
+        screen.getByRole('group', { name: '当前业务流' }),
+      ).findByText('1/7'),
     ).toBeVisible();
 
     fireEvent.click(second);
@@ -1203,11 +1203,19 @@ describe('Editor playback', () => {
     fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
       target: { value: '交付确认' },
     });
-    fireEvent.click(screen.getByRole('option', { name: /交付确认/ }));
-    const confirmation = await screen.findByRole('button', {
-      name: '交付确认（履约确认）',
-    });
-    expect(confirmation).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(
+      within(screen.getByRole('group', { name: '业务对象' })).getByRole(
+        'option',
+        { name: /交付确认/ },
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: '交付确认（履约确认）',
+        }),
+      ).toHaveAttribute('aria-pressed', 'true'),
+    );
     expect(story).toBeVisible();
     expect(
       screen.getByRole('button', { name: '返回业务流全景' }),

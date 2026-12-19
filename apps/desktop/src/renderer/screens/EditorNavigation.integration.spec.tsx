@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -143,6 +144,150 @@ describe('EditorScreen stage navigation', () => {
         review.queryByRole('navigation', { name: '争议待核对' }),
       ).toBeNull();
     });
+  });
+
+  it('keeps inbox scroll and focuses only the last requested item after a late projection', async () => {
+    const model = createDesktopStoryFixture();
+    const primary = model.stories[0]!;
+    const alternate = {
+      ...structuredClone(primary),
+      id: 'zz-review',
+      title: '另一条待确认流程',
+    };
+    model.stories.push(alternate);
+    model.assumptions = [
+      { owner: primary, title: '付款口径' },
+      { owner: primary, title: '同一步另一项口径' },
+      { owner: alternate, title: '交付口径' },
+    ].map(({ owner, title }, index) => ({
+      type: 'assumption',
+      id: 'assumption.review-' + index,
+      category: 'pre_contract_boundary',
+      status: 'ai_assumed',
+      impact: 'high',
+      summary: title,
+      currentChoice: '当前约定',
+      rationale: '待确认的合同条件。',
+      alternatives: [],
+      targetRefs: [{ storyId: owner.id, stepId: owner.steps[0]!.id }],
+    }));
+    const api = readyProject(model);
+    let release: (() => void) | undefined;
+    let waitForAlternate = false;
+    api.story.load = vi.fn(async ({ document, preferredFlowId }) => {
+      if (waitForAlternate && preferredFlowId === alternate.id)
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      return {
+        ...projectModelStories(document ?? model, { preferredFlowId }),
+        snapshotId: crypto.randomUUID(),
+      };
+    });
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const rail = screen.getByRole('complementary', { name: '业务流' });
+    const inboxElement = within(rail).getByRole('region', {
+      name: '待确认收件箱',
+    });
+    const inbox = within(inboxElement);
+    fireEvent.click(inbox.getByRole('button', { name: /付款口径/ }));
+    const review = within(screen.getByRole('region', { name: '业务故事' }));
+    const payment = () =>
+      review.getByRole('heading', { name: '付款口径' }).closest('article');
+    await waitFor(() => expect(payment()).toHaveFocus());
+    const scroller = inboxElement.parentElement!;
+    scroller.scrollTop = 120;
+    waitForAlternate = true;
+    fireEvent.click(inbox.getByRole('button', { name: /交付口径/ }));
+    await waitFor(() => expect(release).toBeTypeOf('function'));
+    fireEvent.click(inbox.getByRole('button', { name: /同一步另一项口径/ }));
+    await waitFor(() =>
+      expect(
+        review
+          .getByRole('heading', { name: '同一步另一项口径' })
+          .closest('article'),
+      ).toHaveFocus(),
+    );
+    fireEvent.click(inbox.getByRole('button', { name: /付款口径/ }));
+    await waitFor(() => expect(payment()).toHaveFocus());
+    await act(async () => release?.());
+    expect(payment()).toHaveFocus();
+    expect(scroller.scrollTop).toBe(120);
+    expect(inbox.getByRole('button', { name: /付款口径/ })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    expect(
+      inbox.getByRole('button', { name: /同一步另一项口径/ }),
+    ).not.toHaveAttribute('aria-current');
+    expect(review.queryByRole('heading', { name: '交付口径' })).toBeNull();
+  });
+
+  it('shares field search with quick commands and restores a favorite’s remembered step', async () => {
+    const model = createDesktopStoryFixture();
+    const primary = model.stories[0]!;
+    const alternate = {
+      ...structuredClone(primary),
+      id: 'zz-alternate',
+      title: '另一个采购故事',
+    };
+    alternate.steps[1]!.values = {};
+    model.stories.push(alternate);
+    const api = readyProject(model);
+    api.story.load = vi.fn(async ({ document, preferredFlowId }) => ({
+      ...projectModelStories(document ?? model, { preferredFlowId }),
+      snapshotId: crypto.randomUUID(),
+    }));
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const rail = within(screen.getByRole('complementary', { name: '业务流' }));
+    const review = within(screen.getByRole('region', { name: '业务故事' }));
+    if (!review.queryByRole('heading', { name: primary.title }))
+      fireEvent.click(
+        rail.getByRole('treeitem', { name: new RegExp(primary.title) }),
+      );
+    await review.findByRole('heading', { name: primary.title });
+    fireEvent.click(review.getByRole('button', { name: '收藏流程' }));
+    const search = rail.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'expired_at' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    const field = () =>
+      screen
+        .getByRole('region', { name: '业务故事' })
+        .querySelector('[data-story-field="expired_at"][aria-current="true"]');
+    await waitFor(() => expect(field()).toHaveFocus());
+    expect(field()?.closest('[data-story-step]')).toHaveAttribute(
+      'data-story-step',
+      '2',
+    );
+
+    fireEvent.keyDown(search, { key: 'Escape' });
+    fireEvent.click(rail.getByRole('treeitem', { name: /另一个采购故事/ }));
+    await review.findByRole('heading', { name: alternate.title });
+    fireEvent.click(
+      within(rail.getByRole('region', { name: '收藏' })).getByRole('button', {
+        name: primary.title,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        review
+          .getByLabelText('故事阅读区')
+          .querySelector('[data-story-step][aria-current="step"]'),
+      ).toHaveAttribute('data-story-step', '2'),
+    );
+    expect(field()).toBeNull();
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
+      target: { value: 'expired_at' },
+    });
+    const results = within(screen.getByRole('group', { name: '流程与步骤' }));
+    fireEvent.click(results.getByRole('option', { name: /expired_at/ }));
+    await waitFor(() => expect(field()).toHaveFocus());
+    fireEvent.click(review.getByRole('button', { name: '取消收藏流程' }));
+    expect(rail.queryByRole('region', { name: '收藏' })).toBeNull();
+    expect(field()).toBeInTheDocument();
   });
 
   it('opens the global ledger from business view above the same canvas', async () => {

@@ -11,7 +11,8 @@ import type {
   CanvasAiIntent,
   CanvasQuickMutatorActions,
 } from '@evidence/desktop-contracts/canvas';
-import { StoryDrawer, type StoryReviewJump } from './StoryDrawer';
+import { StoryDrawer } from './StoryDrawer';
+import type { StoryLocationRequest } from '../../model/storyLocation';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
 import type { RenameSemanticTerm } from './SemanticTermChip';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
@@ -66,6 +67,8 @@ export const StoryReviewStage = ({
   revealOnGraph,
   onOpenPrerequisite,
   reviewJump,
+  favorite,
+  onToggleFavorite,
   nextTriage,
   renderDiagnostics,
   triageCount,
@@ -100,7 +103,9 @@ export const StoryReviewStage = ({
   story: StoryPlaybackController;
   revealOnGraph: (id: string) => void;
   onOpenPrerequisite: (storyId: string, stepId: string) => void;
-  reviewJump?: StoryReviewJump;
+  reviewJump?: StoryLocationRequest;
+  favorite?: boolean;
+  onToggleFavorite?: () => void;
   nextTriage?: TriageItem;
   renderDiagnostics: (scene: StoryScene) => ReactNode;
   triageCount: number;
@@ -334,7 +339,11 @@ export const StoryReviewStage = ({
           </div>
         )
       }
-      reviewJump={reviewJump}
+      reviewJump={
+        reviewJump?.workspace === source.rootPath ? reviewJump : undefined
+      }
+      favorite={favorite}
+      onToggleFavorite={onToggleFavorite}
       assumptions={assumptions}
       revisingAssumptionId={running ? revisingAssumptionId : undefined}
       revisedAssumptionId={revisedAssumptionId}

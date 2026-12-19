@@ -6,6 +6,8 @@ import { cn } from '../../utils';
 import { KbdChord } from '../badge/Kbd';
 import { Dialog, DialogContent, DialogTitle } from '../dialog/Dialog';
 
+export { defaultFilter as commandFilter } from 'cmdk';
+
 /**
  * Command-palette primitives around `cmdk`.
  *

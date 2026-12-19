@@ -16,7 +16,7 @@ import {
   type SensorIssue,
 } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
-import type { DomainModelDocument } from '@evidence/schema';
+import { canonicalStepRef, type DomainModelDocument } from '@evidence/schema';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { WorkbenchSaveStatus } from '../components/WorkbenchSaveStatus';
 import { CommandPalette } from '../components/command/CommandPalette';
@@ -27,8 +27,10 @@ import {
   FlowNavigatorRail,
   StoryReviewStage,
   useStoryNavigation,
+  buildStorySearchIndex,
+  type StorySearchResult,
+  type StoryLocationSource,
   type TriageItem,
-  type StoryReviewJump,
 } from '@evidence/desktop-feature-story';
 import {
   ChainDebugDrawer,
@@ -139,12 +141,27 @@ const EditorWorkspace = ({
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
   const [preflightInitiallyExpanded, setPreflightInitiallyExpanded] =
     useState(false);
-  const [deliveryReadId, setDeliveryReadId] = useState<string>();
+  const [deliveryReadTarget, setDeliveryReadTarget] = useState<{
+    id: string;
+    routeId?: string;
+  }>();
   const deliveryHandoff = useRef(false);
   useLayoutEffect(() => {
     if (isDeliveryOpen) deliveryHandoff.current = false;
   }, [isDeliveryOpen]);
-  const [reviewJump, setReviewJump] = useState<StoryReviewJump>();
+  const { storyLocation } = surfaces;
+  const navigatorHandoff = useRef(false);
+  const showLocatedStory = () => {
+    if (!layout.sidebarOverlay) return;
+    navigatorHandoff.current = true;
+    layout.closeOverlay();
+  };
+  const reviewItem = storyLocation?.item;
+  const reviewIdentity = reviewItem
+    ? reviewItem.kind === 'assumption'
+      ? { assumptionId: reviewItem.id }
+      : { disputeId: reviewItem.id }
+    : undefined;
   const {
     contextKinds,
     contextLabels,
@@ -161,7 +178,7 @@ const EditorWorkspace = ({
     state.document,
     state.flows,
     selectedFlowId,
-    reviewJump,
+    reviewIdentity,
   );
   const playback = useEditorPlayback(
     state,
@@ -170,42 +187,29 @@ const EditorWorkspace = ({
     terminalWorkObjectRefs,
   );
   const { story } = playback;
-  const openReview = (
-    jump: Omit<StoryReviewJump, 'nonce'>,
-    stepId?: string,
+  const openStep = (
+    flowId: string,
+    sequence: number | undefined,
+    stepId: string | undefined,
+    engineering: boolean,
+    source: StoryLocationSource = 'diagnostic',
   ) => {
-    const { flowId } = jump;
-    const flow = playback.localFlows.find((flow) => flow.flowId === flowId);
-    const step =
-      jump.sequence === undefined
-        ? flow?.steps.find(
-            (step) =>
-              (!stepId ||
-                (step.storyId === flowId && step.stepId === stepId)) &&
-              (flow.journey || step.origin === 'local'),
-          )
-        : flow?.steps.find(({ sequence }) => sequence === jump.sequence);
-    const sequence = jump.sequence ?? step?.sequence;
-    surfaces.enterStoryReview(
-      flowId,
-      sequence,
-      jump.target === 'engineering' ? 'engineering' : 'business',
+    const flow = playback.localFlows.find((entry) => entry.flowId === flowId);
+    const step = flow?.steps.find(
+      (entry) =>
+        (flow.journey || entry.origin === 'local') &&
+        (sequence === undefined || entry.sequence === sequence) &&
+        (stepId === undefined || entry.stepId === stepId),
     );
-    if (step && jump.target !== 'engineering')
-      navigation.focusNode(step.entityId);
-    setReviewJump((current) => ({
-      ...jump,
-      sequence,
-      nonce: (current?.nonce ?? 0) + 1,
-    }));
+    if ((sequence !== undefined || stepId !== undefined) && !step) return false;
+    return playback.locate({ flowId, stepKey: step?.ref, engineering, source });
   };
-  const openTriageItem = ({ kind, id, flowId, sequence }: TriageItem) =>
-    openReview({
-      target: kind,
-      flowId,
-      sequence,
-      ...(kind === 'assumption' ? { assumptionId: id } : { disputeId: id }),
-    });
+  const openTriageItem = ({ kind, id, flowId, stepKey }: TriageItem) => {
+    if (
+      playback.locate({ flowId, stepKey, item: { kind, id }, source: 'review' })
+    )
+      showLocatedStory();
+  };
   const navigation = useCanvasNavigation(
     state,
     surfaces,
@@ -225,12 +229,12 @@ const EditorWorkspace = ({
   const { persistence } = state;
   const pendingPersistence = persistence.kind !== 'persisted';
   const externalConflict = persistence.kind === 'conflict';
-  const { closeChainDebug } = surfaces;
+  const { closeChainDebug, clearStoryLocation } = surfaces;
   useLayoutEffect(() => {
     if (!externalConflict) return;
     closeChainDebug();
-    setReviewJump(undefined);
-  }, [externalConflict, closeChainDebug]);
+    clearStoryLocation();
+  }, [externalConflict, closeChainDebug, clearStoryLocation]);
   const delivery = useDeliveryHub(
     window.evidenceAPI.projects,
     project.rootPath,
@@ -362,6 +366,97 @@ const EditorWorkspace = ({
       acceptance: artifacts?.acceptance,
       flows: playback.localFlows,
     });
+  const storySearchIndex = useMemo(() => {
+    const readRoutes = new Map(
+      currentAnalysis?.candidateRoutes
+        .filter(({ method }) => method === 'GET')
+        .map((route) => [route.id, route]),
+    );
+    const readBindings = new Map(
+      currentAnalysis?.readBindings?.map(({ ref, routeId }) => [ref, routeId]),
+    );
+    return buildStorySearchIndex({
+      flows: playback.localFlows,
+      graph: state.graph,
+      progress: flowProgress,
+      coverage: currentAnalysis?.storyFlows,
+      routes: currentAnalysis?.candidateRoutes,
+      diagnostics: findingsByStep,
+      inbox,
+      contexts: contextLabels,
+      supporting: state.document.domainStories?.filter(
+        ({ contextRef }) => contextKinds.get(contextRef) === 'domain',
+      ),
+      reads: state.document.readStories.map((read) => {
+        const routeIds = new Set(
+          read.steps.map(({ id }) =>
+            readBindings.get(canonicalStepRef(read.id, id)),
+          ),
+        );
+        return {
+          id: read.id,
+          title: read.title,
+          terms: read.steps.flatMap(
+            ({ actorRef, targetEntityRef, halRel, sourceStepRef }) => [
+              actorRef,
+              state.graph.getEntity(actorRef)?.label ?? '',
+              targetEntityRef,
+              state.graph.getEntity(targetEntityRef)?.label ?? '',
+              halRel ?? '',
+              sourceStepRef ?? '',
+            ],
+          ),
+          routes: [...routeIds].flatMap((id) => {
+            const route = id ? readRoutes.get(id) : undefined;
+            return route
+              ? [
+                  {
+                    id: route.id,
+                    label: 'GET ' + route.path,
+                    terms: [
+                      route.id,
+                      route.path,
+                      route.operationId,
+                      route.summary,
+                    ],
+                  },
+                ]
+              : [];
+          }),
+        };
+      }),
+    });
+  }, [
+    playback.localFlows,
+    state.graph,
+    flowProgress,
+    currentAnalysis,
+    findingsByStep,
+    inbox,
+    contextLabels,
+    contextKinds,
+    state.document.domainStories,
+    state.document.readStories,
+  ]);
+  const openReadStory = (id: string, routeId?: string) => {
+    setDeliveryReadTarget({ id, routeId });
+    setDeliveryTab('openapi');
+    showDelivery();
+  };
+  const openSearchResult = (
+    { destination }: StorySearchResult,
+    source: 'search' | 'command',
+  ) => {
+    if (destination.kind === 'flow') {
+      if (playback.locate({ ...destination.location, source }))
+        showLocatedStory();
+    } else if (destination.kind === 'read') {
+      openReadStory(destination.id, destination.routeId);
+    } else {
+      surfaces.openDomain(destination.id, destination.storyId);
+      showLocatedStory();
+    }
+  };
   const checking = sensors.loading || delivery.loading;
   const checkAgain = () => {
     if (checking) return;
@@ -379,7 +474,19 @@ const EditorWorkspace = ({
   const previousOverlay = useRef(activeOverlay);
   useLayoutEffect(() => {
     if (activeOverlay) closePaneRef.current?.focus({ preventScroll: true });
-    else if (previousOverlay.current)
+    else if (navigatorHandoff.current) {
+      if (
+        !workspaceRef.current
+          ?.querySelector('[data-workbench-story-reading]')
+          ?.contains(document.activeElement)
+      )
+        workspaceRef.current
+          ?.querySelector<HTMLElement>(
+            '[data-workbench-story-reading]:not([hidden])',
+          )
+          ?.focus({ preventScroll: true });
+      navigatorHandoff.current = false;
+    } else if (previousOverlay.current)
       workspaceRef.current
         ?.querySelector<HTMLElement>(
           `[data-workbench-trigger="${previousOverlay.current}"]`,
@@ -461,11 +568,12 @@ const EditorWorkspace = ({
     if (!flowId && stepOnly) return false;
     surfaces.giveUpChainFocus();
     if (flowId) {
-      openReview({
-        target: 'engineering',
+      return openStep(
         flowId,
-        sequence: target?.sequence ?? related?.sequence,
-      });
+        target?.sequence ?? related?.sequence,
+        undefined,
+        true,
+      );
     } else {
       surfaces.exitStageView();
       surfaces.showEngineering();
@@ -508,11 +616,13 @@ const EditorWorkspace = ({
         contract?.scrollIntoView?.({ block: 'nearest' });
       });
     } else if (selectedFlowId && chainTarget) {
-      openReview({
-        target: 'engineering',
-        flowId: selectedFlowId,
-        sequence: chainTarget.sequence,
-      });
+      openStep(
+        selectedFlowId,
+        chainTarget.sequence,
+        undefined,
+        true,
+        'receipt',
+      );
     }
   };
   const closeDeliveryForAction = () => {
@@ -542,13 +652,11 @@ const EditorWorkspace = ({
       closeDeliveryForAction();
       surfaces.giveUpChainFocus();
       if (item.story) {
-        openReview(
-          {
-            target: 'engineering',
-            flowId: item.story.flowId,
-            sequence: item.story.sequence,
-          },
+        openStep(
+          item.story.flowId,
+          item.story.sequence,
           item.story.stepId,
+          true,
         );
       } else {
         const target = item.sensor && resolveIssueTarget(item.sensor);
@@ -649,25 +757,28 @@ const EditorWorkspace = ({
               contextKinds={contextKinds}
               domainStories={state.document.domainStories}
               readStories={state.document.readStories}
-              onOpenReadStory={(id) => {
-                setDeliveryReadId(id);
-                setDeliveryTab('openapi');
-                showDelivery();
+              onOpenReadStory={openReadStory}
+              searchIndex={storySearchIndex}
+              detailsLoading={delivery.loading || delivery.stale}
+              onOpenSearchResult={(result) =>
+                openSearchResult(result, 'search')
+              }
+              onLocate={(location) => {
+                const located = playback.locate(location);
+                if (located) showLocatedStory();
+                return located;
               }}
+              favorites={playback.favorites}
+              location={storyLocation}
               activeDomainRef={domain?.contextRef}
               activeDomainStoryId={domain?.domainStoryId}
               onOpenDomain={surfaces.openDomain}
               structuralFlows={structuralFlows}
-              activeJourneyActs={
-                story.projection?.journey ? story.projection.acts : undefined
-              }
-              activeActKey={story.activeAct?.actKey}
               triageItems={inbox}
               activeStep={surfaces.activeFlowStep}
               onSelectTriageItem={openTriageItem}
               selectedStoryId={selectedFlowId}
               onSelectFlow={playback.selectFlow}
-              onSelectStep={playback.chooseStep}
               onPreviewStep={surfaces.setPreviewFlowStep}
             />
           </div>
@@ -792,7 +903,15 @@ const EditorWorkspace = ({
                   {chainAction}
                 </>
               }
-              reviewJump={reviewJump}
+              reviewJump={externalConflict ? undefined : storyLocation}
+              favorite={
+                !!selectedFlowId && playback.favorites.has(selectedFlowId)
+              }
+              onToggleFavorite={
+                selectedFlowId && activeStory
+                  ? playback.toggleFavorite
+                  : undefined
+              }
               nextTriage={nextInStory}
               renderDiagnostics={({ stepIndex }) => {
                 const items = selectedFlowId
@@ -959,7 +1078,7 @@ const EditorWorkspace = ({
         onOpenChange={surfaces.setDeliveryOpen}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          setDeliveryReadId(undefined);
+          setDeliveryReadTarget(undefined);
           setPreflightInitiallyExpanded(false);
           if (!deliveryHandoff.current)
             surfaces.restoreSurfaceFocus(event, 'delivery');
@@ -980,7 +1099,8 @@ const EditorWorkspace = ({
                 });
               }
         }
-        initialStoryId={deliveryReadId ?? selectedFlowId}
+        initialStoryId={deliveryReadTarget?.id ?? selectedFlowId}
+        initialRouteId={deliveryReadTarget?.routeId}
         sync={deliverySync}
         acceptance={artifacts?.acceptance ?? null}
         findings={findings}
@@ -1012,7 +1132,7 @@ const EditorWorkspace = ({
         externalChange={externalConflict}
         onJumpToFrontier={({ storyId, stepId, sequence }) => {
           deliveryHandoff.current = true;
-          openReview({ target: 'step', flowId: storyId, sequence }, stepId);
+          openStep(storyId, sequence, stepId, false);
         }}
         onFocusEntity={(entityRef, lens) => {
           closeDeliveryForAction();
@@ -1062,6 +1182,8 @@ const EditorWorkspace = ({
         onOpenChange={setPaletteOpen}
         commands={commands}
         targets={commandTargets}
+        storyIndex={storySearchIndex}
+        onOpenStory={(result) => openSearchResult(result, 'command')}
         onFocusTarget={(id) => {
           const target = commandTargets.find((item) => item.id === id);
           if (!target) return;

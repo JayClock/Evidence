@@ -17,6 +17,7 @@ export {
   AlertTitle,
 } from './components/alert/Alert.js';
 export { Card } from './components/card/Card.js';
+export { Empty, EmptyTitle } from './components/empty/Empty.js';
 export {
   Dialog,
   DialogClose,
@@ -52,6 +53,7 @@ export {
   Command,
   CommandDialog,
   CommandEmpty,
+  commandFilter,
   CommandGroup,
   CommandInput,
   CommandItem,

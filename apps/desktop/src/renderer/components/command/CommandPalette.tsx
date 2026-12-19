@@ -1,8 +1,13 @@
+import {
+  searchStories,
+  type StorySearchResult,
+} from '@evidence/desktop-feature-story';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import {
   CommandDialog,
   CommandEmpty,
+  commandFilter,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -33,6 +38,8 @@ export interface CommandPaletteProps {
   commands: readonly Command[];
   targets: readonly CommandTarget[];
   onFocusTarget: (nodeId: string) => void;
+  storyIndex?: readonly StorySearchResult[];
+  onOpenStory?: (result: StorySearchResult) => void;
   restoreFocus?: () => void;
 }
 
@@ -51,6 +58,8 @@ export const CommandPalette = ({
   commands,
   targets,
   onFocusTarget,
+  storyIndex,
+  onOpenStory,
   restoreFocus,
 }: CommandPaletteProps) => {
   const [query, setQuery] = useState('');
@@ -61,6 +70,14 @@ export const CommandPalette = ({
     };
   }, []);
   const searching = query.trim() !== '';
+  const storyMatches = useMemo(
+    () => searchStories(storyIndex ?? [], query),
+    [storyIndex, query],
+  );
+  const matchedStoryIds = useMemo(
+    () => new Set(storyMatches.map(({ id }) => 'story:' + id)),
+    [storyMatches],
+  );
   const { frequent, buckets } = useMemo(() => {
     if (searching) return { frequent: [], buckets: groupCommands(commands) };
     const byId = new Map(commands.map((command) => [command.id, command]));
@@ -126,7 +143,11 @@ export const CommandPalette = ({
       open={open}
       onOpenChange={onOpenChange}
       label="快速命令"
-      shouldFilter
+      filter={(value, query, keywords) =>
+        value.startsWith('story:')
+          ? Number(matchedStoryIds.has(value))
+          : commandFilter(value, query, keywords)
+      }
       onEscapeKeyDown={(event) => {
         if (
           event.isComposing ||
@@ -160,15 +181,31 @@ export const CommandPalette = ({
     >
       <CommandInput
         aria-label="搜索命令或业务对象"
-        placeholder="输入命令，或搜索业务对象…"
+        placeholder="搜索命令、业务对象或步骤…"
         value={query}
         onValueChange={setQuery}
       />
-      <CommandList aria-label="命令与业务对象">
+      <CommandList aria-label="命令、业务对象与流程">
         <CommandEmpty>
-          没有匹配结果。可搜索命令名称、业务对象或所在领域。
+          没有匹配结果。可搜索命令名称、业务对象、流程、步骤或字段。
         </CommandEmpty>
 
+        {onOpenStory && storyMatches.length > 0 && (
+          <CommandGroup heading="流程与步骤">
+            {storyMatches.map((result) => (
+              <CommandItem
+                key={result.id}
+                value={'story:' + result.id}
+                onSelect={() => dismissAndRun(() => onOpenStory(result))}
+              >
+                <span className="truncate">{result.label}</span>
+                <span className="ml-auto truncate text-[10px] text-muted-foreground">
+                  {[result.group, result.detail].filter(Boolean).join(' · ')}
+                </span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
         {searching && targets.length > 0 ? (
           <CommandGroup heading="业务对象">
             {targets.map((target) => (

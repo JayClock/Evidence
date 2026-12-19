@@ -9,6 +9,7 @@ export interface TriageItem {
   flowId: string;
   flowTitle: string;
   sequence: number;
+  stepKey: string;
 }
 
 export function buildTriage(
@@ -26,17 +27,27 @@ export function buildTriage(
     : undefined;
   const inbox: TriageItem[] = [];
   const byFlow = new Map<string, TriageItem[]>();
+  const seen = new Set<string>();
   function add(
     item: Pick<TriageItem, 'id' | 'kind' | 'title'>,
     owner: string | undefined,
     findStep: (
       steps: FlowScenarioTrace['steps'],
-    ) => { sequence: number } | undefined,
+    ) => FlowScenarioTrace['steps'][number] | undefined,
   ) {
+    const identity = JSON.stringify([item.kind, item.id]);
+    if (seen.has(identity)) return;
+    seen.add(identity);
     const targets = reviewable.flatMap(({ flowId, flowTitle, steps }) => {
       const step = findStep(steps);
       if (!step) return [];
-      const target = { ...item, flowId, flowTitle, sequence: step.sequence };
+      const target = {
+        ...item,
+        flowId,
+        flowTitle,
+        sequence: step.sequence,
+        stepKey: step.ref,
+      };
       const storyItems = byFlow.get(flowId) ?? [];
       storyItems.push(target);
       byFlow.set(flowId, storyItems);

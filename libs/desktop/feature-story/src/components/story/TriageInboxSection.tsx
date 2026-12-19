@@ -11,14 +11,12 @@ export function TriageInboxSection({
   items,
   onSelect,
   collapseCount,
-  activeFlowId,
-  activeStep,
+  activeItem,
 }: {
   items: readonly TriageItem[];
   onSelect: (item: TriageItem) => void;
   collapseCount: number;
-  activeFlowId: string | null;
-  activeStep?: number | null;
+  activeItem?: Pick<TriageItem, 'kind' | 'id'>;
 }) {
   const contentId = useId();
   const moreId = useId();
@@ -57,7 +55,7 @@ export function TriageInboxSection({
 
   const renderRow = (item: TriageItem) => {
     const key = keyOf(item);
-    const active = item.flowId === activeFlowId && item.sequence === activeStep;
+    const active = activeItem?.kind === item.kind && activeItem.id === item.id;
     return (
       <li key={key}>
         <DisclosureContent
@@ -75,7 +73,11 @@ export function TriageInboxSection({
         >
           <button
             type="button"
-            onClick={() => onSelect(item)}
+            disabled={!liveById.has(key)}
+            onClick={() => {
+              const live = liveById.get(key);
+              if (live) onSelect(live);
+            }}
             aria-current={active ? 'step' : undefined}
             className={cn(
               'group flex w-full items-center gap-1 rounded px-1 py-1 text-start text-xs transition-[background-color,color] duration-(--duration-state) ease-(--ease-state) hover:bg-background focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary',

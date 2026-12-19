@@ -8,7 +8,12 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
+import {
+  createDesktopStoryFixture,
+  storyFlow,
+} from '@evidence/desktop-testing/story';
+import { createDomainGraph } from '@evidence/model-core';
+import { buildStorySearchIndex } from '../../model/storySearch';
 import { flowReviewPreview } from '@evidence/desktop-testing/liveDelivery';
 import type { DomainStoryAST } from '@evidence/schema';
 import { FlowNavigatorRail } from './FlowNavigatorRail';
@@ -27,13 +32,11 @@ describe('FlowNavigatorRail', () => {
     };
     doc.stories = [branch, main];
     const onSelectFlow = vi.fn(),
-      onSelectStep = vi.fn(),
       onPreviewStep = vi.fn();
     const props = {
       stories: doc.stories,
       selectedStoryId: null,
       onSelectFlow,
-      onSelectStep,
       onPreviewStep,
     };
     const { rerender } = render(<FlowNavigatorRail {...props} />);
@@ -102,13 +105,33 @@ describe('FlowNavigatorRail', () => {
     const last = branch('归档', escalation);
     const orphan = branch('待修草稿', { ...main!, id: 'missing' });
     const onSelectFlow = vi.fn();
+    const onOpenSearchResult = vi.fn();
+    const retryTrace = storyFlow(retry.id);
+    const searchIndex = buildStorySearchIndex({
+      flows: [
+        {
+          ...retryTrace,
+          kind: 'breach_branch',
+          flowTitle: retry.title,
+          steps: [
+            { ...retryTrace.steps[0]!, activity: retry.steps[0]!.activity },
+          ],
+        },
+      ],
+      graph: createDomainGraph(createDesktopStoryFixture()),
+      progress: new Map(),
+      diagnostics: new Map(),
+      inbox: [],
+      contexts: new Map(),
+    });
     render(
       <FlowNavigatorRail
+        searchIndex={searchIndex}
+        onOpenSearchResult={onOpenSearchResult}
         stories={[last, retry, main!, late, refund, escalation, orphan]}
         terminalWorkObjectRefs={new Set(['仲裁'])}
         selectedStoryId={orphan.id}
         onSelectFlow={onSelectFlow}
-        onSelectStep={vi.fn()}
         onPreviewStep={vi.fn()}
       />,
     );
@@ -137,11 +160,10 @@ describe('FlowNavigatorRail', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: '折叠全部' }));
     expect(other).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('treeitem', { name: /待修草稿/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-
+    expect(screen.queryByRole('treeitem', { name: /待修草稿/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '展开全部' }));
+    expect(other).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(other);
     const currentTree = screen.getByRole('tree');
     const root = within(currentTree).getByRole('treeitem', {
       name: /采购履约流/,
@@ -151,7 +173,6 @@ describe('FlowNavigatorRail', () => {
       fireEvent.keyUp(element, { key });
     };
     act(() => root.focus());
-    press(root, 'ArrowRight');
     press(root, 'ArrowLeft');
     expect(root).toHaveAttribute('aria-expanded', 'false');
     expect(
@@ -167,15 +188,26 @@ describe('FlowNavigatorRail', () => {
     fireEvent.click(firstBranch);
     expect(onSelectFlow).toHaveBeenLastCalledWith(late.id);
 
-    fireEvent.change(screen.getByRole('searchbox'), {
-      target: { value: '办理重试' },
-    });
-    expect(screen.getAllByRole('treeitem')).toHaveLength(1);
-    expect(screen.getByRole('treeitem', { name: /重试/ })).toBeVisible();
+    const search = screen.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: '办理重试' } });
+    expect(screen.queryByRole('treeitem')).toBeNull();
+    expect(screen.getByRole('button', { name: /办理重试/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: '折叠全部' })).toBeDisabled();
     chooseOption(screen.getByRole('combobox', { name: '流程类型' }), '旅程');
     expect(screen.getByRole('status')).toHaveTextContent('没有匹配的业务流');
     chooseOption(screen.getByRole('combobox', { name: '流程类型' }), '违约');
-    expect(screen.getAllByRole('treeitem')).toHaveLength(1);
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(onOpenSearchResult).toHaveBeenCalledWith(
+      expect.objectContaining({
+        destination: {
+          kind: 'flow',
+          location: { flowId: retry.id, stepKey: retryTrace.steps[0]!.ref },
+        },
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '清除筛选' }));
+    expect(search).toHaveValue('');
+    expect(other).toHaveAttribute('aria-expanded', 'false');
     expect(
       screen.getByRole('treeitem', { name: /违约 · 重试/ }),
     ).toHaveAttribute('title', expect.stringContaining('rule.retry'));
@@ -203,33 +235,50 @@ describe('FlowNavigatorRail', () => {
       forkedFrom: { storyId: main.id, stepId: main.steps[1]!.id },
     };
     const bound = flowReviewPreview().storyFlows[0]!;
+    const progress = new Map([
+      [
+        fragment.id,
+        { compiledCount: 0, totalCount: 1, frontierStepSequence: 1 },
+      ],
+    ]);
     const coverage = [main, preContract, fragment, branch].map((story) => ({
       ...bound,
       storyId: story.id,
       steps: [
         {
           ...bound.steps[0]!,
+          ref: storyFlow(story.id).steps[0]!.ref,
           origin: 'local' as const,
           routeId: story === branch ? null : 'bound-route',
         },
       ],
     }));
+    const searchIndex = buildStorySearchIndex({
+      flows: [main, preContract, fragment, branch].map((story) => {
+        const trace = storyFlow(story.id);
+        return {
+          ...trace,
+          kind: story.kind,
+          flowTitle: story.title,
+          steps: trace.steps.slice(0, 1),
+        };
+      }),
+      graph: createDomainGraph(createDesktopStoryFixture()),
+      progress,
+      coverage,
+      diagnostics: new Map(),
+      inbox: [],
+      contexts: new Map(),
+    });
     render(
       <FlowNavigatorRail
         stories={[main, preContract, fragment, branch]}
+        searchIndex={searchIndex}
         coverage={coverage}
-        flowProgress={
-          new Map([
-            [
-              fragment.id,
-              { compiledCount: 0, totalCount: 1, frontierStepSequence: 1 },
-            ],
-          ])
-        }
+        flowProgress={progress}
         contextKinds={new Map([['pre-context', 'pre_contract']])}
         selectedStoryId={null}
         onSelectFlow={vi.fn()}
-        onSelectStep={vi.fn()}
         onPreviewStep={vi.fn()}
       />,
     );
@@ -247,15 +296,70 @@ describe('FlowNavigatorRail', () => {
     const unready = screen.getByRole('button', { name: '仅未就绪' });
     fireEvent.click(unready);
     expect(unready).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getAllByRole('treeitem')).toHaveLength(2);
+    expect(screen.queryByRole('treeitem')).toBeNull();
     expect(
-      screen.getByRole('treeitem', { name: /支撑故事 · 验收覆盖 1\/1/ }),
+      within(screen.getByRole('region', { name: '支撑故事' })).getByRole(
+        'button',
+        { name: /验收前沿缺口/ },
+      ),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('region', { name: '违约故事' })).getByRole(
+        'button',
+        { name: /缺少验收路由/ },
+      ),
     ).toBeVisible();
     chooseOption(screen.getByRole('combobox', { name: '流程类型' }), '违约');
-    expect(screen.getAllByRole('treeitem')).toHaveLength(1);
-    expect(
-      screen.getByRole('treeitem', { name: /违约故事 · 验收覆盖 0\/1/ }),
-    ).toBeVisible();
+    expect(screen.queryByRole('region', { name: '支撑故事' })).toBeNull();
+    expect(screen.getByRole('region', { name: '违约故事' })).toBeVisible();
+  });
+
+  it('opens the thirtieth match by its qualified journey step key', () => {
+    const story = storyFlow();
+    const flow = {
+      ...story,
+      flowId: 'repeated-journey',
+      flowTitle: '多幕旅程',
+      journey: true as const,
+      steps: Array.from({ length: 32 }, (_, index) => ({
+        ...story.steps[0]!,
+        sequence: index + 1,
+        ref: 'journey/act-' + (index + 1) + '#sign',
+        entityLabel: '同名凭证',
+      })),
+    };
+    const onOpenSearchResult = vi.fn();
+    render(
+      <FlowNavigatorRail
+        stories={[]}
+        journeys={[flow]}
+        searchIndex={buildStorySearchIndex({
+          flows: [flow],
+          graph: createDomainGraph(createDesktopStoryFixture()),
+          progress: new Map(),
+          diagnostics: new Map(),
+          inbox: [],
+          contexts: new Map(),
+        })}
+        selectedStoryId={null}
+        onSelectFlow={vi.fn()}
+        onOpenSearchResult={onOpenSearchResult}
+        onPreviewStep={vi.fn()}
+      />,
+    );
+    const input = screen.getByRole('searchbox');
+    fireEvent.change(input, { target: { value: '同名凭证' } });
+    for (let index = 0; index < 29; index++)
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onOpenSearchResult).toHaveBeenCalledWith(
+      expect.objectContaining({
+        destination: {
+          kind: 'flow',
+          location: { flowId: flow.flowId, stepKey: 'journey/act-30#sign' },
+        },
+      }),
+    );
   });
 
   it('has an empty state without business stories', () => {
@@ -264,7 +368,6 @@ describe('FlowNavigatorRail', () => {
         stories={[]}
         selectedStoryId={null}
         onSelectFlow={vi.fn()}
-        onSelectStep={vi.fn()}
         onPreviewStep={vi.fn()}
       />,
     );

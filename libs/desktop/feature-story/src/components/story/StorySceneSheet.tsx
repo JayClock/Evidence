@@ -25,12 +25,14 @@ import {
 
 function ReceiptFields({
   fields,
+  selectedField,
   isBreach,
   diff,
   onComment,
   onDispute,
 }: {
   fields: readonly DocumentCardField[];
+  selectedField?: string;
   isBreach: boolean;
   diff?: StoryStepDiff;
   onComment?: (fieldName: string, immediate?: boolean) => void;
@@ -80,7 +82,10 @@ function ReceiptFields({
           return (
             <div
               key={name}
-              className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-2"
+              data-story-field={name}
+              tabIndex={-1}
+              aria-current={selectedField === name ? 'true' : undefined}
+              className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-2 rounded-sm aria-current:bg-accent"
             >
               <dt className="wrap-anywhere text-muted-foreground">{label}</dt>
               <dd className="flex min-w-0 flex-col items-end gap-0.5 text-right">
@@ -145,6 +150,7 @@ function ReceiptFields({
 export const StorySceneSheet = ({
   scene,
   compact = false,
+  selectedField,
   engineering = true,
   added,
   diff,
@@ -159,6 +165,7 @@ export const StorySceneSheet = ({
 }: {
   scene: StoryScene;
   compact?: boolean;
+  selectedField?: string;
   engineering?: boolean;
   added?: boolean;
   diff?: StoryStepDiff;
@@ -328,6 +335,7 @@ export const StorySceneSheet = ({
               )}
               <ReceiptFields
                 fields={submittedFields}
+                selectedField={selectedField}
                 isBreach={isBreach}
                 diff={diff}
                 onComment={reviewField}
@@ -359,6 +367,7 @@ export const StorySceneSheet = ({
               <CollapsibleContent className="pt-1.5">
                 <ReceiptFields
                   fields={systemFields}
+                  selectedField={selectedField}
                   isBreach={isBreach}
                   diff={diff}
                   onComment={reviewField}

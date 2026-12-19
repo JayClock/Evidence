@@ -1,6 +1,9 @@
+import { Star } from 'lucide-react';
+import type { StoryLocationRequest } from '../../model/storyLocation';
 import type { RenameSemanticTerm } from './SemanticTermChip';
 import {
   rehearsalRangeOf,
+  storyProjectionStepKey,
   type FlowGapSlot,
   type StoryProjectionDiff,
   type StoryScene,
@@ -11,13 +14,7 @@ import type {
   StoryReviewFocus,
   WhatIfFocus,
 } from '@evidence/desktop-contracts/agentIpc';
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   ACCEPTANCE_STATUS_LABELS,
   Badge,
@@ -85,7 +82,9 @@ interface StoryDrawerProps {
   onReviewRequest?: (request: StoryReviewRequest) => void | Promise<boolean>;
   onRename?: RenameSemanticTerm;
   checkpointControl?: ReactNode;
-  reviewJump?: StoryReviewJump;
+  reviewJump?: StoryLocationRequest;
+  favorite?: boolean;
+  onToggleFavorite?: () => void;
   onReview?: (focus: StoryReviewFocus) => Promise<boolean>;
   busy?: boolean;
   engineering?: boolean;
@@ -96,15 +95,6 @@ interface StoryDrawerProps {
   onZoomDomain?: (contextRef: string) => void;
   onGapSlot?: (slot: FlowGapSlot) => void;
   onRehearsalPrefix?: (scope: RehearsalScope) => void;
-}
-
-export interface StoryReviewJump {
-  target: 'assumption' | 'dispute' | 'step' | 'engineering';
-  nonce: number;
-  flowId: string;
-  sequence?: number;
-  assumptionId?: string;
-  disputeId?: string;
 }
 
 export const StoryDrawer = ({
@@ -133,6 +123,8 @@ export const StoryDrawer = ({
   onRename,
   checkpointControl,
   reviewJump,
+  favorite,
+  onToggleFavorite,
   onReview,
   busy = false,
   engineering = false,
@@ -232,100 +224,143 @@ export const StoryDrawer = ({
     disputesByStep.set(target.stepIndex, items);
   }
   const [consumedReviewJump, setConsumedReviewJump] = useState<number>();
-  const reviewSequence =
-    reviewJump?.target === 'dispute'
-      ? (Array.from(disputesByStep).find(([, items]) =>
-          items.some(({ id }) => id === reviewJump.disputeId),
-        )?.[0] ?? reviewJump.sequence)
-      : reviewJump?.sequence;
+  const [locationStatus, setLocationStatus] = useState<{
+    nonce: number;
+    text: string;
+  }>();
+  const request = reviewJump?.flowId === activeFlowId ? reviewJump : undefined;
   const pendingReview =
-    reviewJump?.flowId === activeFlowId &&
-    reviewJump?.nonce !== consumedReviewJump
-      ? reviewJump
+    request &&
+    request.nonce !== consumedReviewJump &&
+    request.source !== 'initial' &&
+    !playback.loading &&
+    !playback.stale
+      ? request
       : undefined;
+  const reviewScene = pendingReview?.stepKey
+    ? scenes.find(
+        (scene) => storyProjectionStepKey(scene) === pendingReview.stepKey,
+      )
+    : undefined;
   const pendingStep =
     stepJump?.flowId === activeFlowId && stepJump?.sequence === activeStep
       ? stepJump
       : undefined;
-  const jumpSequence =
-    pendingStep?.sequence ?? (pendingReview ? reviewSequence : undefined);
+  const jumpSequence = reviewScene?.stepIndex ?? pendingStep?.sequence;
   const jumpToScene = (sequence: number) => {
     selectStep(sequence);
     setStepJump({ flowId: activeFlowId, sequence });
   };
-  // Expose focus only once the forced expansion has been consumed. Otherwise a
-  // click immediately after focus can still be overridden by the jump.
-  const focusAfterJump = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    const target = focusAfterJump.current;
-    if (!target) return;
-    focusAfterJump.current = null;
-    if (!target.isConnected) return;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView?.({
-      block: 'nearest',
-      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
-    });
-  }, [consumedReviewJump, stepJump]);
-  useEffect(() => {
     if (
-      (!pendingStep && !pendingReview) ||
       collapsed ||
       !projection ||
       playback.loading ||
-      playback.stale
+      playback.stale ||
+      (!pendingStep && !pendingReview)
     )
       return;
-    const frame = requestAnimationFrame(() => {
-      const root = scrollRoot.current;
-      const scene =
-        jumpSequence === undefined
-          ? undefined
-          : root?.querySelector<HTMLElement>(
-              `[data-story-step="${jumpSequence}"]`,
-            );
-      let target = scene;
-      if (pendingStep) {
-        setStepJump(undefined);
-      } else if (pendingReview?.target === 'engineering') {
-        target =
-          scene?.querySelector<HTMLElement>('[data-engineering-contract]') ??
-          scene;
-      } else if (pendingReview?.target === 'assumption') {
-        target =
-          Array.from(
-            root?.querySelectorAll<HTMLElement>('[data-assumption-id]') ?? [],
-          ).find((card) =>
-            pendingReview.assumptionId
-              ? card.dataset.assumptionId === pendingReview.assumptionId
-              : card.dataset.pending === 'true',
-          ) ?? scene;
-      } else if (pendingReview?.target === 'dispute') {
-        target = Array.from(
-          scene?.querySelectorAll<HTMLElement>('[data-dispute-id]') ?? [],
-        ).find((card) => card.dataset.disputeId === pendingReview.disputeId);
-      }
-      if (!target) return;
-      if (!pendingStep) {
-        setConsumedReviewJump(pendingReview?.nonce);
-        if (jumpSequence !== undefined && jumpSequence !== activeStep)
-          selectStep(jumpSequence);
-      }
-      focusAfterJump.current = target;
-    });
-    return () => cancelAnimationFrame(frame);
+    const root = scrollRoot.current;
+    if (!root) return;
+    const scene = root.querySelector<HTMLElement>(
+      `[data-story-step="${jumpSequence}"]`,
+    );
+    if (jumpSequence !== undefined && !scene) return;
+    let target = scene ?? undefined;
+    let status: string | undefined;
+    const field = pendingReview?.fieldName;
+    const item = pendingReview?.item;
+    if (field) {
+      target = Array.from(
+        scene?.querySelectorAll<HTMLElement>('[data-story-field]') ?? [],
+      ).find(
+        (element) =>
+          element.dataset.storyField === field && !element.closest('[inert]'),
+      );
+      if (!target) status = '此字段已变化，已保留在当前步骤。';
+    } else if (item) {
+      const attribute =
+        item.kind === 'assumption' ? 'data-assumption-id' : 'data-dispute-id';
+      const selector =
+        item.kind === 'assumption'
+          ? '[data-assumption-id][data-pending="true"]'
+          : '[data-dispute-id]';
+      target = Array.from(
+        scene?.querySelectorAll<HTMLElement>(selector) ?? [],
+      ).find(
+        (element) =>
+          element.getAttribute(attribute) === item.id &&
+          !element.closest('[inert]'),
+      );
+      if (!target) status = '这条待办已变化，请重新打开。';
+    } else if (pendingReview?.engineering) {
+      target =
+        scene?.querySelector<HTMLElement>('[data-engineering-contract]') ??
+        scene ??
+        undefined;
+    }
+    if (pendingReview?.stepKey && !reviewScene) {
+      target =
+        root.querySelector<HTMLElement>(
+          '[data-story-step][aria-current="step"]',
+        ) ?? undefined;
+      status ??= '此步骤已变化，请重新选择。';
+    }
+    target ??= scene ?? root;
+    const viewport = root.getBoundingClientRect();
+    const card = scene?.getBoundingClientRect();
+    const targetBounds = target.getBoundingClientRect();
+    const action =
+      item && target.querySelector<HTMLElement>('button:not(:disabled)');
+    const actionBounds = action ? action.getBoundingClientRect() : undefined;
+    const bounds =
+      card && card.height <= viewport.height
+        ? card
+        : targetBounds.height > viewport.height && actionBounds
+          ? { top: targetBounds.top, bottom: actionBounds.bottom }
+          : targetBounds;
+    if (bounds.bottom - bounds.top > viewport.height) {
+      root.scrollTop +=
+        (actionBounds?.bottom ?? bounds.top) -
+        (actionBounds ? viewport.bottom : viewport.top);
+    } else if (bounds.top < viewport.top)
+      root.scrollTop += bounds.top - viewport.top;
+    else if (bounds.bottom > viewport.bottom)
+      root.scrollTop += bounds.bottom - viewport.bottom;
+    if (
+      pendingStep ||
+      field ||
+      item ||
+      pendingReview?.source === 'diagnostic' ||
+      pendingReview?.source === 'receipt' ||
+      pendingReview?.source === 'command'
+    )
+      target.focus({ preventScroll: true });
+    if (pendingStep) setStepJump(undefined);
+    if (pendingReview) {
+      if (status)
+        setLocationStatus({ nonce: pendingReview.nonce, text: status });
+      setConsumedReviewJump(pendingReview.nonce);
+      if (
+        reviewScene?.documentCard.systemFields.some(
+          ({ name }) => name === field,
+        )
+      )
+        setSystemFields({
+          sceneKey: JSON.stringify([projection.flowId, pendingReview.stepKey]),
+          open: true,
+        });
+    }
   }, [
-    pendingStep,
-    pendingReview,
     collapsed,
     projection,
     playback.loading,
     playback.stale,
     jumpSequence,
-    activeStep,
-    selectStep,
+    pendingStep,
+    pendingReview,
+    reviewScene,
+    setSystemFields,
   ]);
   const queued = comments.queue.filter((item) => item.flowId === flowId);
   const currentDraft = draft?.flowId === flowId ? draft : undefined;
@@ -468,6 +503,22 @@ export const StoryDrawer = ({
           >
             {title}
           </h1>
+          {onToggleFavorite && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={favorite ? '取消收藏流程' : '收藏流程'}
+              aria-pressed={!!favorite}
+              title={favorite ? '取消收藏流程' : '收藏流程'}
+              onClick={onToggleFavorite}
+            >
+              <Star
+                aria-hidden="true"
+                className={favorite ? 'fill-primary text-primary' : undefined}
+              />
+            </Button>
+          )}
           {stageActions}
           {progress && (
             <span
@@ -480,6 +531,11 @@ export const StoryDrawer = ({
         </header>
       )}
       {reviewStrip}
+      {request && locationStatus?.nonce === request.nonce && (
+        <p role="status" className="px-3 py-1 text-xs text-muted-foreground">
+          {locationStatus.text}
+        </p>
+      )}
       <div
         ref={restoreScroll}
         tabIndex={0}
@@ -627,6 +683,8 @@ export const StoryDrawer = ({
               jumpStep={
                 jumpSequence ?? (focusWhatIf ? step?.sequence : undefined)
               }
+              location={request}
+              revealField={pendingReview?.fieldName}
               onActiveStep={selectStep}
               onComment={openComment}
               diff={diff}

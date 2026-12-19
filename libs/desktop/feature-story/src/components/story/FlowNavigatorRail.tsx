@@ -3,24 +3,35 @@ import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ContextKind, DomainStoryAST } from '@evidence/schema';
 import { TriageInboxSection } from './TriageInboxSection';
+import { searchStories, type StorySearchResult } from '../../model/storySearch';
+import type {
+  StoryLocation,
+  StoryLocationRequest,
+} from '../../model/storyLocation';
 import type { TriageItem } from '../../model/triageItems';
 import {
   buildStoryFlowGroups,
   storyActKeyOf,
   type FlattenedBreachStory,
   type FlowScenarioTrace,
-  type StoryActSummary,
   type StoryFlowGroup,
   type FlowPrefixProgress,
 } from '@evidence/model-core';
 import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
 import { useTree } from '@headless-tree/react';
-import { ChevronRight, ChevronsUp, ListFilter } from 'lucide-react';
+import {
+  ChevronRight,
+  ChevronsDown,
+  ChevronsUp,
+  ListFilter,
+} from 'lucide-react';
 import {
   Badge,
   Button,
   cn,
   DisclosureContent,
+  Empty,
+  EmptyTitle,
   FLOW_SECTION_LABELS,
   Input,
   SelectField,
@@ -38,6 +49,12 @@ const filters = {
 type Filter = keyof typeof filters;
 
 type FlowNavigatorRailProps = {
+  searchIndex?: readonly StorySearchResult[];
+  detailsLoading?: boolean;
+  onOpenSearchResult?: (result: StorySearchResult) => void;
+  onLocate?: (location: StoryLocation) => boolean;
+  favorites?: ReadonlySet<string>;
+  location?: StoryLocationRequest;
   searchRef?: React.Ref<HTMLInputElement>;
   closeOverlay?: React.ReactNode;
   flowProgress?: ReadonlyMap<string, FlowPrefixProgress>;
@@ -45,8 +62,6 @@ type FlowNavigatorRailProps = {
   stories: readonly DomainStoryAST[];
   structuralFlows?: readonly FlowScenarioTrace[];
   journeys?: readonly FlowScenarioTrace[];
-  activeJourneyActs?: readonly StoryActSummary[];
-  activeActKey?: string;
   contextLabels?: ReadonlyMap<string, string>;
   contextKinds?: ReadonlyMap<string, ContextKind>;
   domainStories?: readonly AggregateStory[];
@@ -61,15 +76,16 @@ type FlowNavigatorRailProps = {
   onSelectTriageItem?: (item: TriageItem) => void;
   selectedStoryId: string | null;
   onSelectFlow: (storyId: string | null) => void;
-  onSelectStep: (sequence: number) => void;
   onPreviewStep: (sequence: number | null) => void;
 };
 
 type FlowControls = Pick<
   FlowNavigatorRailProps,
-  'selectedStoryId' | 'onSelectFlow' | 'onSelectStep'
+  'selectedStoryId' | 'onSelectFlow'
 >;
 type Coverage = { bound: number; total: number };
+type Disclosure = { expanded: boolean };
+const noResults: readonly StorySearchResult[] = [];
 
 const rowClass =
   'w-full rounded-md px-2 py-1.5 text-start text-xs transition-[background-color,color] duration-(--duration-state) ease-(--ease-state) hover:bg-muted focus-visible:transition-none focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary';
@@ -81,67 +97,66 @@ const headingClass =
   'px-1.5 pt-2 pb-0.5 text-[11px] font-semibold text-muted-foreground';
 
 function JourneyActs({
-  acts,
+  trace,
+  storyTitles,
   activeActKey,
-  ...controls
-}: FlowControls & {
-  acts: readonly StoryActSummary[];
+  onOpenAct,
+}: {
+  trace: FlowScenarioTrace;
+  storyTitles: ReadonlyMap<string, string>;
   activeActKey?: string;
+  onOpenAct: (stepKey: string) => void;
 }) {
-  const openActKey = activeActKey ?? acts.at(-1)?.actKey;
+  const acts = new Map<string, (typeof trace.steps)[number][]>();
+  for (const step of trace.steps) {
+    const actKey = storyActKeyOf(step);
+    const steps = acts.get(actKey) ?? [];
+    steps.push(step);
+    acts.set(actKey, steps);
+  }
   return (
-    <>
-      <ol aria-label="旅程分幕" className="mt-1 grid gap-0.5">
-        {acts.map(
-          (
-            { actKey, storyTitle, alias, instanceLabel, stepIndexes },
-            index,
-          ) => {
-            const open = openActKey === actKey;
-            const title = alias ? `${storyTitle} [${alias}]` : storyTitle;
-            const firstStep = stepIndexes[0];
-            return (
-              <li key={actKey} className="min-w-0">
-                <button
-                  type="button"
-                  aria-current={activeActKey === actKey ? 'true' : undefined}
-                  title={[title, instanceLabel].filter(Boolean).join(' · ')}
-                  disabled={firstStep === undefined}
-                  onClick={() =>
-                    firstStep !== undefined && controls.onSelectStep(firstStep)
-                  }
-                  className={cn(
-                    rowClass,
-                    'flex min-h-6 items-center gap-1 border border-transparent',
-                    open && 'bg-accent/60',
-                  )}
-                >
-                  <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {index + 1}.
+    <ol aria-label="旅程分幕" className="mt-1 grid gap-0.5">
+      {[...acts].map(([actKey, steps], index) => {
+        const first = steps[0]!;
+        const title = storyTitles.get(first.storyId) ?? first.storyId;
+        const alias = first.prerequisiteAlias;
+        return (
+          <li key={actKey} className="min-w-0">
+            <button
+              type="button"
+              aria-current={activeActKey === actKey ? 'true' : undefined}
+              title={[title, alias, first.instanceLabel]
+                .filter(Boolean)
+                .join(' · ')}
+              onClick={() => onOpenAct(first.ref)}
+              className={cn(
+                rowClass,
+                'flex min-h-6 items-start gap-1 border border-transparent',
+                activeActKey === actKey && 'bg-accent/60',
+              )}
+            >
+              <span className="shrink-0 tabular-nums text-muted-foreground">
+                {index + 1}.
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{title}</span>
+                {(alias || first.instanceLabel) && (
+                  <span className="block truncate text-[10px] text-muted-foreground">
+                    {[alias, first.instanceLabel].filter(Boolean).join(' · ')}
                   </span>
-                  <span className="min-w-0 flex-1 truncate">{storyTitle}</span>
-                  {alias && (
-                    <Badge
-                      variant="outline"
-                      title={alias}
-                      className="max-w-[35%] overflow-hidden"
-                    >
-                      <span className="truncate">{alias}</span>
-                    </Badge>
-                  )}
-                  <span
-                    className="shrink-0 tabular-nums text-muted-foreground"
-                    aria-label={`${stepIndexes.length} 步`}
-                  >
-                    {stepIndexes.length}
-                  </span>
-                </button>
-              </li>
-            );
-          },
-        )}
-      </ol>
-    </>
+                )}
+              </span>
+              <span
+                className="shrink-0 tabular-nums text-muted-foreground"
+                aria-label={steps.length + ' 步'}
+              >
+                {steps.length}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -205,7 +220,8 @@ function StoryTree({
   flowProgress,
   contextKind,
   terminalWorkObjectRefs,
-  collapseCount,
+  disclosure,
+  followSelection,
   instant,
   ...controls
 }: FlowControls & {
@@ -214,7 +230,8 @@ function StoryTree({
   coverage: ReadonlyMap<string, Coverage>;
   contextKind?: ContextKind;
   terminalWorkObjectRefs?: ReadonlySet<string>;
-  collapseCount: number;
+  disclosure?: Disclosure;
+  followSelection: boolean;
   instant: boolean;
 }) {
   const { byId, children } = useMemo(() => {
@@ -230,8 +247,8 @@ function StoryTree({
     return { byId, children };
   }, [rows]);
   const { selectedStoryId } = controls;
-  const [keyboardChange, setKeyboardChange] = useState<number | null>(null);
-  const previousCollapse = useRef(collapseCount);
+  const [keyboardChange, setKeyboardChange] = useState(false);
+  const previousDisclosure = useRef(disclosure);
   const groupId = useId();
   const rootId = selectedStoryId
     ? byId.get(selectedStoryId)?.branch?.rootStoryId
@@ -240,11 +257,10 @@ function StoryTree({
   const tree = useTree<TreeRow>({
     rootItemId: '',
     initialState: {
-      expandedItems: collapseCount
-        ? selectedRootId
-          ? [selectedRootId]
-          : []
-        : [...children.keys()].filter(Boolean),
+      expandedItems:
+        disclosure?.expanded === false
+          ? []
+          : [...children.keys()].filter(Boolean),
     },
     getItemName: (item) => item.getItemData().story.title,
     isItemFolder: (item) => Boolean(children.get(item.getId())?.length),
@@ -279,25 +295,25 @@ function StoryTree({
       tree.applySubStateUpdate('focusedItem', null);
   }, [tree, byId]);
   useLayoutEffect(() => {
-    if (!selectedRootId) return;
+    if (!followSelection || !selectedRootId) return;
     const root = tree.getItemInstance(selectedRootId);
     if (!root.isExpanded()) root.expand();
-  }, [tree, selectedRootId, selectedStoryId]);
+  }, [tree, followSelection, selectedRootId, selectedStoryId]);
   useLayoutEffect(() => {
-    if (previousCollapse.current === collapseCount) return;
-    previousCollapse.current = collapseCount;
+    if (!disclosure || previousDisclosure.current === disclosure) return;
+    previousDisclosure.current = disclosure;
     tree.applySubStateUpdate(
       'expandedItems',
-      selectedRootId ? [selectedRootId] : [],
+      disclosure.expanded ? [...children.keys()].filter(Boolean) : [],
     );
-  }, [tree, collapseCount, selectedRootId]);
+  }, [tree, disclosure, children]);
   const visible = new Map(tree.getItems().map((item) => [item.getId(), item]));
-  const immediate = instant || keyboardChange === collapseCount;
+  const immediate = instant || keyboardChange;
   return (
     <div
       {...tree.getContainerProps(`${FLOW_SECTION_LABELS.stories}列表`)}
       onKeyDownCapture={(event) => {
-        if (event.key.startsWith('Arrow')) setKeyboardChange(collapseCount);
+        if (event.key.startsWith('Arrow')) setKeyboardChange(true);
       }}
       className="grid min-w-0 gap-0.5"
       data-no-motion={immediate || undefined}
@@ -330,7 +346,7 @@ function StoryTree({
               onFocus={() => item?.setFocused()}
               onClick={(event) => {
                 if (!item) return;
-                setKeyboardChange(null);
+                setKeyboardChange(false);
                 item.setFocused();
                 if (
                   isFolder &&
@@ -391,26 +407,13 @@ function StoryTree({
   );
 }
 
-function JourneyDisclosure({
-  acts,
-  open,
-  instant,
-  ...props
-}: Omit<React.ComponentProps<typeof JourneyActs>, 'acts'> & {
-  acts?: readonly StoryActSummary[];
-  open: boolean;
-  instant: boolean;
-}) {
-  const [snapshot, setSnapshot] = useState(acts);
-  if (acts && acts !== snapshot) setSnapshot(acts);
-  return (
-    <DisclosureContent open={open && !!snapshot?.length} instant={instant}>
-      {snapshot?.length ? <JourneyActs {...props} acts={snapshot} /> : null}
-    </DisclosureContent>
-  );
-}
-
 export function FlowNavigatorRail({
+  searchIndex = noResults,
+  detailsLoading,
+  onOpenSearchResult,
+  onLocate,
+  favorites,
+  location,
   searchRef,
   closeOverlay,
   stories,
@@ -418,8 +421,6 @@ export function FlowNavigatorRail({
   flowProgress,
   structuralFlows = [],
   journeys = [],
-  activeJourneyActs,
-  activeActKey,
   contextLabels,
   contextKinds,
   domainStories = [],
@@ -436,84 +437,113 @@ export function FlowNavigatorRail({
 }: FlowNavigatorRailProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [browseFilter, setBrowseFilter] = useState<Filter>('all');
   const [onlyUnready, setOnlyUnready] = useState(false);
-  const [collapseCount, setCollapseCount] = useState(0);
+  const [disclosure, setDisclosure] = useState<Disclosure>();
+  const [inboxCollapseCount, setInboxCollapseCount] = useState(0);
   const [contextOverrides, setContextOverrides] = useState(
-    new Map<string, { expanded: boolean; selectedStoryId: string | null }>(),
+    new Map<string, boolean>(),
   );
-  const contextId = useId();
-  const search = query.trim().toLowerCase();
-  const filtered = !!search || filter !== 'all' || onlyUnready;
   const [reopened, setReopened] = useState<string>();
+  const [journeyOverrides, setJourneyOverrides] = useState(
+    new Map<string, boolean>(),
+  );
+  const storyTitles = useMemo(
+    () => new Map(stories.map(({ id, title }) => [id, title])),
+    [stories],
+  );
+  const [favoritesClosed, setFavoritesClosed] = useState(false);
+  const previousFavorites = useRef(favorites);
+  useLayoutEffect(() => {
+    if (
+      favorites &&
+      [...favorites].some((id) => !previousFavorites.current?.has(id))
+    )
+      setFavoritesClosed(false);
+    previousFavorites.current = favorites;
+  }, [favorites]);
+  const contextId = useId();
+  const resultsId = useId();
+  const listRef = useRef<HTMLDivElement>(null);
+  const [activeResultId, setActiveResultId] = useState<string>();
+  const showingResults = !!query.trim() || onlyUnready;
+  const results = useMemo(
+    () => searchStories(searchIndex, query, filter, onlyUnready),
+    [searchIndex, query, filter, onlyUnready],
+  );
+  const resultGroups = new Map<string, StorySearchResult[]>();
+  for (const row of results) {
+    const group = resultGroups.get(row.groupId) ?? [];
+    group.push(row);
+    resultGroups.set(row.groupId, group);
+  }
+  const orderedResults = [...resultGroups.values()].flat();
+  const activeResult =
+    orderedResults.find(({ id }) => id === activeResultId) ?? orderedResults[0];
+  const resultIndexes = new Map(
+    orderedResults.map(({ id }, index) => [id, index]),
+  );
+  const activeResultIndex = activeResult
+    ? resultIndexes.get(activeResult.id)!
+    : -1;
+  const steps = useMemo(
+    () =>
+      searchIndex.filter(
+        ({ step, destination }) =>
+          step &&
+          destination.kind === 'flow' &&
+          destination.location.flowId === controls.selectedStoryId &&
+          !destination.location.fieldName &&
+          !destination.location.engineering &&
+          !destination.location.item,
+      ),
+    [searchIndex, controls.selectedStoryId],
+  );
+  const favoriteRows = searchIndex.filter(
+    ({ destination, type, breach }) =>
+      destination.kind === 'flow' &&
+      !destination.location.stepKey &&
+      favorites?.has(destination.location.flowId) &&
+      (browseFilter === 'all' ||
+        (browseFilter === 'breach' ? breach : type === browseFilter)),
+  );
   const visibleReads =
-    filter === 'all' && !onlyUnready && onOpenReadStory
-      ? readStories.filter(
-          ({ title, id }) =>
-            title.toLowerCase().includes(search) ||
-            id.toLowerCase().includes(search),
-        )
-      : [];
-  const supportingDomains = [...(contextKinds ?? [])].flatMap(([id, kind]) => {
-    if (kind !== 'domain' || filter !== 'all' || onlyUnready) return [];
-    const label = contextLabels?.get(id) ?? id;
-    const stories = domainStories.filter((story) => story.contextRef === id);
-    const matching =
-      !search || label.toLowerCase().includes(search)
-        ? stories
-        : stories.filter(({ title }) => title.toLowerCase().includes(search));
-    return matching.length || !search || label.toLowerCase().includes(search)
-      ? [{ id, label, stories: matching }]
-      : [];
-  });
+    browseFilter === 'all' && onOpenReadStory ? readStories : [];
+  const supportingDomains = [...(contextKinds ?? [])].flatMap(([id, kind]) =>
+    kind === 'domain' && browseFilter === 'all'
+      ? [
+          {
+            id,
+            label: contextLabels?.get(id) ?? id,
+            stories: domainStories.filter((story) => story.contextRef === id),
+          },
+        ]
+      : [],
+  );
   const groups = useMemo(() => buildStoryFlowGroups(stories), [stories]);
-  const { stepsByFlow, countsByFlow } = useMemo(() => {
-    const stepsByFlow = new Map<string, DeliveryStoryFlow['steps']>();
-    const countsByFlow = new Map<string, Coverage>();
+  const countsByFlow = useMemo(() => {
+    const counts = new Map<string, Coverage>();
     for (const { storyId, steps, journey } of coverage ?? []) {
       const local = journey
         ? steps
         : steps.filter(({ origin }) => origin === 'local');
-      const bound = local.filter(({ routeId }) => routeId !== null).length;
-      stepsByFlow.set(storyId, local);
-      countsByFlow.set(storyId, { bound, total: local.length });
+      counts.set(storyId, {
+        bound: local.filter(({ routeId }) => routeId !== null).length,
+        total: local.length,
+      });
     }
-    return { stepsByFlow, countsByFlow };
+    return counts;
   }, [coverage]);
-  const { byContext, visibleJourneys, visibleStructural } = useMemo(() => {
-    const isUnready = (id: string) => {
-      const counts = countsByFlow.get(id);
-      return (
-        flowProgress?.get(id)?.frontierStepSequence !== undefined ||
-        (counts && counts.bound < counts.total)
-      );
-    };
-    const matchesQuery = (...values: (string | undefined)[]) =>
-      !search || values.some((value) => value?.toLowerCase().includes(search));
+  const byContext = useMemo(() => {
     const byContext = new Map<string, TreeRow[]>();
     const addStory = (row: TreeRow) => {
       const { story } = row;
-      if (filter === 'breach' && story.kind !== 'breach_branch') return;
-      if (onlyUnready && !isUnready(story.id)) return;
-      if (
-        !matchesQuery(
-          story.title,
-          story.id,
-          branchSummary(row),
-          ...story.steps.flatMap(({ activity, workObjectRef }) => [
-            activity,
-            workObjectRef,
-          ]),
-          ...(stepsByFlow.get(story.id) ?? []).map(
-            ({ workObjectLabel }) => workObjectLabel,
-          ),
-        )
-      )
-        return;
+      if (browseFilter === 'breach' && story.kind !== 'breach_branch') return;
       const rows = byContext.get(story.primaryContextRef) ?? [];
       rows.push(row);
       byContext.set(story.primaryContextRef, rows);
     };
-    if (filter !== 'journeys') {
+    if (browseFilter !== 'journeys') {
       for (const { root, branches, isOrphanDraft, lineageStatus } of groups) {
         addStory({
           story: root,
@@ -523,46 +553,62 @@ export function FlowNavigatorRail({
           addStory({ story: branch.story, branch });
       }
     }
-    const visibleJourneys =
-      filter === 'stories'
-        ? []
-        : journeys.filter(
-            ({ flowTitle, flowId, kind, steps }) =>
-              (filter !== 'breach' || kind === 'breach_branch') &&
-              (!onlyUnready || isUnready(flowId)) &&
-              matchesQuery(
-                flowTitle,
-                flowId,
-                ...steps.flatMap(
-                  ({ activity, entityLabel, prerequisiteAlias }) => [
-                    activity,
-                    entityLabel,
-                    prerequisiteAlias,
-                  ],
-                ),
-              ),
-          );
-    const visibleStructural =
-      filter === 'all' && !onlyUnready
-        ? structuralFlows.filter(({ flowTitle }) => matchesQuery(flowTitle))
-        : [];
-    return { byContext, visibleJourneys, visibleStructural };
-  }, [
-    countsByFlow,
-    filter,
-    flowProgress,
-    groups,
-    journeys,
-    onlyUnready,
-    search,
-    stepsByFlow,
-    structuralFlows,
-  ]);
-  const resetDisclosure = () => {
-    setCollapseCount(0);
-    setReopened(undefined);
+    return byContext;
+  }, [browseFilter, groups]);
+  const visibleJourneys =
+    browseFilter === 'stories'
+      ? []
+      : journeys.filter(
+          ({ kind, exception }) =>
+            browseFilter !== 'breach' || kind === 'breach_branch' || exception,
+        );
+  const visibleStructural = browseFilter === 'all' ? structuralFlows : [];
+  const filtered = showingResults || filter !== 'all';
+  const hasFlows = !!(
+    stories.length ||
+    journeys.length ||
+    structuralFlows.length ||
+    readStories.length ||
+    supportingDomains.length
+  );
+  const clearFilters = () => {
+    setQuery('');
+    setFilter('all');
+    setBrowseFilter('all');
+    setOnlyUnready(false);
+    setActiveResultId(undefined);
+  };
+  const followSelection =
+    !location || location.source === 'initial' || location.source === 'tree';
+  const selectedVisible =
+    visibleJourneys.some(({ flowId }) => flowId === controls.selectedStoryId) ||
+    visibleStructural.some(
+      ({ flowId }) => flowId === controls.selectedStoryId,
+    ) ||
+    [...byContext.values()].some((rows) =>
+      rows.some(({ story }) => story.id === controls.selectedStoryId),
+    );
+  const toggleAll = () => {
+    const expanded = disclosure?.expanded === false;
+    setDisclosure({ expanded });
     setContextOverrides(new Map());
+    setJourneyOverrides(new Map());
+    setReopened(undefined);
+    setFavoritesClosed(!expanded);
+    if (!expanded) setInboxCollapseCount((count) => count + 1);
     controls.onPreviewStep(null);
+  };
+  const revealResult = (index: number) => {
+    const root = listRef.current;
+    const row = root?.querySelector<HTMLElement>(
+      `[data-story-result-index="${index}"]`,
+    );
+    if (!root || !row) return;
+    const viewport = root.getBoundingClientRect();
+    const bounds = row.getBoundingClientRect();
+    if (bounds.top < viewport.top) root.scrollTop += bounds.top - viewport.top;
+    else if (bounds.bottom > viewport.bottom)
+      root.scrollTop += bounds.bottom - viewport.bottom;
   };
 
   return (
@@ -579,16 +625,18 @@ export function FlowNavigatorRail({
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label="折叠全部"
-            title="折叠全部"
-            onClick={() => {
-              setCollapseCount((count) => count + 1);
-              setReopened(undefined);
-              setContextOverrides(new Map());
-              controls.onPreviewStep(null);
-            }}
+            aria-label={
+              disclosure?.expanded === false ? '展开全部' : '折叠全部'
+            }
+            title={disclosure?.expanded === false ? '展开全部' : '折叠全部'}
+            disabled={showingResults}
+            onClick={toggleAll}
           >
-            <ChevronsUp aria-hidden="true" />
+            {disclosure?.expanded === false ? (
+              <ChevronsDown aria-hidden="true" />
+            ) : (
+              <ChevronsUp aria-hidden="true" />
+            )}
           </Button>
           {closeOverlay}
         </div>
@@ -605,23 +653,44 @@ export function FlowNavigatorRail({
           placeholder="搜索流程…"
           className="min-w-0 flex-1"
           value={query}
+          aria-controls={showingResults ? resultsId : undefined}
+          aria-activedescendant={
+            activeResult ? `${resultsId}-${activeResultIndex}` : undefined
+          }
           onKeyDown={(event) => {
             if (
-              event.key !== 'Escape' ||
               event.nativeEvent.isComposing ||
               event.nativeEvent.keyCode === 229 ||
               event.repeat
             )
               return;
-            if (query) {
+            if (event.key === 'Escape' && query) {
               event.preventDefault();
               setQuery('');
-              resetDisclosure();
+              if (!onlyUnready) setBrowseFilter(filter);
+              setActiveResultId(undefined);
+            } else if (event.key === 'Enter' && activeResult) {
+              event.preventDefault();
+              onOpenSearchResult?.(activeResult);
+            } else if (
+              activeResult &&
+              (event.key === 'ArrowDown' || event.key === 'ArrowUp')
+            ) {
+              event.preventDefault();
+              const index = Math.max(
+                0,
+                Math.min(
+                  orderedResults.length - 1,
+                  activeResultIndex + (event.key === 'ArrowDown' ? 1 : -1),
+                ),
+              );
+              setActiveResultId(orderedResults[index]?.id);
+              revealResult(index);
             }
           }}
           onChange={(event) => {
             setQuery(event.target.value);
-            resetDisclosure();
+            setActiveResultId(undefined);
           }}
         />
         <Button
@@ -632,7 +701,7 @@ export function FlowNavigatorRail({
           aria-pressed={onlyUnready}
           onClick={() => {
             setOnlyUnready((value) => !value);
-            resetDisclosure();
+            setActiveResultId(undefined);
           }}
         >
           <ListFilter aria-hidden="true" />
@@ -645,7 +714,8 @@ export function FlowNavigatorRail({
           className="max-w-20 shrink-0 px-1"
           onValueChange={(value) => {
             setFilter(value as Filter);
-            resetDisclosure();
+            if (!showingResults) setBrowseFilter(value as Filter);
+            setActiveResultId(undefined);
           }}
         >
           {(Object.keys(filters) as Filter[]).map((key) => (
@@ -655,232 +725,416 @@ export function FlowNavigatorRail({
           ))}
         </SelectField>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-2 [scrollbar-gutter:stable]">
+      {filtered && (
+        <div className="flex shrink-0 justify-end px-2 pb-1">
+          <Button variant="ghost" size="xs" onClick={clearFilters}>
+            清除筛选
+          </Button>
+        </div>
+      )}
+      <div
+        ref={listRef}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-2 [scrollbar-gutter:stable]"
+      >
         {onSelectTriageItem && (
           <TriageInboxSection
             items={triageItems}
             onSelect={onSelectTriageItem}
-            collapseCount={collapseCount}
-            activeFlowId={controls.selectedStoryId}
-            activeStep={activeStep}
+            collapseCount={inboxCollapseCount}
+            activeItem={location?.item}
           />
         )}
-        {visibleJourneys.length > 0 && (
-          <section
-            data-no-motion={filtered || undefined}
-            aria-label={FLOW_SECTION_LABELS.journeys}
-            className="mb-2 border-b border-border pb-2"
-          >
-            <h3 className={headingClass}>{FLOW_SECTION_LABELS.journeys}</h3>
-            {visibleJourneys.map((trace) => {
-              const selected = controls.selectedStoryId === trace.flowId;
-              const actCount =
-                (selected ? activeJourneyActs?.length : undefined) ??
-                new Set(trace.steps.map(storyActKeyOf)).size;
-              return (
-                <div key={trace.flowId} className="mb-1 last:mb-0">
-                  <button
-                    type="button"
-                    title={trace.flowTitle}
-                    className={cn(
-                      rowClass,
-                      'flex min-h-7 items-center gap-1.5 border border-transparent tabular-nums',
-                      selected && selectionClass,
-                    )}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setReopened(trace.flowId);
-                      controls.onSelectFlow(trace.flowId);
-                    }}
-                  >
-                    <FlowStatusDot progress={flowProgress?.get(trace.flowId)} />
-                    <span className="min-w-0 flex-1 truncate">
-                      {trace.flowTitle}
-                    </span>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
-                      {actCount} 幕
-                    </span>
-                  </button>
-                  <JourneyDisclosure
-                    {...controls}
-                    acts={selected ? activeJourneyActs : undefined}
-                    open={
-                      selected && (!collapseCount || reopened === trace.flowId)
-                    }
-                    instant={filtered}
-                    activeActKey={activeActKey}
-                  />
-                </div>
-              );
-            })}
-          </section>
-        )}
-        {byContext.size > 0 && (
-          <section
-            data-no-motion={filtered || undefined}
-            aria-label={`${FLOW_SECTION_LABELS.stories}导航`}
-          >
-            <h3 className={headingClass}>{FLOW_SECTION_LABELS.stories}</h3>
-            {[...byContext].map(([id, rows], index) => {
-              const label = contextLabels?.get(id) ?? id;
-              const selected = rows.some(
-                ({ story }) => story.id === controls.selectedStoryId,
-              );
-              const override = contextOverrides.get(id);
-              const expanded =
-                override &&
-                (!selected ||
-                  override.selectedStoryId === controls.selectedStoryId)
-                  ? override.expanded
-                  : selected ||
-                    (!collapseCount &&
-                      (index === 0 ||
-                        !!search ||
-                        filter !== 'all' ||
-                        onlyUnready));
-              const contentId = `${contextId}-${index}`;
-              return (
-                <div key={id} className="mb-1">
-                  <button
-                    type="button"
-                    title={label}
-                    aria-expanded={expanded}
-                    aria-controls={contentId}
-                    className={cn(
-                      rowClass,
-                      'flex min-h-6 items-center gap-1 text-muted-foreground',
-                    )}
-                    onClick={() =>
-                      setContextOverrides((current) =>
-                        new Map(current).set(id, {
-                          expanded: !expanded,
-                          selectedStoryId: controls.selectedStoryId,
-                        }),
-                      )
-                    }
-                  >
-                    <ChevronRight
-                      aria-hidden="true"
-                      className={cn(chevronClass, expanded && 'rotate-90')}
-                    />
-                    <span className="min-w-0 flex-1 truncate">{label}</span>
-                    <span className="shrink-0 tabular-nums">{rows.length}</span>
-                  </button>
-                  <DisclosureContent
-                    id={contentId}
-                    open={expanded}
-                    instant={filtered}
-                  >
-                    <StoryTree
-                      key={`${filter}:${search}:${onlyUnready}`}
-                      {...controls}
-                      rows={rows}
-                      coverage={countsByFlow}
-                      flowProgress={flowProgress}
-                      contextKind={contextKinds?.get(id)}
-                      terminalWorkObjectRefs={terminalWorkObjectRefs}
-                      collapseCount={collapseCount}
-                      instant={filtered}
-                    />
-                  </DisclosureContent>
-                </div>
-              );
-            })}
-          </section>
-        )}
-        {visibleStructural.length > 0 && (
-          <section
-            data-no-motion={filtered || undefined}
-            aria-label={FLOW_SECTION_LABELS.structural}
-          >
-            <h3 className={headingClass}>{FLOW_SECTION_LABELS.structural}</h3>
-            {visibleStructural.map((trace) => (
-              <div key={trace.flowId}>
-                <button
-                  type="button"
-                  className={cn(rowClass, 'truncate aria-pressed:bg-accent')}
-                  title={trace.flowTitle}
-                  aria-pressed={controls.selectedStoryId === trace.flowId}
-                  onClick={() => controls.onSelectFlow(trace.flowId)}
-                >
-                  {trace.flowTitle}
-                </button>
-              </div>
+        {showingResults && (
+          <div id={resultsId} aria-label="流程搜索结果">
+            {detailsLoading && query.trim() && (
+              <p role="status" className={headingClass}>
+                正在更新字段与路由索引
+              </p>
+            )}
+            {[...resultGroups].map(([groupId, rows]) => (
+              <section
+                key={groupId}
+                aria-label={rows[0]?.group}
+                className="mb-2"
+              >
+                <h3 className={headingClass}>{rows[0]?.group}</h3>
+                {rows.map((row) => {
+                  const index = resultIndexes.get(row.id)!;
+                  return (
+                    <Button
+                      key={row.id}
+                      id={`${resultsId}-${index}`}
+                      data-story-result-index={index}
+                      variant="ghost"
+                      size="xs"
+                      className={cn(
+                        'h-auto w-full flex-col items-start gap-0 whitespace-normal py-1 text-start',
+                        row === activeResult && 'bg-accent text-primary',
+                      )}
+                      onClick={() => onOpenSearchResult?.(row)}
+                    >
+                      <span>{row.label}</span>
+                      {row.detail && (
+                        <span className="text-[10px] font-normal text-muted-foreground">
+                          {row.detail}
+                        </span>
+                      )}
+                    </Button>
+                  );
+                })}
+              </section>
             ))}
-          </section>
+            {!results.length && (
+              <Empty>
+                <EmptyTitle
+                  role={detailsLoading && query.trim() ? undefined : 'status'}
+                >
+                  {hasFlows ? '没有匹配的业务流' : '暂无业务流'}
+                </EmptyTitle>
+              </Empty>
+            )}
+          </div>
         )}
-        {onOpenDomain && supportingDomains.length > 0 && (
-          <section data-no-motion={filtered || undefined} aria-label="支撑域">
-            <h3 className={headingClass}>支撑域</h3>
-            {supportingDomains.map(({ id, label, stories }) => (
-              <div key={id}>
-                <button
-                  type="button"
-                  className={cn(rowClass, 'aria-pressed:bg-accent')}
-                  aria-pressed={activeDomainRef === id}
-                  onClick={() => {
-                    setReopened(id);
-                    onOpenDomain(id);
-                  }}
-                >
-                  {label}
-                </button>
-                <DisclosureContent
-                  instant={filtered}
-                  open={
-                    stories.length > 0 &&
-                    (!!search ||
-                      (activeDomainRef === id &&
-                        (!collapseCount || reopened === id)))
-                  }
-                >
-                  <div className="ms-2 border-s border-border ps-1">
-                    {stories.map((story) => (
+        <div hidden={showingResults}>
+          {favoriteRows.length > 0 && (
+            <section aria-label="收藏" className="mb-2">
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-expanded={!favoritesClosed}
+                onClick={() => setFavoritesClosed((closed) => !closed)}
+              >
+                <ChevronRight
+                  className={cn(chevronClass, !favoritesClosed && 'rotate-90')}
+                  aria-hidden="true"
+                />
+                收藏
+              </Button>
+              <DisclosureContent open={!favoritesClosed}>
+                {favoriteRows.map(
+                  ({ id, label, destination }) =>
+                    destination.kind === 'flow' && (
                       <button
-                        key={story.id}
+                        key={id}
                         type="button"
                         className={cn(rowClass, 'aria-pressed:bg-accent')}
-                        aria-pressed={activeDomainStoryId === story.id}
-                        onClick={() => onOpenDomain(id, story.id)}
+                        aria-pressed={
+                          destination.location.flowId ===
+                          controls.selectedStoryId
+                        }
+                        onClick={() =>
+                          onLocate?.({
+                            ...destination.location,
+                            source: 'favorite',
+                          })
+                        }
                       >
-                        {story.title}
+                        {label}
                       </button>
-                    ))}
-                  </div>
-                </DisclosureContent>
-              </div>
-            ))}
-          </section>
-        )}
-        {visibleReads.length > 0 && (
-          <section data-no-motion={filtered || undefined} aria-label="查阅故事">
-            <h3 className={headingClass}>查阅故事</h3>
-            {visibleReads.map(({ id, title }) => (
-              <button
-                key={id}
-                type="button"
-                className={rowClass}
-                onClick={() => onOpenReadStory?.(id)}
-              >
-                {title}
-              </button>
-            ))}
-          </section>
-        )}
-        {!byContext.size &&
-          !visibleReads.length &&
-          !supportingDomains.length &&
-          !visibleJourneys.length &&
-          !visibleStructural.length && (
-            <p
-              role="status"
-              className="px-1.5 py-1 text-xs text-muted-foreground"
-            >
-              {stories.length || journeys.length || structuralFlows.length
-                ? '没有匹配的业务流'
-                : '暂无业务流'}
-            </p>
+                    ),
+                )}
+              </DisclosureContent>
+            </section>
           )}
+          {visibleJourneys.length > 0 && (
+            <section
+              data-no-motion={filtered || undefined}
+              aria-label={FLOW_SECTION_LABELS.journeys}
+              className="mb-2 border-b border-border pb-2"
+            >
+              <h3 className={headingClass}>{FLOW_SECTION_LABELS.journeys}</h3>
+              {visibleJourneys.map((trace) => {
+                const selected = controls.selectedStoryId === trace.flowId;
+                const actCount = new Set(trace.steps.map(storyActKeyOf)).size;
+                const activeActStep =
+                  selected &&
+                  trace.steps.find(({ sequence }) => sequence === activeStep);
+                const open =
+                  journeyOverrides.get(trace.flowId) ??
+                  disclosure?.expanded ??
+                  selected;
+                return (
+                  <div key={trace.flowId} className="mb-1 last:mb-0">
+                    <div className="flex min-w-0 items-start gap-0.5">
+                      <button
+                        type="button"
+                        title={trace.flowTitle}
+                        className={cn(
+                          rowClass,
+                          'flex min-h-7 items-center gap-1.5 border border-transparent tabular-nums',
+                          selected && selectionClass,
+                        )}
+                        aria-pressed={selected}
+                        onClick={() => {
+                          setReopened(trace.flowId);
+                          setJourneyOverrides((current) =>
+                            new Map(current).set(trace.flowId, true),
+                          );
+                          controls.onSelectFlow(trace.flowId);
+                        }}
+                      >
+                        <FlowStatusDot
+                          progress={flowProgress?.get(trace.flowId)}
+                        />
+                        <span className="min-w-0 flex-1 truncate">
+                          {trace.flowTitle}
+                        </span>
+                        <span className="shrink-0 text-[10px] text-muted-foreground">
+                          {actCount} 幕
+                        </span>
+                      </button>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={
+                          trace.flowTitle +
+                          (open ? ' · 收起分幕' : ' · 展开分幕')
+                        }
+                        aria-expanded={open}
+                        onClick={() =>
+                          setJourneyOverrides((current) =>
+                            new Map(current).set(trace.flowId, !open),
+                          )
+                        }
+                      >
+                        <ChevronRight
+                          aria-hidden="true"
+                          className={cn(chevronClass, open && 'rotate-90')}
+                        />
+                      </Button>
+                    </div>
+                    <DisclosureContent open={open} instant={filtered}>
+                      <JourneyActs
+                        trace={trace}
+                        storyTitles={storyTitles}
+                        activeActKey={
+                          activeActStep
+                            ? storyActKeyOf(activeActStep)
+                            : undefined
+                        }
+                        onOpenAct={(stepKey) =>
+                          onLocate?.({
+                            flowId: trace.flowId,
+                            stepKey,
+                            source: 'act',
+                          })
+                        }
+                      />
+                    </DisclosureContent>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+          {byContext.size > 0 && (
+            <section
+              data-no-motion={filtered || undefined}
+              aria-label={`${FLOW_SECTION_LABELS.stories}导航`}
+            >
+              <h3 className={headingClass}>{FLOW_SECTION_LABELS.stories}</h3>
+              {[...byContext].map(([id, rows], index) => {
+                const label = contextLabels?.get(id) ?? id;
+                const selected = rows.some(
+                  ({ story }) => story.id === controls.selectedStoryId,
+                );
+                const expanded =
+                  contextOverrides.get(id) ??
+                  disclosure?.expanded ??
+                  (index === 0 ||
+                    filter !== 'all' ||
+                    (followSelection && selected));
+                const contentId = `${contextId}-${index}`;
+                return (
+                  <div key={id} className="mb-1">
+                    <button
+                      type="button"
+                      title={label}
+                      aria-expanded={expanded}
+                      aria-controls={contentId}
+                      className={cn(
+                        rowClass,
+                        'flex min-h-6 items-center gap-1 text-muted-foreground',
+                      )}
+                      onClick={() =>
+                        setContextOverrides((current) =>
+                          new Map(current).set(id, !expanded),
+                        )
+                      }
+                    >
+                      <ChevronRight
+                        aria-hidden="true"
+                        className={cn(chevronClass, expanded && 'rotate-90')}
+                      />
+                      <span className="min-w-0 flex-1 truncate">{label}</span>
+                      <span className="shrink-0 tabular-nums">
+                        {rows.length}
+                      </span>
+                    </button>
+                    <DisclosureContent
+                      id={contentId}
+                      open={expanded}
+                      instant={filtered}
+                    >
+                      <StoryTree
+                        {...controls}
+                        rows={rows}
+                        coverage={countsByFlow}
+                        flowProgress={flowProgress}
+                        contextKind={contextKinds?.get(id)}
+                        terminalWorkObjectRefs={terminalWorkObjectRefs}
+                        disclosure={disclosure}
+                        followSelection={followSelection}
+                        instant={filtered}
+                      />
+                    </DisclosureContent>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+          {visibleStructural.length > 0 && (
+            <section
+              data-no-motion={filtered || undefined}
+              aria-label={FLOW_SECTION_LABELS.structural}
+            >
+              <h3 className={headingClass}>{FLOW_SECTION_LABELS.structural}</h3>
+              {visibleStructural.map((trace) => (
+                <div key={trace.flowId}>
+                  <button
+                    type="button"
+                    className={cn(rowClass, 'truncate aria-pressed:bg-accent')}
+                    title={trace.flowTitle}
+                    aria-pressed={controls.selectedStoryId === trace.flowId}
+                    onClick={() => controls.onSelectFlow(trace.flowId)}
+                  >
+                    {trace.flowTitle}
+                  </button>
+                </div>
+              ))}
+            </section>
+          )}
+          {onOpenDomain && supportingDomains.length > 0 && (
+            <section data-no-motion={filtered || undefined} aria-label="支撑域">
+              <h3 className={headingClass}>支撑域</h3>
+              {supportingDomains.map(({ id, label, stories }) => (
+                <div key={id}>
+                  <button
+                    type="button"
+                    className={cn(rowClass, 'aria-pressed:bg-accent')}
+                    aria-pressed={activeDomainRef === id}
+                    onClick={() => {
+                      setReopened(id);
+                      onOpenDomain(id);
+                    }}
+                  >
+                    {label}
+                  </button>
+                  <DisclosureContent
+                    instant={filtered}
+                    open={
+                      stories.length > 0 &&
+                      (reopened === id ||
+                        disclosure?.expanded === true ||
+                        (disclosure?.expanded !== false &&
+                          activeDomainRef === id))
+                    }
+                  >
+                    <div className="ms-2 border-s border-border ps-1">
+                      {stories.map((story) => (
+                        <button
+                          key={story.id}
+                          type="button"
+                          className={cn(rowClass, 'aria-pressed:bg-accent')}
+                          aria-pressed={activeDomainStoryId === story.id}
+                          onClick={() => onOpenDomain(id, story.id)}
+                        >
+                          {story.title}
+                        </button>
+                      ))}
+                    </div>
+                  </DisclosureContent>
+                </div>
+              ))}
+            </section>
+          )}
+          {visibleReads.length > 0 && (
+            <section
+              data-no-motion={filtered || undefined}
+              aria-label="查阅故事"
+            >
+              <h3 className={headingClass}>查阅故事</h3>
+              {visibleReads.map(({ id, title }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={rowClass}
+                  onClick={() => onOpenReadStory?.(id)}
+                >
+                  {title}
+                </button>
+              ))}
+            </section>
+          )}
+          {selectedVisible &&
+            steps.length > 0 &&
+            (disclosure?.expanded !== false ||
+              reopened === controls.selectedStoryId) && (
+              <section
+                aria-label="当前流程步骤"
+                className="mt-2 border-t border-border"
+              >
+                <h3 className={headingClass}>当前流程步骤</h3>
+                {steps.map(
+                  ({ id, label, detail, step, destination }) =>
+                    destination.kind === 'flow' && (
+                      <button
+                        key={id}
+                        type="button"
+                        className={cn(
+                          rowClass,
+                          'block aria-[current=step]:bg-accent',
+                        )}
+                        aria-current={
+                          step?.sequence === activeStep ? 'step' : undefined
+                        }
+                        onClick={() =>
+                          onLocate?.({
+                            ...destination.location,
+                            source: 'tree',
+                          })
+                        }
+                      >
+                        <span
+                          className="block truncate tabular-nums"
+                          title={label}
+                        >
+                          {label}
+                        </span>
+                        {detail && (
+                          <span
+                            className="block truncate text-[10px] text-muted-foreground"
+                            title={detail}
+                          >
+                            {detail}
+                          </span>
+                        )}
+                      </button>
+                    ),
+                )}
+              </section>
+            )}
+          {!byContext.size &&
+            !visibleJourneys.length &&
+            !visibleStructural.length &&
+            !visibleReads.length &&
+            !supportingDomains.length && (
+              <Empty>
+                <EmptyTitle role="status">
+                  {hasFlows ? '没有匹配的业务流' : '暂无业务流'}
+                </EmptyTitle>
+              </Empty>
+            )}
+        </div>
       </div>
     </aside>
   );

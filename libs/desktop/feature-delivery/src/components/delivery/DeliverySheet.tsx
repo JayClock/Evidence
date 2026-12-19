@@ -53,6 +53,7 @@ export interface DeliverySheetProps<
   hub: DeliveryHubController;
   onGenerateStory?: (entityId: string, capability: string) => void;
   initialStoryId?: string | null;
+  initialRouteId?: string;
   pendingPersistence: boolean;
   externalChange: boolean;
   sync?: DeliverySyncStatus | null;
@@ -153,6 +154,7 @@ function DeliveryWorkspace<Finding extends PreflightFinding>({
   tab,
   onTabChange,
   initialStoryId,
+  initialRouteId,
   pendingPersistence,
   externalChange,
   sync,
@@ -189,7 +191,7 @@ function DeliveryWorkspace<Finding extends PreflightFinding>({
     routeId: string | null;
     stepRef?: string;
     focus?: boolean;
-  }>({ routeId: null });
+  }>({ routeId: initialRouteId ?? null });
 
   const scrollRoot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {

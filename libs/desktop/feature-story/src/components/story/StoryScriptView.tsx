@@ -1,3 +1,4 @@
+import type { StoryLocation } from '../../model/storyLocation';
 import type { RenameSemanticTerm } from './SemanticTermChip';
 import {
   Fragment,
@@ -28,6 +29,8 @@ export function StoryScriptView({
   activeStep,
   stepFocusVersion,
   jumpStep,
+  location,
+  revealField,
   onActiveStep,
   onComment,
   diff,
@@ -53,6 +56,8 @@ export function StoryScriptView({
   activeStep?: number;
   stepFocusVersion?: number;
   jumpStep?: number;
+  location?: StoryLocation;
+  revealField?: string;
   onActiveStep?: (sequence: number) => void;
   onComment?: (
     scene: StoryScene,
@@ -109,7 +114,7 @@ export function StoryScriptView({
       ? undefined
       : currentStep;
   const scrollToActiveStep = useEffectEvent(() => {
-    if (jumpStep === undefined)
+    if (jumpStep === undefined && !location)
       activeSummary.current?.scrollIntoView?.({
         block: 'nearest',
         behavior: 'instant',
@@ -148,6 +153,8 @@ export function StoryScriptView({
         const zoom = scene.zoomableContextRef;
         const open = expandedStep === scene.stepIndex;
         const id = `${contentId}-${scene.stepIndex}`;
+        const selectedField =
+          location?.stepKey === key ? location.fieldName : undefined;
         const needsDecision = assumptionsByScene
           .get(scene)
           ?.some(({ status }) => status === 'ai_assumed');
@@ -211,12 +218,17 @@ export function StoryScriptView({
                       engineering={engineering}
                       diff={diff?.modifiedSteps.get(key)}
                       added={diff?.addedStepKeys.has(key)}
+                      selectedField={selectedField}
                       onComment={onComment}
                       onGapSlot={onGapSlot}
                       systemFieldsExpanded={
-                        systemFields?.sceneKey === sceneKey
+                        (selectedField === revealField &&
+                          scene.documentCard.systemFields.some(
+                            ({ name }) => name === revealField,
+                          )) ||
+                        (systemFields?.sceneKey === sceneKey
                           ? systemFields.open
-                          : engineering || !!diff?.modifiedSteps.get(key)
+                          : engineering || !!diff?.modifiedSteps.get(key))
                       }
                       onSystemFieldsExpandedChange={(open) =>
                         onSystemFieldsChange({ sceneKey, open })
