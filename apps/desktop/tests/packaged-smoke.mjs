@@ -313,7 +313,7 @@ async function checkAssumptionMotion(editor, context) {
       'sm',
     );
     await pending.click();
-    const confirm = review.getByRole('button', { name: /^确认当前口径/ });
+    const confirm = review.getByRole('button', { name: '沿用当前口径' });
     // The CLI acknowledges the decision asynchronously. Observe the transition
     // before clicking so the 160 ms exit cannot disappear between driver calls.
     if (reducedMotion === 'no-preference') {
@@ -346,7 +346,7 @@ async function checkAssumptionMotion(editor, context) {
       );
     await inbox.getByText('暂无待确认项').waitFor();
     await pending.waitFor({ state: 'detached' });
-    const confirmed = review.getByRole('button', { name: /已拍板.*不计折扣/ });
+    const confirmed = review.getByRole('button', { name: /已审阅 1\/1/ });
     await confirmed.waitFor();
     if (reducedMotion === 'reduce') {
       assert.equal(
@@ -356,7 +356,16 @@ async function checkAssumptionMotion(editor, context) {
         '0s',
       );
     }
-    await review.getByRole('button', { name: '重新审阅' }).click();
+    await confirmed.click();
+    const records = page.getByRole('dialog', { name: '本故事审阅清单' });
+    await records.getByRole('heading', { name: '审阅记录' }).waitFor();
+    await records.getByRole('button', { name: '定位' }).click();
+    const card = review.locator(
+      '[data-assumption-id="assumption.motion"][data-pending="false"]',
+    );
+    await card.locator(':scope:focus').waitFor();
+    await card.getByText(/已拍板.*不计折扣/).waitFor();
+    await card.getByRole('button', { name: '重新审阅' }).click();
     await pending.waitFor();
   }
 }
@@ -1016,8 +1025,8 @@ async function run() {
   const changed = await waitForPending();
   assert.notEqual(changed.modelDigest, preview.analysis.modelDigest);
   checkpoint('pending assumption persisted in delivery');
-  await review.getByRole('button', { name: /^确认当前口径/ }).click();
-  await review.getByRole('button', { name: /已拍板.*不计折扣/ }).waitFor();
+  await review.getByRole('button', { name: '沿用当前口径' }).click();
+  await review.getByRole('button', { name: /已审阅 1\/1/ }).waitFor();
   await empty.waitFor();
   checkpoint('assumption confirmed');
   await editor.keyboard.press('ControlOrMeta+Z');
