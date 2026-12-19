@@ -804,7 +804,11 @@ export function createRuntimeHost(
             scope,
             asOf,
             targetUrl: target,
-            binding: { sourceDigest, isCurrent },
+            binding: {
+              sourceDigest,
+              isCurrent,
+              publication: entry.owner?.publication,
+            },
           }),
         );
       }

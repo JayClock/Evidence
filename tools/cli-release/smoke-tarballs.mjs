@@ -274,6 +274,23 @@ log: { type: stdout, format: pretty, level: warn }
     pathToFileURL(path.join(project, 'reference-server/server.mjs')).href
   );
   const server = createReferenceServer();
+  let requests = 0;
+  let injectDrift = false;
+  const endpoints = ['/inquiries', '/commodity-orders'];
+  server.prependListener('request', (req, res) => {
+    requests++;
+    if (!injectDrift || req.method !== 'POST' || !endpoints.includes(req.url))
+      return;
+    // The fixture sends one JSON string. Change only its response, keeping the
+    // published contract and the business values used by subsequent steps intact.
+    const end = res.end.bind(res);
+    res.end = (body) =>
+      end(
+        res.statusCode === 201
+          ? JSON.stringify({ ...JSON.parse(body), extra_probe_field: true })
+          : body,
+      );
+  });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   try {
@@ -298,9 +315,27 @@ log: { type: stdout, format: pretty, level: warn }
       'Expected at least one passing HTTP check',
     );
 
+    assert.equal(report.input.current.contractMode, 'published');
+    injectDrift = true;
+    const withDrift = JSON.parse(await evidence(...testArgs, '--allow-drift'));
+    const steps = withDrift.suites.flatMap((suite) => suite.steps);
+    for (const endpoint of endpoints) {
+      const step = steps.find(
+        (step) =>
+          step.method === 'POST' && new URL(step.url).pathname === endpoint,
+      );
+      assert.ok(
+        step?.driftIssues?.some(
+          ({ type, path }) =>
+            type === 'extraneous_field' && path === '/extra_probe_field',
+        ),
+        endpoint,
+      );
+    }
+    injectDrift = false;
+    const before = requests;
     const published = path.join(project, contract);
     const { paths } = await readJson(published);
-    const endpoints = ['/inquiries', '/commodity-orders'];
     for (const endpoint of endpoints) {
       const file = path.join(path.dirname(published), paths[endpoint].$ref);
       const unit = await readJson(file);
@@ -310,20 +345,18 @@ log: { type: stdout, format: pretty, level: warn }
       };
       await writeFile(file, JSON.stringify(unit));
     }
-    const withDrift = JSON.parse(await evidence(...testArgs, '--allow-drift'));
-    const steps = withDrift.suites.flatMap((suite) => suite.steps);
-    for (const endpoint of endpoints) {
-      const step = steps.find(
-        (step) =>
-          step.method === 'POST' && new URL(step.url).pathname === endpoint,
-      );
-      assert.ok(
-        step?.driftIssues?.some(({ keyword }) => keyword === 'not'),
-        endpoint,
-      );
-    }
+    await assert.rejects(evidence(...testArgs, '--allow-drift'), (error) => {
+      assert.equal(error.code, 1);
+      assert.match(JSON.parse(error.stdout).error, /^ACCEPTANCE_INPUT_STALE/);
+      return true;
+    });
+    assert.equal(
+      requests,
+      before,
+      'Stale contracts must fail before any HTTP probe',
+    );
     console.log(
-      'Installed response validator detects drift for both schemas with the same ID',
+      'Installed CLI detects response drift and rejects stale contract files offline',
     );
   } finally {
     await new Promise((resolve) => server.close(resolve));
