@@ -46,6 +46,15 @@ const config = {
   // Verification outputs are cacheable, but must never enter release staging.
   ...(process.env.FORGE_VERIFY_BUILD === '1' && { outDir: 'out/check' }),
   packagerConfig: {
+    // Verify cached archives against the integrity-pinned npm package even offline.
+    download: {
+      checksums: JSON.parse(
+        await readFile(
+          new URL(import.meta.resolve('electron/checksums.json')),
+          'utf8',
+        ),
+      ),
+    },
     name: productName,
     appBundleId: 'dev.evidence.modeling',
     asar: true,
