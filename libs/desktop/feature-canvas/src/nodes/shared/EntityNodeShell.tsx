@@ -466,9 +466,7 @@ export function EntityNodeShell({
         </span>
       )}
       {/* Shares the reserved bottom row without nesting its action inside the card button. */}
-      {step && status && (
-        <LiveChainBar step={step} status={status} />
-      )}
+      {step && status && <LiveChainBar step={step} status={status} />}
       {sequenceBadge && (
         <div
           className="absolute -top-2 -left-2 z-2"

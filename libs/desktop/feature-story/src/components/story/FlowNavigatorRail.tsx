@@ -40,7 +40,6 @@ type Filter = keyof typeof filters;
 type FlowNavigatorRailProps = {
   flowProgress?: ReadonlyMap<string, FlowPrefixProgress>;
   coverage?: readonly DeliveryStoryFlow[];
-  frontierFlowIds?: ReadonlySet<string>;
   stories: readonly DomainStoryAST[];
   structuralFlows?: readonly FlowScenarioTrace[];
   journeys?: readonly FlowScenarioTrace[];
@@ -413,7 +412,6 @@ export function FlowNavigatorRail({
   stories,
   coverage,
   flowProgress,
-  frontierFlowIds,
   structuralFlows = [],
   journeys = [],
   activeJourneyActs,
@@ -481,7 +479,8 @@ export function FlowNavigatorRail({
     const isUnready = (id: string) => {
       const counts = countsByFlow.get(id);
       return (
-        frontierFlowIds?.has(id) || (counts && counts.bound < counts.total)
+        flowProgress?.get(id)?.frontierStepSequence !== undefined ||
+        (counts && counts.bound < counts.total)
       );
     };
     const matchesQuery = (...values: (string | undefined)[]) =>
@@ -547,7 +546,7 @@ export function FlowNavigatorRail({
   }, [
     countsByFlow,
     filter,
-    frontierFlowIds,
+    flowProgress,
     groups,
     journeys,
     onlyUnready,

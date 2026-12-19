@@ -1,4 +1,6 @@
-import type { BoundaryIndependence } from '@evidence/model-core';
+import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import { StepEngineeringXRay } from './StepEngineeringXRay';
+import type { BoundaryIndependence, DomainGraph } from '@evidence/model-core';
 import type { AggregateStory, DomainStoryStep } from '@evidence/schema';
 import {
   Badge,
@@ -27,7 +29,10 @@ export function DomainBoundaryZoomView({
   label,
   onBack,
   onSelectStep,
-  renderEngineering,
+  engineering,
+  graph,
+  routes,
+  onOpenChainDebug,
   actions,
 }: {
   title: string;
@@ -38,13 +43,49 @@ export function DomainBoundaryZoomView({
   label: (ref: string) => string;
   onBack: () => void;
   onSelectStep: (story: AggregateStory, step: DomainStoryStep) => void;
-  renderEngineering?: (
+  engineering: boolean;
+  graph: DomainGraph;
+  routes?: LiveDeliveryPreview['candidateRoutes'];
+  onOpenChainDebug: () => void;
+  actions?: ReactNode;
+}) {
+  const renderEngineering = (
     story: AggregateStory,
     step: DomainStoryStep,
     sequence: number,
-  ) => ReactNode;
-  actions?: ReactNode;
-}) {
+  ) => {
+    const method = {
+      create: 'POST',
+      read: 'GET',
+      update: 'PATCH',
+      replace: 'PUT',
+      delete: 'DELETE',
+    }[step.operation];
+    const route = routes?.find(
+      (route) =>
+        route.entityRef === step.entityRef &&
+        route.method === method &&
+        (step.operation !== 'read' || route.responseShape === 'item') &&
+        route.activatedByStories.includes(story.id),
+    );
+    return (
+      <StepEngineeringXRay
+        scene={{
+          storyId: story.id,
+          stepId: step.id,
+          stepIndex: sequence,
+          activity: { workObject: { entityId: step.entityRef } },
+        }}
+        graph={graph}
+        expanded={activeRef === story.id + '#' + step.id}
+        binding={route && { route, selectedForExport: true }}
+        onOpenChainDebug={() => {
+          onSelectStep(story, step);
+          onOpenChainDebug();
+        }}
+      />
+    );
+  };
   return (
     <section
       aria-label="领域生命周期"
@@ -177,7 +218,7 @@ export function DomainBoundaryZoomView({
                     ))}
                   </dl>
                 )}
-                {renderEngineering?.(story, step, index + 1)}
+                {engineering && renderEngineering(story, step, index + 1)}
               </Card>
             ))}
           </section>

@@ -11,7 +11,7 @@ import {
   reviewRoute,
   candidateRoute,
 } from '@evidence/desktop-testing/liveDelivery';
-import { modelHealthFindings } from './modelHealthFindings';
+import { modelHealthFindings, repairIntent } from './modelHealthFindings';
 
 it('translates route, rule and sample blockers into actionable business findings', () => {
   const document = createProcurementModel();
@@ -128,4 +128,29 @@ it('translates route, rule and sample blockers into actionable business findings
       }),
     ]),
   );
+});
+
+it('keeps inquiries read-only and scopes bulk repairs to the whole model', () => {
+  const issue = {
+    id: 'rule',
+    label: '核对交付日期',
+    blocking: true,
+    repair: 'inquiry' as const,
+    entityId: 'order',
+    ruleId: 'due',
+    routeIds: ['submit'],
+  };
+  expect(repairIntent([])).toBeUndefined();
+  expect(repairIntent([issue])).toMatchObject({
+    focus: { kind: 'entities', nodeIds: ['order'] },
+    readOnly: true,
+    prompt: expect.stringContaining('路由 submit。规则 ID due'),
+  });
+  const bulk = repairIntent([issue, { ...issue, label: '补齐示例' }], true);
+  expect(bulk).toMatchObject({
+    focus: { kind: 'canvas' },
+    sketch: false,
+    prompt: expect.stringContaining('补齐示例'),
+  });
+  expect(bulk).not.toHaveProperty('readOnly');
 });

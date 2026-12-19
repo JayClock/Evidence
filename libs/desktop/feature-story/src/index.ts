@@ -1,6 +1,5 @@
 export type { StoryReviewJump } from './components/story/StoryDrawer';
-export { StepEngineeringXRay } from './components/story/StepEngineeringXRay';
-export * from './state/useStoryPlayback';
+export { useStoryPlayback } from './state/useStoryPlayback';
 export { disputeStepIn } from './state/disputeStepIn';
 export { DomainBoundaryZoomView } from './components/story/DomainBoundaryZoomView';
 export { FlowNavigatorRail } from './components/story/FlowNavigatorRail';

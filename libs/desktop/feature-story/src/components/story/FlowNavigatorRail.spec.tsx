@@ -218,7 +218,14 @@ describe('FlowNavigatorRail', () => {
       <FlowNavigatorRail
         stories={[main, preContract, fragment, branch]}
         coverage={coverage}
-        frontierFlowIds={new Set([fragment.id])}
+        flowProgress={
+          new Map([
+            [
+              fragment.id,
+              { compiledCount: 0, totalCount: 1, frontierStepSequence: 1 },
+            ],
+          ])
+        }
         contextKinds={new Map([['pre-context', 'pre_contract']])}
         selectedStoryId={null}
         onSelectFlow={vi.fn()}

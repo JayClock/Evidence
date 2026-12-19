@@ -1,3 +1,4 @@
+import type { CanvasAiIntent } from '@evidence/desktop-contracts/canvas';
 import {
   inspectModelHealth,
   type DomainGraph,
@@ -268,4 +269,40 @@ export function modelHealthFindings({
     });
   }
   return [...findings.values()];
+}
+
+export function repairIntent(
+  findings: readonly HealthFinding[],
+  bulk = false,
+): CanvasAiIntent | undefined {
+  const first = findings[0];
+  if (!first) return;
+  const targets = findings.map((item) =>
+    [
+      item.label,
+      item.prompt,
+      item.routeIds?.length && `路由 ${item.routeIds.join('、')}`,
+      item.ruleId && `规则 ID ${item.ruleId}`,
+      item.story &&
+        `定位 ${item.story.ownerId ?? item.story.flowId}#${item.story.stepId}`,
+    ]
+      .filter(Boolean)
+      .join('。'),
+  );
+  const prompt =
+    !bulk && first.repair === 'example'
+      ? '核对所选步骤对应的业务凭证、路由和因果引用，补齐模拟演练单据，保留已确认口径。'
+      : !bulk && first.repair === 'inquiry'
+        ? '先复核当前模型，再用业务问题请我澄清。'
+        : '请复核并修复以下交付阻断。业务事实不足时登记待确认口径，修复后运行 run_sensors。';
+  return {
+    focus:
+      !bulk && first.entityId
+        ? { kind: 'entities', nodeIds: [first.entityId] }
+        : { kind: 'canvas' },
+    prompt: `${prompt}\n${targets.map((target) => `- ${target}`).join('\n')}`,
+    ...(!bulk && first.repair === 'inquiry'
+      ? { readOnly: true }
+      : { sketch: false }),
+  };
 }

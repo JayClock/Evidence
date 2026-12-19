@@ -28,16 +28,14 @@ import {
   StoryReviewStage,
   useStoryNavigation,
   type TriageItem,
-  StepEngineeringXRay,
   type StoryReviewJump,
 } from '@evidence/desktop-feature-story';
 import {
   ChainDebugDrawer,
   ChainStepDrawer,
   DeliverySheet,
-  chainPlanOf,
-  navigatorFlowProgress,
-  useChainSession,
+  repairIntent,
+  useDeliveryChain,
   useDeliveryHub,
   useDeliveryFindings,
   type HealthAction,
@@ -239,7 +237,7 @@ const EditorWorkspace = ({
     ai?.settingsRevision ?? 0,
   );
   const engineering = surfaces.canvasLens === 'engineering';
-  const storyFlows = delivery.analysis?.storyFlows;
+  const currentAnalysis = delivery.stale ? null : delivery.analysis;
   const domain = surfaces.domainFocus;
   const boundary = useMemo(
     () => domain && projectBoundaryIndependence(state.graph, domain.contextRef),
@@ -266,25 +264,27 @@ const EditorWorkspace = ({
   const lifecycle =
     domainStories.find((item) => item.id === domain?.domainStoryId) ??
     domainStories[0];
-  const chainAnalysis = delivery.stale ? null : delivery.analysis;
   const activeStory = playback.localFlows.find(
     ({ flowId }) => flowId === selectedFlowId,
   );
-  const chainPlan = chainPlanOf({
-    analysis: chainAnalysis,
+  const {
+    chain,
+    chainTarget,
+    activeWork,
+    domainStepRef,
+    flowId: chainFlowId,
+    flowProgress,
+  } = useDeliveryChain({
+    api: window.evidenceAPI.chainDebug,
+    enabled: engineering && surfaces.chainDebugOpen,
+    analysis: delivery.analysis,
+    stale: delivery.stale,
+    flows: playback.localFlows,
     rootPath: project.rootPath,
     revision: state.persistenceRevision,
     story: activeStory,
     sequence: surfaces.activeFlowStep,
     domain: domain ? { story: lifecycle, stepRef: domain.stepRef } : undefined,
-  });
-  const { activeWork, domainTarget } = chainPlan;
-  const domainStepRef = domainTarget?.ref;
-  const chain = useChainSession({
-    api: window.evidenceAPI.chainDebug,
-    enabled: engineering && surfaces.chainDebugOpen && !delivery.stale,
-    request: chainPlan.request,
-    activeTarget: chainPlan.target,
     navigationVersion: surfaces.stepFocusVersion,
     focusEntity: (id) => {
       surfaces.openChainDebug();
@@ -292,30 +292,7 @@ const EditorWorkspace = ({
       else focusNode(id);
     },
   });
-  const chainTarget = chainPlan.targetOfRef(chain.focusedStep);
-  const storyReadiness = delivery.analysis?.storyReadiness;
-  const flowProgress = useMemo(
-    () =>
-      navigatorFlowProgress(
-        playback.localFlows,
-        storyReadiness,
-        delivery.stale,
-      ),
-    [playback.localFlows, storyReadiness, delivery.stale],
-  );
-  const frontierFlowIds = useMemo(
-    () =>
-      new Set(
-        [...flowProgress]
-          .filter(([, progress]) => progress.frontierStepSequence !== undefined)
-          .map(([id]) => id),
-      ),
-    [flowProgress],
-  );
-  const deliverySync =
-    !delivery.stale && delivery.analysis?.savedDelivery
-      ? delivery.analysis.savedDelivery
-      : syncStatus;
+  const deliverySync = currentAnalysis?.savedDelivery ?? syncStatus;
   const generateScenario = (storyId: string | null) => {
     const story = state.document.stories.find(({ id }) => id === storyId);
     const prompt = story
@@ -334,7 +311,7 @@ const EditorWorkspace = ({
     useDeliveryFindings({
       graph: state.graph,
       validation: state.validation,
-      analysis: delivery.stale ? null : delivery.analysis,
+      analysis: currentAnalysis,
       sensorIssues: diagnosticsStale ? undefined : sensors.report?.issues,
       sync: deliverySync,
       acceptance: artifacts?.acceptance,
@@ -357,36 +334,9 @@ const EditorWorkspace = ({
       nextInInbox ? () => openTriageItem(nextInInbox) : undefined,
     );
   const tellAi = (findings: readonly HealthFinding[], bulk = false) => {
-    const first = findings[0];
-    if (modelActionsBlocked || !first) return;
-    const targets = findings.map((item) =>
-      [
-        item.label,
-        item.prompt,
-        item.routeIds?.length && `路由 ${item.routeIds.join('、')}`,
-        item.ruleId && `规则 ID ${item.ruleId}`,
-        item.story &&
-          `定位 ${item.story.ownerId ?? item.story.flowId}#${item.story.stepId}`,
-      ]
-        .filter(Boolean)
-        .join('。'),
-    );
-    const prompt =
-      !bulk && first.repair === 'example'
-        ? '核对所选步骤对应的业务凭证、路由和因果引用，补齐模拟演练单据，保留已确认口径。'
-        : !bulk && first.repair === 'inquiry'
-          ? '先复核当前模型，再用业务问题请我澄清。'
-          : '请复核并修复以下交付阻断。业务事实不足时登记待确认口径，修复后运行 run_sensors。';
-    void modeling.dispatchIntent({
-      focus:
-        !bulk && first.entityId
-          ? { kind: 'entities', nodeIds: [first.entityId] }
-          : { kind: 'canvas' },
-      prompt: `${prompt}\n${targets.map((target) => `- ${target}`).join('\n')}`,
-      ...(!bulk && first.repair === 'inquiry'
-        ? { readOnly: true }
-        : { sketch: false }),
-    });
+    if (modelActionsBlocked) return;
+    const intent = repairIntent(findings, bulk);
+    if (intent) void modeling.dispatchIntent(intent);
   };
   const focusEngineeringEntity = (entityId: string, stepOnly = false) => {
     const target =
@@ -461,9 +411,8 @@ const EditorWorkspace = ({
   };
   const handleHealthAction = (action: HealthAction, item: HealthFinding) => {
     if (action === 'restore') {
-      const analysis = delivery.stale ? null : delivery.analysis;
       if (
-        !analysis ||
+        !currentAnalysis ||
         !item.routeIds?.length ||
         delivery.loading ||
         pendingPersistence ||
@@ -568,8 +517,7 @@ const EditorWorkspace = ({
             <FlowNavigatorRail
               flowProgress={flowProgress}
               terminalWorkObjectRefs={terminalWorkObjectRefs}
-              coverage={storyFlows}
-              frontierFlowIds={frontierFlowIds}
+              coverage={delivery.analysis?.storyFlows}
               stories={state.document.stories}
               journeys={journeys}
               contextLabels={contextLabels}
@@ -640,54 +588,10 @@ const EditorWorkspace = ({
                   `${item.id}#${step.id}`,
                 )
               }
-              renderEngineering={
-                engineering
-                  ? (item, step, sequence) => {
-                      const method = {
-                        create: 'POST',
-                        read: 'GET',
-                        update: 'PATCH',
-                        replace: 'PUT',
-                        delete: 'DELETE',
-                      }[step.operation];
-                      const route =
-                        (!delivery.stale &&
-                          delivery.analysis?.candidateRoutes.find(
-                            (route) =>
-                              route.entityRef === step.entityRef &&
-                              route.method === method &&
-                              (step.operation !== 'read' ||
-                                route.responseShape === 'item') &&
-                              route.activatedByStories.includes(item.id),
-                          )) ||
-                        undefined;
-                      const ref = item.id + '#' + step.id;
-                      return (
-                        <StepEngineeringXRay
-                          scene={{
-                            storyId: item.id,
-                            stepId: step.id,
-                            stepIndex: sequence,
-                            activity: {
-                              workObject: { entityId: step.entityRef },
-                            },
-                          }}
-                          graph={state.graph}
-                          expanded={domainStepRef === ref}
-                          binding={route && { route, selectedForExport: true }}
-                          onOpenChainDebug={() => {
-                            surfaces.selectDomainStep(
-                              item.id,
-                              step.entityRef,
-                              ref,
-                            );
-                            surfaces.openChainDebug();
-                          }}
-                        />
-                      );
-                    }
-                  : undefined
-              }
+              engineering={engineering}
+              graph={state.graph}
+              routes={currentAnalysis?.candidateRoutes}
+              onOpenChainDebug={surfaces.openChainDebug}
               actions={chainAction}
             />
           )}
@@ -733,7 +637,7 @@ const EditorWorkspace = ({
               dispatchIntent={modeling.dispatchIntent}
               gapSlotPrompt={gapSlotPrompt}
               story={story}
-              analysis={!delivery.stale ? delivery.analysis : null}
+              analysis={currentAnalysis}
               quickMutate={quickMutate}
               onOpenChainDebug={(sequence) => {
                 surfaces.selectFlowStep(sequence);
@@ -823,7 +727,7 @@ const EditorWorkspace = ({
                 enabled: chain.enabled,
                 busy: chain.busy,
                 snapshot: chain.snapshot,
-                network: chainAnalysis?.preview.network,
+                network: currentAnalysis?.preview.network,
                 focusedStep: chain.focusedStep ?? chainTarget?.ref ?? null,
                 activeTarget: chainTarget,
                 focusStep: chain.focusStep,
@@ -870,8 +774,8 @@ const EditorWorkspace = ({
       >
         <ChainStepDrawer
           chain={chain}
-          analysis={chainAnalysis}
-          flowId={chainPlan.flowId}
+          analysis={currentAnalysis}
+          flowId={chainFlowId}
           target={chainTarget}
           domain={!!domain}
           stale={story.stale}
