@@ -76,6 +76,16 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BA
 | **`regression`**                | 运行基线工作区中的已有故事流程。                                                                          | 确保历史业务闭环没有被新代码破坏。                  |
 | **`dod`（Definition of Done）** | 运行新增、指纹发生变化或带有 `dod` 标签的流程。同层内优先执行发生变化的流程，并保留已选中祖先的先后顺序。 | 验证部署是否满足新增需求。报告保留 `pending` 结果。 |
 
+两道门禁都会先核对当前完整交付与已保存模型。有基线时，回归门禁使用基线断言、契约和 Stub，DoD 执行当前侧的选中流程。两者都连接本次指定的测试目标。若执行侧没有所需的依赖契约，请显式提供 Stub 地址。
+
+先处理输入错误，再判断业务结果。以下错误发生时，健康探测和 HTTP 步骤均未发出，已有报告保持原样。
+
+- `ACCEPTANCE_INPUT_STALE` 表示清单缺失、已发布契约不完整或交付内容过期。核对修改后显式执行 `pnpm evidence export --workspace "$MODEL_DIR"`。
+- `ACCEPTANCE_INPUT_CHANGED` 表示准备期间输入发生变化。等待保存和交付完成，再发起新任务。
+- `ACCEPTANCE_INPUT_INVALID` 表示输入无法验证。检查配置、角色凭据、清单、本地引用和 Stub 依赖。
+
+已开始 HTTP 请求后若超时或断线，重试前先查明服务端是否已经生效。事件回放不会重新发请求。
+
 > [!WARNING]
 > 若省略 `--baseline-workspace`，两种门禁都会改为按模型中的同名标签（`regression` / `dod`）筛选流程。另外，不同分支故事常常共用前置单据 ID，在两轮运行之间务必重置测试服务的账本数据。
 

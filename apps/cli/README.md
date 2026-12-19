@@ -40,6 +40,16 @@ current project before retrying. The desktop includes a matching CLI, so you
 can open the same directory there and continue editing. Wait for delivery to
 sync before closing the window and verifying again.
 
+## Check acceptance inputs
+
+`evidence test --target http://127.0.0.1:8080 --json` validates the saved model,
+settings, complete suite and published contract before sending a request.
+Review stale files and run `evidence export` explicitly. If inputs change during
+preparation, wait for delivery to finish and start a new run. `--allow-drift`
+only affects the service response. Inspect `input.executedSide` and
+`input.selectionDigest` alongside the business verdict. Check the service for
+side effects before retrying an interrupted request.
+
 ## Local services
 
 - `evidence app-server --stdio` accepts newline-delimited JSON-RPC. Send `initialize` with `{"version":{"major":1,"minor":0}}` before opening a workspace.

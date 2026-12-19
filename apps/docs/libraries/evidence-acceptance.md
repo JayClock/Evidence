@@ -28,21 +28,21 @@ covers:
 
 ## 1. 运行生成的验收套件
 
-先运行 `pnpm evidence export --tests`，再指定独立运行的测试服务地址。不需要安装浏览器。
+在工作区执行 `pnpm evidence export`，启动可重置的测试服务，再调用 CLI 和 RPC 共用的工作区入口。Playwright 只发送 HTTP 请求，无需安装浏览器。
 
 ```ts
-import { readAcceptanceSuite } from '@evidence/acceptance';
-import { runAcceptanceSuite } from '@evidence/acceptance/runner';
+import { acceptWorkspace } from '@evidence/runtime';
 
-const suitePath = '.evidence/acceptance';
-const suite = await readAcceptanceSuite(suitePath);
-const report = await runAcceptanceSuite({
-  suitePath,
+const report = await acceptWorkspace(process.cwd(), {
   targetUrl: 'http://127.0.0.1:8080',
   tiers: ['smoke'],
 });
-console.log(suite.flows.length, report.passed);
+console.log(report.input?.executedSide, report.passed);
 ```
+
+Runtime 核对已保存的模型、生效配置、展开后的完整清单和 OpenAPI 可达的所有本地文件。复核通过后，执行期间一直使用同一批步骤和校验器。后续修改在新任务中生效。仅有模型的基线会在内存中编译出套件。
+
+已有经过验证的输入时，可向 `prepareAcceptanceSuite` 传入 `current: { suite, openApi?, stubSource? }`、同结构的可选 `baseline` 和显式凭据 `authProfiles`，返回值提供 `selectionDigest` 与 `execute()`。`runAcceptanceSuite` 接受同样的参数并直接执行。两个入口都只用 `suitePath` 标注报告来源。
 
 > **响应漂移默认阻断**：Prism 按发布的 OpenAPI 校验响应。没有发布契约时，清单用 `responseSchemaRef` 查找 `responseSchemas`；`strictDrift: false` 仅将漂移降为提醒，不放宽业务断言。
 

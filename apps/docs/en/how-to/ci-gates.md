@@ -76,6 +76,16 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BA
 | **`regression`**               | Baseline flows carried forward from `$BASE_DIR`.                                                                                 | Protects existing end-to-end journeys against regressions.                                       |
 | **`dod` (Definition of Done)** | Runs new or modified flows plus flows tagged `dod`. Within each tier, changes run ahead of unchanged flows when ancestry allows. | Checks that the deployment meets the new requirements. Pending items stay visible in the report. |
 
+Both gates first compare the full current export with the saved model. With a baseline, regression uses the baseline assertions, contract and stubs. DoD executes the current selection. Both use the configured test target. Provide explicit stub URLs when the executing side has no contract for a required dependency.
+
+Handle preparation errors before inspecting the business verdict. No health probe or HTTP step runs on these errors, and existing reports remain untouched.
+
+- `ACCEPTANCE_INPUT_STALE` means the manifest or published contract is missing or out of date. Review the changes and run `pnpm evidence export --workspace "$MODEL_DIR"` explicitly.
+- `ACCEPTANCE_INPUT_CHANGED` means an input changed during preparation. Wait for saving and delivery to finish before starting a new task.
+- `ACCEPTANCE_INPUT_INVALID` means an input cannot be validated. Check settings, role profiles, the manifest, local references and stub dependencies.
+
+Once HTTP has started, check the service for side effects before retrying a timeout or disconnect. Replaying events never repeats a request.
+
 > [!WARNING]
 > Omitting `--baseline-workspace` switches both gates to tag-based selection (`regression` / `dod` tags on stories). Reset your test ledger between flows that reuse the same initial document IDs.
 

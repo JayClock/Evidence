@@ -155,7 +155,10 @@ function createCli(context: CommandContext): CAC {
       ),
     );
   cli
-    .command('test', 'Run black-box HTTP acceptance suites')
+    .command(
+      'test',
+      'Validate saved inputs before HTTP acceptance. Review stale files and run evidence export',
+    )
     .ignoreOptionDefaultValue()
     .option(
       '--target <url>',
@@ -194,7 +197,7 @@ function createCli(context: CommandContext): CAC {
     .option('--concurrency <n>', 'Maximum parallel flows', { default: '4' })
     .option(
       '--allow-drift, --no-allow-drift',
-      'Report response schema drift without failing the gate',
+      'Report response drift as a warning. Input checks still apply',
     )
     .option(
       '--allow-pending, --no-allow-pending',

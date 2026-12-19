@@ -132,6 +132,10 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 验收只发起 HTTP 请求，不需要安装 Playwright 浏览器。
 
+CLI 在首次请求前[核对完整输入](../how-to/ci-gates)。`--allow-drift` 只放宽响应漂移检查。只执行过 `export --tests` 且发布目录为空或不存在时，报告记为 `manifest` 清单校验。残缺的发布目录会导致校验失败。
+
+JSON 报告的 `input` 包含版本 `version`（1）、`current`、可选的 `baseline`、实际执行侧 `executedSide` 和选择摘要 `selectionDigest`。每一侧分别记录模型、配置和展开套件的 SHA-256 摘要。`published` 模式另含契约摘要。旧报告缺少 `input` 表示未记录身份。空选择成功时实际执行了零条流程。
+
 ```sh
 TEST_URL=http://127.0.0.1:8080
 pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose

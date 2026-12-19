@@ -28,21 +28,21 @@ The Node-only `@evidence/acceptance` library serializes HTTP acceptance manifest
 
 ## 1. Run a Generated Suite
 
-After `pnpm evidence export --tests`, point the runner at a separately running test deployment. No browser installation is required.
+Run `pnpm evidence export` from the workspace, start a resettable test deployment and use the same workspace entry point as the CLI and RPC host. Playwright sends HTTP requests without a browser.
 
 ```ts
-import { readAcceptanceSuite } from '@evidence/acceptance';
-import { runAcceptanceSuite } from '@evidence/acceptance/runner';
+import { acceptWorkspace } from '@evidence/runtime';
 
-const suitePath = '.evidence/acceptance';
-const suite = await readAcceptanceSuite(suitePath);
-const report = await runAcceptanceSuite({
-  suitePath,
+const report = await acceptWorkspace(process.cwd(), {
   targetUrl: 'http://127.0.0.1:8080',
   tiers: ['smoke'],
 });
-console.log(suite.flows.length, report.passed);
+console.log(report.input?.executedSide, report.passed);
 ```
+
+The runtime checks the saved model, effective settings, expanded suite and all reachable local OpenAPI files. After revalidation, the chosen steps and validators stay fixed through execution. A later edit applies to the next task. For a model-only baseline, the runtime compiles its suite in memory.
+
+For callers with verified inputs, `prepareAcceptanceSuite` accepts `current: { suite, openApi?, stubSource? }` and an optional `baseline` of the same shape. Supply credentials explicitly through `authProfiles`. The result exposes `selectionDigest` and `execute()`. The convenience function `runAcceptanceSuite` uses the same inputs. Both use `suitePath` only as a report label.
 
 > **Strict drift gate**: Prism validates the response against the released OpenAPI contract. When no release is available, the manifest resolves `responseSchemaRef` in `responseSchemas`. `strictDrift: false` makes drift advisory; business assertions remain mandatory.
 

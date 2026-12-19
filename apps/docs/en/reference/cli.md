@@ -132,6 +132,10 @@ The export creates `AGENTS.md` if needed and syncs `CLAUDE.md` only when it alre
 
 Acceptance uses HTTP requests only and does not require Playwright browsers.
 
+Before the first request the CLI [checks the complete inputs](../how-to/ci-gates). `--allow-drift` only relaxes response checks. With `export --tests` and an absent or empty release directory, the report records `manifest` validation. A partial release fails validation.
+
+JSON reports include `input.version` (1), `current`, an optional `baseline`, `executedSide` and `selectionDigest`. Each side identifies the model, configuration and expanded suite by SHA-256 digest. The `published` mode also includes a contract digest. Older reports without `input` have no recorded identity. A successful empty selection ran zero flows.
+
 ```sh
 TEST_URL=http://127.0.0.1:8080
 pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose
