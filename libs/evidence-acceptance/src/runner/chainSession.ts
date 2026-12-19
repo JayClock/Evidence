@@ -68,6 +68,7 @@ export async function startChainSession(
   flowId: string,
   target: ChainTarget,
   callerSignal: AbortSignal,
+  resolveProfiles?: (origins: string[], roles: string[]) => Promise<string>,
 ) {
   const lifetime = new AbortController();
   const signal = AbortSignal.any([callerSignal, lifetime.signal]);
@@ -106,7 +107,25 @@ export async function startChainSession(
   const inspectDrift = await createSuiteDrift(projection, source.document);
   const authProfiles =
     target.mode === 'backend'
-      ? parseAuthProfiles(process.env[authProfilesEnv])
+      ? parseAuthProfiles(
+          resolveProfiles
+            ? await resolveProfiles(
+                [
+                  ...new Set(
+                    [...stubMap.values()].map((value) => new URL(value).origin),
+                  ),
+                ],
+                [
+                  ...new Set(
+                    flow.steps.flatMap((step) => [
+                      step.actingRoleRef,
+                      ...allowedCallerRoleRefs(step.route),
+                    ]),
+                  ),
+                ],
+              )
+            : process.env[authProfilesEnv],
+        )
       : undefined;
   const transport: HttpTransport = async (
     url,

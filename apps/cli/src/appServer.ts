@@ -91,36 +91,39 @@ export async function serve(
   // parameters or credentials are accepted by the public JSON-RPC transport.
   const automated = process.env.EVIDENCE_DESKTOP_HOST === '1' && !!process.send;
   const agent = agentPorts();
+  function privateRequest<T>(fields: Record<string, unknown>, code: string) {
+    return new Promise<T>((resolve, reject) => {
+      const id = randomUUID();
+      const cleanup = () => {
+        clearTimeout(timer);
+        process.off('message', receive);
+        process.off('disconnect', failed);
+      };
+      const failed = () => {
+        cleanup();
+        reject(Error(code));
+      };
+      function receive(value: unknown) {
+        const response = value as {
+          id: string;
+          selection?: T;
+        };
+        if (response?.id !== id) return;
+        cleanup();
+        if (response.selection !== undefined) resolve(response.selection);
+        else failed();
+      }
+      const timer = setTimeout(failed, 30000);
+      process.on('message', receive);
+      process.once('disconnect', failed);
+      process.send?.({ id, ...fields }, (error: Error | null) => {
+        if (error) failed();
+      });
+    });
+  }
   if (automated)
     agent.resolveLaunchSpec = (directory) =>
-      new Promise((resolve, reject) => {
-        const id = randomUUID();
-        const cleanup = () => {
-          clearTimeout(timer);
-          process.off('message', receive);
-          process.off('disconnect', failed);
-        };
-        const failed = () => {
-          cleanup();
-          reject(Error('AI_NOT_CONFIGURED'));
-        };
-        function receive(value: unknown) {
-          const response = value as {
-            id: string;
-            selection?: import('@evidence/runtime').AgentLaunchSelection;
-          };
-          if (response?.id !== id) return;
-          cleanup();
-          if (response.selection) resolve(response.selection);
-          else failed();
-        }
-        const timer = setTimeout(failed, 30000);
-        process.on('message', receive);
-        process.once('disconnect', failed);
-        process.send?.({ id, directory }, (error: Error | null) => {
-          if (error) failed();
-        });
-      });
+      privateRequest({ directory }, 'AI_NOT_CONFIGURED');
   const host = createRuntimeHost(
     (message) => {
       try {
@@ -131,6 +134,10 @@ export async function serve(
     },
     {
       automated,
+      resolveProfiles: automated
+        ? (origins, roles) =>
+            privateRequest<string>({ origins, roles }, 'HTTP_AUTH_UNAVAILABLE')
+        : undefined,
       agent,
       drafts: process.env.EVIDENCE_DRAFTS_DIR,
       templates: templates ?? process.env.EVIDENCE_STARTERS_DIR,

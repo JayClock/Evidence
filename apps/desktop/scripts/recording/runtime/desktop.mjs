@@ -115,8 +115,10 @@ export async function withDesktop(signal, run, signer) {
     const appDigest = await treeDigest(bundle);
     signal.throwIfAborted();
     const env = isolatedEnvironment(temp);
-    if (signer)
+    if (signer) {
       env.EVIDENCE_ACCEPTANCE_AUTH_PROFILES = JSON.stringify(await signer());
+      env.EVIDENCE_ACCEPTANCE_ALLOW_LOOPBACK = '1';
+    }
     gui = spawn(
       path.join(bundle, executable),
       [

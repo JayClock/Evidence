@@ -25,6 +25,7 @@ export interface CliOptions {
   directory: string;
   executable: string;
   drafts: string;
+  resolveProfiles?: (origins: string[], roles: string[]) => Promise<string>;
   resolveLaunchSpec?: (directory: string) => Promise<unknown>;
   native: string;
   onEvent?: (event: RuntimeEvent) => void;
@@ -92,16 +93,23 @@ export async function launchCli(options: CliOptions) {
   }
   const { stdin: input, stdout: output } = child;
   child.on('message', (value: unknown) => {
-    const { id, directory } = value as { id: string; directory: string };
-    if (
-      typeof id !== 'string' ||
-      typeof directory !== 'string' ||
-      !path.isAbsolute(directory)
-    )
-      return;
+    const { id, directory, origins, roles } = value as {
+      id: string;
+      directory?: string;
+      origins?: string[];
+      roles?: string[];
+    };
+    if (typeof id !== 'string') return;
     const reply = (selection?: unknown) => {
       if (child.connected) child.send({ id, selection }, () => undefined);
     };
+    if (Array.isArray(origins) && Array.isArray(roles)) {
+      void Promise.resolve()
+        .then(() => options.resolveProfiles?.(origins, roles) ?? '')
+        .then(reply, () => reply());
+      return;
+    }
+    if (typeof directory !== 'string' || !path.isAbsolute(directory)) return;
     void Promise.resolve()
       .then(() => options.resolveLaunchSpec?.(directory))
       .then(reply, () => reply());

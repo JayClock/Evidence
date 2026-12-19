@@ -124,6 +124,7 @@ export function createRuntimeHost(
   notify: (message: Notification) => void,
   options: {
     automated?: boolean;
+    resolveProfiles?: Parameters<typeof startChainDebug>[2];
     agent?: AgentPorts;
     drafts?: string;
     templates?: string;
@@ -744,6 +745,7 @@ export function createRuntimeHost(
         const session = await startChainDebug(
           { rootPath: root, document, id: chainId, flowId, target },
           controller.signal,
+          options.resolveProfiles,
         );
         entry.chains.set(chainId, { session, controller, revision });
         return view(session.snapshot());
@@ -795,6 +797,7 @@ export function createRuntimeHost(
                 : { mode: 'stub' },
             },
             signal,
+            options.resolveProfiles,
           );
           try {
             return { snapshot: chain.snapshot() };

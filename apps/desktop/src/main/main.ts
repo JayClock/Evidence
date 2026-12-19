@@ -16,6 +16,7 @@ import { AiConfigService } from './ai/aiConfigService';
 import { registerAiConfigIpc } from './ai/aiConfigIpc';
 import handlingInstallerEvent from 'electron-squirrel-startup';
 import { startAutoUpdates } from './autoUpdate';
+import { requestProfiles } from './debugCredentials';
 import { createAppPreferences } from './appPreferences';
 import { registerSettingsIpc } from './settingsIpc';
 import { EVIDENCE_IPC_CHANNELS } from '@evidence/desktop-contracts/ipc';
@@ -111,6 +112,18 @@ const startApplication = async (): Promise<void> => {
         'oasdiff',
         process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff',
       ),
+    resolveProfiles: (origins, roles) =>
+      requestProfiles(origins, roles, process.env, async () => {
+        const { response } = await dialog.showMessageBox({
+          type: 'question',
+          message: '允许将联调凭据用于这些服务？',
+          detail: origins.join(String.fromCharCode(10)),
+          buttons: ['取消', '仅本次联调'],
+          cancelId: 0,
+          defaultId: 0,
+        });
+        return response === 1;
+      }),
     resolveLaunchSpec: (dir) => aiConfig.resolveLaunchSpec(dir),
   });
   const persistence = createWorkspaceWindows(

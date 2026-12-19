@@ -574,6 +574,11 @@ it.each(['', '/gateway', '/services/contracts'])(
           stubMap: { [context]: backend },
         },
         signal.signal,
+        async (origins, roles) => {
+          expect(origins).toEqual([new URL(backend).origin]);
+          expect(roles).toContain(flow.steps[0]?.actingRoleRef);
+          return '';
+        },
       );
       try {
         const [entry, discovery, next] = session.snapshot().steps;

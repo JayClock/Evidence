@@ -20,6 +20,7 @@ interface ChainStartInput {
 export async function startChainDebug(
   input: ChainStartInput,
   signal: AbortSignal,
+  resolveProfiles?: Parameters<typeof startChainSession>[5],
 ) {
   const { document, rootPath, flowId, target } = input;
   const { delivery, acceptance } = resolveWorkspaceConfig(
@@ -48,5 +49,6 @@ export async function startChainDebug(
     flowId,
     target,
     signal,
+    resolveProfiles,
   );
 }
