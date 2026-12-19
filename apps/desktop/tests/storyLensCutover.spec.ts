@@ -358,7 +358,7 @@ it('refuses payment confirmation with missing proof and reads the restored proof
   expect(accepted.stories).toEqual(document.stories);
 });
 
-it('exposes the current review guard discrepancy for derived payment evidence', async () => {
+it('accepts computed payment proof, reopens on evidence change and restores the reviewed evidence on undo', async () => {
   const { document } = await loadStoryLensScenario('dispute');
   const dispute = document.disputes![0]!;
   const withDerivedProof = executeOperator(document, {
@@ -368,7 +368,10 @@ it('exposes the current review guard discrepancy for derived payment evidence', 
         {
           ...dispute,
           evidenceChain: [
-            ...dispute.evidenceChain,
+            ...dispute.evidenceChain.map((proof) => ({
+              ...proof,
+              proofValue: paymentProof,
+            })),
             {
               stepRef: dispute.fieldTarget!.targetStepRef,
               evidenceLabel: '货款支付回执',
@@ -390,10 +393,53 @@ it('exposes the current review guard discrepancy for derived payment evidence', 
     },
     { proofField: 'paid_minor', value: 4500, status: 'supported' },
   ]);
-  // Confirmation resolves proof within an Immer draft. Rehearsal tries to clone
-  // the live draft step and the proof lookup falls back to missing.
-  expect(() => executeOperator(withDerivedProof, acceptProof)).toThrow(
+  const session = createModelSession({ document: withDerivedProof });
+  session.dispatch(acceptProof);
+  const accepted = session.getDocument();
+  expect(accepted.disputes?.[0]?.status).toBe('accepted');
+  expect(accepted.stories).toEqual(withDerivedProof.stories);
+
+  const payment = directOrderStep(accepted, 'pay');
+  session.dispatch({
+    operator: 'upsert_stories',
+    input: {
+      stories: [
+        {
+          kind: 'fulfillment',
+          storyId: directOrderId,
+          steps: {
+            upsert: [
+              {
+                ...payment,
+                values: {
+                  ...payment.values,
+                  payment_proof_id: 'different-receipt',
+                },
+              },
+            ],
+          },
+        },
+      ],
+    },
+  });
+  expect(session.getDocument().disputes?.[0]?.status).toBe('pending_review');
+  const changed = await loadStory(session.getDocument());
+  expect(changed.selected?.projection.disputes?.[0]?.proof).toMatchObject([
+    {
+      proofField: 'payment_proof_id',
+      value: 'different-receipt',
+      proofValue: paymentProof,
+      status: 'different',
+    },
+    { proofField: 'paid_minor', value: 4500, status: 'supported' },
+  ]);
+  expect(() => session.dispatch(acceptProof)).toThrow(
     '请先补齐或核对有缺口的凭证',
   );
-  expect(withDerivedProof.disputes?.[0]?.status).toBe('pending_review');
+  expect(session.undo()).toBe(true);
+  expect(session.getDocument()).toEqual(accepted);
+  expect(session.undo()).toBe(true);
+  expect(session.getDocument()).toEqual(withDerivedProof);
+  expect(session.redo()).toBe(true);
+  expect(session.getDocument()).toEqual(accepted);
 });

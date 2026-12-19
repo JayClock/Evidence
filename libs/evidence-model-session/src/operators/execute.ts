@@ -1,4 +1,5 @@
 import { produceWithPatches, current } from 'immer';
+import { reopenChangedEvidence } from '../mutations/storyReviewMutations.js';
 import { ZodError } from 'zod';
 import {
   DomainModelDocumentSchema,
@@ -108,6 +109,7 @@ export function executeOperator(
           error instanceof Error ? error.message : '模型算子被拒绝。',
         );
       }
+      reopenChangedEvidence(document, draft);
       DomainModelDocumentSchema.parse(draft);
     },
   );
