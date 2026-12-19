@@ -338,11 +338,11 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "c65e7efd3e866e619fbe1b1dcd33bab691283a224daeb1196543030efaf92825",
+    "i18n.zh-CN.json": "692be47cd57b0a4b118feff9c89ed4448be9829f85e7f738a20f745b747f70c7",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
     "model-core-libs.c4": "f9f25127a819bded689210d0d8616bd982fe26ddb4d04c47b27310e56cf2e18c",
-    "model-desktop-libs.c4": "ac2d2967833098db1d4d8647c14bb299bb40fbe792c663333af8e176c7c0e48a",
+    "model-desktop-libs.c4": "e974e1d8a9f39f0b337c029b52de631f947a56f91b2b60b533914044a26d9f3a",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -1236,6 +1236,12 @@
     },
     {
       "source": "evidence.desktop-host",
+      "target": "evidence.libs.evidence-runtime",
+      "kind": "testdep",
+      "title": "Uses real delivery fixtures in renderer tests"
+    },
+    {
+      "source": "evidence.desktop-host",
       "target": "evidence.libs.evidence-sensors",
       "kind": "testdep",
       "title": "Exercises sensors in main-process and integration tests"
@@ -1461,6 +1467,12 @@
       "target": "evidence.libs.evidence-api",
       "kind": "inproc",
       "title": "Shares delivery preview & OpenAPI DTOs"
+    },
+    {
+      "source": "evidence.libs.desktop-contracts",
+      "target": "evidence.libs.evidence-fulfillment",
+      "kind": "inproc",
+      "title": "Shares What-If result types"
     },
     {
       "source": "evidence.libs.desktop-contracts",
@@ -1731,6 +1743,12 @@
       "target": "evidence.libs.desktop-contracts",
       "kind": "inproc",
       "title": "Mocks typed IPC contracts in tests"
+    },
+    {
+      "source": "evidence.libs.desktop-testing",
+      "target": "evidence.libs.evidence-fulfillment",
+      "kind": "inproc",
+      "title": "Simulates What-If responses for tests"
     },
     {
       "source": "evidence.libs.desktop-testing",

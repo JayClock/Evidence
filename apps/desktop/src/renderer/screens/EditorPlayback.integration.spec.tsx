@@ -22,7 +22,7 @@ import { catalogIds, createCatalogModel } from '@evidence/model-core/testing';
 import { executeOperator } from '@evidence/model-session';
 import { createEmptyDomainModel } from '@evidence/schema';
 import { chooseOption } from '@evidence/desktop-testing/select';
-import { livePreviewOf } from '@evidence/desktop-services';
+import { previewDelivery as livePreviewOf } from '@evidence/runtime';
 import type { ChainSnapshot } from '@evidence/desktop-contracts/chainDebug';
 import { EditorScreen } from './EditorScreen';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
@@ -305,6 +305,7 @@ describe('Editor playback', () => {
         '[data-node-id="60db6e9d-fb72-5844-a565-ecfdfeabe61b"]',
       ),
     ).toHaveAttribute('data-participant-role', 'recipient');
+    await act(async () => undefined);
     fireEvent.click(
       story.getByRole('button', {
         name: '如果这一步出现违约或超时？',
@@ -577,6 +578,7 @@ describe('Editor playback', () => {
       success: true as const,
       persistenceId: 'reloaded',
       snapshot: {
+        flows: projectModelStories(document).flows,
         revision: 0,
         persistedRevision: 0,
         document,
@@ -664,6 +666,7 @@ describe('Editor playback', () => {
       }),
     );
     fireEvent.click(screen.getByRole('button', { name: /未收到履约确认/ }));
+    await act(async () => undefined);
     expect(
       screen.getByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('仅标出受影响环节');
@@ -748,6 +751,7 @@ describe('Editor playback', () => {
       }),
     );
     fireEvent.click(sandbox.getByRole('button', { name: /^到期仍未/ }));
+    await act(async () => undefined);
     expect(api.calls.prompt).toHaveLength(0);
     expect(
       sandbox.queryByRole('button', { name: '和 AI 一起续写异常分支' }),
@@ -937,6 +941,7 @@ describe('Editor playback', () => {
     const next = screen.getByRole('button', { name: /下一步/ });
     fireEvent.click(next);
     const pane = within(screen.getByRole('region', { name: '业务故事' }));
+    await act(async () => undefined);
     fireEvent.click(
       pane.getByRole('button', {
         name: '如果这一步出现违约或超时？',
@@ -947,6 +952,7 @@ describe('Editor playback', () => {
       const card = pane.getByRole('button', { name });
       expect(card).toHaveTextContent(`《${label}》`);
       fireEvent.click(card);
+      await act(async () => undefined);
       expect(card).toHaveAttribute('aria-pressed', 'true');
       expect(
         pane.getByRole('region', { name: '后续故事中断' }),
@@ -1033,6 +1039,7 @@ describe('Editor playback', () => {
       await screen.findByRole('button', { name: '分支 · 补验申请' }),
     ).toBeEnabled();
     fireEvent.click(await pane.findByRole('button', { name: /^超时后才/ }));
+    await act(async () => undefined);
     expect(
       pane.getByRole('region', { name: '已约定的异常处置' }),
     ).toHaveTextContent(condition);
@@ -1091,6 +1098,7 @@ describe('Editor playback', () => {
     await screen.findByRole('article', { name: '业务单据' });
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     const pane = within(screen.getByRole('region', { name: '业务故事' }));
+    await act(async () => undefined);
     fireEvent.click(
       pane.getByRole('button', {
         name: '如果这一步出现违约或超时？',
@@ -1098,6 +1106,7 @@ describe('Editor playback', () => {
       }),
     );
     fireEvent.click(await pane.findByRole('button', { name: /^超时后才/ }));
+    await act(async () => undefined);
     expect(
       pane.getByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('交付确认');
@@ -1125,6 +1134,7 @@ describe('Editor playback', () => {
       ).toBe(expression),
     );
     fireEvent.click(await pane.findByRole('button', { name: /^超时后才/ }));
+    await act(async () => undefined);
     expect(
       pane.getByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('交付确认');
@@ -1273,7 +1283,7 @@ describe('Editor playback', () => {
     await selectCanvasFlow();
     fireEvent.click(await screen.findByRole('button', { name: '对比变化点' }));
     const comparison = within(
-      screen.getByRole('region', { name: '双例同屏对照' }),
+      await screen.findByRole('region', { name: '双例同屏对照' }),
     );
     expect(comparison.getByRole('combobox')).toHaveTextContent(
       alternative.title,

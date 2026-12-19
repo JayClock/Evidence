@@ -79,7 +79,7 @@ describe('story playback', () => {
       stepId: 'step-2',
       sequence: 2,
     });
-    act(() => hook.result.current.next());
+    await act(async () => hook.result.current.next());
     expect(hook.result.current.currentStepSequence).toBe(3);
     act(() => hook.result.current.previous());
     expect(hook.result.current.currentStepSequence).toBe(2);
@@ -100,7 +100,7 @@ describe('story playback', () => {
       prose: narration,
       status: 'recorded',
     });
-    act(() => hook.result.current.next());
+    await act(async () => hook.result.current.next());
     expect(hook.result.current.scene?.narrative).toMatchObject({
       prose: expect.any(String),
       status: 'baseline',
@@ -123,12 +123,12 @@ describe('story playback', () => {
       expect.objectContaining({ preferredFlowId: flow.flowId }),
     );
     expect(hook.result.current.step).toBeUndefined();
-    act(() => hook.result.current.jumpToStep(2));
+    await act(async () => hook.result.current.jumpToStep(2));
     expect(props.onPositionChange).toHaveBeenCalledWith(flow.flowId, 2);
     hook.rerender({ ...props, stepSequence: 2 });
     expect(hook.result.current.step?.sequence).toBe(2);
     expect(load).toHaveBeenCalledOnce();
-    act(() => hook.result.current.next());
+    await act(async () => hook.result.current.next());
     expect(props.onPositionChange).toHaveBeenLastCalledWith(flow.flowId, 3);
     hook.rerender({ ...props, stepSequence: 3 });
     expect(hook.result.current.canNext).toBe(false);
@@ -156,10 +156,10 @@ describe('story playback', () => {
     expect(hook.result.current.currentStepSequence).toBe(1);
     expect(hook.result.current.canPrevious).toBe(false);
     act(() => hook.result.current.previous());
-    act(() => hook.result.current.next());
+    await act(async () => hook.result.current.next());
     expect(hook.result.current.currentStepSequence).toBe(2);
-    act(() => hook.result.current.next());
-    act(() => hook.result.current.next());
+    await act(async () => hook.result.current.next());
+    await act(async () => hook.result.current.next());
     expect(hook.result.current.currentStepSequence).toBe(3);
     expect(hook.result.current.canNext).toBe(false);
   });
@@ -228,7 +228,7 @@ describe('story playback', () => {
   it('reloads model edits and preserves the current example by its identity', async () => {
     const { hook, load, flow, tick } = setup();
     await tick();
-    act(() => hook.result.current.next());
+    await act(async () => hook.result.current.next());
     const narration = '采购方按合同发出更新后的付款申请。';
     const request = { ...flow.steps[1]!, narration };
     load.mockResolvedValue(
@@ -285,7 +285,7 @@ describe('story playback', () => {
     });
     await tick();
     expect(hook.result.current.activeWhatIfFocus).toBeNull();
-    act(() => hook.result.current.jumpToStep(2));
+    await act(async () => hook.result.current.jumpToStep(2));
     expect(hook.result.current.activeWhatIfFocus).toBeNull();
     act(() => {
       hook.result.current.beginWhatIfDiscussion();
@@ -297,7 +297,7 @@ describe('story playback', () => {
       stepId: flow.steps[1]!.stepId,
       entityId: flow.steps[1]!.entityId,
     });
-    act(() => hook.result.current.next());
+    await act(async () => hook.result.current.next());
     expect(hook.result.current.activeWhatIfFocus).toBeNull();
     const fallback = { ...flow, flowId: 'new-flow', flowTitle: '新业务流' };
     load.mockResolvedValue(storySnapshot([fallback]));
@@ -329,7 +329,7 @@ describe('story playback', () => {
     hook.rerender({ document, enabled: true });
     await tick();
     expect(hook.result.current.modeledOutcomes).toEqual([]);
-    act(() => hook.result.current.jumpToStep(2));
+    await act(async () => hook.result.current.jumpToStep(2));
     expect(hook.result.current.activeEvaluation).toBeUndefined();
     expect(hook.result.current.modeledOutcomes).toMatchObject([
       { condition: '验收失败', entity: { label: '仲裁移交单' } },
@@ -355,13 +355,13 @@ describe('story playback', () => {
       ]),
     );
     await tick();
-    act(() => hook.result.current.next());
+    await act(async () => hook.result.current.next());
     const capability = hook.result.current.whatIfCapability;
     if (capability?.status !== 'eligible')
       throw new Error('Expected eligible request');
     expect(hook.result.current.activeWhatIfFocus).toBeNull();
     for (const trigger of capability.triggers) {
-      act(() => hook.result.current.selectWhatIfTrigger(trigger));
+      await act(async () => hook.result.current.selectWhatIfTrigger(trigger));
       expect(hook.result.current).toMatchObject({
         currentStepSequence: 2,
         hasSandboxBreach: true,
@@ -380,7 +380,7 @@ describe('story playback', () => {
     }
     act(() => hook.result.current.jumpToStep(3));
     expect(hook.result.current.currentStepSequence).toBe(2);
-    act(() =>
+    await act(async () =>
       hook.result.current.selectWhatIfTrigger(capability.triggers.at(-1)!),
     );
     expect(hook.result.current.activeEvaluation).toBeUndefined();
@@ -394,7 +394,7 @@ describe('story playback', () => {
     document.rules = [];
     hook.rerender({ document, enabled: true });
     await tick();
-    act(() => hook.result.current.jumpToStep(2));
+    await act(async () => hook.result.current.jumpToStep(2));
     act(() => {
       hook.result.current.beginWhatIfDiscussion();
     });

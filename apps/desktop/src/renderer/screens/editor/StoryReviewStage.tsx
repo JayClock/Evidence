@@ -1,3 +1,4 @@
+import { useStoryComparison } from './useStoryComparison';
 import { useMemo, useState, type ReactNode } from 'react';
 import type {
   DeliveryReviewRoute,
@@ -27,7 +28,6 @@ import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import {
   computeStoryProjectionDiff,
-  projectModelStories,
   rehearsalPrefixPrompt,
   rehearsalRangeOf,
 } from '@evidence/model-core';
@@ -133,22 +133,23 @@ export const StoryReviewStage = ({
     return projectedDisputes?.filter(({ id }) => pending.has(id));
   }, [state.document.disputes, projectedDisputes]);
   const checkpoint = checkpoints.latest;
-  const storyDiff = useMemo(() => {
-    if (
-      !checkpoint ||
-      !selectedFlowId ||
-      (checkpoint.afterDocument !== state.document &&
-        checkpoint.changes.assumptionDelta.length === 0)
-    )
-      return;
-    const options = { targetFlowId: selectedFlowId };
-    const after = projectModelStories(checkpoint.afterDocument, options)
-      .selected?.projection;
-    if (!after || after.source === 'structural') return;
-    const before = projectModelStories(checkpoint.beforeDocument, options)
-      .selected?.projection;
-    return computeStoryProjectionDiff(before, after);
-  }, [checkpoint, selectedFlowId, state.document]);
+  const pair = useStoryComparison(
+    state,
+    selectedFlowId,
+    undefined,
+    checkpoint &&
+      (checkpoint.afterDocument === state.document ||
+        checkpoint.changes.assumptionDelta.length > 0)
+      ? checkpoint.turnId
+      : undefined,
+  );
+  const storyDiff = useMemo(
+    () =>
+      pair?.after && pair.after.source !== 'structural'
+        ? computeStoryProjectionDiff(pair.before, pair.after)
+        : undefined,
+    [pair],
+  );
   const onRehearsalPrefix = modelActionsBlocked
     ? undefined
     : (scope: RehearsalScope) => {

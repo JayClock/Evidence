@@ -68,10 +68,11 @@ vi.mock('electron', () => ({
   shell: { showItemInFolder: mocks.reveal },
 }));
 const hosts = new Set<ReturnType<typeof createCliSupervisor>>();
-afterEach(async () => {
+async function stopHosts() {
   for (const host of hosts) await host.shutdown();
   hosts.clear();
-});
+}
+afterEach(stopHosts);
 function connect(
   store: ReturnType<typeof createProjectStore>,
   drafts: string,
@@ -160,6 +161,7 @@ it('suggests safe unused paths and only reveals known projects', async () => {
       invoke(channels.projectsRevealInFinder, sender, next),
     ).rejects.toThrow();
   } finally {
+    await stopHosts();
     await rm(root, { recursive: true, force: true });
   }
 });
@@ -202,6 +204,7 @@ it('keeps a singleton dashboard and closes only the sending dashboard after a su
   } finally {
     if (!dashboard.isDestroyed()) dashboard.destroy();
     vi.unstubAllGlobals();
+    await stopHosts();
     await rm(root, { recursive: true, force: true });
   }
 });
@@ -274,6 +277,7 @@ describe('project persistence IPC', () => {
     } finally {
       listEditorWindows().forEach((window) => window.destroy());
       vi.unstubAllGlobals();
+      await stopHosts();
       await rm(root, { recursive: true, force: true });
     }
   });
@@ -385,6 +389,7 @@ describe('project persistence IPC', () => {
       expect(projects.hasPending()).toBe(false);
     } finally {
       sender.emit('destroyed');
+      await stopHosts();
       await rm(root, { recursive: true, force: true });
     }
   });
@@ -475,6 +480,7 @@ it('starts a draft with source text and saves persisted changes into an existing
     ).toEqual([target]);
     expect(await projects.drain()).toBe(true);
   } finally {
+    await stopHosts();
     await rm(root, { recursive: true, force: true });
   }
 });

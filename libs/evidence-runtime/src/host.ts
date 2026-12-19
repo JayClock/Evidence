@@ -1,3 +1,9 @@
+import {
+  projectModelStories,
+  previewJourneyStep,
+  createDomainGraph,
+} from '@evidence/model-core';
+import { buildDeterministicWhatIfTriggers } from '@evidence/fulfillment';
 import { createWorkspaceAgent, type AgentPorts } from './workspaceAgent.js';
 import { workspaceAgentSessionDirectory } from './agentRuntimeService.js';
 import { automateWorkspace } from './automation.js';
@@ -67,6 +73,8 @@ export const capabilities: Method[] = [
   'model.compile',
   'model.inspect',
   'model.lineage',
+  'story.compare',
+  'story.step',
   'story.project',
   'story.simulate',
   'journey.run',
@@ -75,6 +83,10 @@ export const capabilities: Method[] = [
   'delivery.diff',
   'delivery.export',
   'acceptance.run',
+  'debug.start',
+  'debug.invoke',
+  'debug.reset',
+  'debug.stop',
   'debug.run',
   'agent.start',
   'agent.reply',
@@ -97,6 +109,14 @@ type Entry = {
   mcp?: ReturnType<typeof bindWorkspaceMcp>;
   agent?: ReturnType<typeof createWorkspaceAgent>;
   turn?: string;
+  chains: Map<
+    string,
+    {
+      controller: AbortController;
+      revision: number;
+      session: Awaited<ReturnType<typeof startChainDebug>>;
+    }
+  >;
   clients: number;
 };
 const json = (value: unknown) => JSON.parse(JSON.stringify(value));
@@ -181,6 +201,7 @@ export function createRuntimeHost(
       tasks: new Map(),
       seen: new Set(),
       exports: new Map(),
+      chains: new Map(),
       clients: 1,
     };
     if (options.automated && !readOnly) {
@@ -196,8 +217,16 @@ export function createRuntimeHost(
     sessions.set(editor.state().sessionId, entry);
     return editor.state();
   }
+  async function stopChain(entry: Entry, id: string) {
+    const chain = entry.chains.get(id);
+    if (!chain) return;
+    entry.chains.delete(id);
+    chain.controller.abort();
+    await chain.session.close();
+  }
   async function close(entry: Entry, discard = false) {
     for (const task of entry.tasks.values()) task.controller.abort();
+    for (const id of entry.chains.keys()) await stopChain(entry, id);
     await Promise.allSettled(
       [...entry.tasks.values()].map((task) => task.done),
     );
@@ -316,7 +345,8 @@ export function createRuntimeHost(
       throw new EditorError('REVISION_CONFLICT', revision);
     if (
       readOnly &&
-      (request.method === 'acceptance.run' || request.method === 'debug.run')
+      (request.method === 'acceptance.run' ||
+        request.method.startsWith('debug.'))
     )
       throw Error('READ_ONLY');
     if (
@@ -448,6 +478,9 @@ export function createRuntimeHost(
       case 'workspace.snapshot':
         return view({
           ...editor.snapshot(),
+          ...(options.automated && {
+            flows: projectModelStories(document).flows,
+          }),
           root,
           draft: isDraft(root, options.drafts),
           seq: entry.seq,
@@ -497,6 +530,41 @@ export function createRuntimeHost(
           valid:
             report.valid &&
             !(request.params.strict && pendingAssumptions.length),
+        });
+      }
+      case 'story.compare': {
+        const { flowId, variantId, checkpointId } = request.params;
+        const project = (doc: typeof document, targetFlowId: string) =>
+          projectModelStories(doc, { targetFlowId }).selected?.projection;
+        if (checkpointId) {
+          const cp = editor
+            .snapshot()
+            .checkpoints.find((c) => c.turnId === checkpointId);
+          if (!cp) throw Error('CHECKPOINT_NOT_FOUND');
+          return view({
+            before: project(cp.beforeDocument, flowId),
+            after: project(cp.afterDocument, flowId),
+          });
+        }
+        if (!variantId) throw Error('INVALID_PARAMS');
+        return view({
+          before: project(document, flowId),
+          after: project(document, variantId),
+        });
+      }
+      case 'story.step': {
+        const { flowId, stepRef } = request.params;
+        const flow = projectModelStories(document, { targetFlowId: flowId })
+          .selected?.flow;
+        const step = flow?.steps.find((s) => s.ref === stepRef);
+        if (!flow || !step) throw Error('STEP_NOT_FOUND');
+        return view({
+          preview: previewJourneyStep(document, flow, step),
+          triggers: buildDeterministicWhatIfTriggers(
+            createDomainGraph(document),
+            flow,
+            step,
+          ),
         });
       }
       case 'story.project':
@@ -667,6 +735,51 @@ export function createRuntimeHost(
         return start(entry, taskId, (signal) =>
           acceptWorkspace(root, { signal, scope, asOf, targetUrl: target }),
         );
+      }
+      case 'debug.start': {
+        const { chainId, flowId, target } = request.params;
+        if (entry.chains.has(chainId) || entry.chains.size >= 8)
+          throw Error('CHAIN_LIMIT');
+        const controller = new AbortController();
+        const session = await startChainDebug(
+          { rootPath: root, document, id: chainId, flowId, target },
+          controller.signal,
+        );
+        entry.chains.set(chainId, { session, controller, revision });
+        return view(session.snapshot());
+      }
+      case 'debug.stop':
+        await stopChain(entry, request.params.chainId);
+        return view({});
+      case 'debug.reset':
+      case 'debug.invoke': {
+        const { chainId } = request.params;
+        const chain = entry.chains.get(chainId);
+        if (!chain || chain.revision !== revision) throw Error('CHAIN_EXPIRED');
+        if (request.method === 'debug.reset')
+          return view(await chain.session.reset());
+        const { taskId, stepRef, roleRef, caseId } = request.params;
+        return start(entry, taskId, async (signal) => {
+          const stop = () =>
+            void stopChain(entry, chainId).catch(() => undefined);
+          signal.throwIfAborted();
+          signal.addEventListener('abort', stop, { once: true });
+          try {
+            const result = await chain.session.invoke({
+              stepRef,
+              roleRef,
+              caseId,
+            });
+            if (
+              entry.chains.get(chainId) !== chain ||
+              editor.state().revision !== revision
+            )
+              throw Error('CHAIN_EXPIRED');
+            return result;
+          } finally {
+            signal.removeEventListener('abort', stop);
+          }
+        });
       }
       case 'debug.run': {
         const { taskId, flowId, target } = request.params;

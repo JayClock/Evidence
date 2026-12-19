@@ -1,3 +1,4 @@
+import { useStoryComparison } from './editor/useStoryComparison';
 import { remoteProjection } from '../state/remoteProjection';
 import {
   DomainFocusCanvas,
@@ -9,7 +10,6 @@ import { type EditorSnapshot, primaryNodeIdOf } from '@evidence/model-session';
 import {
   projectBoundaryIndependence,
   alignStoryVariations,
-  projectModelStories,
   variationExamples,
   rehearsalPrefixPrompt,
   type FlowPrefixProgress,
@@ -312,22 +312,8 @@ const EditorWorkspace = ({
   const variantId =
     examples.find(({ id }) => id === comparison?.variantStoryId)?.id ??
     examples[0]?.id;
-  const base = useMemo(
-    () =>
-      comparison &&
-      projectModelStories(state.document, {
-        targetFlowId: comparison.baseStoryId,
-      }).selected?.projection,
-    [comparison?.baseStoryId, state.document],
-  );
-  const variant = useMemo(
-    () =>
-      comparison &&
-      variantId &&
-      projectModelStories(state.document, { targetFlowId: variantId }).selected
-        ?.projection,
-    [comparison?.baseStoryId, variantId, state.document],
-  );
+  const { before: base, after: variant } =
+    useStoryComparison(state, comparison?.baseStoryId, variantId) ?? {};
   const comparisonRows = useMemo(
     () =>
       base && variant
@@ -419,11 +405,11 @@ const EditorWorkspace = ({
       flowId && hasExecutablePrefix
         ? {
             rootPath: project.rootPath,
-            document: state.document,
+            revision: state.persistenceRevision,
             flowId,
           }
         : undefined,
-    [project.rootPath, state.document, flowId, hasExecutablePrefix],
+    [project.rootPath, state.persistenceRevision, flowId, hasExecutablePrefix],
   );
   const deliverySync =
     !delivery.stale && delivery.analysis?.savedDelivery

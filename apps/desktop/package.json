@@ -54,6 +54,7 @@
     "@evidence/api": "workspace:*",
     "@evidence/delivery-pipeline": "workspace:*",
     "@evidence/desktop-testing": "workspace:*",
+    "@evidence/runtime": "workspace:*",
     "@evidence/model-io": "workspace:*",
     "@evidence/sensors": "workspace:*",
     "@tailwindcss/vite": "^4.1.15",

@@ -1,3 +1,4 @@
+import type { FlowScenarioTrace } from '@evidence/model-core';
 import type {
   AgentPromptInput,
   AgentPromptResult,
@@ -29,6 +30,7 @@ export interface EditorSessionState {
   project: EvidenceProjectSummary;
   rootPath: string;
   session: EditorClient;
+  flows: readonly FlowScenarioTrace[];
   pauseEdits: () => Promise<() => void>;
   prompt: (
     input: AgentPromptInput,
@@ -222,13 +224,14 @@ export const useEditorSession = (
       rootPath: project.rootPath,
       session,
       document: session.getDocument(),
+      flows: projection.state().flows ?? [],
       graph: session.getGraph(),
       selection: session.getSelection(),
       canUndo: session.canUndo(),
       canRedo: session.canRedo(),
       validation: session.validate(),
     };
-  }, [project, session, version]);
+  }, [project, projection, session, version]);
   const placement = useGraphLayout(snapshot.graph);
   const canvas = useMemo(() => {
     const projection = collapseContextProjection({

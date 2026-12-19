@@ -35,7 +35,7 @@ import {
   readyProject,
 } from '../../../tests/editorScreenFixture';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
-import { livePreviewOf } from '@evidence/desktop-services';
+import { previewDelivery as livePreviewOf } from '@evidence/runtime';
 import type { AgentSessionState } from '@evidence/desktop-contracts/agentIpc';
 
 it('locks a derived request field from the central contract and supports undo', async () => {
@@ -2270,6 +2270,7 @@ describe('Editor modeling and patch review', () => {
       }),
     );
     fireEvent.click(story.getByRole('button', { name: /^到期仍未/ }));
+    await act(async () => undefined);
     expect(
       story.getByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('本流程后续步骤不受影响');

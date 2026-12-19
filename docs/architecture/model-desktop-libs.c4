@@ -19,6 +19,7 @@ model {
       -[inproc]-> evidence.libs.evidence-agent 'Shares Agent stream event types'
       -[inproc]-> evidence.libs.evidence-api 'Shares delivery preview & OpenAPI DTOs'
       -[inproc]-> evidence.libs.evidence-model-core 'Shares story projection and diagnostic types'
+      -[inproc]-> evidence.libs.evidence-fulfillment 'Shares What-If result types'
       -[inproc]-> evidence.libs.evidence-model-session 'Shares patch, operator, and selection types'
       -[inproc]-> evidence.libs.evidence-schema 'Shares DomainModelDocument & diagnostics DTOs'
     }
@@ -83,6 +84,7 @@ model {
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Mocks typed IPC contracts in tests'
       -[inproc]-> evidence.libs.evidence-model-core 'Builds in-memory model fixtures'
+      -[inproc]-> evidence.libs.evidence-fulfillment 'Simulates What-If responses for tests'
       -[inproc]-> evidence.libs.evidence-model-session 'Prepares fake committed transactions'
       -[inproc]-> evidence.libs.evidence-schema 'Builds FM documents with the current schema'
     }
@@ -191,6 +193,7 @@ model {
   evidence.desktop-host -[testdep]-> evidence.libs.evidence-delivery-pipeline 'Tests artifact generation'
   evidence.desktop-host -[testdep]-> evidence.libs.evidence-model-io 'Sets up workspace fixtures on disk'
   evidence.desktop-host -[testdep]-> evidence.libs.evidence-sensors 'Exercises sensors in main-process and integration tests'
+  evidence.desktop-host -[testdep]-> evidence.libs.evidence-runtime 'Uses real delivery fixtures in renderer tests'
   evidence.desktop-host -[testdep]-> evidence.libs.desktop-testing 'Main-process test fixtures'
 
   // Desktop Renderer (Browser UI) composition edges

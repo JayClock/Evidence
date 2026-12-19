@@ -51,7 +51,14 @@ export interface DeliveryAcceptanceFlow {
   })[];
 }
 
+export interface ReadRouteBinding {
+  ref: string;
+  routeId: string;
+  contextRef: string;
+  allowedPartyRoleRefs: readonly string[];
+}
 export interface LiveDeliveryPreview {
+  readBindings?: readonly ReadRouteBinding[];
   savedDelivery?: DeliverySyncStatus;
   revision: number;
   modelDigest: string;

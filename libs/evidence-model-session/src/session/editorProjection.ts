@@ -1,3 +1,4 @@
+import type { FlowScenarioTrace } from '@evidence/model-core';
 import { freeze } from 'immer';
 import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
 import {
@@ -37,6 +38,7 @@ export type EditorClient = EditorView & {
   revision: () => number;
 };
 export interface EditorSnapshot {
+  flows?: readonly FlowScenarioTrace[];
   revision: number;
   persistedRevision: number;
   seq: number;
@@ -81,6 +83,7 @@ export function createEditorProjection(
   const selection = createModelSelection(getGraph, emit);
   function normalize(snapshot: EditorSnapshot) {
     const document = freeze(snapshot.document, true);
+    if (snapshot.flows) freeze(snapshot.flows, true);
     return {
       ...snapshot,
       document,

@@ -90,6 +90,7 @@
     "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/agent": "workspace:*",
     "@evidence/api": "workspace:*",
+    "@evidence/fulfillment": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-session": "workspace:*",
     "@evidence/protocol": "workspace:*",

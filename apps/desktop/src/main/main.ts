@@ -31,10 +31,7 @@ import {
   startMcpBridgeRuntime,
   synchronizeEvidenceMcpRegistration,
 } from '@evidence/desktop-services';
-import { registerDeliveryIpc } from './deliveryIpc';
-import { registerChainDebugIpc } from './chainDebugIpc';
 import { registerProjectIpc } from './projectIpc';
-import { registerStoryIpc } from './storyIpc';
 import {
   closeDashboardFor,
   openOrFocusDashboardWindow,
@@ -145,14 +142,8 @@ const startApplication = async (): Promise<void> => {
         draining = false;
       });
   });
-  const storyIpc = registerStoryIpc({
-    ownsProject: ownsEditorProject,
-  });
   const aiConfigIpc = registerAiConfigIpc(aiConfig, persistence.resetModels);
   app.once('will-quit', () => aiConfigIpc.dispose());
-  app.once('will-quit', () => storyIpc.dispose());
-  registerDeliveryIpc(ownsEditorProject);
-  app.once('will-quit', registerChainDebugIpc(ownsEditorProject));
   registerSettingsIpc({
     ownsProject: ownsEditorProject,
     preferences,

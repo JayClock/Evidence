@@ -396,6 +396,7 @@ describe('StoryDrawer', () => {
       screen.queryByRole('region', { name: '如果这一步出现违约或超时？' }),
     ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    await act(async () => undefined);
     showWhatIf();
     fireEvent.click(screen.getByRole('button', { name: /^查看分支「/ }));
     expect(onPlayBranch).toHaveBeenCalledExactlyOnceWith(
@@ -407,6 +408,7 @@ describe('StoryDrawer', () => {
   it('dispatches the selected What-If trigger to the shared conversation', async () => {
     const { onDiscussWhatIf } = await setup({ noRules: true });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    await act(async () => undefined);
     showWhatIf();
     const sandbox = within(
       screen.getByRole('region', { name: '如果这一步出现违约或超时？' }),
@@ -417,6 +419,7 @@ describe('StoryDrawer', () => {
     });
     expect(late).toHaveAccessibleDescription(/之后才提交《交付确认》/);
     fireEvent.click(late);
+    await act(async () => undefined);
     expect(late).toHaveAttribute('aria-pressed', 'true');
     const discuss = screen.getByRole('button', {
       name: '和 AI 一起续写异常分支',
@@ -534,6 +537,7 @@ describe('StoryDrawer', () => {
     const next = screen.getByRole('button', { name: '下一步' });
     expect(screen.queryByRole('button', { name })).toBeNull();
     fireEvent.click(next);
+    await act(async () => undefined);
     showWhatIf();
     const sandbox = within(screen.getByRole('region', { name }));
     expect(sandbox.getByRole('button', { name: /^到期仍未/ })).toBeVisible();
@@ -544,6 +548,7 @@ describe('StoryDrawer', () => {
   it('opens an unselected request for discussion and toggles a chosen hypothesis back to normal', async () => {
     const { onDiscussWhatIf } = await setup();
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    await act(async () => undefined);
     showWhatIf();
     const panel = screen.getByRole('region', {
       name: '如果这一步出现违约或超时？',
@@ -561,11 +566,13 @@ describe('StoryDrawer', () => {
     });
     const card = within(panel).getByRole('button', { name: /^到期仍未/ });
     fireEvent.click(card);
+    await act(async () => undefined);
     expect(panel.parentElement).toHaveClass('bg-warning-subtle');
     expect(
       within(panel).getByRole('button', { name: '恢复正常流' }),
     ).toBeVisible();
     fireEvent.click(card);
+    await act(async () => undefined);
     expect(card).toHaveAttribute('aria-pressed', 'false');
     expect(panel.parentElement).toHaveClass('bg-surface');
     expect(
@@ -573,6 +580,7 @@ describe('StoryDrawer', () => {
     ).toBeNull();
     expect(screen.getByRole('button', { name: '下一步' })).toBeEnabled();
     fireEvent.click(card);
+    await act(async () => undefined);
     fireEvent.click(within(panel).getByRole('button', { name: '恢复正常流' }));
     expect(card).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: whatIfName })).toHaveFocus();
@@ -603,6 +611,7 @@ describe('StoryDrawer', () => {
       withDeadline: false,
     });
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    await act(async () => undefined);
     showWhatIf();
     expect(screen.getByText(/可以直接描述一种业务意外/)).toBeVisible();
     fireEvent.click(
@@ -626,6 +635,7 @@ describe('StoryDrawer', () => {
     const drawer = within(screen.getByRole('region', { name: '业务故事' }));
     expect(drawer.queryByText(/配置.*模型/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    await act(async () => undefined);
     showWhatIf();
     expect(
       drawer.getByText(/配置大模型后，即可和 AI 一起续写异常分支/),
@@ -645,8 +655,10 @@ describe('StoryDrawer', () => {
     rule.expression = 'contract.signed_at <= request.expired_at';
     await setup({ model, aiConfigured: false });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    await act(async () => undefined);
     showWhatIf();
     fireEvent.click(screen.getByRole('button', { name: /^超时后才/ }));
+    await act(async () => undefined);
     expect(
       screen.getByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('第 3 步 · 交付确认');
@@ -685,6 +697,7 @@ describe('StoryDrawer', () => {
       aiConfigured: false,
     });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    await act(async () => undefined);
     showWhatIf();
     expect(
       screen.getByRole('button', { name: /^到期仍未/, pressed: false }),

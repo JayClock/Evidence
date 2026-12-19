@@ -98,6 +98,12 @@ export const parameters = {
   'model.compile': z.strictObject(query),
   'model.inspect': z.strictObject(query),
   'model.lineage': z.strictObject(query),
+  'story.compare': z.strictObject({
+    ...flow,
+    variantId: id.optional(),
+    checkpointId: id.optional(),
+  }),
+  'story.step': z.strictObject({ ...flow, stepRef: id }),
   'story.project': z.strictObject({ ...query, flowId: id.optional() }),
   'story.syncReads': z.strictObject(mutation),
   'story.simulate': z.strictObject({ ...flow, changes: jsonObject }),
@@ -118,6 +124,28 @@ export const parameters = {
     target,
     scope: id.optional(),
   }),
+  'debug.start': z.strictObject({
+    ...flow,
+    chainId: z.uuid(),
+    target: z.discriminatedUnion('mode', [
+      z.strictObject({ mode: z.literal('stub') }),
+      z.strictObject({
+        mode: z.literal('backend'),
+        baseUrl: target,
+        stubMap: z.record(z.uuid(), target.nullable()).optional(),
+      }),
+    ]),
+  }),
+  'debug.invoke': z.strictObject({
+    ...query,
+    ...task,
+    chainId: z.uuid(),
+    stepRef: id,
+    roleRef: id.optional(),
+    caseId: id.optional(),
+  }),
+  'debug.reset': z.strictObject({ ...query, chainId: z.uuid() }),
+  'debug.stop': z.strictObject({ ...session, chainId: z.uuid() }),
   'debug.run': z.strictObject({ ...flow, ...task, target: target.optional() }),
   'agent.start': z.strictObject({
     ...mutation,

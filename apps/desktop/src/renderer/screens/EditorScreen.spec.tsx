@@ -22,7 +22,7 @@ import type {
   CallReceipt,
   ChainSnapshot,
 } from '@evidence/desktop-contracts/chainDebug';
-import { livePreviewOf } from '@evidence/desktop-services';
+import { previewDelivery as livePreviewOf } from '@evidence/runtime';
 import { EditorScreen } from './EditorScreen';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
 import {
@@ -1750,7 +1750,7 @@ describe('EditorScreen', () => {
     ).toBeVisible();
     expect(preview).toHaveBeenCalledExactlyOnceWith({
       rootPath: '/models/procurement',
-      revision: 1,
+      revision: 0,
       baseDocument: expect.any(Object),
       document: expect.any(Object),
     });

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   collectBlockedStorySteps,
   createDomainGraph,
-  previewJourneyStep,
   resolveStorySteps,
   type DomainGraph,
   type FlowScenarioTrace,
@@ -10,13 +9,13 @@ import {
   type StoryScene,
 } from '@evidence/model-core';
 import {
-  evaluateWhatIfTrigger,
   type WhatIfTriggerEvaluation,
   type WhatIfTrigger,
 } from '@evidence/fulfillment';
 import type { DomainModelDocument, StoryStepAST } from '@evidence/schema';
 import { modeledStoryOutcomes, stepRef, storyForks } from './storyForks';
-import { evaluateWhatIfCapability, hasWhatIfBreach } from './whatIfCapability';
+import { isFulfillmentRequest } from '@evidence/schema';
+import { type WhatIfCapability, hasWhatIfBreach } from './whatIfCapability';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import type {
   EvidenceStoryApi,
@@ -35,6 +34,7 @@ export interface StoryPlaybackOptions {
   api: EvidenceStoryApi;
   rootPath: string;
   document: DomainModelDocument;
+  revision?: number;
   enabled: boolean;
   /** When supplied, the editor owns the cursor. A null step is the flow overview. */
   flowId?: string | null;
@@ -50,6 +50,7 @@ export const useStoryPlayback = ({
   api,
   rootPath,
   document,
+  revision,
   enabled,
   flowId,
   stepSequence,
@@ -62,7 +63,7 @@ export const useStoryPlayback = ({
   const [refresh, setRefresh] = useState(0);
   const requestKey = useMemo(
     () => ({}),
-    [api, rootPath, document, enabled, preferredFlowId, refresh],
+    [api, rootPath, document, revision, enabled, preferredFlowId, refresh],
   );
   const [status, setStatus] = useState<{
     key: object;
@@ -120,11 +121,31 @@ export const useStoryPlayback = ({
   const flowReady =
     enabled && !loading && !error && !stale && flow !== undefined;
   const ready = flowReady && step !== undefined;
-  const journeyPreview = useMemo(
-    () => (ready ? previewJourneyStep(document, flow, step) : null),
-    [ready, document, flow, step],
-  );
-
+  const sandboxKey = useMemo(() => ({}), [requestKey, step]);
+  type Detail = Awaited<ReturnType<EvidenceStoryApi['step']>>;
+  const [detail, setDetail] = useState<{
+    key: object;
+    data?: Detail;
+    error?: string;
+  }>();
+  useEffect(() => {
+    if (!ready) return;
+    let active = true;
+    void api.step({ rootPath, revision, document, flow, step }).then(
+      (data) => {
+        if (active) setDetail({ key: sandboxKey, data });
+      },
+      (cause) => {
+        if (active) setDetail({ key: sandboxKey, error: messageOf(cause) });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [api, ready, rootPath, revision, document, flow, step, sandboxKey]);
+  const currentDetail =
+    ready && detail?.key === sandboxKey ? detail : undefined;
+  const journeyPreview = currentDetail?.data?.preview ?? null;
   const projectedFlowId = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!enabled) return;
@@ -135,6 +156,7 @@ export const useStoryPlayback = ({
         try {
           const result = await api.load({
             rootPath,
+            revision,
             document,
             ...(preferredFlowId === undefined ? {} : { preferredFlowId }),
           });
@@ -173,6 +195,7 @@ export const useStoryPlayback = ({
   }, [
     api,
     requestKey,
+    revision,
     rootPath,
     document,
     enabled,
@@ -198,11 +221,15 @@ export const useStoryPlayback = ({
     [flow, localSteps, controlled, onPositionChange],
   );
 
-  const whatIfCapability = useMemo(
-    () =>
-      ready && graph ? evaluateWhatIfCapability(graph, flow, step) : undefined,
-    [ready, graph, flow, step],
-  );
+  const whatIfCapability = useMemo<WhatIfCapability | undefined>(() => {
+    if (!ready || !graph || !currentDetail?.data) return;
+    if (!isFulfillmentRequest(graph.getEntity(step.entityId)))
+      return { status: 'not_applicable' };
+    const { triggers } = currentDetail.data;
+    return triggers.length
+      ? { status: 'eligible', triggers }
+      : { status: 'story_only' };
+  }, [ready, graph, step, currentDetail]);
   const openAtEntityExample = useCallback(
     (entityId: string) => {
       if (ready) {
@@ -271,7 +298,7 @@ export const useStoryPlayback = ({
     ],
   );
 
-  const sandboxKey = useMemo(() => ({}), [requestKey, step]);
+  const attempt = useRef(0);
   const [trial, setTrial] = useState<{
     key: object;
     evaluation?: WhatIfTriggerEvaluation;
@@ -280,24 +307,34 @@ export const useStoryPlayback = ({
   }>();
   const activeTrial = trial?.key === sandboxKey ? trial : undefined;
   const activeEvaluation = activeTrial?.evaluation;
-  const resetSceneTrial = useCallback(() => setTrial(undefined), []);
-  const selectWhatIfTrigger = (trigger: WhatIfTrigger) => {
+  const resetSceneTrial = useCallback(() => {
+    attempt.current++;
+    setTrial(undefined);
+  }, []);
+  const selectWhatIfTrigger = async (trigger: WhatIfTrigger) => {
     if (!ready || !graph || whatIfCapability?.status !== 'eligible') return;
     const selected = whatIfCapability.triggers.find(
       ({ id }) => id === trigger.id,
     );
     if (!selected) return;
-    if (selected === activeEvaluation?.trigger) {
+    if (selected.id === activeEvaluation?.trigger.id) {
       resetSceneTrial();
       return;
     }
+    const ticket = ++attempt.current;
     try {
-      setTrial({
-        key: sandboxKey,
-        evaluation: evaluateWhatIfTrigger(graph, flow, step, selected),
+      const { evaluation } = await api.simulate({
+        rootPath,
+        revision,
+        document,
+        flow,
+        step,
+        triggerId: selected.id,
       });
+      if (ticket === attempt.current) setTrial({ key: sandboxKey, evaluation });
     } catch (cause) {
-      setTrial({ key: sandboxKey, error: messageOf(cause) });
+      if (ticket === attempt.current)
+        setTrial({ key: sandboxKey, error: messageOf(cause) });
     }
   };
   const hasSandboxBreach = hasWhatIfBreach(activeEvaluation);
@@ -404,7 +441,7 @@ export const useStoryPlayback = ({
     journeyPreview,
     projection,
     loading,
-    error,
+    error: error ?? currentDetail?.error,
     stale,
     ready,
     stepCount: localSteps.length,

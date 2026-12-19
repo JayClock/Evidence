@@ -49,7 +49,6 @@ export const EVIDENCE_IPC_CHANNELS = {
   projectsResolveDefaultPath: 'evidence:projects:resolve-default-path',
   openEditorWindow: 'evidence:project:open-editor-window',
 
-  deliveryLivePreview: 'evidence:project:delivery-live-preview',
   artifactStatus: 'evidence:project:artifact-status',
   readArtifactStatus: 'evidence:project:read-artifact-status',
 } as const;
@@ -72,14 +71,6 @@ export const EVIDENCE_AGENT_IPC_CHANNELS = {
   report: 'evidence:sensor:report',
 } as const;
 
-export const CHAIN_DEBUG_IPC_CHANNELS = {
-  startSession: 'evidence:chain-debug:start',
-  invoke: 'evidence:chain-debug:invoke',
-  resetSession: 'chainDebug:resetSession',
-  stopSession: 'evidence:chain-debug:stop',
-} as const;
-
-/** The only surface the renderer can reach: no `ipcRenderer`, no `fs`. */
 export interface EvidenceDesktopApi {
   aiConfig: EvidenceAiConfigApi;
   settings: EvidenceSettingsApi;

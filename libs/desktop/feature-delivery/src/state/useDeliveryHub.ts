@@ -37,12 +37,13 @@ export const useDeliveryHub = (
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const run = async (
+      ticket: number,
       revision: number,
       request: Promise<LiveDeliveryResult>,
     ) => {
       try {
         const result = await request;
-        if (revision !== generation) return;
+        if (ticket !== generation) return;
         if (!result.success) throw new Error(result.error);
         if (result.analysis.revision !== revision)
           throw new Error('API 预览版本不匹配。');
@@ -50,16 +51,17 @@ export const useDeliveryHub = (
         setAnalysis(result.analysis);
         setStale(false);
       } catch (cause) {
-        if (revision !== generation) return;
+        if (ticket !== generation) return;
         const message = cause instanceof Error ? cause.message : String(cause);
         setAnalysis(null);
         setError(message);
       } finally {
-        if (revision === generation) setLoading(false);
+        if (ticket === generation) setLoading(false);
       }
     };
     const refresh = (notice: string | null = null) => {
-      const revision = ++generation;
+      const ticket = ++generation;
+      const revision = session.revision();
 
       setStale(true);
       setLoading(true);
@@ -68,6 +70,7 @@ export const useDeliveryHub = (
       timer = setTimeout(
         () =>
           void run(
+            ticket,
             revision,
             api.deliveryLivePreview({
               rootPath,

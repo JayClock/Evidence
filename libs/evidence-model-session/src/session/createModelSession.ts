@@ -65,7 +65,10 @@ export interface ModelSession {
   canRedo(): boolean;
   dispatch<TName extends ModelOperatorName>(
     command: OperatorCommand<TName>,
-    options?: { rationale?: string },
+    options?: {
+      rationale?: string;
+      beforeCommit?: (document: DomainModelDocument) => void;
+    },
   ): OperatorDispatchResult<TName>;
   /** Suspend local writes while an external writer owns the document. Selection remains local. */
   isDocumentLocked(): boolean;
@@ -234,7 +237,10 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
   };
   const dispatch = <TName extends ModelOperatorName>(
     command: OperatorCommand<TName>,
-    options?: { rationale?: string },
+    options?: {
+      rationale?: string;
+      beforeCommit?: (document: DomainModelDocument) => void;
+    },
   ): OperatorDispatchResult<TName> => {
     assertWritable();
     const {
@@ -249,6 +255,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       createdEntities,
     } = executeOperator<TName>(document, command, maintainReads);
     if (!patches.length) return { result, document, transaction: null };
+    options?.beforeCommit?.(next);
     const transaction: ModelTransaction<'ui'> = {
       operator,
       source: 'ui',

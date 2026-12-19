@@ -482,6 +482,9 @@ importers:
       '@evidence/model-io':
         specifier: workspace:*
         version: link:../../libs/evidence-model-io
+      '@evidence/runtime':
+        specifier: workspace:*
+        version: link:../../libs/evidence-runtime
       '@evidence/sensors':
         specifier: workspace:*
         version: link:../../libs/evidence-sensors
@@ -533,6 +536,9 @@ importers:
       '@evidence/api':
         specifier: workspace:*
         version: link:../../evidence-api
+      '@evidence/fulfillment':
+        specifier: workspace:*
+        version: link:../../evidence-fulfillment
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
@@ -785,6 +791,9 @@ importers:
       '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@evidence/fulfillment':
+        specifier: workspace:*
+        version: link:../../evidence-fulfillment
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core

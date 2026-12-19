@@ -610,6 +610,12 @@ it('promotes a generated read when restricting a role and generates a 403 check'
       session: editorClientForTest(session),
       analysis: {
         ...analysis,
+        readBindings: checks.map((step) => ({
+          ref: read.id + '#' + step.id,
+          routeId: route.id,
+          contextRef: source.primaryContextRef,
+          allowedPartyRoleRefs: checks.map((c) => c.actorRef),
+        })),
         reviewRoutes: [route],
         acceptanceFlows: [
           {

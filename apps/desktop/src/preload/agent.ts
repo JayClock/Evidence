@@ -155,6 +155,8 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
   };
   return {
     api,
+    owner,
+    query,
     bind(rootPath: string, handle: string, revision: number) {
       if (current?.handle !== handle)
         settle({ success: false, error: '工作区已关闭。' });

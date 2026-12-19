@@ -1,8 +1,4 @@
 import { z } from 'zod';
-import {
-  isDomainModelDocumentShape,
-  type DomainModelDocument,
-} from '@evidence/schema';
 import type {
   CallReceipt,
   ChainSnapshot,
@@ -27,7 +23,8 @@ export const ChainTargetSchema = z.discriminatedUnion('mode', [
 export const ChainStartSchema = z.strictObject({
   id: ChainSessionIdSchema,
   rootPath: z.string().min(1),
-  document: z.custom<DomainModelDocument>(isDomainModelDocumentShape),
+
+  revision: z.int().nonnegative(),
   flowId: ref,
   target: ChainTargetSchema,
 });

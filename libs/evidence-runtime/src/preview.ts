@@ -1,3 +1,4 @@
+import { bindReadStories } from '@evidence/api/delivery';
 import { checkNativeApiSensor } from '@evidence/sensors';
 import {
   acceptanceReviewOf,
@@ -67,7 +68,15 @@ export async function previewDelivery(input: {
     outcome.uncoveredCapabilities,
   );
 
+  const { bindings } = bindReadStories(input.document, candidate.routes);
+  const readBindings = Array.from(bindings, ([ref, route]) => ({
+    ref,
+    routeId: route.id,
+    contextRef: route.contextRef,
+    allowedPartyRoleRefs: route.allowedPartyRoleRefs,
+  }));
   return {
+    readBindings,
     revision: input.revision,
     modelDigest: outcome.snapshot.digests.model,
     baseModelDigest: diff?.baseModelDigest ?? null,

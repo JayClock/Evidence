@@ -1,13 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { createDomainGraph, resolveStoryTraces } from '@evidence/model-core';
-import { evaluateWhatIfTrigger } from '@evidence/fulfillment';
+import {
+  type DomainGraph,
+  type FlowStepTrace,
+  createDomainGraph,
+  resolveStoryTraces,
+} from '@evidence/model-core';
+import {
+  buildDeterministicWhatIfTriggers,
+  evaluateWhatIfTrigger,
+  type WhatIfTraceInput,
+} from '@evidence/fulfillment';
 import { isFulfillmentRequest } from '@evidence/schema';
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
   createDesktopStoryFixture,
   storyFlow,
 } from '@evidence/desktop-testing/story';
-import { evaluateWhatIfCapability, hasWhatIfBreach } from './whatIfCapability';
+import { type WhatIfCapability, hasWhatIfBreach } from './whatIfCapability';
 
 const baseFlow = storyFlow();
 const { steps } = baseFlow;
@@ -154,3 +163,16 @@ describe('What-If capability', () => {
     );
   });
 });
+
+function evaluateWhatIfCapability(
+  graph: DomainGraph,
+  flow: WhatIfTraceInput,
+  step: FlowStepTrace,
+): WhatIfCapability {
+  const entity = graph.getEntity(step.entityId);
+  if (!isFulfillmentRequest(entity)) return { status: 'not_applicable' };
+  const triggers = buildDeterministicWhatIfTriggers(graph, flow, step);
+  return triggers.length
+    ? { status: 'eligible', triggers }
+    : { status: 'story_only' };
+}

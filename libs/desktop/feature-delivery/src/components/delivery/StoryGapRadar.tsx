@@ -335,6 +335,7 @@ export function StoryGapRadar({
                 session={session}
                 story={readStory}
                 routeId={current.id}
+                bindings={analysis.readBindings ?? []}
                 disabled={disabled}
               />
             )}

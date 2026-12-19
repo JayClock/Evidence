@@ -1,3 +1,7 @@
+import {
+  resolveEffectiveRoutes,
+  buildDeliveryRoutes,
+} from '@evidence/api/delivery';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStorySynthesizer } from '@evidence/agent/browser';
 import {
@@ -281,10 +285,33 @@ export async function openEditor(
                 ? request.params.operator
                 : 'resolve_assumptions';
             // executeOperator performs the registry lookup and validates the operator-specific input.
-            const { transaction } = model.dispatch({
-              operator,
-              input: request.params.input,
-            } as OperatorCommand);
+            const { transaction } = model.dispatch(
+              {
+                operator,
+                input: request.params.input,
+              } as OperatorCommand,
+              {
+                beforeCommit(next) {
+                  if (
+                    operator !== 'upsert_stories' ||
+                    next.readStories === before.readStories
+                  )
+                    return;
+                  const routes = buildDeliveryRoutes(next);
+                  const conflicts = (doc: DomainModelDocument) =>
+                    resolveEffectiveRoutes(doc, routes)
+                      .diagnostics.filter(
+                        (d) => d.code === 'API_READ_ROLE_CONFLICT',
+                      )
+                      .map((d) => d.targetRef);
+                  const after = conflicts(next);
+                  if (!after.length) return;
+                  const existing = new Set(conflicts(before));
+                  if (after.some((ref) => !existing.has(ref)))
+                    fail('API_READ_ROLE_CONFLICT');
+                },
+              },
+            );
             if (transaction)
               receipt.data = { createdIds: transaction.createdIds };
             break;

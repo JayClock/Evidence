@@ -1,9 +1,5 @@
-import { useMemo, useState } from 'react';
-import {
-  bindReadStories,
-  buildDeliveryRoutes,
-  resolveEffectiveRoutes,
-} from '@evidence/api/delivery';
+import { useState } from 'react';
+import type { ReadRouteBinding } from '@evidence/desktop-contracts/delivery';
 import type { EditorClient } from '@evidence/model-session';
 import type { ReadStoryAST } from '@evidence/schema';
 import { Checkbox } from '@evidence/desktop-ui-kit';
@@ -46,24 +42,22 @@ export function ReadStoryRoles({
   session,
   story,
   routeId,
+  bindings,
   disabled,
 }: {
   session: EditorClient;
   story: ReadStoryAST;
   routeId: string;
+  bindings: readonly ReadRouteBinding[];
   disabled: boolean;
 }) {
   const [error, setError] = useState('');
   const model = session.getDocument();
-  const routes = useMemo(() => buildDeliveryRoutes(model), [model]);
-  const { bindings } = useMemo(
-    () => bindReadStories({ ...model, readStories: [story] }, routes),
-    [model, story, routes],
+  const matched = bindings.filter((row) => row.routeId === routeId);
+  const checks = story.steps.filter((step) =>
+    matched.some((row) => row.ref === story.id + '#' + step.id),
   );
-  const checks = story.steps.filter(
-    (s) => bindings.get(`${story.id}#${s.id}`)?.id === routeId,
-  );
-  const route = routes.find((r) => r.id === routeId);
+  const route = matched[0];
   if (!checks.length || !route) return null;
   const ids = new Set(checks.map((s) => s.id));
   const allowed = new Set(checks.map((s) => s.actorRef));
@@ -82,26 +76,19 @@ export function ReadStoryRoles({
     if (disabled || model !== session.getDocument()) return;
     try {
       const updated = withReader(story, ids, actor, allow);
-      const planned = {
-        ...model,
-        readStories: model.readStories.map((s) =>
-          s.id === story.id ? updated : s,
-        ),
-      };
-      const { diagnostics } = resolveEffectiveRoutes(planned, routes);
-      if (
-        diagnostics.some(
-          (d) => d.code === 'API_READ_ROLE_CONFLICT' && d.targetRef === routeId,
-        )
-      )
-        throw new Error('该角色还受其他故事或生命周期约束，请先核对接口溯源。');
       await session.requestEdit({
         operator: 'upsert_stories',
         input: { stories: [{ kind: 'read', story: updated }] },
       });
       setError('');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(
+        String(cause).includes('API_READ_ROLE_CONFLICT')
+          ? '该角色还受其他故事或生命周期约束，请先核对接口溯源。'
+          : cause instanceof Error
+            ? cause.message
+            : String(cause),
+      );
     }
   };
   return (

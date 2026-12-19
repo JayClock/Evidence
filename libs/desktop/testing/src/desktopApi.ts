@@ -14,7 +14,15 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import { liveDeliveryPreview } from './liveDelivery';
-import { projectModelStories } from '@evidence/model-core';
+import {
+  buildDeterministicWhatIfTriggers,
+  evaluateWhatIfTrigger,
+} from '@evidence/fulfillment';
+import {
+  previewJourneyStep,
+  createDomainGraph,
+  projectModelStories,
+} from '@evidence/model-core';
 import {
   unconfiguredAgentSessionState,
   type AgentEventPayload,
@@ -308,6 +316,7 @@ export const installDesktopApi = ({
     return {
       revision: live.revision,
       seq: live.revision,
+      flows: projectModelStories(live.document).flows,
       persistedRevision: live.revision,
       sourceDigest: 'test',
       document: live.document,
@@ -757,6 +766,49 @@ export const installDesktopApi = ({
       },
     },
     story: {
+      async compare({ document, checkpointId, flowId, variantId }) {
+        if (!document) throw Error('MISSING_DOCUMENT');
+        const project = (doc: typeof document, targetFlowId: string) =>
+          projectModelStories(doc, { targetFlowId }).selected?.projection;
+        if (variantId)
+          return {
+            before: project(document, flowId),
+            after: project(document, variantId),
+          };
+        const cp = model
+          .getCheckpoints()
+          .find((c) => c.turnId === checkpointId);
+        return cp
+          ? {
+              before: project(cp.beforeDocument, flowId),
+              after: project(cp.afterDocument, flowId),
+            }
+          : {};
+      },
+      async step({ document, flow, step }) {
+        if (!document) throw Error('MISSING_DOCUMENT');
+        return {
+          preview: previewJourneyStep(document, flow, step),
+          triggers: buildDeterministicWhatIfTriggers(
+            createDomainGraph(document),
+            flow,
+            step,
+          ),
+        };
+      },
+      async simulate({ document, flow, step, triggerId }) {
+        if (!document) throw Error('MISSING_DOCUMENT');
+        const graph = createDomainGraph(document);
+        const trigger = buildDeterministicWhatIfTriggers(
+          graph,
+          flow,
+          step,
+        ).find((t) => t.id === triggerId);
+        if (!trigger) throw Error('TRIGGER_NOT_FOUND');
+        return {
+          evaluation: evaluateWhatIfTrigger(graph, flow, step, trigger),
+        };
+      },
       load: async ({ document, preferredFlowId }) => ({
         snapshotId: 'test-story',
         ...(document

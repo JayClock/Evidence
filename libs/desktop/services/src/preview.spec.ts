@@ -1,5 +1,5 @@
 import { synthesizeReadStories } from '@evidence/api/delivery';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import path from 'node:path';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -12,16 +12,7 @@ import type {
   LiveDeliveryInput,
   LiveDeliveryResult,
 } from '@evidence/desktop-contracts/delivery';
-import { EVIDENCE_IPC_CHANNELS } from '@evidence/desktop-contracts/ipc';
-
-const handlers = new Map<string, (...args: unknown[]) => unknown>();
-vi.mock('electron', () => ({
-  ipcMain: {
-    handle: (channel: string, handler: (...args: unknown[]) => unknown) =>
-      handlers.set(channel, handler),
-  },
-}));
-const { registerDeliveryIpc } = await import('./deliveryIpc');
+import { previewDelivery, parseLiveDeliveryInput } from '@evidence/runtime';
 const input = async (): Promise<LiveDeliveryInput> => {
   const document = (
     await readModelRoot(
@@ -38,11 +29,16 @@ const input = async (): Promise<LiveDeliveryInput> => {
     baseDocument: structuredClone(document),
   };
 };
-const invoke = (value: unknown): Promise<LiveDeliveryResult> =>
-  handlers.get(EVIDENCE_IPC_CHANNELS.deliveryLivePreview)!(
-    { sender: {} },
-    value,
-  ) as Promise<LiveDeliveryResult>;
+const invoke = async (value: unknown): Promise<LiveDeliveryResult> => {
+  try {
+    return {
+      success: true,
+      analysis: await previewDelivery(parseLiveDeliveryInput(value)),
+    };
+  } catch (error) {
+    return { success: false, error: String(error), revision: -1 };
+  }
+};
 const exampleInput = async (name: string): Promise<LiveDeliveryInput> => {
   const rootPath = path.resolve(
     import.meta.dirname,
@@ -57,12 +53,8 @@ const exampleInput = async (name: string): Promise<LiveDeliveryInput> => {
   return { rootPath, revision: 1, document, baseDocument: document };
 };
 
-describe('live delivery IPC', () => {
+describe('runtime delivery preview', () => {
   it('previews unsaved edits without exposing a route writer', async () => {
-    registerDeliveryIpc(() => true);
-    expect([...handlers.keys()]).toEqual([
-      EVIDENCE_IPC_CHANNELS.deliveryLivePreview,
-    ]);
     const value = await input();
     value.document.entities.find(
       (entity) => entity.id === '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
@@ -100,7 +92,6 @@ describe('live delivery IPC', () => {
   });
 
   it('projects the same aggregate parents and independent roots as the domain routes', async () => {
-    registerDeliveryIpc(() => true);
     const input = await exampleInput('column-subscription');
     const result = await invoke(input);
     if (result.success) {
@@ -159,7 +150,6 @@ describe('live delivery IPC', () => {
   });
 
   it('uses implicit roots when undeclared and keeps an anchored RFP in its signing channel', async () => {
-    registerDeliveryIpc(() => true);
     const value = await exampleInput('home-renovation');
     const domain = value.document.entities.find(
       ({ id }) => id === 'ae9b898f-3ce9-5244-824f-c7964bb23a20',
@@ -205,7 +195,6 @@ describe('live delivery IPC', () => {
   });
 
   it('projects the domain anchor of a new standalone proposal', async () => {
-    registerDeliveryIpc(() => true);
     const value = await exampleInput('home-renovation');
     const document = structuredClone(value.document);
     const channel = document.entities.find(
@@ -266,7 +255,6 @@ describe('live delivery IPC', () => {
   });
 
   it('includes a shared proposal channel in every signing contract and leaves an unsigned channel independent', async () => {
-    registerDeliveryIpc(() => true);
     const value = await input();
     const channelId = '35c9520e-e827-5d80-9f42-d2a4e1ad217f';
     const channel = value.document.entities.find(({ id }) => id === channelId)!;
@@ -304,7 +292,6 @@ describe('live delivery IPC', () => {
   });
 
   it('projects a remedy, its named wire examples and its conditional HAL entrance', async () => {
-    registerDeliveryIpc(() => true);
     const { document } = await readModelRoot(
       path.resolve(
         import.meta.dirname,
@@ -424,7 +411,6 @@ describe('live delivery IPC', () => {
   });
 
   it('keeps a malformed model envelope out and reports an attributed draft diagnostic without diffing', async () => {
-    registerDeliveryIpc(() => true);
     expect(await invoke(null)).toMatchObject({ success: false });
     const value = await input();
     const edge = value.document.relationships.find(
@@ -444,7 +430,6 @@ describe('live delivery IPC', () => {
 });
 
 it('shows only operations with provenance and active gaps', async () => {
-  registerDeliveryIpc(() => true);
   const result = await invoke(await exampleInput('commodity-rfp'));
   expect(result.success).toBe(true);
   if (!result.success) return;
@@ -470,7 +455,6 @@ it('uses the configured auth policy for preview before a release exists', async 
     await writeWorkspaceConfig(workspace.root, {
       delivery: { auth: { scheme: 'bearer' } },
     });
-    registerDeliveryIpc((_sender, root) => root === workspace.root);
     const rootPath = workspace.root;
     await expect(invoke({ ...preview, rootPath })).resolves.toMatchObject({
       success: true,

@@ -2,11 +2,10 @@ import { workspaceBridge, runtimeChannels } from '../workspaceBridge';
 import { agentClient } from './agent';
 import { EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI } from '@evidence/desktop-contracts/aiConfig';
 import {
-  CHAIN_DEBUG_IPC_CHANNELS as DEBUG,
   EVIDENCE_IPC_CHANNELS as WORKSPACE,
   type EvidenceDesktopApi,
 } from '@evidence/desktop-contracts/ipc';
-import { STORY_IPC_CHANNELS as STORY } from '@evidence/desktop-contracts/story';
+import { workspaceQueries } from './queries';
 import { EVIDENCE_MCP_IPC_CHANNELS as MCP } from '@evidence/desktop-contracts/mcpIpc';
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 
@@ -36,13 +35,9 @@ const bridge = workspaceBridge(
   subscribe(runtimeChannels.event),
 );
 const agent = agentClient(bridge);
+const queries = workspaceQueries(agent, bridge);
 const api: EvidenceDesktopApi = {
-  chainDebug: {
-    startSession: request(DEBUG.startSession),
-    invoke: request(DEBUG.invoke),
-    resetSession: request(DEBUG.resetSession),
-    stopSession: request(DEBUG.stopSession),
-  },
+  chainDebug: queries.chainDebug,
   aiConfig: {
     getStatus: query(AI.getStatus),
     reload: query(AI.reload),
@@ -100,13 +95,11 @@ const api: EvidenceDesktopApi = {
         initialPrompt,
         startAiDraft,
       ),
-    deliveryLivePreview: request(WORKSPACE.deliveryLivePreview),
+    deliveryLivePreview: queries.preview,
     readArtifactStatus: request(WORKSPACE.readArtifactStatus),
     onArtifactStatus: subscribe(WORKSPACE.artifactStatus),
   },
-  story: {
-    load: request(STORY.LOAD),
-  },
+  story: queries.story,
   agent: agent.api,
   mcp: {
     getStatus: query(MCP.status),

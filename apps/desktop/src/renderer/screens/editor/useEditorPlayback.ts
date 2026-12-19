@@ -4,11 +4,7 @@ import type {
   FlowSimulationSnapshot,
 } from '@evidence/canvas-interaction';
 import type { FlowPlaybackControls } from '@evidence/desktop-feature-canvas';
-import {
-  projectModelStories,
-  storyActKeyOf,
-  type EntityStoryRef,
-} from '@evidence/model-core';
+import { storyActKeyOf, type EntityStoryRef } from '@evidence/model-core';
 import { canonicalStepRef, type ContextKind } from '@evidence/schema';
 import {
   disputeStepIn,
@@ -43,10 +39,8 @@ export const useEditorPlayback = (
     selectedScope,
     setSelectedScope,
   } = surfaces;
-  const localFlows = useMemo(
-    () => projectModelStories(state.document).flows,
-    [state.document],
-  );
+  const localFlows = state.flows;
+  const revision = state.persistenceRevision;
   const primary =
     localFlows.find(
       ({ kind, source, journey }) =>
@@ -124,6 +118,7 @@ export const useEditorPlayback = (
     api: window.evidenceAPI.story,
     rootPath: project.rootPath,
     document: state.document,
+    revision,
     enabled: selectedFlowId !== null && state.persistence.kind !== 'conflict',
     flowId: selectedFlowId,
     stepSequence: activeFlowStep,

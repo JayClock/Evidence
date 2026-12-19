@@ -66,9 +66,6 @@
       "path": "../../libs/evidence-canvas-interaction/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/evidence-api/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/evidence-agent/tsconfig.lib.json"
     },
     {
@@ -81,10 +78,16 @@
       "path": "../../libs/evidence-model-io/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/evidence-runtime/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/desktop/testing/tsconfig.lib.json"
     },
     {
       "path": "../../libs/evidence-delivery-pipeline/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/evidence-api/tsconfig.lib.json"
     }
   ]
 }

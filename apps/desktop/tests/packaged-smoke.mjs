@@ -6,7 +6,6 @@ import {
   cp,
   mkdir,
   mkdtemp,
-  readdir,
   readFile,
   realpath,
   rm,
@@ -607,7 +606,7 @@ async function run() {
 
   const preview = await editor.evaluate(
     (input) => window.evidenceAPI.projects.deliveryLivePreview(input),
-    { rootPath: workspace, revision: 0, document, baseDocument: document },
+    { rootPath: workspace, revision: 0 },
   );
   assert(preview.success, preview.error);
   assert.deepEqual(preview.analysis.diff?.changes, []);
@@ -621,59 +620,57 @@ async function run() {
     ),
   );
   const readJson = async (file) => JSON.parse(await readFile(file, 'utf8'));
-  const readSection = async (section) => {
-    const dir = path.join(fixture, section);
-    return Promise.all(
-      (await readdir(dir))
-        .filter((name) => name.endsWith('.json'))
-        .sort()
-        .map((name) => readJson(path.join(dir, name))),
-    );
-  };
-  const chainDocument = {
-    manifest: await readJson(path.join(fixture, 'model.json')),
-    entities: await readSection('entities'),
-    relationships: await readSection('relationships'),
-    rules: await readSection('rules'),
-    stories: await readSection('stories'),
-    readStories: await readSection('read-stories'),
-    journeys: [],
-  };
-  const chainResults = await editor.evaluate(
-    async ({ document, rootPath, instanceIds }) => {
-      const chain = window.evidenceAPI.chainDebug;
-      if ('exportSuite' in chain)
-        throw new Error('Manual chain export is still exposed');
-      const results = [];
-      for (const instanceId of instanceIds) {
-        const model = structuredClone(document);
-        const story = model.stories[0];
-        story.steps[0].values.id = instanceId;
+  const chainResults = [];
+  for (const instanceId of ['agreement-001', 'agreement-2', 'contract-003']) {
+    const rootPath = path.join(temp, 'chain-' + instanceId);
+    const model = path.join(rootPath, '.evidence', 'model');
+    await cp(fixture, model, { recursive: true });
+    const file = path.join(model, 'stories/story--payment.json');
+    const story = JSON.parse(await readFile(file, 'utf8'));
+    story.steps[0].values.id = instanceId;
+    await writeFile(file, JSON.stringify(story, null, 2));
+    const [page] = await Promise.all([
+      context.waitForEvent('page'),
+      editor.evaluate(
+        (root) => window.evidenceAPI.projects.openEditorWindow(root),
+        rootPath,
+      ),
+    ]);
+    await page.locator('[data-node-id]').first().waitFor();
+    const receipt = await page.evaluate(
+      async ({ rootPath, flowId }) => {
+        const chain = window.evidenceAPI.chainDebug;
+        if ('exportSuite' in chain)
+          throw Error('Manual chain export is still exposed');
         const id = crypto.randomUUID();
         try {
           const snapshot = await chain.startSession({
-            document: model,
-            flowId: story.id,
-            id,
             rootPath,
+            revision: 0,
+            flowId,
+            id,
             target: { mode: 'stub' },
           });
           const entry = snapshot.steps.find(({ url }) => url);
-          if (!entry) throw new Error('No runnable chain entry');
+          if (!entry) throw Error('No runnable chain entry');
           const { receipt } = await chain.invoke({ id, stepRef: entry.ref });
-          results.push({ instanceId, receipt });
+          const reset = await chain.resetSession(id);
+          if (reset.steps.some((step) => step.receipt))
+            throw Error('Chain reset kept a receipt');
+          return receipt;
         } finally {
           await chain.stopSession(id);
         }
-      }
-      return results;
-    },
-    {
-      rootPath: workspace,
-      document: chainDocument,
-      instanceIds: ['agreement-001', 'agreement-2', 'contract-003'],
-    },
-  );
+      },
+      { rootPath, flowId: story.id },
+    );
+    chainResults.push({ instanceId, receipt });
+    await Promise.all([
+      page.waitForEvent('close'),
+      page.close({ runBeforeUnload: true }),
+    ]);
+  }
+  await editor.bringToFront();
   for (const { instanceId, receipt } of chainResults) {
     assert.deepEqual(receipt.driftIssues ?? [], []);
     assert(receipt.passed, JSON.stringify(receipt));

@@ -50,6 +50,7 @@
   },
   "dependencies": {
     "@evidence/desktop-contracts": "workspace:*",
+    "@evidence/fulfillment": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-session": "workspace:*",
     "@evidence/schema": "workspace:*",
