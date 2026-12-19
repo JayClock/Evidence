@@ -23,6 +23,7 @@ import {
   type AuthProfiles,
 } from './authProfiles.js';
 export { parseAuthProfiles, type AuthProfiles } from './authProfiles.js';
+export type { StubContract } from './stubs/loadStubContracts.js';
 export type { AcceptanceGate } from '../suite/selection.js';
 export type { DriftIssue } from './driftInspector.js';
 
