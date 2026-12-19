@@ -17,6 +17,8 @@ import { createAppPreferences } from './appPreferences';
 import { registerSettingsIpc } from './settingsIpc';
 import { EVIDENCE_IPC_CHANNELS } from '@evidence/desktop-contracts/ipc';
 import { rendererResponse } from './rendererProtocol';
+import { createCliSupervisor } from './cliSupervisor';
+import { registerWorkspaceRuntimeIpc } from './workspaceRuntimeIpc';
 import { importLoginEnvironment } from './shellEnv';
 
 import { EVIDENCE_MCP_IPC_CHANNELS } from '@evidence/desktop-contracts/mcpIpc';
@@ -76,6 +78,24 @@ const startApplication = async (): Promise<void> => {
   });
 
   const preferences = createAppPreferences(userData, app.getPath('documents'));
+  const cliDirectory = app.isPackaged
+    ? path.join(process.resourcesPath, 'cli-host')
+    : path.resolve(__dirname, '../../../dist/cli-host');
+  const cliSupervisor = createCliSupervisor({
+    directory: cliDirectory,
+    executable: process.execPath,
+    drafts: path.join(userData, 'drafts'),
+    native: path.join(
+      process.resourcesPath,
+      'oasdiff',
+      process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff',
+    ),
+  });
+  const disposeRuntimeIpc = registerWorkspaceRuntimeIpc(cliSupervisor);
+  app.once('will-quit', () => {
+    disposeRuntimeIpc();
+    void cliSupervisor.shutdown();
+  });
   let mcpEndpoint: string | undefined;
   const headlessEntry = path.join(__dirname, 'headless.js');
   const cipher =

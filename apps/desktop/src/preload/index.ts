@@ -86,6 +86,24 @@ const api: EvidenceDesktopApi = {
         startAiDraft,
       ),
     deliveryLivePreview: request(WORKSPACE.deliveryLivePreview),
+    runtime: {
+      attach: (rootPath, readOnly) =>
+        ipcRenderer.invoke(
+          WORKSPACE.workspaceRuntimeAttach,
+          rootPath,
+          readOnly,
+        ),
+      request: (handle, method, params = {}) =>
+        ipcRenderer.invoke(
+          WORKSPACE.workspaceRuntimeInvoke,
+          handle,
+          method,
+          params,
+        ),
+      close: (handle, discard = false) =>
+        ipcRenderer.invoke(WORKSPACE.workspaceRuntimeClose, handle, discard),
+      onEvent: subscribe(WORKSPACE.workspaceRuntimeEvent),
+    },
     readArtifactStatus: request(WORKSPACE.readArtifactStatus),
     onArtifactStatus: subscribe(WORKSPACE.artifactStatus),
   },

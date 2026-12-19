@@ -25,6 +25,7 @@ export interface CliOptions {
   directory: string;
   executable: string;
   drafts: string;
+  resolveLaunchSpec?: (directory: string) => Promise<unknown>;
   native: string;
   onEvent?: (event: RuntimeEvent) => void;
   onExit?: () => void;
@@ -59,6 +60,7 @@ export async function launchCli(options: CliOptions) {
       throw Error('HOST_RESOURCE_MISMATCH');
   const env: NodeJS.ProcessEnv = {
     ELECTRON_RUN_AS_NODE: '1',
+    EVIDENCE_DESKTOP_HOST: '1',
     EVIDENCE_DRAFTS_DIR: drafts,
     EVIDENCE_OASDIFF_BIN: native,
     PATH: '',
@@ -81,9 +83,29 @@ export async function launchCli(options: CliOptions) {
       env,
       cwd: directory,
       windowsHide: true,
-      stdio: ['pipe', 'pipe', 'ignore'],
+      stdio: ['pipe', 'pipe', 'ignore', 'ipc'],
     },
   );
+  if (!child.stdin || !child.stdout) {
+    child.kill();
+    throw Error('CLI_PIPE_UNAVAILABLE');
+  }
+  const { stdin: input, stdout: output } = child;
+  child.on('message', (value: unknown) => {
+    const { id, directory } = value as { id: string; directory: string };
+    if (
+      typeof id !== 'string' ||
+      typeof directory !== 'string' ||
+      !path.isAbsolute(directory)
+    )
+      return;
+    const reply = (selection?: unknown) => {
+      if (child.connected) child.send({ id, selection }, () => undefined);
+    };
+    void Promise.resolve()
+      .then(() => options.resolveLaunchSpec?.(directory))
+      .then(reply, () => reply());
+  });
   const waiting = new Map<number, Waiter>();
   let id = 0,
     dead = false;
@@ -103,8 +125,8 @@ export async function launchCli(options: CliOptions) {
   }
   child.once('error', lost);
   child.once('close', lost);
-  child.stdin.on('error', lost);
-  child.stdout.on('error', lost);
+  input.on('error', lost);
+  output.on('error', lost);
   let parts: Buffer[] = [];
   let key = '';
   function receive(input: Buffer) {
@@ -161,7 +183,7 @@ export async function launchCli(options: CliOptions) {
   }
   const frame = Buffer.allocUnsafe(MAX_FRAME_BYTES);
   let length = 0;
-  child.stdout.on('data', (bytes: Buffer) => {
+  output.on('data', (bytes: Buffer) => {
     try {
       for (let i = 0; i < bytes.length; ) {
         const n = bytes.indexOf(10, i);
@@ -182,7 +204,7 @@ export async function launchCli(options: CliOptions) {
   async function call(method: Method, params: unknown = {}): Promise<Result> {
     if (dead) throw Error('CLI_DISCONNECTED');
     if (!supported.includes(method)) throw Error('CAPABILITY_UNAVAILABLE');
-    if (waiting.size >= 64 || child.stdin.writableLength > MAX_FRAME_BYTES)
+    if (waiting.size >= 64 || input.writableLength > MAX_FRAME_BYTES)
       throw Error('CLI_BUSY');
     const request = parseRequest({ jsonrpc: '2.0', id: ++id, method, params });
     const line = JSON.stringify(request);
@@ -195,7 +217,7 @@ export async function launchCli(options: CliOptions) {
         reject,
         timer: setTimeout(lost, method === 'initialize' ? 15000 : 120000),
       });
-      child.stdin.write(line + '\n');
+      input.write(line + '\n');
     });
   }
   try {
@@ -224,7 +246,7 @@ export async function launchCli(options: CliOptions) {
     exit,
     async shutdown() {
       if (!dead) await call('shutdown');
-      child.stdin.end();
+      input.end();
       await exit;
     },
   };

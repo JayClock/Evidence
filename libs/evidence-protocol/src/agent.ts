@@ -155,3 +155,17 @@ export interface PatchTransaction extends CommittedOperatorTransaction {
 export type McpWriteSettlement = ModelPatchResult & {
   transaction?: PatchTransaction;
 };
+export const CanvasSelectionSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('none') }).strict(),
+  z
+    .object({ kind: z.literal('relationship'), edgeId: DomainIdSchema })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('entities'),
+      nodeIds: EntityIdSchema.array().min(1).readonly(),
+      primaryId: EntityIdSchema,
+      attributeName: z.string().nullable(),
+    })
+    .strict(),
+]);

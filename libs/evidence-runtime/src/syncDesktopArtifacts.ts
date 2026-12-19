@@ -13,6 +13,7 @@ import {
 
 export type DesktopArtifactOptions = WorkspacePipelineTools & {
   fingerprint?: WorkspaceModelFingerprint;
+  publish?: (commit: () => Promise<boolean>) => Promise<boolean>;
   runSensors?: SensorsEngine['runFullSensors'];
 };
 
@@ -23,6 +24,7 @@ export async function syncDesktopArtifacts({
   update,
   runSensors,
   fingerprint,
+  publish,
   ...tools
 }: DesktopArtifactOptions & {
   workspace: ReturnType<typeof workspacePaths>;
@@ -41,7 +43,8 @@ export async function syncDesktopArtifacts({
   if (saved.sourceDigest !== sourceDigest || !isCurrent()) return;
   const { document } = saved;
   await syncWorkspacePipeline({
-    publish: (commit) => withWorkspaceLease([workspace.root], commit),
+    publish:
+      publish ?? ((commit) => withWorkspaceLease([workspace.root], commit)),
     rulePaths: saved.rulePaths,
     workspace,
     document,

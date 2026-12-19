@@ -87,6 +87,40 @@ export async function serve(
       });
     return pending;
   }
+  // Electron uses a separate inherited IPC pipe for launch material. No launch
+  // parameters or credentials are accepted by the public JSON-RPC transport.
+  const automated = process.env.EVIDENCE_DESKTOP_HOST === '1' && !!process.send;
+  const agent = agentPorts();
+  if (automated)
+    agent.resolveLaunchSpec = (directory) =>
+      new Promise((resolve, reject) => {
+        const id = randomUUID();
+        const cleanup = () => {
+          clearTimeout(timer);
+          process.off('message', receive);
+          process.off('disconnect', failed);
+        };
+        const failed = () => {
+          cleanup();
+          reject(Error('AI_NOT_CONFIGURED'));
+        };
+        function receive(value: unknown) {
+          const response = value as {
+            id: string;
+            selection?: import('@evidence/runtime').AgentLaunchSelection;
+          };
+          if (response?.id !== id) return;
+          cleanup();
+          if (response.selection) resolve(response.selection);
+          else failed();
+        }
+        const timer = setTimeout(failed, 30000);
+        process.on('message', receive);
+        process.once('disconnect', failed);
+        process.send?.({ id, directory }, (error: Error | null) => {
+          if (error) failed();
+        });
+      });
   const host = createRuntimeHost(
     (message) => {
       try {
@@ -96,7 +130,8 @@ export async function serve(
       }
     },
     {
-      agent: agentPorts(),
+      automated,
+      agent,
       drafts: process.env.EVIDENCE_DRAFTS_DIR,
       templates: templates ?? process.env.EVIDENCE_STARTERS_DIR,
     },

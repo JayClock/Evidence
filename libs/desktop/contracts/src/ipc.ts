@@ -51,6 +51,10 @@ export const EVIDENCE_IPC_CHANNELS = {
 
   deliveryLivePreview: 'evidence:project:delivery-live-preview',
   artifactStatus: 'evidence:project:artifact-status',
+  workspaceRuntimeAttach: 'evidence:runtime:attach',
+  workspaceRuntimeInvoke: 'evidence:runtime:invoke',
+  workspaceRuntimeClose: 'evidence:runtime:close',
+  workspaceRuntimeEvent: 'evidence:runtime:event',
   readArtifactStatus: 'evidence:project:read-artifact-status',
 } as const;
 
@@ -126,6 +130,19 @@ export interface EvidenceDesktopApi {
       input: LiveDeliveryInput,
     ) => Promise<LiveDeliveryResult>;
 
+    runtime?: {
+      attach: (
+        rootPath: string,
+        readOnly?: boolean,
+      ) => Promise<Record<string, unknown>>;
+      request: (
+        handle: string,
+        method: string,
+        params?: Record<string, unknown>,
+      ) => Promise<unknown>;
+      close: (handle: string, discard?: boolean) => Promise<void>;
+      onEvent: (listener: (event: unknown) => void) => () => void;
+    };
     readArtifactStatus: (
       persistenceId: string,
     ) => Promise<ArtifactStatus | null>;

@@ -1,5 +1,6 @@
 import { startEvidenceMcpHttp, EvidenceMcpError } from '@evidence/mcp';
 import type {
+  LiveModelInput,
   AgentTurnFocus,
   PatchTransaction,
 } from '@evidence/protocol/agent';
@@ -36,7 +37,7 @@ export function createWorkspaceAgent(
     approve: approvals.request,
     mcpEndpoint: () => bridge?.endpoint,
     transport: {
-      publishSessionState: () => undefined,
+      publishSessionState: (state) => notify('', { state }),
       publishReport: (report) => {
         if (active) notify(active, { report });
       },
@@ -46,13 +47,55 @@ export function createWorkspaceAgent(
       publishPatch: () => undefined,
     },
   });
+  async function connect() {
+    bridge ??= await startEvidenceMcpHttp({
+      ownsSessionToken: runtime.ownsToken,
+      async handleRequest(request, context) {
+        if (
+          !context.sessionToken ||
+          !runtime.ownsToken(context.sessionToken) ||
+          !active
+        )
+          throw new EvidenceMcpError('NO_ACTIVE_PROJECT', 'SESSION_CLOSED');
+        if (request.method === 'commit_model_operator')
+          return runtime.requestSessionPatch(
+            request.request,
+            context.sessionToken,
+          );
+        if (request.method === 'get_canvas_screenshot')
+          throw new EvidenceMcpError('SCREENSHOT_FAILED', 'CANVAS_UNAVAILABLE');
+        const value = await runtime.handleMcpRead(request, context);
+        if (value === undefined) throw Error('METHOD_NOT_FOUND');
+        return value;
+      },
+    });
+  }
+  function synchronize(feedback?: LiveModelInput['feedback']) {
+    const { document, revision } = editor.snapshot();
+    runtime.notifyModelChanged(
+      { rootPath: editor.root, document, revision, baseDocument: baseline },
+      feedback,
+    );
+  }
+  synchronize();
   return {
+    synchronize,
+    runSensors: runtime.runSensors,
+    latestReport: runtime.latestReport,
+    state: runtime.getSessionState,
+    setCanvasSelection: runtime.setCanvasSelection,
+    configure: runtime.setConfigOption,
+    async warm() {
+      await connect();
+      return runtime.warm({ force: true });
+    },
     resolve: approvals.resolve,
     async run(
       taskId: string,
       prompt: string,
       signal: AbortSignal,
       focus?: AgentTurnFocus,
+      retryOfTurnId?: string,
     ) {
       if (active) throw Error('TURN_BUSY');
       const { readOnly, document, revision } = editor.snapshot();
@@ -65,30 +108,7 @@ export function createWorkspaceAgent(
       try {
         signal.throwIfAborted();
         signal.addEventListener('abort', abort, { once: true });
-        bridge ??= await startEvidenceMcpHttp({
-          ownsSessionToken: runtime.ownsToken,
-          async handleRequest(request, context) {
-            if (
-              !context.sessionToken ||
-              !runtime.ownsToken(context.sessionToken) ||
-              !active
-            )
-              throw new EvidenceMcpError('NO_ACTIVE_PROJECT', 'SESSION_CLOSED');
-            if (request.method === 'commit_model_operator')
-              return runtime.requestSessionPatch(
-                request.request,
-                context.sessionToken,
-              );
-            if (request.method === 'get_canvas_screenshot')
-              throw new EvidenceMcpError(
-                'SCREENSHOT_FAILED',
-                'CANVAS_UNAVAILABLE',
-              );
-            const value = await runtime.handleMcpRead(request, context);
-            if (value === undefined) throw Error('METHOD_NOT_FOUND');
-            return value;
-          },
-        });
+        await connect();
         signal.throwIfAborted();
         runtime.notifyModelChanged({
           rootPath: editor.root,
@@ -96,7 +116,14 @@ export function createWorkspaceAgent(
           revision,
           baseDocument: baseline,
         });
-        await runtime.prompt(prompt, focus, revision, committed, taskId);
+        await runtime.prompt(
+          prompt,
+          focus,
+          revision,
+          committed,
+          taskId,
+          retryOfTurnId,
+        );
         signal.throwIfAborted();
         const receipt = committed.length
           ? editor.commitTurn(committed)

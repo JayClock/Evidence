@@ -11,10 +11,14 @@ import {
 } from '@evidence/model-io';
 import {
   createModelSession,
+  type ModelSessionEvent,
   type OperatorCommand,
   type TurnCheckpoint,
 } from '@evidence/model-session';
-import type { PatchTransaction } from '@evidence/protocol/agent';
+import type {
+  LiveModelInput,
+  PatchTransaction,
+} from '@evidence/protocol/agent';
 import type { Request } from '@evidence/protocol';
 import {
   compactCanonicalJson,
@@ -27,7 +31,7 @@ import {
   type PersistedModel,
   type PersistenceStatus,
 } from './livePersistence.js';
-import { readWorkspaceSnapshot } from './workspaces.js';
+import { workspaceFingerprint, readWorkspaceSnapshot } from './workspaces.js';
 
 export type EditRequest = Extract<
   Request,
@@ -59,6 +63,8 @@ export type EditorState = {
 export interface WorkspaceEditor {
   readonly root: string;
   state(): EditorState;
+  status(): PersistenceStatus;
+  checkSource(): Promise<boolean>;
   snapshot(): EditorState & {
     document: DomainModelDocument;
     canUndo: boolean;
@@ -84,7 +90,7 @@ export class EditorError extends Error {
 interface Options {
   readOnly?: boolean;
   expectedDigest?: string;
-  applied?: (state: EditorState) => void;
+  applied?: (state: EditorState, feedback?: LiveModelInput['feedback']) => void;
   persisted?: (model: PersistedModel) => void;
   status?: (status: PersistenceStatus) => void;
 }
@@ -101,12 +107,13 @@ export async function openEditor(
     )
       throw new EditorError('SOURCE_CHANGED', 0);
     const workspace = openWorkspace(initial.root);
-    const { hypermedia } =
-      readWorkspaceDeliverableInputs(workspace).effectiveConfig.delivery;
+    const policy = () =>
+      readWorkspaceDeliverableInputs(workspace).effectiveConfig.delivery
+        .hypermedia;
     const model = createModelSession({
       document: initial.document,
       maintainReads: createReadStorySynthesizer((doc) =>
-        synthesizeReadStories(doc, hypermedia),
+        synthesizeReadStories(doc, policy()),
       ),
     });
     const sessionId = randomUUID();
@@ -167,13 +174,19 @@ export async function openEditor(
         );
       return state();
     };
+    const track = trackPatchFeedback();
+    let feedback: LiveModelInput['feedback'];
+    model.subscribe((event) => {
+      if (event.type === 'document-changed') feedback = track(event);
+    });
     const publishChange = () => {
       queue.enqueue({
         persistenceId: sessionId,
         revision,
         document: model.getDocument(),
       });
-      options.applied?.(state());
+      options.applied?.(state(), feedback);
+      feedback = undefined;
     };
     return {
       commitTurn(transactions) {
@@ -220,6 +233,15 @@ export async function openEditor(
         return structuredClone(receipt);
       },
       root: initial.root,
+      status: queue.status,
+      async checkSource() {
+        if (closed || closing) return true;
+        const ok = await queue.matchesDisk(() =>
+          workspaceFingerprint(initial.root).catch(() => null),
+        );
+        if (!ok && !closed && !closing) queue.markExternalChange();
+        return ok;
+      },
       state,
       flush,
       snapshot: () => ({
@@ -268,7 +290,7 @@ export async function openEditor(
             break;
           }
           case 'story.syncReads': {
-            const readStories = synthesizeReadStories(before, hypermedia);
+            const readStories = synthesizeReadStories(before, policy());
             assertValidDomainModel({ ...before, readStories });
             model.syncReads(readStories);
             break;
@@ -318,4 +340,44 @@ export async function openEditor(
     lock?.release();
     throw error;
   }
+}
+
+/** Attribute live feedback to the original committed AI turn. */
+function trackPatchFeedback() {
+  const agentTurns = new Set<string>();
+  let recent: { turnId: string; paths: Set<string> } | undefined;
+  return (
+    event: Extract<ModelSessionEvent, { type: 'document-changed' }>,
+  ): LiveModelInput['feedback'] => {
+    const previous = recent;
+    recent = undefined;
+    if (event.action === 'reload') return;
+    const { checkpoint } = event;
+    const edits =
+      'transaction' in event ? [event.transaction] : event.transactions;
+    const turnId =
+      checkpoint?.transactions[0]?.source === 'agent'
+        ? checkpoint.turnId
+        : undefined;
+    if (event.action === 'undo' && turnId)
+      return { kind: 'undo_ai_write', turnId };
+    if (event.action !== 'commit') return;
+    const restored = checkpoint?.restoredTurnId;
+    if (restored && agentTurns.has(restored))
+      return { kind: 'undo_ai_write', turnId: restored };
+    const paths = edits.flatMap((tx) =>
+      tx.patches.flatMap((p) => (p.op === 'replace' ? [p.path] : [])),
+    );
+    if (turnId) {
+      agentTurns.add(turnId);
+      recent = { turnId, paths: new Set(paths) };
+    } else if (
+      previous &&
+      edits[0]?.source === 'ui' &&
+      paths.some((path) => previous.paths.has(path))
+    ) {
+      return { kind: 'overwrite_ai_write', turnId: previous.turnId };
+    }
+    return undefined;
+  };
 }

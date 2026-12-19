@@ -1,4 +1,4 @@
-import { AgentTurnFocusSchema } from './agent.js';
+import { AgentTurnFocusSchema, CanvasSelectionSchema } from './agent.js';
 import { z } from 'zod';
 
 export const VERSION = { major: 1, minor: 0 } as const;
@@ -41,9 +41,34 @@ export const parameters = {
     root: path.optional(),
     name: id,
     modelId: id.optional(),
+    createDirectory: z.boolean().optional(),
     templateId: id.optional(),
   }),
   'workspace.saveDraft': z.strictObject({ ...mutation, destination: path }),
+  'workspace.settings': z.strictObject(session),
+  'workspace.configure': z.strictObject({
+    ...mutation,
+    configRevision: id,
+    config: jsonObject,
+  }),
+  'workspace.status': z.strictObject(session),
+  'workspace.regenerate': z.strictObject(mutation),
+  'mcp.read': z.strictObject({ ...session, request: jsonObject }),
+  'mcp.write': z.strictObject({ ...mutation, request: jsonObject }),
+  'sensors.run': z.strictObject({ ...query, scope: z.array(id).optional() }),
+  'sensors.latest': z.strictObject(session),
+  'agent.state': z.strictObject(session),
+  'agent.warm': z.strictObject(session),
+  'agent.reset': z.strictObject(session),
+  'agent.configure': z.strictObject({
+    ...session,
+    configId: id,
+    value: z.union([id, z.boolean()]),
+  }),
+  'agent.selection': z.strictObject({
+    ...session,
+    selection: CanvasSelectionSchema,
+  }),
   'workspace.snapshot': z.strictObject(session),
   'workspace.flush': z.strictObject(session),
   'workspace.close': z.strictObject({
@@ -97,6 +122,7 @@ export const parameters = {
     ...mutation,
     ...task,
     prompt: z.string().min(1),
+    retryOfTurnId: z.uuid().optional(),
     focus: AgentTurnFocusSchema.optional(),
   }),
   'agent.reply': z.strictObject({
@@ -167,6 +193,9 @@ export const event = z.strictObject({
     taskId: id.optional(),
     type: z.enum([
       'applied',
+      'artifacts',
+      'persistence',
+      'agentState',
       'persisted',
       'delivered',
       'conflict',

@@ -1,4 +1,10 @@
 import { createWorkspaceAgent, type AgentPorts } from './workspaceAgent.js';
+import { workspaceAgentSessionDirectory } from './agentRuntimeService.js';
+import { automateWorkspace } from './automation.js';
+import { bindWorkspaceMcp } from './workspaceMcp.js';
+import type { EvidenceMcpAppRequest, McpPatchInput } from '@evidence/mcp';
+import type { ModelSelection } from '@evidence/model-session';
+import { createWorkspaceSettingsService } from './workspaceSettingsService.js';
 import { randomUUID } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import {
@@ -36,6 +42,19 @@ export const capabilities: Method[] = [
   'workspace.saveDraft',
   'story.syncReads',
   'workspace.flush',
+  'workspace.settings',
+  'workspace.configure',
+  'workspace.status',
+  'workspace.regenerate',
+  'mcp.read',
+  'mcp.write',
+  'sensors.run',
+  'sensors.latest',
+  'agent.state',
+  'agent.warm',
+  'agent.configure',
+  'agent.reset',
+  'agent.selection',
   'workspace.close',
   'model.apply',
   'model.undo',
@@ -73,6 +92,8 @@ type Entry = {
   tasks: Map<string, Pending>;
   seen: Set<string>;
   exports: Map<string, { key: string; receipt: unknown }>;
+  automation?: ReturnType<typeof automateWorkspace>;
+  mcp?: ReturnType<typeof bindWorkspaceMcp>;
   agent?: ReturnType<typeof createWorkspaceAgent>;
   turn?: string;
   clients: number;
@@ -80,8 +101,14 @@ type Entry = {
 const json = (value: unknown) => JSON.parse(JSON.stringify(value));
 export function createRuntimeHost(
   notify: (message: Notification) => void,
-  options: { agent?: AgentPorts; drafts?: string; templates?: string } = {},
+  options: {
+    automated?: boolean;
+    agent?: AgentPorts;
+    drafts?: string;
+    templates?: string;
+  } = {},
 ) {
+  const settings = createWorkspaceSettingsService();
   const starters = options.templates
     ? createStarterModels(options.templates)
     : undefined;
@@ -128,12 +155,19 @@ export function createRuntimeHost(
     if (sessions.size >= 64) throw Error('SESSION_LIMIT');
     const editor = await openEditor(real, {
       readOnly,
-      applied: (state) => emit(entry, state.revision, 'applied'),
-      persisted: (saved) =>
+      applied: (state, feedback) => {
+        if (!entry.turn) entry.agent?.synchronize(feedback);
+        emit(entry, state.revision, 'applied');
+      },
+      persisted: (saved) => {
+        entry.automation?.schedule(saved);
         emit(entry, saved.revision, 'persisted', {
           sourceDigest: saved.sourceDigest,
-        }),
+        });
+      },
       status: (status) => {
+        if (options.automated)
+          emit(entry, status.revision, 'persistence', { status });
         if (status.kind === 'conflict' || status.kind === 'failed')
           emit(entry, status.revision, status.kind);
       },
@@ -148,6 +182,16 @@ export function createRuntimeHost(
       exports: new Map(),
       clients: 1,
     };
+    if (options.automated && !readOnly) {
+      try {
+        entry.automation = automateWorkspace(editor, (status) =>
+          emit(entry, status.revision, 'artifacts', { status }),
+        );
+      } catch (error) {
+        await editor.close(true);
+        throw error;
+      }
+    }
     sessions.set(editor.state().sessionId, entry);
     return editor.state();
   }
@@ -158,6 +202,9 @@ export function createRuntimeHost(
     );
     await entry.agent?.close();
     entry.agent = undefined;
+    if (!discard) await entry.editor.flush();
+    await entry.automation?.close(discard);
+    entry.mcp?.close();
     await entry.editor.close(discard);
     sessions.delete(entry.editor.state().sessionId);
   }
@@ -213,7 +260,9 @@ export function createRuntimeHost(
           ? starters.createStarterDocument(template.id, { modelId, name })
           : createEmptyDomainModel({ name, id: modelId });
       if (root) {
-        await createWorkspace(root, doc);
+        await createWorkspace(root, doc, {
+          createDirectory: request.params.createDirectory,
+        });
         return open(root);
       }
       if (!options.drafts) throw Error('DRAFT_UNAVAILABLE');
@@ -226,12 +275,36 @@ export function createRuntimeHost(
     const { editor } = entry;
     const { revision, sourceDigest, document, readOnly } = editor.snapshot();
     const root = editor.root;
+    const mcp = () =>
+      (entry.mcp ??= bindWorkspaceMcp(editor, { canWrite: () => !entry.turn }));
     const view = (data: unknown) => ({
       sessionId,
       revision,
       sourceDigest,
       data: json(data),
     });
+    const getAgent = () => {
+      if (!options.agent) throw Error('AI_NOT_CONFIGURED');
+      return (entry.agent ??= createWorkspaceAgent(
+        editor,
+        {
+          ...options.agent,
+          ...(options.automated && {
+            sessionDirectory: workspaceAgentSessionDirectory(root),
+          }),
+        },
+        (id, data) =>
+          emit(
+            entry,
+            editor.state().revision,
+            id ? 'progress' : 'agentState',
+            data,
+            id || undefined,
+          ),
+        (ticket) =>
+          emit(entry, ticket.revision, 'approval', ticket, ticket.taskId),
+      ));
+    };
     const requireSaved = async () => {
       const state = await editor.flush();
       if ((await workspaceFingerprint(root)) !== state.sourceDigest)
@@ -280,15 +353,7 @@ export function createRuntimeHost(
           if (revision !== expectedRevision)
             throw new EditorError('REVISION_CONFLICT', revision);
           if (entry.turn) throw Error('TURN_BUSY');
-          if (!options.agent) throw Error('AI_NOT_CONFIGURED');
-          const agent = (entry.agent ??= createWorkspaceAgent(
-            editor,
-            options.agent,
-            (id, data) =>
-              emit(entry, editor.state().revision, 'progress', data, id),
-            (ticket) =>
-              emit(entry, ticket.revision, 'approval', ticket, ticket.taskId),
-          ));
+          const agent = getAgent();
           const prompt =
             request.method === 'agent.start'
               ? request.params.prompt
@@ -300,6 +365,9 @@ export function createRuntimeHost(
                 prompt,
                 signal,
                 request.params.focus,
+                request.method === 'agent.start'
+                  ? request.params.retryOfTurnId
+                  : undefined,
               );
             } finally {
               entry.turn = undefined;
@@ -329,6 +397,53 @@ export function createRuntimeHost(
         return { sessionId, taskId, accepted: !!task };
       }
 
+      case 'workspace.status':
+        return view({
+          persistence: editor.status(),
+          artifacts: entry.automation?.status(),
+        });
+      case 'workspace.settings':
+        return view(
+          await settings.readWorkspaceSettings(root, (p) => p === root),
+        );
+      case 'sensors.run': {
+        if (entry.turn) throw Error('TURN_BUSY');
+        return view({
+          report: (await getAgent().runSensors(request.params.scope)).report,
+        });
+      }
+      case 'sensors.latest':
+        return view({ report: entry.agent?.latestReport() ?? null });
+      case 'agent.state':
+        return view(getAgent().state());
+      case 'agent.warm':
+        if (readOnly) throw Error('READ_ONLY');
+        return view(await getAgent().warm());
+      case 'agent.reset':
+        if (readOnly || entry.turn) throw Error('TURN_BUSY');
+        await entry.agent?.close();
+        entry.agent = undefined;
+        return view({});
+      case 'agent.configure':
+        if (readOnly) throw Error('READ_ONLY');
+        return view(
+          await getAgent().configure(
+            request.params.configId,
+            request.params.value,
+          ),
+        );
+      case 'agent.selection': {
+        const selection = request.params.selection as ModelSelection;
+        mcp().setCanvasSelection(selection);
+        getAgent().setCanvasSelection(selection);
+        return view({});
+      }
+      case 'mcp.read': {
+        const message = request.params.request as EvidenceMcpAppRequest;
+        if (message.method === 'commit_model_operator')
+          throw Error('INVALID_PARAMS');
+        return view({ value: await mcp().handle(sessionId, message) });
+      }
       case 'workspace.snapshot':
         return view({
           ...editor.snapshot(),
@@ -437,6 +552,9 @@ export function createRuntimeHost(
           sourceDigest: digest,
         };
       }
+      case 'workspace.regenerate':
+      case 'mcp.write':
+      case 'workspace.configure':
       case 'workspace.saveDraft':
       case 'delivery.export': {
         const { operationId, expectedRevision } = request.params;
@@ -453,6 +571,42 @@ export function createRuntimeHost(
           throw new EditorError('REVISION_CONFLICT', revision);
         if (entry.exports.size >= 10000) throw Error('SESSION_OPERATION_LIMIT');
         const digest = await requireSaved();
+        if (editor.state().revision !== revision)
+          throw new EditorError('REVISION_CONFLICT', editor.state().revision);
+        if (
+          request.method === 'workspace.configure' ||
+          request.method === 'mcp.write' ||
+          request.method === 'workspace.regenerate'
+        ) {
+          let data: unknown = {};
+          if (request.method === 'mcp.write')
+            data = await mcp().handle(sessionId, {
+              method: 'commit_model_operator',
+              request: request.params.request as unknown as McpPatchInput,
+            });
+          else {
+            if (request.method === 'workspace.configure')
+              data = (
+                await settings.updateWorkspaceSettings(
+                  {
+                    rootPath: root,
+                    expectedRevision: request.params.configRevision,
+                    config: request.params.config,
+                  },
+                  (p) => p === root,
+                )
+              ).snapshot;
+            entry.automation?.schedule();
+          }
+          const receipt = {
+            sessionId,
+            operationId,
+            revision: editor.state().revision,
+            data,
+          };
+          entry.exports.set(operationId, { key, receipt });
+          return receipt;
+        }
         if (request.method === 'workspace.saveDraft') {
           if (!isDraft(root, options.drafts)) throw Error('NOT_DRAFT');
           const saved = await createWorkspace(

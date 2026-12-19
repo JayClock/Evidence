@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DomainIdSchema, EntityIdSchema } from '@evidence/schema';
+import { CanvasSelectionSchema } from '@evidence/protocol/agent';
 import type {
   LiveModelInput,
   AgentTurnFocus,
@@ -125,20 +125,7 @@ export interface SensorTriggerInput extends AgentProjectInput {
 export const CanvasContextRegistrationSchema = z
   .object({
     rootPath: z.string().min(1),
-    selection: z.discriminatedUnion('kind', [
-      z.object({ kind: z.literal('none') }).strict(),
-      z
-        .object({ kind: z.literal('relationship'), edgeId: DomainIdSchema })
-        .strict(),
-      z
-        .object({
-          kind: z.literal('entities'),
-          nodeIds: EntityIdSchema.array().min(1).readonly(),
-          primaryId: EntityIdSchema,
-          attributeName: z.string().nullable(),
-        })
-        .strict(),
-    ]),
+    selection: CanvasSelectionSchema,
   })
   .strict();
 export type CanvasContextRegistration = z.infer<
