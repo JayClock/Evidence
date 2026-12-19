@@ -17,7 +17,7 @@ export {
 } from './model/contextMap.js';
 export { stableTopologicalOrder } from './model/topologicalOrder.js';
 
-export { analyzeEntityFocusReadiness } from './derive/entityFocusReadiness.js';
+export { analyzeEntityFocusFacts } from './derive/entityFocusFacts.js';
 export {
   createDomainGraph,
   type DomainGraph,

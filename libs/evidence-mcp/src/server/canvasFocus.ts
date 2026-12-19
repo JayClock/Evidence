@@ -1,5 +1,5 @@
 import {
-  analyzeEntityFocusReadiness,
+  analyzeEntityFocusFacts,
   buildKeyDataLedger,
   createDomainGraph,
   projectModelStories,
@@ -21,6 +21,7 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import type { McpAppState } from '../types.js';
+import { suggestNextQuestion } from './suggestNextQuestion.js';
 
 const operatorsByGap = {
   missing_role: ['upsert_entities'],
@@ -280,6 +281,9 @@ export function canvasFocus(
       : buildKeyDataLedger(document).entries.filter(
           (entry) => entry.entityRef === ref,
         );
+  const facts =
+    ref === null ? null : analyzeEntityFocusFacts(graph, ref, keyData);
+  const suggestedNextStep = facts && suggestNextQuestion(facts);
 
   const context = {
     selection,
@@ -317,8 +321,20 @@ export function canvasFocus(
             }),
             ...(contextRef !== undefined && { contextRef }),
           },
-    flowReadiness:
-      ref === null ? null : analyzeEntityFocusReadiness(graph, ref, keyData),
+    flowReadiness: facts && {
+      stage: facts.stage,
+      context: facts.context,
+      contract: facts.contract,
+      parties: facts.parties,
+      negotiationRounds: facts.negotiationRounds,
+      channelResponses: facts.channelResponses,
+      fulfillments: facts.fulfillments,
+      subjectMatters: facts.subjectMatters,
+      isTerminalHandoff: facts.isTerminalHandoff,
+      externalConfirmations: facts.externalConfirmations,
+      socketRoleRefs: facts.socketRoleRefs,
+      ...(suggestedNextStep && { suggestedNextStep }),
+    },
     keyData,
     evidences: evidences.map((evidence) => ({
       id: evidence.id,

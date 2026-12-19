@@ -16,22 +16,14 @@ import {
   type EvidenceEntityAST,
 } from '@evidence/schema';
 
-type NextQuestion =
-  | 'clarify_channel_response'
-  | 'clarify_agreement_and_parties'
-  | 'clarify_fulfillment'
-  | 'clarify_key_data_lineage'
-  | 'clarify_time_window'
-  | 'clarify_change_point';
-
 const named = ({ id, label }: { id: string; label: string }) => ({ id, label });
 const fulfillmentMoment = (entity: EvidenceEntityAST) => ({
   ...named(entity),
   responsibleRoleRef: entity.responsibleRoleRef,
 });
 
-/** Graph facts and one suggested question, never an interview state or gate. */
-export const analyzeEntityFocusReadiness = (
+/** Modeling facts for a selected evidence entity. */
+export const analyzeEntityFocusFacts = (
   graph: DomainGraph,
   entityId: string,
   keyData?: readonly KeyDataEntry[],
@@ -145,59 +137,6 @@ export const analyzeEntityFocusReadiness = (
           .map(named)
       : [];
 
-  let suggestedNextStep: NextQuestion | undefined;
-  if (stage === 'rfp' || stage === 'proposal') {
-    if (
-      !negotiationRounds.some(
-        ({ evidence, predecessorRefs, responseRefs, signingContractRefs }) =>
-          channelEvidence.has(evidence.id) &&
-          predecessorRefs.length +
-            responseRefs.length +
-            signingContractRefs.length >
-            0,
-      )
-    )
-      suggestedNextStep = 'clarify_channel_response';
-  } else if (!isTerminalHandoff) {
-    if (stage === 'contract' && parties.length < 2) {
-      suggestedNextStep = 'clarify_agreement_and_parties';
-    } else if (stage === 'fulfillment') {
-      if (
-        entity.attributes?.some(
-          (attribute) =>
-            quantitativeKeyDataKind(attribute) &&
-            !hasDeclaredLineage(attribute),
-        ) ||
-        (keyData ?? buildKeyDataLedger(graph.document).decisionOwed).some(
-          (entry) => entry.entityRef === entity.id && entry.decisionOwed,
-        )
-      ) {
-        suggestedNextStep = 'clarify_key_data_lineage';
-      } else if (
-        pairs.length === 0 ||
-        fulfillments.some(({ confirmations }) => confirmations.length === 0)
-      ) {
-        suggestedNextStep = 'clarify_fulfillment';
-      } else if (
-        !contract ||
-        parties.length < 2 ||
-        fulfillments.some(
-          ({ request, confirmations }) =>
-            request.responsibleRoleRef === undefined ||
-            confirmations.some(
-              ({ responsibleRoleRef }) => responsibleRoleRef === undefined,
-            ),
-        )
-      ) {
-        suggestedNextStep = 'clarify_agreement_and_parties';
-      } else if (fulfillments.some(({ deadline }) => deadline === undefined)) {
-        suggestedNextStep = 'clarify_time_window';
-      } else if (externalConfirmations.length > 0) {
-        suggestedNextStep = 'clarify_change_point';
-      }
-    }
-  }
-
   return {
     stage: stage ?? null,
     context: context ? { ...named(context), kind: context.kind } : null,
@@ -210,6 +149,33 @@ export const analyzeEntityFocusReadiness = (
     isTerminalHandoff,
     externalConfirmations,
     socketRoleRefs,
-    suggestedNextStep,
+    hasRelatedNegotiationRound: negotiationRounds.some(
+      ({ evidence, predecessorRefs, responseRefs, signingContractRefs }) =>
+        channelEvidence.has(evidence.id) &&
+        predecessorRefs.length +
+          responseRefs.length +
+          signingContractRefs.length >
+          0,
+    ),
+    hasMissingFulfillmentResponsibility: fulfillments.some(
+      ({ request, confirmations }) =>
+        request.responsibleRoleRef === undefined ||
+        confirmations.some(
+          ({ responsibleRoleRef }) => responsibleRoleRef === undefined,
+        ),
+    ),
+    // Consumers can read the other facts without building a key data ledger.
+    get hasUnresolvedKeyDataLineage() {
+      return (
+        entity.attributes?.some(
+          (attribute) =>
+            quantitativeKeyDataKind(attribute) &&
+            !hasDeclaredLineage(attribute),
+        ) === true ||
+        (keyData ?? buildKeyDataLedger(graph.document).decisionOwed).some(
+          (entry) => entry.entityRef === entity.id && entry.decisionOwed,
+        )
+      );
+    },
   };
 };

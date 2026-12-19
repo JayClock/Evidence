@@ -9,7 +9,7 @@ import {
   prepareCommittedTransaction,
 } from '@evidence/model-session';
 import { readFileSync, readdirSync } from 'node:fs';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { assert, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import {
@@ -694,7 +694,19 @@ describe('createEvidenceTools', () => {
     expect(answered.channelResponses).toMatchObject([
       { rfp: { id: rfp.id }, proposals: [{ id: proposal.id }] },
     ]);
-    expect(answered).not.toHaveProperty('suggestedNextStep');
+    expect(Object.keys(answered).sort()).toEqual([
+      'channelResponses',
+      'context',
+      'contract',
+      'externalConfirmations',
+      'fulfillments',
+      'isTerminalHandoff',
+      'negotiationRounds',
+      'parties',
+      'socketRoleRefs',
+      'stage',
+      'subjectMatters',
+    ]);
   });
 
   it.each([
@@ -756,6 +768,79 @@ describe('createEvidenceTools', () => {
       );
     },
   );
+
+  it('keeps the priority of lineage, pairing, responsibility and deadline when fulfillment gaps coexist', () => {
+    const document = createProcurementModel();
+    const request = document.entities.find(
+      ({ key }) => key === 'request.payment',
+    );
+    const pair = document.relationships.find(
+      ({ id }) => id === 'relation.confirmation-references-request',
+    );
+    assert(request?.category === 'evidence' && pair);
+    const role = request.responsibleRoleRef;
+    const deadline = request.attributes?.find(
+      ({ timeRole }) => timeRole === 'deadline',
+    );
+    assert(deadline);
+    request.attributes = request.attributes?.filter(
+      (field) => field !== deadline,
+    );
+    delete request.responsibleRoleRef;
+    document.relationships = document.relationships.filter(
+      (edge) => edge !== pair,
+    );
+    const focus = () =>
+      canvasFocus(document, { mode: 'entities', nodeRefs: [request.id] });
+    const suggestion = () =>
+      JSON.parse(focus().text).flowReadiness.suggestedNextStep;
+
+    expect(suggestion()).toBe('clarify_key_data_lineage');
+    request.attributes = [];
+    expect(suggestion()).toBe('clarify_fulfillment');
+    document.relationships.push(pair);
+    expect(suggestion()).toBe('clarify_agreement_and_parties');
+    request.responsibleRoleRef = role;
+    expect(suggestion()).toBe('clarify_time_window');
+    request.attributes = [deadline];
+    expect(JSON.parse(focus().text).flowReadiness).not.toHaveProperty(
+      'suggestedNextStep',
+    );
+  });
+
+  it('preserves the terminal handoff exception to fulfillment questions', () => {
+    const document = createProcurementModel();
+    const handoff = document.entities.find(
+      ({ key }) => key === 'evidence.bank-slip',
+    );
+    assert(handoff?.category === 'evidence');
+    document.relationships = document.relationships.map((edge) =>
+      edge.id === 'relation.slip-references-request'
+        ? { ...edge, flowKind: 'escalation', terminalRemedyKind: 'lawsuit' }
+        : edge,
+    );
+    handoff.attributes = [
+      {
+        name: 'amount',
+        label: '金额',
+        meaning: '移交金额',
+        valueType: 'int',
+        required: true,
+        keyData: true,
+      },
+    ];
+    const result = canvasFocus(document, {
+      mode: 'entities',
+      nodeRefs: [handoff.id],
+    });
+    expect(JSON.parse(result.text)).toMatchObject({
+      flowReadiness: { stage: 'fulfillment', isTerminalHandoff: true },
+      keyData: [expect.objectContaining({ decisionOwed: true })],
+    });
+    expect(JSON.parse(result.text).flowReadiness).not.toHaveProperty(
+      'suggestedNextStep',
+    );
+  });
 
   it('reports separate party roles when focusing on a channel and a contract', () => {
     const document = createProcurementModel();
