@@ -17,8 +17,21 @@
     },
     "build": {
       "executor": "nx:run-commands",
-      "dependsOn": ["prepare-oasdiff"],
-      "inputs": ["production", "^production", "oasdiffSetup"],
+      "dependsOn": [
+        "prepare-oasdiff",
+        {
+          "projects": ["cli"],
+          "target": "stage-host"
+        }
+      ],
+      "inputs": [
+        "production",
+        "^production",
+        "oasdiffSetup",
+        "{workspaceRoot}/apps/cli/src/**/*",
+        "{workspaceRoot}/tools/cli-release/**/*",
+        "{workspaceRoot}/pnpm-lock.yaml"
+      ],
       "outputs": ["{projectRoot}/.vite", "{projectRoot}/out/check"],
       "options": {
         "commands": [
@@ -36,7 +49,16 @@
     "package": {
       "executor": "nx:run-commands",
       "cache": false,
-      "dependsOn": [{ "target": "prepare-oasdiff", "params": "forward" }],
+      "dependsOn": [
+        {
+          "target": "prepare-oasdiff",
+          "params": "forward"
+        },
+        {
+          "projects": ["cli"],
+          "target": "stage-host"
+        }
+      ],
       "options": {
         "command": "node scripts/forge-run.mjs package",
         "cwd": "apps/desktop"
@@ -48,7 +70,16 @@
     "make": {
       "executor": "nx:run-commands",
       "cache": false,
-      "dependsOn": [{ "target": "prepare-oasdiff", "params": "forward" }],
+      "dependsOn": [
+        {
+          "target": "prepare-oasdiff",
+          "params": "forward"
+        },
+        {
+          "projects": ["cli"],
+          "target": "stage-host"
+        }
+      ],
       "options": {
         "command": "node scripts/forge-run.mjs make",
         "cwd": "apps/desktop"
@@ -57,7 +88,16 @@
     "nx-release-publish": {
       "executor": "nx:run-commands",
       "cache": false,
-      "dependsOn": [{ "target": "prepare-oasdiff", "params": "forward" }],
+      "dependsOn": [
+        {
+          "target": "prepare-oasdiff",
+          "params": "forward"
+        },
+        {
+          "projects": ["cli"],
+          "target": "stage-host"
+        }
+      ],
       "options": {
         "command": "node scripts/forge-run.mjs publish",
         "cwd": "apps/desktop"
@@ -68,10 +108,22 @@
       "options": {
         "command": "electron-forge start",
         "cwd": "apps/desktop"
-      }
+      },
+      "dependsOn": [
+        {
+          "projects": ["cli"],
+          "target": "stage-host"
+        }
+      ]
     },
     "test": {
-      "cache": false
+      "cache": false,
+      "dependsOn": [
+        {
+          "projects": ["cli"],
+          "target": "stage-host"
+        }
+      ]
     },
     "typecheck": {
       "executor": "nx:run-commands",

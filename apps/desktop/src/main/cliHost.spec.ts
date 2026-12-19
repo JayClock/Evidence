@@ -1,0 +1,94 @@
+import { workspaceBridge, type workspaceMethods } from '../workspaceBridge';
+import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { expect, it, vi } from 'vitest';
+import { createCliSupervisor } from './cliSupervisor';
+import { launchCli } from './cliHost';
+const directory =
+  process.env.P6_TEST_CLI_DIR ??
+  path.resolve(import.meta.dirname, '../../../../dist/cli-host');
+const executable = process.env.P6_TEST_CLI_EXE ?? process.execPath;
+const native = path.resolve(directory, '../oasdiff/oasdiff');
+it('rejects a different host build before opening a workspace', async () => {
+  const drafts = mkdtempSync(path.join(tmpdir(), 'host handshake '));
+  try {
+    await expect(
+      launchCli({ directory, executable, native, drafts, buildId: 'wrong' }),
+    ).rejects.toThrow('BUILD_MISMATCH');
+    expect(readdirSync(drafts)).toEqual([]);
+  } finally {
+    rmSync(drafts, { recursive: true, force: true });
+  }
+}, 25000);
+it('supervises one host for two windows, invalidates old handles and never retries writes', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), '工作区 cli '));
+  const supervisor = createCliSupervisor({
+    directory,
+    executable,
+    native,
+    drafts: root,
+  });
+  try {
+    const first = await supervisor.start();
+    expect(await supervisor.start()).toBe(first);
+    const { sessionId } = await first.call('workspace.create', {
+      root,
+      name: '起点',
+      templateId: 'subscription',
+    });
+    const notify = vi.fn();
+    const a = await supervisor.attach(1, root, notify),
+      b = await supervisor.attach(2, root, notify);
+    await first.call('workspace.close', { sessionId });
+    await expect(
+      supervisor.invoke(2, a.handle, 'workspace.snapshot'),
+    ).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
+    await expect(
+      supervisor.invoke(1, a.handle, 'workspace.create'),
+    ).rejects.toThrow('INVALID_WORKSPACE_METHOD');
+    const edit = {
+      expectedRevision: 0,
+      operationId: 'rename',
+      operator: 'update_model_manifest',
+      input: { name: '已保存' },
+    };
+    await supervisor.invoke(1, a.handle, 'model.apply', edit);
+    await expect(
+      supervisor.invoke(2, b.handle, 'model.apply', {
+        ...edit,
+        operationId: 'stale',
+      }),
+    ).rejects.toThrow('REVISION_CONFLICT');
+    await supervisor.invoke(1, a.handle, 'workspace.flush');
+    expect(notify).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: b.handle, type: 'persisted' }),
+    );
+    if (!first.pid) throw Error('No PID');
+    process.kill(first.pid, 'SIGKILL');
+    await first.exit;
+    await expect(
+      supervisor.invoke(1, a.handle, 'workspace.snapshot'),
+    ).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
+    const current = await supervisor.attach(1, root, notify);
+    expect(
+      await supervisor.invoke(1, current.handle, 'model.inspect', {
+        revision: 0,
+      }),
+    ).toMatchObject({ data: { modelName: '已保存' } });
+    await supervisor.detach(1);
+  } finally {
+    await supervisor.shutdown();
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 45000);
+
+it('restricts preload calls to workspace intents', async () => {
+  const send = vi.fn(async () => undefined);
+  const bridge = workspaceBridge(send, () => () => undefined);
+  expect(() =>
+    bridge.request('h', 'shutdown' as (typeof workspaceMethods)[number]),
+  ).toThrow('INVALID_WORKSPACE_METHOD');
+  await bridge.request('h', 'workspace.snapshot');
+  expect(send).toHaveBeenCalledTimes(1);
+});

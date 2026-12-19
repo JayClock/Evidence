@@ -24,6 +24,7 @@
     "@evidence/mcp": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-session": "workspace:*",
+    "@evidence/protocol": "workspace:*",
     "@evidence/schema": "workspace:*",
     "@headless-tree/core": "^1.8.1",
     "@headless-tree/react": "^1.8.1",

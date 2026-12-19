@@ -11,6 +11,7 @@ import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 
+import { verifyHost } from '../../tools/cli-release/host-bundle.mjs';
 import { stageMakeResults } from './scripts/release-assets.mjs';
 
 const productName = 'Evidence Modeling';
@@ -18,6 +19,7 @@ const envPath = /(?:^|\/)\.env(?:[./]|$)/;
 
 const asset = (name) => path.join(import.meta.dirname, 'build-assets', name);
 const windowIcon = asset('icon.png');
+const host = path.resolve(import.meta.dirname, '../../dist/cli-host');
 const stagedOasdiff =
   process.env.FORGE_OASDIFF_DIR ??
   path.join(
@@ -60,7 +62,7 @@ const config = {
     asar: true,
     executableName: 'evidence-modeling',
     icon: asset('icon'),
-    extraResource: [stagedOasdiff, windowIcon],
+    extraResource: [stagedOasdiff, windowIcon, host],
     // Ship the main/renderer bundles and the JSON seeds read relative to the app root.
     ignore: (file) =>
       Boolean(file) &&
@@ -88,7 +90,7 @@ const config = {
   },
   hooks: {
     postMake: stageMakeResults,
-    async postPackage(_config, { platform, outputPaths }) {
+    async postPackage(_config, { platform, arch, outputPaths }) {
       const assets = path.join(import.meta.dirname, 'starter-models');
       const templates = (await readdir(assets)).filter(
         (name) => !envPath.test(name),
@@ -102,6 +104,7 @@ const config = {
             ? path.join(output, productName + '.app', 'Contents', 'Resources')
             : path.join(output, 'resources');
         const binary = platform === 'win32' ? 'oasdiff.exe' : 'oasdiff';
+        await verifyHost(path.join(resources, 'cli-host'), platform, arch);
         const tools = path.join(resources, 'oasdiff');
         if (
           (await readdir(tools)).sort().join(',') !==

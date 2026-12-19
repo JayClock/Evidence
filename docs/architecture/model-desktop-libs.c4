@@ -183,6 +183,7 @@ model {
   }
 
   // Desktop Host (Electron Main + Preload) composition edges
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-protocol 'Validates app server messages'
   evidence.desktop-host -[inproc]-> evidence.libs.desktop-contracts 'Implements Electron IPC channels'
   evidence.desktop-host -[inproc]-> evidence.libs.desktop-services 'Delegates project persistence, story, settings and chain-debug IPC, artifacts and agent sessions'
   evidence.desktop-host -[inproc]-> evidence.libs.evidence-agent 'Launches the headless agent and resolves provider configuration'

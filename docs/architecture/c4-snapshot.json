@@ -342,7 +342,7 @@
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
     "model-core-libs.c4": "f9f25127a819bded689210d0d8616bd982fe26ddb4d04c47b27310e56cf2e18c",
-    "model-desktop-libs.c4": "1e6350eeb3ef707a3a6bd469ce05ce7b9adf95d108466dfce4d8ebceea399de1",
+    "model-desktop-libs.c4": "2c0b476a23cefa6fba5ed4065d96c2c9cabc799edac356463e73888c1c0d79ed",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -1227,6 +1227,12 @@
       "target": "evidence.libs.evidence-model-io",
       "kind": "testdep",
       "title": "Sets up workspace fixtures on disk"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.evidence-protocol",
+      "kind": "inproc",
+      "title": "Validates app server messages"
     },
     {
       "source": "evidence.desktop-host",

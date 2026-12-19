@@ -394,6 +394,9 @@ importers:
       '@evidence/model-session':
         specifier: workspace:*
         version: link:../../libs/evidence-model-session
+      '@evidence/protocol':
+        specifier: workspace:*
+        version: link:../../libs/evidence-protocol
       '@evidence/schema':
         specifier: workspace:*
         version: link:../../libs/evidence-schema
