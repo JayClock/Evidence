@@ -465,6 +465,8 @@ export function createRuntimeMcpSession({
     modelRoot: workspace.model,
     runSensors: session.runSensors,
     beginReview: session.beginBatch,
+    stageOperator: (request: McpPatchInput, revision: number) =>
+      commit(request, revision),
     latestReport: session.latestReport,
     dispose: session.dispose,
     replace(input: LiveDeliveryInput) {

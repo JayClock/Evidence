@@ -1,0 +1,130 @@
+import {
+  EvidenceMcpError,
+  startEvidenceMcpHttp,
+  type EvidenceMcpAppRequest,
+  type EvidenceMcpAppResult,
+  type McpScreenshot,
+} from '@evidence/mcp';
+import { openEditor, type WorkspaceEditor } from './editor.js';
+import { createRuntimeMcpSession } from './mcpSession.js';
+import { workspaceFingerprint } from './workspaces.js';
+
+export function bindWorkspaceMcp(
+  editor: WorkspaceEditor,
+  options: {
+    capture?: (node?: string) => Promise<McpScreenshot>;
+    canWrite?: () => boolean;
+  } = {},
+) {
+  const initial = editor.snapshot();
+  let closed = false;
+  const model = createRuntimeMcpSession({
+    rootPath: editor.root,
+    getTurn: () => null,
+    publishReport: () => undefined,
+    onCommit: () => undefined,
+  });
+  const handle = async (
+    sessionId: string,
+    request: EvidenceMcpAppRequest,
+  ): Promise<EvidenceMcpAppResult> => {
+    if (closed || sessionId !== initial.sessionId)
+      throw new EvidenceMcpError('NO_ACTIVE_PROJECT', 'SESSION_CLOSED');
+    const { document, revision, readOnly } = editor.snapshot();
+    model.replace({
+      rootPath: editor.root,
+      document,
+      baseDocument: initial.document,
+      revision,
+    });
+    if (request.method === 'get_canvas_screenshot') {
+      if (!options.capture)
+        throw new EvidenceMcpError('SCREENSHOT_FAILED', 'CANVAS_UNAVAILABLE');
+      return options.capture(request.targetNodeId);
+    }
+    if (request.method === 'commit_model_operator') {
+      if (readOnly || options.canWrite?.() === false)
+        throw new EvidenceMcpError('PATCH_REJECTED', 'READ_ONLY');
+      const settle = model.beginReview();
+      let accepted = false;
+      try {
+        const { transaction, result } = model.stageOperator(
+          request.request,
+          revision,
+        );
+        if (transaction) editor.commitTurn([transaction]);
+        accepted = result.success;
+        if (!transaction) {
+          settle(accepted);
+          return result;
+        }
+        settle(true);
+        await editor.flush();
+        return result;
+      } catch (error) {
+        if (!accepted) settle(false);
+        throw error;
+      }
+    }
+    if (request.method === 'run_stage_gate') {
+      const saved = await editor.flush();
+      if (
+        (await workspaceFingerprint(editor.root)) !== saved.sourceDigest ||
+        editor.state().revision !== revision
+      )
+        throw Error('SOURCE_CHANGED');
+    }
+    const data = await model.handleMcpRead(request, {});
+    if (data === undefined)
+      throw new EvidenceMcpError('INTERNAL_ERROR', 'METHOD_NOT_FOUND');
+    return data;
+  };
+  return {
+    handle,
+    setCanvasSelection: model.setCanvasSelection,
+    close() {
+      closed = true;
+      model.dispose();
+    },
+  };
+}
+export async function openStandaloneMcp(root: string) {
+  const editor = await openEditor(root);
+  try {
+    const binding = bindWorkspaceMcp(editor);
+    const { sessionId } = editor.state();
+    return {
+      handle: (request: EvidenceMcpAppRequest) =>
+        binding.handle(sessionId, request),
+      async close() {
+        binding.close();
+        await editor.close();
+      },
+    };
+  } catch (error) {
+    await editor.close(true);
+    throw error;
+  }
+}
+export function startWorkspaceBridge(
+  editor: WorkspaceEditor,
+  options?: Parameters<typeof bindWorkspaceMcp>[1],
+) {
+  const binding = bindWorkspaceMcp(editor);
+  const { sessionId } = editor.state();
+  return startEvidenceMcpHttp({
+    handleRequest: (request) => binding.handle(sessionId, request),
+  }).then(
+    (server) => ({
+      ...server,
+      async close() {
+        binding.close();
+        await server.close();
+      },
+    }),
+    (error) => {
+      binding.close();
+      throw error;
+    },
+  );
+}
