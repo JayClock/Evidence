@@ -193,6 +193,53 @@ it('promotes only managed drafts, reuses receipts, detects replay gaps and rejec
 }, 45000);
 
 it.skipIf(process.platform === 'win32')(
+  'commits two authorized agent writes without approvals and restores one turn checkpoint',
+  async () => {
+    const root = mkdtempSync(resolve(tmpdir(), 'agent-writes-'));
+    const { call, events, terminal, close } = start(
+      undefined,
+      resolve(import.meta.dirname, 'fixtures/offline.mjs'),
+    );
+    try {
+      await call('initialize', { version: VERSION });
+      const { sessionId } = await call('workspace.create', {
+        root,
+        name: 'Before',
+      });
+      await call('agent.start', {
+        sessionId,
+        operationId: 'start',
+        taskId: 'rename',
+        expectedRevision: 0,
+        prompt: 'rename twice',
+      });
+      const done = await terminal('rename');
+      expect(events.some((e) => e.params.type === 'approval')).toBe(false);
+      expect(events.filter((e) => e.params.type === 'applied')).toHaveLength(1);
+      expect(done).toMatchObject({
+        type: 'completed',
+        data: { revision: 2, checkpointId: 'rename' },
+      });
+      const inspect = async (revision: number) =>
+        (await call('model.inspect', { sessionId, revision })).data;
+      expect(await inspect(2)).toMatchObject({ modelName: 'Second' });
+      const restored = await call('checkpoint.restore', {
+        sessionId,
+        operationId: 'restore',
+        expectedRevision: 2,
+        checkpointId: 'rename',
+      });
+      expect(restored.revision).toBe(3);
+      expect(await inspect(3)).toMatchObject({ modelName: 'Before' });
+    } finally {
+      await close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+  30000,
+);
+
+it.skipIf(process.platform === 'win32')(
   'deduplicates offline ACP turns, replays progress and emits one terminal event per turn',
   async () => {
     const root = mkdtempSync(resolve(tmpdir(), 'p6-offline-'));

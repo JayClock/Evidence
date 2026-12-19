@@ -19,10 +19,12 @@ export type AgentPorts = Pick<
   | 'sessionDirectory'
   | 'version'
   | 'sensors'
->;
+> & {
+  writePolicy?: 'approve-each-write' | 'session-authorized';
+};
 export function createWorkspaceAgent(
   editor: WorkspaceEditor,
-  ports: AgentPorts,
+  { writePolicy, ...ports }: AgentPorts,
   notify: (taskId: string, data: unknown) => void,
   ask: (ticket: Approval) => void,
 ) {
@@ -34,7 +36,8 @@ export function createWorkspaceAgent(
     ...ports,
     atomicTurn: true,
     rootPath: editor.root,
-    approve: approvals.request,
+    approve:
+      writePolicy === 'session-authorized' ? undefined : approvals.request,
     mcpEndpoint: () => bridge?.endpoint,
     transport: {
       publishSessionState: (state) => notify('', { state }),

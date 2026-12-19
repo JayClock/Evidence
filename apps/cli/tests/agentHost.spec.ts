@@ -53,9 +53,14 @@ it('lists real MCP tools and closes stdio before a CLI turn opens the same proje
     expect(mcp.status, mcp.stderr).toBe(0);
     expect(mcp.stdout).toContain('run_sensors');
     if (process.platform !== 'win32') {
-      const result = run(['agent', 'exec', '--prompt', 'test', ...ws]);
+      const result = run(['agent', 'exec', '--prompt', 'rename twice', ...ws]);
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout.trim()).toBe('本机离线测试');
+      expect(
+        JSON.parse(run(['inspect', '--json', ...ws]).stdout),
+      ).toMatchObject({
+        modelName: 'Second',
+      });
     }
   } finally {
     rmSync(root, { recursive: true, force: true });

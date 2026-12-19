@@ -44,6 +44,7 @@ export function agentPorts(): AgentPorts {
   const config = process.env[AI_HARNESS_CONFIG_ENV];
   const directory = process.env[PI_AGENT_DIR_ENV];
   return {
+    writePolicy: 'session-authorized',
     mcpLaunch: {
       command: process.execPath,
       args: [cli, 'mcp', '--stdio', '--bridge'],
