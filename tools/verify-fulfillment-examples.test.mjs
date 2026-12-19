@@ -51,6 +51,11 @@ test('matches literal reference routes before templates and treats punctuation l
     );
   }
   writeFileSync(join(release, 'openapi.json'), JSON.stringify(spec));
+  assert.throws(() => httpSurface(root), /interaction-map[.]json/);
+  writeFileSync(
+    join(release, 'interaction-map.json'),
+    JSON.stringify({ roles: [] }),
+  );
   const surface = httpSurface(root);
   for (const [address, expected] of [
     ['/items/ready', '/items/ready'],
@@ -114,6 +119,10 @@ switch (command) {
   );
   const workspace = (path, fulfillmentAction = '登记凭证') => {
     write(
+      `${path}/.evidence/acceptance/index/manifest.json`,
+      JSON.stringify({ domainResources: { routes: [] } }),
+    );
+    write(
       `${path}/.evidence/model/model.json`,
       '{"entryContextRefs":["entry"]}',
     );
@@ -134,8 +143,17 @@ switch (command) {
       env: { ...process.env, ...env },
     });
   const verify = (args, env) => run('verify-fulfillment-examples', args, env);
-  return { write, workspace, verify, run };
+  return { root, write, workspace, verify, run };
 }
+
+test('rejects a missing acceptance index after export verification', (t) => {
+  const { root, workspace, verify } = fixture(t);
+  workspace(order + '/v1');
+  rmSync(join(root, order, 'v1/.evidence/acceptance/index/manifest.json'));
+  const result = verify(['--example', 'workflows/order-evolution/v1']);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ENOENT: .*manifest[.]json/);
+});
 
 test('verifies standalone and nested models, materials, and a completed breaking diff', (t) => {
   const { write, workspace, verify } = fixture(t);
