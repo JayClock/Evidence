@@ -38,7 +38,10 @@ export type EditorClient = EditorView & {
     storyId: string,
     options: StoryDeleteOptions,
   ) => Promise<ReturnType<typeof analyzeStoryDeleteImpact>>;
-  requestEdit: (command: OperatorCommand) => Promise<boolean>;
+  requestEdit: (
+    command: OperatorCommand,
+    options?: { expectedRevision: number },
+  ) => Promise<boolean>;
   undo: () => Promise<boolean>;
   redo: () => Promise<boolean>;
   restoreCheckpoint: (
@@ -196,13 +199,14 @@ export function createEditorProjection(
         else state = { ...state, seq };
       });
     },
-    submit(intent: EditorIntent) {
+    submit(intent: EditorIntent, expectedRevision?: number) {
       if (locked || disposed)
         return Promise.reject(Error('EDITOR_UNAVAILABLE'));
       const command = structuredClone(intent);
       return enqueue(async () => {
         if (disposed) throw Error('SESSION_CLOSED');
-        const expected = state.revision;
+        const expected = expectedRevision ?? state.revision;
+        if (state.revision !== expected) throw Error('REVISION_CONFLICT');
         try {
           const receipt = await port.submit(
             command,

@@ -72,8 +72,11 @@ export function remoteProjection(
         throw Error('REVISION_CONFLICT');
       return response.data;
     },
-    requestEdit: (command) =>
-      projection.submit({ method: 'model.apply', command }),
+    requestEdit: (command, options) =>
+      projection.submit(
+        { method: 'model.apply', command },
+        options?.expectedRevision,
+      ),
     undo: () => projection.submit({ method: 'model.undo' }),
     redo: () => projection.submit({ method: 'model.redo' }),
     restoreCheckpoint: (checkpointId, position = 'before') =>

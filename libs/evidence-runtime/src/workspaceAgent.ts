@@ -107,6 +107,7 @@ export function createWorkspaceAgent(
       return runtime.warm({ force: true });
     },
     resolve: approvals.resolve,
+    discardReviewPreview: runtime.discardReviewPreview,
     async run(
       taskId: string,
       prompt: string,
@@ -137,19 +138,26 @@ export function createWorkspaceAgent(
           revision,
           baseDocument: baseline,
         });
-        await runtime.prompt(
+        const result = await runtime.prompt(
           prompt,
           focus,
           revision,
           committed,
           taskId,
           retryOfTurnId,
+          (transactions) => {
+            signal.throwIfAborted();
+            editor.commitTurn(transactions);
+          },
         );
         signal.throwIfAborted();
         if (turn.writeError) throw turn.writeError;
-        if (turn.review && committed.length) editor.commitTurn(committed);
-        const saved = await editor.flush();
+        const saved =
+          focus && 'readOnly' in focus && focus.readOnly
+            ? editor.snapshot()
+            : await editor.flush();
         return {
+          ...result,
           revision: saved.revision,
           checkpointId: committed[0]?.turnId,
         };

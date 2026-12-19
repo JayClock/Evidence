@@ -111,7 +111,7 @@ export type AgentStreamEvent =
       isError: boolean;
     }
   | { type: 'turn-usage'; usage: AgentTurnUsage }
-  | { type: 'agent-settled'; aborted: boolean }
+  | { type: 'agent-settled'; aborted: boolean; incomplete?: true }
   | { type: 'agent-error'; message: string };
 
 /** Accumulates ACP deltas once so the renderer can keep consuming snapshots. */
@@ -227,10 +227,14 @@ export const createAcpEventProjector = (
       }
     },
     finishMessage,
-    finish(aborted: boolean) {
+    finish(aborted: boolean, incomplete = false) {
       finishMessage();
       tools.clear();
-      publish({ type: 'agent-settled', aborted });
+      publish({
+        type: 'agent-settled',
+        aborted,
+        ...(incomplete && { incomplete: true }),
+      });
     },
   };
 };

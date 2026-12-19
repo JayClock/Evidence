@@ -690,6 +690,7 @@ export const installDesktopApi = ({
       },
     },
     agent: {
+      discardReviewPreview: async () => undefined,
       getSessionState: async ({ rootPath }) => sessionStateFor(rootPath),
       warmSession: async ({ rootPath }) => {
         calls.warmSession.push(rootPath);
@@ -866,7 +867,9 @@ export function editorClientForTest(
     revision: () => revision,
     deleteImpact: async (id, options) =>
       analyzeStoryDeleteImpact(session.getDocument(), id, options),
-    requestEdit: async (command) => {
+    requestEdit: async (command, options) => {
+      if (options && options.expectedRevision !== revision)
+        throw Error('REVISION_CONFLICT');
       const before = session.getDocument();
       session.dispatch(command);
       return before !== session.getDocument();

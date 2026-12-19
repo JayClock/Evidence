@@ -13,6 +13,17 @@ import {
   isDomainModelDocumentShape,
   type DomainModelDocument,
 } from '@evidence/schema';
+import { ReviewDiscussionSchema, ReviewExecutionSchema } from './review.js';
+export {
+  ReviewDiscussionSchema,
+  ReviewExecutionSchema,
+  ReviewProposalSchema,
+  type ReviewDiscussion,
+  type ReviewExecution,
+  type ReviewProposal,
+  type ReviewSuggestion,
+  ReviewSuggestionSchema,
+} from './review.js';
 export const BUILTIN_AGENT_ID = 'builtin' as const;
 export const AI_NOT_CONFIGURED = 'AI_NOT_CONFIGURED';
 /** The baseline is the document at editor open; save does not silently accept changes. */
@@ -88,10 +99,27 @@ export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
       kind: z.literal('canvas'),
       storyReviewFocus: storyReviewFocus.optional(),
       reviewRequest: StoryReviewRequestSchema.optional(),
+      reviewDiscussion: ReviewDiscussionSchema.optional(),
+      reviewExecution: ReviewExecutionSchema.optional(),
       ...readOnlyField,
       rehearsal: rehearsalScope.optional(),
     })
-    .strict(),
+    .strict()
+    .refine(
+      (focus) =>
+        (!focus.reviewDiscussion ||
+          (focus.readOnly === true &&
+            !focus.reviewRequest &&
+            !focus.storyReviewFocus &&
+            !focus.rehearsal &&
+            !focus.reviewExecution)) &&
+        (!focus.reviewExecution ||
+          (focus.reviewExecution.kind === focus.reviewRequest?.kind &&
+            !focus.readOnly &&
+            !focus.storyReviewFocus &&
+            !focus.rehearsal)),
+      'Review discussion must be read-only and review execution must have one matching request.',
+    ),
   z
     .object({
       kind: z.literal('entities'),

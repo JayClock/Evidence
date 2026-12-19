@@ -389,6 +389,7 @@ export function createAcpAgentSession(
       const id = sessionId;
       active = (async () => {
         let aborted = false;
+        let incomplete = false;
         try {
           const { stopReason } = await launched.connection.agent.request(
             'session/prompt',
@@ -409,11 +410,12 @@ export function createAcpAgentSession(
           aborted = stopReason === 'cancelled';
           if (stopReason === 'refusal')
             throw new Error('Agent 拒绝了本轮请求。');
+          incomplete = !aborted && stopReason !== 'end_turn';
         } catch {
           if (!cancelling)
             throw new Error('ACP 对话失败，请检查 Agent 登录与模型连接。');
         } finally {
-          projector.finish(aborted || cancelling);
+          projector.finish(aborted || cancelling, incomplete);
         }
       })();
       try {

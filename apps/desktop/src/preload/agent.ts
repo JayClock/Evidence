@@ -1,3 +1,4 @@
+import { ReviewProposalSchema } from '@evidence/desktop-contracts/agentIpc';
 import type {
   EvidenceAgentApi,
   AgentPromptResult,
@@ -5,7 +6,9 @@ import type {
   AgentEventPayload,
   SensorReportPayload,
   AgentSessionState,
+  ReviewDiscussion,
 } from '@evidence/desktop-contracts/agentIpc';
+import { equalJsonData } from '@evidence/schema';
 import type { RuntimeEvent } from '../main/cliHost';
 import type { workspaceBridge } from '../workspaceBridge';
 function listeners<T>() {
@@ -30,6 +33,9 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
     | {
         id: string;
         usage?: AgentStreamEvent;
+        revision?: number;
+        discussion?: ReviewDiscussion;
+        original?: string;
         resolve: (value: AgentPromptResult) => void;
       }
     | undefined;
@@ -76,7 +82,32 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
           report: data.report as unknown as SensorReportPayload['report'],
         });
     }
-    if (message.type === 'completed') settle({ success: true });
+    if (message.type === 'completed') {
+      const parsed = ReviewProposalSchema.safeParse(data.reviewProposal);
+      const proposal =
+        parsed.success &&
+        turn.discussion &&
+        parsed.data.original === turn.original &&
+        equalJsonData(parsed.data.target, turn.discussion.target) &&
+        parsed.data.flowId === turn.discussion.flowId &&
+        equalJsonData(parsed.data.step, turn.discussion.step) &&
+        parsed.data.sequence === turn.discussion.sequence &&
+        parsed.data.requestId === turn.id &&
+        parsed.data.rootPath === rootPath &&
+        parsed.data.revision === turn.revision &&
+        current.revision <= parsed.data.revision
+          ? parsed.data
+          : undefined;
+      const { proofOutcome, checkpointId } = data;
+      settle({
+        success: true,
+        ...(proposal && { reviewProposal: proposal }),
+        ...((proofOutcome === 'unchanged' ||
+          proofOutcome === 'incomplete' ||
+          proofOutcome === 'ready') && { proofOutcome }),
+        ...(typeof checkpointId === 'string' && { checkpointId }),
+      });
+    }
     if (message.type === 'failed' || message.type === 'cancelled')
       settle({
         success: false,
@@ -113,7 +144,15 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
       if (turn) throw Error('TURN_BUSY');
       const taskId = turnId ?? crypto.randomUUID();
       const done = new Promise<AgentPromptResult>((resolve) => {
-        turn = { id: taskId, resolve };
+        const discussion =
+          focus?.kind === 'canvas' ? focus.reviewDiscussion : undefined;
+        turn = {
+          id: taskId,
+          revision,
+          discussion,
+          original: discussion ? text.trim() : undefined,
+          resolve,
+        };
       });
       try {
         await bridge.request(handle, 'agent.start', {
@@ -136,6 +175,11 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
           taskId: turn.id,
         });
       return { success: true };
+    },
+    async discardReviewPreview({ rootPath, previewId }) {
+      await bridge.request(owner(rootPath).handle, 'agent.reviewDiscard', {
+        previewId,
+      });
     },
     async triggerSensors({ rootPath, scopeRefs }) {
       return (

@@ -94,6 +94,7 @@ export const capabilities: Method[] = [
   'agent.start',
   'agent.reply',
   'agent.cancel',
+  'agent.reviewDiscard',
   'approval.resolve',
   'task.cancel',
   'events.resume',
@@ -467,6 +468,9 @@ export function createRuntimeHost(
         entry.exports.set(operationId, { key, receipt });
         return receipt;
       }
+      case 'agent.reviewDiscard':
+        entry.agent?.discardReviewPreview(request.params.previewId);
+        return view({});
       case 'agent.cancel':
       case 'task.cancel': {
         if (

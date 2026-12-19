@@ -191,6 +191,7 @@ export const parameters = {
     focus: AgentTurnFocusSchema.optional(),
   }),
   'agent.cancel': z.strictObject(task),
+  'agent.reviewDiscard': z.strictObject({ ...session, previewId: z.uuid() }),
   'task.cancel': z.strictObject(task),
   'approval.resolve': z.strictObject({
     ...task,

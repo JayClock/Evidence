@@ -1,4 +1,7 @@
-import type { PatchTransaction } from '@evidence/protocol/agent';
+import type {
+  AgentTurnFocus,
+  PatchTransaction,
+} from '@evidence/protocol/agent';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -11,7 +14,13 @@ import {
   type AcpConfigOption,
   type AgentStreamEvent,
 } from '@evidence/agent';
-import { applyModelPatches } from '@evidence/model-session';
+import { applyModelPatches, executeOperator } from '@evidence/model-session';
+import {
+  directOrderId,
+  loadStoryLensScenario,
+  paymentDecisionId,
+  paymentDisputeId,
+} from '../../tests/fixtures/storyLensCutover';
 import { MCP_BEARER_TOKEN_ENV } from '@evidence/mcp';
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
@@ -610,39 +619,426 @@ describe('ACP editor runtime', () => {
     runtime.dispose();
   });
 
-  it('rolls back unfinished review writes without publishing live patches', async () => {
-    const { runtime, fake, token, patches } = setup({
-      resolveLaunchSpec: async () => externalLaunch,
-    });
-    const committed: PatchTransaction[] = [];
-    try {
-      fake.prompt.mockImplementation(async () => {
-        expect(await runtime.requestSessionPatch(patch, token())).toMatchObject(
-          {
-            success: true,
+  const paymentRuleId = 'rule.request.payment-deadline';
+  const paymentExpression = 'self.started_at + duration("48h")';
+  const paymentResolution = {
+    id: paymentDecisionId,
+    action: 'select_alternative',
+    alternativeId: 'two-days',
+  } as const;
+  const paymentReview: AgentTurnFocus = {
+    kind: 'canvas',
+    readOnly: true,
+    reviewDiscussion: {
+      revision: 2,
+      target: { kind: 'assumption', id: paymentDecisionId },
+      flowId: directOrderId,
+      step: { storyId: directOrderId, stepId: 'bill' },
+    },
+  };
+  const paymentProposal = {
+    kind: 'revise',
+    choice: '自发出起 48 小时',
+    alternativeId: 'two-days',
+    evidence: [{ storyId: directOrderId, stepId: 'bill' }],
+    unresolved: [],
+    rules: [{ id: paymentRuleId, expression: paymentExpression }],
+  };
+  const reviewBlock = (result: unknown) =>
+    '\n```evidence-review\n' + JSON.stringify(result) + '\n```\n';
+  const finishReview = (text: string): AgentStreamEvent => ({
+    type: 'assistant-message',
+    done: true,
+    parts: [{ type: 'text', text }],
+  });
+
+  it.each([
+    'settles',
+    'missing-decision',
+    'label-only',
+    'unrelated-write',
+    'wrong-rule',
+    'cancelled',
+    'incomplete-response',
+    'stale',
+    'wrong-choice',
+    'discarded',
+    'commit-conflict',
+  ] as const)(
+    'I1/I5 W3-W5 binds the computed payment preview and %s',
+    async (outcome) => {
+      const { document } = await loadStoryLensScenario('decisions');
+      const { runtime, fake, token, patches, emit } = setup({
+        resolveLaunchSpec: async () => externalLaunch,
+      });
+      const staged: PatchTransaction[] = [];
+      runtime.notifyModelChanged({
+        rootPath,
+        document,
+        baseDocument: document,
+        revision: 2,
+      });
+      try {
+        fake.prompt.mockImplementationOnce(async () => {
+          expect(
+            await runtime.requestSessionPatch(
+              commandPatch(document, {
+                operator: 'update_model_manifest',
+                input: { name: 'unauthorized' },
+              }),
+              token(),
+            ),
+          ).toMatchObject({ success: false, revision: 2, undoable: false });
+          emit(finishReview(reviewBlock(paymentProposal)));
+        });
+        const previewTurn = await runtime.prompt(
+          '希望采购方在两天内付款',
+          paymentReview,
+          2,
+          staged,
+        );
+        const preview = previewTurn?.reviewProposal?.preview;
+        expect(preview).toMatchObject({
+          resolution: paymentResolution,
+          beforeChoice: '自发出起 24 小时',
+          flows: expect.arrayContaining([
+            { id: directOrderId, label: expect.any(String) },
+            { id: 'order-from-quotation', label: expect.any(String) },
+          ]),
+          facts: expect.arrayContaining([
+            expect.objectContaining({
+              flowId: directOrderId,
+              stepId: 'bill',
+              asOf: '2026-07-05T13:00:00Z',
+              before: '2026-07-06T13:00:00Z',
+              after: '2026-07-07T13:00:00Z',
+            }),
+          ]),
+        });
+        expect(staged).toHaveLength(0);
+        expect(patches).toHaveLength(0);
+        if (!preview) throw Error('Expected a verifiable rewrite');
+        const focus: AgentTurnFocus = {
+          kind: 'canvas',
+          reviewExecution: {
+            kind: 'assumption',
+            previewId: preview.id,
             revision: 2,
           },
+          reviewRequest: {
+            kind: 'assumption',
+            resolution:
+              outcome === 'wrong-choice'
+                ? {
+                    id: paymentDecisionId,
+                    action: 'override',
+                    choice: '无期限',
+                  }
+                : paymentResolution,
+          },
+        };
+        const rules = {
+          operator: 'mutate_rules',
+          input: {
+            upsert: [
+              {
+                ruleId: paymentRuleId,
+                patch: {
+                  expression:
+                    outcome === 'wrong-rule'
+                      ? 'self.started_at + duration("72h")'
+                      : paymentExpression,
+                },
+              },
+            ],
+          },
+        } as const;
+        const ruleEdit = commandPatch(document, {
+          ...rules,
+          input: { upsert: [...rules.input.upsert] },
+        });
+        if (outcome === 'stale')
+          runtime.notifyModelChanged({
+            rootPath,
+            document,
+            baseDocument: document,
+            revision: 3,
+          });
+        if (outcome === 'discarded') runtime.discardReviewPreview(preview.id);
+        fake.prompt.mockImplementationOnce(async () => {
+          let next = document;
+          if (outcome !== 'label-only') {
+            expect(
+              await runtime.requestSessionPatch(ruleEdit, token()),
+            ).toMatchObject({ success: outcome !== 'wrong-rule' });
+            if (outcome === 'wrong-rule') return;
+            next = executeOperator(document, ruleEdit.command).document;
+          }
+          if (outcome === 'unrelated-write') {
+            expect(
+              await runtime.requestSessionPatch(
+                commandPatch(next, {
+                  operator: 'update_model_manifest',
+                  input: { name: 'outside the preview' },
+                }),
+                token(),
+              ),
+            ).toMatchObject({ success: false });
+            return;
+          }
+          if (outcome === 'missing-decision') return;
+          expect(
+            await runtime.requestSessionPatch(
+              commandPatch(next, {
+                operator: 'resolve_assumptions',
+                input: { resolutions: [paymentResolution] },
+              }),
+              token(),
+            ),
+          ).toMatchObject({ success: outcome !== 'label-only' });
+          if (outcome === 'cancelled')
+            emit({ type: 'agent-settled', aborted: true });
+          if (outcome === 'incomplete-response')
+            emit({ type: 'agent-settled', aborted: false, incomplete: true });
+          expect(patches).toHaveLength(0);
+        });
+        const execution = runtime.prompt(
+          '确认刚才的预览',
+          focus,
+          outcome === 'stale' ? 3 : 2,
+          staged,
+          undefined,
+          undefined,
+          () => {
+            if (outcome === 'commit-conflict') throw Error('REVISION_CONFLICT');
+          },
         );
-        expect(patches).toHaveLength(0);
+        if (outcome === 'settles') {
+          await execution;
+          expect(staged).toHaveLength(2);
+          const revised = staged.reduce(
+            (doc, transaction) => applyModelPatches(doc, transaction.patches),
+            document,
+          );
+          expect(revised.stories).toEqual(document.stories);
+          expect(
+            revised.rules.find(({ id }) => id === paymentRuleId)?.expression,
+          ).toBe(paymentExpression);
+          expect(
+            revised.assumptions?.find(({ id }) => id === paymentDecisionId),
+          ).toMatchObject({
+            status: 'user_overridden',
+            currentChoice: '自发出起 48 小时',
+          });
+          const restored = [...staged]
+            .reverse()
+            .reduce(
+              (doc, transaction) =>
+                applyModelPatches(doc, transaction.inversePatches),
+              revised,
+            );
+          expect(restored).toEqual(document);
+          await expect(runtime.prompt('重复提交', focus, 4)).rejects.toThrow(
+            '重新核对',
+          );
+        } else {
+          await expect(execution).rejects.toThrow();
+          expect(staged).toHaveLength(0);
+          const revision = outcome === 'stale' ? 3 : 2;
+          expect(
+            runtime.commitMcpPatch(
+              commandPatch(document, {
+                operator: 'update_model_manifest',
+                input: { name: 'normal modeling can resume' },
+              }),
+              revision,
+            ),
+          ).toMatchObject({
+            success: true,
+            transaction: { baseRevision: revision },
+          });
+        }
+      } finally {
+        runtime.dispose();
+      }
+    },
+  );
+
+  it.each([
+    'foreign-reference',
+    'duplicate',
+    'partial',
+    'clarification',
+  ] as const)('I2/I4/I5 keeps %s results read-only', async (outcome) => {
+    const { document } = await loadStoryLensScenario('decisions');
+    const { runtime, fake, emit, patches } = setup();
+    runtime.notifyModelChanged({
+      rootPath,
+      document,
+      baseDocument: document,
+      revision: 2,
+    });
+    try {
+      fake.prompt.mockImplementationOnce(async () => {
+        if (outcome === 'clarification') {
+          emit(
+            finishReview(
+              reviewBlock({
+                kind: 'clarify',
+                known: ['老客户', '两个工作日', '节假日顺延'],
+                unresolved: ['老客户认定', '工作日历', '起算方式'],
+                question: '怎样认定老客户？',
+              }),
+            ),
+          );
+        } else if (outcome === 'foreign-reference') {
+          emit(
+            finishReview(
+              reviewBlock({
+                ...paymentProposal,
+                evidence: [{ storyId: directOrderId, stepId: 'ship' }],
+              }),
+            ),
+          );
+        } else if (outcome === 'duplicate') {
+          emit(
+            finishReview(
+              reviewBlock(paymentProposal) + reviewBlock(paymentProposal),
+            ),
+          );
+        } else {
+          emit({
+            ...finishReview(reviewBlock(paymentProposal)),
+            type: 'assistant-message',
+            done: false,
+            parts: [{ type: 'text', text: reviewBlock(paymentProposal) }],
+          });
+        }
       });
-      await expect(
-        runtime.prompt(
-          '核对待审阅争议',
-          { kind: 'canvas', reviewRequest: { kind: 'dispute' } },
-          1,
-          committed,
-        ),
-      ).rejects.toThrow('本轮未完成所选的审阅修改');
-      expect(committed).toHaveLength(0);
+      const result = await runtime.prompt(
+        '只让老客户两个工作日内付款，节假日顺延',
+        paymentReview,
+        2,
+      );
+      expect(result?.reviewProposal?.preview).toBeUndefined();
+      expect(result?.reviewProposal?.suggestion.kind).toBe(
+        outcome === 'clarification' ? 'clarify' : undefined,
+      );
       expect(patches).toHaveLength(0);
-      expect(runtime.commitMcpPatch(patch, 1)).toMatchObject({
-        success: true,
-        transaction: { baseRevision: 1, revision: 2 },
-      });
     } finally {
       runtime.dispose();
     }
   });
+
+  it.each([
+    'unreported',
+    'fabricated',
+    'changes-reference',
+    'nothing-found',
+    'still-incomplete',
+    'verified',
+  ] as const)(
+    'D1-D3 supplements only verified proof for %s',
+    async (outcome) => {
+      const fixture = await loadStoryLensScenario('dispute');
+      const baseline = structuredClone(fixture.document);
+      if (outcome === 'still-incomplete')
+        baseline.disputes![0].evidenceChain[0].proofValue =
+          'a-different-receipt';
+      const document =
+        outcome === 'unreported'
+          ? baseline
+          : executeOperator(baseline, {
+              operator: 'review_dispute',
+              input: { id: paymentDisputeId, status: 'gap_reported' },
+            }).document;
+      const { runtime, fake, token, patches } = setup();
+      runtime.notifyModelChanged({
+        rootPath,
+        document,
+        baseDocument: document,
+        revision: 2,
+      });
+      const committed: PatchTransaction[] = [];
+      try {
+        fake.prompt.mockImplementationOnce(async () => {
+          if (outcome === 'nothing-found') return;
+          const dispute = document.disputes![0]!;
+          const result = await runtime.requestSessionPatch(
+            commandPatch(document, {
+              operator: 'upsert_dispute_playbacks',
+              input: {
+                disputes: [
+                  {
+                    ...dispute,
+                    status: 'accepted',
+                    evidenceChain: [
+                      ...dispute.evidenceChain.map((item) =>
+                        outcome === 'changes-reference'
+                          ? { ...item, proofValue: 'rewritten reference' }
+                          : item,
+                      ),
+                      {
+                        stepRef: dispute.fieldTarget!.targetStepRef,
+                        proofField: 'paid_minor',
+                        proofValue: outcome === 'fabricated' ? 7000 : 4500,
+                        evidenceLabel: '支付回执',
+                        explanation: '从现有回执重算。',
+                      },
+                    ],
+                  },
+                ],
+              },
+            }),
+            token(),
+          );
+          expect(result.success).toBe(
+            outcome === 'verified' || outcome === 'still-incomplete',
+          );
+        });
+        const result = runtime.prompt(
+          '核对支付流水',
+          {
+            kind: 'canvas',
+            reviewRequest: { kind: 'dispute', disputeId: paymentDisputeId },
+            reviewExecution: { kind: 'dispute', revision: 2 },
+          },
+          2,
+          committed,
+        );
+        if (outcome === 'verified' || outcome === 'still-incomplete') {
+          await expect(result).resolves.toEqual({
+            proofOutcome: outcome === 'verified' ? 'ready' : 'incomplete',
+          });
+          expect(committed).toHaveLength(1);
+          const after = applyModelPatches(document, committed[0].patches);
+          expect(after.stories).toEqual(document.stories);
+          expect(after.disputes?.[0]?.status).toBe(
+            outcome === 'verified' ? 'pending_review' : 'gap_reported',
+          );
+          if (outcome === 'still-incomplete')
+            expect(() =>
+              executeOperator(after, {
+                operator: 'review_dispute',
+                input: { id: paymentDisputeId, status: 'accepted' },
+              }),
+            ).toThrow('请先补齐或核对有缺口的凭证');
+        } else {
+          if (outcome === 'nothing-found')
+            await expect(result).resolves.toEqual({
+              proofOutcome: 'unchanged',
+            });
+          else await expect(result).rejects.toThrow();
+          if (outcome === 'unreported')
+            expect(fake.prompt).not.toHaveBeenCalled();
+          expect(committed).toHaveLength(0);
+        }
+        expect(patches).toHaveLength(0);
+      } finally {
+        runtime.dispose();
+      }
+    },
+  );
 
   it('stages only rehearsal fields on existing steps in the requested prefix', async () => {
     const { runtime, fake, sessions, token, patches } = setup({

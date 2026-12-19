@@ -32,6 +32,7 @@ export const workspaceMethods = [
   'agent.start',
   'agent.reply',
   'agent.cancel',
+  'agent.reviewDiscard',
   'workspace.status',
   'agent.state',
   'agent.warm',

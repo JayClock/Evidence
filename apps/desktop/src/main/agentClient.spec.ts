@@ -74,3 +74,54 @@ it('routes cancellation to only the current task', async () => {
   send('cancelled');
   await expect(result).resolves.toMatchObject({ success: false });
 });
+
+it('returns a discussion result only with its completed task and matching workspace revision', async () => {
+  const { client, send, request } = setup();
+  const rootPath = '/test';
+  const turnId = crypto.randomUUID();
+  const text = '先记下';
+  const target = { kind: 'step', storyId: 'order', stepId: 'request' } as const;
+  const proposal = {
+    requestId: turnId,
+    rootPath,
+    revision: 0,
+    original: text,
+    target,
+    suggestion: { kind: 'note' },
+    sources: [],
+  };
+  const start = () =>
+    client.api.prompt({
+      rootPath,
+      turnId,
+      text,
+      revision: 0,
+      focus: {
+        kind: 'canvas',
+        readOnly: true,
+        reviewDiscussion: { revision: 0, target },
+      },
+    });
+  const discussion = start();
+  send('progress', { reviewProposal: proposal }, 'window', turnId);
+  send('completed', { reviewProposal: proposal }, 'window', 'other-turn');
+  send('completed', { reviewProposal: proposal }, 'window', turnId);
+  await expect(discussion).resolves.toEqual({
+    success: true,
+    reviewProposal: proposal,
+  });
+
+  const stale = start();
+  send('applied');
+  send('completed', { reviewProposal: proposal }, 'window', turnId);
+  await expect(stale).resolves.toEqual({ success: true });
+
+  const previewId = crypto.randomUUID();
+  await client.api.discardReviewPreview({ rootPath, previewId });
+  expect(request).toHaveBeenLastCalledWith(
+    'workspace:invoke',
+    'window',
+    'agent.reviewDiscard',
+    { previewId },
+  );
+});

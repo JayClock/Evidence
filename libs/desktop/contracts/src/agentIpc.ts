@@ -1,9 +1,13 @@
 import { z } from 'zod';
 import { CanvasSelectionSchema } from '@evidence/protocol/agent';
-import type { AgentTurnFocus } from '@evidence/protocol/agent';
+import type { AgentTurnFocus, ReviewProposal } from '@evidence/protocol/agent';
 export {
   AgentTurnFocusSchema,
   WhatIfFocusSchema,
+  ReviewProposalSchema,
+  type ReviewProposal,
+  type ReviewDiscussion,
+  type ReviewExecution,
   PatchFeedbackSchema,
   type AgentTurnFocus,
   type WhatIfFocus,
@@ -71,6 +75,9 @@ export type AgentActionResult =
 /** On settlement, replay committed events if the renderer missed any live broadcasts. */
 export type AgentPromptResult = AgentActionResult & {
   events?: readonly AgentStreamEvent[];
+  reviewProposal?: ReviewProposal;
+  proofOutcome?: 'unchanged' | 'incomplete' | 'ready';
+  checkpointId?: string;
 };
 
 export interface AgentEventPayload {
@@ -111,6 +118,9 @@ export interface EvidenceAgentApi {
   ) => () => void;
   prompt: (input: AgentPromptInput) => Promise<AgentPromptResult>;
   abort: (input: AgentProjectInput) => Promise<AgentActionResult>;
+  discardReviewPreview: (
+    input: AgentProjectInput & { previewId: string },
+  ) => Promise<void>;
   triggerSensors: (input: SensorTriggerInput) => Promise<SensorReport>;
   latestReport: (input: AgentProjectInput) => Promise<SensorReport | null>;
   /** Publishes the current selection so tools can read it. */

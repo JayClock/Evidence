@@ -17,6 +17,8 @@ import {
 } from '@evidence/fulfillment';
 import {
   createDomainGraph,
+  indexStoryReview,
+  projectDisputeEvidenceChain,
   projectModelStories,
   rehearsalRangeOf,
   type DomainGraph,
@@ -52,6 +54,7 @@ import {
   type StoryReviewRequest,
 } from '@evidence/schema';
 import { parseLiveDeliveryInput } from './liveInput.js';
+import type { Rewrite } from './reviewTurn.js';
 import { readDelivery } from './readDelivery.js';
 import { storyReadinessFor } from './storyService.js';
 
@@ -99,6 +102,11 @@ function turnSelection(
       primaryId: focus.entityId,
       attributeName: null,
     };
+  if (
+    focus.kind === 'canvas' &&
+    (focus.reviewDiscussion || focus.reviewExecution)
+  )
+    return { kind: 'none' };
   if (matchesCanvasFocus(focus, published)) return published;
   if (focus.kind === 'canvas') return { kind: 'none' };
   if (focus.kind === 'relationship')
@@ -158,6 +166,8 @@ type ActiveTurn = {
   storyReviewFocus?: StoryReviewFocus;
   reviewRequest?: StoryReviewRequest;
   reviewWriteApplied?: boolean;
+  reviewWriteRejected?: boolean;
+  rewrite?: Rewrite;
   controller: AbortController;
   sessionToken?: string;
   running: boolean;
@@ -210,22 +220,69 @@ export function createRuntimeMcpSession({
     { sessionToken }: McpBridgeContext = {},
   ) => {
     const turn = getTurn();
-    const reject = (error: string) => ({
-      result: session.rejected(error).result,
-      transaction: undefined,
-    });
+    const reject = (error: string) => {
+      if (turn?.rewrite || turn?.reviewRequest?.kind === 'dispute')
+        turn.reviewWriteRejected = true;
+      return { result: session.rejected(error).result, transaction: undefined };
+    };
     if (
       sessionToken !== undefined &&
       (!turn?.running ||
         sessionToken !== turn.sessionToken ||
         turn.controller.signal.aborted)
     )
-      return reject('ACP 访谈已结束或取消，未提交模型变更。');
+      return {
+        result: session.rejected('ACP 访谈已结束或取消，未提交模型变更。')
+          .result,
+        transaction: undefined,
+      };
     if (turn && sessionToken === undefined)
-      return reject('AI 正在编辑模型，请等待本轮结束。');
+      return {
+        result: session.rejected('AI 正在编辑模型，请等待本轮结束。').result,
+        transaction: undefined,
+      };
     if (turn?.readOnly) return reject('本轮探问只读，未提交模型变更。');
     try {
       const command = request.command;
+      if (turn?.rewrite) {
+        if (
+          turn.reviewWriteRejected ||
+          turn.reviewWriteApplied ||
+          (command.operator !== 'mutate_rules' &&
+            command.operator !== 'resolve_assumptions')
+        )
+          return reject('本轮只能保存已预览的规则和所选决议。');
+        if (command.operator === 'mutate_rules') {
+          const { upsert, removeIds } = command.input;
+          const approved = turn.rewrite.expressions;
+          if (
+            removeIds?.length ||
+            !upsert?.length ||
+            upsert.some(
+              (entry) =>
+                !('ruleId' in entry) ||
+                !approved.has(entry.ruleId) ||
+                !equalJsonData(entry.patch, {
+                  expression: approved.get(entry.ruleId),
+                }),
+            )
+          )
+            return reject('规则变更超出已确认的表达式范围。');
+        }
+        if (
+          command.operator === 'resolve_assumptions' &&
+          !equalJsonData(
+            session.snapshot()?.document.rules,
+            turn.rewrite.document.rules,
+          )
+        )
+          return reject('请先完整保存已预览的规则变更。');
+      }
+      if (
+        turn?.reviewRequest?.kind === 'dispute' &&
+        command.operator !== 'upsert_dispute_playbacks'
+      )
+        return reject('举证核对只能记录所选争议的来源。');
       if (
         command.operator === 'review_dispute' ||
         command.operator === 'rename_ubiquitous_term'
@@ -259,37 +316,109 @@ export function createRuntimeMcpSession({
           return reject('请先在审核台选择第二例子的变化点。');
       }
       if (
-        turn?.reviewRequest?.kind === 'dispute' &&
-        turn.reviewRequest.targetStepRef &&
-        command.operator !== 'upsert_dispute_playbacks'
-      )
-        return reject('字段质询只记录举证链和凭证缺口。');
-      if (
         command.operator === 'upsert_dispute_playbacks' &&
         turn?.reviewRequest?.kind === 'dispute'
       ) {
         const { disputeId, targetStepRef, fieldName } = turn.reviewRequest;
         const [item] = command.input.disputes;
+        const before = session.snapshot()?.document;
         if (
           turn.reviewWriteApplied ||
           command.input.disputes.length !== 1 ||
-          !item
+          !item ||
+          !before
         )
           return reject('本轮只核对所选争议。');
+        const previous = before.disputes?.find(({ id }) => id === item.id);
+        const graph = createDomainGraph(before);
+        const index = indexStoryReview(before, graph);
         if (disputeId) {
-          if (item.id !== disputeId) return reject('本轮只核对所选争议。');
-        } else if (targetStepRef && fieldName) {
-          const before = session.snapshot()?.document;
+          if (item.id !== disputeId || !previous)
+            return reject('本轮只核对所选争议。');
+          const { evidenceChain } = item;
           if (
-            before?.disputes?.some(({ id }) => id === item.id) ||
-            !item.evidenceChain.some(
+            !equalJsonData(
+              { ...previous, evidenceChain, status: item.status },
+              item,
+            ) ||
+            !equalJsonData(
+              previous.evidenceChain,
+              evidenceChain.slice(0, previous.evidenceChain.length),
+            )
+          )
+            return reject('补证必须保留原主张、原来源与引用值。');
+          const allowedSteps = new Set([
+            ...previous.evidenceChain.map(({ stepRef }) =>
+              canonicalStepRef(stepRef.storyId, stepRef.stepId),
+            ),
+            ...(previous.fieldTarget
+              ? [
+                  canonicalStepRef(
+                    previous.fieldTarget.targetStepRef.storyId,
+                    previous.fieldTarget.targetStepRef.stepId,
+                  ),
+                ]
+              : []),
+          ]);
+          const existing = new Set(
+            previous.evidenceChain.map(({ stepRef, proofField }) =>
+              JSON.stringify([stepRef.storyId, stepRef.stepId, proofField]),
+            ),
+          );
+          for (const source of projectDisputeEvidenceChain(index, item).slice(
+            previous.evidenceChain.length,
+          )) {
+            const { stepRef, proofField, proofValue, status } = source;
+            const key = JSON.stringify([
+              stepRef.storyId,
+              stepRef.stepId,
+              proofField,
+            ]);
+            if (
+              !allowedSteps.has(
+                canonicalStepRef(stepRef.storyId, stepRef.stepId),
+              ) ||
+              existing.has(key) ||
+              proofValue === undefined ||
+              status !== 'supported'
+            )
+              return reject('新增举证须来自同一事项中可核对的真实凭证。');
+            existing.add(key);
+          }
+        } else if (targetStepRef && fieldName) {
+          const step = index.steps.get(
+            canonicalStepRef(targetStepRef.storyId, targetStepRef.stepId),
+          )?.step;
+          if (
+            !step ||
+            previous ||
+            !item.evidenceChain.every(
               ({ stepRef, proofField }) =>
                 stepRef.storyId === targetStepRef.storyId &&
                 stepRef.stepId === targetStepRef.stepId &&
                 proofField === fieldName,
+            ) ||
+            item.evidenceChain.length !== 1 ||
+            !(
+              fieldName === 'asOf' ||
+              graph
+                .attributesOf(step.workObjectRef)
+                .some(({ name }) => name === fieldName) ||
+              index.sampleValue(
+                targetStepRef.storyId,
+                targetStepRef.stepId,
+                fieldName,
+              ) !== undefined
+            ) ||
+            (before.disputes ?? []).some(({ fieldTarget }) =>
+              equalJsonData(fieldTarget, { targetStepRef, fieldName }),
+            ) ||
+            projectDisputeEvidenceChain(index, item).some(
+              ({ status, proofValue }) =>
+                proofValue !== undefined && status !== 'supported',
             )
           )
-            return reject('新争议须使用独立 ID，并引用所选步骤和字段。');
+            return reject('新争议须指向尚未质询的真实字段及对应的证据。');
           request = {
             ...request,
             command: {
@@ -301,6 +430,8 @@ export function createRuntimeMcpSession({
               },
             },
           };
+        } else {
+          return reject('请选择要质询的步骤字段。');
         }
       }
       if (turn?.rehearsalSteps) {
@@ -389,6 +520,11 @@ export function createRuntimeMcpSession({
         expectedRevision,
         turn ? 'agent' : 'mcp',
       );
+      if (
+        !result.success &&
+        (turn?.rewrite || turn?.reviewRequest?.kind === 'dispute')
+      )
+        turn.reviewWriteRejected = true;
       if (!transaction) return { result, transaction: undefined };
       if (
         turn &&
@@ -465,6 +601,7 @@ export function createRuntimeMcpSession({
     modelRoot: workspace.model,
     runSensors: session.runSensors,
     beginReview: session.beginBatch,
+    snapshot: session.snapshot,
     stageOperator: (request: McpPatchInput, revision: number) =>
       commit(request, revision),
     latestReport: session.latestReport,
@@ -574,8 +711,10 @@ export function createRuntimeMcpSession({
           patch: structuredClone(action),
           signal: turn.controller.signal,
         }))
-      )
+      ) {
+        turn.reviewWriteRejected = true;
         return session.rejected('写入未获授权。').result;
+      }
       if (getTurn() !== turn) return session.rejected('本轮已结束。').result;
       return commit(action, revision, { sessionToken }).result;
     },
