@@ -1,4 +1,9 @@
-import { children, processes, summary } from './performance-metrics.mjs';
+import {
+  children,
+  processes,
+  sampleChildren,
+  summary,
+} from './performance-metrics.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -82,6 +87,7 @@ try {
         ).success,
       );
       let previousClose;
+      const pendingSamples = [];
       // Keep the original fresh-directory timing. In all other modes copy the
       // fixtures before starting the clock, including the first warmup.
       const dirs =
@@ -155,7 +161,9 @@ try {
             throw Error('rename did not persist');
           })();
           const [renameMs, saveMs] = await Promise.all([displayed, saved]);
-          await page.getByRole('radio', { name: '业务视角' }).click();
+          await page
+            .getByRole('radio', { name: '业务视角' })
+            .click({ timeout: 45000 });
           let deliveredMs;
           if (mode === 'delivered') {
             await page.waitForFunction(() => window.deliveryReady, undefined, {
@@ -184,8 +192,16 @@ try {
             saveMs,
             rssKiB: memory.rssKiB,
             processes: memory.processCount,
-            afterClose: children(pid).processCount,
           };
+          // Do not wait for a ps or PowerShell subprocess between windows.
+          pendingSamples.push(
+            sampleChildren(pid).then(
+              ({ processCount }) => {
+                sample.afterClose = processCount;
+              },
+              (error) => error,
+            ),
+          );
           previousClose = closeStarted;
           console.log(i, JSON.stringify(sample));
           if (i >= warmup) report.samples.push(sample);
@@ -204,6 +220,8 @@ try {
       while (writers() && performance.now() < until) await delay(20);
       assert.equal(writers(), 0, 'workspace lease still held after last close');
       report.lastReleaseMs = performance.now() - previousClose;
+      for (const error of await Promise.all(pendingSamples))
+        if (error) throw error;
     },
   );
   await delay(800);

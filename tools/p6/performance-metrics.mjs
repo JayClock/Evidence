@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
 
 export function processRows(output) {
   const rows = output
@@ -14,23 +15,28 @@ export function processRows(output) {
   return rows;
 }
 
-export function processes() {
+function processCommand() {
   // Win32_Process.WorkingSetSize is in bytes. Keep the same KiB unit as ps.
   const win = process.platform === 'win32';
-  return processRows(
-    execFileSync(
-      win ? 'powershell.exe' : 'ps',
-      win
-        ? [
-            '-NoProfile',
-            '-NonInteractive',
-            '-Command',
-            "$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,WorkingSetSize | ForEach-Object { '{0} {1} {2}' -f $_.ProcessId,$_.ParentProcessId,([math]::Floor($_.WorkingSetSize / 1KB)) }",
-          ]
-        : ['-axo', 'pid=,ppid=,rss='],
-      { encoding: 'utf8', timeout: 15000, windowsHide: true },
-    ),
-  );
+  return [
+    win ? 'powershell.exe' : 'ps',
+    win
+      ? [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          "$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,WorkingSetSize | ForEach-Object { '{0} {1} {2}' -f $_.ProcessId,$_.ParentProcessId,([math]::Floor($_.WorkingSetSize / 1KB)) }",
+        ]
+      : ['-axo', 'pid=,ppid=,rss='],
+    { encoding: 'utf8', timeout: 15000, windowsHide: true },
+  ];
+}
+export function processes() {
+  return processRows(execFileSync(...processCommand()));
+}
+export async function sampleChildren(pid) {
+  const { stdout } = await promisify(execFile)(...processCommand());
+  return children(pid, processRows(stdout));
 }
 export function children(pid, tree = processes()) {
   const ids = new Set([pid]);
