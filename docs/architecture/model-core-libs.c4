@@ -273,6 +273,7 @@ model {
   }
 
   // CLI composition links into workspace libraries
+  evidence.cli -[inproc]-> evidence.libs.evidence-protocol 'Validates app server messages'
   evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Runs HTTP acceptance and contract diffing'
   evidence.cli -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Shares tier and rule names for filters and reports'
   evidence.cli -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Scaffolds workspaces and publishes or verifies deliverables'

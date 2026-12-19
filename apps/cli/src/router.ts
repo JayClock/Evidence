@@ -1,3 +1,4 @@
+import { serve } from './appServer.js';
 import { createRequire } from 'node:module';
 import { cac, type CAC } from 'cac';
 import { initCommand } from './commands/init.js';
@@ -31,6 +32,14 @@ function createCli(context: CommandContext): CAC {
     '--workspace <dir>',
     'Target workspace root (default: discover from current directory)',
   );
+  cli
+    .command('app-server', 'Serve local JSON-RPC over stdio')
+    .option('--stdio', 'Use newline-delimited JSON')
+    .action((options: CommandOptions) => {
+      if (options.stdio !== true)
+        throw new Error('app-server requires --stdio');
+      return serve(version);
+    });
   cli
     .command('init', 'Initialize .evidence in an existing directory')
     .option('--name <name>', 'Model name')

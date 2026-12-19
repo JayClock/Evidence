@@ -337,10 +337,10 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "0e10f1cc2a644ab44eff048b8397bc51c59fb1dee7d3b2badb92e623887bff71",
+    "i18n.zh-CN.json": "6575a18e04649db2e6a64af5125c23721f28f69b4b09e292b4df9e37f70cd6c5",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
-    "model-core-libs.c4": "21b63acb52dbac6ea59615cec3f64d529b6670b6492295649f4c3a2434dab0e5",
+    "model-core-libs.c4": "3fb94b1ad0c60deaf7d52e566d78b17bf7ab5617e1e4d5cd04a7eae9e7ae98e9",
     "model-desktop-libs.c4": "f4c3aad520748f5f64e64f0175d8d612138ec24d23688853015f042724ee1fa9",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
@@ -1147,6 +1147,12 @@
       "target": "evidence.libs.evidence-model-io",
       "kind": "inproc",
       "title": "Discovers workspaces and writes derived files"
+    },
+    {
+      "source": "evidence.cli",
+      "target": "evidence.libs.evidence-protocol",
+      "kind": "inproc",
+      "title": "Validates app server messages"
     },
     {
       "source": "evidence.cli",

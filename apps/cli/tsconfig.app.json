@@ -19,6 +19,9 @@
       "path": "../../libs/evidence-schema/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/evidence-protocol/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/evidence-model-io/tsconfig.lib.json"
     },
     {

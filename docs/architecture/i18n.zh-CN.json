@@ -454,6 +454,7 @@
     "Scaffolds workspace delivery policy": "初始化工作区交付策略",
     "Shares domain document types": "共享领域文档类型",
     "Delegates workspace operations and draft promotion": "委托工作区操作和草稿转正",
+    "Validates app server messages": "验证应用服务协议消息",
     "Shares patch, operator, and selection types": "共享补丁、算子与选区类型",
     "Projects story snapshots": "投影故事快照",
     "Builds What-If context for agent focus": "为 Agent 焦点构建 What-If 上下文",

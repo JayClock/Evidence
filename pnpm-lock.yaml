@@ -312,6 +312,9 @@ importers:
       '@evidence/model-io':
         specifier: workspace:*
         version: link:../../libs/evidence-model-io
+      '@evidence/protocol':
+        specifier: workspace:*
+        version: link:../../libs/evidence-protocol
       '@evidence/schema':
         specifier: workspace:*
         version: link:../../libs/evidence-schema
