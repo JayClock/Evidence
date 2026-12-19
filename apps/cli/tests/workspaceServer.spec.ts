@@ -1,64 +1,10 @@
-import { spawn, spawnSync } from 'node:child_process';
-import { once } from 'node:events';
+import { spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { createInterface } from 'node:readline';
 import { expect, it } from 'vitest';
-import {
-  parseRequest,
-  parseResponse,
-  event,
-  VERSION,
-  type Method,
-} from '@evidence/protocol';
-const cli = resolve(import.meta.dirname, '../dist/cli.js');
-function start(drafts?: string, provider?: string) {
-  const child = spawn(process.execPath, [cli, 'app-server', '--stdio'], {
-    timeout: 40000,
-    env: {
-      ...process.env,
-      EVIDENCE_DRAFTS_DIR: drafts,
-      EVIDENCE_ACP_EXECUTABLE: provider,
-      FORCE_COLOR: undefined,
-    },
-  });
-  const closed = once(child, 'close');
-  const lines = createInterface({ input: child.stdout })[
-    Symbol.asyncIterator
-  ]();
-  const events: ReturnType<typeof event.parse>[] = [];
-  let id = 0;
-  async function call(method: Method, params: unknown = {}) {
-    const request = parseRequest({ jsonrpc: '2.0', id: ++id, method, params });
-    child.stdin.write(JSON.stringify(request) + '\n');
-    for (;;) {
-      const { value, done } = await lines.next();
-      if (done) throw Error('Unexpected server EOF');
-      const message = JSON.parse(value);
-      if (message.method === 'event') {
-        events.push(event.parse(message));
-        continue;
-      }
-      const response = parseResponse(message, request);
-      if ('error' in response)
-        throw Object.assign(Error(response.error.message), response.error.data);
-      return response.result;
-    }
-  }
-  return {
-    kill: async () => {
-      child.kill('SIGKILL');
-      await closed;
-    },
-    call,
-    events,
-    async close() {
-      child.stdin.end();
-      expect(await closed).toEqual([0, null]);
-    },
-  };
-}
+import { VERSION } from '@evidence/protocol';
+import { cli, start } from './workspaceServer.js';
 it('shares one writer at v7, reports a stale client, resumes notifications and releases on EOF', async () => {
   const root = mkdtempSync(resolve(tmpdir(), 'p6-rpc-'));
   const { call, events, close } = start();
