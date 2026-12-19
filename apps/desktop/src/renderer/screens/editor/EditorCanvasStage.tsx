@@ -4,6 +4,7 @@ import { FloatingCanvasDock } from './FloatingCanvasDock';
 import {
   CanvasSelectionActions,
   CanvasViewport,
+  type CanvasChainPresentation,
 } from '@evidence/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -13,6 +14,7 @@ import type { DiagnosticIndex, SensorIssue } from '@evidence/model-core';
 import type { EditorPlayback } from './useEditorPlayback';
 
 export const EditorCanvasStage = ({
+  chain,
   state,
   surfaces,
   navigation,
@@ -24,6 +26,7 @@ export const EditorCanvasStage = ({
   domainFocus,
   routeLabels,
 }: {
+  chain?: CanvasChainPresentation;
   state: EditorSessionState;
   surfaces: EditorSurfaces;
   navigation: CanvasNavigation;
@@ -91,6 +94,7 @@ export const EditorCanvasStage = ({
       ) : null}
       <div className="relative min-h-0 flex-1">
         <CanvasViewport
+          chain={chain}
           graph={state.graph}
           layout={state.canvas.layout}
           projection={state.canvas.projection}

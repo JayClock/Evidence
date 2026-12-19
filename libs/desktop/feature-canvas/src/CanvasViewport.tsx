@@ -60,7 +60,11 @@ import {
   type CanvasInteraction,
 } from './CanvasInteractionContext';
 import { CanvasScopeLegendPill } from './CanvasScopeLegendPill';
-import { useLiveChain } from './LiveChainContext';
+import {
+  CanvasChainPresentationProvider,
+  useCanvasChainPresentation,
+  type CanvasChainPresentation,
+} from './CanvasChainPresentation';
 import { longestSegmentMidpoint } from './edgeLabels';
 import { getNodeStrategy, NODE_TYPES } from './nodes';
 import { NodeXRayPopover } from './nodes/shared/NodeXRayPopover';
@@ -95,6 +99,7 @@ export interface CanvasViewportMemory {
 }
 
 interface CanvasViewportProps {
+  chain?: CanvasChainPresentation;
   /** App-owned transient camera, retained when a table/split remounts the canvas. */
   viewportMemory?: CanvasViewportMemory;
   graph: DomainGraph;
@@ -252,7 +257,9 @@ const selectedBox = (layout: DomainGraphLayout, selection: ModelSelection) => {
 export const CanvasViewport = (props: CanvasViewportProps) => (
   <ReactFlowProvider>
     <TooltipProvider>
-      <CanvasSurface {...props} />
+      <CanvasChainPresentationProvider graph={props.graph} chain={props.chain}>
+        <CanvasSurface {...props} />
+      </CanvasChainPresentationProvider>
     </TooltipProvider>
   </ReactFlowProvider>
 );
@@ -297,7 +304,7 @@ const CanvasSurface = ({
   onSelectEdge,
   onClearSelection,
 }: CanvasViewportProps) => {
-  const { overlay: chainOverlay } = useLiveChain();
+  const { overlay: chainOverlay } = useCanvasChainPresentation();
   const {
     fitBounds,
     setCenter,

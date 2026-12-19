@@ -15,11 +15,7 @@ export {
   type ZoomDirection,
 } from './CanvasViewport.js';
 export type { CanvasViewMode } from '@evidence/canvas-interaction';
-export {
-  LiveChainProvider,
-  useLiveChain,
-  chainRunLabel,
-} from './LiveChainContext.js';
+export type { CanvasChainPresentation } from './CanvasChainPresentation.js';
 export {
   CanvasConversationDock,
   type CanvasAiControls,

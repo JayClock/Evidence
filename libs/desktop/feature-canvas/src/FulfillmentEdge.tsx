@@ -14,7 +14,7 @@ import { diagnosticColor } from './diagnosticColor';
 import { EdgeLabelRenderer, useStore, type EdgeProps } from '@xyflow/react';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
-import { useLiveChain } from './LiveChainContext';
+import { useCanvasChainPresentation } from './CanvasChainPresentation';
 import type { Point } from '@evidence/canvas-interaction';
 import {
   EDGE_STYLES,
@@ -49,7 +49,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     viewMode,
     graph,
   } = useCanvasInteraction();
-  const { focusStep, focusedStep } = useLiveChain();
+  const { focusStep, focusedStep } = useCanvasChainPresentation();
 
   if (data === undefined) return null;
   if (data.chain) {

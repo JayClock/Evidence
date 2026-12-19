@@ -4,7 +4,7 @@ import {
   type FlowPrefixProgress,
 } from '@evidence/model-core';
 import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
-import type { ChainReadiness } from './useActiveChainStep';
+import type { ChainReadiness } from '../state/activeChainStep';
 
 export interface ChainGuidance {
   progress?: FlowPrefixProgress;

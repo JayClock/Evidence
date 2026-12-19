@@ -1,7 +1,11 @@
-import { useLiveChain } from '@evidence/desktop-feature-canvas';
+import { toFlowPrefixProgress } from '@evidence/acceptance-compiler';
+import type { ChainSnapshot } from '@evidence/desktop-contracts/chainDebug';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
-import type { StoryPlaybackController } from '@evidence/desktop-feature-story';
-import type { FlowPrefixProgress } from '@evidence/model-core';
+import type {
+  BusinessStoryProjection,
+  FlowPrefixProgress,
+} from '@evidence/model-core';
+import type { ActiveChainTarget } from './chainPlan';
 
 export type ChainReadiness =
   | 'executable'
@@ -9,26 +13,26 @@ export type ChainReadiness =
   | 'uncompiled_story'
   | 'structural_only';
 
-export interface ActiveChainTarget {
-  sequence: number;
-  ref: string;
-  entityId: string;
-}
-
-export function useActiveChainStep({
+export function activeChainStepOf({
   analysis,
   flowId,
   target,
   domain,
-  story,
+  snapshot,
+  projection,
+  stale,
 }: {
   analysis: LiveDeliveryPreview | null;
   flowId?: string;
   target?: ActiveChainTarget;
   domain?: boolean;
-  story: StoryPlaybackController;
+  snapshot?: ChainSnapshot;
+  projection?: Pick<
+    BusinessStoryProjection,
+    'flowId' | 'prefixProgress' | 'gapSlots'
+  >;
+  stale: boolean;
 }) {
-  const { snapshot } = useLiveChain();
   const activeFlow = !domain
     ? analysis?.storyFlows.find(({ storyId }) => storyId === flowId)
     : undefined;
@@ -41,11 +45,9 @@ export function useActiveChainStep({
   const readiness = analysis?.storyReadiness?.find(
     ({ storyId }) => storyId === flowId,
   );
-  const projection =
-    !story.stale && story.projection?.flowId === flowId
-      ? story.projection
-      : undefined;
-  const projectedProgress = projection?.prefixProgress;
+  const currentProjection =
+    !stale && projection?.flowId === flowId ? projection : undefined;
+  const projectedProgress = currentProjection?.prefixProgress;
   const progress: FlowPrefixProgress | undefined =
     readiness &&
     !(
@@ -54,11 +56,7 @@ export function useActiveChainStep({
       projectedProgress.frontierCategory !== undefined
     )
       ? {
-          compiledCount: readiness.compiledPrefixLength,
-          totalCount: readiness.totalSteps,
-          frontierStepSequence: readiness.frontierStepSequence,
-          frontierCategory: readiness.frontierCategory,
-          modelingReadyPrefixLength: readiness.modelingReadyPrefixLength,
+          ...toFlowPrefixProgress(readiness),
           rehearsalRange: projectedProgress?.rehearsalRange,
         }
       : projectedProgress;
@@ -98,7 +96,7 @@ export function useActiveChainStep({
     progress,
     atOrBeyondFrontier,
     frontierGaps: [
-      ...(projection?.gapSlots
+      ...(currentProjection?.gapSlots
         .filter(
           ({ stepSequence, category }) =>
             stepSequence === frontier && category === 'modeling',

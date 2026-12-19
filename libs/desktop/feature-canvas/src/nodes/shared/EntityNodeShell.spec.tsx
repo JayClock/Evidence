@@ -8,7 +8,7 @@ import {
 import { createDomainGraph } from '@evidence/model-core';
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import { summarizeCards } from '../../cardSummary';
-import * as liveChain from '../../LiveChainContext';
+import * as liveChain from '../../CanvasChainPresentation';
 import { TestLeafNode } from '../testSupport';
 
 const document = createDesktopFixture();
@@ -98,7 +98,11 @@ it('renders the live step state and runs the selected step without selecting the
   const onSelect = vi.fn(),
     focusStep = vi.fn(),
     runTo = vi.fn();
-  const step: NonNullable<ReturnType<liveChain.LiveChainValue['stepOf']>> = {
+  const step: NonNullable<
+    ReturnType<
+      ReturnType<typeof liveChain.useCanvasChainPresentation>['stepOf']
+    >
+  > = {
     ref: 'delivery#confirm',
     routeId: 'confirm',
     entityId: id,
@@ -115,26 +119,21 @@ it('renders the live step state and runs the selected step without selecting the
     caseIds: [],
     receipt: undefined,
   };
-  const chain: liveChain.LiveChainValue = {
+  const chain: ReturnType<typeof liveChain.useCanvasChainPresentation> = {
     enabled: true,
     busy: false,
-    target: { mode: 'stub' },
-    setTarget: vi.fn(),
     focusedStep: null,
     focusStep,
     runTo,
     stepOf: () => step,
-    invoke: vi.fn(),
-    reset: vi.fn(),
-    roleOf: (chainStep) => chainStep.roleRef,
-    setRole: vi.fn(),
+    runLabel: () => '▶ 运行',
     overlay: {
       nodes: new Map([[id, [{ ref: step.ref, status: 'ready' }]]]),
       edges: [],
     },
   };
   const chainHook = vi
-    .spyOn(liveChain, 'useLiveChain')
+    .spyOn(liveChain, 'useCanvasChainPresentation')
     .mockReturnValue({ ...chain, stepOf: () => undefined });
   const leaf = (
     <TestLeafNode

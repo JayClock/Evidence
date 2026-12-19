@@ -1,0 +1,182 @@
+import { StrictMode } from 'react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import type {
+  CallReceipt,
+  ChainSnapshot,
+  EvidenceChainDebugApi,
+} from '@evidence/desktop-contracts/chainDebug';
+import { stepsThrough } from './stepsThrough';
+import { useChainSession } from './useChainSession';
+
+const stepOf = (ref: string): ChainSnapshot['steps'][number] => ({
+  ref,
+  entityId: 'order',
+  routeId: 'route',
+  allowedRoles: [{ ref: 'alternate', label: 'alternate' }],
+  roleRef: 'default',
+  method: 'POST',
+  path: '/orders',
+  url: 'http://stub.example/orders',
+  navigation: { kind: 'entry', path: '/orders' },
+  dependencies: [],
+  callback: false,
+  inputs: {},
+  variables: {},
+  caseIds: [],
+  receipt: undefined,
+});
+
+const step = stepOf('purchase#first');
+const empty: ChainSnapshot = {
+  flowId: 'purchase',
+  steps: [step],
+  caseReceipts: {},
+};
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((complete) => {
+    resolve = complete;
+  });
+  return { promise, resolve };
+}
+
+const failed: CallReceipt = {
+  id: 'test/1',
+  flow: 'purchase',
+  tier: 'happy',
+  name: step.ref,
+  url: step.url!,
+  method: 'POST',
+  status: 500,
+  expectedStatus: 201,
+  passed: false,
+  skipped: false,
+  errored: false,
+  durationMs: 1,
+  assertions: [],
+  body: undefined,
+  captures: {},
+  navigation: [],
+};
+
+function setup() {
+  const initial = { rootPath: '/model', revision: 1, flowId: 'purchase' };
+  const api = {
+    startSession: vi.fn<EvidenceChainDebugApi['startSession']>(
+      async ({ flowId }) => ({ ...empty, flowId }),
+    ),
+    stopSession: vi.fn<EvidenceChainDebugApi['stopSession']>(
+      async () => undefined,
+    ),
+    resetSession: vi.fn<EvidenceChainDebugApi['resetSession']>(
+      async () => empty,
+    ),
+    invoke: vi.fn<EvidenceChainDebugApi['invoke']>(),
+  };
+  const focusEntity = vi.fn();
+  const render = () =>
+    renderHook(
+      ({ request }) =>
+        useChainSession({ api, enabled: true, request, focusEntity }),
+      { initialProps: { request: initial }, wrapper: StrictMode },
+    );
+  return { api, focusEntity, initial, render };
+}
+
+it('walks dependencies and navigation in order without adding unrelated occurrences', () => {
+  const parent = stepOf('purchase#parent');
+  const unrelated = stepOf('purchase#unrelated');
+  const target = {
+    ...stepOf('purchase#target'),
+    dependencies: [step.ref, 'domain-seed'],
+    navigation: { kind: 'follow-location' as const, fromStepRef: parent.ref },
+  };
+  expect(stepsThrough([step, unrelated, parent, target], target.ref)).toEqual([
+    step,
+    parent,
+    target,
+  ]);
+});
+
+it('starts once in StrictMode, ignores a double run, and stops once after unmount', async () => {
+  const { api, focusEntity, render } = setup();
+  const response = deferred<Awaited<ReturnType<typeof api.invoke>>>();
+  api.invoke.mockReturnValue(response.promise);
+  const hook = render();
+  await waitFor(() => expect(hook.result.current.snapshot).toEqual(empty));
+  const input = api.startSession.mock.calls[0]![0];
+  expect(api.startSession).toHaveBeenCalledTimes(1);
+  act(() => {
+    hook.result.current.runTo(step.ref);
+    hook.result.current.runTo(step.ref);
+  });
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith({
+    id: input.id,
+    stepRef: step.ref,
+  });
+  hook.unmount();
+  await waitFor(() =>
+    expect(api.stopSession).toHaveBeenCalledExactlyOnceWith(input.id),
+  );
+  response.resolve({ snapshot: empty, receipt: failed });
+  await response.promise;
+  expect(focusEntity).not.toHaveBeenCalled();
+});
+
+it('waits for a pending start before stopping it and starts the replacement flow at its own revision', async () => {
+  const { api, initial, render } = setup();
+  const start = deferred<ChainSnapshot>();
+  api.startSession.mockReturnValueOnce(start.promise);
+  const hook = render();
+  await waitFor(() => expect(api.startSession).toHaveBeenCalledTimes(1));
+  const request = { ...initial, revision: 2, flowId: 'other' };
+  hook.rerender({ request });
+  expect(hook.result.current.snapshot).toBeUndefined();
+  start.resolve(empty);
+  await waitFor(() =>
+    expect(hook.result.current.snapshot?.flowId).toBe('other'),
+  );
+  expect(api.stopSession).toHaveBeenCalledExactlyOnceWith(
+    api.startSession.mock.calls[0]![0].id,
+  );
+  expect(api.startSession).toHaveBeenLastCalledWith(
+    expect.objectContaining(request),
+  );
+  expect(api.stopSession.mock.invocationCallOrder[0]).toBeLessThan(
+    api.startSession.mock.invocationCallOrder[1]!,
+  );
+});
+
+it('ignores receipts from the old target and clears role choices on reset', async () => {
+  const { api, focusEntity, render } = setup();
+  const response = deferred<Awaited<ReturnType<typeof api.invoke>>>();
+  api.invoke.mockReturnValue(response.promise);
+  const hook = render();
+  await waitFor(() => expect(hook.result.current.snapshot).toEqual(empty));
+  act(() => {
+    hook.result.current.setRole(step.ref, 'alternate');
+    hook.result.current.runTo(step.ref);
+  });
+  expect(api.invoke).toHaveBeenCalledWith(
+    expect.objectContaining({ roleRef: 'alternate' }),
+  );
+  const target = { mode: 'backend' as const, baseUrl: 'https://test.example' };
+  act(() => hook.result.current.setTarget(target));
+  await waitFor(() => expect(hook.result.current.snapshot).toEqual(empty));
+  expect(api.startSession).toHaveBeenLastCalledWith(
+    expect.objectContaining({ target }),
+  );
+  await act(async () => {
+    response.resolve({
+      snapshot: { ...empty, steps: [{ ...step, receipt: failed }] },
+      receipt: failed,
+    });
+  });
+  expect(hook.result.current.snapshot).toEqual(empty);
+  expect(focusEntity).not.toHaveBeenCalled();
+  act(() => hook.result.current.setRole(step.ref, 'alternate'));
+  expect(hook.result.current.roleOf(step)).toBe('alternate');
+  await act(async () => hook.result.current.reset());
+  expect(hook.result.current.roleOf(step)).toBe('default');
+});

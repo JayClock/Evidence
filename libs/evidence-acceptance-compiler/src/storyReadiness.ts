@@ -4,7 +4,11 @@ import {
   type StoryCallFrame,
 } from '@evidence/schema';
 import type { BoundStoryFlow, BoundStoryStep } from '@evidence/api/delivery';
-import { matchesRuleBinding, type DomainGraph } from '@evidence/model-core';
+import {
+  matchesRuleBinding,
+  type DomainGraph,
+  type FlowPrefixProgress,
+} from '@evidence/model-core';
 import {
   AcceptanceCompileError,
   acceptanceDependenciesOf,
@@ -68,6 +72,18 @@ export interface StoryReadinessReport {
   readonly frontierCategory?: StoryGapCategory;
   readonly modelingReadyPrefixLength: number;
   readonly steps: readonly StoryStepReadiness[];
+}
+
+export function toFlowPrefixProgress(
+  report: StoryReadinessReport,
+): FlowPrefixProgress {
+  return {
+    compiledCount: report.compiledPrefixLength,
+    totalCount: report.totalSteps,
+    frontierStepSequence: report.frontierStepSequence,
+    frontierCategory: report.frontierCategory,
+    modelingReadyPrefixLength: report.modelingReadyPrefixLength,
+  };
 }
 
 /** The shape of the causal facts is known before their example values are. */

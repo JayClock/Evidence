@@ -6,7 +6,6 @@
   "productName": "Evidence Modeling",
   "main": ".vite/build/main.js",
   "dependencies": {
-    "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/agent": "workspace:*",
     "@evidence/canvas-interaction": "workspace:*",
     "@evidence/desktop-contracts": "workspace:*",

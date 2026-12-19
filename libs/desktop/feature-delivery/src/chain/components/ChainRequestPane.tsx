@@ -7,7 +7,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@evidence/desktop-ui-kit';
-import { useLiveChain } from '@evidence/desktop-feature-canvas';
+import type { ChainSession } from '../state/useChainSession';
 import {
   ChainCopy,
   ChainJson,
@@ -23,13 +23,17 @@ export function ChainRequestPane({
   entityLabel,
   tab,
   onTabChange,
+  chain,
 }: {
+  chain: Pick<
+    ChainSession,
+    'roleOf' | 'snapshot' | 'busy' | 'focusStep' | 'setRole'
+  >;
   step: ChainStep;
   entityLabel: EntityLabel;
   tab: RequestTab;
   onTabChange: (tab: RequestTab) => void;
 }) {
-  const chain = useLiveChain();
   const role = chain.roleOf(step);
   const roleLabel = step.allowedRoles.find(({ ref }) => ref === role)?.label;
   const variables = Object.entries(step.variables);

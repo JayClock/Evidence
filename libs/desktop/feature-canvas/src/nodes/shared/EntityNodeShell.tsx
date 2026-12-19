@@ -18,7 +18,7 @@ import {
 import { getNodeDescriptor } from '@evidence/canvas-interaction';
 import { useCanvasInteraction } from '../../CanvasInteractionContext';
 import { FlowSequenceBadge } from '../../FlowSequenceBadge';
-import { useLiveChain } from '../../LiveChainContext';
+import { useCanvasChainPresentation } from '../../CanvasChainPresentation';
 import {
   entityKindLabel,
   flowNodeOpacity,
@@ -189,7 +189,7 @@ export function EntityNodeShell({
     : primarySelected
       ? 'ring-2 ring-primary ring-offset-1'
       : 'ring-2 ring-primary/65';
-  const chain = useLiveChain();
+  const chain = useCanvasChainPresentation();
   const step =
     capabilities.supportsLiveChain && !compact && !outOfScope
       ? chain.stepOf(entity.id)
@@ -467,7 +467,7 @@ export function EntityNodeShell({
       )}
       {/* Shares the reserved bottom row without nesting its action inside the card button. */}
       {step && status && (
-        <LiveChainBar chain={chain} step={step} status={status} />
+        <LiveChainBar step={step} status={status} />
       )}
       {sequenceBadge && (
         <div

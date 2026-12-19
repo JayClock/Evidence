@@ -994,6 +994,11 @@ describe('EditorScreen', () => {
     expect(screen.queryByRole('button', { name: /导出 \.bru/ })).toBeNull();
     const drawer = openChainWorkbench();
     expect(await drawer.findByText('201 · 5 ms')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '收起伴随图' }));
+    expect(drawer.getByText('201 · 5 ms')).toBeVisible();
+    expect(api.chainDebug.startSession).toHaveBeenCalledTimes(1);
+    expect(api.chainDebug.stopSession).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '展开伴随图' }));
     expect(drawer.getByRole('tabpanel', { name: '响应体' })).toHaveTextContent(
       'response-1',
     );
@@ -1344,6 +1349,18 @@ describe('EditorScreen', () => {
           ).toBeVisible(),
         );
         expect(drawer.getByText('尚未运行')).toBeVisible();
+        fireEvent.click(
+          drawer.getByRole('button', { name: /来源接口：POST 交付请求/ }),
+        );
+        expect(drawer.getByLabelText('请求 URL')).toHaveTextContent(
+          '/requests',
+        );
+        fireEvent.click(drawer.getByRole('button', { name: '关闭' }));
+        const reopened = openChainWorkbench();
+        expect(await reopened.findByLabelText('请求 URL')).toHaveAttribute(
+          'title',
+          target.path,
+        );
       } else {
         if (outcome === 'failed') {
           expect(await drawer.findByText('500 · 5 ms')).toBeVisible();

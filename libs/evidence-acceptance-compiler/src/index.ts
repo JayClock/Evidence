@@ -11,7 +11,10 @@ export {
   evaluateStoryReadiness,
   projectAcceptanceTests,
 } from './projectSuite.js';
-export { categoryOfReadinessGap } from './storyReadiness.js';
+export {
+  categoryOfReadinessGap,
+  toFlowPrefixProgress,
+} from './storyReadiness.js';
 export type {
   StoryGapCategory,
   StoryReadinessReport,

@@ -2,7 +2,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Button, Input, cn } from '@evidence/desktop-ui-kit';
 import { ChainTargetSchema } from '@evidence/desktop-contracts/chainDebug';
-import { useLiveChain } from '@evidence/desktop-feature-canvas';
+import type { ChainSession } from '../state/useChainSession';
 
 function validateUrl(value: string) {
   const url = new URL(value);
@@ -16,8 +16,11 @@ function validateUrl(value: string) {
     throw new Error('Invalid target URL');
 }
 
-export function ChainTargetSwitch() {
-  const chain = useLiveChain();
+export function ChainTargetSwitch({
+  chain,
+}: {
+  chain: Pick<ChainSession, 'target' | 'setTarget'>;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const title = useId();

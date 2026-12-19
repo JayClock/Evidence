@@ -1,18 +1,22 @@
 import { ArrowUpRight, UserRound } from 'lucide-react';
 import { Badge, Button, cn, httpMethodStyle } from '@evidence/desktop-ui-kit';
-import { chainRunLabel, useLiveChain } from '@evidence/desktop-feature-canvas';
+import type { ChainSession } from '../state/useChainSession';
 import type { ChainStep, EntityLabel } from './ChainRailContent';
 
 export function ChainAddressBar({
   step,
   entityLabel,
   onIdentity,
+  chain,
 }: {
+  chain: Pick<
+    ChainSession,
+    'snapshot' | 'roleOf' | 'busy' | 'runTo' | 'runLabel' | 'focusStep'
+  >;
   step: ChainStep;
   entityLabel: EntityLabel;
   onIdentity: () => void;
 }) {
-  const chain = useLiveChain();
   const nav = step.navigation;
   const parent =
     nav.kind === 'entry'
@@ -60,7 +64,7 @@ export function ChainAddressBar({
           aria-keyshortcuts="Meta+Enter Control+Enter"
           onClick={() => chain.runTo(step.ref)}
         >
-          {chainRunLabel(step)}
+          {chain.runLabel(step)}
         </Button>
       </div>
       <div className="flex min-w-0 items-center justify-between gap-1.5">

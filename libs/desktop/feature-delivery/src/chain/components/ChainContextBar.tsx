@@ -1,6 +1,6 @@
 import { GitBranch, RotateCcw } from 'lucide-react';
 import { Button, SelectField, SelectItem } from '@evidence/desktop-ui-kit';
-import { useLiveChain } from '@evidence/desktop-feature-canvas';
+import type { ChainSession } from '../state/useChainSession';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { ChainTargetSwitch } from './ChainTargetSwitch';
 
@@ -10,18 +10,22 @@ export function ChainContextBar({
   executable,
   flowId,
   chooseFlow,
+  chain,
 }: {
+  chain: Pick<
+    ChainSession,
+    'enabled' | 'target' | 'setTarget' | 'snapshot' | 'busy' | 'reset'
+  >;
   flows?: LiveDeliveryPreview['storyFlows'];
   readiness?: LiveDeliveryPreview['storyReadiness'];
   executable: boolean;
   flowId?: string;
   chooseFlow: (id: string) => void;
 }) {
-  const chain = useLiveChain();
   const canManageSession = executable && chain.enabled;
   return (
     <div className="flex shrink-0 min-w-0 items-center gap-1.5">
-      {canManageSession && <ChainTargetSwitch />}
+      {canManageSession && <ChainTargetSwitch chain={chain} />}
       {!!flows?.length && (
         <SelectField
           size="xs"

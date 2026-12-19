@@ -1,9 +1,6 @@
 import { useStoryComparison } from './editor/useStoryComparison';
 import { remoteProjection } from '../state/remoteProjection';
-import {
-  DomainFocusCanvas,
-  LiveChainProvider,
-} from '@evidence/desktop-feature-canvas';
+import { DomainFocusCanvas } from '@evidence/desktop-feature-canvas';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, GitBranch, Sparkles } from 'lucide-react';
 import {
@@ -15,7 +12,6 @@ import {
   alignStoryVariations,
   variationExamples,
   rehearsalPrefixPrompt,
-  type FlowPrefixProgress,
   type SensorIssue,
 } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
@@ -36,7 +32,12 @@ import {
   type StoryReviewJump,
 } from '@evidence/desktop-feature-story';
 import {
+  ChainDebugDrawer,
+  ChainStepDrawer,
   DeliverySheet,
+  chainPlanOf,
+  navigatorFlowProgress,
+  useChainSession,
   useDeliveryHub,
   type DeliveryTab,
 } from '@evidence/desktop-feature-delivery';
@@ -53,7 +54,6 @@ import { useMcpBridge } from '../state/useMcpBridge';
 import { useAiConfiguration } from '../state/AiConfiguration';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
-import { ChainStepDrawer } from './editor/ChainStepDrawer';
 import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
 import { StoryReviewStage } from './editor/StoryReviewStage';
 import { WorkbenchTopBar } from './editor/WorkbenchTopBar';
@@ -72,7 +72,6 @@ import { StoryFirstStage } from './editor/StoryFirstStage';
 import { EditorAiComposer } from './editor/EditorAiComposer';
 import { AgentSessionProvider } from '../state/AgentSessionState';
 import { CompanionGraphPane } from './editor/CompanionGraphPane';
-import { ChainDebugDrawer } from './editor/ChainDebugDrawer';
 import { WorkbenchSplitter } from './editor/WorkbenchSplitters';
 import { ProjectLoader } from './editor/ProjectLoader';
 import { useCanvasNavigation } from './editor/useCanvasNavigation';
@@ -335,54 +334,43 @@ const EditorWorkspace = ({
   const lifecycle =
     domainStories.find((item) => item.id === domain?.domainStoryId) ??
     domainStories[0];
-  const flowId = domain
-    ? lifecycle?.id
-    : storyFlows?.find(({ storyId }) => storyId === selectedFlowId)?.storyId;
-  const storyReadiness = delivery.analysis?.storyReadiness;
+  const chainAnalysis = delivery.stale ? null : delivery.analysis;
   const activeStory = playback.localFlows.find(
     ({ flowId }) => flowId === selectedFlowId,
   );
-  const activeWork =
-    activeStory?.steps.find(
-      ({ sequence }) => sequence === surfaces.activeFlowStep,
-    ) ??
-    activeStory?.steps.find(
-      ({ origin }) => activeStory.journey || origin === 'local',
-    );
-  const domainStep =
-    lifecycle?.steps.find(
-      ({ id }) => domain?.stepRef === lifecycle.id + '#' + id,
-    ) ?? lifecycle?.steps[0];
-  const domainStepRef =
-    lifecycle && domainStep ? lifecycle.id + '#' + domainStep.id : undefined;
-  const chainTarget = domain
-    ? lifecycle && domainStep && domainStepRef
-      ? {
-          ref: domainStepRef,
-          entityId: domainStep.entityRef,
-          sequence: lifecycle.steps.indexOf(domainStep) + 1,
-        }
-      : undefined
-    : activeWork;
-
-  const flowProgress = useMemo(() => {
-    const progress = new Map<string, FlowPrefixProgress>();
-    for (const { flowId, prefixProgress } of playback.localFlows) {
-      if (prefixProgress) progress.set(flowId, prefixProgress);
-    }
-    if (!delivery.stale) {
-      for (const item of storyReadiness ?? []) {
-        progress.set(item.storyId, {
-          compiledCount: item.compiledPrefixLength,
-          totalCount: item.totalSteps,
-          frontierStepSequence: item.frontierStepSequence,
-          frontierCategory: item.frontierCategory,
-          modelingReadyPrefixLength: item.modelingReadyPrefixLength,
-        });
-      }
-    }
-    return progress;
-  }, [delivery.stale, playback.localFlows, storyReadiness]);
+  const chainPlan = chainPlanOf({
+    analysis: chainAnalysis,
+    rootPath: project.rootPath,
+    revision: state.persistenceRevision,
+    story: activeStory,
+    sequence: surfaces.activeFlowStep,
+    domain: domain ? { story: lifecycle, stepRef: domain.stepRef } : undefined,
+  });
+  const { activeWork, domainTarget } = chainPlan;
+  const domainStepRef = domainTarget?.ref;
+  const chain = useChainSession({
+    api: window.evidenceAPI.chainDebug,
+    enabled: engineering && surfaces.chainDebugOpen && !delivery.stale,
+    request: chainPlan.request,
+    activeTarget: chainPlan.target,
+    navigationVersion: surfaces.stepFocusVersion,
+    focusEntity: (id) => {
+      surfaces.openChainDebug();
+      if (domain) state.session.select(id);
+      else focusNode(id);
+    },
+  });
+  const chainTarget = chainPlan.targetOfRef(chain.focusedStep);
+  const storyReadiness = delivery.analysis?.storyReadiness;
+  const flowProgress = useMemo(
+    () =>
+      navigatorFlowProgress(
+        playback.localFlows,
+        storyReadiness,
+        delivery.stale,
+      ),
+    [playback.localFlows, storyReadiness, delivery.stale],
+  );
   const frontierFlowIds = useMemo(
     () =>
       new Set(
@@ -391,28 +379,6 @@ const EditorWorkspace = ({
           .map(([id]) => id),
       ),
     [flowProgress],
-  );
-  const activeReadiness = storyReadiness?.find(
-    ({ storyId }) => storyId === flowId,
-  );
-  // Legacy previews without readiness can still start a bound story. A real
-  // readiness report set (even an empty one) must confirm the prefix.
-  const hasExecutablePrefix =
-    !!lifecycle ||
-    storyReadiness === undefined ||
-    (activeReadiness?.compiledPrefixLength ?? 0) > 0;
-  const chainEnabled =
-    engineering && surfaces.chainDebugOpen && !delivery.stale;
-  const chainRequest = useMemo(
-    () =>
-      flowId && hasExecutablePrefix
-        ? {
-            rootPath: project.rootPath,
-            revision: state.persistenceRevision,
-            flowId,
-          }
-        : undefined,
-    [project.rootPath, state.persistenceRevision, flowId, hasExecutablePrefix],
   );
   const deliverySync =
     !delivery.stale && delivery.analysis?.savedDelivery
@@ -552,29 +518,29 @@ const EditorWorkspace = ({
   const openCentralContract = () => {
     surfaces.setChainDebugOpen(false);
     if (domain) {
-      if (!lifecycle || !domainStep || !domainStepRef) return;
+      if (!lifecycle || !chainTarget) return;
       surfaces.selectDomainStep(
         lifecycle.id,
-        domainStep.entityRef,
-        domainStepRef,
+        chainTarget.entityId,
+        chainTarget.ref,
       );
       requestAnimationFrame(() => {
         const card = Array.from(
           workspaceRef.current?.querySelectorAll<HTMLElement>(
             '[data-domain-step]',
           ) ?? [],
-        ).find(({ dataset }) => dataset.domainStep === domainStepRef);
+        ).find(({ dataset }) => dataset.domainStep === chainTarget.ref);
         const contract = card?.querySelector<HTMLElement>(
           '[data-engineering-contract]',
         );
         contract?.focus({ preventScroll: true });
         contract?.scrollIntoView?.({ block: 'nearest' });
       });
-    } else if (selectedFlowId && activeWork) {
+    } else if (selectedFlowId && chainTarget) {
       openReview({
         target: 'engineering',
         flowId: selectedFlowId,
-        sequence: activeWork.sequence,
+        sequence: chainTarget.sequence,
       });
     }
   };
@@ -636,547 +602,533 @@ const EditorWorkspace = ({
   };
 
   return (
-    <LiveChainProvider
-      api={window.evidenceAPI.chainDebug}
-      graph={state.graph}
-      enabled={chainEnabled}
-      request={chainEnabled ? chainRequest : undefined}
-      network={delivery.analysis?.preview.network}
-      activeFlowStep={surfaces.activeFlowStep}
-      focusEntity={(id, ref) => {
-        surfaces.openChainDebug();
-        if (domain && lifecycle) {
-          surfaces.selectDomainStep(lifecycle.id, id, ref);
-          return;
-        }
-        const step = activeStory?.steps.find((step) => step.ref === ref);
-        if (step) surfaces.selectFlowStep(step.sequence);
-        focusNode(id);
-      }}
+    <div
+      ref={workspaceRef}
+      tabIndex={-1}
+      className="@container/workspace flex h-full flex-col bg-background focus:outline-none"
     >
-      <div
-        ref={workspaceRef}
-        tabIndex={-1}
-        className="@container/workspace flex h-full flex-col bg-background focus:outline-none"
-      >
-        <WorkbenchTopBar
-          state={state}
-          surfaces={surfaces}
-          healthBlocks={blockers.length}
-          deliveryReady={
-            !!delivery.analysis &&
-            !delivery.stale &&
-            !delivery.error &&
-            !pendingPersistence &&
-            !externalConflict
-          }
-          pendingAssumptionCount={pendingAssumptions.length}
-          onNextAssumption={
-            nextAssumption && (() => openTriageItem(nextAssumption))
-          }
-          saveStatus={
-            <WorkbenchSaveStatus
-              persistence={persistence}
-              reloadError={state.reloadError}
-              onReload={() => void reloadFromDisk()}
-              onRetryPersistence={() => void flush()}
-            />
-          }
-          deliveryProgress={
-            story.projection?.prefixProgress?.totalCount
-              ? `${story.projection.prefixProgress.compiledCount}/${story.projection.prefixProgress.totalCount}`
-              : undefined
-          }
-          checking={checking}
-          modelActionsBlocked={modelActionsBlocked}
-          openCommands={() => setPaletteOpen(true)}
-        />
-        <div
-          data-region="workspace-stage"
-          className="relative isolate grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]"
-          style={{
-            gridTemplateColumns: `${layout.navigatorPane.track} minmax(360px, 1fr) ${layout.companionPane.track}`,
-          }}
-        >
-          <div
-            id="flow-navigator"
-            data-workbench-pane=""
-            data-state={layout.sidebarOpen ? 'open' : 'closed'}
-            inert={!layout.sidebarOpen}
-            aria-hidden={!layout.sidebarOpen || undefined}
-            className="col-start-1 row-start-1 min-h-0 min-w-0 overflow-clip"
-          >
-            <div ref={layout.navigatorPane.ref} className="h-full">
-              <FlowNavigatorRail
-                flowProgress={flowProgress}
-                terminalWorkObjectRefs={terminalWorkObjectRefs}
-                coverage={storyFlows}
-                frontierFlowIds={frontierFlowIds}
-                stories={state.document.stories}
-                journeys={journeys}
-                contextLabels={contextLabels}
-                contextKinds={contextKinds}
-                domainStories={state.document.domainStories}
-                readStories={state.document.readStories}
-                onOpenReadStory={(id) => {
-                  setDeliveryReadId(id);
-                  setDeliveryTab('openapi');
-                  showDelivery();
-                }}
-                activeDomainRef={domain?.contextRef}
-                activeDomainStoryId={domain?.domainStoryId}
-                onOpenDomain={surfaces.openDomain}
-                structuralFlows={structuralFlows}
-                activeJourneyActs={
-                  story.projection?.journey ? story.projection.acts : undefined
-                }
-                activeActKey={story.activeAct?.actKey}
-                triageItems={triage.inbox}
-                activeStep={surfaces.activeFlowStep}
-                onSelectTriageItem={openTriageItem}
-                selectedStoryId={selectedFlowId}
-                onSelectFlow={playback.selectFlow}
-                onSelectStep={playback.chooseStep}
-                onPreviewStep={surfaces.setPreviewFlowStep}
-              />
-            </div>
-          </div>
-          {layout.sidebarOpen && (
-            <WorkbenchSplitter
-              side="navigator"
-              width={layout.navigatorWidth}
-              onResize={layout.setNavigatorWidth}
-            />
-          )}
-          <StoryFirstStage
-            composer={
-              <AgentSessionProvider
-                rootPath={state.rootPath}
-                running={modeling.agent.running}
-              >
-                <EditorAiComposer
-                  state={state}
-                  surfaces={surfaces}
-                  modeling={modeling}
-                  navigation={navigation}
-                  playback={playback}
-                  initialPrompt={initialPrompt}
-                  startAiDraft={startAiDraft}
-                />
-              </AgentSessionProvider>
-            }
-          >
-            {domain && boundary && (
-              <DomainBoundaryZoomView
-                title={
-                  contextLabels.get(domain.contextRef) ?? domain.contextRef
-                }
-                parentTitle={story.projection?.storyTitle}
-                boundary={boundary}
-                stories={domainStories}
-                activeRef={domainStepRef}
-                label={(id) => state.graph.getEntity(id)?.label ?? id}
-                onBack={surfaces.exitDomain}
-                onSelectStep={(item, step) =>
-                  surfaces.selectDomainStep(
-                    item.id,
-                    step.entityRef,
-                    `${item.id}#${step.id}`,
-                  )
-                }
-                renderEngineering={
-                  engineering
-                    ? (item, step, sequence) => {
-                        const method = {
-                          create: 'POST',
-                          read: 'GET',
-                          update: 'PATCH',
-                          replace: 'PUT',
-                          delete: 'DELETE',
-                        }[step.operation];
-                        const route =
-                          (!delivery.stale &&
-                            delivery.analysis?.candidateRoutes.find(
-                              (route) =>
-                                route.entityRef === step.entityRef &&
-                                route.method === method &&
-                                (step.operation !== 'read' ||
-                                  route.responseShape === 'item') &&
-                                route.activatedByStories.includes(item.id),
-                            )) ||
-                          undefined;
-                        const ref = item.id + '#' + step.id;
-                        return (
-                          <StepEngineeringXRay
-                            scene={{
-                              storyId: item.id,
-                              stepId: step.id,
-                              stepIndex: sequence,
-                              activity: {
-                                workObject: { entityId: step.entityRef },
-                              },
-                            }}
-                            graph={state.graph}
-                            expanded={domainStepRef === ref}
-                            binding={
-                              route && { route, selectedForExport: true }
-                            }
-                            onOpenChainDebug={() => {
-                              surfaces.selectDomainStep(
-                                item.id,
-                                step.entityRef,
-                                ref,
-                              );
-                              surfaces.openChainDebug();
-                            }}
-                          />
-                        );
-                      }
-                    : undefined
-                }
-                actions={chainAction}
-              />
-            )}
-            {comparison && base && (
-              <VariationComparisonView
-                key={`${comparison.baseStoryId}:${variantId ?? ''}`}
-                baseTitle={base.storyTitle}
-                examples={examples}
-                variantId={variantId}
-                rows={comparisonRows}
-                busy={modelActionsBlocked}
-                onBack={surfaces.exitStageView}
-                onSelect={(id) =>
-                  surfaces.openVariationComparison(comparison.baseStoryId, id)
-                }
-                onDecide={
-                  ai?.aiConfigured === false
-                    ? undefined
-                    : (variationKind) => {
-                        const storyId =
-                          state.document.journeys.find(
-                            ({ id }) => id === comparison.baseStoryId,
-                          )?.rootStoryId ?? comparison.baseStoryId;
-                        return modeling.dispatchIntent({
-                          focus: {
-                            kind: 'canvas',
-                            reviewRequest: {
-                              kind: 'variation',
-                              storyId,
-                              variationKind,
-                              comparisonFlowId: variantId,
-                            },
-                          },
-                          prompt:
-                            variationKind === 'pre_contract'
-                              ? '请按已选例子抽离签约前渠道，保留共用签约和履约。'
-                              : '请按已选例子建立可替换履约方式，以确认凭据角色反转依赖。',
-                          sketch: false,
-                        });
-                      }
-                }
-              />
-            )}
-            <div hidden={!!domain || !!comparison} className="h-full min-h-0">
-              <StoryReviewStage
-                state={state}
-                surfaces={surfaces}
-                modeling={modeling}
-                story={story}
-                analysis={!delivery.stale ? delivery.analysis : null}
-                quickMutate={quickMutate}
-                onOpenChainDebug={(sequence) => {
-                  surfaces.selectFlowStep(sequence);
-                  surfaces.openChainDebug();
-                }}
-                stageActions={
-                  <>
-                    {selectedFlowId &&
-                      story.projection?.source === 'authored' && (
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          onClick={() => {
-                            surfaces.openVariationComparison(selectedFlowId);
-                          }}
-                        >
-                          <ArrowLeftRight
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />{' '}
-                          对比变化点
-                        </Button>
-                      )}
-                    {chainAction}
-                  </>
-                }
-                reviewJump={reviewJump}
-                nextTriage={nextInStory}
-                stepFindings={
-                  selectedFlowId
-                    ? findingsByStep.get(selectedFlowId)
-                    : undefined
-                }
-                onRepairFinding={(finding) =>
-                  handleHealthAction('repair', finding)
-                }
-                checking={checking}
-                triageCount={storyTriage?.length ?? 0}
-                onSelectTriageItem={openTriageItem}
-                pendingStoryAssumptionIds={storyTriage
-                  ?.filter(({ kind }) => kind === 'assumption')
-                  .map(({ id }) => id)}
-                revealOnGraph={revealOnGraph}
-                onOpenPrerequisite={(storyId, stepId) => {
-                  const step = playback.localFlows
-                    .find(({ flowId }) => flowId === storyId)
-                    ?.steps.find(
-                      (candidate) =>
-                        candidate.origin === 'local' &&
-                        candidate.stepId === stepId,
-                    );
-                  if (step)
-                    playback.navigateStory(storyId, step.sequence, '前置事实');
-                }}
-              />
-            </div>
-          </StoryFirstStage>
-          {layout.companionGraphOpen && (
-            <WorkbenchSplitter
-              side="companion"
-              width={layout.companionWidth}
-              onResize={layout.setCompanionWidth}
-            />
-          )}
-          <CompanionGraphPane
-            contentRef={layout.companionPane.ref}
-            open={layout.companionGraphOpen}
-            onOpenLedger={surfaces.openLedger}
-          >
-            {liveModel.error !== null && (
-              <p
-                role="alert"
-                className="absolute inset-x-3 top-2 z-20 rounded border border-border bg-surface p-2 text-xs text-destructive"
-              >
-                实时诊断同步失败：{liveModel.error}
-              </p>
-            )}
-            <div className="h-full min-h-0">
-              <EditorCanvasStage
-                domainFocus={
-                  domain && (
-                    <DomainFocusCanvas
-                      graph={state.graph}
-                      contextRef={domain.contextRef}
-                      selection={primaryNodeIdOf(state.selection)}
-                      routes={delivery.analysis?.candidateRoutes}
-                      onExit={surfaces.exitDomain}
-                      onSelect={state.session.select}
-                      onDelivery={showDelivery}
-                      engineering={engineering}
-                      onToggleLens={surfaces.toggleCanvasLens}
-                    />
-                  )
-                }
-                state={state}
-                surfaces={surfaces}
-                navigation={navigation}
-                modeling={modeling}
-                playback={playback}
-                diagnostics={diagnostics}
-                onOpenIssues={openCanvasIssues}
-                quickMutate={quickMutate}
-                routeLabels={routeLabels}
-              />
-            </div>
-          </CompanionGraphPane>
-        </div>
-        <ChainDebugDrawer
-          open={
-            engineering &&
-            surfaces.chainDebugOpen &&
-            !isDeliveryOpen &&
-            !ledgerOpen
-          }
-          onOpenChange={surfaces.setChainDebugOpen}
-          onCloseAutoFocus={restoreCanvasFocus}
-        >
-          <ChainStepDrawer
-            analysis={delivery.stale ? null : delivery.analysis}
-            flowId={flowId}
-            target={chainTarget}
-            domain={!!domain}
-            story={story}
-            entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
-            chooseFlow={playback.selectFlow}
-            onJumpToStep={surfaces.selectFlowStep}
-            onOpenCentralContract={
-              chainTarget ? openCentralContract : undefined
-            }
-            onGenerateScenario={
-              modelActionsBlocked
-                ? undefined
-                : () => generateScenario(selectedFlowId)
-            }
-            onRehearsalPrefix={
-              modelActionsBlocked
-                ? undefined
-                : (scope: RehearsalScope) => {
-                    void modeling.dispatchIntent({
-                      focus: { kind: 'canvas' },
-                      prompt: rehearsalPrefixPrompt(
-                        scope.flowId,
-                        scope.fromStep,
-                        scope.toStep,
-                      ),
-                      rehearsal: scope,
-                      sketch: false,
-                    });
-                  }
-            }
-            deliveryError={delivery.error}
+      <WorkbenchTopBar
+        state={state}
+        surfaces={surfaces}
+        healthBlocks={blockers.length}
+        deliveryReady={
+          !!delivery.analysis &&
+          !delivery.stale &&
+          !delivery.error &&
+          !pendingPersistence &&
+          !externalConflict
+        }
+        pendingAssumptionCount={pendingAssumptions.length}
+        onNextAssumption={
+          nextAssumption && (() => openTriageItem(nextAssumption))
+        }
+        saveStatus={
+          <WorkbenchSaveStatus
+            persistence={persistence}
+            reloadError={state.reloadError}
+            onReload={() => void reloadFromDisk()}
+            onRetryPersistence={() => void flush()}
           />
-        </ChainDebugDrawer>
-        <DeliverySheet
-          open={isDeliveryOpen}
-          onOpenChange={surfaces.setDeliveryOpen}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            setDeliveryReadId(undefined);
-            setPreflightInitiallyExpanded(false);
-            if (!deliveryHandoff.current) restoreCanvasFocus(event);
-            deliveryHandoff.current = false;
-          }}
-          tab={deliveryTab}
-          onTabChange={setDeliveryTab}
-          hub={delivery}
-          onGenerateStory={
+        }
+        deliveryProgress={
+          story.projection?.prefixProgress?.totalCount
+            ? `${story.projection.prefixProgress.compiledCount}/${story.projection.prefixProgress.totalCount}`
+            : undefined
+        }
+        checking={checking}
+        modelActionsBlocked={modelActionsBlocked}
+        openCommands={() => setPaletteOpen(true)}
+      />
+      <div
+        data-region="workspace-stage"
+        className="relative isolate grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]"
+        style={{
+          gridTemplateColumns: `${layout.navigatorPane.track} minmax(360px, 1fr) ${layout.companionPane.track}`,
+        }}
+      >
+        <div
+          id="flow-navigator"
+          data-workbench-pane=""
+          data-state={layout.sidebarOpen ? 'open' : 'closed'}
+          inert={!layout.sidebarOpen}
+          aria-hidden={!layout.sidebarOpen || undefined}
+          className="col-start-1 row-start-1 min-h-0 min-w-0 overflow-clip"
+        >
+          <div ref={layout.navigatorPane.ref} className="h-full">
+            <FlowNavigatorRail
+              flowProgress={flowProgress}
+              terminalWorkObjectRefs={terminalWorkObjectRefs}
+              coverage={storyFlows}
+              frontierFlowIds={frontierFlowIds}
+              stories={state.document.stories}
+              journeys={journeys}
+              contextLabels={contextLabels}
+              contextKinds={contextKinds}
+              domainStories={state.document.domainStories}
+              readStories={state.document.readStories}
+              onOpenReadStory={(id) => {
+                setDeliveryReadId(id);
+                setDeliveryTab('openapi');
+                showDelivery();
+              }}
+              activeDomainRef={domain?.contextRef}
+              activeDomainStoryId={domain?.domainStoryId}
+              onOpenDomain={surfaces.openDomain}
+              structuralFlows={structuralFlows}
+              activeJourneyActs={
+                story.projection?.journey ? story.projection.acts : undefined
+              }
+              activeActKey={story.activeAct?.actKey}
+              triageItems={triage.inbox}
+              activeStep={surfaces.activeFlowStep}
+              onSelectTriageItem={openTriageItem}
+              selectedStoryId={selectedFlowId}
+              onSelectFlow={playback.selectFlow}
+              onSelectStep={playback.chooseStep}
+              onPreviewStep={surfaces.setPreviewFlowStep}
+            />
+          </div>
+        </div>
+        {layout.sidebarOpen && (
+          <WorkbenchSplitter
+            side="navigator"
+            width={layout.navigatorWidth}
+            onResize={layout.setNavigatorWidth}
+          />
+        )}
+        <StoryFirstStage
+          composer={
+            <AgentSessionProvider
+              rootPath={state.rootPath}
+              running={modeling.agent.running}
+            >
+              <EditorAiComposer
+                state={state}
+                surfaces={surfaces}
+                modeling={modeling}
+                navigation={navigation}
+                playback={playback}
+                initialPrompt={initialPrompt}
+                startAiDraft={startAiDraft}
+              />
+            </AgentSessionProvider>
+          }
+        >
+          {domain && boundary && (
+            <DomainBoundaryZoomView
+              title={contextLabels.get(domain.contextRef) ?? domain.contextRef}
+              parentTitle={story.projection?.storyTitle}
+              boundary={boundary}
+              stories={domainStories}
+              activeRef={domainStepRef}
+              label={(id) => state.graph.getEntity(id)?.label ?? id}
+              onBack={surfaces.exitDomain}
+              onSelectStep={(item, step) =>
+                surfaces.selectDomainStep(
+                  item.id,
+                  step.entityRef,
+                  `${item.id}#${step.id}`,
+                )
+              }
+              renderEngineering={
+                engineering
+                  ? (item, step, sequence) => {
+                      const method = {
+                        create: 'POST',
+                        read: 'GET',
+                        update: 'PATCH',
+                        replace: 'PUT',
+                        delete: 'DELETE',
+                      }[step.operation];
+                      const route =
+                        (!delivery.stale &&
+                          delivery.analysis?.candidateRoutes.find(
+                            (route) =>
+                              route.entityRef === step.entityRef &&
+                              route.method === method &&
+                              (step.operation !== 'read' ||
+                                route.responseShape === 'item') &&
+                              route.activatedByStories.includes(item.id),
+                          )) ||
+                        undefined;
+                      const ref = item.id + '#' + step.id;
+                      return (
+                        <StepEngineeringXRay
+                          scene={{
+                            storyId: item.id,
+                            stepId: step.id,
+                            stepIndex: sequence,
+                            activity: {
+                              workObject: { entityId: step.entityRef },
+                            },
+                          }}
+                          graph={state.graph}
+                          expanded={domainStepRef === ref}
+                          binding={route && { route, selectedForExport: true }}
+                          onOpenChainDebug={() => {
+                            surfaces.selectDomainStep(
+                              item.id,
+                              step.entityRef,
+                              ref,
+                            );
+                            surfaces.openChainDebug();
+                          }}
+                        />
+                      );
+                    }
+                  : undefined
+              }
+              actions={chainAction}
+            />
+          )}
+          {comparison && base && (
+            <VariationComparisonView
+              key={`${comparison.baseStoryId}:${variantId ?? ''}`}
+              baseTitle={base.storyTitle}
+              examples={examples}
+              variantId={variantId}
+              rows={comparisonRows}
+              busy={modelActionsBlocked}
+              onBack={surfaces.exitStageView}
+              onSelect={(id) =>
+                surfaces.openVariationComparison(comparison.baseStoryId, id)
+              }
+              onDecide={
+                ai?.aiConfigured === false
+                  ? undefined
+                  : (variationKind) => {
+                      const storyId =
+                        state.document.journeys.find(
+                          ({ id }) => id === comparison.baseStoryId,
+                        )?.rootStoryId ?? comparison.baseStoryId;
+                      return modeling.dispatchIntent({
+                        focus: {
+                          kind: 'canvas',
+                          reviewRequest: {
+                            kind: 'variation',
+                            storyId,
+                            variationKind,
+                            comparisonFlowId: variantId,
+                          },
+                        },
+                        prompt:
+                          variationKind === 'pre_contract'
+                            ? '请按已选例子抽离签约前渠道，保留共用签约和履约。'
+                            : '请按已选例子建立可替换履约方式，以确认凭据角色反转依赖。',
+                        sketch: false,
+                      });
+                    }
+              }
+            />
+          )}
+          <div hidden={!!domain || !!comparison} className="h-full min-h-0">
+            <StoryReviewStage
+              state={state}
+              surfaces={surfaces}
+              modeling={modeling}
+              story={story}
+              analysis={!delivery.stale ? delivery.analysis : null}
+              quickMutate={quickMutate}
+              onOpenChainDebug={(sequence) => {
+                surfaces.selectFlowStep(sequence);
+                surfaces.openChainDebug();
+              }}
+              stageActions={
+                <>
+                  {selectedFlowId &&
+                    story.projection?.source === 'authored' && (
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() => {
+                          surfaces.openVariationComparison(selectedFlowId);
+                        }}
+                      >
+                        <ArrowLeftRight
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />{' '}
+                        对比变化点
+                      </Button>
+                    )}
+                  {chainAction}
+                </>
+              }
+              reviewJump={reviewJump}
+              nextTriage={nextInStory}
+              stepFindings={
+                selectedFlowId ? findingsByStep.get(selectedFlowId) : undefined
+              }
+              onRepairFinding={(finding) =>
+                handleHealthAction('repair', finding)
+              }
+              checking={checking}
+              triageCount={storyTriage?.length ?? 0}
+              onSelectTriageItem={openTriageItem}
+              pendingStoryAssumptionIds={storyTriage
+                ?.filter(({ kind }) => kind === 'assumption')
+                .map(({ id }) => id)}
+              revealOnGraph={revealOnGraph}
+              onOpenPrerequisite={(storyId, stepId) => {
+                const step = playback.localFlows
+                  .find(({ flowId }) => flowId === storyId)
+                  ?.steps.find(
+                    (candidate) =>
+                      candidate.origin === 'local' &&
+                      candidate.stepId === stepId,
+                  );
+                if (step)
+                  playback.navigateStory(storyId, step.sequence, '前置事实');
+              }}
+            />
+          </div>
+        </StoryFirstStage>
+        {layout.companionGraphOpen && (
+          <WorkbenchSplitter
+            side="companion"
+            width={layout.companionWidth}
+            onResize={layout.setCompanionWidth}
+          />
+        )}
+        <CompanionGraphPane
+          contentRef={layout.companionPane.ref}
+          open={layout.companionGraphOpen}
+          onOpenLedger={surfaces.openLedger}
+        >
+          {liveModel.error !== null && (
+            <p
+              role="alert"
+              className="absolute inset-x-3 top-2 z-20 rounded border border-border bg-surface p-2 text-xs text-destructive"
+            >
+              实时诊断同步失败：{liveModel.error}
+            </p>
+          )}
+          <div className="h-full min-h-0">
+            <EditorCanvasStage
+              chain={{
+                enabled: chain.enabled,
+                busy: chain.busy,
+                snapshot: chain.snapshot,
+                network: chainAnalysis?.preview.network,
+                focusedStep: chain.focusedStep ?? chainTarget?.ref ?? null,
+                activeTarget: chainTarget,
+                focusStep: chain.focusStep,
+                runTo: chain.runTo,
+                runLabel: chain.runLabel,
+              }}
+              domainFocus={
+                domain && (
+                  <DomainFocusCanvas
+                    graph={state.graph}
+                    contextRef={domain.contextRef}
+                    selection={primaryNodeIdOf(state.selection)}
+                    routes={delivery.analysis?.candidateRoutes}
+                    onExit={surfaces.exitDomain}
+                    onSelect={state.session.select}
+                    onDelivery={showDelivery}
+                    engineering={engineering}
+                    onToggleLens={surfaces.toggleCanvasLens}
+                  />
+                )
+              }
+              state={state}
+              surfaces={surfaces}
+              navigation={navigation}
+              modeling={modeling}
+              playback={playback}
+              diagnostics={diagnostics}
+              onOpenIssues={openCanvasIssues}
+              quickMutate={quickMutate}
+              routeLabels={routeLabels}
+            />
+          </div>
+        </CompanionGraphPane>
+      </div>
+      <ChainDebugDrawer
+        open={
+          engineering &&
+          surfaces.chainDebugOpen &&
+          !isDeliveryOpen &&
+          !ledgerOpen
+        }
+        onOpenChange={surfaces.setChainDebugOpen}
+        onCloseAutoFocus={restoreCanvasFocus}
+      >
+        <ChainStepDrawer
+          chain={chain}
+          analysis={chainAnalysis}
+          flowId={chainPlan.flowId}
+          target={chainTarget}
+          domain={!!domain}
+          stale={story.stale}
+          projection={story.projection}
+          entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
+          chooseFlow={playback.selectFlow}
+          onJumpToStep={surfaces.selectFlowStep}
+          onOpenCentralContract={chainTarget ? openCentralContract : undefined}
+          onGenerateScenario={
             modelActionsBlocked
               ? undefined
-              : (entityId, capability) => {
-                  closeDeliveryForAction();
+              : () => generateScenario(selectedFlowId)
+          }
+          onRehearsalPrefix={
+            modelActionsBlocked
+              ? undefined
+              : (scope: RehearsalScope) => {
                   void modeling.dispatchIntent({
-                    focus: { kind: 'entities', nodeIds: [entityId] },
-                    prompt: `请为「${capability}」补充一条可执行的故事。查阅操作请创建独立 read_story，写操作请使用业务或领域故事，复用已有前置步骤并运行 run_sensors。`,
+                    focus: { kind: 'canvas' },
+                    prompt: rehearsalPrefixPrompt(
+                      scope.flowId,
+                      scope.fromStep,
+                      scope.toStep,
+                    ),
+                    rehearsal: scope,
                     sketch: false,
                   });
                 }
           }
-          initialStoryId={deliveryReadId ?? selectedFlowId}
-          sync={deliverySync}
-          acceptance={artifacts?.acceptance ?? null}
-          findings={findings}
-          checking={checking}
-          onCheck={checkAgain}
-          onHealthAction={handleHealthAction}
-          preflightInitiallyExpanded={preflightInitiallyExpanded}
-          busy={modelActionsBlocked}
-          canLocate={(finding) =>
-            !!finding.story ||
-            (!!finding.sensor && resolveIssueTarget(finding.sensor) !== null) ||
-            (!!finding.entityId && state.layout.nodeById.has(finding.entityId))
-          }
-          canRestore={
-            !delivery.loading &&
-            !delivery.stale &&
-            !pendingPersistence &&
-            !externalConflict
-          }
-          onRepairBlockers={
-            !blockers.length
-              ? undefined
-              : () => {
-                  closeDeliveryForAction();
-                  tellAi(blockers, true);
-                }
-          }
-          pendingPersistence={pendingPersistence}
-          externalChange={externalConflict}
-          onJumpToFrontier={({ storyId, stepId, sequence }) => {
-            deliveryHandoff.current = true;
-            openReview({ target: 'step', flowId: storyId, sequence }, stepId);
-          }}
-          onFocusEntity={(entityRef, lens) => {
-            closeDeliveryForAction();
-            if (lens === 'engineering') focusEngineeringEntity(entityRef);
-            else {
-              showReview();
-              focusNode(entityRef);
-            }
-          }}
-          onDebugFlow={(id, entityRef, sequence) => {
-            closeDeliveryForAction();
-            playback.selectFlow(id, sequence);
-            surfaces.openChainDebug();
-            focusNode(entityRef);
-          }}
-          renderScenarioAction={(storyId) => (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={modelActionsBlocked}
-              onClick={() => generateScenario(storyId)}
-            >
-              <Sparkles
-                aria-hidden="true"
-                className="size-3.5"
-                data-icon="inline-start"
-              />
-              AI 生成验收场景
-            </Button>
-          )}
-        />{' '}
-        <Dialog
-          open={ledgerOpen}
-          onOpenChange={(open) => {
-            if (!open) surfaces.closeLedger();
-          }}
-        >
-          <DialogContent
-            data-workbench-ledger=""
-            className="flex h-[min(80vh,720px)] max-w-[min(94vw,var(--spacing-ledger-dialog-max-width))] flex-col"
-            onCloseAutoFocus={restoreCanvasFocus}
-          >
-            <div className="border-b border-border px-4 pt-3.5 pb-2 pr-12">
-              <div className="flex items-center justify-between gap-2">
-                <DialogTitle>实体总台账</DialogTitle>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={!entityLedger.rows.length}
-                  onClick={() => {
-                    try {
-                      downloadLedgerCsv(state.project.name, entityLedger.rows);
-                    } catch {
-                      toast.error('无法导出总台账 CSV');
-                    }
-                  }}
-                >
-                  导出 CSV
-                </Button>
-              </div>
-              <DialogDescription className="sr-only">
-                查看实体、诊断和对应接口
-              </DialogDescription>
-            </div>
-            <div className="min-h-0 flex-1">
-              <DomainLedgerTable
-                ledger={entityLedger}
-                selectedNodeId={primaryNodeIdOf(state.selection)}
-                onRevealOnGraph={revealOnGraph}
-              />
-            </div>
-          </DialogContent>
-        </Dialog>
-        <CommandPalette
-          open={paletteOpen}
-          onOpenChange={setPaletteOpen}
-          commands={commands}
-          targets={commandTargets}
-          onFocusTarget={revealOnGraph}
+          deliveryError={delivery.error}
         />
-        <Toaster />
-      </div>
-    </LiveChainProvider>
+      </ChainDebugDrawer>
+      <DeliverySheet
+        open={isDeliveryOpen}
+        onOpenChange={surfaces.setDeliveryOpen}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          setDeliveryReadId(undefined);
+          setPreflightInitiallyExpanded(false);
+          if (!deliveryHandoff.current) restoreCanvasFocus(event);
+          deliveryHandoff.current = false;
+        }}
+        tab={deliveryTab}
+        onTabChange={setDeliveryTab}
+        hub={delivery}
+        onGenerateStory={
+          modelActionsBlocked
+            ? undefined
+            : (entityId, capability) => {
+                closeDeliveryForAction();
+                void modeling.dispatchIntent({
+                  focus: { kind: 'entities', nodeIds: [entityId] },
+                  prompt: `请为「${capability}」补充一条可执行的故事。查阅操作请创建独立 read_story，写操作请使用业务或领域故事，复用已有前置步骤并运行 run_sensors。`,
+                  sketch: false,
+                });
+              }
+        }
+        initialStoryId={deliveryReadId ?? selectedFlowId}
+        sync={deliverySync}
+        acceptance={artifacts?.acceptance ?? null}
+        findings={findings}
+        checking={checking}
+        onCheck={checkAgain}
+        onHealthAction={handleHealthAction}
+        preflightInitiallyExpanded={preflightInitiallyExpanded}
+        busy={modelActionsBlocked}
+        canLocate={(finding) =>
+          !!finding.story ||
+          (!!finding.sensor && resolveIssueTarget(finding.sensor) !== null) ||
+          (!!finding.entityId && state.layout.nodeById.has(finding.entityId))
+        }
+        canRestore={
+          !delivery.loading &&
+          !delivery.stale &&
+          !pendingPersistence &&
+          !externalConflict
+        }
+        onRepairBlockers={
+          !blockers.length
+            ? undefined
+            : () => {
+                closeDeliveryForAction();
+                tellAi(blockers, true);
+              }
+        }
+        pendingPersistence={pendingPersistence}
+        externalChange={externalConflict}
+        onJumpToFrontier={({ storyId, stepId, sequence }) => {
+          deliveryHandoff.current = true;
+          openReview({ target: 'step', flowId: storyId, sequence }, stepId);
+        }}
+        onFocusEntity={(entityRef, lens) => {
+          closeDeliveryForAction();
+          if (lens === 'engineering') focusEngineeringEntity(entityRef);
+          else {
+            showReview();
+            focusNode(entityRef);
+          }
+        }}
+        onDebugFlow={(id, entityRef, sequence) => {
+          closeDeliveryForAction();
+          playback.selectFlow(id, sequence);
+          surfaces.openChainDebug();
+          focusNode(entityRef);
+        }}
+        renderScenarioAction={(storyId) => (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={modelActionsBlocked}
+            onClick={() => generateScenario(storyId)}
+          >
+            <Sparkles
+              aria-hidden="true"
+              className="size-3.5"
+              data-icon="inline-start"
+            />
+            AI 生成验收场景
+          </Button>
+        )}
+      />{' '}
+      <Dialog
+        open={ledgerOpen}
+        onOpenChange={(open) => {
+          if (!open) surfaces.closeLedger();
+        }}
+      >
+        <DialogContent
+          data-workbench-ledger=""
+          className="flex h-[min(80vh,720px)] max-w-[min(94vw,var(--spacing-ledger-dialog-max-width))] flex-col"
+          onCloseAutoFocus={restoreCanvasFocus}
+        >
+          <div className="border-b border-border px-4 pt-3.5 pb-2 pr-12">
+            <div className="flex items-center justify-between gap-2">
+              <DialogTitle>实体总台账</DialogTitle>
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={!entityLedger.rows.length}
+                onClick={() => {
+                  try {
+                    downloadLedgerCsv(state.project.name, entityLedger.rows);
+                  } catch {
+                    toast.error('无法导出总台账 CSV');
+                  }
+                }}
+              >
+                导出 CSV
+              </Button>
+            </div>
+            <DialogDescription className="sr-only">
+              查看实体、诊断和对应接口
+            </DialogDescription>
+          </div>
+          <div className="min-h-0 flex-1">
+            <DomainLedgerTable
+              ledger={entityLedger}
+              selectedNodeId={primaryNodeIdOf(state.selection)}
+              onRevealOnGraph={revealOnGraph}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        commands={commands}
+        targets={commandTargets}
+        onFocusTarget={revealOnGraph}
+      />
+      <Toaster />
+    </div>
   );
 };

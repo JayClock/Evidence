@@ -9,7 +9,9 @@ import {
   TabsList,
   TabsTrigger,
 } from '@evidence/desktop-ui-kit';
-import { useLiveChain } from '@evidence/desktop-feature-canvas';
+import type { ChainSession } from '../state/useChainSession';
+import type { ActiveChainTarget } from '../state/chainPlan';
+import type { BusinessStoryProjection } from '@evidence/model-core';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { NegativeCasesTable } from './NegativeCasesTable';
 import { ChainAddressBar } from './ChainAddressBar';
@@ -19,11 +21,9 @@ import {
   type ChainGuidance,
 } from './ChainReadinessNotice';
 import {
-  useActiveChainStep,
+  activeChainStepOf,
   type ChainReadiness,
-  type ActiveChainTarget,
-} from './useActiveChainStep';
-import type { StoryPlaybackController } from '@evidence/desktop-feature-story';
+} from '../state/activeChainStep';
 import type { ChainStep, EntityLabel } from './ChainRailContent';
 import { ChainRequestPane, type RequestTab } from './ChainRequestPane';
 import { ChainResponseDock } from './ChainResponseDock';
@@ -32,13 +32,14 @@ const paneMinPx = 120;
 const handlePx = 3;
 
 function ForwardPane({
+  chain,
   step,
   entityLabel,
 }: {
+  chain: ChainSession;
   step: ChainStep;
   entityLabel: EntityLabel;
 }) {
-  const { busy } = useLiveChain();
   const [requestTab, setRequestTab] = useState<RequestTab>('body');
   const split = useRef<HTMLDivElement>(null);
   const [minSize, setMinSize] = useState(0);
@@ -58,6 +59,7 @@ function ForwardPane({
   return (
     <>
       <ChainAddressBar
+        chain={chain}
         step={step}
         entityLabel={entityLabel}
         onIdentity={() => setRequestTab('identity')}
@@ -79,6 +81,7 @@ function ForwardPane({
               minSize={minSize}
             >
               <ChainRequestPane
+                chain={chain}
                 step={step}
                 entityLabel={entityLabel}
                 tab={requestTab}
@@ -96,7 +99,7 @@ function ForwardPane({
               defaultSize={55}
               minSize={minSize}
             >
-              <ChainResponseDock receipt={step.receipt} busy={busy} />
+              <ChainResponseDock receipt={step.receipt} busy={chain.busy} />
             </ResizablePanel>
           </ResizablePanelGroup>
         </div>
@@ -106,6 +109,7 @@ function ForwardPane({
 }
 
 function StepTabs({
+  chain,
   step,
   analysis,
   entityLabel,
@@ -113,6 +117,7 @@ function StepTabs({
   guidance,
   flowId,
 }: {
+  chain: ChainSession;
   step?: ChainStep;
   analysis: LiveDeliveryPreview | null;
   entityLabel: EntityLabel;
@@ -120,7 +125,6 @@ function StepTabs({
   guidance: ChainGuidance;
   flowId?: string;
 }) {
-  const chain = useLiveChain();
   const [mode, setMode] = useState<'positive' | 'negative'>('positive');
   const cases =
     step && analysis
@@ -175,7 +179,7 @@ function StepTabs({
         className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
       >
         {step ? (
-          <ForwardPane step={step} entityLabel={entityLabel} />
+          <ForwardPane chain={chain} step={step} entityLabel={entityLabel} />
         ) : (
           <div className="min-h-0 overflow-y-auto">
             {analysis ? (
@@ -223,12 +227,14 @@ function StepTabs({
 }
 
 export function ChainStepDrawer({
+  chain,
   analysis,
   flowId,
   chooseFlow,
   target,
   domain,
-  story,
+  stale,
+  projection,
   entityLabel,
   onJumpToStep,
   onGenerateScenario,
@@ -236,12 +242,17 @@ export function ChainStepDrawer({
   onOpenCentralContract,
   deliveryError,
 }: {
+  chain: ChainSession;
   analysis: LiveDeliveryPreview | null;
   flowId?: string;
   chooseFlow: (id: string) => void;
   target?: ActiveChainTarget;
   domain?: boolean;
-  story: StoryPlaybackController;
+  stale: boolean;
+  projection?: Pick<
+    BusinessStoryProjection,
+    'flowId' | 'prefixProgress' | 'gapSlots'
+  >;
   entityLabel: EntityLabel;
   onJumpToStep: ChainGuidance['onJumpToStep'];
   onGenerateScenario?: ChainGuidance['onGenerateScenario'];
@@ -249,7 +260,6 @@ export function ChainStepDrawer({
   onOpenCentralContract?: () => void;
   deliveryError?: string | null;
 }) {
-  const chain = useLiveChain();
   const {
     step,
     targetKey,
@@ -258,7 +268,15 @@ export function ChainStepDrawer({
     atOrBeyondFrontier,
     frontierGaps,
     previousReadyStep,
-  } = useActiveChainStep({ analysis, flowId, target, domain, story });
+  } = activeChainStepOf({
+    analysis,
+    flowId,
+    target,
+    domain,
+    stale,
+    projection,
+    snapshot: chain.snapshot,
+  });
   const prefixLabel =
     progress && `已就绪 ${progress.compiledCount} / ${progress.totalCount} 步`;
   const status =
@@ -276,6 +294,7 @@ export function ChainStepDrawer({
     >
       <div className="flex flex-wrap items-start justify-between gap-1.5">
         <ChainContextBar
+          chain={chain}
           flows={domain ? undefined : analysis?.storyFlows}
           readiness={analysis?.storyReadiness}
           executable={readinessKind === 'executable'}
@@ -312,6 +331,7 @@ export function ChainStepDrawer({
         </p>
       )}
       <StepTabs
+        chain={chain}
         key={JSON.stringify([flowId, targetKey ?? step?.ref])}
         step={step}
         analysis={analysis}

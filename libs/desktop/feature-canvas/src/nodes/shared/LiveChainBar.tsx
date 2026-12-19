@@ -1,17 +1,18 @@
 import { Button } from '@evidence/desktop-ui-kit';
 import type { LiveChainStatus } from '@evidence/canvas-interaction';
-import { chainRunLabel, type LiveChainValue } from '../../LiveChainContext';
+import { useCanvasChainPresentation } from '../../CanvasChainPresentation';
 import { chainStatusStyle } from './chainStatusStyle';
 
 export function LiveChainBar({
-  chain,
   step,
   status,
 }: {
-  chain: LiveChainValue;
-  step: NonNullable<ReturnType<LiveChainValue['stepOf']>>;
+  step: NonNullable<
+    ReturnType<ReturnType<typeof useCanvasChainPresentation>['stepOf']>
+  >;
   status: LiveChainStatus;
 }) {
+  const chain = useCanvasChainPresentation();
   const guard =
     status === 'guard'
       ? step.caseIds
@@ -53,7 +54,7 @@ export function LiveChainBar({
           chain.runTo(step.ref);
         }}
       >
-        {chainRunLabel(step)}
+        {chain.runLabel(step)}
       </Button>
     </div>
   );

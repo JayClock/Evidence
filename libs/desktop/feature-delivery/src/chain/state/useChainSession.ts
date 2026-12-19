@@ -1,19 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import {
-  projectLiveChainOverlay,
-  type ApiNetworkProjection,
-  type LiveChainOverlaySnapshot,
-} from '@evidence/canvas-interaction';
-import type { DomainGraph } from '@evidence/model-core';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
   CallReceipt,
   ChainSnapshot,
@@ -21,22 +6,12 @@ import type {
   ChainTarget,
   EvidenceChainDebugApi,
 } from '@evidence/desktop-contracts/chainDebug';
+import { stepsThrough } from './stepsThrough';
+import type { ActiveChainTarget } from './chainPlan';
 
 type ChainStep = ChainSnapshot['steps'][number];
 type Invocation = Omit<Parameters<EvidenceChainDebugApi['invoke']>[0], 'id'>;
 
-function stepsThrough(steps: readonly ChainStep[], targetRef: string) {
-  const required = new Set([targetRef]);
-  // Walk the compiled topological order backwards to collect only ancestors.
-  for (const step of [...steps].reverse()) {
-    if (!required.has(step.ref)) continue;
-    for (const ref of step.dependencies) required.add(ref);
-    if (step.navigation.kind !== 'entry')
-      required.add(step.navigation.fromStepRef);
-  }
-  // Domain seeds may be dependencies, but are not invocable steps.
-  return steps.filter((step) => required.has(step.ref));
-}
 interface PendingSession {
   id: string;
   input: Omit<ChainStartInput, 'id'>;
@@ -45,43 +20,19 @@ interface PendingSession {
   roles: Map<string, string>;
   snapshot?: ChainSnapshot;
 }
-export interface LiveChainValue {
-  enabled: boolean;
-  busy: boolean;
-  error?: string;
-  target: ChainTarget;
-  setTarget: (target: ChainTarget) => void;
-  snapshot?: ChainSnapshot;
-  overlay?: LiveChainOverlaySnapshot;
-  focusedStep: string | null;
-  focusStep: (ref: string, entityId: string) => void;
-  stepOf: (entityId: string, preferredRef?: string) => ChainStep | undefined;
-  invoke: (
-    commands: readonly Invocation[],
-    onResult?: (request: Invocation, receipt: CallReceipt) => void,
-  ) => void;
-  runTo: (stepRef: string, roleRef?: string) => void;
-  reset: () => void;
-  roleOf: (step: ChainStep) => string;
-  setRole: (ref: string, roleRef: string) => void;
+const stub = { mode: 'stub' } as const;
+
+// Start and stop share a preload connection, including across workspace mounts.
+// Wait for a started request before stopping it so a late start cannot leak a session.
+const lifecycle = new WeakMap<EvidenceChainDebugApi, Promise<void>>();
+function enqueue(api: EvidenceChainDebugApi, action: () => Promise<void>) {
+  const pending = (lifecycle.get(api) ?? Promise.resolve()).then(action);
+  lifecycle.set(api, pending);
+  void pending.finally(() => {
+    if (lifecycle.get(api) === pending) lifecycle.delete(api);
+  });
 }
 
-const stub = { mode: 'stub' } as const;
-const noop = () => undefined;
-const LiveChainContext = createContext<LiveChainValue>({
-  enabled: false,
-  busy: false,
-  target: stub,
-  setTarget: noop,
-  focusedStep: null,
-  focusStep: noop,
-  stepOf: noop,
-  invoke: noop,
-  runTo: noop,
-  reset: noop,
-  roleOf: (step) => step.roleRef,
-  setRole: noop,
-});
 const message = (error: unknown) =>
   error instanceof Error
     ? error.message.replace(
@@ -90,26 +41,23 @@ const message = (error: unknown) =>
       )
     : String(error);
 
-export function LiveChainProvider({
+export function useChainSession({
   api,
   enabled,
   request,
-  graph,
-  network,
-  activeFlowStep,
+  activeTarget,
+  navigationVersion,
   focusEntity,
-  children,
 }: {
   api: EvidenceChainDebugApi;
   enabled: boolean;
   request?: Omit<ChainStartInput, 'id' | 'target'>;
-  graph: DomainGraph;
-  network?: ApiNetworkProjection;
-  activeFlowStep?: number | null;
-  focusEntity: (entityId: string, stepRef: string) => void;
-  children: ReactNode;
+  activeTarget?: ActiveChainTarget;
+  navigationVersion?: number;
+  focusEntity: (entityId: string) => void;
 }) {
   const [target, setTarget] = useState<ChainTarget>(stub);
+  const { rootPath, revision, flowId } = request ?? {};
   const [view, setView] = useState<{
     input: PendingSession['input'];
     snapshot?: ChainSnapshot;
@@ -119,22 +67,34 @@ export function LiveChainProvider({
   }>();
   const current = useRef<PendingSession | null>(null);
   const input = useMemo(
-    () => (enabled && request ? { ...request, target } : undefined),
-    [enabled, request, target],
+    () =>
+      enabled &&
+      rootPath !== undefined &&
+      revision !== undefined &&
+      flowId !== undefined
+        ? { rootPath, revision, flowId, target }
+        : undefined,
+    [enabled, rootPath, revision, flowId, target],
   );
 
   // A new session or playback position supersedes a manually focused chain step.
+  const pinnedRef = activeTarget?.ref;
+  const pinnedSequence = activeTarget?.sequence;
   const focusScope = useMemo(
-    () => ({ input, activeFlowStep }),
-    [input, activeFlowStep],
+    () => ({ input, pinnedRef, pinnedSequence, navigationVersion }),
+    [input, pinnedRef, pinnedSequence, navigationVersion],
   );
+  const focusDestination = useRef({ focusScope, focusEntity });
+  useLayoutEffect(() => {
+    focusDestination.current = { focusScope, focusEntity };
+  }, [focusEntity, focusScope]);
   const [focus, setFocus] = useState<{
     ref: string;
     scope: typeof focusScope;
   }>();
   const focusedStep = focus?.scope === focusScope ? focus.ref : null;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!input) return;
     const session: PendingSession = {
       id: crypto.randomUUID(),
@@ -144,22 +104,28 @@ export function LiveChainProvider({
       roles: new Map(),
     };
     current.current = session;
-    void api.startSession({ ...input, id: session.id }).then(
-      (snapshot) => {
+    let started = false;
+    enqueue(api, async () => {
+      if (!session.active) return;
+      started = true;
+      try {
+        const snapshot = await api.startSession({ ...input, id: session.id });
         if (!session.active) return;
         session.snapshot = snapshot;
         session.busy = false;
         setView({ input, snapshot, busy: false });
-      },
-      (error: unknown) => {
+      } catch (error) {
         if (session.active)
           setView({ input, busy: false, error: message(error) });
-      },
-    );
+      }
+    });
     return () => {
       session.active = false;
       current.current = null;
-      void api.stopSession(session.id).catch(() => undefined);
+      if (started)
+        enqueue(api, async () => {
+          await api.stopSession(session.id).catch(() => undefined);
+        });
     };
   }, [api, input]);
 
@@ -248,10 +214,11 @@ export function LiveChainProvider({
   }, []);
   const focusStep = useCallback(
     (ref: string, entityId: string) => {
+      if (focusDestination.current.focusScope !== focusScope) return;
       setFocus({ ref, scope: focusScope });
-      focusEntity(entityId, ref);
+      focusDestination.current.focusEntity(entityId);
     },
-    [focusEntity, focusScope],
+    [focusScope],
   );
 
   const runTo = useCallback(
@@ -297,67 +264,25 @@ export function LiveChainProvider({
     (step: ChainStep) => roles?.get(step.ref) ?? step.roleRef,
     [roles],
   );
-  const overlay = useMemo(
-    () => snapshot && projectLiveChainOverlay(graph, network, snapshot),
-    [graph, network, snapshot],
-  );
-  const stepOf = useCallback(
-    (entityId: string, preferredRef?: string) => {
-      const steps = snapshot?.steps.filter(
-        (step) => step.entityId === entityId,
-      );
-      return (
-        steps?.find((step) => step.ref === focusedStep) ??
-        steps?.find((step) => step.ref === preferredRef) ??
-        steps?.find((step) => step.url && !step.receipt?.passed) ??
-        steps?.[0]
-      );
-    },
-    [focusedStep, snapshot],
-  );
-  const value = useMemo(
-    () => ({
-      enabled,
-      busy,
-      error,
-      target,
-      setTarget,
-      snapshot,
-      overlay,
-      focusedStep,
-      focusStep,
-      stepOf,
-      invoke,
-      runTo,
-      reset,
-      roleOf,
-      setRole,
-    }),
-    [
-      enabled,
-      busy,
-      error,
-      target,
-      snapshot,
-      overlay,
-      focusedStep,
-      focusStep,
-      stepOf,
-      invoke,
-      runTo,
-      reset,
-      roleOf,
-      setRole,
-    ],
-  );
-  return (
-    <LiveChainContext.Provider value={value}>
-      {children}
-    </LiveChainContext.Provider>
-  );
+  return {
+    enabled,
+    busy,
+    error,
+    target,
+    setTarget,
+    snapshot,
+    focusedStep,
+    focusStep,
+    invoke,
+    runTo,
+    reset,
+    roleOf,
+    setRole,
+    runLabel: chainRunLabel,
+  };
 }
 
-export const useLiveChain = () => useContext(LiveChainContext);
+export type ChainSession = ReturnType<typeof useChainSession>;
 
-export const chainRunLabel = (step: ChainStep) =>
+const chainRunLabel = (step: ChainStep) =>
   !step.url ? '▶ 运行至此' : step.receipt ? '↻ 重跑' : '▶ 运行';

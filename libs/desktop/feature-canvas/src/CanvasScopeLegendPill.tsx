@@ -13,7 +13,7 @@ import type {
   CanvasViewMode,
   ContextLayoutGroup,
 } from '@evidence/canvas-interaction';
-import { useLiveChain } from './LiveChainContext';
+import { useCanvasChainPresentation } from './CanvasChainPresentation';
 import { chainStatusStyle } from './nodes/shared/chainStatusStyle';
 
 import {
@@ -63,7 +63,7 @@ export function CanvasScopeLegendPill({
   onScopeChange?: (id: string | null) => void;
 }) {
   const id = useId();
-  const chain = useLiveChain();
+  const chain = useCanvasChainPresentation();
   const standard = viewMode === 'standard';
   const title = chain.enabled ? '工程图例' : '业务图例';
   return (

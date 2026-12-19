@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { aggregateTree, type DomainGraph } from '@evidence/model-core';
 import type { DeliveryCandidateRoute } from '@evidence/desktop-contracts/delivery';
 import { Badge, Button, cn } from '@evidence/desktop-ui-kit';
-import { useLiveChain } from './LiveChainContext';
+import { useCanvasChainPresentation } from './CanvasChainPresentation';
 
 export function DomainFocusCanvas({
   graph,
@@ -37,7 +37,7 @@ export function DomainFocusCanvas({
       ),
     [graph, contextRef],
   );
-  const chain = useLiveChain();
+  const chain = useCanvasChainPresentation();
   function tree(parent?: string) {
     const entries = children.get(parent ?? null);
     if (!entries) return null;
