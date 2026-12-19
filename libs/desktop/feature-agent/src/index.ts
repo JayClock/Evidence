@@ -1,8 +1,3 @@
-export { EvidenceAgentThread } from './components/agent/EvidenceAgentThread';
-export { InlinePatchCard } from './components/agent/InlinePatchCard';
+export { AgentComposer } from './components/agent/AgentComposer';
 export { useAgentConversation } from './state/useAgentConversation';
 export * from './state/useTurnCheckpoints';
-export {
-  readStorySuggestions,
-  stripStorySuggestions,
-} from './state/storySuggestions';
