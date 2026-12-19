@@ -70,8 +70,6 @@ export async function planAndDeliver(
     inputs,
     rulePaths,
   });
-  const commit = () =>
-    commitWorkspaceDeliverables(workspace, plan, { beforeCommit: guard });
   if (options.verify) {
     const verify = async () => verifyWorkspaceDeliverables(workspace, plan);
     const differences = await (publication
@@ -79,7 +77,10 @@ export async function planAndDeliver(
       : verify());
     if (await guard()) return { plan, differences, sourceDigest };
   } else if (
-    (await (publication ? publication.publish(commit) : commit())) &&
+    (await commitWorkspaceDeliverables(workspace, plan, {
+      beforeCommit: guard,
+      publish: publication?.publish.bind(publication),
+    })) &&
     (await guard())
   )
     return { plan, differences: [], sourceDigest };
