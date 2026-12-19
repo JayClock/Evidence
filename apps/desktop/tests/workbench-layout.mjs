@@ -137,6 +137,88 @@ export async function checkDraft(dashboard, context) {
     .waitFor();
 }
 
+async function lensGeometry(review) {
+  return review.locator('[data-story-scroll]').evaluate(async (scroller) => {
+    await document.fonts.ready;
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+    const rows = [...scroller.querySelectorAll('[data-story-step]')];
+    const port = scroller.getBoundingClientRect();
+    return {
+      top: port.top,
+      scroll: scroller.scrollTop,
+      headings: rows.map((row) => {
+        const heading = row.querySelector('[data-story-step-toggle]');
+        return {
+          step: row.dataset.storyStepKey,
+          open: heading.ariaExpanded,
+          top: heading.getBoundingClientRect().top - port.top,
+        };
+      }),
+      active: scroller.querySelector('[aria-current="step"]')?.dataset
+        .storyStep,
+      field: scroller.querySelector(
+        '[data-story-lens="business"] [data-story-field][aria-current="true"]',
+      )?.dataset.storyField,
+    };
+  });
+}
+
+async function checkStoryLenses(page, review, width) {
+  const steps = review.locator('[data-story-step-toggle]');
+  await steps.nth(6).waitFor();
+  assert.equal(await steps.count(), 7);
+  for (let i = 0; i < 7; i++) {
+    const heading = steps.nth(i);
+    if ((await heading.getAttribute('aria-expanded')) !== 'true')
+      await heading.press('Enter');
+    const receipt = review.locator('[data-story-lens="business"]:visible');
+    await receipt.waitFor();
+    if (i === 0) {
+      const total = receipt.locator('[data-story-field="total_amount_minor"]');
+      if (!(await total.isVisible()))
+        await receipt.getByRole('button', { name: '展开核对' }).click();
+      await total
+        .getByRole('button', { name: /45\.00/, pressed: false })
+        .click();
+      await total
+        .getByRole('button', { name: /45\.00/, pressed: true })
+        .waitFor();
+    }
+    const before = await lensGeometry(review);
+    assert.equal(before.active, String(i + 1));
+    assert.equal(before.headings[i].open, 'true');
+    if (i === 0) assert.equal(before.field, 'total_amount_minor');
+    for (const via of ['button', 'shortcut']) {
+      for (const engineering of [true, false]) {
+        const toggle = page.getByRole('radio', {
+          name: engineering ? '工程视角' : '业务视角',
+        });
+        if (via === 'button') await toggle.click();
+        else await page.keyboard.press('Shift+D');
+        const activeLens = engineering ? 'engineering' : 'business';
+        await review
+          .locator(`[data-story-lens="${activeLens}"]:not([inert])`)
+          .waitFor();
+        const after = await lensGeometry(review);
+        assert.deepEqual(
+          after,
+          before,
+          JSON.stringify({ width, i, via, activeLens, before, after }),
+        );
+        if (engineering && i === 0 && via === 'button')
+          await snapshot(page, `contract-${width}`);
+      }
+    }
+  }
+  await steps.first().press('Enter');
+  console.log(
+    'Seven story steps retained their headings, field and reading position',
+    width,
+  );
+}
+
 // Use the same authored story as 02a/02b, not the generated template flow.
 export async function checkDirectOrder(editor, context, temp) {
   const sample = path.join(temp, 'direct-order');
@@ -175,10 +257,15 @@ export async function checkDirectOrder(editor, context, temp) {
   await unready.press('Space');
   await rail.getByRole('button', { name: '仅未就绪', pressed: true }).waitFor();
   await unready.press('Space');
+  await rail
+    .getByRole('button', { name: '仅未就绪', pressed: false })
+    .waitFor();
   await type.press('Enter');
   await page.getByRole('listbox').waitFor();
   await page.keyboard.press('Escape');
-  await search.fill('');
+  await page.getByRole('listbox').waitFor({ state: 'hidden' });
+  await rail.getByRole('button', { name: '清除筛选' }).click();
+  assert.equal(await search.inputValue(), '');
   await rail
     .getByRole('region', { name: '业务故事导航' })
     .getByRole('treeitem', { name: /^主线 · 直接签约/ })
@@ -206,11 +293,8 @@ export async function checkDirectOrder(editor, context, temp) {
       [264, width - 724, 460],
     );
     await snapshot(page, `direct-${width}`);
-    for (const checked of [true, false]) {
-      await page.keyboard.press('Shift+D');
-      await page.getByRole('radio', { name: '工程视角', checked }).waitFor();
-      assert.deepEqual(await bounds(), before);
-    }
+    await checkStoryLenses(page, review, width);
+    assert.deepEqual(await bounds(), before);
   }
   await delivery.click();
   const sheet = page.getByRole('dialog', { name: '交付' });

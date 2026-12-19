@@ -9,6 +9,12 @@ import { useWorkbenchLens } from '../../state/useWorkbenchLens';
 
 import type { EvidenceSettingsApi } from '@evidence/desktop-contracts/settings';
 
+const surfaceSelectors = {
+  chain: '[data-workbench-chain-debug]',
+  ledger: '[data-workbench-ledger]',
+  delivery: '[data-workbench-delivery]',
+};
+
 export type StoryStageView =
   | { kind: 'story'; flowId: string | null }
   | {
@@ -41,7 +47,7 @@ export const useEditorSurfaces = (
   const [chainSessionOpen, setChainSessionOpen] = useState(false);
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const origins = useRef<
-    Partial<Record<'chain' | 'delivery' | 'ledger', HTMLElement>>
+    Partial<Record<keyof typeof surfaceSelectors, HTMLElement>>
   >({});
   const modalSuccessor = useRef<{
     surface: 'delivery' | 'ledger';
@@ -54,16 +60,24 @@ export const useEditorSurfaces = (
   const { workspaceRef } = layout;
   const rememberFocus = useCallback((surface: keyof typeof origins.current) => {
     const active = document.activeElement;
-    origins.current[surface] =
-      active instanceof HTMLElement && active !== document.body
-        ? active
-        : undefined;
+    // Reversing a closing sheet can leave focus on one of its own tabs.
+    // Keep the external trigger for the entire open/close cycle.
+    if (
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      !active.closest(surfaceSelectors[surface])
+    )
+      origins.current[surface] = active;
   }, []);
   const restoreSurfaceFocus = (
     event: Event,
     surface: keyof typeof origins.current,
   ) => {
     event.preventDefault();
+    if (
+      document.querySelector(`${surfaceSelectors[surface]}[data-state="open"]`)
+    )
+      return;
     const successor = modalSuccessor.current;
     if (successor?.surface === surface) modalSuccessor.current = undefined;
     const origin = origins.current[surface];
@@ -75,6 +89,16 @@ export const useEditorSurfaces = (
       document.querySelector(
         '[role="dialog"][data-state="open"]:not([data-workbench-chain-debug])',
       )
+    )
+      return;
+    // Radix releases its focus scope after unmount. A new shortcut can
+    // already have moved focus into another surface by then.
+    if (
+      !successor &&
+      workspace.contains(document.activeElement) &&
+      document.activeElement !== origin &&
+      document.activeElement !== workspace &&
+      !document.activeElement?.closest('[inert], [hidden]')
     )
       return;
     if (

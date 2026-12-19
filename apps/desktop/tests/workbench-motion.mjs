@@ -327,15 +327,15 @@ export async function checkDeliveryFocus(page, sheet, reduced) {
   }
   await page.keyboard.press('Escape');
   await sheet.waitFor({ state: 'detached' });
+  const origin = page.locator('[data-workbench-trigger="delivery"]');
+  await origin.focus();
   for (let i = 0; i < 5; i++) await toggle();
   await sheet.waitFor();
   await settle(sheet);
   await assertInside('five toggles');
   await page.keyboard.press('Escape');
   await sheet.waitFor({ state: 'detached' });
-  await page.waitForFunction(() =>
-    document.activeElement?.matches('[data-story-step][aria-current="step"]'),
-  );
+  await origin.and(page.locator(':focus')).waitFor();
   await page.evaluate(() => {
     window.stopSheetTrace();
     delete window.stopSheetTrace;
