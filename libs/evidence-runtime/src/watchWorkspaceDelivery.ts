@@ -41,7 +41,10 @@ export async function watchWorkspaceDelivery(
   if (signal.aborted) return;
   await withWorkspaceLease([root], async () => {
     const workspace = openWorkspace(root);
-    const stopped = Promise.withResolvers<void>();
+    let finish!: () => void;
+    const stopped = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
     let stopping = false;
     let ready = false;
     let dirty = false;
@@ -51,7 +54,7 @@ export async function watchWorkspaceDelivery(
 
     const stop = () => {
       stopping = true;
-      stopped.resolve();
+      finish();
     };
     const fail = (error: unknown) => {
       if (stopping) return;
@@ -120,10 +123,10 @@ export async function watchWorkspaceDelivery(
         onError: fail,
       });
       try {
-        await Promise.race([watcher.ready, stopped.promise]);
+        await Promise.race([watcher.ready, stopped]);
         ready = true;
         schedule();
-        await stopped.promise;
+        await stopped;
       } finally {
         stop();
         try {
