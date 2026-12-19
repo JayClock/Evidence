@@ -10,10 +10,6 @@ import {
 } from '@evidence/desktop-testing/desktopApi';
 import { useEditorSession } from './useEditorSession';
 
-vi.mock('./useGraphLayout', () => ({
-  useGraphLayout: () => ({ layout: {}, layoutError: null }),
-}));
-
 const setup = async (document = createDesktopFixture()) => {
   const project = projectSummary();
   const api = installDesktopApi({

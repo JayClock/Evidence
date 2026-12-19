@@ -15,17 +15,15 @@ import {
   type DomainModelDocument,
   type ValidationResult,
 } from '@evidence/schema';
-import {
-  collapseContextProjection,
-  businessCanvasGraph,
-  type CollapsedContextProjection,
-  type DomainGraphLayout,
+import type {
+  CollapsedContextProjection,
+  DomainGraphLayout,
 } from '@evidence/canvas-interaction';
 import type {
   EvidenceProjectSummary,
   PersistenceState,
 } from '@evidence/desktop-contracts/projects';
-import { placeGraph, useGraphLayout } from './useGraphLayout';
+import { useCanvasProjection } from '@evidence/desktop-feature-canvas';
 
 const EXPANDED: ReadonlySet<string> = new Set();
 
@@ -235,18 +233,10 @@ export const useEditorSession = (
       validation: session.validate(),
     };
   }, [project, projection, session, version]);
-  const placement = useGraphLayout(snapshot.graph);
-  const canvas = useMemo(() => {
-    const projection = collapseContextProjection({
-      graph: businessCanvasGraph(snapshot.graph),
-      collapsedContextIds,
-    });
-    const visible =
-      projection.graph === snapshot.graph
-        ? placement
-        : placeGraph(projection.graph, projection);
-    return { projection, ...visible };
-  }, [snapshot.graph, collapsedContextIds, placement]);
+  const { placement, canvas } = useCanvasProjection(
+    snapshot.graph,
+    collapsedContextIds,
+  );
   return {
     state: {
       ...snapshot,

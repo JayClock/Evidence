@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  applySimulationToFlowHighlight,
-  computeContextScope,
   type FlowSimulationSnapshot,
-  computeFlowHighlight,
   type ContextScope,
   type FlowHighlightResult,
 } from '@evidence/canvas-interaction';
@@ -12,17 +9,17 @@ import {
   type ModelSelection,
 } from '@evidence/model-session/view';
 import {
-  resolveStorySteps,
-  resolveJourney,
   type FlowScenarioTrace,
   splitSensorIssueTarget,
   type SensorIssue,
 } from '@evidence/model-core';
 import type { InquiryFocus } from '@evidence/desktop-contracts/agentIpc';
 import { ownerContextOf, isContractContext } from '@evidence/schema';
-import type {
-  CanvasFocusRequest,
-  ZoomDirection,
+import {
+  useFlowHighlight,
+  useContextScope,
+  type CanvasFocusRequest,
+  type ZoomDirection,
 } from '@evidence/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -113,74 +110,14 @@ export const useCanvasNavigation = (
     },
     [focusedContractId, state.graph, state.session, setContextCollapsed],
   );
-  const resolvedFlow = useMemo(() => {
-    const local = localFlows.find(({ flowId }) => flowId === selectedFlowId);
-    if (!local) return null;
-    const trace =
-      currentFlows.find(
-        ({ flowId, traceDigest }) =>
-          flowId === local.flowId && traceDigest === local.traceDigest,
-      ) ?? local;
-    const story = state.document.stories.find((s) => s.id === selectedFlowId);
-    if (story)
-      return {
-        story,
-        trace,
-        resolvedSteps: resolveStorySteps(state.document, story.id),
-        localOnly: true,
-      };
-    if (trace.journey) {
-      const journey = state.document.journeys.find(
-        ({ id }) => id === selectedFlowId,
-      );
-      const root = state.document.stories.find(
-        ({ id }) => id === journey?.rootStoryId,
-      );
-      if (journey && root)
-        return {
-          trace,
-          story: { ...root, id: journey.id, title: journey.title },
-          resolvedSteps: resolveJourney(state.document, journey.id).steps,
-        };
-    }
-    if (trace.source !== 'structural') return null;
-    const resolvedSteps = trace.steps.map((step) => ({
-      ...step,
-      id: step.stepId,
-      workObjectRef: step.entityId,
-      basedOn: [...step.basedOn],
-      values: { ...step.values },
-    }));
-    return {
-      trace,
-      resolvedSteps,
-      story: {
-        type: 'story' as const,
-        kind: trace.kind,
-        id: trace.flowId,
-        title: trace.flowTitle,
-        primaryContextRef: trace.primaryContextRef ?? '',
-        steps: resolvedSteps,
-      },
-    };
-  }, [state.document, selectedFlowId, localFlows, currentFlows]);
-  const baseHighlight = useMemo(
-    () =>
-      resolvedFlow &&
-      computeFlowHighlight({
-        ...resolvedFlow,
-        graph: state.graph,
-        layout: state.canvas.layout,
-        projection: state.canvas.projection,
-      }),
-    [resolvedFlow, state.graph, state.canvas.layout, state.canvas.projection],
-  );
-  const flowHighlight = useMemo(
-    () =>
-      baseHighlight &&
-      applySimulationToFlowHighlight(baseHighlight, simulation),
-    [baseHighlight, simulation],
-  );
+  const { flowHighlight, firstLocalStep } = useFlowHighlight({
+    graph: state.graph,
+    canvas: state.canvas,
+    selectedFlowId,
+    localFlows,
+    currentFlows,
+    simulation,
+  });
   const [focusRequest, setFocusRequest] = useState<CanvasFocusRequest | null>(
     null,
   );
@@ -197,28 +134,25 @@ export const useCanvasNavigation = (
   const stepCount = flowHighlight?.orderedSteps.at(-1)?.sequence ?? 0;
   useEffect(() => {
     if (activeFlowStep !== null && activeFlowStep > stepCount)
-      selectFlowStep(
-        resolvedFlow?.resolvedSteps.find(({ origin }) => origin === 'local')
-          ?.sequence ?? null,
-      );
+      selectFlowStep(firstLocalStep);
     if (previewFlowStep !== null && previewFlowStep > stepCount)
       setPreviewFlowStep(null);
   }, [
-    resolvedFlow,
+    firstLocalStep,
     stepCount,
     activeFlowStep,
     previewFlowStep,
     selectFlowStep,
     setPreviewFlowStep,
   ]);
-  const selectedContextScope = useMemo(
-    () => computeContextScope(state.canvas.layout, selectedScope),
-    [state.canvas.layout, selectedScope],
+  const { scope, scopeFor } = useContextScope(
+    state.canvas.layout,
+    state.layout,
+    selectedScope,
   );
-  const scope = selectedContextScope;
   const changeScope = useCallback(
     (contextId: string | null) => {
-      const next = computeContextScope(state.layout, contextId);
+      const next = scopeFor(contextId);
       if (excludesFlow(next, flowHighlight)) {
         const target = localFlows.find(
           ({ primaryContextRef }) => primaryContextRef === contextId,
@@ -236,7 +170,7 @@ export const useCanvasNavigation = (
       setSelectedScope(next?.contextId ?? null);
     },
     [
-      state.layout,
+      scopeFor,
       state.selection,
       state.session,
       revealOwners,

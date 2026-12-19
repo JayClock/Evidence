@@ -21,3 +21,6 @@ export {
   type CanvasAiControls,
 } from './CanvasConversationDock.js';
 export { CanvasSelectionActions } from './CanvasSelectionActions.js';
+export { useCanvasProjection } from './state/useCanvasProjection.js';
+export { useFlowHighlight } from './state/useFlowHighlight.js';
+export { useContextScope } from './state/useContextScope.js';

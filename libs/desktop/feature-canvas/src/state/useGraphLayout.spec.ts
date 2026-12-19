@@ -1,3 +1,4 @@
+import { useCanvasProjection } from './useCanvasProjection';
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -73,4 +74,29 @@ describe('useGraphLayout', () => {
     expect(result.current.layoutError).toBeNull();
     expect(result.current.layout.nodes.length).toBeGreaterThan(0);
   });
+});
+
+it('keeps full geometry stable while switching the visible context projection', () => {
+  const graph = graphOf();
+  const context = 'e0d0675e-06b3-5915-af89-0107287723fe';
+  const expanded = new Set<string>();
+  const { result, rerender } = renderHook(
+    (collapsed) => useCanvasProjection(graph, collapsed),
+    { initialProps: expanded },
+  );
+  const full = result.current.placement;
+  const visible = result.current.canvas;
+  const calls = compute.mock.calls.length;
+  rerender(expanded);
+  expect(result.current.canvas).toBe(visible);
+  expect(compute).toHaveBeenCalledTimes(calls);
+  rerender(new Set([context]));
+  expect(result.current.placement).toBe(full);
+  expect(result.current.canvas.projection.hiddenOwners.get(context)).toBe(
+    context,
+  );
+  expect(compute).toHaveBeenCalledTimes(calls + 1);
+  rerender(expanded);
+  expect(result.current.canvas.projection.hiddenOwners.size).toBe(0);
+  expect(result.current.placement).toBe(full);
 });
