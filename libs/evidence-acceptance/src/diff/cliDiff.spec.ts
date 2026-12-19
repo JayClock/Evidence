@@ -37,9 +37,24 @@ it('compares model directories as JSON or Markdown without touching inputs', asy
     expect(readFileSync(manifest, 'utf8')).toBe(original);
     document.manifest.id = 'other';
     await writeModelDirectory(target, document);
-    expect((await runDiff(options)).exitCode).toBe(2);
+    expect(await runDiff(options)).toMatchObject({
+      exitCode: 2,
+      error: expect.stringContaining('API_MODEL_MISMATCH'),
+    });
     writeFileSync(manifest, 'not json');
-    expect((await runDiff(options)).exitCode).toBe(2);
+    expect(await runDiff(options)).toMatchObject({
+      exitCode: 2,
+      output: {
+        valid: false,
+        diagnostics: expect.arrayContaining([
+          expect.objectContaining({
+            code: 'FM_INVALID',
+            location: 'model.json',
+            message: expect.stringContaining('invalid JSON'),
+          }),
+        ]),
+      },
+    });
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

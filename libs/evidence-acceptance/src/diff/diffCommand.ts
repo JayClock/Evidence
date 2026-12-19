@@ -9,11 +9,10 @@ import {
 } from '@evidence/api';
 import { compareContracts } from './compareContracts.js';
 import { OasdiffError, OasdiffRunner } from './oasdiffRunner.js';
+import { resolveDiffTarget, type DiffTarget } from './resolveDiffTarget.js';
 import {
-  resolveWorkspaceDiffTarget,
   verifyContainedPath,
   configForModelDirectory,
-  type WorkspaceDiffTarget,
 } from '@evidence/model-io';
 
 export interface DiffCliOptions {
@@ -47,8 +46,8 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
   }
   try {
     const cwd = options.cwd ?? process.cwd();
-    const beforeTarget = resolveWorkspaceDiffTarget(cwd, options.base);
-    const afterTarget = resolveWorkspaceDiffTarget(cwd, options.target);
+    const beforeTarget = resolveDiffTarget(cwd, options.base);
+    const afterTarget = resolveDiffTarget(cwd, options.target);
     if (beforeTarget.kind !== afterTarget.kind)
       throw new Error(
         'API_DIFF_INPUT_MISMATCH: 基线和目标必须同为模型或 OpenAPI JSON',
@@ -60,7 +59,7 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
     )
       throw new Error('API_MODEL_MISMATCH: 不能比较不同模型');
     if (beforeTarget.kind === 'openapi') {
-      const read = async (input: WorkspaceDiffTarget) => {
+      const read = async (input: DiffTarget) => {
         const files = readOpenApiContractFiles(input.path, (file) =>
           verifyContainedPath(
             input.workspaceRoot ?? path.dirname(input.path),

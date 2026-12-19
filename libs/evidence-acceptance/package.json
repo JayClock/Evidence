@@ -98,6 +98,7 @@
     "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/api": "workspace:*",
     "@evidence/fulfillment": "workspace:*",
+    "@evidence/model-core": "workspace:*",
     "@evidence/model-io": "workspace:*",
     "@evidence/schema": "workspace:*",
     "@hono/node-server": "2.1.11",
@@ -117,7 +118,6 @@
   "description": "从 API 契约生成验收脚本、执行 HTTP 门禁并检测契约兼容性",
   "devDependencies": {
     "@evidence/cel": "workspace:*",
-    "@evidence/model-core": "workspace:*",
     "@evidence/model-session": "workspace:*",
     "@types/picomatch": "4.0.3"
   }

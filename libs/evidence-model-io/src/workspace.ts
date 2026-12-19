@@ -146,11 +146,12 @@ export function verifyContainedPath(
   checkContainedPath(root, target, kind, false);
 }
 
-function resolveDirectory(rootPath: string) {
+/** Resolve an existing directory before checking paths below it. */
+export function resolveWorkspaceDirectory(rootPath: string): string {
   const root = realpathSync(rootPath);
   if (!entryAt(root)?.isDirectory())
     throw new Error(`WORKSPACE_NOT_DIRECTORY: ${rootPath}`);
-  return workspacePaths(root);
+  return root;
 }
 
 /** A lightweight history check; opening still verifies and parses the workspace. */
@@ -166,7 +167,7 @@ export async function createWorkspaceRoot(rootPath: string): Promise<void> {
 }
 
 export function openWorkspace(rootPath: string) {
-  const paths = resolveDirectory(rootPath);
+  const paths = workspacePaths(resolveWorkspaceDirectory(rootPath));
   checkWorkspacePath(paths.root, paths.manifest, 'file');
   if (!entryAt(paths.manifest))
     throw new Error(`WORKSPACE_NOT_INITIALIZED: missing ${paths.manifest}`);
@@ -177,7 +178,7 @@ export function openWorkspace(rootPath: string) {
 /** The nearest .evidence entry owns discovery, even without a model manifest.
  * Never silently select a parent workspace across a repository boundary. */
 export function findWorkspace(from: string) {
-  let directory = resolveDirectory(from).root;
+  let directory = resolveWorkspaceDirectory(from);
   for (;;) {
     if (entryAt(workspacePaths(directory).evidence))
       return openWorkspace(directory);
@@ -250,7 +251,7 @@ export async function initializeWorkspace(
   document: DomainModelDocument,
   config: WorkspaceConfig = {},
 ) {
-  const paths = resolveDirectory(rootPath);
+  const paths = workspacePaths(resolveWorkspaceDirectory(rootPath));
   if (entryAt(paths.evidence))
     throw new Error(
       `WORKSPACE_ALREADY_EXISTS: ${paths.evidence} 已存在，不会覆盖。`,

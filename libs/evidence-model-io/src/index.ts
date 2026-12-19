@@ -44,6 +44,7 @@ export {
   verifyContainedPath,
   readWorkspaceJson,
   readAcceptanceManifestText,
+  resolveWorkspaceDirectory,
   openWorkspace,
   findWorkspace,
   initializeWorkspace,
@@ -51,10 +52,6 @@ export {
   readWorkspaceFile,
   writeWorkspaceFile,
 } from './workspace.js';
-export {
-  resolveWorkspaceDiffTarget,
-  type WorkspaceDiffTarget,
-} from './workspaceDiffTarget.js';
 export {
   verifyDirectoryOutput,
   type DirectoryVerifyResult,

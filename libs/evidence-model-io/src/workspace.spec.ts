@@ -16,10 +16,10 @@ import {
   initializeWorkspace,
   openWorkspace,
   readWorkspaceFile,
+  resolveWorkspaceDirectory,
+  verifyContainedPath,
   workspacePaths,
 } from './workspace.js';
-
-import { resolveWorkspaceDiffTarget } from './workspaceDiffTarget.js';
 
 let root: string;
 beforeEach(async () => {
@@ -29,31 +29,18 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-it('resolves workspace and model operands and rejects a redirected release', async () => {
-  const paths = await initializeWorkspace(root, createEmptyDomainModel());
-  const model = resolveWorkspaceDiffTarget(root, '.');
-  expect(model).toMatchObject({
-    kind: 'model',
-    path: paths.model,
-    modelId: expect.any(String),
-  });
-  await mkdir(paths.release, { recursive: true });
-  const contract = path.join(paths.release, 'openapi.json');
-  await writeFile(contract, '{}');
-  await writeFile(
-    path.join(paths.release, 'topology.json'),
-    '{"modelId":"published"}',
+it('canonicalizes a directory alias and requires a directory root', async () => {
+  const actual = path.join(root, 'actual');
+  const alias = path.join(root, 'alias');
+  const file = path.join(root, 'file');
+  await mkdir(actual);
+  await symlink(actual, alias, 'junction');
+  await writeFile(file, '{}');
+  expect(resolveWorkspaceDirectory(alias)).toBe(
+    resolveWorkspaceDirectory(actual),
   );
-  expect(resolveWorkspaceDiffTarget(root, '.')).toEqual({
-    kind: 'openapi',
-    path: contract,
-    modelId: 'published',
-    workspaceRoot: paths.root,
-  });
-  await rm(paths.release, { recursive: true });
-  await symlink(root, paths.release, 'dir');
-  expect(() => resolveWorkspaceDiffTarget(root, contract)).toThrow(
-    'WORKSPACE_UNSAFE_PATH',
+  expect(() => resolveWorkspaceDirectory(file)).toThrow(
+    'WORKSPACE_NOT_DIRECTORY',
   );
 });
 
@@ -109,7 +96,29 @@ it('rejects out-of-workspace and symbolic-link destinations', async () => {
     'WORKSPACE_UNSAFE_PATH',
   );
   expect(() =>
+    verifyContainedPath(paths.evidence, outside, 'directory'),
+  ).toThrow('is outside');
+  expect(() =>
     checkWorkspacePath(paths.root, paths.release, 'directory'),
   ).toThrow('not a symlink');
   expect(workspacePaths(root).model).toBe(path.join(root, '.evidence/model'));
+});
+
+it('rejects reads through a redirected release directory or file', async () => {
+  const paths = await initializeWorkspace(root, createEmptyDomainModel());
+  const contract = path.join(paths.release, 'openapi.json');
+  await mkdir(paths.delivery);
+  await symlink(paths.model, paths.release, 'junction');
+  expect(() => checkWorkspacePath(paths.root, contract, 'file')).toThrow(
+    'not a symlink',
+  );
+  expect(() => readWorkspaceFile(paths.root, contract)).toThrow(
+    'not a symlink',
+  );
+  await rm(paths.release);
+  await mkdir(paths.release);
+  await symlink(paths.manifest, contract, 'file');
+  expect(() => verifyContainedPath(paths.root, contract, 'file')).toThrow(
+    'not a symlink',
+  );
 });
