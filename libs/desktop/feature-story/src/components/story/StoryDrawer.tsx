@@ -11,7 +11,13 @@ import type {
   StoryReviewFocus,
   WhatIfFocus,
 } from '@evidence/desktop-contracts/agentIpc';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   ACCEPTANCE_STATUS_LABELS,
   Badge,
@@ -219,6 +225,22 @@ export const StoryDrawer = ({
     selectStep(sequence);
     setStepJump({ flowId: activeFlowId, sequence });
   };
+  // Expose focus only once the forced expansion has been consumed. Otherwise a
+  // click immediately after focus can still be overridden by the jump.
+  const focusAfterJump = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const target = focusAfterJump.current;
+    if (!target) return;
+    focusAfterJump.current = null;
+    if (!target.isConnected) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView?.({
+      block: 'nearest',
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
+  }, [consumedReviewJump, stepJump]);
   useEffect(() => {
     if (
       (!pendingStep && !pendingReview) ||
@@ -263,14 +285,7 @@ export const StoryDrawer = ({
         if (jumpSequence !== undefined && jumpSequence !== activeStep)
           selectStep(jumpSequence);
       }
-      target.focus({ preventScroll: true });
-      target.scrollIntoView?.({
-        block: 'nearest',
-        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')
-          .matches
-          ? 'instant'
-          : 'smooth',
-      });
+      focusAfterJump.current = target;
     });
     return () => cancelAnimationFrame(frame);
   }, [

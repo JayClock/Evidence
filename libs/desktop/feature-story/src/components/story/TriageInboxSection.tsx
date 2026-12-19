@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { ArrowUpRight, Check, ChevronRight } from 'lucide-react';
 import { Button, DisclosureContent, cn } from '@evidence/desktop-ui-kit';
-import type { TriageItem } from '../../screens/editor/triageItems';
+import type { TriageItem } from '../../model/triageItems';
 
 const keyOf = ({ kind, id }: TriageItem) => `${kind}:${id}`;
 const chevron =

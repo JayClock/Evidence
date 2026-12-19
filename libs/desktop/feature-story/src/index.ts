@@ -1,7 +1,10 @@
-export * from './components/story/StoryDrawer';
+export type { StoryReviewJump } from './components/story/StoryDrawer';
 export { StepEngineeringXRay } from './components/story/StepEngineeringXRay';
 export * from './state/useStoryPlayback';
 export { disputeStepIn } from './state/disputeStepIn';
 export { DomainBoundaryZoomView } from './components/story/DomainBoundaryZoomView';
-export { VariationComparisonView } from './components/story/VariationComparisonView';
-export type { RenameSemanticTerm } from './components/story/SemanticTermChip';
+export { FlowNavigatorRail } from './components/story/FlowNavigatorRail';
+export { StoryReviewStage } from './components/story/StoryReviewStage';
+export { StoryVariationComparison } from './components/story/StoryVariationComparison';
+export { useStoryNavigation } from './state/useStoryNavigation';
+export type { TriageItem } from './model/triageItems';

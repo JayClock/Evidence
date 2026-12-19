@@ -1,6 +1,6 @@
 import { indexStoryReview, type FlowScenarioTrace } from '@evidence/model-core';
 import type { DomainModelDocument } from '@evidence/schema';
-import { disputeStepIn } from '@evidence/desktop-feature-story';
+import { disputeStepIn } from '../state/disputeStepIn';
 
 export interface TriageItem {
   id: string;

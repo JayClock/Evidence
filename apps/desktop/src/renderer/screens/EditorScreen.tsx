@@ -1,6 +1,9 @@
-import { useStoryComparison } from './editor/useStoryComparison';
+import { StepDiagnostics } from './editor/StepDiagnostics';
 import { remoteProjection } from '../state/remoteProjection';
-import { DomainFocusCanvas } from '@evidence/desktop-feature-canvas';
+import {
+  DomainFocusCanvas,
+  gapSlotPrompt,
+} from '@evidence/desktop-feature-canvas';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, GitBranch, Sparkles } from 'lucide-react';
 import {
@@ -9,21 +12,22 @@ import {
 } from '@evidence/model-session/view';
 import {
   projectBoundaryIndependence,
-  alignStoryVariations,
-  variationExamples,
   rehearsalPrefixPrompt,
   type SensorIssue,
 } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
-import { isContextEntity, type DomainModelDocument } from '@evidence/schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { WorkbenchSaveStatus } from '../components/WorkbenchSaveStatus';
 import { CommandPalette } from '../components/command/CommandPalette';
 import { EntityLedgerSheet } from '@evidence/desktop-feature-ledger';
-import { FlowNavigatorRail } from '../components/layout/FlowNavigatorRail';
 import {
   DomainBoundaryZoomView,
-  VariationComparisonView,
+  StoryVariationComparison,
+  FlowNavigatorRail,
+  StoryReviewStage,
+  useStoryNavigation,
+  type TriageItem,
   StepEngineeringXRay,
   type StoryReviewJump,
 } from '@evidence/desktop-feature-story';
@@ -46,13 +50,7 @@ import { useAiConfiguration } from '../state/AiConfiguration';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
 import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
-import { StoryReviewStage } from './editor/StoryReviewStage';
 import { WorkbenchTopBar } from './editor/WorkbenchTopBar';
-import {
-  buildTriage,
-  nextTriageItem,
-  type TriageItem,
-} from './editor/triageItems';
 import { StoryFirstStage } from './editor/StoryFirstStage';
 import { EditorAiComposer } from './editor/EditorAiComposer';
 import { AgentSessionProvider } from '../state/AgentSessionState';
@@ -137,19 +135,6 @@ const EditorWorkspace = ({
     surfaces.collapsedContextIds,
   );
   const { state, flush, reloadFromDisk } = session;
-  const terminalWorkObjectRefs = useMemo(
-    () =>
-      new Set(
-        state.document.relationships.flatMap((edge) =>
-          edge.kind === 'references' &&
-          edge.flowKind === 'escalation' &&
-          edge.terminalRemedyKind
-            ? [edge.sourceRef]
-            : [],
-        ),
-      ),
-    [state.document.relationships],
-  );
   const modeling = useEditorModeling(state, surfaces);
   const { liveModel, modelActionsBlocked } = modeling;
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
@@ -160,13 +145,25 @@ const EditorWorkspace = ({
   useLayoutEffect(() => {
     if (isDeliveryOpen) deliveryHandoff.current = false;
   }, [isDeliveryOpen]);
-  const { contextKinds, contextLabels } = useMemo(() => {
-    const contexts = state.document.entities.filter(isContextEntity);
-    return {
-      contextKinds: new Map(contexts.map(({ id, kind }) => [id, kind])),
-      contextLabels: new Map(contexts.map(({ id, label }) => [id, label])),
-    };
-  }, [state.document.entities]);
+  const [reviewJump, setReviewJump] = useState<StoryReviewJump>();
+  const {
+    contextKinds,
+    contextLabels,
+    terminalWorkObjectRefs,
+    inbox,
+    storyTriage,
+    nextInStory,
+    nextInInbox,
+    nextAssumption,
+    pendingAssumptionCount,
+    journeys,
+    structuralFlows,
+  } = useStoryNavigation(
+    state.document,
+    state.flows,
+    selectedFlowId,
+    reviewJump,
+  );
   const playback = useEditorPlayback(
     state,
     surfaces,
@@ -174,7 +171,6 @@ const EditorWorkspace = ({
     terminalWorkObjectRefs,
   );
   const { story } = playback;
-  const [reviewJump, setReviewJump] = useState<StoryReviewJump>();
   const openReview = (
     jump: Omit<StoryReviewJump, 'nonce'>,
     stepId?: string,
@@ -209,10 +205,6 @@ const EditorWorkspace = ({
     if (!workspaceRef.current?.contains(document.activeElement))
       surfaces.returnToCanvas();
   };
-  const triage = useMemo(
-    () => buildTriage(state.document, playback.localFlows),
-    [state.document, playback.localFlows],
-  );
   const openTriageItem = ({ kind, id, flowId, sequence }: TriageItem) =>
     openReview({
       target: kind,
@@ -220,25 +212,6 @@ const EditorWorkspace = ({
       sequence,
       ...(kind === 'assumption' ? { assumptionId: id } : { disputeId: id }),
     });
-  const storyTriage = selectedFlowId
-    ? triage.byFlow.get(selectedFlowId)
-    : undefined;
-  const nextInStory = storyTriage && nextTriageItem(storyTriage, reviewJump);
-  const nextInInbox = nextTriageItem(triage.inbox, reviewJump);
-  const pendingAssumptions = triage.inbox.filter(
-    ({ kind }) => kind === 'assumption',
-  );
-  const nextAssumption = nextTriageItem(pendingAssumptions, reviewJump);
-  const { journeys, structuralFlows } = useMemo(
-    () => ({
-      journeys: playback.localFlows.filter(({ journey }) => journey),
-      structuralFlows: playback.localFlows.filter(
-        ({ source }) => source === 'structural',
-      ),
-    }),
-    [playback.localFlows],
-  );
-
   const navigation = useCanvasNavigation(
     state,
     surfaces,
@@ -276,30 +249,12 @@ const EditorWorkspace = ({
     surfaces.stageView.kind === 'variation_compare'
       ? surfaces.stageView
       : undefined;
-  const comparisonBaseId = comparison?.baseStoryId ?? selectedFlowId;
-  const examples = useMemo(
-    () =>
-      comparisonBaseId
-        ? variationExamples(
-            state.document,
-            playback.localFlows,
-            comparisonBaseId,
-          )
-        : [],
-    [state.document, playback.localFlows, comparisonBaseId],
-  );
-  const variantId =
-    examples.find(({ id }) => id === comparison?.variantStoryId)?.id ??
-    examples[0]?.id;
-  const { before: base, after: variant } =
-    useStoryComparison(state, comparison?.baseStoryId, variantId) ?? {};
-  const comparisonRows = useMemo(
-    () =>
-      base && variant
-        ? alignStoryVariations(base, variant, state.document)
-        : [],
-    [base, variant, state.document],
-  );
+  const comparisonSource = {
+    compare: window.evidenceAPI.story.compare,
+    rootPath: state.rootPath,
+    revision: state.persistenceRevision,
+    document: state.document,
+  };
   const chainAction = engineering && (
     <Button size="xs" variant="outline" onClick={surfaces.openChainDebug}>
       <GitBranch aria-hidden="true" className="size-3.5" /> 链式联调
@@ -573,7 +528,7 @@ const EditorWorkspace = ({
           !pendingPersistence &&
           !externalConflict
         }
-        pendingAssumptionCount={pendingAssumptions.length}
+        pendingAssumptionCount={pendingAssumptionCount}
         onNextAssumption={
           nextAssumption && (() => openTriageItem(nextAssumption))
         }
@@ -634,7 +589,7 @@ const EditorWorkspace = ({
                 story.projection?.journey ? story.projection.acts : undefined
               }
               activeActKey={story.activeAct?.actKey}
-              triageItems={triage.inbox}
+              triageItems={inbox}
               activeStep={surfaces.activeFlowStep}
               onSelectTriageItem={openTriageItem}
               selectedStoryId={selectedFlowId}
@@ -736,51 +691,47 @@ const EditorWorkspace = ({
               actions={chainAction}
             />
           )}
-          {comparison && base && (
-            <VariationComparisonView
-              key={`${comparison.baseStoryId}:${variantId ?? ''}`}
-              baseTitle={base.storyTitle}
-              examples={examples}
-              variantId={variantId}
-              rows={comparisonRows}
-              busy={modelActionsBlocked}
+          {comparison && (
+            <StoryVariationComparison
+              source={comparisonSource}
+              flows={playback.localFlows}
+              baseStoryId={comparison.baseStoryId}
+              variantStoryId={comparison.variantStoryId}
+              modelActionsBlocked={modelActionsBlocked}
               onBack={surfaces.exitStageView}
-              onSelect={(id) =>
-                surfaces.openVariationComparison(comparison.baseStoryId, id)
-              }
-              onDecide={
-                ai?.aiConfigured === false
-                  ? undefined
-                  : (variationKind) => {
-                      const storyId =
-                        state.document.journeys.find(
-                          ({ id }) => id === comparison.baseStoryId,
-                        )?.rootStoryId ?? comparison.baseStoryId;
-                      return modeling.dispatchIntent({
-                        focus: {
-                          kind: 'canvas',
-                          reviewRequest: {
-                            kind: 'variation',
-                            storyId,
-                            variationKind,
-                            comparisonFlowId: variantId,
-                          },
-                        },
-                        prompt:
-                          variationKind === 'pre_contract'
-                            ? '请按已选例子抽离签约前渠道，保留共用签约和履约。'
-                            : '请按已选例子建立可替换履约方式，以确认凭据角色反转依赖。',
-                        sketch: false,
-                      });
-                    }
+              onSelect={surfaces.openVariationComparison}
+              dispatchIntent={
+                ai?.aiConfigured === false ? undefined : modeling.dispatchIntent
               }
             />
           )}
           <div hidden={!!domain || !!comparison} className="h-full min-h-0">
             <StoryReviewStage
-              state={state}
-              surfaces={surfaces}
-              modeling={modeling}
+              source={comparisonSource}
+              graph={state.graph}
+              edits={state.session}
+              allowModelAction={surfaces.allowModelAction}
+              checkpoint={modeling.checkpoints.latest}
+              onRevertRename={
+                modeling.checkpoints.canRevert
+                  ? modeling.checkpoints.revert
+                  : undefined
+              }
+              selectedFlowId={selectedFlowId}
+              selectFlowStep={surfaces.selectFlowStep}
+              activeFlowStep={surfaces.activeFlowStep}
+              stepFocusVersion={surfaces.stepFocusVersion}
+              engineering={engineering}
+              openDomain={surfaces.openDomain}
+              domainOpen={!!domain}
+              focusWhatIf={surfaces.focusWhatIf}
+              clearWhatIfFocus={surfaces.clearWhatIfFocus}
+              aiConfigured={ai?.aiConfigured}
+              onConfigureAi={ai?.openSettings}
+              running={modeling.agent.running}
+              modelActionsBlocked={modelActionsBlocked}
+              dispatchIntent={modeling.dispatchIntent}
+              gapSlotPrompt={gapSlotPrompt}
               story={story}
               analysis={!delivery.stale ? delivery.analysis : null}
               quickMutate={quickMutate}
@@ -811,13 +762,21 @@ const EditorWorkspace = ({
               }
               reviewJump={reviewJump}
               nextTriage={nextInStory}
-              stepFindings={
-                selectedFlowId ? findingsByStep.get(selectedFlowId) : undefined
-              }
-              onRepairFinding={(finding) =>
-                handleHealthAction('repair', finding)
-              }
-              checking={checking}
+              renderDiagnostics={({ stepIndex }) => {
+                const items = selectedFlowId
+                  ? findingsByStep.get(selectedFlowId)?.get(stepIndex)
+                  : undefined;
+                return items?.length ? (
+                  <StepDiagnostics
+                    items={items}
+                    onRepair={(finding) =>
+                      handleHealthAction('repair', finding)
+                    }
+                    busy={modelActionsBlocked}
+                    checking={checking}
+                  />
+                ) : null;
+              }}
               triageCount={storyTriage?.length ?? 0}
               onSelectTriageItem={openTriageItem}
               pendingStoryAssumptionIds={storyTriage

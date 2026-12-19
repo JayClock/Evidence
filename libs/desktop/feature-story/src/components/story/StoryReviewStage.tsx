@@ -1,31 +1,37 @@
-import { useStoryComparison } from './useStoryComparison';
+import {
+  useStoryComparison,
+  type StoryComparisonSource,
+} from '../../state/useStoryComparison';
 import { useMemo, useState, type ReactNode } from 'react';
 import type {
   DeliveryReviewRoute,
   LiveDeliveryPreview,
 } from '@evidence/desktop-contracts/delivery';
-import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
-import { gapSlotPrompt } from '@evidence/desktop-feature-canvas';
-import {
-  StoryDrawer,
-  StepEngineeringXRay,
-  type RenameSemanticTerm,
-  type StoryPlaybackController,
-  type StoryReviewJump,
-} from '@evidence/desktop-feature-story';
+import type {
+  CanvasAiIntent,
+  CanvasQuickMutatorActions,
+} from '@evidence/desktop-contracts/canvas';
+import { StoryDrawer, type StoryReviewJump } from './StoryDrawer';
+import { StepEngineeringXRay } from './StepEngineeringXRay';
+import type { RenameSemanticTerm } from './SemanticTermChip';
+import type { StoryPlaybackController } from '../../state/useStoryPlayback';
+import type {
+  EditorClient,
+  TurnCheckpoint,
+} from '@evidence/model-session/view';
+import type {
+  DomainGraph,
+  FlowGapSlot,
+  StoryScene,
+} from '@evidence/model-core';
 import { ArrowDown } from 'lucide-react';
 import { Button, toast } from '@evidence/desktop-ui-kit';
-import type { TriageItem } from './triageItems';
-import type { HealthFinding } from '@evidence/desktop-feature-delivery';
-import { StepDiagnostics } from './StepDiagnostics';
+import type { TriageItem } from '../../model/triageItems';
 import type {
   AssumptionResolution,
   StoryReviewRequest,
 } from '@evidence/schema';
 import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
-import type { EditorSessionState } from '../../state/useEditorSession';
-import type { EditorSurfaces } from './useEditorSurfaces';
-import type { EditorModeling } from './useEditorModeling';
 import {
   computeStoryProjectionDiff,
   rehearsalPrefixPrompt,
@@ -35,17 +41,33 @@ import {
 type RouteBinding = { route: DeliveryReviewRoute; selectedForExport: boolean };
 
 export const StoryReviewStage = ({
-  state,
-  surfaces,
-  modeling,
+  source,
+  graph,
+  edits,
+  allowModelAction,
+  checkpoint,
+  onRevertRename,
+  selectedFlowId,
+  selectFlowStep,
+  activeFlowStep,
+  stepFocusVersion,
+  engineering,
+  openDomain,
+  domainOpen,
+  focusWhatIf,
+  clearWhatIfFocus,
+  aiConfigured,
+  onConfigureAi,
+  running,
+  modelActionsBlocked,
+  dispatchIntent,
+  gapSlotPrompt,
   story,
   revealOnGraph,
   onOpenPrerequisite,
   reviewJump,
   nextTriage,
-  stepFindings,
-  onRepairFinding,
-  checking,
+  renderDiagnostics,
   triageCount,
   onSelectTriageItem,
   pendingStoryAssumptionIds = [],
@@ -54,17 +76,33 @@ export const StoryReviewStage = ({
   quickMutate,
   onOpenChainDebug,
 }: {
-  state: EditorSessionState;
-  surfaces: EditorSurfaces;
-  modeling: EditorModeling;
+  source: StoryComparisonSource;
+  graph: DomainGraph;
+  edits: Pick<EditorClient, 'requestEdit' | 'getDocument'>;
+  allowModelAction: () => boolean;
+  checkpoint?: TurnCheckpoint;
+  onRevertRename?: () => void;
+  selectedFlowId: string | null;
+  selectFlowStep: (sequence: number) => void;
+  activeFlowStep: number | null;
+  stepFocusVersion: number;
+  engineering: boolean;
+  openDomain: (contextRef: string) => void;
+  domainOpen: boolean;
+  focusWhatIf: boolean;
+  clearWhatIfFocus: () => void;
+  aiConfigured?: boolean;
+  onConfigureAi?: () => void;
+  running: boolean;
+  modelActionsBlocked: boolean;
+  dispatchIntent: (intent: CanvasAiIntent) => Promise<boolean>;
+  gapSlotPrompt: (flowId: string, slot: FlowGapSlot) => string;
   story: StoryPlaybackController;
   revealOnGraph: (id: string) => void;
   onOpenPrerequisite: (storyId: string, stepId: string) => void;
   reviewJump?: StoryReviewJump;
   nextTriage?: TriageItem;
-  stepFindings?: ReadonlyMap<number, readonly HealthFinding[]>;
-  onRepairFinding: (finding: HealthFinding) => void;
-  checking: boolean;
+  renderDiagnostics: (scene: StoryScene) => ReactNode;
   triageCount: number;
   onSelectTriageItem: (item: TriageItem) => void;
   pendingStoryAssumptionIds?: readonly string[];
@@ -73,7 +111,7 @@ export const StoryReviewStage = ({
   quickMutate?: CanvasQuickMutatorActions;
   onOpenChainDebug: (sequence: number) => void;
 }) => {
-  const { selectedFlowId, selectFlowStep } = surfaces;
+  const { document } = source;
   const routesByStep = useMemo(() => {
     const candidates = new Map<string, RouteBinding>(
       analysis?.candidateRoutes.map((route) => [
@@ -108,41 +146,36 @@ export const StoryReviewStage = ({
       structural,
     };
   }, [analysis, selectedFlowId]);
-  const { ai, agent, modelActionsBlocked, dispatchIntent, checkpoints } =
-    modeling;
   const [revisingAssumptionId, setRevisingAssumptionId] = useState<string>();
   const [revisedAssumptionId, setRevisedAssumptionId] = useState<string>();
   const projectedAssumptions = story.projection?.assumptions;
   const assumptions = useMemo(() => {
-    const byId = new Map(
-      state.document.assumptions?.map((item) => [item.id, item]),
-    );
+    const byId = new Map(document.assumptions?.map((item) => [item.id, item]));
     return projectedAssumptions?.flatMap(({ id }) => {
       const current = byId.get(id);
       return current ? [current] : [];
     });
-  }, [state.document.assumptions, projectedAssumptions]);
+  }, [document.assumptions, projectedAssumptions]);
   const projectedDisputes = story.projection?.disputes;
   const disputes = useMemo(() => {
     // Review actions update the document before the evidence projection reloads.
     const pending = new Set(
-      state.document.disputes
+      document.disputes
         ?.filter(({ status }) => status !== 'accepted')
         .map(({ id }) => id),
     );
     return projectedDisputes?.filter(({ id }) => pending.has(id));
-  }, [state.document.disputes, projectedDisputes]);
-  const checkpoint = checkpoints.latest;
-  const pair = useStoryComparison(
-    state,
-    selectedFlowId,
-    undefined,
-    checkpoint &&
-      (checkpoint.afterDocument === state.document ||
+  }, [document.disputes, projectedDisputes]);
+  const pair = useStoryComparison({
+    ...source,
+    flowId: selectedFlowId,
+    checkpointId:
+      checkpoint &&
+      (checkpoint.afterDocument === document ||
         checkpoint.changes.assumptionDelta.length > 0)
-      ? checkpoint.turnId
-      : undefined,
-  );
+        ? checkpoint.turnId
+        : undefined,
+  });
   const storyDiff = useMemo(
     () =>
       pair?.after && pair.after.source !== 'structural'
@@ -180,9 +213,9 @@ export const StoryReviewStage = ({
     });
   };
   const resolveLocally = async (resolutions: AssumptionResolution[]) => {
-    if (modelActionsBlocked || !surfaces.allowModelAction()) return;
+    if (modelActionsBlocked || !allowModelAction()) return;
     try {
-      await state.session.requestEdit({
+      await edits.requestEdit({
         operator: 'resolve_assumptions',
         input: { resolutions },
       });
@@ -206,11 +239,7 @@ export const StoryReviewStage = ({
       await resolveLocally([resolution]);
       return;
     }
-    if (
-      modelActionsBlocked ||
-      revisingAssumptionId ||
-      ai?.aiConfigured === false
-    )
+    if (modelActionsBlocked || revisingAssumptionId || aiConfigured === false)
       return;
     setRevisingAssumptionId(resolution.id);
     setRevisedAssumptionId(undefined);
@@ -218,7 +247,7 @@ export const StoryReviewStage = ({
       const success = await onReviewRequest({ kind: 'assumption', resolution });
       if (
         success &&
-        state.session
+        edits
           .getDocument()
           .assumptions?.some(
             ({ id, status }) =>
@@ -235,9 +264,9 @@ export const StoryReviewStage = ({
     }
   };
   const rename: RenameSemanticTerm = async (target, previousLabel, label) => {
-    if (!surfaces.allowModelAction()) return false;
+    if (!allowModelAction()) return false;
     try {
-      await state.session.requestEdit({
+      await edits.requestEdit({
         operator: 'rename_ubiquitous_term',
         input: { target, previousLabel, label },
       });
@@ -251,18 +280,8 @@ export const StoryReviewStage = ({
   };
   return (
     <StoryDrawer
-      engineering={surfaces.canvasLens === 'engineering'}
-      renderDiagnostics={(scene) => {
-        const items = stepFindings?.get(scene.stepIndex);
-        return items?.length ? (
-          <StepDiagnostics
-            items={items}
-            onRepair={onRepairFinding}
-            busy={modelActionsBlocked}
-            checking={checking}
-          />
-        ) : null;
-      }}
+      engineering={engineering}
+      renderDiagnostics={renderDiagnostics}
       renderEngineering={(scene, expanded) => {
         const structural =
           story.projection?.source === 'structural'
@@ -277,31 +296,29 @@ export const StoryReviewStage = ({
             scene={scene}
             expanded={expanded}
             binding={binding}
-            graph={state.graph}
+            graph={graph}
             quickMutate={quickMutate}
             onDispatchIntent={
-              modelActionsBlocked || ai?.aiConfigured === false
+              modelActionsBlocked || aiConfigured === false
                 ? undefined
                 : dispatchIntent
             }
             onOpenChainDebug={onOpenChainDebug}
-            onOpenDomain={
-              surfaces.domainFocus ? undefined : surfaces.openDomain
-            }
+            onOpenDomain={domainOpen ? undefined : openDomain}
           />
         );
       }}
       stageActions={stageActions}
-      onZoomDomain={surfaces.openDomain}
-      activeReviewStep={surfaces.activeFlowStep ?? undefined}
-      stepFocusVersion={surfaces.stepFocusVersion}
+      onZoomDomain={openDomain}
+      activeReviewStep={activeFlowStep ?? undefined}
+      stepFocusVersion={stepFocusVersion}
       onReviewStep={selectFlowStep}
       diff={storyDiff}
       busy={modelActionsBlocked || !!revisingAssumptionId}
       onRename={modelActionsBlocked ? undefined : rename}
       checkpointControl={
         checkpoint?.transactions[0]?.operator === 'rename_ubiquitous_term' &&
-        checkpoints.canRevert && (
+        onRevertRename && (
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 text-xs">
             <span className="text-muted-foreground">
               已同步 {checkpoint.summary}
@@ -310,7 +327,7 @@ export const StoryReviewStage = ({
               variant="outline"
               size="xs"
               disabled={modelActionsBlocked}
-              onClick={checkpoints.revert}
+              onClick={onRevertRename}
             >
               撤回术语改名
             </Button>
@@ -319,7 +336,7 @@ export const StoryReviewStage = ({
       }
       reviewJump={reviewJump}
       assumptions={assumptions}
-      revisingAssumptionId={agent.running ? revisingAssumptionId : undefined}
+      revisingAssumptionId={running ? revisingAssumptionId : undefined}
       revisedAssumptionId={revisedAssumptionId}
       reviewStrip={
         nextTriage && (
@@ -358,14 +375,14 @@ export const StoryReviewStage = ({
       }
       onResolveAssumption={(resolution) => void resolve(resolution)}
       onReviewRequest={
-        modelActionsBlocked || ai?.aiConfigured === false
+        modelActionsBlocked || aiConfigured === false
           ? undefined
           : onReviewRequest
       }
       disputes={disputes}
       onReviewDispute={async (id, status) => {
         try {
-          await state.session.requestEdit({
+          await edits.requestEdit({
             operator: 'review_dispute',
             input: { id, status },
           });
@@ -376,7 +393,7 @@ export const StoryReviewStage = ({
         }
       }}
       onReview={
-        ai?.aiConfigured === false
+        aiConfigured === false
           ? undefined
           : (storyReviewFocus) => {
               return dispatchIntent({
@@ -386,14 +403,13 @@ export const StoryReviewStage = ({
               });
             }
       }
-      aiConfigured={ai?.aiConfigured}
-      onConfigureAi={ai?.openSettings}
+      aiConfigured={aiConfigured}
+      onConfigureAi={onConfigureAi}
       flowTitle={
-        state.document.stories.find((story) => story.id === selectedFlowId)
-          ?.title
+        document.stories.find((story) => story.id === selectedFlowId)?.title
       }
-      focusWhatIf={surfaces.focusWhatIf}
-      onWhatIfFocused={surfaces.clearWhatIfFocus}
+      focusWhatIf={focusWhatIf}
+      onWhatIfFocused={clearWhatIfFocus}
       onOpenBranchEntity={revealOnGraph}
       onOpenPrerequisite={onOpenPrerequisite}
       onGapSlot={

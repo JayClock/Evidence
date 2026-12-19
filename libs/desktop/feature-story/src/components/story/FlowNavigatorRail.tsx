@@ -3,7 +3,7 @@ import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ContextKind, DomainStoryAST } from '@evidence/schema';
 import { TriageInboxSection } from './TriageInboxSection';
-import type { TriageItem } from '../../screens/editor/triageItems';
+import type { TriageItem } from '../../model/triageItems';
 import {
   buildStoryFlowGroups,
   storyActKeyOf,

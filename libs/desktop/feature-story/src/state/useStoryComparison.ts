@@ -1,12 +1,30 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Comparison } from '@evidence/desktop-contracts/story';
-import type { EditorSessionState } from '../../state/useEditorSession';
-export function useStoryComparison(
-  { document, persistenceRevision: revision, rootPath }: EditorSessionState,
-  flowId?: string | null,
-  variantId?: string,
-  checkpointId?: string,
-) {
+import type {
+  Comparison,
+  EvidenceStoryApi,
+} from '@evidence/desktop-contracts/story';
+import type { DomainModelDocument } from '@evidence/schema';
+
+export interface StoryComparisonSource {
+  compare: EvidenceStoryApi['compare'];
+  rootPath: string;
+  revision: number;
+  document: DomainModelDocument;
+}
+
+export function useStoryComparison({
+  compare,
+  document,
+  rootPath,
+  revision,
+  flowId,
+  variantId,
+  checkpointId,
+}: StoryComparisonSource & {
+  flowId?: string | null;
+  variantId?: string;
+  checkpointId?: string;
+}) {
   const request = useMemo(
     () =>
       flowId && (variantId || checkpointId)
@@ -21,7 +39,7 @@ export function useStoryComparison(
   useEffect(() => {
     if (!request) return;
     let active = true;
-    void window.evidenceAPI.story.compare(request).then(
+    void compare(request).then(
       (data) => {
         if (active) setResult({ key: request, data });
       },
@@ -32,6 +50,6 @@ export function useStoryComparison(
     return () => {
       active = false;
     };
-  }, [request]);
+  }, [compare, request]);
   return result && result.key === request ? result.data : undefined;
 }

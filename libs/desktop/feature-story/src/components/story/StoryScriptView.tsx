@@ -3,6 +3,7 @@ import {
   Fragment,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useId,
   useRef,
   useState,
@@ -114,7 +115,7 @@ export function StoryScriptView({
         behavior: 'instant',
       });
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     setCollapsed(undefined);
   }, [currentStep, jumpStep, stepFocusVersion]);
   useEffect(() => {
