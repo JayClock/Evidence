@@ -499,6 +499,8 @@ describe('Editor playback', () => {
         .querySelector<HTMLElement>(
           `[data-story-step="${sequence}"] [data-story-step-toggle]`,
         )!;
+    // The rail updates immediately. Wait for the newly selected story's steps.
+    await waitFor(() => expect(stepToggle(3)).toBeVisible());
     fireEvent.click(stepToggle(3));
     expect(await right.findByLabelText('请求 URL')).toHaveTextContent(
       `/${primary.steps[2]!.id}`,
