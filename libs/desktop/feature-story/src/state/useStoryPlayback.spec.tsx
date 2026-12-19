@@ -55,6 +55,26 @@ const setup = (enabled = true) => {
 afterEach(() => vi.useRealTimers());
 
 describe('story playback', () => {
+  it('starts navigation immediately and only debounces rapid model edits', async () => {
+    const { hook, load, tick } = setup();
+    await tick(0);
+    expect(load).toHaveBeenCalledOnce();
+    act(() => hook.result.current.selectFlow('alternative'));
+    await tick(0);
+    expect(load).toHaveBeenLastCalledWith(
+      expect.objectContaining({ preferredFlowId: 'alternative' }),
+    );
+    hook.rerender({ document: createDesktopFixture(), enabled: true });
+    await tick(STORY_REFRESH_DELAY - 1);
+    const edited = createDesktopFixture();
+    hook.rerender({ document: edited, enabled: true });
+    await tick(STORY_REFRESH_DELAY - 1);
+    expect(load).toHaveBeenCalledTimes(2);
+    await tick(1);
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(load.mock.lastCall?.[0].document).toBe(edited);
+  });
+
   it('starts at the first branch-owned evidence and rewinds there with inherited fixtures', async () => {
     const { hook, load, tick } = setup();
     const document = createDesktopStoryFixture({ withFixture: true });

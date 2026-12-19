@@ -1,9 +1,4 @@
-import {
-  projectModelStories,
-  previewJourneyStep,
-  createDomainGraph,
-} from '@evidence/model-core';
-import { buildDeterministicWhatIfTriggers } from '@evidence/fulfillment';
+import { projectModelStories } from '@evidence/model-core';
 import { createWorkspaceAgent, type AgentPorts } from './workspaceAgent.js';
 import { workspaceAgentSessionDirectory } from './agentRuntimeService.js';
 import { WorkspaceOwner, WorkspaceQueue } from './workspaceOwner.js';
@@ -38,7 +33,7 @@ import { openEditor, EditorError, type WorkspaceEditor } from './editor.js';
 import { previewDelivery } from './preview.js';
 import { checkModel, inspectModel, projectModel } from './queries.js';
 import { runJourney, simulateStory } from './simulation.js';
-import { loadStorySnapshot } from './storyService.js';
+import { loadStorySnapshot, previewStoryStep } from './storyService.js';
 import { createStarterModels } from './starterModels.js';
 import {
   createDraft,
@@ -623,18 +618,7 @@ export function createRuntimeHost(
         );
       case 'story.step': {
         const { flowId, stepRef } = request.params;
-        const flow = projectModelStories(document, { targetFlowId: flowId })
-          .selected?.flow;
-        const step = flow?.steps.find((s) => s.ref === stepRef);
-        if (!flow || !step) throw Error('STEP_NOT_FOUND');
-        return view({
-          preview: previewJourneyStep(document, flow, step),
-          triggers: buildDeterministicWhatIfTriggers(
-            createDomainGraph(document),
-            flow,
-            step,
-          ),
-        });
+        return view(previewStoryStep(document, flowId, stepRef));
       }
       case 'story.project':
         return view(

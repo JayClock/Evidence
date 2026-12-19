@@ -1,5 +1,12 @@
 import { mkdtempSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import {
+  createDomainGraph,
+  previewJourneyStep,
+  projectModelStories,
+} from '@evidence/model-core';
+import { buildDeterministicWhatIfTriggers } from '@evidence/fulfillment';
+import { previewStoryStep } from './storyService.js';
 import { syncReads } from './stories.js';
 import { expect, it } from 'vitest';
 import { resolve } from 'node:path';
@@ -49,5 +56,34 @@ it('synchronizes derived reads twice without changing the source digest', async 
     );
   } finally {
     rmSync(copy, { recursive: true, force: true });
+  }
+});
+
+it('matches full projections for authored, journey and structural step details', async () => {
+  const { document } = await readWorkspaceSnapshot(root);
+  for (const model of [document, { ...document, stories: [], journeys: [] }]) {
+    const { flows } = projectModelStories(model, { allFlows: true });
+    expect(
+      flows.some((flow) =>
+        model.stories.length ? flow.journey : flow.source === 'structural',
+      ),
+    ).toBe(true);
+    const first = flows[0];
+    if (!first) throw Error('Fixture missing flow');
+    const graph = createDomainGraph(model);
+    for (const flow of flows) {
+      for (const step of flow.steps) {
+        expect(previewStoryStep(model, flow.flowId, step.ref)).toEqual({
+          preview: previewJourneyStep(model, flow, step),
+          triggers: buildDeterministicWhatIfTriggers(graph, flow, step),
+        });
+      }
+    }
+    expect(() => previewStoryStep(model, first.flowId, 'missing')).toThrow(
+      'STEP_NOT_FOUND',
+    );
+    expect(() => previewStoryStep(model, 'missing', 'missing')).toThrow(
+      'STEP_NOT_FOUND',
+    );
   }
 });

@@ -61,10 +61,15 @@ export const useStoryPlayback = ({
     flowId === undefined ? localFlowId : (flowId ?? undefined);
   const controlled = stepSequence !== undefined;
   const [refresh, setRefresh] = useState(0);
-  const requestKey = useMemo(
+  const navigationKey = useMemo(
     () => ({}),
-    [api, rootPath, document, revision, enabled, preferredFlowId, refresh],
+    [api, rootPath, enabled, preferredFlowId, refresh],
   );
+  const requestKey = useMemo(
+    () => ({ navigationKey, document, revision }),
+    [navigationKey, document, revision],
+  );
+  const lastRequest = useRef<typeof requestKey | undefined>(undefined);
   const [status, setStatus] = useState<{
     key: object;
     loading: boolean;
@@ -151,6 +156,13 @@ export const useStoryPlayback = ({
     if (!enabled) return;
     let active = true;
     setStatus({ key: requestKey, loading: true });
+    // Only coalesce edits. Opening, navigating and retrying run on the next tick.
+    const previous = lastRequest.current;
+    lastRequest.current = requestKey;
+    const editing =
+      previous?.navigationKey === requestKey.navigationKey &&
+      (previous.document !== document || previous.revision !== revision);
+    const delay = editing ? STORY_REFRESH_DELAY : 0;
     const timer = setTimeout(() => {
       void (async () => {
         try {
@@ -187,7 +199,7 @@ export const useStoryPlayback = ({
             });
         }
       })();
-    }, STORY_REFRESH_DELAY);
+    }, delay);
     return () => {
       active = false;
       clearTimeout(timer);

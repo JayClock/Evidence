@@ -1,4 +1,11 @@
-import { projectModelStories } from '@evidence/model-core';
+import {
+  createDomainGraph,
+  previewJourneyStep,
+  projectModelStories,
+  resolveStoryTraces,
+  synthesizeStructuralFlows,
+} from '@evidence/model-core';
+import { buildDeterministicWhatIfTriggers } from '@evidence/fulfillment';
 import { buildDelivery } from '@evidence/api';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import {
@@ -64,4 +71,26 @@ export async function loadStorySnapshot(
     readiness: storyReadiness,
   });
   return { flows, ...(selected && { selected }) };
+}
+
+/** Step previews use authored facts and business clocks without rebuilding narration or readiness. */
+export function previewStoryStep(
+  document: DomainModelDocument,
+  flowId: string,
+  stepRef: string,
+) {
+  const matches = (flow: FlowScenarioTrace) => flow.flowId === flowId;
+  const flow =
+    resolveStoryTraces(document).find(matches) ??
+    synthesizeStructuralFlows(document, { gaps: [] }).find(matches);
+  const step = flow?.steps.find((candidate) => candidate.ref === stepRef);
+  if (!flow || !step) throw Error('STEP_NOT_FOUND');
+  return {
+    preview: previewJourneyStep(document, flow, step),
+    triggers: buildDeterministicWhatIfTriggers(
+      createDomainGraph(document),
+      flow,
+      step,
+    ),
+  };
 }
