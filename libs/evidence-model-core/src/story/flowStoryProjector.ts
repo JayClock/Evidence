@@ -231,11 +231,19 @@ export function projectModelStories(
         ),
       );
       const disputes = (model.disputes ?? [])
-        .filter((dispute) =>
-          dispute.evidenceChain.some(({ stepRef }) =>
-            stepRefs.has(canonicalStepRef(stepRef.storyId, stepRef.stepId)),
-          ),
-        )
+        .filter(({ fieldTarget, evidenceChain }) => {
+          const includesStep = ({
+            storyId,
+            stepId,
+          }: {
+            storyId: string;
+            stepId: string;
+          }) => stepRefs.has(canonicalStepRef(storyId, stepId));
+          return (
+            (fieldTarget && includesStep(fieldTarget.targetStepRef)) ||
+            evidenceChain.some(({ stepRef }) => includesStep(stepRef))
+          );
+        })
         .map((dispute) => ({
           ...dispute,
           proof: projectDisputeEvidenceChain(review, dispute),

@@ -299,6 +299,16 @@ export function prepareReviewDiscussion(
       }),
     };
   };
+  const selectedField =
+    target.kind === 'step' && target.fieldName
+      ? validSource({
+          storyId: target.storyId,
+          stepId: target.stepId,
+          fieldName: target.fieldName,
+        })
+      : undefined;
+  if (target.kind === 'step' && target.fieldName && !selectedField)
+    throw new Error('审阅字段已变化，请重新定位。');
   const sourceSteps = [...stepRefs].flatMap((key) => {
     const fact = index.steps.get(key);
     return fact
@@ -323,6 +333,7 @@ export function prepareReviewDiscussion(
       dispute,
       chain,
       steps: sourceSteps,
+      selectedField,
       rules: document.rules.filter(({ id }) => ruleIds.has(id)),
       recentInput: discussion.context,
     },

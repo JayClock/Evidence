@@ -171,10 +171,10 @@ export const operatorContracts = {
   review_dispute: {
     name: 'review_dispute',
     label: modelOperatorLabel('review_dispute'),
-    description: '记录业务方确认的举证结果或凭证缺口。',
+    description: '记录业务方确认的举证结果或凭证缺口，也可重新审阅。',
     inputSchema: z.strictObject({
       id: DomainIdSchema,
-      status: z.enum(['accepted', 'gap_reported']),
+      status: z.enum(['accepted', 'gap_reported', 'pending_review']),
     }),
   },
   spawn_variation_story: {

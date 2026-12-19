@@ -316,7 +316,7 @@ it('keeps review targets independent, requires human confirmation, and preserves
   expect(current().disputes![0]?.status).toBe('accepted');
 });
 
-it('refuses payment confirmation with missing proof and reads the restored proof from the sample', async () => {
+it('D1 refuses payment confirmation with missing proof and reads the restored proof from the sample', async () => {
   const { document } = await loadStoryLensScenario('dispute');
   const missingProof = structuredClone(document);
   const payment = directOrderStep(missingProof, 'pay');
@@ -358,7 +358,7 @@ it('refuses payment confirmation with missing proof and reads the restored proof
   expect(accepted.stories).toEqual(document.stories);
 });
 
-it('accepts computed payment proof, reopens on evidence change and restores the reviewed evidence on undo', async () => {
+it('D4 accepts computed payment proof, reopens on evidence change and restores the reviewed evidence on undo', async () => {
   const { document } = await loadStoryLensScenario('dispute');
   const dispute = document.disputes![0]!;
   const withDerivedProof = executeOperator(document, {
@@ -442,4 +442,16 @@ it('accepts computed payment proof, reopens on evidence change and restores the 
   expect(session.getDocument()).toEqual(withDerivedProof);
   expect(session.redo()).toBe(true);
   expect(session.getDocument()).toEqual(accepted);
+  session.dispatch({
+    operator: 'review_dispute',
+    input: { id: paymentDisputeId, status: 'pending_review' },
+  });
+  expect(session.getDocument()).toEqual({
+    ...accepted,
+    disputes: accepted.disputes?.map((item) =>
+      item.id === paymentDisputeId
+        ? { ...item, status: 'pending_review' }
+        : item,
+    ),
+  });
 });

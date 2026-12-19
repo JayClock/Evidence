@@ -125,7 +125,7 @@ export function upsertDisputePlaybacks(
 export function reviewDispute(
   draft: DomainModelDocument,
   id: string,
-  status: 'accepted' | 'gap_reported',
+  status: DisputePlayback['status'],
 ) {
   const dispute = draft.disputes?.find((item) => item.id === id);
   if (!dispute) throw new Error('该争议已不存在。');

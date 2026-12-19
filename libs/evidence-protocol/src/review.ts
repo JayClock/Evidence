@@ -18,7 +18,7 @@ const evidenceRef = step.extend({ fieldName: field.optional() });
 const target = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('assumption'), id: DomainIdSchema }),
   z.strictObject({ kind: z.literal('dispute'), id: DomainIdSchema }),
-  step.extend({ kind: z.literal('step') }),
+  evidenceRef.extend({ kind: z.literal('step') }),
 ]);
 
 export const ReviewDiscussionSchema = z.strictObject({
