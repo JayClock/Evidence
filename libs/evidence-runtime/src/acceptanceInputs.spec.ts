@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import { once } from 'node:events';
 import {
   mkdtempSync,
   cpSync,
@@ -10,8 +12,14 @@ import {
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
-import { openWorkspace } from '@evidence/model-io';
-import { suiteManifest } from '@evidence/acceptance';
+import { openWorkspace, writeDirectoryAtomically } from '@evidence/model-io';
+import { readAcceptanceSuite, suiteManifest } from '@evidence/acceptance';
+import {
+  readPublishedContract,
+  splitOpenApiContract,
+  type DeliveryContract,
+} from '@evidence/api';
+import { acceptWorkspace } from './acceptance.js';
 import { acceptanceInputs } from './acceptanceInputs.js';
 import { deliverySource } from './delivery.js';
 
@@ -108,4 +116,146 @@ it('checks generation under a second short read section before the first request
   expect(generation).toBe(1);
   await expect(inputs.verify()).rejects.toThrow('ACCEPTANCE_INPUT_CHANGED');
   expect(generation).toBe(2);
+}, 20000);
+
+it('never sends HEAD if the final check sees replaced files, an expired session, or cancellation', async () => {
+  const w = fixture(),
+    base = fixture('model');
+  const { sourceDigest } = await deliverySource(w.root);
+  const suite = await readAcceptanceSuite(w.acceptance);
+  const methods: string[] = [];
+  let insideRead = false;
+  let callsInsideRead = 0;
+  const server = createServer((request, response) => {
+    if (insideRead) callsInsideRead++;
+    methods.push(request.method!);
+    if (request.method === 'HEAD') {
+      rmSync(w.evidence, { recursive: true, force: true });
+      rmSync(base.evidence, { recursive: true, force: true });
+    }
+    response.writeHead(503).end();
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  onTestFinished(async () => {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+  const address = server.address();
+  if (!address || typeof address === 'string') throw Error('No test server');
+  const targetUrl = 'http://127.0.0.1:' + address.port;
+  const profileToken = 'fixture-only-role-token';
+  const authProfiles = {
+    primary: Object.fromEntries(
+      suite.flows.flatMap((flow) =>
+        flow.steps.map((step) => [step.actingRoleRef, { token: profileToken }]),
+      ),
+    ),
+  };
+  let current = true;
+  const run = (interpose: (pass: number) => void, signal?: AbortSignal) => {
+    let pass = 0;
+    return acceptWorkspace(w.root, {
+      targetUrl,
+      signal,
+      gate: 'regression',
+      baselineRoot: base.root,
+      authProfiles,
+      tiers: ['smoke'],
+      binding: {
+        sourceDigest,
+        isCurrent: () => current,
+        publication: {
+          async read(collect) {
+            insideRead = true;
+            try {
+              const result = await collect(1);
+              interpose(++pass);
+              return result;
+            } finally {
+              insideRead = false;
+            }
+          },
+        },
+      },
+    });
+  };
+  for (const file of [
+    resolve(w.release, 'openapi.json'),
+    base.manifest,
+    resolve(w.acceptance, suiteManifest),
+  ]) {
+    const bytes = readFileSync(file);
+    await expect(
+      run((pass) => {
+        if (pass === 1) appendFileSync(file, ' ');
+      }),
+    ).rejects.toThrow('ACCEPTANCE_INPUT_CHANGED');
+    writeFileSync(file, bytes);
+  }
+  await expect(
+    run((pass) => {
+      if (pass === 2) current = false;
+    }),
+  ).rejects.toThrow('ACCEPTANCE_INPUT_CHANGED');
+  current = true;
+  const abort = new AbortController();
+  await expect(
+    run((pass) => {
+      if (pass === 2) abort.abort(Error('cancelled before handoff'));
+    }, abort.signal),
+  ).rejects.toThrow('cancelled before handoff');
+  expect(methods).toEqual([]);
+  const report = await run(() => undefined);
+  expect(methods).toEqual(['HEAD', 'POST']);
+  expect(callsInsideRead).toBe(0);
+  expect(report.input).toMatchObject({
+    current: { sourceDigest, contractMode: 'published' },
+    baseline: { contractMode: 'manifest' },
+    executedSide: 'baseline',
+  });
+  expect(report.suites[0]?.steps[0]?.status).toBe(503);
+  expect(report.passed).toBe(false);
+  expect(JSON.stringify(report)).not.toContain(profileToken);
+}, 30000);
+
+it('preserves released deprecated operations for validation only and refuses unreviewed removals', async () => {
+  const w = fixture();
+  const document = readPublishedContract(w.root) as unknown as DeliveryContract;
+  const retired = '/retired';
+  const publish = (deprecated: boolean) => {
+    document.paths[retired] = {
+      get: {
+        operationId: 'retiredOperation',
+        deprecated,
+        responses: { 200: { description: 'Previous endpoint' } },
+      },
+    };
+    writeDirectoryAtomically(
+      w.release,
+      Object.fromEntries(
+        splitOpenApiContract(document).files.map(({ path, content }) => [
+          path,
+          content,
+        ]),
+      ),
+    );
+  };
+  publish(false);
+  await expect(acceptanceInputs(w.root)).rejects.toThrow(
+    'API_CONTRACT_STORY_REMOVED',
+  );
+  publish(true);
+  const { current } = await acceptanceInputs(w.root);
+  expect(current.openApi).toMatchObject({
+    paths: { [retired]: { get: { deprecated: true } } },
+  });
+  expect(current.stubSource!.document.paths[retired]).toBeUndefined();
+  const entry = resolve(w.release, 'openapi.json');
+  const json = JSON.parse(readFileSync(entry, 'utf8'));
+  json.paths[retired].$ref = 'https://example.invalid/remote.json';
+  writeFileSync(entry, JSON.stringify(json));
+  await expect(acceptanceInputs(w.root)).rejects.toThrow(
+    'ACCEPTANCE_INPUT_INVALID',
+  );
 }, 20000);
