@@ -77,7 +77,7 @@ export const evidenceMcpServerEntry = ({
       }
     : {
         command: executablePath,
-        args: [cliEntry, 'mcp', '--stdio'],
+        args: [cliEntry, 'mcp', '--stdio', '--bridge'],
         env: {
           ELECTRON_RUN_AS_NODE: '1',
           [MCP_HTTP_URL_ENV]: endpoint,

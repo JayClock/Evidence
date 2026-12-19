@@ -46,7 +46,7 @@ it('uses Streamable HTTP for Cursor and the stdio adapter for Claude Desktop', (
   );
   expect(evidenceMcpServerEntry({ ...options, transport: 'stdio' })).toEqual({
     command: '/bin/evidence',
-    args: ['/app/cli.js', 'mcp', '--stdio'],
+    args: ['/app/cli.js', 'mcp', '--stdio', '--bridge'],
     env: {
       ELECTRON_RUN_AS_NODE: '1',
       EVIDENCE_MCP_HTTP_URL: endpoint,

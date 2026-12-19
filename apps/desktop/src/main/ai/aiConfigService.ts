@@ -666,7 +666,26 @@ export class AiConfigService {
       command: process.execPath,
       args: [cliEntry, 'acp', '--stdio'],
       env: {
-        ...process.env,
+        ...Object.fromEntries(
+          [
+            'HOME',
+            'USERPROFILE',
+            'PATH',
+            'SystemRoot',
+            'TMP',
+            'TEMP',
+            'TMPDIR',
+            'LANG',
+            'LC_ALL',
+            'NODE_EXTRA_CA_CERTS',
+            ...(findEnvKeys(model.provider) ?? []),
+            ...(model.provider === 'google'
+              ? ['GOOGLE_GENERATIVE_AI_API_KEY']
+              : []),
+          ]
+            .filter((name) => process.env[name] !== undefined)
+            .map((name) => [name, process.env[name]]),
+        ),
         ELECTRON_RUN_AS_NODE: '1',
         PI_CODING_AGENT_DIR: agentDir,
         [PI_AGENT_DIR_ENV]: agentDir,

@@ -40,50 +40,7 @@ export const ProjectLoader = ({
         rootPath,
         result: window.evidenceAPI.projects.open(rootPath),
       };
-    let runtimeHandle: string | undefined;
     void opening.current.result
-      .then(async (result) => {
-        if (!result.success) return result;
-        // The CLI host is the authoritative reader when the packaged bridge is available.
-        // Test fixtures and an unpackaged checkout may omit it and retain the legacy read.
-        const runtime = (
-          window.evidenceAPI as typeof window.evidenceAPI & {
-            runtime?: {
-              attach: (
-                rootPath: string,
-                readOnly?: boolean,
-              ) => Promise<Record<string, unknown>>;
-              request: (handle: string, method: string) => Promise<unknown>;
-              close: (handle: string, discard?: boolean) => Promise<void>;
-            };
-          }
-        ).runtime;
-        if (runtime) {
-          try {
-            const attached = await runtime.attach(rootPath, false);
-            runtimeHandle = String(attached.handle);
-            const snapshot = (await runtime.request(
-              runtimeHandle,
-              'workspace.snapshot',
-            )) as {
-              data?: {
-                document?: typeof result.document;
-                sourceDigest?: string;
-              };
-            };
-            if (snapshot.data?.document) {
-              return {
-                ...result,
-                document: snapshot.data.document,
-                sourceDigest: snapshot.data.sourceDigest ?? result.sourceDigest,
-              };
-            }
-          } catch {
-            // The old read remains a safe compatibility fallback before C20 cleanup.
-          }
-        }
-        return result;
-      })
       .then((result) => {
         if (active)
           setState(
@@ -103,12 +60,6 @@ export const ProjectLoader = ({
 
     return () => {
       active = false;
-      if (runtimeHandle)
-        void (
-          window.evidenceAPI as typeof window.evidenceAPI & {
-            runtime?: { close: (handle: string) => Promise<void> };
-          }
-        ).runtime?.close(runtimeHandle);
     };
   }, [rootPath]);
 

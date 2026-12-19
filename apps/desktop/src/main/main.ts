@@ -17,8 +17,6 @@ import { createAppPreferences } from './appPreferences';
 import { registerSettingsIpc } from './settingsIpc';
 import { EVIDENCE_IPC_CHANNELS } from '@evidence/desktop-contracts/ipc';
 import { rendererResponse } from './rendererProtocol';
-import { createCliSupervisor } from './cliSupervisor';
-import { registerWorkspaceRuntimeIpc } from './workspaceRuntimeIpc';
 import { importLoginEnvironment } from './shellEnv';
 
 import { EVIDENCE_MCP_IPC_CHANNELS } from '@evidence/desktop-contracts/mcpIpc';
@@ -80,7 +78,7 @@ const startApplication = async (): Promise<void> => {
   const preferences = createAppPreferences(userData, app.getPath('documents'));
   const cliDirectory = app.isPackaged
     ? path.join(process.resourcesPath, 'cli-host')
-    : path.resolve(__dirname, '../../../dist/cli-host');
+    : path.resolve(app.getAppPath(), '../../dist/cli-host');
   let mcpEndpoint: string | undefined;
   const cliEntry = path.join(cliDirectory, 'dist', 'cli.js');
   const cipher =
@@ -98,27 +96,15 @@ const startApplication = async (): Promise<void> => {
     version: app.getVersion(),
     environmentReady: loginEnvironment,
   });
-  const cliSupervisor = createCliSupervisor({
-    directory: cliDirectory,
-    executable: process.execPath,
-    drafts: path.join(userData, 'drafts'),
-    native: path.join(
-      process.resourcesPath,
-      'oasdiff',
-      process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff',
-    ),
-    resolveLaunchSpec: (directory) => aiConfig.resolveLaunchSpec(directory),
-  });
-  const disposeRuntimeIpc = registerWorkspaceRuntimeIpc(cliSupervisor);
-  app.once('will-quit', () => {
-    disposeRuntimeIpc();
-    void cliSupervisor.shutdown();
-  });
   const artifacts = createArtifactPipeline({
     fingerprint: projectStore.fingerprint,
   });
   const agentIpc = registerAgentIpc({
     resolveLaunchSpec: (dir) => aiConfig.resolveLaunchSpec(dir),
+    mcpLaunch: {
+      command: process.execPath,
+      args: [cliEntry, 'mcp', '--stdio', '--bridge'],
+    },
     mcpEndpoint: () => mcpEndpoint,
     version: app.getVersion(),
     sessionDirectoryFor(rootPath, sender) {
@@ -153,12 +139,11 @@ const startApplication = async (): Promise<void> => {
   });
   const storyIpc = registerStoryIpc({
     ownsProject: ownsEditorProject,
-    runtime: cliSupervisor,
   });
   const aiConfigIpc = registerAiConfigIpc(aiConfig, agentIpc.resetModels);
   app.once('will-quit', () => aiConfigIpc.dispose());
   app.once('will-quit', () => storyIpc.dispose());
-  registerDeliveryIpc(ownsEditorProject, cliSupervisor);
+  registerDeliveryIpc(ownsEditorProject);
   app.once('will-quit', registerChainDebugIpc(ownsEditorProject));
   registerSettingsIpc({
     ownsProject: ownsEditorProject,

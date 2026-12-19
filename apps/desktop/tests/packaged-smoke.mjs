@@ -354,7 +354,7 @@ async function run() {
   await mkdir(workspace);
   await mkdir(path.join(temp, '.cursor'));
   await withRpc(
-    [exe, cliEntry, 'acp', '--stdio'],
+    [cliEntry, 'acp', '--stdio'],
     {
       EVIDENCE_PI_AGENT_DIR: temp,
       EVIDENCE_PI_HARNESS_CONFIG: JSON.stringify({
@@ -707,7 +707,7 @@ async function run() {
   const storyId = 'smoke-signing';
   const assumptionId = 'assumption.packaged-smoke';
   await withRpc(
-    [exe, cliEntry, 'mcp', '--stdio'],
+    [cliEntry, 'mcp', '--stdio', '--bridge'],
     proxyEnv,
     async (request, send) => {
       const info = await request('initialize', {

@@ -126,6 +126,7 @@ describe('managed Evidence AI configuration', () => {
       path.join(agentDir, 'transcripts'),
     );
     expect(launch.args).toEqual(['/test/cli.js', 'acp', '--stdio']);
+    expect(JSON.stringify(launch.args)).not.toContain(key);
     expect(JSON.parse(launch.env![AI_HARNESS_CONFIG_ENV]!)).toMatchObject({
       apiKey: key,
       providerId,
@@ -170,6 +171,8 @@ describe('managed Evidence AI configuration', () => {
       providerId: 'google',
       modelId: google.id,
     });
+    expect(launch.env).not.toHaveProperty('OPENAI_API_KEY');
+    expect(launch.env?.GOOGLE_GENERATIVE_AI_API_KEY).toBe('fixture-google-key');
     const draft = {
       agentId: 'custom',
       profile: {
