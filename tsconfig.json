@@ -86,6 +86,9 @@
     },
     {
       "path": "./libs/evidence-protocol"
+    },
+    {
+      "path": "./libs/evidence-runtime"
     }
   ]
 }

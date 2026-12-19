@@ -119,6 +119,11 @@
       "technology": "TypeScript / Zod / JSON-RPC",
       "summary": "定义 CLI 应用服务的版本化请求、响应和事件"
     },
+    "evidence.libs.evidence-runtime": {
+      "title": "evidence-runtime",
+      "technology": "TypeScript / Node.js",
+      "summary": "共享工作区生命周期、写入锁和应用服务"
+    },
     "evidence.libs.evidence-schema": {
       "title": "evidence-schema",
       "technology": "TypeScript / Zod / 规范化 JSON",
@@ -445,6 +450,10 @@
     "Computes structural diffs and static assertions": "计算结构差异与静态断言",
     "Builds What-If context for the in-memory MCP client": "为内存 MCP 客户端构建 What-If 上下文",
     "Shares story projection and diagnostic types": "共享故事投影与诊断类型",
+    "Opens workspaces and conditionally commits model sources": "打开工作区并按摘要条件提交模型源文件",
+    "Scaffolds workspace delivery policy": "初始化工作区交付策略",
+    "Shares domain document types": "共享领域文档类型",
+    "Delegates workspace operations and draft promotion": "委托工作区操作和草稿转正",
     "Shares patch, operator, and selection types": "共享补丁、算子与选区类型",
     "Projects story snapshots": "投影故事快照",
     "Builds What-If context for agent focus": "为 Agent 焦点构建 What-If 上下文",

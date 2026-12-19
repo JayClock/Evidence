@@ -1,19 +1,16 @@
-import path from 'node:path';
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { createLocalConfig } from './localConfig.js';
 
-import { scaffoldWorkspace } from '@evidence/delivery-pipeline';
 import {
-  commitModelDirectory,
-  createWorkspaceRoot,
-  modelDirectoryExists,
+  createWorkspace,
+  createDraft,
+  saveDraft,
+  isDraft as isRuntimeDraft,
+  readWorkspaceSnapshot,
+  saveWorkspace,
   ModelSourceChangedError,
-  modelDigestOf,
-  openWorkspace,
-  readModelDirectory,
-  workspacePaths,
-} from '@evidence/model-io';
+} from '@evidence/runtime';
+import { modelDirectoryExists, workspacePaths } from '@evidence/model-io';
 import { deriveModelId, type DomainModelDocument } from '@evidence/schema';
 
 import type {
@@ -131,12 +128,7 @@ export const createProjectStore = ({
     recentProjectsStore.save(next);
   };
 
-  const isDraft = (rootPath: string) =>
-    !!draftDirectory &&
-    path.dirname(path.resolve(rootPath)) === path.resolve(draftDirectory) &&
-    /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(
-      path.basename(rootPath),
-    );
+  const isDraft = (root: string) => isRuntimeDraft(root, draftDirectory);
   const summaryOf = (
     root: string,
     document: DomainModelDocument,
@@ -144,14 +136,13 @@ export const createProjectStore = ({
     ...summarize(root, document, now().toISOString()),
     ...(isDraft(root) && { draft: true }),
   });
-  const writeProject = async (
-    target: string,
-    document: DomainModelDocument,
-    githubWorkflows = true,
-  ): Promise<CreateProjectResult> => {
-    const { root } = await scaffoldWorkspace(target, document, {
-      githubWorkflows,
-    });
+  const created = ({
+    root,
+    document,
+  }: {
+    root: string;
+    document: DomainModelDocument;
+  }): CreateProjectResult => {
     const project = summaryOf(root, document);
     remember(project);
 
@@ -160,8 +151,7 @@ export const createProjectStore = ({
 
   const fingerprint = async (rootPath: string): Promise<string | null> => {
     try {
-      const parsed = await readModelDirectory(openWorkspace(rootPath).model);
-      return parsed.files.length ? modelDigestOf(parsed.files) : null;
+      return (await readWorkspaceSnapshot(rootPath)).sourceDigest;
     } catch {
       return null;
     }
@@ -177,21 +167,14 @@ export const createProjectStore = ({
           name,
           modelId: deriveModelId(name),
         });
-        const root = path.join(draftDirectory, randomUUID());
-        await createWorkspaceRoot(root);
-        return await writeProject(root, document, false);
+        return created(await createDraft(draftDirectory, document));
       } catch (error) {
         return { success: false, error: toMessage(error) };
       }
     },
     async saveDraft(rootPath, destination) {
       try {
-        if (!isDraft(rootPath)) throw new Error('当前工作区不是本地草稿。');
-        const { model } = openWorkspace(rootPath);
-        const { document, issues } = await readModelDirectory(model);
-        if (issues.length)
-          throw new Error(issues.map(({ message }) => message).join('\n'));
-        return await writeProject(destination, document, false);
+        return created(await saveDraft(rootPath, destination, draftDirectory));
       } catch (error) {
         return { success: false, error: toMessage(error) };
       }
@@ -216,9 +199,11 @@ export const createProjectStore = ({
           modelId: input.modelId ?? deriveModelId(input.name),
         });
 
-        if (input.createDirectory === true)
-          await createWorkspaceRoot(input.targetPath);
-        return await writeProject(input.targetPath, document);
+        return created(
+          await createWorkspace(input.targetPath, document, {
+            createDirectory: input.createDirectory,
+          }),
+        );
       } catch (error) {
         return { success: false, error: toMessage(error) };
       }
@@ -226,18 +211,8 @@ export const createProjectStore = ({
 
     async open(rootPath) {
       try {
-        const { root, model } = openWorkspace(rootPath);
-        const parsed = await readModelDirectory(model);
-
-        if (parsed.issues.length > 0) {
-          return {
-            success: false,
-            error: parsed.issues
-              .map((issue) => `${issue.path}: ${issue.message}`)
-              .join('\n'),
-          };
-        }
-
+        const parsed = await readWorkspaceSnapshot(rootPath);
+        const { root } = parsed;
         const project = summaryOf(root, parsed.document);
 
         remember(project);
@@ -247,7 +222,7 @@ export const createProjectStore = ({
           project,
           document: parsed.document,
           issues: parsed.issues,
-          sourceDigest: modelDigestOf(parsed.files),
+          sourceDigest: parsed.sourceDigest,
         };
       } catch (error) {
         return { success: false, error: toMessage(error) };
@@ -256,10 +231,7 @@ export const createProjectStore = ({
 
     async write(rootPath, document, sourceDigest) {
       try {
-        const { model } = openWorkspace(rootPath);
-        const result = await commitModelDirectory(model, document, {
-          expectedDigest: sourceDigest,
-        });
+        const result = await saveWorkspace(rootPath, document, sourceDigest);
         return { success: true, ...result };
       } catch (error) {
         return {

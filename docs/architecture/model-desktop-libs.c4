@@ -43,6 +43,7 @@ model {
       -[inproc]-> evidence.libs.evidence-model-session 'Adapts canvas selection and operator policy'
       -[inproc]-> evidence.libs.evidence-api 'Reads saved OpenAPI & delivery topology'
       -[inproc]-> evidence.libs.evidence-mcp 'Hosts local MCP bridge server and request handler'
+      -[inproc]-> evidence.libs.evidence-runtime 'Delegates workspace operations and draft promotion'
       -[inproc]-> evidence.libs.evidence-model-io 'Reads and watches workspace sources, commits model revisions, and saves settings'
       -[inproc]-> evidence.libs.evidence-schema 'Validates model documents and diagnostics'
     }

@@ -235,6 +235,7 @@ export default [
               // Node-side desktop services implement contracts and compose the engines.
               sourceTag: 'layer:service',
               onlyDependOnLibsWithTags: [
+                'surface:runtime',
                 'layer:contract',
                 'layer:orchestration',
                 'layer:projection',

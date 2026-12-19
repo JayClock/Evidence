@@ -12,6 +12,22 @@ model {
       }
     }
 
+    evidence-runtime = component 'evidence-runtime' {
+      #layer-service
+      technology 'TypeScript / Node.js'
+      summary 'Shared workspace lifecycle, writer leases and application services'
+      metadata {
+        nxProject 'evidence-runtime'
+        surface 'runtime'
+        layer 'service'
+        platform 'node'
+        scope 'shared'
+      }
+      -[inproc]-> evidence.libs.evidence-model-io 'Opens workspaces and conditionally commits model sources'
+      -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Scaffolds workspace delivery policy'
+      -[inproc]-> evidence.libs.evidence-schema 'Shares domain document types'
+    }
+
     // --- Layer: Schema (universal) ---
     evidence-schema = component 'evidence-schema' {
       #layer-schema

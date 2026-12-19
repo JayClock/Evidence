@@ -308,6 +308,11 @@
         "zod": "4.6.7"
       }
     },
+    "evidence-runtime": {
+      "dependencies": {
+        "tslib": "^2.3.0"
+      }
+    },
     "evidence-schema": {
       "dependencies": {
         "@noble/hashes": "^2.4.0",
@@ -332,11 +337,11 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "1ce82eaa13364da2c3a24b162b20ddee8b05233fe880dd27284063707de56799",
+    "i18n.zh-CN.json": "0e10f1cc2a644ab44eff048b8397bc51c59fb1dee7d3b2badb92e623887bff71",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
-    "model-core-libs.c4": "a09a953d1149ed3192756a0067af46587a99ad2d23f59da8492e19e69f7dd068",
-    "model-desktop-libs.c4": "d53b608249565837e242e2f6691fb708d4b35c0c1ccf44fc45d1f0901f24350c",
+    "model-core-libs.c4": "21b63acb52dbac6ea59615cec3f64d529b6670b6492295649f4c3a2434dab0e5",
+    "model-desktop-libs.c4": "f4c3aad520748f5f64e64f0175d8d612138ec24d23688853015f042724ee1fa9",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -968,6 +973,21 @@
         "nxProject": "evidence-protocol",
         "layer": "contract",
         "platform": "universal",
+        "scope": "shared"
+      }
+    },
+    "evidence.libs.evidence-runtime": {
+      "id": "evidence.libs.evidence-runtime",
+      "kind": "component",
+      "title": "evidence-runtime",
+      "tags": [
+        "layer-service"
+      ],
+      "metadata": {
+        "nxProject": "evidence-runtime",
+        "surface": "runtime",
+        "layer": "service",
+        "platform": "node",
         "scope": "shared"
       }
     },
@@ -1706,6 +1726,12 @@
     },
     {
       "source": "evidence.libs.desktop-services",
+      "target": "evidence.libs.evidence-runtime",
+      "kind": "inproc",
+      "title": "Delegates workspace operations and draft promotion"
+    },
+    {
+      "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-schema",
       "kind": "inproc",
       "title": "Validates model documents and diagnostics"
@@ -2087,6 +2113,24 @@
       "target": "evidence.libs.evidence-schema",
       "kind": "inproc",
       "title": "Validates ASTs, patches, and semantics"
+    },
+    {
+      "source": "evidence.libs.evidence-runtime",
+      "target": "evidence.libs.evidence-delivery-pipeline",
+      "kind": "inproc",
+      "title": "Scaffolds workspace delivery policy"
+    },
+    {
+      "source": "evidence.libs.evidence-runtime",
+      "target": "evidence.libs.evidence-model-io",
+      "kind": "inproc",
+      "title": "Opens workspaces and conditionally commits model sources"
+    },
+    {
+      "source": "evidence.libs.evidence-runtime",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Shares domain document types"
     },
     {
       "source": "evidence.libs.evidence-sensors",
