@@ -1,3 +1,4 @@
+import { buildManifest, deployHost } from './host-bundle.mjs';
 import { createHash } from 'node:crypto';
 import { createRequire, isBuiltin } from 'node:module';
 import {
@@ -22,11 +23,13 @@ import {
   readJson,
   releaseTag,
   root,
-  stageDir,
+  stageDir as npmStage,
   tarballDir,
   tarballName,
 } from './packages.mjs';
 
+const host = process.argv.includes('--host');
+const stageDir = host ? path.join(root, 'dist/cli-stage') : npmStage;
 const version = await cliVersion();
 releaseTag(version);
 const cliDir = path.join(stageDir, 'cli');
@@ -53,7 +56,7 @@ const { dependencies: prismDependencies } = await readJson(
   createRequire(import.meta.url).resolve(prismManifest),
 );
 await rm(stageDir, { recursive: true, force: true });
-await mkdir(tarballDir, { recursive: true });
+if (!host) await mkdir(tarballDir, { recursive: true });
 const { metafile } = await build({
   absWorkingDir: root,
   entryPoints: ['apps/cli/src/cli.ts'],
@@ -112,6 +115,7 @@ await copyFile(
 );
 await manifest(cliDir, {
   name: cliName,
+  hostBundle: true,
   description: 'Model-driven contracts and black-box HTTP acceptance',
   type: 'module',
   bin: { evidence: './dist/cli.js' },
@@ -125,47 +129,58 @@ await manifest(cliDir, {
   ),
 });
 
+const { VERSION } = await import('../../libs/evidence-protocol/dist/index.js');
+await buildManifest(cliDir, version, VERSION);
 const packed = [];
-for (const platform of Object.keys(archives)) {
-  const [os, cpu] = platform.split('-');
-  const dir = path.join(stageDir, `oasdiff-${platform}`);
-  const binDir = path.join(dir, 'bin');
-  const filename = os === 'win32' ? 'oasdiff.exe' : 'oasdiff';
-  await execute(process.execPath, [
-    path.join(root, 'tools/oasdiff/setup.mjs'),
-    '--platform',
-    os,
-    '--arch',
-    cpu,
-    '--out-dir',
-    binDir,
-    '--fresh',
+if (host) {
+  const buildId = await deployHost(cliDir, path.join(root, 'dist/cli-host'));
+  console.log('CLI host ' + buildId);
+} else {
+  for (const platform of Object.keys(archives)) {
+    const [os, cpu] = platform.split('-');
+    const dir = path.join(stageDir, `oasdiff-${platform}`);
+    const binDir = path.join(dir, 'bin');
+    const filename = os === 'win32' ? 'oasdiff.exe' : 'oasdiff';
+    await execute(process.execPath, [
+      path.join(root, 'tools/oasdiff/setup.mjs'),
+      '--platform',
+      os,
+      '--arch',
+      cpu,
+      '--out-dir',
+      binDir,
+      '--fresh',
+    ]);
+    await copyFile(path.join(binDir, 'LICENSE'), path.join(dir, 'LICENSE'));
+    await rm(path.join(binDir, 'LICENSE'));
+    const name = platformPackage(platform);
+    await manifest(dir, {
+      name,
+      description: `Pinned oasdiff ${oasdiffVersion} for ${cliName} (${platform})`,
+      license: 'Apache-2.0',
+      os: [os],
+      cpu: [cpu],
+      preferUnplugged: true,
+      files: ['bin/', 'LICENSE'],
+    });
+    await pack(dir, name, [`bin/${filename}`, 'LICENSE', 'package.json']);
+  }
+  await pack(cliDir, cliName, [
+    'package.json',
+    'README.md',
+    'LICENSE',
+    ...(await readdir(dist))
+      .filter((file) => file !== 'starter-models')
+      .map((file) => 'dist/' + file),
+    ...(await readdir(path.join(dist, 'starter-models'))).map(
+      (file) => 'dist/starter-models/' + file,
+    ),
   ]);
-  await copyFile(path.join(binDir, 'LICENSE'), path.join(dir, 'LICENSE'));
-  await rm(path.join(binDir, 'LICENSE'));
-  const name = platformPackage(platform);
-  await manifest(dir, {
-    name,
-    description: `Pinned oasdiff ${oasdiffVersion} for ${cliName} (${platform})`,
-    license: 'Apache-2.0',
-    os: [os],
-    cpu: [cpu],
-    preferUnplugged: true,
-    files: ['bin/', 'LICENSE'],
-  });
-  await pack(dir, name, [`bin/${filename}`, 'LICENSE', 'package.json']);
+  await writeFile(
+    path.join(tarballDir, 'SHA256SUMS.txt'),
+    packed.sort().join('\n') + '\n',
+  );
 }
-await pack(cliDir, cliName, [
-  'package.json',
-  'README.md',
-  'LICENSE',
-  ...(await readdir(dist)).map((file) => `dist/${file}`),
-]);
-await writeFile(
-  path.join(tarballDir, 'SHA256SUMS.txt'),
-  packed.sort().join('\n') + '\n',
-);
-
 function packageName(specifier) {
   return specifier
     .split('/')

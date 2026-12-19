@@ -86,6 +86,25 @@
           "build"
         ]
       },
+      "stage-host": {
+        "command": "node tools/cli-release/stage-cli-packages.mjs --host",
+        "dependsOn": [
+          "^build"
+        ],
+        "inputs": [
+          "production",
+          "^production",
+          "{workspaceRoot}/tools/cli-release/**/*",
+          "{workspaceRoot}/apps/desktop/starter-models/**/*",
+          "{workspaceRoot}/pnpm-lock.yaml",
+          {
+            "runtime": "node -p \"process.platform + process.arch + process.version\""
+          }
+        ],
+        "outputs": [
+          "{workspaceRoot}/dist/cli-host"
+        ]
+      },
       "stage-packages": {
         "command": "node tools/cli-release/stage-cli-packages.mjs",
         "dependsOn": [

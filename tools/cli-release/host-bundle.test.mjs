@@ -1,0 +1,42 @@
+import { it } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, cp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { root, readJson } from './packages.mjs';
+import { verifyHost } from './host-bundle.mjs';
+it('boots the verified host outside the repository and rejects incompatible or incomplete deployments', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'Evidence 离线 host '));
+  try {
+    await cp(path.join(root, 'dist/cli-host'), dir, { recursive: true });
+    const buildId = await verifyHost(dir);
+    const { protocol } = await readJson(path.join(dir, 'dist/host.json'));
+    const cli = path.join(dir, 'dist/cli.js');
+    const result = spawnSync(process.execPath, [cli, 'app-server', '--stdio'], {
+      cwd: dir,
+      encoding: 'utf8',
+      timeout: 20000,
+      env: {
+        HOME: dir,
+        USERPROFILE: dir,
+        SystemRoot: process.env.SystemRoot,
+        PATH: '',
+      },
+      input:
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: { version: protocol, buildId },
+        }) + '\n',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).result?.buildId, buildId);
+    await assert.rejects(verifyHost(dir, 'wrong'), /HOST_PLATFORM_MISMATCH/);
+    await rm(path.join(dir, 'dist/starter-models/blank.json'));
+    await assert.rejects(verifyHost(dir), /ENOENT/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

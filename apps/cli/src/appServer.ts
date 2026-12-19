@@ -67,6 +67,7 @@ export async function serve(
   buildId: string,
   input: Readable = process.stdin,
   output: Writable = process.stdout,
+  templates?: string,
 ) {
   let initialized = false;
   let pending = Promise.resolve();
@@ -97,7 +98,7 @@ export async function serve(
     {
       agent: agentPorts(),
       drafts: process.env.EVIDENCE_DRAFTS_DIR,
-      templates: process.env.EVIDENCE_STARTERS_DIR,
+      templates: templates ?? process.env.EVIDENCE_STARTERS_DIR,
     },
   );
   try {

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { serveTools, agentCommand } from './commands/agent.js';
 import { editCommand, simulateCommand } from './commands/edit.js';
 import { serve } from './appServer.js';
@@ -17,8 +18,11 @@ import {
 } from './context.js';
 
 // Both tsc and the release bundle emit this module one level below the manifest.
-const { version } = createRequire(import.meta.url)('../package.json') as {
+const { version, hostBundle } = createRequire(import.meta.url)(
+  '../package.json',
+) as {
   version: string;
+  hostBundle?: boolean;
 };
 
 const defaultContext = (): CommandContext => ({
@@ -40,7 +44,18 @@ function createCli(context: CommandContext): CAC {
     .action((options: CommandOptions) => {
       if (options.stdio !== true)
         throw new Error('app-server requires --stdio');
-      return serve(version);
+
+      const buildId = hostBundle
+        ? createRequire(import.meta.url)('./host.json').buildId
+        : version;
+      return serve(
+        buildId,
+        process.stdin,
+        process.stdout,
+        hostBundle
+          ? fileURLToPath(new URL('./starter-models/', import.meta.url))
+          : undefined,
+      );
     });
   cli
     .command('agent [action]', 'Start a conversation or run exec --prompt')
