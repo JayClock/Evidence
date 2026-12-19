@@ -81,21 +81,6 @@ const startApplication = async (): Promise<void> => {
   const cliDirectory = app.isPackaged
     ? path.join(process.resourcesPath, 'cli-host')
     : path.resolve(__dirname, '../../../dist/cli-host');
-  const cliSupervisor = createCliSupervisor({
-    directory: cliDirectory,
-    executable: process.execPath,
-    drafts: path.join(userData, 'drafts'),
-    native: path.join(
-      process.resourcesPath,
-      'oasdiff',
-      process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff',
-    ),
-  });
-  const disposeRuntimeIpc = registerWorkspaceRuntimeIpc(cliSupervisor);
-  app.once('will-quit', () => {
-    disposeRuntimeIpc();
-    void cliSupervisor.shutdown();
-  });
   let mcpEndpoint: string | undefined;
   const headlessEntry = path.join(__dirname, 'headless.js');
   const cipher =
@@ -112,6 +97,22 @@ const startApplication = async (): Promise<void> => {
     headlessEntry,
     version: app.getVersion(),
     environmentReady: loginEnvironment,
+  });
+  const cliSupervisor = createCliSupervisor({
+    directory: cliDirectory,
+    executable: process.execPath,
+    drafts: path.join(userData, 'drafts'),
+    native: path.join(
+      process.resourcesPath,
+      'oasdiff',
+      process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff',
+    ),
+    resolveLaunchSpec: (directory) => aiConfig.resolveLaunchSpec(directory),
+  });
+  const disposeRuntimeIpc = registerWorkspaceRuntimeIpc(cliSupervisor);
+  app.once('will-quit', () => {
+    disposeRuntimeIpc();
+    void cliSupervisor.shutdown();
   });
   const artifacts = createArtifactPipeline({
     fingerprint: projectStore.fingerprint,

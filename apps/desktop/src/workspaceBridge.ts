@@ -26,6 +26,13 @@ export const workspaceMethods = [
   'agent.reply',
   'agent.cancel',
   'approval.resolve',
+  'agent.state',
+  'agent.warm',
+  'agent.reset',
+  'agent.configure',
+  'agent.selection',
+  'sensors.run',
+  'sensors.latest',
 ] as const satisfies readonly Method[];
 
 export const runtimeChannels = {
