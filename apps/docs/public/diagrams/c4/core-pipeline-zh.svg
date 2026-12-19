@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4029 3498" width="4029" height="3498" role="img" aria-label="L3 · 核心流水线（Schema → Model → API → Acceptance）">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4346 3863" width="4346" height="3863" role="img" aria-label="L3 · 核心流水线（Schema → Model → API → Acceptance）">
   <title>L3 · 核心流水线（Schema → Model → API → Acceptance）</title>
   <defs>
     <marker id="arrow-primary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/></marker>
@@ -16,445 +16,502 @@
       text { font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
     </style>
   </defs>
-  <rect width="4029" height="3498" rx="16" fill="#0b1220"/>
+  <rect width="4346" height="3863" rx="16" fill="#0b1220"/>
   <text x="44" y="38" fill="#f8fafc" font-size="24" font-weight="700">L3 · 核心流水线（Schema → Model → API → Acceptance）</text>
   <text x="44" y="66" fill="#94a3b8" font-size="15">业务凭证与可变聚合共用模型校验、API 投影和 HTTP 验收</text>
-  <line x1="44" y1="84" x2="3985" y2="84" stroke="#1e293b" stroke-width="1.5"/>
+  <line x1="44" y1="84" x2="4302" y2="84" stroke="#1e293b" stroke-width="1.5"/>
   <g class="c4-group" data-id="evidence">
-    <rect x="410" y="112" width="2866" height="3338" rx="14" fill="#0f172a" fill-opacity="0.72" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="8 5"/>
-    <rect x="424" y="124" width="92" height="22" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.45"/>
-    <text x="470" y="139" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700" letter-spacing="0.05em">软件系统</text>
-    <text x="528" y="140" fill="#e2e8f0" font-size="16" font-weight="700">Evidence</text>
+    <rect x="404" y="112" width="3218" height="3703" rx="14" fill="#0f172a" fill-opacity="0.72" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="8 5"/>
+    <rect x="418" y="124" width="92" height="22" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.45"/>
+    <text x="464" y="139" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700" letter-spacing="0.05em">软件系统</text>
+    <text x="522" y="140" fill="#e2e8f0" font-size="16" font-weight="700">Evidence</text>
   </g>
   <g class="c4-group" data-id="evidence.libs">
-    <rect x="534" y="464" width="2680" height="2946" rx="14" fill="#0f172a" fill-opacity="0.72" stroke="#64748b" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="8 5"/>
-    <rect x="548" y="476" width="92" height="22" rx="6" fill="#1e293b" stroke="#64748b" stroke-opacity="0.45"/>
-    <text x="594" y="491" text-anchor="middle" fill="#64748b" font-size="11" font-weight="700" letter-spacing="0.05em">库包分组</text>
-    <text x="652" y="492" fill="#e2e8f0" font-size="16" font-weight="700">工作区共享库（28 个包）</text>
+    <rect x="617" y="464" width="2866" height="3311" rx="14" fill="#0f172a" fill-opacity="0.72" stroke="#64748b" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="8 5"/>
+    <rect x="631" y="476" width="92" height="22" rx="6" fill="#1e293b" stroke="#64748b" stroke-opacity="0.45"/>
+    <text x="677" y="491" text-anchor="middle" fill="#64748b" font-size="11" font-weight="700" letter-spacing="0.05em">库包分组</text>
+    <text x="735" y="492" fill="#e2e8f0" font-size="16" font-weight="700">工作区共享库（28 个包）</text>
   </g>
   <g class="c4-node" data-id="target-service">
-    <rect x="44" y="1187" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
-    <rect x="58" y="1197" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
-    <text x="96" y="1211" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
-    <text x="204" y="1243" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">被测 HTTP 服务 (SUT)</text>
-    <text x="204" y="1270" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[HTTP / JSON + HAL]</text>
-    <text x="204" y="1293" text-anchor="middle" fill="#94a3b8" font-size="12.5">任意语言实现的后端服务，由 evidence test 与</text>
-    <text x="204" y="1310" text-anchor="middle" fill="#94a3b8" font-size="12.5">契约 CI 验收</text>
+    <rect x="44" y="1552" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
+    <rect x="58" y="1562" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="96" y="1576" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
+    <text x="204" y="1608" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">被测 HTTP 服务 (SUT)</text>
+    <text x="204" y="1635" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[HTTP / JSON + HAL]</text>
+    <text x="204" y="1658" text-anchor="middle" fill="#94a3b8" font-size="12.5">任意语言实现的后端服务，由 evidence test 与</text>
+    <text x="204" y="1675" text-anchor="middle" fill="#94a3b8" font-size="12.5">契约 CI 验收</text>
   </g>
   <g class="c4-node" data-id="external-tooling">
-    <rect x="3316" y="1187" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
-    <rect x="3330" y="1197" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
-    <text x="3368" y="1211" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
-    <text x="3476" y="1243" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">oasdiff 与 Schemathesis</text>
-    <text x="3476" y="1270" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[原生二进制 + GitHub Actions]</text>
-    <text x="3476" y="1293" text-anchor="middle" fill="#94a3b8" font-size="12.5">本地 oasdiff 1.38.0 与契约对比、模糊测试的官</text>
-    <text x="3476" y="1310" text-anchor="middle" fill="#94a3b8" font-size="12.5">方 Actions</text>
+    <rect x="3662" y="1552" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
+    <rect x="3676" y="1562" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="3714" y="1576" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
+    <text x="3822" y="1608" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">oasdiff 与 Schemathesis</text>
+    <text x="3822" y="1635" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[原生二进制 + GitHub Actions]</text>
+    <text x="3822" y="1658" text-anchor="middle" fill="#94a3b8" font-size="12.5">本地 oasdiff 1.38.0 与契约对比、模糊测试的官</text>
+    <text x="3822" y="1675" text-anchor="middle" fill="#94a3b8" font-size="12.5">方 Actions</text>
   </g>
   <g class="c4-node" data-id="workspace-fs">
-    <rect x="3596" y="2197" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
-    <rect x="3610" y="2207" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
-    <text x="3648" y="2221" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
-    <text x="3756" y="2253" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">业务工作区 (.evidence/)</text>
-    <text x="3756" y="2280" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[Git 托管的 JSON AST 与交付产物]</text>
-    <text x="3756" y="2303" text-anchor="middle" fill="#94a3b8" font-size="12.5">存储 .evidence/model/ 模型源、release/</text>
-    <text x="3756" y="2320" text-anchor="middle" fill="#94a3b8" font-size="12.5">OpenAPI 3.1、验收套件与故事报告</text>
+    <rect x="3913" y="2562" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
+    <rect x="3927" y="2572" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="3965" y="2586" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
+    <text x="4073" y="2618" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">业务工作区 (.evidence/)</text>
+    <text x="4073" y="2645" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[Git 托管的 JSON AST 与交付产物]</text>
+    <text x="4073" y="2668" text-anchor="middle" fill="#94a3b8" font-size="12.5">存储 .evidence/model/ 模型源、release/</text>
+    <text x="4073" y="2685" text-anchor="middle" fill="#94a3b8" font-size="12.5">OpenAPI 3.1、验收套件与故事报告</text>
   </g>
   <g class="c4-node" data-id="evidence.cli">
-    <rect x="2527" y="173" width="320" height="180" rx="12" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
-    <rect x="2541" y="183" width="76" height="20" rx="6" fill="#3b82f6" fill-opacity="0.22" stroke="#60a5fa" stroke-opacity="0.5"/>
-    <text x="2579" y="197" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" letter-spacing="0.05em">容器</text>
-    <text x="2687" y="229" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Evidence 统一 CLI</text>
-    <text x="2687" y="256" text-anchor="middle" fill="#60a5fa" font-size="13" font-weight="600">[Node.js / cac (apps/cli)]</text>
-    <text x="2687" y="279" text-anchor="middle" fill="#94a3b8" font-size="12.5">薄命令入口：封装 init、check、story、</text>
-    <text x="2687" y="296" text-anchor="middle" fill="#94a3b8" font-size="12.5">export、test、diff、compile、inspect 与</text>
-    <text x="2687" y="313" text-anchor="middle" fill="#94a3b8" font-size="12.5">lineage</text>
+    <rect x="2877" y="173" width="320" height="180" rx="12" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+    <rect x="2891" y="183" width="76" height="20" rx="6" fill="#3b82f6" fill-opacity="0.22" stroke="#60a5fa" stroke-opacity="0.5"/>
+    <text x="2929" y="197" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" letter-spacing="0.05em">容器</text>
+    <text x="3037" y="229" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Evidence 统一 CLI</text>
+    <text x="3037" y="256" text-anchor="middle" fill="#60a5fa" font-size="13" font-weight="600">[Node.js / cac (apps/cli)]</text>
+    <text x="3037" y="279" text-anchor="middle" fill="#94a3b8" font-size="12.5">薄命令入口：封装 init、check、story、</text>
+    <text x="3037" y="296" text-anchor="middle" fill="#94a3b8" font-size="12.5">export、test、diff、compile、inspect 与</text>
+    <text x="3037" y="313" text-anchor="middle" fill="#94a3b8" font-size="12.5">lineage</text>
+  </g>
+  <g class="c4-node" data-id="evidence.libs.evidence-runtime">
+    <rect x="1920" y="525" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1934" y="535" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1972" y="549" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="2080" y="581" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-runtime</text>
+    <text x="2080" y="608" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Node.js]</text>
+    <text x="2080" y="631" text-anchor="middle" fill="#94a3b8" font-size="12.5">共享工作区生命周期、写入锁和应用服务</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-delivery-pipeline">
-    <rect x="1654" y="525" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="1668" y="535" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="1706" y="549" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
-    <text x="1814" y="581" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-delivery-pipel…</text>
-    <text x="1814" y="608" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / 工作区交付]</text>
-    <text x="1814" y="631" text-anchor="middle" fill="#94a3b8" font-size="12.5">初始化工作区，校验并发布 API 与验收产物，生</text>
-    <text x="1814" y="648" text-anchor="middle" fill="#94a3b8" font-size="12.5">成受管 CI 工作流</text>
+    <rect x="1240" y="873" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1254" y="883" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1292" y="897" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="1400" y="929" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-delivery-pipel…</text>
+    <text x="1400" y="956" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / 工作区交付]</text>
+    <text x="1400" y="979" text-anchor="middle" fill="#94a3b8" font-size="12.5">初始化工作区，校验并发布 API 与验收产物，生</text>
+    <text x="1400" y="996" text-anchor="middle" fill="#94a3b8" font-size="12.5">成受管 CI 工作流</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-canvas-interaction">
-    <rect x="830" y="2197" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="844" y="2207" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="882" y="2221" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
-    <text x="990" y="2253" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-canvas-interac…</text>
-    <text x="990" y="2280" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / libavoid-js]</text>
-    <text x="990" y="2303" text-anchor="middle" fill="#94a3b8" font-size="12.5">无 DOM 履约泳道布局、连线路由与故事播放叠加</text>
-    <text x="990" y="2320" text-anchor="middle" fill="#94a3b8" font-size="12.5">几何计算</text>
+    <rect x="781" y="2562" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="795" y="2572" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="833" y="2586" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="941" y="2618" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-canvas-interac…</text>
+    <text x="941" y="2645" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / libavoid-js]</text>
+    <text x="941" y="2668" text-anchor="middle" fill="#94a3b8" font-size="12.5">无 DOM 履约泳道布局、连线路由与故事播放叠加</text>
+    <text x="941" y="2685" text-anchor="middle" fill="#94a3b8" font-size="12.5">几何计算</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-acceptance">
-    <rect x="2025" y="856" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="2039" y="866" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="2077" y="880" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
-    <text x="2185" y="912" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-acceptance</text>
-    <text x="2185" y="939" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / Playwright + Hono + Prism +…</text>
-    <text x="2185" y="962" text-anchor="middle" fill="#94a3b8" font-size="12.5">生成 Bruno 套件和切片依赖，在 Stub 或服务上</text>
-    <text x="2185" y="979" text-anchor="middle" fill="#94a3b8" font-size="12.5">执行 HTTP 验收并检查契约漂移</text>
+    <rect x="2741" y="1204" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2755" y="1214" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2793" y="1228" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="2901" y="1260" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-acceptance</text>
+    <text x="2901" y="1287" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / Playwright + Hono + Prism +…</text>
+    <text x="2901" y="1310" text-anchor="middle" fill="#94a3b8" font-size="12.5">生成 Bruno 套件和切片依赖，在 Stub 或服务上</text>
+    <text x="2901" y="1327" text-anchor="middle" fill="#94a3b8" font-size="12.5">执行 HTTP 验收并检查契约漂移</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-acceptance-compiler">
-    <rect x="1367" y="1187" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="1381" y="1197" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="1419" y="1211" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
-    <text x="1527" y="1243" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-acceptance-com…</text>
-    <text x="1527" y="1270" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / 内存故事编译]</text>
-    <text x="1527" y="1293" text-anchor="middle" fill="#94a3b8" font-size="12.5">编译预置 GET、领域生命周期、跨上下文旅程与负</text>
-    <text x="1527" y="1310" text-anchor="middle" fill="#94a3b8" font-size="12.5">向检查</text>
+    <rect x="2149" y="1552" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2163" y="1562" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2201" y="1576" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="2309" y="1608" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-acceptance-com…</text>
+    <text x="2309" y="1635" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / 内存故事编译]</text>
+    <text x="2309" y="1658" text-anchor="middle" fill="#94a3b8" font-size="12.5">编译预置 GET、领域生命周期、跨上下文旅程与负</text>
+    <text x="2309" y="1675" text-anchor="middle" fill="#94a3b8" font-size="12.5">向检查</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-api">
-    <rect x="1519" y="1518" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="1533" y="1528" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="1571" y="1542" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
-    <text x="1679" y="1574" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-api</text>
-    <text x="1679" y="1601" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js + Browser-Safe / OpenAPI 3.1]</text>
-    <text x="1679" y="1624" text-anchor="middle" fill="#94a3b8" font-size="12.5">投影选中的领域写操作、读取契约、HAL 链接和</text>
-    <text x="1679" y="1641" text-anchor="middle" fill="#94a3b8" font-size="12.5">OpenAPI 示例</text>
+    <rect x="2235" y="1883" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2249" y="1893" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2287" y="1907" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="2395" y="1939" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-api</text>
+    <text x="2395" y="1966" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js + Browser-Safe / OpenAPI 3.1]</text>
+    <text x="2395" y="1989" text-anchor="middle" fill="#94a3b8" font-size="12.5">投影选中的领域写操作、读取契约、HAL 链接和</text>
+    <text x="2395" y="2006" text-anchor="middle" fill="#94a3b8" font-size="12.5">OpenAPI 示例</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-model-session">
-    <rect x="2065" y="1866" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="2079" y="1876" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="2117" y="1890" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
-    <text x="2225" y="1922" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-session</text>
-    <text x="2225" y="1949" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Immer / RFC 6902]</text>
-    <text x="2225" y="1972" text-anchor="middle" fill="#94a3b8" font-size="12.5">类型化模型算子、原子补丁事务、撤销和重做，以</text>
-    <text x="2225" y="1989" text-anchor="middle" fill="#94a3b8" font-size="12.5">及编辑器选区</text>
+    <rect x="2006" y="2231" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2020" y="2241" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2058" y="2255" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="2166" y="2287" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-session</text>
+    <text x="2166" y="2314" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Immer / RFC 6902]</text>
+    <text x="2166" y="2337" text-anchor="middle" fill="#94a3b8" font-size="12.5">类型化模型算子、原子补丁事务、撤销和重做，以</text>
+    <text x="2166" y="2354" text-anchor="middle" fill="#94a3b8" font-size="12.5">及编辑器选区</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-model-io">
-    <rect x="1039" y="1866" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="1053" y="1876" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="1091" y="1890" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
-    <text x="1199" y="1922" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-io</text>
-    <text x="1199" y="1949" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / 工作区适配器]</text>
-    <text x="1199" y="1972" text-anchor="middle" fill="#94a3b8" font-size="12.5">发现并监听工作区、校验配置，以及在文件锁保护</text>
-    <text x="1199" y="1989" text-anchor="middle" fill="#94a3b8" font-size="12.5">下同步受管产物</text>
+    <rect x="1161" y="2231" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1175" y="2241" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1213" y="2255" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="1321" y="2287" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-io</text>
+    <text x="1321" y="2314" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / 工作区适配器]</text>
+    <text x="1321" y="2337" text-anchor="middle" fill="#94a3b8" font-size="12.5">发现并监听工作区、校验配置，以及在文件锁保护</text>
+    <text x="1321" y="2354" text-anchor="middle" fill="#94a3b8" font-size="12.5">下同步受管产物</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-fulfillment">
-    <rect x="1855" y="2197" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="1869" y="2207" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="1907" y="2221" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
-    <text x="2015" y="2253" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-fulfillment</text>
-    <text x="2015" y="2280" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / 内存履约运行时]</text>
-    <text x="2015" y="2303" text-anchor="middle" fill="#94a3b8" font-size="12.5">回放不可变凭证，用 CEL 和强 ETag 校验可变聚</text>
-    <text x="2015" y="2320" text-anchor="middle" fill="#94a3b8" font-size="12.5">合快照</text>
+    <rect x="2520" y="2562" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2534" y="2572" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2572" y="2586" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="2680" y="2618" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-fulfillment</text>
+    <text x="2680" y="2645" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / 内存履约运行时]</text>
+    <text x="2680" y="2668" text-anchor="middle" fill="#94a3b8" font-size="12.5">回放不可变凭证，用 CEL 和强 ETag 校验可变聚</text>
+    <text x="2680" y="2685" text-anchor="middle" fill="#94a3b8" font-size="12.5">合快照</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-model-core">
-    <rect x="1510" y="2528" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="1524" y="2538" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="1562" y="2552" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
-    <text x="1670" y="2584" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-core</text>
-    <text x="1670" y="2611" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / CEL]</text>
-    <text x="1670" y="2634" text-anchor="middle" fill="#94a3b8" font-size="12.5">推导聚合树和归属角色，校验模型并投影业务故事</text>
+    <rect x="1461" y="2893" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1475" y="2903" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1513" y="2917" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="1621" y="2949" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-core</text>
+    <text x="1621" y="2976" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / CEL]</text>
+    <text x="1621" y="2999" text-anchor="middle" fill="#94a3b8" font-size="12.5">推导聚合树和归属角色，校验模型并投影业务故事</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-cel">
-    <rect x="2666" y="2859" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="2680" y="2869" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="2718" y="2883" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
-    <text x="2826" y="2915" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-cel</text>
-    <text x="2826" y="2942" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / @marcbachmann/cel-js]</text>
-    <text x="2826" y="2965" text-anchor="middle" fill="#94a3b8" font-size="12.5">原生 CEL AST 词法分析、精确 bigint 求值与瞬</text>
-    <text x="2826" y="2982" text-anchor="middle" fill="#94a3b8" font-size="12.5">态样例预期生成器</text>
+    <rect x="2307" y="3224" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2321" y="3234" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2359" y="3248" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="2467" y="3280" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-cel</text>
+    <text x="2467" y="3307" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / @marcbachmann/cel-js]</text>
+    <text x="2467" y="3330" text-anchor="middle" fill="#94a3b8" font-size="12.5">原生 CEL AST 词法分析、精确 bigint 求值与瞬</text>
+    <text x="2467" y="3347" text-anchor="middle" fill="#94a3b8" font-size="12.5">态样例预期生成器</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-schema">
-    <rect x="2003" y="3190" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="2017" y="3200" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="2055" y="3214" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
-    <text x="2163" y="3246" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-schema</text>
-    <text x="2163" y="3273" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Zod / 规范化 JSON]</text>
-    <text x="2163" y="3296" text-anchor="middle" fill="#94a3b8" font-size="12.5">FM AST 定义、语法与严格语义校验器、原语类型</text>
-    <text x="2163" y="3313" text-anchor="middle" fill="#94a3b8" font-size="12.5">及领域查询</text>
+    <rect x="2307" y="3555" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2321" y="3565" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2359" y="3579" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="2467" y="3611" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-schema</text>
+    <text x="2467" y="3638" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Zod / 规范化 JSON]</text>
+    <text x="2467" y="3661" text-anchor="middle" fill="#94a3b8" font-size="12.5">FM AST 定义、语法与严格语义校验器、原语类型</text>
+    <text x="2467" y="3678" text-anchor="middle" fill="#94a3b8" font-size="12.5">及领域查询</text>
+  </g>
+  <g class="c4-edge" data-id="sbncno">
+    <path d="M 2877 281 C 2711 304, 2447 355, 2244 464 C 2217 479, 2192 498, 2169 519" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2337" y="405.5" width="257" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2465.5" y="423.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">调用工作区服务、单次导出和持续交付</text>
+    <text x="2465.5" y="441.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">同步</text>
   </g>
   <g class="c4-edge" data-id="hmk309">
-    <path d="M 2744 353 C 2815 465, 2932 668, 2998 856 C 3186 1396, 3235 1549, 3235 2121 C 3235 2121, 3235 2121, 3235 2950 C 3235 3023, 2996 3141, 2992 3142 C 2774 3226, 2505 3259, 2333 3271" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="3203" y="1767.5" width="219" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="3312.5" y="1785.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">校验 FM 文档与 JSON Schema</text>
+    <path d="M 3163 353 C 3274 440, 3425 584, 3480 753 C 3510 845, 3504 2390, 3504 2486 C 3504 2486, 3504 2486, 3504 3315 C 3504 3455, 3388 3463, 3256 3507 C 3049 3576, 2799 3612, 2637 3630" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="3479" y="1958.5" width="219" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3588.5" y="1976.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">校验 FM 文档与 JSON Schema</text>
+  </g>
+  <g class="c4-edge" data-id="bvmkp3">
+    <path d="M 2240 704 C 2241 705, 2243 705, 2244 705 C 2345 734, 3102 695, 3189 753 C 3238 786, 3227 817, 3245 873 C 3292 1020, 3360 1399, 3374 1552 C 3382 1632, 3392 1655, 3374 1732 C 3365 1769, 3313 1849, 3299 1883 C 3260 1982, 3247 2007, 3232 2111 C 3227 2143, 3213 2158, 3232 2183 C 3276 2243, 3341 2177, 3391 2231 C 3469 2317, 3442 2371, 3442 2486 C 3442 2486, 3442 2486, 3442 3315 C 3442 3483, 2917 3582, 2637 3623" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="3271.5" y="2132" width="134" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3338.5" y="2150" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">共享领域文档类型</text>
   </g>
   <g class="c4-edge" data-id="1sq1vn5">
-    <path d="M 2666 3030 C 2565 3080, 2435 3144, 2332 3195" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2504.5" y="3100.5" width="232" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2620.5" y="3118.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取 FM AST、规则绑定与值类型</text>
+    <path d="M 2467 3404 C 2467 3448, 2467 3500, 2467 3545" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2437.5" y="3465.5" width="232" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2553.5" y="3483.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取 FM AST、规则绑定与值类型</text>
   </g>
   <g class="c4-edge" data-id="1gffm29">
-    <path d="M 2527 267 C 2054 277, 689 319, 557 464 C 360 682, 451 1488, 451 1781 C 451 1781, 451 1781, 451 2288 C 451 2516, 1225 2474, 1446 2528 C 1464 2533, 1482 2538, 1500 2544" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="421.5" y="1419.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="545" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">运行 FM 检查、故事投影、快照编译</text>
-    <text x="545" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">与属性溯源</text>
+    <path d="M 2877 269 C 2380 283, 880 331, 672 401 C 558 440, 504 494, 504 614 C 504 614, 504 614, 504 2653 C 504 2802, 638 2795, 777 2845 C 1011 2931, 1091 2845, 1335 2893 C 1373 2901, 1414 2912, 1452 2923" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="486.5" y="1618.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="610" y="1636.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">运行 FM 检查、故事投影、快照编译</text>
+    <text x="610" y="1654.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">与属性溯源</text>
+  </g>
+  <g class="c4-edge" data-id="1v67rbj">
+    <path d="M 1920 704 C 1919 705, 1917 705, 1916 705 C 1551 812, 1306 570, 1076 873 C 980 1000, 980 1050, 943 1204 C 925 1283, 939 1305, 928 1384 C 925 1406, 922 1411, 919 1432 C 911 1485, 910 1499, 906 1552 C 904 1572, 908 1717, 896 1732 C 853 1788, 788 1725, 744 1780 C 677 1864, 687 2656, 751 2742 C 910 2958, 1073 2836, 1335 2893 C 1373 2902, 1414 2913, 1452 2924" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="717" y="1793.5" width="216" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="825" y="1811.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">检查、编译模型快照并生成血缘</text>
   </g>
   <g class="c4-edge" data-id="odfbr6">
-    <path d="M 1691 2708 C 1716 2798, 1764 2939, 1842 3039 C 1886 3096, 1946 3145, 2002 3185" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1842.5" y="2934.5" width="147" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1916" y="2952.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">校验模型语法与语义</text>
+    <path d="M 1667 3073 C 1717 3164, 1801 3304, 1900 3404 C 2007 3514, 2173 3576, 2297 3610" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1900.5" y="3299.5" width="147" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1974" y="3317.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">校验模型语法与语义</text>
   </g>
   <g class="c4-edge" data-id="10kz9ix">
-    <path d="M 1830 2640 C 1966 2661, 2167 2698, 2335 2756 C 2386 2774, 2394 2790, 2444 2811 C 2513 2841, 2590 2869, 2657 2893" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2404" y="2769.5" width="229" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2518.5" y="2787.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">编译并求值 CEL 规则与属性血缘</text>
+    <path d="M 1781 3046 C 1928 3104, 2147 3189, 2298 3248" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2054" y="3134.5" width="229" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2168.5" y="3152.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">编译并求值 CEL 规则与属性血缘</text>
   </g>
   <g class="c4-edge" data-id="jfkyq2">
-    <path d="M 2527 274 C 2034 306, 572 416, 572 614 C 572 614, 572 614, 572 1113 C 572 1226, 505 1276, 572 1367 C 614 1424, 681 1359, 723 1415 C 737 1435, 726 1446, 723 1470 C 721 1492, 715 1497, 713 1518 C 689 1756, 631 1886, 807 2046 C 1093 2308, 1286 2116, 1665 2197 C 1724 2210, 1788 2226, 1845 2241" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="540" y="1262.5" width="229" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="654.5" y="1280.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">在 CLI 故事测试中验证离线回放</text>
+    <path d="M 2877 269 C 2537 280, 1718 314, 1036 401 C 819 429, 593 396, 593 614 C 593 614, 593 614, 593 1130 C 593 1297, 522 1368, 619 1504 C 650 1549, 701 1507, 731 1552 C 775 1619, 774 1665, 731 1732 C 705 1774, 657 1739, 631 1780 C 586 1852, 688 2396, 704 2411 C 992 2692, 2117 2457, 2505 2562 C 2507 2563, 2509 2563, 2511 2564" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="587" y="1453.5" width="229" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="701.5" y="1471.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">在 CLI 故事测试中验证离线回放</text>
+  </g>
+  <g class="c4-edge" data-id="tbox2s">
+    <path d="M 2240 704 C 2241 704, 2243 705, 2244 705 C 2674 849, 3232 509, 3232 962 C 3232 962, 3232 962, 3232 1809 C 3232 2123, 2959 2412, 2797 2556" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="3223" y="1627.5" width="147" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3296.5" y="1645.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">执行隔离的假设推演</text>
   </g>
   <g class="c4-edge" data-id="oo5hsp">
-    <path d="M 2128 2377 C 2140 2392, 2151 2408, 2158 2425 C 2168 2448, 2158 2456, 2158 2480 C 2157 2603, 2154 2634, 2153 2756 C 2152 2904, 2156 3075, 2159 3180" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2122" y="2769.5" width="221" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2232.5" y="2787.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取履约事实、输入及故事 AST</text>
+    <path d="M 2687 2742 C 2701 2934, 2724 3378, 2653 3507 C 2645 3522, 2634 3536, 2622 3548" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2671" y="3134.5" width="221" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2781.5" y="3152.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取履约事实、输入及故事 AST</text>
   </g>
   <g class="c4-edge" data-id="a6tqa">
-    <path d="M 2175 2358 C 2295 2412, 2448 2484, 2502 2528 C 2533 2554, 2669 2735, 2755 2851" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2637.5" y="2603.5" width="175" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2725" y="2621.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">求值并分析沙箱规则样例</text>
+    <path d="M 2603 2742 C 2570 2785, 2534 2839, 2514 2893 C 2475 2998, 2466 3127, 2465 3214" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2505.5" y="2968.5" width="175" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2593" y="2986.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">求值并分析沙箱规则样例</text>
   </g>
   <g class="c4-edge" data-id="hy3lw1">
-    <path d="M 1855 2339 C 1811 2360, 1766 2388, 1733 2425 C 1710 2452, 1696 2486, 1686 2519" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1710.5" y="2438.5" width="243" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1832" y="2456.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取图谱、故事步骤与规则求值原语</text>
+    <path d="M 2520 2729 C 2505 2734, 2490 2739, 2475 2742 C 2227 2805, 2137 2689, 1902 2790 C 1869 2805, 1870 2823, 1841 2845 C 1822 2860, 1801 2874, 1780 2888" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1879.5" y="2803.5" width="243" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2001" y="2821.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取图谱、故事步骤与规则求值原语</text>
+  </g>
+  <g class="c4-edge" data-id="b07zje">
+    <path d="M 2007 705 C 1851 901, 1504 1365, 1609 1504 C 1655 1565, 1728 1491, 1774 1552 C 1823 1617, 1812 1991, 1754 2063 C 1705 2125, 1631 2049, 1584 2111 C 1574 2124, 1574 2171, 1584 2183 C 1657 2272, 1725 2206, 1837 2231 C 1889 2243, 1945 2258, 1996 2272" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1607.5" y="1453.5" width="202" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1708.5" y="1471.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">管理模型历史、事务和检查点</text>
   </g>
   <g class="c4-edge" data-id="18a7ddz">
-    <path d="M 2357 2046 C 2405 2086, 2453 2138, 2479 2197 C 2511 2271, 2510 2304, 2479 2377 C 2442 2466, 2364 2441, 2326 2528 C 2276 2644, 2343 2687, 2321 2811 C 2298 2943, 2245 3088, 2206 3181" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2281" y="2594.5" width="253" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2407.5" y="2612.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">校验 AST、JSON Patch 与语义不变</text>
-    <text x="2407.5" y="2630.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">量</text>
+    <path d="M 2142 2411 C 2138 2427, 2135 2444, 2132 2459 C 2130 2470, 2108 2835, 2104 2845 C 2094 2871, 2073 2867, 2064 2893 C 2037 2969, 2062 2993, 2064 3073 C 2065 3119, 2052 3134, 2069 3176 C 2128 3326, 2256 3462, 2351 3549" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2019" y="2959.5" width="253" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2145.5" y="2977.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">校验 AST、JSON Patch 与语义不变</text>
+    <text x="2145.5" y="2995.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">量</text>
   </g>
   <g class="c4-edge" data-id="17ltbj0">
-    <path d="M 2385 2028 C 2400 2034, 2415 2040, 2430 2046 C 2485 2069, 2513 2051, 2554 2094 C 2679 2227, 2561 2356, 2694 2480 C 2738 2521, 2785 2480, 2819 2528 C 2884 2622, 2873 2758, 2853 2850" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2677.5" y="2438.5" width="202" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2778.5" y="2456.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">编辑时检查和重写规则表达式</text>
+    <path d="M 2156 2411 C 2143 2540, 2125 2773, 2165 2845 C 2184 2880, 2216 2862, 2240 2893 C 2321 2998, 2263 3063, 2332 3176 C 2340 3190, 2351 3204, 2362 3217" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2148.5" y="2803.5" width="202" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2249.5" y="2821.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">编辑时检查和重写规则表达式</text>
   </g>
   <g class="c4-edge" data-id="levirz">
-    <path d="M 2274 2046 C 2281 2062, 2286 2078, 2290 2094 C 2295 2118, 2294 2125, 2290 2149 C 2262 2306, 2275 2380, 2151 2480 C 2063 2552, 1940 2586, 1840 2602" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2250" y="2272.5" width="246" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2373" y="2290.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">查询 DomainGraph 并保护故事依赖</text>
+    <path d="M 2062 2411 C 2014 2455, 1957 2509, 1911 2562 C 1822 2666, 1735 2797, 1680 2885" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1879" y="2637.5" width="246" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2002" y="2655.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">查询 DomainGraph 并保护故事依赖</text>
   </g>
   <g class="c4-edge" data-id="1y4n0hg">
-    <path d="M 2131 2046 C 2118 2062, 2105 2078, 2094 2094 C 2075 2123, 2060 2157, 2047 2188" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2079.5" y="2107.5" width="216" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2187.5" y="2125.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">实体键变更时重新计算路由绑定</text>
+    <path d="M 2235 2411 C 2266 2447, 2306 2486, 2348 2514 C 2398 2548, 2419 2540, 2475 2562 C 2487 2567, 2498 2572, 2510 2577" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2333.5" y="2472.5" width="216" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2441.5" y="2490.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">实体键变更时重新计算路由绑定</text>
   </g>
   <g class="c4-edge" data-id="1ism51g">
-    <path d="M 973 2377 C 969 2410, 967 2447, 972 2480 C 1020 2797, 994 2959, 1257 3142 C 1373 3223, 1764 3258, 1993 3271" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="989.5" y="2769.5" width="243" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1111" y="2787.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取实体类型、上下文边界与业务流</text>
+    <path d="M 929 2742 C 909 2925, 896 3341, 1146 3507 C 1240 3570, 1962 3617, 2297 3636" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="914.5" y="3134.5" width="243" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1036" y="3152.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取实体类型、上下文边界与业务流</text>
   </g>
   <g class="c4-edge" data-id="1vgre18">
-    <path d="M 980 2377 C 981 2414, 990 2454, 1017 2480 C 1086 2547, 1353 2505, 1446 2528 C 1464 2533, 1482 2538, 1500 2545" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="976.5" y="2429.5" width="259" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1106" y="2447.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">将 DomainGraph 与故事轨迹投影为泳</text>
-    <text x="1106" y="2465.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">道</text>
+    <path d="M 962 2742 C 975 2780, 997 2820, 1030 2845 C 1140 2928, 1201 2862, 1335 2893 C 1373 2902, 1413 2914, 1451 2925" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="989.5" y="2794.5" width="259" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1119" y="2812.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">将 DomainGraph 与故事轨迹投影为泳</text>
+    <text x="1119" y="2830.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">道</text>
   </g>
   <g class="c4-edge" data-id="1x4egvg">
-    <path d="M 2527 284 C 2317 313, 1938 372, 1624 464 C 1293 561, 1160 522, 905 753 C 782 865, 772 923, 732 1084 C 726 1108, 728 1115, 732 1139 C 736 1162, 746 1165, 750 1187 C 764 1266, 758 1288, 750 1367 C 748 1389, 742 1394, 740 1415 C 731 1499, 716 1650, 745 1698 C 754 1713, 905 1797, 1030 1865" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="717" y="1097.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="811" y="1115.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">发现工作区并写出派生产物</text>
+    <path d="M 2877 271 C 2353 297, 714 395, 714 614 C 714 614, 714 614, 714 1130 C 714 1245, 712 1280, 759 1384 C 770 1409, 788 1407, 797 1432 C 808 1463, 797 1472, 797 1504 C 796 1606, 852 1650, 793 1732 C 755 1785, 693 1727, 655 1780 C 641 1800, 647 1812, 655 1835 C 723 2024, 777 2068, 941 2183 C 1004 2228, 1082 2259, 1151 2281" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="744" y="1279.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="838" y="1297.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">发现工作区并写出派生产物</text>
+  </g>
+  <g class="c4-edge" data-id="ugg5n6">
+    <path d="M 1920 704 C 1919 705, 1917 705, 1916 705 C 1690 774, 1609 674, 1386 753 C 1189 824, 1158 912, 1068 1101 C 925 1402, 920 1503, 921 1835 C 921 1937, 873 1975, 922 2063 C 971 2153, 1067 2216, 1152 2258" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="895.5" y="1444" width="257" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1024" y="1462" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">打开工作区并按摘要条件提交模型源文</text>
+    <text x="1024" y="1480" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">件</text>
   </g>
   <g class="c4-edge" data-id="1vbn2vz">
-    <path d="M 1230 2046 C 1250 2112, 1273 2204, 1273 2286 C 1273 2286, 1273 2286, 1273 2950 C 1273 3102, 1735 3206, 1993 3252" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1258" y="2603.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1352" y="2621.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">加载时校验清单与模型文件</text>
+    <path d="M 1251 2411 C 1209 2474, 1162 2564, 1162 2651 C 1162 2651, 1162 2651, 1162 3315 C 1162 3547, 1943 3617, 2297 3637" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1147" y="2968.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1241" y="2986.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">加载时校验清单与模型文件</text>
   </g>
   <g class="c4-edge" data-id="lj1l3r">
-    <path d="M 1262 2046 C 1350 2170, 1510 2393, 1601 2520" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1444" y="2263.5" width="259" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1573.5" y="2281.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">序列化并解析 .evidence/model 目录</text>
-    <text x="1573.5" y="2299.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">树</text>
+    <path d="M 1321 2411 C 1323 2499, 1337 2637, 1390 2742 C 1417 2796, 1461 2846, 1502 2886" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1338" y="2628.5" width="259" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1467.5" y="2646.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">序列化并解析 .evidence/model 目录</text>
+    <text x="1467.5" y="2664.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">树</text>
+  </g>
+  <g class="c4-edge" data-id="1ygn8ry">
+    <path d="M 2187 705 C 2285 794, 2423 940, 2484 1101 C 2547 1269, 2482 1326, 2494 1504 C 2499 1578, 2552 1767, 2525 1835 C 2519 1849, 2512 1863, 2503 1875" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2541" y="1279" width="134" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2608" y="1297" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">构建故事路由快照</text>
   </g>
   <g class="c4-edge" data-id="r79y0z">
-    <path d="M 1613 1698 C 1604 1713, 1597 1730, 1592 1746 C 1573 1813, 1538 1967, 1595 2046 C 1632 2098, 1688 2047, 1731 2094 C 1748 2113, 1737 2125, 1744 2149 C 1774 2253, 1751 2300, 1825 2377 C 1864 2418, 1905 2383, 1942 2425 C 1992 2483, 2098 2968, 2143 3181" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1923.5" y="2438.5" width="235" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2041" y="2456.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">校验文档与 HTTP 值类型 Schema</text>
+    <path d="M 2494 2063 C 2542 2103, 2601 2149, 2660 2183 C 2710 2212, 2742 2189, 2780 2231 C 2868 2330, 2891 2684, 2891 2817 C 2891 2817, 2891 2817, 2901 3315 C 2901 3454, 2758 3542, 2636 3592" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2845.5" y="2803.5" width="235" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2963" y="2821.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">校验文档与 HTTP 值类型 Schema</text>
   </g>
   <g class="c4-edge" data-id="av9060">
-    <path d="M 1839 1672 C 1870 1682, 1902 1691, 1933 1698 C 2029 1720, 2294 1687, 2372 1746 C 2486 1833, 2394 1941, 2492 2046 C 2525 2082, 2554 2062, 2590 2094 C 2700 2194, 2655 2280, 2766 2377 C 2805 2411, 2844 2382, 2872 2425 C 2956 2553, 2910 2738, 2869 2850" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2735.5" y="2272.5" width="229" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2850" y="2290.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">解析派生规则以识别只读字段来源</text>
+    <path d="M 2470 2063 C 2480 2079, 2488 2095, 2493 2111 C 2503 2142, 2502 2153, 2493 2183 C 2461 2297, 2433 2322, 2356 2411 C 2334 2437, 2312 2429, 2297 2459 C 2287 2481, 2296 2490, 2297 2514 C 2303 2616, 2296 2644, 2322 2742 C 2328 2765, 2336 2768, 2343 2790 C 2391 2935, 2429 3108, 2449 3215" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2291.5" y="2637.5" width="229" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2406" y="2655.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">解析派生规则以识别只读字段来源</text>
   </g>
   <g class="c4-edge" data-id="1ww218r">
-    <path d="M 1530 1698 C 1515 1713, 1501 1729, 1490 1746 C 1473 1774, 1487 1787, 1480 1818 C 1475 1840, 1469 1844, 1466 1866 C 1448 1994, 1430 2068, 1530 2149 C 1580 2189, 1628 2146, 1665 2197 C 1674 2210, 1673 2398, 1672 2518" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1493.5" y="2098.5" width="259" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1623" y="2116.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">构建 DomainGraph 并评估合约服务拓</text>
-    <text x="1623" y="2134.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">扑</text>
+    <path d="M 2258 2063 C 2198 2101, 2128 2145, 2063 2183 C 2025 2206, 2011 2205, 1976 2231 C 1865 2317, 1826 2337, 1757 2459 C 1681 2594, 1646 2773, 1631 2883" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1720.5" y="2463.5" width="259" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1850" y="2481.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">构建 DomainGraph 并评估合约服务拓</text>
+    <text x="1850" y="2499.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">扑</text>
   </g>
   <g class="c4-edge" data-id="1jl941c">
-    <path d="M 1628 1698 C 1622 1714, 1616 1730, 1612 1746 C 1592 1835, 1635 2029, 1648 2046 C 1675 2084, 1701 2070, 1741 2094 C 1790 2124, 1842 2159, 1887 2192" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1627.5" y="1932.5" width="257" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1756" y="1950.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">投影规范路由、字段来源与运行时可用</text>
-    <text x="1756" y="1968.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">操作</text>
+    <path d="M 2475 2063 C 2486 2078, 2496 2095, 2503 2111 C 2558 2235, 2510 2283, 2553 2411 C 2570 2460, 2595 2511, 2619 2554" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2532.5" y="2297.5" width="257" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2661" y="2315.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">投影规范路由、字段来源与运行时可用</text>
+    <text x="2661" y="2333.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">操作</text>
   </g>
   <g class="c4-edge" data-id="cqukby">
-    <path d="M 1839 1651 C 1959 1684, 2107 1726, 2130 1746 C 2163 1775, 2185 1818, 2200 1857" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="2161.5" y="1767.5" width="216" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2269.5" y="1785.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">在投影与超媒体测试中编辑模型</text>
+    <path d="M 2335 2063 C 2324 2079, 2313 2096, 2303 2111 C 2279 2148, 2253 2188, 2229 2223" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="2283.5" y="2132.5" width="216" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2391.5" y="2150.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">在投影与超媒体测试中编辑模型</text>
   </g>
   <g class="c4-edge" data-id="pfp6xi">
-    <path d="M 1519 1681 C 1504 1687, 1489 1693, 1474 1698 C 1400 1725, 1364 1696, 1303 1746 C 1284 1762, 1259 1811, 1239 1857" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1261" y="1758" width="250" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1386" y="1776" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">通过受管 I/O 读写生成的 OpenAPI</text>
-    <text x="1386" y="1794" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">文件</text>
+    <path d="M 2235 2050 C 2220 2055, 2205 2060, 2190 2063 C 2072 2093, 1751 2055, 1642 2111 C 1605 2131, 1614 2157, 1581 2183 C 1553 2206, 1522 2226, 1490 2244" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1600" y="2123" width="250" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1725" y="2141" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">通过受管 I/O 读写生成的 OpenAPI</text>
+    <text x="1725" y="2159" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">文件</text>
+  </g>
+  <g class="c4-edge" data-id="k96xsh">
+    <path d="M 2090 705 C 2102 813, 2126 999, 2162 1156 C 2193 1292, 2242 1446, 2275 1543" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2140.5" y="1114.5" width="216" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2248.5" y="1132.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">编译故事就绪状态和调用链步骤</text>
   </g>
   <g class="c4-edge" data-id="1wzdhoc">
-    <path d="M 1367 1361 C 1362 1364, 1357 1366, 1352 1367 C 1266 1399, 1240 1392, 1152 1415 C 1068 1438, 1049 1450, 965 1470 C 852 1498, 786 1432, 707 1518 C 700 1526, 634 2276, 634 2286 C 634 2286, 634 2286, 634 2950 C 634 3226, 1594 3271, 1993 3278" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="602" y="2272.5" width="214" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="709" y="2290.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取模型、故事与值的 Schema</text>
+    <path d="M 2469 1704 C 2499 1714, 2531 1724, 2561 1732 C 2671 1762, 2729 1703, 2812 1780 C 2907 1869, 2851 1939, 2888 2063 C 2894 2085, 2898 2090, 2904 2111 C 2984 2409, 3014 2484, 3046 2790 C 3080 3120, 3105 3311, 2838 3507 C 2779 3551, 2704 3582, 2637 3604" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="3002" y="2637.5" width="214" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3109" y="2655.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取模型、故事与值的 Schema</text>
   </g>
   <g class="c4-edge" data-id="jf5s6s">
-    <path d="M 1367 1349 C 1298 1380, 1232 1410, 1225 1415 C 1102 1514, 1113 1578, 1011 1698 C 944 1777, 889 1770, 850 1866 C 820 1941, 805 1980, 850 2046 C 951 2196, 1085 2086, 1227 2197 C 1305 2258, 1288 2307, 1357 2377 C 1409 2430, 1472 2481, 1529 2523" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="822.5" y="1941.5" width="216" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="930.5" y="1959.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">解析故事执行轨迹、夹具和断言</text>
+    <path d="M 2149 1712 C 2114 1731, 2079 1754, 2049 1780 C 1916 1899, 1886 1945, 1822 2111 C 1810 2142, 1831 2157, 1812 2183 C 1782 2224, 1740 2191, 1708 2231 C 1558 2421, 1579 2727, 1602 2883" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1680.5" y="2306.5" width="216" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1788.5" y="2324.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">解析故事执行轨迹、夹具和断言</text>
   </g>
   <g class="c4-edge" data-id="5n3e3z">
-    <path d="M 1526 1367 C 1526 1414, 1528 1462, 1535 1470 C 1636 1582, 1771 1405, 1869 1518 C 1921 1579, 1918 1635, 1869 1698 C 1815 1768, 1731 1677, 1677 1746 C 1657 1772, 1657 1793, 1677 1818 C 1733 1890, 1808 1805, 1875 1866 C 1923 1910, 1968 2078, 1994 2188" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1681" y="1767.5" width="202" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1782" y="1785.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">回放履约情景与候选负向流程</text>
+    <path d="M 2469 1704 C 2499 1714, 2531 1724, 2561 1732 C 2668 1762, 2735 1695, 2805 1780 C 2813 1790, 2811 1825, 2805 1835 C 2784 1872, 2748 1849, 2724 1883 C 2665 1968, 2692 2009, 2683 2111 C 2680 2143, 2666 2156, 2683 2183 C 2710 2225, 2757 2189, 2784 2231 C 2827 2299, 2800 2333, 2784 2411 C 2774 2460, 2754 2511, 2733 2553" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2687" y="2132.5" width="202" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2788" y="2150.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">回放履约情景与候选负向流程</text>
   </g>
   <g class="c4-edge" data-id="19qauwh">
-    <path d="M 1687 1336 C 1737 1358, 1791 1384, 1837 1415 C 1987 1516, 1968 1615, 2128 1698 C 2225 1749, 2300 1662, 2370 1746 C 2399 1782, 2381 1823, 2349 1859" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="2120.5" y="1593.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2214.5" y="1611.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">测试模型修改后的验收投影</text>
+    <path d="M 2164 1732 C 2113 1772, 2062 1823, 2034 1883 C 2001 1956, 2015 1986, 2034 2063 C 2036 2072, 2078 2154, 2114 2222" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="2026.5" y="1958.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2120.5" y="1976.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">测试模型修改后的验收投影</text>
   </g>
   <g class="c4-edge" data-id="gs402x">
-    <path d="M 1367 1348 C 1323 1371, 1283 1395, 1269 1415 C 1178 1547, 1177 1740, 1186 1856" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="1201.5" y="1593.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1295.5" y="1611.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">加载模型示例用于编译测试</text>
+    <path d="M 2149 1673 C 2048 1696, 1915 1731, 1805 1780 C 1693 1831, 1345 2084, 1330 2111 C 1320 2130, 1317 2177, 1317 2221" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="1613.5" y="1958.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1707.5" y="1976.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">加载模型示例用于编译测试</text>
   </g>
   <g class="c4-edge" data-id="hnjlo5">
-    <path d="M 1367 1342 C 1307 1375, 1261 1420, 1296 1470 C 1303 1480, 1410 1518, 1509 1551" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1276.5" y="1419.5" width="257" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1405" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">使用浏览器安全的交付路由和超媒体类</text>
-    <text x="1405" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">型</text>
+    <path d="M 2289 1732 C 2285 1765, 2285 1803, 2296 1835 C 2300 1849, 2307 1862, 2314 1874" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2276.5" y="1784.5" width="257" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2405" y="1802.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">使用浏览器安全的交付路由和超媒体类</text>
+    <text x="2405" y="1820.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">型</text>
   </g>
   <g class="c4-edge" data-id="wni49t">
-    <path d="M 2622 353 C 2527 481, 2354 716, 2257 848" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2501.5" y="600.5" width="223" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2613" y="618.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">运行 HTTP 验收与契约差异检查</text>
+    <path d="M 3124 353 C 3220 462, 3354 654, 3292 825 C 3237 976, 3111 1112, 3017 1198" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="3274.5" y="774.5" width="223" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3386" y="792.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">运行 HTTP 验收与契约差异检查</text>
+  </g>
+  <g class="c4-edge" data-id="37kwyn">
+    <path d="M 2240 704 C 2241 704, 2243 705, 2244 705 C 2355 745, 2405 691, 2505 753 C 2676 861, 2797 1071, 2858 1195" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2763" y="939" width="257" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2891.5" y="957" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">在窗口内使用契约桩或已配置的后端运</text>
+    <text x="2891.5" y="975" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">行超媒体联调</text>
   </g>
   <g class="c4-edge" data-id="edjms2">
-    <path d="M 2345 954 C 2507 970, 2751 1023, 2873 1187 C 3021 1387, 2891 1498, 2897 1746 C 2897 1752, 2897 2145, 2900 2149 C 2935 2199, 2989 2151, 3028 2197 C 3102 2286, 3074 2337, 3074 2452 C 3074 2452, 3074 2452, 3074 2950 C 3074 3106, 2597 3209, 2333 3254" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2880" y="2098.5" width="210" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2985" y="2116.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">校验验收清单与 HTTP 值类型</text>
-    <text x="2985" y="2134.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Schema</text>
+    <path d="M 2958 1384 C 2968 1400, 2978 1417, 2987 1432 C 3092 1615, 3095 1676, 3134 1883 C 3135 1888, 3168 2180, 3171 2183 C 3228 2248, 3305 2164, 3358 2231 C 3407 2295, 3401 2344, 3358 2411 C 3331 2454, 3283 2417, 3256 2459 C 3243 2480, 3255 2490, 3256 2514 C 3262 2649, 3281 2682, 3281 2817 C 3281 2817, 3281 2817, 3281 3315 C 3281 3453, 2876 3560, 2637 3611" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="3236" y="2463.5" width="210" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3341" y="2481.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">校验验收清单与 HTTP 值类型</text>
+    <text x="3341" y="2499.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Schema</text>
   </g>
   <g class="c4-edge" data-id="1c6mpt5">
-    <path d="M 2345 1029 C 2371 1045, 2397 1064, 2420 1084 C 2536 1189, 2526 1249, 2629 1367 C 2649 1390, 2666 1387, 2678 1415 C 2733 1545, 2542 1924, 2612 2046 C 2658 2126, 2706 2113, 2790 2149 C 2856 2178, 2902 2139, 2945 2197 C 3026 2307, 2957 2684, 2906 2811 C 2901 2824, 2895 2838, 2888 2850" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="2567.5" y="1941.5" width="256" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2695.5" y="1959.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">在步骤业务时标下求值 CEL 预期结果</text>
+    <path d="M 2938 1384 C 2984 1498, 3061 1702, 3103 1883 C 3124 1977, 3222 2651, 3192 2742 C 3118 2970, 3067 3035, 2874 3176 C 2804 3227, 2714 3260, 2637 3281" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="3132.5" y="2306.5" width="256" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3260.5" y="2324.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">在步骤业务时标下求值 CEL 预期结果</text>
   </g>
   <g class="c4-edge" data-id="q8ynoa">
-    <path d="M 2193 1036 C 2201 1142, 2209 1312, 2180 1367 C 2126 1470, 2029 1420, 1967 1518 C 1841 1720, 1953 1820, 1879 2046 C 1820 2226, 1738 2244, 1686 2425 C 1678 2455, 1673 2488, 1671 2519" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="1892" y="1767.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1986" y="1785.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">验证套件夹具中的故事投影</text>
+    <path d="M 2741 1377 C 2734 1379, 2726 1382, 2719 1384 C 2455 1469, 2320 1362, 2119 1552 C 1922 1740, 1927 1845, 1870 2111 C 1863 2143, 1867 2152, 1870 2183 C 1872 2205, 1876 2210, 1878 2231 C 1888 2357, 1948 2410, 1878 2514 C 1846 2562, 1798 2521, 1759 2562 C 1737 2586, 1682 2767, 1649 2884" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1875.5" y="2132.5" width="161" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1956" y="2150.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">识别待比较的模型清单</text>
   </g>
   <g class="c4-edge" data-id="ruyni9">
-    <path d="M 2211 1036 C 2241 1147, 2291 1345, 2310 1518 C 2319 1598, 2359 1635, 2310 1698 C 2261 1763, 2187 1685, 2133 1746 C 2112 1771, 2141 1792, 2123 1818 C 2098 1855, 2059 1829, 2035 1866 C 2003 1918, 2004 2080, 2009 2187" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2312.5" y="1593.5" width="229" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2427" y="1611.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">运行上下文契约桩并读取响应路径</text>
+    <path d="M 2927 1384 C 2931 1400, 2934 1417, 2936 1432 C 2940 1464, 2937 1472, 2936 1504 C 2934 1606, 2935 1631, 2926 1732 C 2920 1800, 2910 1816, 2906 1883 C 2901 1963, 2904 1983, 2906 2063 C 2907 2117, 2918 2131, 2908 2183 C 2878 2339, 2852 2375, 2777 2514 C 2770 2528, 2762 2541, 2753 2554" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2884.5" y="1958.5" width="229" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2999" y="1976.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">运行上下文契约桩并读取响应路径</text>
   </g>
   <g class="c4-edge" data-id="1x4sk0v">
-    <path d="M 2345 1036 C 2362 1050, 2378 1066, 2390 1084 C 2490 1229, 2370 1332, 2479 1470 C 2509 1508, 2550 1478, 2575 1518 C 2617 1586, 2611 1627, 2575 1698 C 2536 1775, 2463 1834, 2394 1876" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="2479" y="1428.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2573" y="1446.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">在验收测试中验证建模变更</text>
+    <path d="M 2912 1384 C 2924 1496, 2937 1680, 2896 1732 C 2843 1800, 2774 1724, 2708 1780 C 2604 1869, 2656 1946, 2585 2063 C 2550 2122, 2543 2142, 2489 2183 C 2443 2218, 2388 2246, 2336 2267" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="2708" y="1793.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2802" y="1811.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">在验收测试中验证建模变更</text>
   </g>
   <g class="c4-edge" data-id="gsc4w7">
-    <path d="M 2025 970 C 1948 988, 1859 1022, 1800 1084 C 1710 1180, 1807 1272, 1717 1367 C 1673 1414, 1635 1380, 1582 1415 C 1569 1424, 1498 1506, 1489 1518 C 1436 1593, 1458 1639, 1388 1698 C 1339 1740, 1295 1699, 1252 1746 C 1225 1776, 1211 1818, 1204 1856" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1566.5" y="1419.5" width="257" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1695" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取套件清单、发布契约和工作区源文</text>
-    <text x="1695" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">件</text>
+    <path d="M 2741 1371 C 2726 1376, 2711 1381, 2696 1384 C 2629 1401, 2129 1385, 2079 1432 C 2056 1455, 2083 1475, 2069 1504 C 2009 1630, 1980 1669, 1856 1732 C 1701 1811, 1622 1700, 1467 1780 C 1321 1856, 1327 1949, 1303 2111 C 1298 2147, 1299 2187, 1303 2221" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1451.5" y="1784.5" width="257" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1580" y="1802.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取套件清单、发布契约和工作区源文</text>
+    <text x="1580" y="1820.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">件</text>
   </g>
   <g class="c4-edge" data-id="1c6mv2z">
-    <path d="M 2100 1036 C 2060 1080, 2015 1134, 1980 1187 C 1904 1304, 1930 1360, 1844 1470 C 1833 1485, 1820 1498, 1807 1511" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1946" y="1253.5" width="259" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2075.5" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">消费投影路由、超媒体与 OpenAPI 契</text>
-    <text x="2075.5" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">约</text>
+    <path d="M 2826 1384 C 2786 1433, 2737 1495, 2696 1552 C 2627 1650, 2598 1669, 2555 1780 C 2546 1804, 2557 1814, 2545 1835 C 2537 1850, 2527 1863, 2516 1876" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2662" y="1618.5" width="259" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2791.5" y="1636.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">消费投影路由、超媒体与 OpenAPI 契</text>
+    <text x="2791.5" y="1654.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">约</text>
   </g>
   <g class="c4-edge" data-id="vx9rl0">
-    <path d="M 2025 977 C 1863 1007, 1629 1056, 1597 1084 C 1570 1108, 1553 1144, 1543 1178" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1564.5" y="1097.5" width="202" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1665.5" y="1115.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">共享流程类型和路径展开逻辑</text>
+    <path d="M 2741 1367 C 2726 1373, 2711 1379, 2696 1384 C 2630 1409, 2606 1398, 2545 1432 C 2492 1462, 2441 1506, 2399 1545" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2512.5" y="1453.5" width="202" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2613.5" y="1471.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">共享流程类型和路径展开逻辑</text>
   </g>
-  <g class="c4-edge" data-id="16pjqmz">
-    <path d="M 2527 287 C 2378 314, 2152 367, 1978 464 C 1952 479, 1926 498, 1904 519" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2099.5" y="414.5" width="229" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2214" y="432.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">初始化工作区并发布或校验交付物</text>
+  <g class="c4-edge" data-id="99cuqt">
+    <path d="M 1920 704 C 1919 705, 1917 705, 1916 705 C 1814 737, 1516 681, 1438 753 C 1408 781, 1397 824, 1394 863" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1394" y="765" width="257" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1522.5" y="783" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">按版本校验并发布工作区产物，验证已</text>
+    <text x="1522.5" y="801" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">有交付物</text>
   </g>
   <g class="c4-edge" data-id="14in9qg">
-    <path d="M 1974 704 C 1975 705, 1977 705, 1978 705 C 2080 734, 2847 692, 2934 753 C 2975 782, 2967 808, 2977 856 C 2998 956, 2979 983, 2980 1084 C 2981 1256, 2981 1299, 2980 1470 C 2979 1646, 2977 1690, 2976 1866 C 2976 1946, 2933 1979, 2976 2046 C 3004 2090, 3050 2053, 3081 2094 C 3084 2098, 3136 2447, 3136 2452 C 3136 2452, 3136 2452, 3136 2950 C 3136 3085, 3029 3097, 2902 3142 C 2714 3210, 2486 3245, 2333 3263" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2953.5" y="1941.5" width="243" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="3075" y="1959.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取模型类型，计算修订和产物摘要</text>
+    <path d="M 1240 1024 C 1206 1044, 1172 1069, 1149 1101 C 1121 1139, 1134 1158, 1129 1204 C 1125 1238, 1136 1476, 1118 1504 C 1095 1542, 1061 1520, 1030 1552 C 1020 1563, 926 1767, 921 1780 C 913 1804, 916 1811, 909 1835 C 897 1880, 789 2186, 779 2231 C 765 2295, 720 2752, 720 2817 C 720 2817, 720 2817, 720 3315 C 720 3493, 901 3455, 1070 3507 C 1295 3577, 1976 3620, 2297 3636" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="756.5" y="2306.5" width="243" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="878" y="2324.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取模型类型，计算修订和产物摘要</text>
   </g>
   <g class="c4-edge" data-id="1r3ej1v">
-    <path d="M 1974 704 C 1975 704, 1977 705, 1978 705 C 2405 850, 2964 494, 2964 945 C 2964 945, 2964 945, 2964 1444 C 2964 1597, 2836 1598, 2798 1746 C 2790 1777, 2794 1787, 2798 1818 C 2817 1969, 2787 2031, 2883 2149 C 2913 2187, 2953 2157, 2980 2197 C 3015 2250, 2998 2418, 2995 2480 C 2987 2630, 3004 2680, 2931 2811 C 2924 2825, 2915 2838, 2906 2851" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="2778.5" y="1767.5" width="216" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2886.5" y="1785.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">验证交付过程中的样例规则求值</text>
+    <path d="M 1423 1053 C 1463 1205, 1540 1503, 1546 1552 C 1548 1572, 1558 1717, 1546 1732 C 1495 1799, 1414 1714, 1363 1780 C 1308 1851, 1313 2120, 1377 2183 C 1447 2253, 1751 2158, 1816 2231 C 1869 2291, 1859 2344, 1816 2411 C 1790 2453, 1742 2418, 1716 2459 C 1683 2512, 1681 2548, 1759 2742 C 1830 2920, 1870 2978, 2036 3073 C 2123 3123, 2175 3064, 2257 3121 C 2281 3138, 2273 3155, 2292 3176 C 2305 3191, 2319 3205, 2334 3218" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="1357.5" y="2132.5" width="216" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1465.5" y="2150.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">验证交付过程中的样例规则求值</text>
   </g>
   <g class="c4-edge" data-id="1ao75xc">
-    <path d="M 1654 704 C 1653 704, 1651 705, 1650 705 C 1471 786, 1383 728, 1234 856 C 1108 966, 1123 1034, 1057 1187 C 1004 1309, 1055 1376, 961 1470 C 914 1517, 860 1465, 820 1518 C 652 1744, 641 2001, 880 2149 C 995 2221, 1083 2104, 1180 2197 C 1239 2254, 1169 2311, 1216 2377 C 1269 2451, 1312 2437, 1392 2480 C 1427 2499, 1465 2519, 1501 2537" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="800" y="1593.5" width="216" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="908" y="1611.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">投影故事报告并列出待确认假设</text>
+    <path d="M 1369 1053 C 1354 1098, 1335 1154, 1320 1204 C 1236 1483, 1290 1584, 1143 1835 C 1128 1861, 1107 1856, 1095 1883 C 1064 1957, 1091 1984, 1095 2063 C 1103 2219, 1083 2263, 1131 2411 C 1201 2629, 1235 2695, 1406 2845 C 1423 2860, 1441 2874, 1460 2888" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1075" y="1958.5" width="216" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1183" y="1976.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">投影故事报告并列出待确认假设</text>
   </g>
   <g class="c4-edge" data-id="qej05h">
-    <path d="M 1974 704 C 1975 704, 1977 705, 1978 705 C 2074 741, 2109 716, 2204 753 C 2546 888, 2630 1055, 2699 1415 C 2736 1607, 2675 1692, 2527 1818 C 2488 1851, 2441 1878, 2394 1898" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="2673.5" y="1262.5" width="202" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2774.5" y="1280.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">验证交付过程中的编辑与撤销</text>
+    <path d="M 1482 1053 C 1492 1068, 1502 1085, 1509 1101 C 1579 1268, 1536 1326, 1560 1504 C 1563 1526, 1565 1531, 1567 1552 C 1573 1632, 1616 1669, 1567 1732 C 1513 1802, 1429 1711, 1375 1780 C 1363 1796, 1390 2025, 1425 2063 C 1469 2113, 1525 2060, 1567 2111 C 1588 2136, 1555 2160, 1577 2183 C 1658 2268, 1722 2205, 1837 2231 C 1889 2243, 1945 2258, 1996 2272" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="1574.5" y="1627.5" width="202" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1675.5" y="1645.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">验证交付过程中的编辑与撤销</text>
   </g>
   <g class="c4-edge" data-id="1920zgm">
-    <path d="M 1654 704 C 1653 705, 1651 705, 1650 705 C 1575 727, 1007 700, 950 753 C 850 848, 952 1253, 876 1367 C 852 1403, 825 1389, 791 1415 C 764 1436, 762 1447, 737 1470 C 714 1493, 696 1489, 683 1518 C 635 1625, 654 1933, 683 2046 C 696 2097, 703 2112, 740 2149 C 764 2173, 792 2194, 822 2211" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="757" y="1428.5" width="229" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="871.5" y="1446.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">验证画布布局不改变发布产物字节</text>
+    <path d="M 1240 1048 C 1222 1064, 1205 1081, 1192 1101 C 1095 1254, 1183 1330, 1135 1504 C 1106 1610, 1109 1647, 1041 1732 C 1018 1761, 997 1752, 973 1780 C 940 1819, 934 1834, 922 1883 C 904 1961, 906 1985, 922 2063 C 938 2143, 976 2152, 992 2231 C 1008 2310, 1000 2332, 992 2411 C 987 2458, 977 2509, 967 2552" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="939" y="1793.5" width="229" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1053.5" y="1811.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">验证画布布局不改变发布产物字节</text>
   </g>
   <g class="c4-edge" data-id="wpyee5">
-    <path d="M 1679 705 C 1494 831, 1176 1060, 1117 1187 C 1014 1410, 1100 1705, 1157 1857" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1098.5" y="1262.5" width="257" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1227" y="1280.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">解析工作区设置，并原子写入受管文件</text>
+    <path d="M 1385 1053 C 1366 1168, 1333 1375, 1315 1552 C 1300 1699, 1303 1736, 1295 1883 C 1290 1985, 1287 2010, 1285 2111 C 1284 2143, 1281 2152, 1285 2183 C 1287 2196, 1289 2209, 1292 2221" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1296.5" y="1627.5" width="257" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1425" y="1645.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">解析工作区设置，并原子写入受管文件</text>
   </g>
   <g class="c4-edge" data-id="1r3ejy9">
-    <path d="M 1814 705 C 1814 809, 1814 987, 1816 1139 C 1818 1262, 1821 1293, 1823 1415 C 1823 1440, 1833 1448, 1823 1470 C 1817 1485, 1809 1498, 1799 1510" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1780" y="1097.5" width="259" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1909.5" y="1115.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">投影、校验并准备 OpenAPI 发布产物</text>
+    <path d="M 1519 1053 C 1537 1069, 1555 1085, 1571 1101 C 1581 1111, 1865 1496, 1876 1504 C 1916 1536, 1940 1521, 1980 1552 C 2059 1615, 2050 1659, 2119 1732 C 2167 1783, 2225 1835, 2275 1877" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1840" y="1453.5" width="259" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1969.5" y="1471.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">投影、校验并准备 OpenAPI 发布产物</text>
   </g>
   <g class="c4-edge" data-id="6b3rge">
-    <path d="M 1723 705 C 1684 748, 1641 802, 1611 856 C 1557 957, 1537 1089, 1531 1177" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1611.5" y="931.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1705.5" y="949.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">把模型故事编译成验收投影</text>
+    <path d="M 1560 987 C 1645 1006, 1747 1040, 1820 1101 C 1929 1193, 1866 1287, 1970 1384 C 2008 1420, 2033 1404, 2076 1432 C 2078 1434, 2142 1491, 2203 1546" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1970.5" y="1279.5" width="188" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2064.5" y="1297.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">把模型故事编译成验收投影</text>
   </g>
   <g class="c4-edge" data-id="1tv2o40">
-    <path d="M 1914 705 C 1964 750, 2026 804, 2077 850" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1980" y="757.5" width="251" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2105.5" y="775.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">渲染 v16 验收套件与 Bruno 契约索</text>
-    <text x="2105.5" y="793.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">引</text>
+    <path d="M 1560 980 C 1808 1007, 2299 1073, 2696 1204 C 2708 1208, 2720 1213, 2732 1217" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2483" y="1105.5" width="251" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2608.5" y="1123.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">渲染 v16 验收套件与 Bruno 契约索</text>
+    <text x="2608.5" y="1141.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">引</text>
   </g>
   <g class="c4-edge" data-id="1vwj6i4">
-    <path d="M 2847 283 C 3145 322, 3756 425, 3756 614 C 3756 614, 3756 614, 3756 1957 C 3756 2035, 3756 2122, 3756 2187" fill="none" stroke="#818cf8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
-    <rect x="3757.5" y="1253.5" width="228" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="3871.5" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取 .evidence/model 并写出</text>
-    <text x="3871.5" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">release/ 与 acceptance/ 产物</text>
+    <path d="M 3197 284 C 3488 326, 4073 432, 4073 614 C 4073 614, 4073 614, 4073 2322 C 4073 2400, 4073 2487, 4073 2552" fill="none" stroke="#818cf8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
+    <rect x="4074.5" y="1444.5" width="228" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="4188.5" y="1462.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读取 .evidence/model 并写出</text>
+    <text x="4188.5" y="1480.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">release/ 与 acceptance/ 产物</text>
   </g>
   <g class="c4-edge" data-id="1k4f26i">
-    <path d="M 1359 2009 C 1412 2024, 1472 2038, 1528 2046 C 2206 2147, 2392 1991, 3070 2094 C 3250 2122, 3449 2181, 3586 2227" fill="none" stroke="#818cf8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
-    <rect x="3304" y="2098.5" width="243" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="3425.5" y="2116.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读写 .evidence/model/、config.</text>
-    <text x="3425.5" y="2134.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">json 与受管工作流</text>
+    <path d="M 1481 2399 C 1496 2404, 1511 2408, 1526 2411 C 1944 2504, 3029 2390, 3451 2459 C 3608 2485, 3780 2541, 3904 2585" fill="none" stroke="#818cf8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
+    <rect x="3663" y="2463.5" width="243" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3784.5" y="2481.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读写 .evidence/model/、config.</text>
+    <text x="3784.5" y="2499.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">json 与受管工作流</text>
   </g>
   <g class="c4-edge" data-id="1krc168">
-    <path d="M 2527 264 C 2042 266, 610 281, 442 401 C 194 579, 185 988, 195 1177" fill="none" stroke="#34d399" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-green)"/>
-    <rect x="195" y="766.5" width="210" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="300" y="784.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">执行编译后的 HTTP 黑盒测试</text>
+    <path d="M 2877 267 C 2354 278, 711 318, 488 401 C 344 455, 216 461, 216 614 C 216 614, 216 614, 216 1295 C 216 1379, 213 1473, 209 1542" fill="none" stroke="#34d399" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+    <rect x="183" y="948.5" width="210" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="288" y="966.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">执行编译后的 HTTP 黑盒测试</text>
   </g>
   <g class="c4-edge" data-id="1o62su3">
-    <path d="M 2025 985 C 1939 1004, 1830 1025, 1732 1036 C 1650 1046, 304 1029, 243 1084 C 234 1093, 238 1127, 236 1139 C 234 1152, 231 1165, 228 1177" fill="none" stroke="#34d399" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-green)"/>
-    <rect x="189.5" y="1088.5" width="259" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="319" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">通过 Playwright 运行 HTTP 验收步</text>
-    <text x="319" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">骤</text>
+    <path d="M 2741 1372 C 2726 1377, 2711 1381, 2696 1384 C 2567 1413, 436 1365, 323 1432 C 301 1446, 272 1496, 248 1543" fill="none" stroke="#34d399" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+    <rect x="269.5" y="1444.5" width="259" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="399" y="1462.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">通过 Playwright 运行 HTTP 验收步</text>
+    <text x="399" y="1480.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">骤</text>
   </g>
   <g class="c4-edge" data-id="hiwq61">
-    <path d="M 2847 288 C 2982 312, 3161 351, 3213 401 C 3432 612, 3470 996, 3476 1177" fill="none" stroke="#fbbf24" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-amber)"/>
-    <rect x="3422.5" y="766" width="206" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="3525.5" y="784" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">在本地调用固定版本 oasdiff</text>
+    <path d="M 3197 272 C 3413 291, 3772 362, 3772 614 C 3772 614, 3772 614, 3772 1295 C 3772 1379, 3787 1474, 3800 1543" fill="none" stroke="#fbbf24" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-amber)"/>
+    <rect x="3769.5" y="948" width="206" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3872.5" y="966" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">在本地调用固定版本 oasdiff</text>
   </g>
   <g class="c4-edge" data-id="5e6whe">
-    <path d="M 2345 971 C 2494 994, 2723 1034, 2918 1084 C 3059 1121, 3091 1140, 3229 1187 C 3254 1196, 3280 1205, 3306 1215" fill="none" stroke="#fbbf24" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-amber)"/>
-    <rect x="3051" y="1097.5" width="225" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="3163.5" y="1115.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">用 oasdiff 1.38.0 检查兼容性</text>
+    <path d="M 3061 1355 C 3226 1418, 3483 1514, 3652 1578" fill="none" stroke="#fbbf24" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-amber)"/>
+    <rect x="3400" y="1453.5" width="225" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3512.5" y="1471.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">用 oasdiff 1.38.0 检查兼容性</text>
   </g>
 </svg>

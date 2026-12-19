@@ -303,9 +303,6 @@ importers:
       '@evidence/agent':
         specifier: workspace:*
         version: link:../../libs/evidence-agent
-      '@evidence/delivery-pipeline':
-        specifier: workspace:*
-        version: link:../../libs/evidence-delivery-pipeline
       '@evidence/mcp':
         specifier: workspace:*
         version: link:../../libs/evidence-mcp
@@ -340,9 +337,6 @@ importers:
 
   apps/desktop:
     dependencies:
-      '@evidence/acceptance-compiler':
-        specifier: workspace:*
-        version: link:../../libs/evidence-acceptance-compiler
       '@evidence/agent':
         specifier: workspace:*
         version: link:../../libs/evidence-agent
@@ -370,9 +364,6 @@ importers:
       '@evidence/desktop-native':
         specifier: workspace:*
         version: link:../../libs/desktop/native
-      '@evidence/desktop-ui-chat':
-        specifier: workspace:*
-        version: link:../../libs/desktop/ui-chat
       '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../../libs/desktop/ui-kit
@@ -391,12 +382,6 @@ importers:
       '@evidence/schema':
         specifier: workspace:*
         version: link:../../libs/evidence-schema
-      '@headless-tree/core':
-        specifier: ^1.8.1
-        version: 1.8.1
-      '@headless-tree/react':
-        specifier: ^1.8.1
-        version: 1.8.1(@headless-tree/core@1.8.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       electron-squirrel-startup:
         specifier: ^1.0.1
         version: 1.0.1(supports-color@8.1.1)
@@ -650,6 +635,9 @@ importers:
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
+      '@evidence/schema':
+        specifier: workspace:*
+        version: link:../../evidence-schema
       '@tanstack/react-table':
         specifier: ^8.21.3
         version: 8.21.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -672,9 +660,6 @@ importers:
       '@evidence/desktop-testing':
         specifier: workspace:*
         version: link:../testing
-      '@evidence/schema':
-        specifier: workspace:*
-        version: link:../../evidence-schema
       '@types/papaparse':
         specifier: ^5.5.2
         version: 5.5.2
@@ -705,9 +690,18 @@ importers:
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
+      '@evidence/model-session':
+        specifier: workspace:*
+        version: link:../../evidence-model-session
       '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
+      '@headless-tree/core':
+        specifier: ^1.8.1
+        version: 1.8.1
+      '@headless-tree/react':
+        specifier: ^1.8.1
+        version: 1.8.1(@headless-tree/core@1.8.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5
@@ -724,9 +718,6 @@ importers:
       '@evidence/desktop-testing':
         specifier: workspace:*
         version: link:../testing
-      '@evidence/model-session':
-        specifier: workspace:*
-        version: link:../../evidence-model-session
 
   libs/desktop/native:
     dependencies:
@@ -932,6 +923,9 @@ importers:
       '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
+      '@evidence/model-core':
+        specifier: workspace:*
+        version: link:../evidence-model-core
       '@evidence/model-io':
         specifier: workspace:*
         version: link:../evidence-model-io
@@ -981,9 +975,6 @@ importers:
       '@evidence/cel':
         specifier: workspace:*
         version: link:../evidence-cel
-      '@evidence/model-core':
-        specifier: workspace:*
-        version: link:../evidence-model-core
       '@evidence/model-session':
         specifier: workspace:*
         version: link:../evidence-model-session

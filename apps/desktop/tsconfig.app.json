@@ -39,9 +39,6 @@
       "path": "../../libs/desktop/ui-kit/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/desktop/ui-chat/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/desktop/native/tsconfig.lib.json"
     },
     {
@@ -67,9 +64,6 @@
     },
     {
       "path": "../../libs/evidence-agent/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/evidence-acceptance-compiler/tsconfig.lib.json"
     },
     {
       "path": "../../libs/evidence-sensors/tsconfig.lib.json"

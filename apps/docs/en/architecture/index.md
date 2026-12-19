@@ -77,6 +77,8 @@ Only **6 C4 containers** run as independent processes or storage units. Shared T
   <div class="ev-diagram-caption">L3A · From schema and modeling through OpenAPI projection, acceptance compilation, and workspace delivery</div>
 </div>
 
+The CLI calls Runtime for exports and continuous delivery. Runtime holds the workspace lease until pending publication finishes. For a read-only diff, the CLI calls Acceptance directly and chooses the output format and exit code. The model core supplies focus facts, and MCP decides which question to ask next.
+
 ### 4.2 Agent, MCP Bridge, Native Sensors & Offline Evals
 
 <div class="ev-diagram-card">
@@ -90,6 +92,8 @@ Only **6 C4 containers** run as independent processes or storage units. Shared T
   <img :src="withBase('/diagrams/c4/desktop-workbench-en.svg')" alt="L3 Desktop Workbench and IPC Boundary" />
   <div class="ev-diagram-caption">L3C · Electron host/renderer separation across desktop-contracts, UI primitives, and five browser feature modules</div>
 </div>
+
+The editor connects the five features through callbacks and slots. Story owns navigation and comparison. Delivery manages the chain session and indexes diagnostics. Canvas projects the session snapshot onto nodes and edges. Agent adapts the chat thread. Ledger builds entity rows and exports CSV.
 
 ---
 

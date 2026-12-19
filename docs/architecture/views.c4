@@ -35,12 +35,13 @@ views {
     autoLayout TopBottom 100 60
   }
 
-  // L3A: Core Modeling, Projection & Acceptance Pipeline (16 elements)
+  // L3A: Core Modeling, Projection & Acceptance Pipeline
   view core-pipeline {
     title 'L3 · Core Pipeline (Schema -> Model -> API -> Acceptance)'
     description 'Business evidence and mutable aggregates share model validation, API projection and HTTP acceptance'
     include
       evidence.cli,
+      evidence.libs.evidence-runtime,
       evidence.libs.evidence-schema,
       evidence.libs.evidence-cel,
       evidence.libs.evidence-model-core,
@@ -116,7 +117,8 @@ views {
     evidence.libs.evidence-model-io -> evidence.libs.evidence-schema 'Validates FM syntax & strict semantics'
     evidence.cli -> evidence.libs.evidence-model-core 'Builds DomainGraph & runs FM check + CEL oracle'
     evidence.libs.evidence-model-core -> evidence.libs.evidence-cel 'Compiles/evaluates CEL derivations & example bindings'
-    evidence.cli -> evidence.libs.evidence-delivery-pipeline 'Calls renderDeliverables for workspace export'
+    evidence.cli -> evidence.libs.evidence-runtime 'Requests export or watches the workspace'
+    evidence.libs.evidence-runtime -> evidence.libs.evidence-delivery-pipeline 'Synchronizes artifacts under a revision guard'
     evidence.libs.evidence-delivery-pipeline -> evidence.libs.evidence-api 'Calls buildDelivery / buildProjection'
     evidence.libs.evidence-api -> evidence.libs.evidence-model-core 'Derives aggregate paths and owner roles'
     evidence.libs.evidence-api -> evidence.libs.evidence-fulfillment 'Resolves writable fields and nested aggregate paths'

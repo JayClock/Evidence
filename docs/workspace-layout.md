@@ -29,7 +29,10 @@ the root, though tagged `platform:node` because it consumes `evidence-api/delive
 The Node library `evidence-acceptance` serializes native suites, renders Bruno,
 runs HTTP acceptance, and compares contracts. `evidence-delivery-pipeline`
 composes OpenAPI, story reports and acceptance output, coordinates revision guards,
-and publishes artifacts and workflows via model I/O. The CLI runtime calls the pipeline for terminal commands and desktop sessions.
+and publishes artifacts and workflows via model I/O. Runtime calls the pipeline for terminal commands and desktop sessions.
+It holds the watch lease through the last pending publication. Acceptance resolves
+comparison inputs and returns a diff or model diagnostics. The CLI formats these
+results and selects the exit code. MCP uses model facts to choose its next question.
 Renderer features can import the read-only compiler.
 
 Only Electron main may import `@evidence/desktop-native` through `/projects`,
@@ -241,14 +244,16 @@ locks and CEL rules. **联调此步** opens the **链式联调** drawer at that 
 drawer contains **正向联调** and **负向用例**, not a second contract view. The graph
 toolbar opens the entity ledger (`Cmd/Ctrl+1`).
 
-The editor groups step-level diagnostic findings by flow and sequence, so repairs
+The Delivery feature groups step-level diagnostic findings by flow and sequence, so repairs
 are available in the step instead of a separate diagnostics drawer. The delivery
 center (`Cmd/Ctrl+E`) owns the cross-model preflight and a single scrolling content
 area for OpenAPI, session Diff, and Bruno. Canvas diagnostic badges focus their
 step contract when available; otherwise they open the preflight list.
 
-`libs/desktop/feature-story` renders sentence rows, receipts, inline disputes and
-step contracts. `libs/desktop/feature-canvas` renders a selection bar for
+`libs/desktop/feature-story` owns navigation, triage, comparisons, sentence rows and
+step contracts. Delivery owns the chain session and sends a read-only snapshot
+through the editor to Canvas. Agent adapts the chat thread. Ledger projects
+entity rows and exports CSV. `libs/desktop/feature-canvas` renders a selection bar for
 renaming, relationship cardinality and isolation, and navigation to aggregates,
 stories and the ledger. Selection never opens the chain drawer.
 `libs/evidence-model-core` derives the story projection, domain dependencies,

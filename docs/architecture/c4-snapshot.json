@@ -11,8 +11,6 @@
     },
     "desktop": {
       "dependencies": {
-        "@headless-tree/core": "^1.8.1",
-        "@headless-tree/react": "^1.8.1",
         "electron-squirrel-startup": "^1.0.1",
         "fflate": "^0.8.3",
         "lucide-react": "^1.72.0",
@@ -89,6 +87,8 @@
         "@codemirror/language": "^6.13.1",
         "@codemirror/state": "^6.7.6",
         "@codemirror/view": "^6.43.15",
+        "@headless-tree/core": "^1.8.1",
+        "@headless-tree/react": "^1.8.1",
         "@lezer/highlight": "^1.2.5",
         "lucide-react": "^1.72.0",
         "react": "^19.2.8",
@@ -338,13 +338,13 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "5fc88c9efa592d8a142b4acfa3fce0d69ae2419e4657b3e269fd1715e34ecb4e",
+    "i18n.zh-CN.json": "49600a4ac13b1dd6ab91230227098d04389e8809e3c6f3c51c454ad0bc253277",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "994654af74eddfd516fec3732985434b79a5782c8e20f9a2d8a561d33c71724d",
-    "model-core-libs.c4": "f9f25127a819bded689210d0d8616bd982fe26ddb4d04c47b27310e56cf2e18c",
-    "model-desktop-libs.c4": "297800755f846fed87a01177bf385c8c1f36021a32103c4ea182a8a7b7a493e4",
+    "model-core-libs.c4": "9c66ef2c071ea503fe1146b8688c9f1afca8aefc51f1baa986dcdc263158d545",
+    "model-desktop-libs.c4": "41e047a64f535b945552bbe3b7ad6e97fa7d743b17c0a22d99f923525d1b14f1",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "1c7aa70f917cdb7e10a1473935afa1fef50a23f780f15238fb18c02e62bea7c4",
+    "views.c4": "8f8c9a2bc49fef49e9419ebf42e07b9940c328dfca2f072be7d51e3bb79a3ffe",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
     "tools/architecture/sync-architecture.mjs": "c6eaa1243bc28a15b86b596c6a40c1eb5f9afa54dedd92e69c93ffe49b6a6185"
   },
@@ -370,8 +370,6 @@
     "Calls delivery IPC ports",
     "Calls guarded write tool over MCP HTTP or stdio",
     "Calls projectAcceptanceTests with projected routes",
-    "Calls renderDeliverables for workspace export",
-    "Calls shared workspace services",
     "Calls story/What-If IPC ports",
     "Calls typed contextBridge API and receives PatchTransactions",
     "Checks and rewrites rule expressions during edits",
@@ -380,11 +378,11 @@
     "Checks offline rehearsal in CLI story tests",
     "Checks provider connections and bridges external MCP clients",
     "Checks read story generation in integration tests",
-    "Checks story projection in suite fixtures",
     "Checks, compiles and traces model snapshots",
     "Commits generated files through workspace I/O",
     "Commits the queued model revision with a digest guard",
     "Compiles model stories into an acceptance projection",
+    "Compiles story readiness and chain steps",
     "Compiles/evaluates CEL derivations & example bindings",
     "Compiles/evaluates CEL rules and lineage",
     "Composes shared UI primitives",
@@ -416,10 +414,10 @@
     "Forwards events to the owning editor",
     "Grades post-turn model & stage gates",
     "Hosts local MCP bridge server and request handler",
+    "Identifies model manifests for comparison",
     "Implements Electron IPC channels",
     "Imports Langfuse traces into regression suites",
     "Imports browser-safe agent types",
-    "Indexes sensor findings and reads story steps",
     "Inspects API projection diagnostics and network",
     "Inspects rule derivations for readOnly field origins",
     "Invokes native oasdiff for breaking checks",
@@ -427,19 +425,21 @@
     "Invokes pinned oasdiff locally",
     "Loads business stories and domain-stories with their model",
     "Loads model examples for compiler tests",
-    "Mounts API delivery hub",
-    "Mounts React Flow canvas and live chain controls",
-    "Mounts key-data ledger",
     "Mounts story playback, What-If, and step contracts",
     "Mounts the AI conversation and checkpoint summary",
+    "Mounts the canvas with read-only chain overlays",
+    "Mounts the delivery hub and chain session",
+    "Opens the entity ledger",
+    "Opens workspaces and conditionally commits model sources",
     "Owns model history, transactions and checkpoints",
     "Projects DomainGraph and story traces into lanes",
     "Projects canonical routes, field origins, and runtime affordances",
     "Projects story reports and lists pending assumptions",
     "Projects, validates, and prepares OpenAPI releases",
     "Publishes artifacts for the saved revision",
-    "Queries DomainGraph and adapts SensorReport",
+    "Publishes guarded workspace revisions and verifies delivery artifacts",
     "Queries DomainGraph and guards story dependencies",
+    "Queries focus facts and selects the next modeling question",
     "Reads .evidence/model and writes release/ & acceptance/ outputs",
     "Reads FM AST, rule bindings, and value types",
     "Reads and writes generated OpenAPI files through managed I/O",
@@ -450,6 +450,7 @@
     "Reads model types and hashes revisions and artifacts",
     "Reads model, story, and value schemas",
     "Reads operator definitions and prepares model transactions",
+    "Reads story steps and resolves cross-feature navigation",
     "Reads suite manifests, release contracts, and workspace sources",
     "Reads/writes .evidence/model and derived artifacts",
     "Reads/writes .evidence/model/, config.json, and workflows",
@@ -458,7 +459,6 @@
     "Rehearses domain writes, CEL guards and rejected requests",
     "Rehearses fulfillment scenarios and candidate negative flows",
     "Renders assistant-ui thread",
-    "Renders chat surfaces",
     "Renders controls and theme tokens",
     "Renders delivery hub UI",
     "Renders ledger table controls",
@@ -468,6 +468,8 @@
     "Renders timeline and What-If cards",
     "Renders v16 suites and the Bruno contract index",
     "Reports revision and publication status",
+    "Requests export or watches the workspace",
+    "Requests workspace services, exports and watched delivery",
     "Resolves launch settings and tests agent connections",
     "Resolves story traces, fixtures, and assertions",
     "Resolves workspace settings and atomically writes managed files",
@@ -495,16 +497,18 @@
     "Runs oasdiff 1.38.0 for compatibility",
     "Runs scoped contract stubs and reads response paths",
     "Runs sensors and stage gates for MCP tools",
-    "Scaffolds workspaces and publishes or verifies deliverables",
+    "Runs window-scoped hypermedia debug sessions with contract stubs or a configured backend",
     "Sends one operator request to the bound CLI session",
     "Serializes and parses .evidence/model trees",
     "Serves authenticated Streamable HTTP to IDE and Pi clients",
     "Shares What-If evaluation types",
+    "Shares domain document types",
     "Shares flow types and path expansion",
     "Shares model selection types",
     "Stores userData preferences, credentials, and cache",
     "Streams modeling turns via Pi SDK / ACP",
     "Submits typed operator commit with baseline",
+    "Synchronizes artifacts under a revision guard",
     "Types window-bound MCP requests and results",
     "Uses agent IPC types",
     "Uses canvas IPC types",
@@ -528,18 +532,18 @@
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "9f58cc6546cdeeefad7a8412605f3dc9b9ea39c9a033cf044c86d8d8e7e70690",
-    "agent-mcp-zh.svg": "6431cca91bdce656e835899f6d20918b1bb6a7c1f87e1c41dbef7cdd1188d047",
+    "agent-mcp-en.svg": "854d36a13ee5857192c8fad03c59ca066b2ab4db8bb44adc1a6f656c51d053f5",
+    "agent-mcp-zh.svg": "c5ccece117730f6995ff66bdd55dd543d81cd099030ab2125bdbfad871502211",
     "containers-en.svg": "eefe9024a5aa0d85124961e2696c509835ddaa3b9f4cec4d14a43e1016a303d1",
     "containers-zh.svg": "418354736b167d6aa4a5c99e4b1b30287ad94de4e5d002bccd82704dc3d88b7a",
-    "core-pipeline-en.svg": "9279943337cfb13352a9eb52c9d1dc6e2e87c05678b3299fcd522b3ca97a756b",
-    "core-pipeline-zh.svg": "def75a3168d815846c9d87665b9618920bb140c945054a1fd42453358f2dbd5d",
-    "desktop-workbench-en.svg": "b03ba4b56b2349bbfb13609153fb677fcc78eddf54311831b27934ba3d7febbd",
-    "desktop-workbench-zh.svg": "0f1cc4a8ec299fbe573fb6f719fbe964439b2cc3eac23194d59553021383ae8d",
+    "core-pipeline-en.svg": "528bd9c1fbc3ae0de229c42ce0773e098407b8cbc51f5ed09078087cb6c59018",
+    "core-pipeline-zh.svg": "c62bc7e1a73d35234bff0b42561c7d75569a53e450cb299559b08b705b744146",
+    "desktop-workbench-en.svg": "bbcdb26b9426b852ebb9b5f88dc8c2c671faf47fe94619e3e13e4ab952d2c5b8",
+    "desktop-workbench-zh.svg": "7c5023989d14e4a4597f66786726f019d176c6efde5781e1c6fe11ab996b62ec",
     "flow-desktop-mcp-write-en.svg": "d1e525275187d2c07da353abaeb54cce1a19e66977bb1698ff708fbb3e4d250b",
     "flow-desktop-mcp-write-zh.svg": "01dd61d37cc122c02b12641a104234c6e67b8040bbaa942bc53d7066b737fa1c",
-    "flow-schema-to-acceptance-en.svg": "5ddc20e92d38e12dd9c7314e69543e722d80b69ca01695acd93d894c5dfc66f2",
-    "flow-schema-to-acceptance-zh.svg": "1cc5338502ee1b86110ab47923592bfe39adad19ab26d137d8d1e6773aa40bf2",
+    "flow-schema-to-acceptance-en.svg": "33decc635acdcbecb8980cc1fbc63788d9ff5c0debb7360943bbb451d2233f30",
+    "flow-schema-to-acceptance-zh.svg": "d1e593d5d86dcfbce7a8bf9634264bf7370264c4c77cf4a1f27cceec7e27aea9",
     "index-en.svg": "a084270711160764fdeed3fb21208e069bd554c2e789cf2b3dd8fe222bc9359a",
     "index-zh.svg": "9c3668252f9a92fb2fd14d492bfe5de236a3a14a24b68d3e51f672f9bf9245ec"
   },
@@ -1133,12 +1137,6 @@
     },
     {
       "source": "evidence.cli",
-      "target": "evidence.libs.evidence-delivery-pipeline",
-      "kind": "inproc",
-      "title": "Scaffolds workspaces and publishes or verifies deliverables"
-    },
-    {
-      "source": "evidence.cli",
       "target": "evidence.libs.evidence-fulfillment",
       "kind": "testdep",
       "title": "Checks offline rehearsal in CLI story tests"
@@ -1171,7 +1169,7 @@
       "source": "evidence.cli",
       "target": "evidence.libs.evidence-runtime",
       "kind": "inproc",
-      "title": "Calls shared workspace services"
+      "title": "Requests workspace services, exports and watched delivery"
     },
     {
       "source": "evidence.cli",
@@ -1291,19 +1289,19 @@
       "source": "evidence.desktop-renderer",
       "target": "evidence.libs.desktop-feature-canvas",
       "kind": "inproc",
-      "title": "Mounts React Flow canvas and live chain controls"
+      "title": "Mounts the canvas with read-only chain overlays"
     },
     {
       "source": "evidence.desktop-renderer",
       "target": "evidence.libs.desktop-feature-delivery",
       "kind": "inproc",
-      "title": "Mounts API delivery hub"
+      "title": "Mounts the delivery hub and chain session"
     },
     {
       "source": "evidence.desktop-renderer",
       "target": "evidence.libs.desktop-feature-ledger",
       "kind": "inproc",
-      "title": "Mounts key-data ledger"
+      "title": "Opens the entity ledger"
     },
     {
       "source": "evidence.desktop-renderer",
@@ -1319,21 +1317,9 @@
     },
     {
       "source": "evidence.desktop-renderer",
-      "target": "evidence.libs.desktop-ui-chat",
-      "kind": "inproc",
-      "title": "Renders chat surfaces"
-    },
-    {
-      "source": "evidence.desktop-renderer",
       "target": "evidence.libs.desktop-ui-kit",
       "kind": "inproc",
       "title": "Renders shell controls & tokens"
-    },
-    {
-      "source": "evidence.desktop-renderer",
-      "target": "evidence.libs.evidence-acceptance-compiler",
-      "kind": "inproc",
-      "title": "Uses browser-safe negative case grouping"
     },
     {
       "source": "evidence.desktop-renderer",
@@ -1351,13 +1337,13 @@
       "source": "evidence.desktop-renderer",
       "target": "evidence.libs.evidence-canvas-interaction",
       "kind": "inproc",
-      "title": "Computes layout & edge routing"
+      "title": "Initializes edge routing and shares navigation types"
     },
     {
       "source": "evidence.desktop-renderer",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Indexes sensor findings and reads story steps"
+      "title": "Reads story steps and resolves cross-feature navigation"
     },
     {
       "source": "evidence.desktop-renderer",
@@ -1591,7 +1577,7 @@
       "source": "evidence.libs.desktop-feature-delivery",
       "target": "evidence.libs.evidence-acceptance-compiler",
       "kind": "inproc",
-      "title": "Uses browser-safe negative case grouping"
+      "title": "Groups negative cases and maps readiness to flow progress"
     },
     {
       "source": "evidence.libs.desktop-feature-delivery",
@@ -1680,8 +1666,8 @@
     {
       "source": "evidence.libs.desktop-feature-story",
       "target": "evidence.libs.evidence-model-session",
-      "kind": "testdep",
-      "title": "Edits story fixtures for playback tests"
+      "kind": "inproc",
+      "title": "Uses review edits and checkpoint types"
     },
     {
       "source": "evidence.libs.desktop-feature-story",
@@ -1830,8 +1816,8 @@
     {
       "source": "evidence.libs.evidence-acceptance",
       "target": "evidence.libs.evidence-model-core",
-      "kind": "testdep",
-      "title": "Checks story projection in suite fixtures"
+      "kind": "inproc",
+      "title": "Identifies model manifests for comparison"
     },
     {
       "source": "evidence.libs.evidence-acceptance",
@@ -2023,7 +2009,7 @@
       "source": "evidence.libs.evidence-mcp",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Queries DomainGraph and adapts SensorReport"
+      "title": "Queries focus facts and selects the next modeling question"
     },
     {
       "source": "evidence.libs.evidence-mcp",
@@ -2143,7 +2129,7 @@
       "source": "evidence.libs.evidence-runtime",
       "target": "evidence.libs.evidence-delivery-pipeline",
       "kind": "inproc",
-      "title": "Scaffolds workspace delivery policy"
+      "title": "Publishes guarded workspace revisions and verifies delivery artifacts"
     },
     {
       "source": "evidence.libs.evidence-runtime",

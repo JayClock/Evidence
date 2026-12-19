@@ -77,6 +77,8 @@ Evidence 采用 **LikeC4 架构即代码（Architecture as Code）** 维护整�
   <div class="ev-diagram-caption">L3A · 从 Schema 与建模，到 OpenAPI 投影、验收编译与工作区交付</div>
 </div>
 
+CLI 将单次导出和持续同步交给 Runtime。Runtime 等待在途发布完成后释放工作区租约。只读比较由 CLI 直接调用 Acceptance，再选择输出格式和退出码。模型内核提供焦点事实，MCP 据此决定下一问。
+
 ### 4.2 Agent、MCP 桥、原生传感器与离线评测
 
 <div class="ev-diagram-card">
@@ -90,6 +92,8 @@ Evidence 采用 **LikeC4 架构即代码（Architecture as Code）** 维护整�
   <img :src="withBase('/diagrams/c4/desktop-workbench-zh.svg')" alt="L3 桌面工作台与 Typed IPC 边界" />
   <div class="ev-diagram-caption">L3C · Electron Host / Renderer 通过 desktop-contracts 隔离文件系统与视图层，驱动 5 个独立 Feature 模块</div>
 </div>
+
+编辑器用回调和插槽组装五个功能模块。Story 负责导航和比较，Delivery 管理联调会话并索引诊断，Canvas 把只读会话快照投影到节点和边。Agent 适配对话线程，Ledger 生成实体行并导出 CSV。
 
 ---
 

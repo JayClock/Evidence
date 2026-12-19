@@ -222,27 +222,27 @@
     "evidence.libs.desktop-feature-canvas": {
       "title": "desktop-feature-canvas",
       "technology": "React / React Flow",
-      "summary": "交互式 React Flow 画布、上下文泳道、节点样式与诊断覆盖层"
+      "summary": "计算画布布局、上下文范围、流程高亮和只读联调覆盖层"
     },
     "evidence.libs.desktop-feature-delivery": {
       "title": "desktop-feature-delivery",
       "technology": "React / 交付中心",
-      "summary": "浏览 OpenAPI 3.1 接口、正负向用例、超媒体链路与业务异步缝隙"
+      "summary": "负责交付审阅、诊断归因和链式联调会话"
     },
     "evidence.libs.desktop-feature-agent": {
       "title": "desktop-feature-agent",
       "technology": "React / AI 对话与轮次 Checkpoint",
-      "summary": "AI 对话、已生效的轮次摘要与 Checkpoint 回退"
+      "summary": "适配对话线程、导入草图并展示轮次检查点"
     },
     "evidence.libs.desktop-feature-ledger": {
       "title": "desktop-feature-ledger",
       "technology": "React / 关键数据台账",
-      "summary": "表格式审计关键数据来源、派生规则绑定与诊断状态"
+      "summary": "生成实体台账行、展示诊断并导出 CSV"
     },
     "evidence.libs.desktop-feature-story": {
       "title": "desktop-feature-story",
       "technology": "React / 故事与 What-If 播放器",
-      "summary": "交互式故事播放、步骤旁白对照与五类本地 What-If 异常推演"
+      "summary": "故事导航、审阅收件箱、对比、播放和 What-If 推演"
     }
   },
   "edgeLabels": {
@@ -255,7 +255,6 @@
     "Shares flow types and path expansion": "共享流程类型和路径展开逻辑",
     "Runs scoped contract stubs and reads response paths": "运行上下文契约桩并读取响应路径",
     "Reads suite manifests, release contracts, and workspace sources": "读取套件清单、发布契约和工作区源文件",
-    "Checks story projection in suite fixtures": "验证套件夹具中的故事投影",
     "Compiles model stories into an acceptance projection": "把模型故事编译成验收投影",
     "Renders v16 suites and the Bruno contract index": "渲染 v16 验收套件与 Bruno 契约索引",
     "Projects, validates, and prepares OpenAPI releases": "投影、校验并准备 OpenAPI 发布产物",
@@ -267,11 +266,9 @@
     "Verifies editor changes and undo across delivery": "验证交付过程中的编辑与撤销",
     "Runs HTTP acceptance and contract diffing": "运行 HTTP 验收与契约差异检查",
     "Shares tier and rule names for filters and reports": "共享筛选和报告使用的阶段及规则名",
-    "Scaffolds workspaces and publishes or verifies deliverables": "初始化工作区并发布或校验交付物",
     "Shares contract diff and live chain receipt DTO types": "共享契约比对与联调回执 DTO 类型",
     "Shares route negative case DTO types": "共享路由负向用例 DTO 类型",
     "Projects negative defenses for live delivery previews": "为实时交付预览投影负向防御检查",
-    "Calls renderDeliverables for workspace export": "调用 renderDeliverables 导出工作区产物",
     "Calls projectAcceptanceTests with projected routes": "使用投影路由调用 projectAcceptanceTests",
     "Returns authored stories and derived negative flows": "返回手写故事和派生负向流程",
     "Renders the manifest and optional Bruno files": "渲染验收清单及可选的 Bruno 文件",
@@ -281,7 +278,6 @@
     "Scaffolds workspaces and synchronizes release and acceptance artifacts": "初始化工作区并同步发布与验收产物",
     "Runs ACP sessions and model-focused turns": "运行 ACP 会话与聚焦模型的对话轮次",
     "Builds FM documents with the current schema": "按当前 Schema 构造 FM 文档",
-    "Uses browser-safe negative case grouping": "使用可在浏览器运行的负向用例分组",
     "Tests artifact generation": "测试产物生成",
     "Sets up workspace fixtures on disk": "在磁盘上准备工作区夹具",
     "Exercises sensors in main-process and integration tests": "在主进程与集成测试中运行传感器",
@@ -304,7 +300,6 @@
     "Compiles/evaluates CEL rules and lineage": "编译并求值 CEL 规则与属性血缘",
     "Composes shared UI primitives": "组合共享 UI 基础控件",
     "Computes SensorReport & stage gates": "计算 SensorReport 与阶段门禁",
-    "Computes layout & edge routing": "计算泳道布局与正交连线路由",
     "Computes saved contract diff & verification": "基于已保存模型计算契约差异与校验",
     "Computes swimlane layout, edge paths and live chain projection": "计算泳道布局、连线路径与实时链路投影",
     "Configures loopback credentials and stdio forwarding": "配置回环凭据与 stdio 转发",
@@ -344,9 +339,6 @@
     "Reads and writes generated OpenAPI files through managed I/O": "通过受管 I/O 读写生成的 OpenAPI 文件",
     "Maps FM diagnostics and schema locations": "映射 FM 静态诊断与 Schema 路径",
     "Mounts the AI conversation and checkpoint summary": "挂载 AI 对话与 Checkpoint 摘要",
-    "Mounts API delivery hub": "挂载 API 交付中心面板",
-    "Mounts React Flow canvas and live chain controls": "挂载 React Flow 画布与实时联调控件",
-    "Mounts key-data ledger": "挂载关键数据台账面板",
     "Mounts story playback, What-If, and step contracts": "挂载故事播放、What-If 与步骤契约",
     "Builds What-If triggers and classifies contract fields": "构建 What-If 触发条件并分类契约字段",
     "Highlights and explains step contract rules": "高亮并解释步骤契约规则",
@@ -369,7 +361,6 @@
     "Reads/writes .evidence/model and derived artifacts": "读写 .evidence/model 与派生产物",
     "Reads/writes .evidence/model/, config.json, and workflows": "读写 .evidence/model/、config.json 与受管工作流",
     "Renders assistant-ui thread": "渲染 assistant-ui 对话线程",
-    "Renders chat surfaces": "渲染对话交互界面",
     "Renders controls and theme tokens": "渲染控件与主题 Token",
     "Renders delivery hub UI": "渲染交付中心界面",
     "Renders ledger table controls": "渲染台账表格控件",
@@ -431,7 +422,6 @@
     "Edits models in projection and hypermedia tests": "在投影与超媒体测试中编辑模型",
     "Exercises authored changes in acceptance tests": "在验收测试中验证建模变更",
     "Builds edited model snapshots for sensor tests": "为传感器测试构建变更后的模型快照",
-    "Queries DomainGraph and adapts SensorReport": "查询 DomainGraph 并适配 SensorReport",
     "Shares What-If evaluation types": "共享 What-If 求值类型",
     "Reads operator definitions and prepares model transactions": "读取算子定义并准备模型事务",
     "Computes structural diffs and static assertions": "计算结构差异与静态断言",
@@ -441,7 +431,6 @@
     "Shares What-If result types": "共享假设推演结果类型",
     "Shares story projection and diagnostic types": "共享故事投影与诊断类型",
     "Opens workspaces and conditionally commits model sources": "打开工作区并按摘要条件提交模型源文件",
-    "Scaffolds workspace delivery policy": "初始化工作区交付策略",
     "Shares domain document types": "共享领域文档类型",
     "Validates app server messages": "验证应用服务协议消息",
     "Routes agent tools into workspace sessions": "将智能体工具调用路由至工作区会话",
@@ -449,7 +438,6 @@
     "Owns model history, transactions and checkpoints": "管理模型历史、事务和检查点",
     "Reconciles read stories on edit": "编辑时同步查询故事",
     "Checks, compiles and traces model snapshots": "检查、编译模型快照并生成血缘",
-    "Calls shared workspace services": "调用共享工作区服务",
     "Builds story route snapshots": "构建故事路由快照",
     "Compiles story readiness and chain steps": "编译故事就绪状态和调用链步骤",
     "Evaluates isolated what-if scenarios": "执行隔离的假设推演",
@@ -463,8 +451,6 @@
     "Uses the editor session for delivery interactions": "通过编辑会话联动交付界面",
     "Resolves story traces, scene projections, and step previews": "解析故事轨迹、场景投影与步骤预览",
     "Builds and evaluates What-If triggers": "创建并求值 What-If 触发器",
-    "Edits story fixtures for playback tests": "为播放测试编辑故事夹具",
-    "Indexes sensor findings and reads story steps": "索引传感器诊断并读取故事步骤",
     "Checks offline rehearsal in CLI story tests": "在 CLI 故事测试中验证离线回放",
     "Loads business stories and domain-stories with their model": "加载模型、业务故事和领域生命周期",
     "Resolves writable fields and nested aggregate paths": "解析可写字段和聚合嵌套路径",
@@ -486,6 +472,20 @@
     "Publishes artifacts for the saved revision": "发布已保存修订的产物",
     "Reports revision and publication status": "报告修订与发布状态",
     "Returns session events": "返回会话事件",
-    "Forwards events to the owning editor": "转发事件到所属编辑器"
+    "Forwards events to the owning editor": "转发事件到所属编辑器",
+    "Publishes guarded workspace revisions and verifies delivery artifacts": "按版本校验并发布工作区产物，验证已有交付物",
+    "Requests workspace services, exports and watched delivery": "调用工作区服务、单次导出和持续交付同步",
+    "Identifies model manifests for comparison": "识别待比较的模型清单",
+    "Uses review edits and checkpoint types": "使用审阅编辑和检查点类型",
+    "Groups negative cases and maps readiness to flow progress": "归组负向用例并将就绪报告映射为流程进度",
+    "Mounts the canvas with read-only chain overlays": "挂载画布和只读联调覆盖层",
+    "Mounts the delivery hub and chain session": "挂载交付中心与联调会话",
+    "Opens the entity ledger": "打开实体总台账",
+    "Initializes edge routing and shares navigation types": "初始化连线路由并共享导航类型",
+    "Reads story steps and resolves cross-feature navigation": "读取故事步骤并解析跨功能跳转",
+    "Queries focus facts and selects the next modeling question": "查询焦点事实并选择下一个建模问题",
+    "Requests export or watches the workspace": "请求导出或监听工作区变化",
+    "Synchronizes artifacts under a revision guard": "通过版本校验后同步交付物",
+    "Runs window-scoped hypermedia debug sessions with contract stubs or a configured backend": "在窗口内使用契约桩或已配置的后端运行超媒体联调"
   }
 }

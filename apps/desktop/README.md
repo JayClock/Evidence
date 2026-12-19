@@ -177,6 +177,12 @@ Renderer behavior is shared through Nx libraries:
 The feature libraries own their colocated tests. `EditorScreen` still coordinates
 selection, layout and cross-feature behavior. Electron main owns windows, system authorization and IPC registration.
 
+The editor assembles the five features through callbacks and slots. Story owns
+navigation, comparisons and the review inbox. Delivery owns one chain session
+per workspace and indexes findings by step. Canvas computes layout and displays
+the session snapshot. Agent adapts the chat thread and imported drafts. Ledger
+owns row projection, filtering and CSV downloads.
+
 Only main imports the four entries of `@evidence/desktop-native`. The project
 catalog lives in `/projects`, local settings in `/config`, MCP bridge
 management in `/mcp` and provider settings and ACP installation in `/ai`. The
@@ -184,7 +190,7 @@ CLI session bound to each editor delegates model writes and publication to
 Runtime.
 
 No library imports application files. Node agent/acceptance implementations are never imported as
-runtime code by a browser feature. The CLI runs `evidence-delivery-pipeline` and `evidence-sensors`. Renderer diagnostics consume `SensorReport` over the typed bridge.
+runtime code by a browser feature. Runtime coordinates `evidence-delivery-pipeline` and `evidence-sensors`. Renderer diagnostics consume `SensorReport` over the typed bridge.
 
 ## Module resolution
 

@@ -37,7 +37,7 @@ model {
       -[inproc]-> evidence.libs.evidence-fulfillment 'Evaluates isolated what-if scenarios'
       -[inproc]-> evidence.libs.evidence-sensors 'Checks live previews and persisted artifacts'
       -[inproc]-> evidence.libs.evidence-model-io 'Opens workspaces and conditionally commits model sources'
-      -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Scaffolds workspace delivery policy'
+      -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Publishes guarded workspace revisions and verifies delivery artifacts'
       -[inproc]-> evidence.libs.evidence-schema 'Shares domain document types'
     }
 
@@ -201,7 +201,7 @@ model {
       -[inproc]-> evidence.libs.evidence-model-io 'Reads suite manifests, release contracts, and workspace sources'
       -[inproc]-> evidence.libs.evidence-schema 'Validates suite manifests and HTTP value schemas'
       -[testdep]-> evidence.libs.evidence-cel 'Evaluates step-time CEL example expectations'
-      -[testdep]-> evidence.libs.evidence-model-core 'Checks story projection in suite fixtures'
+      -[inproc]-> evidence.libs.evidence-model-core 'Identifies model manifests for comparison'
       -[testdep]-> evidence.libs.evidence-model-session 'Exercises authored changes in acceptance tests'
       -[http]-> target-service 'Runs Playwright HTTP acceptance steps'
       -[subprocess]-> external-tooling 'Runs oasdiff 1.38.0 for compatibility'
@@ -277,7 +277,7 @@ model {
       }
       -[inproc]-> evidence.libs.evidence-sensors 'Runs sensors and stage gates for MCP tools'
       -[inproc]-> evidence.libs.evidence-api 'Builds delivery topology and OpenAPI snapshots'
-      -[inproc]-> evidence.libs.evidence-model-core 'Queries DomainGraph and adapts SensorReport'
+      -[inproc]-> evidence.libs.evidence-model-core 'Queries focus facts and selects the next modeling question'
       -[inproc]-> evidence.libs.evidence-fulfillment 'Shares What-If evaluation types'
       -[inproc]-> evidence.libs.evidence-model-session 'Reads operator definitions and prepares model transactions'
       -[inproc]-> evidence.libs.evidence-schema 'Validates MCP tool schemas and model patches'
@@ -288,10 +288,9 @@ model {
   // CLI composition links into workspace libraries
   evidence.cli -[inproc]-> evidence.libs.evidence-mcp 'Routes agent tools into workspace sessions'
   evidence.cli -[inproc]-> evidence.libs.evidence-agent 'Runs ACP sessions and model-focused turns'
-  evidence.cli -[inproc]-> evidence.libs.evidence-runtime 'Calls shared workspace services'
+  evidence.cli -[inproc]-> evidence.libs.evidence-runtime 'Requests workspace services, exports and watched delivery'
   evidence.cli -[inproc]-> evidence.libs.evidence-protocol 'Validates app server messages'
   evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Runs HTTP acceptance and contract diffing'
-  evidence.cli -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Scaffolds workspaces and publishes or verifies deliverables'
   evidence.cli -[testdep]-> evidence.libs.evidence-fulfillment 'Checks offline rehearsal in CLI story tests'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check, story projection, compile, and lineage'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-io 'Discovers workspaces and writes derived files'

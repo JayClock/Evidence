@@ -88,11 +88,11 @@ model {
       -[inproc]-> evidence.libs.evidence-schema 'Builds FM documents with the current schema'
     }
 
-    // --- Desktop Feature Libraries (8 Screens / Rails) ---
+    // --- Desktop Feature Libraries ---
     desktop-feature-canvas = component 'desktop-feature-canvas' {
       #layer-feature
       technology 'React / React Flow'
-      summary 'Interactive React Flow canvas, context bands, node styling, and diagnostic overlays'
+      summary 'Computes canvas layouts, context scopes, flow highlights and read-only chain overlays'
       metadata {
         nxProject 'desktop-feature-canvas'
         layer 'feature'
@@ -111,7 +111,7 @@ model {
     desktop-feature-delivery = component 'desktop-feature-delivery' {
       #layer-feature
       technology 'React / Delivery Hub'
-      summary 'Browse OpenAPI 3.1 endpoints, route negative cases, hypermedia, and business seams'
+      summary 'Owns delivery review, diagnostic findings and the live chain session'
       metadata {
         nxProject 'desktop-feature-delivery'
         layer 'feature'
@@ -119,7 +119,7 @@ model {
         scope 'desktop'
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Calls delivery IPC ports'
-      -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Uses browser-safe negative case grouping'
+      -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Groups negative cases and maps readiness to flow progress'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders delivery hub UI'
       -[inproc]-> evidence.libs.evidence-api 'Renders route projections and contract diffs'
       -[inproc]-> evidence.libs.evidence-model-core 'Reads context scopes and story traces; indexes findings by API operation and model target'
@@ -131,7 +131,7 @@ model {
     desktop-feature-agent = component 'desktop-feature-agent' {
       #layer-feature
       technology 'React / AI Turns & Checkpoints'
-      summary 'AI conversation, applied-turn summaries, and checkpoint history'
+      summary 'Adapts the chat thread, imports sketches and presents turn checkpoints'
       metadata {
         nxProject 'desktop-feature-agent'
         layer 'feature'
@@ -149,7 +149,7 @@ model {
     desktop-feature-ledger = component 'desktop-feature-ledger' {
       #layer-feature
       technology 'React / Key Data Ledger'
-      summary 'Tabular audit of key-data provenance, derived rules, and diagnostic statuses'
+      summary 'Projects entity rows, displays diagnostics and exports CSV'
       metadata {
         nxProject 'desktop-feature-ledger'
         layer 'feature'
@@ -165,7 +165,7 @@ model {
     desktop-feature-story = component 'desktop-feature-story' {
       #layer-feature
       technology 'React / Story & What-If Player'
-      summary 'Interactive domain story playback, step narration, and 5-way local What-If simulation'
+      summary 'Story navigation, review inbox, comparison, playback and What-If simulation'
       metadata {
         nxProject 'desktop-feature-story'
         layer 'feature'
@@ -177,7 +177,7 @@ model {
       -[inproc]-> evidence.libs.evidence-model-core 'Resolves story traces, scene projections, and step previews'
       -[inproc]-> evidence.libs.evidence-fulfillment 'Builds What-If triggers and classifies contract fields'
       -[inproc]-> evidence.libs.evidence-cel 'Highlights and explains step contract rules'
-      -[testdep]-> evidence.libs.evidence-model-session 'Edits story fixtures for playback tests'
+      -[inproc]-> evidence.libs.evidence-model-session 'Uses review edits and checkpoint types'
       -[inproc]-> evidence.libs.evidence-schema 'Reads story ASTs'
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
     }
@@ -197,17 +197,15 @@ model {
   // Desktop Renderer (Browser UI) composition edges
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-contracts 'Consumes preload window.evidenceAPI types'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-agent 'Mounts the AI conversation and checkpoint summary'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-canvas 'Mounts React Flow canvas and live chain controls'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-delivery 'Mounts API delivery hub'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-ledger 'Mounts key-data ledger'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-canvas 'Mounts the canvas with read-only chain overlays'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-delivery 'Mounts the delivery hub and chain session'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-ledger 'Opens the entity ledger'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-story 'Mounts story playback, What-If, and step contracts'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Uses browser-safe negative case grouping'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-chat 'Renders chat surfaces'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-kit 'Renders shell controls & tokens'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-agent 'Imports browser-safe agent types'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-api 'Checks read story generation in integration tests'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-canvas-interaction 'Computes layout & edge routing'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-core 'Indexes sensor findings and reads story steps'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-canvas-interaction 'Initializes edge routing and shares navigation types'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-core 'Reads story steps and resolves cross-feature navigation'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-session 'Uses editor view types and dispatches requests'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-schema 'Validates editor ASTs'
   evidence.desktop-renderer -[testdep]-> evidence.libs.desktop-testing 'Renderer integration test harness'
