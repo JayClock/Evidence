@@ -328,6 +328,21 @@ log: { type: stdout, format: pretty, level: warn }
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
+  if (process.env.EVIDENCE_VERIFY_DESKTOP === '1') {
+    for (const script of ['installed', 'baseline']) {
+      const { stdout } = await execute(
+        process.execPath,
+        [path.join(root, 'tools/p6', script + '.mjs')],
+        {
+          cwd: root,
+          env: { ...env, P6_INSTALLED_CLI: cli },
+          timeout: 300000,
+          maxBuffer: 16 * 1024 * 1024,
+        },
+      );
+      console.log(stdout.trim());
+    }
+  }
   console.log(`Installed release smoke passed: ${target}`);
 } finally {
   if (registry && registry.exitCode === null && registry.signalCode === null) {

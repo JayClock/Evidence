@@ -167,22 +167,34 @@ describe('EditorScreen stage navigation', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('resets the zoom with Cmd+0 and fits the model with Shift+1', async () => {
-    readyProject();
+  it('resets the zoom with Cmd+0 and fits the model with Shift+1 without business RPC', async () => {
+    const api = readyProject();
+    const load = vi.spyOn(api.story, 'load');
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
+    // Initial projection is debounced independently of the first paint.
+    await waitFor(() => expect(load).toHaveBeenCalled());
+    load.mockClear();
+    const requests = [
+      vi.spyOn(api.projects, 'request'),
+      vi.spyOn(api.projects, 'deliveryLivePreview'),
+      load,
+    ];
     // React Flow keeps the pan/zoom transform on its viewport element.
     const world = () =>
       container.querySelector('.react-flow__viewport') as HTMLElement;
 
+    for (let x = 0; x < 20; x++)
+      fireEvent.pointerMove(world(), { clientX: x, clientY: 50 });
     fireEvent.keyDown(window, { key: '0', metaKey: true });
     await waitFor(() => expect(world().style.transform).toContain('scale(1)'));
 
     const reset = world().style.transform;
     fireEvent.keyDown(window, { code: 'Digit1', shiftKey: true });
     await waitFor(() => expect(world().style.transform).not.toBe(reset));
+    for (const request of requests) expect(request).not.toHaveBeenCalled();
   });
 
   it('removes the outline and split controls and their old shortcuts', async () => {

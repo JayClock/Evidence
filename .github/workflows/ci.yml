@@ -35,7 +35,7 @@ jobs:
         name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Verify module boundaries
-        run: pnpm exec nx run workspace:boundaries-drill
+        run: pnpm exec nx run-many -p workspace -t boundaries-drill,writer-check --skip-nx-cache
       - name: Verify architecture, documentation and unused code
         run: pnpm exec nx run-many -p workspace -t c4-check,docs-check,desktop-motion-check,knip
       - run: pnpm c4:test && pnpm docs:test
@@ -107,3 +107,36 @@ jobs:
         run: xvfb-run -a pnpm nx run desktop:verify-packaged -- --check-build --motion-only
       - name: Detect stale rehearsal locators and verify purchase recovery
         run: xvfb-run -a node --test apps/desktop/scripts/recording/tests/locator.desktop.mjs
+      - name: Compare CLI and stdio workspaces and interrupt writes
+        run: |
+          pnpm nx build cli
+          node --test tools/cli-release/host-bundle.test.mjs
+          node tools/p6/faults.mjs
+          node tools/p6/paired-rpc.mjs
+      - name: Exercise the installed CLI and packaged editor in both directions
+        env:
+          EVIDENCE_VERIFY_DESKTOP: '1'
+        run: |
+          pnpm release:cli:stage
+          xvfb-run -a pnpm release:cli:smoke
+      - name: Verify subscription, HTTP and freight against the check build
+        run: |
+          for scene in subscription-proof story-whatif royalty discontinued-refund http-acceptance freight; do
+            xvfb-run -a pnpm demo:verify --scene "$scene"
+          done
+      - name: Measure CLI and editor performance after warmup
+        run: |
+          xvfb-run -a node tools/p6/baseline.mjs --samples
+          xvfb-run -a node tools/p6/performance.mjs
+      - name: Keep fixture checksums and performance samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-desktop-parity
+          retention-days: 7
+          path: |
+            dist/p6/*/*/paired-rpc.json
+            dist/p6/*/*/faults.json
+            dist/p6/*/*/installed.json
+            dist/p6/*/*/performance.json
+            dist/p6/*/*/cli-samples.json

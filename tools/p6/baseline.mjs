@@ -75,7 +75,8 @@ function run(args, cwd, expected = 0) {
   assert.equal(status, expected, JSON.stringify(record));
   return record;
 }
-const cli = resolve('apps/cli/dist/cli.js');
+const cli = resolve(process.env.P6_INSTALLED_CLI ?? 'apps/cli/dist/cli.js');
+manifest.cli = hash(readFileSync(cli));
 const runCli = (cwd, ...args) => run([cli, ...args], cwd);
 try {
   const fixture = resolve('examples/commodity-rfp');
@@ -93,6 +94,13 @@ try {
     'compile',
     'inspect',
     'lineage',
+    'model',
+    'assumption',
+    'journey',
+    'agent',
+    'acp',
+    'mcp',
+    'app-server',
   ];
   const help = runCli(project, '--help').stdout;
   for (const name of commands) {
@@ -126,6 +134,22 @@ try {
       if (i >= 5) manifest.samples.push(elapsed);
     }
   }
+  if (values.samples)
+    writeFileSync(
+      join(out, 'cli-samples.json'),
+      JSON.stringify(
+        {
+          sha,
+          id,
+          platform: process.platform,
+          arch: process.arch,
+          cli: manifest.cli,
+          samples: manifest.samples,
+        },
+        null,
+        2,
+      ),
+    );
   const paired = join(out, 'paired');
   const smoke = run(
     [
