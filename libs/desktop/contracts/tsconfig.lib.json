@@ -3,6 +3,9 @@
   "include": ["src/**/*.ts"],
   "references": [
     {
+      "path": "../../evidence-protocol/tsconfig.lib.json"
+    },
+    {
       "path": "../../evidence-schema/tsconfig.lib.json"
     },
     {

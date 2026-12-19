@@ -248,6 +248,7 @@ export default [
               // Desktop transport DTOs; no Electron or view implementation.
               sourceTag: 'layer:contract',
               onlyDependOnLibsWithTags: [
+                'surface:protocol',
                 'layer:schema',
                 'layer:domain',
                 'layer:projection',

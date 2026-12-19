@@ -25,18 +25,11 @@
     ]
   },
   "dependencies": {
-    "@evidence/agent": "workspace:*",
-    "@evidence/api": "workspace:*",
     "@evidence/desktop-contracts": "workspace:*",
-    "@evidence/fulfillment": "workspace:*",
     "@evidence/mcp": "workspace:*",
-    "@evidence/model-core": "workspace:*",
     "@evidence/model-io": "workspace:*",
-    "@evidence/model-session": "workspace:*",
     "@evidence/runtime": "workspace:*",
     "@evidence/schema": "workspace:*",
-    "@evidence/sensors": "workspace:*",
-    "conf": "^16.0.0",
     "tslib": "^2.3.0",
     "zod": "4.6.7"
   },
@@ -45,6 +38,7 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@evidence/delivery-pipeline": "workspace:*"
+    "@evidence/delivery-pipeline": "workspace:*",
+    "@evidence/api": "workspace:*"
   }
 }

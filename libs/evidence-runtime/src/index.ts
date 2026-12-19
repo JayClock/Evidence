@@ -17,3 +17,8 @@ export * from './acceptanceReport.js';
 export * from './markdownReporter.js';
 export * from './host.js';
 export * from './starterModels.js';
+export * from './agentRuntimeService.js';
+export * from './mcpSession.js';
+export * from './localConfig.js';
+export * from './liveInput.js';
+export * from './approvals.js';

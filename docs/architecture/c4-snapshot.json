@@ -104,7 +104,6 @@
     },
     "desktop-services": {
       "dependencies": {
-        "conf": "^16.0.0",
         "tslib": "^2.3.0",
         "zod": "4.6.7"
       },
@@ -310,7 +309,9 @@
     },
     "evidence-runtime": {
       "dependencies": {
-        "tslib": "^2.3.0"
+        "conf": "^16.0.0",
+        "tslib": "^2.3.0",
+        "zod": "4.6.7"
       }
     },
     "evidence-schema": {
@@ -337,11 +338,11 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "54de8e63d8dc15cc340520dae0ea09290b5a4acc50b01c42e9081aca2922c98b",
+    "i18n.zh-CN.json": "586a0782d66da76728f7e6e6de2699ce647fd05c4b6a4d5ede39adadc38c3d9e",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
-    "model-core-libs.c4": "9161f496d3a5f43e3d3614cbbea0ea2ef0bc5d9e553da8121a75b5754481b098",
-    "model-desktop-libs.c4": "0348cd7c94eb32faea2ce3cabbd1a6c6c8e92d15d33418435db6d5df80ca3dec",
+    "model-core-libs.c4": "ea49bae03b00a0833deb8b0079f8804efe4863dc5677ae4c314ea52d2ffb65f1",
+    "model-desktop-libs.c4": "1e6350eeb3ef707a3a6bd469ce05ce7b9adf95d108466dfce4d8ebceea399de1",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -357,13 +358,11 @@
     "index"
   ],
   "viewEdgeLabels": [
-    "Adapts canvas selection and operator policy",
     "Atomically writes release/, acceptance/, and workflows",
     "Authorizes the patch on the current editor revision",
     "Authors fulfillment models visually or via CLI",
     "Builds DomainGraph & runs FM check + CEL oracle",
     "Builds DomainGraph and evaluates contract topology",
-    "Builds What-If context for agent focus",
     "Builds What-If context for the in-memory MCP client",
     "Builds delivery topology and OpenAPI snapshots",
     "Builds edited model snapshots for sensor tests",
@@ -434,7 +433,6 @@
     "Projects DomainGraph and story traces into lanes",
     "Projects canonical routes, field origins, and runtime affordances",
     "Projects story reports and lists pending assumptions",
-    "Projects story snapshots",
     "Projects, validates, and prepares OpenAPI releases",
     "Pushes committed PatchTransaction over IPC",
     "Queries DomainGraph and adapts SensorReport",
@@ -476,7 +474,6 @@
     "Returns OpenAPI 3.1 + HAL routes & topology",
     "Returns authored stories and derived negative flows",
     "Returns files + SHA-256 model digest",
-    "Runs ACP sessions and model-focused turns",
     "Runs FM check, key-data ledger, and composes SensorReport",
     "Runs FM check, story projection, compile, and lineage",
     "Runs HTTP acceptance and contract diffing",
@@ -490,7 +487,6 @@
     "Runs compiled HTTP acceptance",
     "Runs compiled HTTP black-box tests",
     "Runs managed contract CI workflows",
-    "Runs native sensors and stage gates on workspace models",
     "Runs non-interactive verification in CI workflows",
     "Runs oasdiff 1.38.0 for compatibility",
     "Runs scoped contract stubs and reads response paths",
@@ -521,16 +517,16 @@
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "97e82fb675066970645fb9c98bcb2d18a833822e249c652cfc9973ffbefef664",
-    "agent-mcp-zh.svg": "8083479e7704fbedc2e2f996bc7bd2a30585e98ac4db0551ad1fbc8526f53a8b",
+    "agent-mcp-en.svg": "a9071f4674c61639aa980bf717582ac606dcc00d236170ca1392399ad6230600",
+    "agent-mcp-zh.svg": "b8a8d68cc64f7a003b0b0f653bb41d97f29489ddd456e71c22d3bca3b982dce4",
     "containers-en.svg": "59d74b0f4d7bffac494606793f72301e41b34fa93aa90cac110f6d2de304be5c",
     "containers-zh.svg": "32984524dbc797dce78ce082bd5b26fb0d8007d88190cac92f7fd1c1a96f0bc2",
     "core-pipeline-en.svg": "9279943337cfb13352a9eb52c9d1dc6e2e87c05678b3299fcd522b3ca97a756b",
     "core-pipeline-zh.svg": "def75a3168d815846c9d87665b9618920bb140c945054a1fd42453358f2dbd5d",
     "desktop-workbench-en.svg": "3a5c2357e7929e82d916dcf58070bc80d10ee189f13085b7b49f8ee9a3f2835d",
     "desktop-workbench-zh.svg": "54d932e43e904114d2023940831ec39c433bb3b3ffbdadec979dc72dd0f03d2f",
-    "flow-desktop-mcp-write-en.svg": "bc4cb0dc2ac30863ed58507329be162bdc9d391c2bbfae5b2e0fabc178bac769",
-    "flow-desktop-mcp-write-zh.svg": "d521e3e129e46499fc7fdf41c51282790d420bce4a43fd7c37fd1ae658b6e801",
+    "flow-desktop-mcp-write-en.svg": "bdece6ae80cd27384e9ad3a82ade9a28d672eb7dd2e8c121aa641c9051f5bc7f",
+    "flow-desktop-mcp-write-zh.svg": "1b61ba8c4773df00432aa8782c475b12cd88afea4a81ebba2dc627832690277d",
     "flow-schema-to-acceptance-en.svg": "5ddc20e92d38e12dd9c7314e69543e722d80b69ca01695acd93d894c5dfc66f2",
     "flow-schema-to-acceptance-zh.svg": "1cc5338502ee1b86110ab47923592bfe39adad19ab26d137d8d1e6773aa40bf2",
     "index-en.svg": "a084270711160764fdeed3fb21208e069bd554c2e789cf2b3dd8fe222bc9359a",
@@ -970,6 +966,7 @@
       ],
       "metadata": {
         "nxProject": "evidence-protocol",
+        "surface": "protocol",
         "layer": "contract",
         "platform": "universal",
         "scope": "shared"
@@ -1461,6 +1458,12 @@
     },
     {
       "source": "evidence.libs.desktop-contracts",
+      "target": "evidence.libs.evidence-protocol",
+      "kind": "inproc",
+      "title": "Consumes versioned editor requests"
+    },
+    {
+      "source": "evidence.libs.desktop-contracts",
       "target": "evidence.libs.evidence-schema",
       "kind": "inproc",
       "title": "Shares DomainModelDocument & diagnostics DTOs"
@@ -1671,14 +1674,8 @@
     },
     {
       "source": "evidence.libs.desktop-services",
-      "target": "evidence.libs.evidence-agent",
-      "kind": "inproc",
-      "title": "Runs ACP sessions and model-focused turns"
-    },
-    {
-      "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-api",
-      "kind": "inproc",
+      "kind": "testdep",
       "title": "Reads saved OpenAPI & delivery topology"
     },
     {
@@ -1689,33 +1686,15 @@
     },
     {
       "source": "evidence.libs.desktop-services",
-      "target": "evidence.libs.evidence-fulfillment",
-      "kind": "inproc",
-      "title": "Builds What-If context for agent focus"
-    },
-    {
-      "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-mcp",
       "kind": "inproc",
       "title": "Hosts local MCP bridge server and request handler"
     },
     {
       "source": "evidence.libs.desktop-services",
-      "target": "evidence.libs.evidence-model-core",
-      "kind": "inproc",
-      "title": "Projects story snapshots"
-    },
-    {
-      "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-model-io",
       "kind": "inproc",
       "title": "Reads and watches workspace sources, commits model revisions, and saves settings"
-    },
-    {
-      "source": "evidence.libs.desktop-services",
-      "target": "evidence.libs.evidence-model-session",
-      "kind": "inproc",
-      "title": "Adapts canvas selection and operator policy"
     },
     {
       "source": "evidence.libs.desktop-services",
@@ -1728,12 +1707,6 @@
       "target": "evidence.libs.evidence-schema",
       "kind": "inproc",
       "title": "Validates model documents and diagnostics"
-    },
-    {
-      "source": "evidence.libs.desktop-services",
-      "target": "evidence.libs.evidence-sensors",
-      "kind": "inproc",
-      "title": "Runs native sensors and stage gates on workspace models"
     },
     {
       "source": "evidence.libs.desktop-testing",
@@ -2108,6 +2081,18 @@
       "title": "Validates ASTs, patches, and semantics"
     },
     {
+      "source": "evidence.libs.evidence-protocol",
+      "target": "evidence.libs.evidence-model-session",
+      "kind": "inproc",
+      "title": "Shares patch, operator, and selection types"
+    },
+    {
+      "source": "evidence.libs.evidence-protocol",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Shares DomainModelDocument & diagnostics DTOs"
+    },
+    {
       "source": "evidence.libs.evidence-runtime",
       "target": "evidence.libs.evidence-acceptance-compiler",
       "kind": "inproc",
@@ -2142,6 +2127,12 @@
       "target": "evidence.libs.evidence-fulfillment",
       "kind": "inproc",
       "title": "Evaluates isolated what-if scenarios"
+    },
+    {
+      "source": "evidence.libs.evidence-runtime",
+      "target": "evidence.libs.evidence-mcp",
+      "kind": "inproc",
+      "title": "Routes agent tools into workspace sessions"
     },
     {
       "source": "evidence.libs.evidence-runtime",

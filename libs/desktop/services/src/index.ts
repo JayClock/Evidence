@@ -19,8 +19,8 @@ export {
   type AgentRuntimeOptions,
   type AgentRuntimeTransport,
   type AgentLaunchSelection,
-} from './agentRuntimeService.js';
-export { createLocalConfig } from './localConfig.js';
+} from '@evidence/runtime';
+export { createLocalConfig } from '@evidence/runtime';
 export { loadStorySnapshot } from '@evidence/runtime';
 export { startChainDebug } from '@evidence/runtime';
 export { createWorkspaceSettingsService } from './workspaceSettingsService.js';
@@ -31,9 +31,9 @@ export {
   synchronizeEvidenceMcpRegistration,
 } from './mcpRegistration.js';
 export {
-  createDesktopMcpSession,
+  createRuntimeMcpSession as createDesktopMcpSession,
   isMcpModelWrite,
-} from './desktopMcpSession.js';
+} from '@evidence/runtime';
 export { createMcpRequestHandler } from './mcpRequestHandler.js';
 export {
   livePreviewOf,

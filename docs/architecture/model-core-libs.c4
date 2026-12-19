@@ -6,10 +6,13 @@ model {
       summary 'Versioned CLI app server requests, responses and events'
       metadata {
         nxProject 'evidence-protocol'
+        surface 'protocol'
         layer 'contract'
         platform 'universal'
         scope 'shared'
       }
+      -[inproc]-> evidence.libs.evidence-model-session 'Shares patch, operator, and selection types'
+      -[inproc]-> evidence.libs.evidence-schema 'Shares DomainModelDocument & diagnostics DTOs'
     }
 
     evidence-runtime = component 'evidence-runtime' {
@@ -23,6 +26,7 @@ model {
         platform 'node'
         scope 'shared'
       }
+      -[inproc]-> evidence.libs.evidence-mcp 'Routes agent tools into workspace sessions'
       -[inproc]-> evidence.libs.evidence-protocol 'Consumes versioned editor requests'
       -[inproc]-> evidence.libs.evidence-model-session 'Owns model history, transactions and checkpoints'
       -[inproc]-> evidence.libs.evidence-agent 'Reconciles read stories on edit'

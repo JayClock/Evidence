@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createLocalConfig } from './localConfig.js';
+import { createLocalConfig } from '@evidence/runtime';
 
 import {
   createWorkspace,

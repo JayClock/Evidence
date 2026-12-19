@@ -12,7 +12,7 @@ export const AI_ENDPOINT_APIS = [
   'openai-responses',
   'anthropic-messages',
 ] as const;
-export const BUILTIN_AGENT_ID = 'builtin' as const;
+export { BUILTIN_AGENT_ID, AI_NOT_CONFIGURED } from '@evidence/protocol/agent';
 export const CUSTOM_AGENT_ID = 'custom' as const;
 export type AiThinkingLevel = (typeof AI_THINKING_LEVELS)[number];
 
@@ -149,7 +149,6 @@ export interface TestAiConnectionResult {
   latencyMs?: number;
 }
 
-export const AI_NOT_CONFIGURED = 'AI_NOT_CONFIGURED';
 export const EVIDENCE_AI_CONFIG_IPC_CHANNELS = {
   getStatus: 'evidence:ai-config:get-status',
   reload: 'evidence:ai-config:reload',

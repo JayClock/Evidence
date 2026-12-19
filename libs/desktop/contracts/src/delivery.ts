@@ -7,11 +7,6 @@ import type {
 import type { DeliveryFuzzReadiness } from '@evidence/api/delivery';
 export type { RouteNegativeCase } from '@evidence/acceptance-compiler';
 export type { DeliveryFuzzReadiness } from '@evidence/api/delivery';
-import {
-  isDomainModelDocumentShape,
-  type DomainModelDocument,
-} from '@evidence/schema';
-import { z } from 'zod';
 import type {
   DeliveryCandidateRoute,
   DeliveryReviewRoute,
@@ -36,18 +31,10 @@ import type {
 } from '@evidence/model-core';
 import type { DeliveryPreview } from './projects.js';
 
-/** The baseline is the document at editor open; save does not silently accept changes. */
-const liveModelSchema = z.custom<DomainModelDocument>(
-  isDomainModelDocumentShape,
-);
-export const LiveDeliveryInputSchema = z.strictObject({
-  rootPath: z.string().min(1),
-  revision: z.number().int().nonnegative(),
-  document: liveModelSchema,
-  baseDocument: liveModelSchema,
-});
-export type LiveDeliveryInput = z.infer<typeof LiveDeliveryInputSchema>;
-
+export {
+  LiveDeliveryInputSchema,
+  type LiveDeliveryInput,
+} from '@evidence/protocol/agent';
 export type {
   DeliveryDomainContextMeta,
   DeliveryContractFlowMeta,

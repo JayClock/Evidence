@@ -1,20 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { z } from 'zod';
-import type { LiveDeliveryInput } from '@evidence/desktop-contracts/delivery';
+import type { LiveDeliveryInput } from '@evidence/protocol/agent';
+import { AI_NOT_CONFIGURED, BUILTIN_AGENT_ID } from '@evidence/protocol/agent';
 import {
-  AI_NOT_CONFIGURED,
-  BUILTIN_AGENT_ID,
-} from '@evidence/desktop-contracts/aiConfig';
-import {
-  unconfiguredAgentSessionState,
-  type AgentSessionState,
   type AgentTurnFocus,
   type CanvasContext,
   type LiveModelInput,
   type PatchTransaction,
-  type SetAgentConfigOptionResult,
-} from '@evidence/desktop-contracts/agentIpc';
+} from '@evidence/protocol/agent';
 import {
   createAcpAgentSession,
   createHarnessTelemetry,
@@ -47,11 +41,21 @@ import {
   createMcpBearerToken,
   TOOL_NAMES,
 } from '@evidence/mcp';
-import {
-  createDesktopMcpSession,
-  isMcpModelWrite,
-} from './desktopMcpSession.js';
+import { createRuntimeMcpSession, isMcpModelWrite } from './mcpSession.js';
 import { createLocalConfig } from './localConfig.js';
+
+import type {
+  AgentSessionState,
+  SetAgentConfigOptionResult,
+} from '@evidence/agent/browser';
+const unconfiguredAgentSessionState = (
+  rootPath: string,
+): AgentSessionState => ({
+  rootPath,
+  agentId: null,
+  phase: 'unconfigured',
+  configOptions: [],
+});
 
 export interface AgentLaunchSelection {
   agentId: string;
@@ -92,7 +96,9 @@ export interface AgentRuntimeOptions {
     sessionDirectory: string,
   ) => Promise<AgentLaunchSelection>;
   exportFeedback?: (trace: TurnTrace, kind: FeedbackKind) => Promise<void>;
+  approve?: Parameters<typeof createRuntimeMcpSession>[0]['approve'];
   headlessEntry?: string;
+  mcpLaunch?: { command: string; args: string[] };
   mcpEndpoint?: string | (() => string | undefined);
   version?: string;
 }
@@ -147,6 +153,8 @@ export const createAgentRuntime = ({
   sessionDirectory,
   resolveLaunchSpec,
   headlessEntry,
+  approve,
+  mcpLaunch,
   mcpEndpoint,
   version,
   exportFeedback = async (trace, kind) => {
@@ -197,11 +205,12 @@ export const createAgentRuntime = ({
     }
     return next;
   };
-  const model = createDesktopMcpSession({
+  const model = createRuntimeMcpSession({
     rootPath: resolvedRoot,
     sensors,
     publishReport: transport.publishReport,
     getTurn: () => activeTurn,
+    approve,
     onCommit(transaction) {
       const turn = activeTurn;
       if (turn) {
@@ -248,12 +257,15 @@ export const createAgentRuntime = ({
     if (supportsMcpPassthrough) {
       const endpoint =
         typeof mcpEndpoint === 'function' ? mcpEndpoint() : mcpEndpoint;
-      if (!headlessEntry || !endpoint)
-        throw new Error('桌面 MCP 工具入口不可用。');
+      const launcher =
+        mcpLaunch ??
+        (headlessEntry
+          ? { command: process.execPath, args: [headlessEntry, '--mcp-stdio'] }
+          : undefined);
+      if (!launcher || !endpoint) throw new Error('桌面 MCP 工具入口不可用。');
       mcpServers.push({
         name: 'evidence-mcp',
-        command: process.execPath,
-        args: [headlessEntry, '--mcp-stdio'],
+        ...launcher,
         env: [
           { name: 'ELECTRON_RUN_AS_NODE', value: '1' },
           { name: MCP_HTTP_URL_ENV, value: endpoint },

@@ -13,6 +13,12 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./agent": {
+      "@evidence/source": "./src/agent.ts",
+      "types": "./dist/agent.d.ts",
+      "import": "./dist/agent.js",
+      "default": "./dist/agent.js"
     }
   },
   "nx": {
@@ -21,10 +27,13 @@
       "type:lib",
       "layer:contract",
       "platform:universal",
-      "scope:shared"
+      "scope:shared",
+      "surface:protocol"
     ]
   },
   "dependencies": {
+    "@evidence/model-session": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "tslib": "^2.3.0",
     "zod": "4.6.7"
   }

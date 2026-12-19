@@ -13,6 +13,7 @@ model {
         scope 'desktop'
         surface 'browser-safe'
       }
+      -[inproc]-> evidence.libs.evidence-protocol 'Consumes versioned editor requests'
       -[inproc]-> evidence.libs.evidence-acceptance 'Shares contract diff and live chain receipt DTO types'
       -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Shares route negative case DTO types'
       -[inproc]-> evidence.libs.evidence-agent 'Shares Agent stream event types'
@@ -34,12 +35,7 @@ model {
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Implements typed workspace, story, agent and delivery IPC operations'
       -[testdep]-> evidence.libs.evidence-delivery-pipeline 'Tests artifact generation'
-      -[inproc]-> evidence.libs.evidence-sensors 'Runs native sensors and stage gates on workspace models'
-      -[inproc]-> evidence.libs.evidence-agent 'Runs ACP sessions and model-focused turns'
-      -[inproc]-> evidence.libs.evidence-model-core 'Projects story snapshots'
-      -[inproc]-> evidence.libs.evidence-fulfillment 'Builds What-If context for agent focus'
-      -[inproc]-> evidence.libs.evidence-model-session 'Adapts canvas selection and operator policy'
-      -[inproc]-> evidence.libs.evidence-api 'Reads saved OpenAPI & delivery topology'
+      -[testdep]-> evidence.libs.evidence-api 'Reads saved OpenAPI & delivery topology'
       -[inproc]-> evidence.libs.evidence-mcp 'Hosts local MCP bridge server and request handler'
       -[inproc]-> evidence.libs.evidence-runtime 'Delegates workspace operations and draft promotion'
       -[inproc]-> evidence.libs.evidence-model-io 'Reads and watches workspace sources, commits model revisions, and saves settings'

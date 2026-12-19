@@ -13,6 +13,7 @@ import {
   createModelSession,
   type OperatorCommand,
 } from '@evidence/model-session';
+import type { PatchTransaction } from '@evidence/protocol/agent';
 import type { Request } from '@evidence/protocol';
 import {
   compactCanonicalJson,
@@ -63,6 +64,7 @@ export interface WorkspaceEditor {
     canRedo: boolean;
   };
   hasOperation(id: string): boolean;
+  commitTurn(transactions: readonly PatchTransaction[]): EditReceipt;
   edit(request: EditRequest): EditReceipt;
   flush(): Promise<EditorState>;
   close(discard?: boolean): Promise<void>;
@@ -162,7 +164,58 @@ export async function openEditor(
         );
       return state();
     };
+    const publishChange = () => {
+      queue.enqueue({
+        persistenceId: sessionId,
+        revision,
+        document: model.getDocument(),
+      });
+      options.applied?.(state());
+    };
     return {
+      commitTurn(transactions) {
+        if (!lock) fail('READ_ONLY');
+        if (closing || closed) fail('SESSION_CLOSED');
+        if (!transactions.length) throw new EditorError('EMPTY_TURN', revision);
+        const {
+          id: operationId,
+          turnId,
+          focusNodeId,
+          baseRevision,
+        } = transactions[0];
+        const digest = createHash('sha256')
+          .update(compactCanonicalJson(transactions))
+          .digest('hex');
+        const previous = receipts.get(operationId);
+        if (previous) {
+          if (previous.digest !== digest) fail('OPERATION_ID_REUSED');
+          return structuredClone(previous.receipt);
+        }
+        if (receipts.size >= 10000) fail('SESSION_OPERATION_LIMIT');
+        if (queue.status().kind === 'conflict') fail('SOURCE_CHANGED');
+        if (
+          baseRevision !== revision ||
+          transactions.some(
+            (tx, i) =>
+              tx.turnId !== turnId ||
+              tx.baseRevision !== revision + i ||
+              tx.revision !== revision + i + 1 ||
+              !tx.patches.length,
+          )
+        )
+          fail('REVISION_CONFLICT');
+        model.applyCommittedTurn(transactions, { turnId, focusNodeId });
+        revision += transactions.length;
+        const receipt = {
+          sessionId,
+          operationId,
+          revision,
+          checkpointId: turnId,
+        };
+        receipts.set(operationId, { digest, receipt });
+        publishChange();
+        return structuredClone(receipt);
+      },
       root: initial.root,
       state,
       flush,
@@ -231,14 +284,7 @@ export async function openEditor(
         const changed = model.getDocument() !== before;
         if (changed) receipt.revision = ++revision;
         receipts.set(operationId, { digest, receipt });
-        if (changed) {
-          queue.enqueue({
-            persistenceId: sessionId,
-            revision,
-            document: model.getDocument(),
-          });
-          options.applied?.(state());
-        }
+        if (changed) publishChange();
         return structuredClone(receipt);
       },
       async close(discard = false) {

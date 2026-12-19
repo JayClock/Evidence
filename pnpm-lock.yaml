@@ -530,6 +530,9 @@ importers:
       '@evidence/model-session':
         specifier: workspace:*
         version: link:../../evidence-model-session
+      '@evidence/protocol':
+        specifier: workspace:*
+        version: link:../../evidence-protocol
       '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
@@ -733,42 +736,21 @@ importers:
 
   libs/desktop/services:
     dependencies:
-      '@evidence/agent':
-        specifier: workspace:*
-        version: link:../../evidence-agent
-      '@evidence/api':
-        specifier: workspace:*
-        version: link:../../evidence-api
       '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@evidence/fulfillment':
-        specifier: workspace:*
-        version: link:../../evidence-fulfillment
       '@evidence/mcp':
         specifier: workspace:*
         version: link:../../evidence-mcp
-      '@evidence/model-core':
-        specifier: workspace:*
-        version: link:../../evidence-model-core
       '@evidence/model-io':
         specifier: workspace:*
         version: link:../../evidence-model-io
-      '@evidence/model-session':
-        specifier: workspace:*
-        version: link:../../evidence-model-session
       '@evidence/runtime':
         specifier: workspace:*
         version: link:../../evidence-runtime
       '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
-      '@evidence/sensors':
-        specifier: workspace:*
-        version: link:../../evidence-sensors
-      conf:
-        specifier: ^16.0.0
-        version: 16.0.0
       electron:
         specifier: ^38.4.0
         version: 38.8.6(supports-color@10.2.2)
@@ -779,6 +761,9 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@evidence/api':
+        specifier: workspace:*
+        version: link:../../evidence-api
       '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../../evidence-delivery-pipeline
@@ -1367,6 +1352,12 @@ importers:
 
   libs/evidence-protocol:
     dependencies:
+      '@evidence/model-session':
+        specifier: workspace:*
+        version: link:../evidence-model-session
+      '@evidence/schema':
+        specifier: workspace:*
+        version: link:../evidence-schema
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
@@ -1394,6 +1385,9 @@ importers:
       '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
+      '@evidence/mcp':
+        specifier: workspace:*
+        version: link:../evidence-mcp
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
@@ -1412,9 +1406,15 @@ importers:
       '@evidence/sensors':
         specifier: workspace:*
         version: link:../evidence-sensors
+      conf:
+        specifier: ^16.0.0
+        version: 16.0.0
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   libs/evidence-schema:
     dependencies:

@@ -1,7 +1,14 @@
 {
   "extends": "../../tsconfig.lib-node.json",
   "include": ["src/**/*.ts"],
-  "references": [],
+  "references": [
+    {
+      "path": "../evidence-schema/tsconfig.lib.json"
+    },
+    {
+      "path": "../evidence-model-session/tsconfig.lib.json"
+    }
+  ],
   "exclude": [
     "vitest.config.ts",
     "vitest.config.mts",

@@ -8,8 +8,8 @@ import type {
   McpWriteSettlement,
   PatchTransaction,
   RehearsalScope,
-} from '@evidence/desktop-contracts/agentIpc';
-import type { LiveDeliveryInput } from '@evidence/desktop-contracts/delivery';
+} from '@evidence/protocol/agent';
+import type { LiveDeliveryInput } from '@evidence/protocol/agent';
 import type { SensorsEngine } from '@evidence/sensors';
 import {
   buildWhatIfFocusContext,
@@ -51,9 +51,9 @@ import {
   equalJsonData,
   type StoryReviewRequest,
 } from '@evidence/schema';
-import { parseLiveDeliveryInput } from './liveDeliveryPreview.js';
-import { readDelivery } from '@evidence/runtime';
-import { storyReadinessFor } from '@evidence/runtime';
+import { parseLiveDeliveryInput } from './liveInput.js';
+import { readDelivery } from './readDelivery.js';
+import { storyReadinessFor } from './storyService.js';
 
 export const isMcpModelWrite = (name: string) =>
   Object.hasOwn(MODEL_OPERATORS, name);
@@ -163,17 +163,24 @@ type ActiveTurn = {
   running: boolean;
 };
 
-export function createDesktopMcpSession({
+export function createRuntimeMcpSession({
   rootPath,
   sensors,
   publishReport,
   getTurn,
+  approve,
   onCommit,
 }: {
   rootPath: string;
   sensors?: Pick<SensorsEngine, 'runFullSensors'>;
   publishReport: (report: SensorReport) => void;
   getTurn: () => ActiveTurn | null;
+  approve?: (request: {
+    taskId: string;
+    revision: number;
+    patch: McpPatchInput;
+    signal: AbortSignal;
+  }) => Promise<boolean>;
   onCommit: (transaction: PatchTransaction) => void;
 }) {
   const workspace = workspacePaths(rootPath);
@@ -547,8 +554,28 @@ export function createDesktopMcpSession({
       patch: McpPatchInput,
       sessionToken: string,
     ): Promise<McpPatchResult> {
-      return commit(patch, session.snapshot()?.revision ?? 0, { sessionToken })
-        .result;
+      const turn = getTurn();
+      const revision = session.snapshot()?.revision ?? 0;
+      if (
+        !turn?.running ||
+        turn.sessionToken !== sessionToken ||
+        turn.readOnly ||
+        turn.controller.signal.aborted
+      )
+        return commit(patch, revision, { sessionToken }).result;
+      const action = structuredClone(patch);
+      if (
+        approve &&
+        !(await approve({
+          taskId: turn.id,
+          revision,
+          patch: structuredClone(action),
+          signal: turn.controller.signal,
+        }))
+      )
+        return session.rejected('写入未获授权。').result;
+      if (getTurn() !== turn) return session.rejected('本轮已结束。').result;
+      return commit(action, revision, { sessionToken }).result;
     },
     async handleMcpRead(
       request: EvidenceMcpAppRequest,

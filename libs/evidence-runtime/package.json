@@ -32,12 +32,15 @@
     "@evidence/api": "workspace:*",
     "@evidence/delivery-pipeline": "workspace:*",
     "@evidence/fulfillment": "workspace:*",
+    "@evidence/mcp": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-io": "workspace:*",
     "@evidence/model-session": "workspace:*",
     "@evidence/protocol": "workspace:*",
     "@evidence/schema": "workspace:*",
     "@evidence/sensors": "workspace:*",
-    "tslib": "^2.3.0"
+    "conf": "^16.0.0",
+    "tslib": "^2.3.0",
+    "zod": "4.6.7"
   }
 }

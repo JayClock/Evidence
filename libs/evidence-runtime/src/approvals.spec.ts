@@ -1,0 +1,139 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { it, expect, vi } from 'vitest';
+import { MCP_BEARER_TOKEN_ENV, type McpPatchInput } from '@evidence/mcp';
+import { createEmptyDomainModel } from '@evidence/schema';
+import type { PatchTransaction } from '@evidence/protocol/agent';
+import { createAgentRuntime } from './agentRuntimeService.js';
+import { createApprovals, type Approval } from './approvals.js';
+import { openEditor } from './editor.js';
+import { createWorkspace } from './workspaces.js';
+const document = createEmptyDomainModel({ name: 'before' });
+const patch: McpPatchInput = {
+  baseline: document,
+  operator: 'update_model_manifest',
+  rationale: 'rename',
+  command: { operator: 'update_model_manifest', input: { name: 'after' } },
+};
+it('limits approvals to one action, owner, revision and lifetime', async () => {
+  const requests: Approval[] = [];
+  const approvals = createApprovals((value) => requests.push(value), 25);
+  const controller = new AbortController();
+  const request = () =>
+    approvals.request({
+      taskId: 'turn',
+      revision: 7,
+      patch,
+      signal: controller.signal,
+    });
+  const answer = request();
+  const id = requests[0].approvalId;
+  expect(() => approvals.resolve(id, 'other', 7, true)).toThrow(
+    'APPROVAL_EXPIRED',
+  );
+  expect(() => approvals.resolve(id, 'turn', 8, true)).toThrow(
+    'APPROVAL_EXPIRED',
+  );
+  approvals.resolve(id, 'turn', 7, false);
+  expect(await answer).toBe(false);
+  expect(() => approvals.resolve(id, 'turn', 7, true)).toThrow(
+    'APPROVAL_EXPIRED',
+  );
+  expect(await request()).toBe(false);
+  const aborted = request();
+  controller.abort();
+  expect(await aborted).toBe(false);
+  expect(() =>
+    approvals.resolve(requests[2].approvalId, 'turn', 7, true),
+  ).toThrow('APPROVAL_EXPIRED');
+});
+it('gates an offline ACP tool, saves it once and restores the turn checkpoint', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'agent-turn-'));
+  await createWorkspace(root, document);
+  const editor = await openEditor(root);
+  const events: Approval[] = [];
+  const approvals = createApprovals((a) => events.push(a));
+  const committed: PatchTransaction[] = [];
+  const prompt = vi.fn<() => Promise<void>>(async () => undefined);
+  let token = '';
+  const runtime = createAgentRuntime({
+    rootPath: editor.root,
+    approve: approvals.request,
+    mcpLaunch: {
+      command: process.execPath,
+      args: ['cli.js', 'mcp', '--stdio', '--bridge'],
+    },
+    mcpEndpoint: 'http://127.0.0.1:1/mcp',
+    resolveLaunchSpec: async () => ({
+      agentId: 'builtin',
+      launch: { command: 'fake' },
+      supportsMcpPassthrough: true,
+    }),
+    sessionFactory: (options) => {
+      token =
+        options.mcpServers
+          .flatMap((s) => ('env' in s ? s.env : []))
+          .find((e) => e.name === MCP_BEARER_TOKEN_ENV)?.value ?? '';
+      return {
+        start: async () => undefined,
+        getSessionId: () => 'session',
+        getConfigOptions: () => [],
+        hasSystemPrompt: () => true,
+        setConfigOption: async () => [],
+        subscribeConfigOptions: () => () => undefined,
+        subscribe: () => () => undefined,
+        prompt,
+        abort: async () => undefined,
+        dispose: async () => undefined,
+      };
+    },
+    transport: {
+      publishSessionState: () => undefined,
+      publishReport: () => undefined,
+      publishEvent: () => undefined,
+      publishPatch: (tx) => editor.commitTurn([tx]),
+    },
+  });
+  try {
+    runtime.notifyModelChanged({
+      rootPath: editor.root,
+      revision: 0,
+      document,
+      baseDocument: document,
+    });
+    prompt.mockImplementationOnce(async () => {
+      expect((await runtime.requestSessionPatch(patch, 'wrong')).success).toBe(
+        false,
+      );
+      expect(events).toHaveLength(0);
+      const answer = runtime.requestSessionPatch(patch, token);
+      const ticket = events[0];
+      expect(ticket.operator).toBe(patch.operator);
+      approvals.resolve(ticket.approvalId, ticket.taskId, 0, true);
+      expect((await answer).success).toBe(true);
+    });
+    await runtime.prompt('edit', undefined, 0, committed, 'turn');
+    expect(committed).toHaveLength(1);
+    expect(editor.commitTurn(committed).revision).toBe(1);
+    expect(editor.snapshot().document.manifest.name).toBe('after');
+    const { sessionId } = await editor.flush();
+    editor.edit({
+      id: 1,
+      jsonrpc: '2.0',
+      method: 'checkpoint.restore',
+      params: {
+        sessionId,
+        expectedRevision: 1,
+        operationId: 'restore',
+        checkpointId: 'turn',
+      },
+    });
+    expect(editor.snapshot().document.manifest.name).toBe('before');
+  } finally {
+    approvals.close();
+    runtime.dispose();
+    await editor.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

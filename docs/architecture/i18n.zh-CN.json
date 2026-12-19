@@ -455,6 +455,7 @@
     "Shares domain document types": "共享领域文档类型",
     "Delegates workspace operations and draft promotion": "委托工作区操作和草稿转正",
     "Validates app server messages": "验证应用服务协议消息",
+    "Routes agent tools into workspace sessions": "将智能体工具调用路由至工作区会话",
     "Consumes versioned editor requests": "处理带版本的编辑请求",
     "Owns model history, transactions and checkpoints": "管理模型历史、事务和检查点",
     "Reconciles read stories on edit": "编辑时同步查询故事",
