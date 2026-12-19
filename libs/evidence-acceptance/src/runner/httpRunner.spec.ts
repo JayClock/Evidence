@@ -1141,3 +1141,21 @@ it('follows a named HAL result across contract-backed dependency stubs', async (
     await rm(workspaceRoot, { recursive: true, force: true });
   }
 });
+it('aborts an in-flight HTTP acceptance run without issuing another request', async () => {
+  const controller = new AbortController();
+  let requests = 0;
+  await fixture(
+    [request(), request({ ref: 'second' })],
+    (_req, res) => {
+      requests++;
+      controller.abort(new Error('cancelled by editor'));
+      res.end();
+    },
+    async (params) => {
+      await expect(
+        runAcceptanceSuite({ ...params, signal: controller.signal }),
+      ).rejects.toThrow('cancelled by editor');
+    },
+  );
+  expect(requests).toBe(1);
+});

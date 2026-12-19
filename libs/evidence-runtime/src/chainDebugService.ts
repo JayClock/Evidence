@@ -1,6 +1,9 @@
 import { buildDelivery } from '@evidence/api';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
-import type { ChainTarget } from '@evidence/acceptance/chainSession';
+import {
+  startChainSession,
+  type ChainTarget,
+} from '@evidence/acceptance/chainSession';
 import type { DomainModelDocument } from '@evidence/schema';
 import {
   readWorkspaceConfig,
@@ -33,9 +36,6 @@ export async function startChainDebug(
       delivery: snapshot,
       execution: { auth: delivery.auth, acceptance },
     },
-  );
-  const { startChainSession } = await import(
-    '@evidence/acceptance/chainSession'
   );
   return startChainSession(
     projection,

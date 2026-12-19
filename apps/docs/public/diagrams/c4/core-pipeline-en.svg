@@ -62,456 +62,450 @@
     <text x="3756" y="2345" text-anchor="middle" fill="#94a3b8" font-size="12.5">delivery/release/ OpenAPI 3.1, acceptan…</text>
   </g>
   <g class="c4-node" data-id="evidence.cli">
-    <rect x="750" y="173" width="320" height="180" rx="12" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
-    <rect x="764" y="183" width="97" height="20" rx="6" fill="#3b82f6" fill-opacity="0.22" stroke="#60a5fa" stroke-opacity="0.5"/>
-    <text x="812.5" y="197" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" letter-spacing="0.05em">CONTAINER</text>
-    <text x="910" y="229" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Evidence CLI</text>
-    <text x="910" y="256" text-anchor="middle" fill="#60a5fa" font-size="13" font-weight="600">[Node.js / cac (apps/cli)]</text>
-    <text x="910" y="279" text-anchor="middle" fill="#94a3b8" font-size="12.5">Thin command shell for init, check,</text>
-    <text x="910" y="296" text-anchor="middle" fill="#94a3b8" font-size="12.5">story, export, test, diff, compile,</text>
-    <text x="910" y="313" text-anchor="middle" fill="#94a3b8" font-size="12.5">inspect, and lineage</text>
+    <rect x="2527" y="173" width="320" height="180" rx="12" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+    <rect x="2541" y="183" width="97" height="20" rx="6" fill="#3b82f6" fill-opacity="0.22" stroke="#60a5fa" stroke-opacity="0.5"/>
+    <text x="2589.5" y="197" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" letter-spacing="0.05em">CONTAINER</text>
+    <text x="2687" y="229" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Evidence CLI</text>
+    <text x="2687" y="256" text-anchor="middle" fill="#60a5fa" font-size="13" font-weight="600">[Node.js / cac (apps/cli)]</text>
+    <text x="2687" y="279" text-anchor="middle" fill="#94a3b8" font-size="12.5">Thin command shell for init, check,</text>
+    <text x="2687" y="296" text-anchor="middle" fill="#94a3b8" font-size="12.5">story, export, test, diff, compile,</text>
+    <text x="2687" y="313" text-anchor="middle" fill="#94a3b8" font-size="12.5">inspect, and lineage</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-delivery-pipeline">
-    <rect x="1440" y="525" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="1454" y="535" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="1502.5" y="549" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
-    <text x="1600" y="581" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-delivery-pipel…</text>
-    <text x="1600" y="608" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / Workspace delivery]</text>
-    <text x="1600" y="631" text-anchor="middle" fill="#94a3b8" font-size="12.5">Scaffolds workspaces, validates and</text>
-    <text x="1600" y="648" text-anchor="middle" fill="#94a3b8" font-size="12.5">publishes API and acceptance artifacts,</text>
-    <text x="1600" y="665" text-anchor="middle" fill="#94a3b8" font-size="12.5">and generates managed CI</text>
+    <rect x="1654" y="525" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1668" y="535" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1716.5" y="549" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="1814" y="581" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-delivery-pipel…</text>
+    <text x="1814" y="608" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / Workspace delivery]</text>
+    <text x="1814" y="631" text-anchor="middle" fill="#94a3b8" font-size="12.5">Scaffolds workspaces, validates and</text>
+    <text x="1814" y="648" text-anchor="middle" fill="#94a3b8" font-size="12.5">publishes API and acceptance artifacts,</text>
+    <text x="1814" y="665" text-anchor="middle" fill="#94a3b8" font-size="12.5">and generates managed CI</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-canvas-interaction">
-    <rect x="574" y="2197" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="588" y="2207" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="636.5" y="2221" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
-    <text x="734" y="2253" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-canvas-interac…</text>
-    <text x="734" y="2280" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / libavoid-js]</text>
-    <text x="734" y="2303" text-anchor="middle" fill="#94a3b8" font-size="12.5">DOM-free fulfillment swimlane layout,</text>
-    <text x="734" y="2320" text-anchor="middle" fill="#94a3b8" font-size="12.5">connector routing, and story overlay</text>
-    <text x="734" y="2337" text-anchor="middle" fill="#94a3b8" font-size="12.5">geometry</text>
+    <rect x="830" y="2197" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="844" y="2207" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="892.5" y="2221" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="990" y="2253" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-canvas-interac…</text>
+    <text x="990" y="2280" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / libavoid-js]</text>
+    <text x="990" y="2303" text-anchor="middle" fill="#94a3b8" font-size="12.5">DOM-free fulfillment swimlane layout,</text>
+    <text x="990" y="2320" text-anchor="middle" fill="#94a3b8" font-size="12.5">connector routing, and story overlay</text>
+    <text x="990" y="2337" text-anchor="middle" fill="#94a3b8" font-size="12.5">geometry</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-acceptance">
-    <rect x="1440" y="856" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="1454" y="866" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="1502.5" y="880" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
-    <text x="1600" y="912" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-acceptance</text>
-    <text x="1600" y="939" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / Playwright + Hono + Prism +…</text>
-    <text x="1600" y="962" text-anchor="middle" fill="#94a3b8" font-size="12.5">Renders Bruno suites and slice</text>
-    <text x="1600" y="979" text-anchor="middle" fill="#94a3b8" font-size="12.5">dependencies, runs HTTP checks against</text>
-    <text x="1600" y="996" text-anchor="middle" fill="#94a3b8" font-size="12.5">stubs or services and detects contract…</text>
+    <rect x="2025" y="856" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2039" y="866" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2087.5" y="880" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="2185" y="912" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-acceptance</text>
+    <text x="2185" y="939" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / Playwright + Hono + Prism +…</text>
+    <text x="2185" y="962" text-anchor="middle" fill="#94a3b8" font-size="12.5">Renders Bruno suites and slice</text>
+    <text x="2185" y="979" text-anchor="middle" fill="#94a3b8" font-size="12.5">dependencies, runs HTTP checks against</text>
+    <text x="2185" y="996" text-anchor="middle" fill="#94a3b8" font-size="12.5">stubs or services and detects contract…</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-acceptance-compiler">
-    <rect x="2061" y="1187" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="2075" y="1197" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="2123.5" y="1211" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
-    <text x="2221" y="1243" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-acceptance-com…</text>
-    <text x="2221" y="1270" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / In-memory story…</text>
-    <text x="2221" y="1293" text-anchor="middle" fill="#94a3b8" font-size="12.5">Compiles fixture GETs, domain lifecycles,</text>
-    <text x="2221" y="1310" text-anchor="middle" fill="#94a3b8" font-size="12.5">cross-context journeys and negative checks</text>
+    <rect x="1367" y="1187" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1381" y="1197" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1429.5" y="1211" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="1527" y="1243" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-acceptance-com…</text>
+    <text x="1527" y="1270" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / In-memory story…</text>
+    <text x="1527" y="1293" text-anchor="middle" fill="#94a3b8" font-size="12.5">Compiles fixture GETs, domain lifecycles,</text>
+    <text x="1527" y="1310" text-anchor="middle" fill="#94a3b8" font-size="12.5">cross-context journeys and negative checks</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-api">
-    <rect x="2011" y="1518" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="2025" y="1528" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="2073.5" y="1542" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
-    <text x="2171" y="1574" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-api</text>
-    <text x="2171" y="1601" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js + Browser-Safe / OpenAPI 3.1]</text>
-    <text x="2171" y="1624" text-anchor="middle" fill="#94a3b8" font-size="12.5">Projects selected domain writes, read</text>
-    <text x="2171" y="1641" text-anchor="middle" fill="#94a3b8" font-size="12.5">contracts, HAL links and OpenAPI</text>
-    <text x="2171" y="1658" text-anchor="middle" fill="#94a3b8" font-size="12.5">examples</text>
+    <rect x="1519" y="1518" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1533" y="1528" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1581.5" y="1542" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="1679" y="1574" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-api</text>
+    <text x="1679" y="1601" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js + Browser-Safe / OpenAPI 3.1]</text>
+    <text x="1679" y="1624" text-anchor="middle" fill="#94a3b8" font-size="12.5">Projects selected domain writes, read</text>
+    <text x="1679" y="1641" text-anchor="middle" fill="#94a3b8" font-size="12.5">contracts, HAL links and OpenAPI</text>
+    <text x="1679" y="1658" text-anchor="middle" fill="#94a3b8" font-size="12.5">examples</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-model-session">
-    <rect x="2350" y="1866" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="2364" y="1876" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="2412.5" y="1890" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
-    <text x="2510" y="1922" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-session</text>
-    <text x="2510" y="1949" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Immer / RFC 6902]</text>
-    <text x="2510" y="1972" text-anchor="middle" fill="#94a3b8" font-size="12.5">Typed model operators, atomic patch</text>
-    <text x="2510" y="1989" text-anchor="middle" fill="#94a3b8" font-size="12.5">transactions, undo and redo, and editor</text>
-    <text x="2510" y="2006" text-anchor="middle" fill="#94a3b8" font-size="12.5">selection</text>
+    <rect x="2065" y="1866" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2079" y="1876" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2127.5" y="1890" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="2225" y="1922" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-session</text>
+    <text x="2225" y="1949" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Immer / RFC 6902]</text>
+    <text x="2225" y="1972" text-anchor="middle" fill="#94a3b8" font-size="12.5">Typed model operators, atomic patch</text>
+    <text x="2225" y="1989" text-anchor="middle" fill="#94a3b8" font-size="12.5">transactions, undo and redo, and editor</text>
+    <text x="2225" y="2006" text-anchor="middle" fill="#94a3b8" font-size="12.5">selection</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-model-io">
-    <rect x="822" y="1866" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="836" y="1876" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="884.5" y="1890" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
-    <text x="982" y="1922" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-io</text>
-    <text x="982" y="1949" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / Workspace Adapter]</text>
-    <text x="982" y="1972" text-anchor="middle" fill="#94a3b8" font-size="12.5">Discovers and watches workspaces,</text>
-    <text x="982" y="1989" text-anchor="middle" fill="#94a3b8" font-size="12.5">validates config, and publishes managed</text>
-    <text x="982" y="2006" text-anchor="middle" fill="#94a3b8" font-size="12.5">files under locks</text>
+    <rect x="1039" y="1866" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1053" y="1876" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1101.5" y="1890" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="1199" y="1922" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-io</text>
+    <text x="1199" y="1949" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / Workspace Adapter]</text>
+    <text x="1199" y="1972" text-anchor="middle" fill="#94a3b8" font-size="12.5">Discovers and watches workspaces,</text>
+    <text x="1199" y="1989" text-anchor="middle" fill="#94a3b8" font-size="12.5">validates config, and publishes managed</text>
+    <text x="1199" y="2006" text-anchor="middle" fill="#94a3b8" font-size="12.5">files under locks</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-fulfillment">
-    <rect x="1537" y="2197" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="1551" y="2207" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="1599.5" y="2221" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
-    <text x="1697" y="2253" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-fulfillment</text>
-    <text x="1697" y="2280" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / In-memory fulfillment…</text>
-    <text x="1697" y="2303" text-anchor="middle" fill="#94a3b8" font-size="12.5">Replays immutable evidence and validates</text>
-    <text x="1697" y="2320" text-anchor="middle" fill="#94a3b8" font-size="12.5">mutable aggregate snapshots with CEL and</text>
-    <text x="1697" y="2337" text-anchor="middle" fill="#94a3b8" font-size="12.5">strong ETags</text>
+    <rect x="1855" y="2197" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1869" y="2207" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1917.5" y="2221" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="2015" y="2253" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-fulfillment</text>
+    <text x="2015" y="2280" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / In-memory fulfillment…</text>
+    <text x="2015" y="2303" text-anchor="middle" fill="#94a3b8" font-size="12.5">Replays immutable evidence and validates</text>
+    <text x="2015" y="2320" text-anchor="middle" fill="#94a3b8" font-size="12.5">mutable aggregate snapshots with CEL and</text>
+    <text x="2015" y="2337" text-anchor="middle" fill="#94a3b8" font-size="12.5">strong ETags</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-model-core">
-    <rect x="1316" y="2528" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="1330" y="2538" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="1378.5" y="2552" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
-    <text x="1476" y="2584" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-core</text>
-    <text x="1476" y="2611" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / CEL]</text>
-    <text x="1476" y="2634" text-anchor="middle" fill="#94a3b8" font-size="12.5">Derives aggregate trees and owner roles,</text>
-    <text x="1476" y="2651" text-anchor="middle" fill="#94a3b8" font-size="12.5">checks the model and projects business</text>
-    <text x="1476" y="2668" text-anchor="middle" fill="#94a3b8" font-size="12.5">stories</text>
+    <rect x="1510" y="2528" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1524" y="2538" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1572.5" y="2552" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="1670" y="2584" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-core</text>
+    <text x="1670" y="2611" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / CEL]</text>
+    <text x="1670" y="2634" text-anchor="middle" fill="#94a3b8" font-size="12.5">Derives aggregate trees and owner roles,</text>
+    <text x="1670" y="2651" text-anchor="middle" fill="#94a3b8" font-size="12.5">checks the model and projects business</text>
+    <text x="1670" y="2668" text-anchor="middle" fill="#94a3b8" font-size="12.5">stories</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-cel">
-    <rect x="1907" y="2859" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="1921" y="2869" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="1969.5" y="2883" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
-    <text x="2067" y="2915" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-cel</text>
-    <text x="2067" y="2942" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / @marcbachmann/cel-js]</text>
-    <text x="2067" y="2965" text-anchor="middle" fill="#94a3b8" font-size="12.5">Native CEL AST analysis, scoped</text>
-    <text x="2067" y="2982" text-anchor="middle" fill="#94a3b8" font-size="12.5">identifier resolution, bigint-safe</text>
-    <text x="2067" y="2999" text-anchor="middle" fill="#94a3b8" font-size="12.5">evaluation, and transient example oracle</text>
+    <rect x="2666" y="2859" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2680" y="2869" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2728.5" y="2883" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="2826" y="2915" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-cel</text>
+    <text x="2826" y="2942" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / @marcbachmann/cel-js]</text>
+    <text x="2826" y="2965" text-anchor="middle" fill="#94a3b8" font-size="12.5">Native CEL AST analysis, scoped</text>
+    <text x="2826" y="2982" text-anchor="middle" fill="#94a3b8" font-size="12.5">identifier resolution, bigint-safe</text>
+    <text x="2826" y="2999" text-anchor="middle" fill="#94a3b8" font-size="12.5">evaluation, and transient example oracle</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-schema">
-    <rect x="1525" y="3190" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="1539" y="3200" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="1587.5" y="3214" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
-    <text x="1685" y="3246" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-schema</text>
-    <text x="1685" y="3273" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Zod / canonical JSON]</text>
-    <text x="1685" y="3296" text-anchor="middle" fill="#94a3b8" font-size="12.5">FM AST schemas, syntax &amp; strict semantic</text>
-    <text x="1685" y="3313" text-anchor="middle" fill="#94a3b8" font-size="12.5">validators, primitives, and domain queries</text>
+    <rect x="2003" y="3190" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2017" y="3200" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2065.5" y="3214" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="2163" y="3246" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-schema</text>
+    <text x="2163" y="3273" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Zod / canonical JSON]</text>
+    <text x="2163" y="3296" text-anchor="middle" fill="#94a3b8" font-size="12.5">FM AST schemas, syntax &amp; strict semantic</text>
+    <text x="2163" y="3313" text-anchor="middle" fill="#94a3b8" font-size="12.5">validators, primitives, and domain queries</text>
   </g>
   <g class="c4-edge" data-id="hmk309">
-    <path d="M 1070 275 C 1443 300, 2363 371, 2657 464 C 2921 548, 3066 516, 3210 753 C 3223 774, 3214 784, 3210 808 C 3190 936, 3140 957, 3119 1084 C 3046 1542, 3235 1657, 3235 2121 C 3235 2121, 3235 2121, 3235 2950 C 3235 3230, 2257 3273, 1855 3279" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="3178.5" y="1758.5" width="220" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="3288.5" y="1776.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates FM documents and</text>
-    <text x="3288.5" y="1794.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">schemas</text>
+    <path d="M 2744 353 C 2815 465, 2932 668, 2998 856 C 3186 1396, 3235 1549, 3235 2121 C 3235 2121, 3235 2121, 3235 2950 C 3235 3023, 2996 3141, 2992 3142 C 2774 3226, 2505 3259, 2333 3271" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="3202.5" y="1758.5" width="220" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3312.5" y="1776.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates FM documents and</text>
+    <text x="3312.5" y="1794.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">schemas</text>
   </g>
   <g class="c4-edge" data-id="1sq1vn5">
-    <path d="M 1964 3039 C 1912 3084, 1849 3138, 1796 3184" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1865.5" y="3091.5" width="238" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1984.5" y="3109.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads FM AST, rule bindings,</text>
-    <text x="1984.5" y="3127.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">and value types</text>
+    <path d="M 2666 3030 C 2565 3080, 2435 3144, 2332 3195" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2501.5" y="3091.5" width="238" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2620.5" y="3109.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads FM AST, rule bindings,</text>
+    <text x="2620.5" y="3127.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">and value types</text>
   </g>
   <g class="c4-edge" data-id="1gffm29">
-    <path d="M 750 308 C 675 338, 594 387, 557 464 C 432 730, 451 1488, 451 1781 C 451 1781, 451 1781, 451 2288 C 451 2681, 924 2418, 1301 2528 C 1303 2529, 1305 2530, 1307 2530" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="425.5" y="1419.5" width="261" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="556" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs FM check, story</text>
-    <text x="556" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">projection, compile, and lineage</text>
+    <path d="M 2527 267 C 2054 277, 689 319, 557 464 C 360 682, 451 1488, 451 1781 C 451 1781, 451 1781, 451 2288 C 451 2516, 1225 2474, 1446 2528 C 1464 2533, 1482 2538, 1500 2544" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="414.5" y="1419.5" width="261" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="545" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs FM check, story</text>
+    <text x="545" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">projection, compile, and lineage</text>
   </g>
   <g class="c4-edge" data-id="odfbr6">
-    <path d="M 1473 2708 C 1473 2795, 1481 2930, 1521 3039 C 1540 3090, 1572 3141, 1602 3182" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1486" y="2925.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1595" y="2943.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates model syntax and</text>
-    <text x="1595" y="2961.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">semantics</text>
+    <path d="M 1691 2708 C 1716 2798, 1764 2939, 1842 3039 C 1886 3096, 1946 3145, 2002 3185" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1807" y="2925.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1916" y="2943.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates model syntax and</text>
+    <text x="1916" y="2961.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">semantics</text>
   </g>
   <g class="c4-edge" data-id="10kz9ix">
-    <path d="M 1636 2662 C 1703 2684, 1780 2715, 1843 2756 C 1872 2775, 1872 2788, 1897 2811 C 1912 2825, 1929 2839, 1945 2853" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1853.5" y="2760.5" width="236" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1971.5" y="2778.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Compiles/evaluates CEL rules</text>
-    <text x="1971.5" y="2796.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">and lineage</text>
+    <path d="M 1830 2640 C 1966 2661, 2167 2698, 2335 2756 C 2386 2774, 2394 2790, 2444 2811 C 2513 2841, 2590 2869, 2657 2893" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2400.5" y="2760.5" width="236" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2518.5" y="2778.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Compiles/evaluates CEL rules</text>
+    <text x="2518.5" y="2796.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">and lineage</text>
   </g>
   <g class="c4-edge" data-id="jfkyq2">
-    <path d="M 750 352 C 663 412, 572 502, 572 614 C 572 614, 572 614, 572 1113 C 572 1226, 505 1276, 572 1367 C 614 1424, 681 1359, 723 1415 C 737 1435, 735 1449, 723 1470 C 703 1506, 666 1483, 646 1518 C 559 1676, 677 2089, 748 2149 C 809 2202, 1394 2180, 1473 2197 C 1491 2201, 1509 2207, 1527 2213" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <path d="M 2527 274 C 2034 306, 572 416, 572 614 C 572 614, 572 614, 572 1113 C 572 1226, 505 1276, 572 1367 C 614 1424, 681 1359, 723 1415 C 737 1435, 726 1446, 723 1470 C 721 1492, 715 1497, 713 1518 C 689 1756, 631 1886, 807 2046 C 1093 2308, 1286 2116, 1665 2197 C 1724 2210, 1788 2226, 1845 2241" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
     <rect x="525.5" y="1253.5" width="258" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
     <text x="654.5" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Checks offline rehearsal in CLI</text>
     <text x="654.5" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">story tests</text>
   </g>
   <g class="c4-edge" data-id="oo5hsp">
-    <path d="M 1787 2377 C 1797 2392, 1807 2408, 1813 2425 C 1821 2448, 1819 2457, 1813 2480 C 1781 2614, 1703 2622, 1671 2756 C 1660 2801, 1676 2814, 1680 2859 C 1691 2969, 1691 3095, 1689 3180" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1649" y="2760.5" width="203" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1750.5" y="2778.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads fulfillment facts,</text>
-    <text x="1750.5" y="2796.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">inputs, and story ASTs</text>
+    <path d="M 2128 2377 C 2140 2392, 2151 2408, 2158 2425 C 2168 2448, 2158 2456, 2158 2480 C 2157 2603, 2154 2634, 2153 2756 C 2152 2904, 2156 3075, 2159 3180" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2131" y="2760.5" width="203" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2232.5" y="2778.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads fulfillment facts,</text>
+    <text x="2232.5" y="2796.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">inputs, and story ASTs</text>
   </g>
   <g class="c4-edge" data-id="a6tqa">
-    <path d="M 1808 2377 C 1822 2392, 1834 2408, 1843 2425 C 1904 2538, 1808 2613, 1893 2708 C 1943 2764, 2008 2698, 2055 2756 C 2061 2764, 2064 2806, 2066 2849" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1848.5" y="2594.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1972" y="2612.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Evaluates and analyzes sandbox</text>
-    <text x="1972" y="2630.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">rule examples</text>
+    <path d="M 2175 2358 C 2295 2412, 2448 2484, 2502 2528 C 2533 2554, 2669 2735, 2755 2851" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2601.5" y="2594.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2725" y="2612.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Evaluates and analyzes sandbox</text>
+    <text x="2725" y="2630.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">rule examples</text>
   </g>
   <g class="c4-edge" data-id="hy3lw1">
-    <path d="M 1638 2377 C 1608 2421, 1572 2475, 1541 2520" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1575.5" y="2429.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1699" y="2447.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads graphs, story steps, and</text>
-    <text x="1699" y="2465.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">rule evaluation primitives</text>
+    <path d="M 1855 2339 C 1811 2360, 1766 2388, 1733 2425 C 1710 2452, 1696 2486, 1686 2519" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1708.5" y="2429.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1832" y="2447.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads graphs, story steps, and</text>
+    <text x="1832" y="2465.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">rule evaluation primitives</text>
   </g>
   <g class="c4-edge" data-id="18a7ddz">
-    <path d="M 2566 2046 C 2624 2150, 2701 2328, 2657 2480 C 2550 2854, 2438 2979, 2085 3142 C 2011 3177, 1927 3207, 1854 3230" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2604.5" y="2594.5" width="236" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2722.5" y="2612.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates ASTs, patches, and</text>
-    <text x="2722.5" y="2630.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">semantics</text>
+    <path d="M 2357 2046 C 2405 2086, 2453 2138, 2479 2197 C 2511 2271, 2510 2304, 2479 2377 C 2442 2466, 2364 2441, 2326 2528 C 2276 2644, 2343 2687, 2321 2811 C 2298 2943, 2245 3088, 2206 3181" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2289.5" y="2594.5" width="236" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2407.5" y="2612.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates ASTs, patches, and</text>
+    <text x="2407.5" y="2630.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">semantics</text>
   </g>
   <g class="c4-edge" data-id="17ltbj0">
-    <path d="M 2545 2046 C 2561 2091, 2578 2146, 2586 2197 C 2598 2276, 2630 2310, 2586 2377 C 2558 2421, 2511 2384, 2479 2425 C 2374 2563, 2528 2676, 2419 2811 C 2374 2867, 2303 2901, 2237 2920" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2462" y="2429.5" width="203" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2563.5" y="2447.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Checks and rewrites rule</text>
-    <text x="2563.5" y="2465.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">expressions during edits</text>
+    <path d="M 2385 2028 C 2400 2034, 2415 2040, 2430 2046 C 2485 2069, 2513 2051, 2554 2094 C 2679 2227, 2561 2356, 2694 2480 C 2738 2521, 2785 2480, 2819 2528 C 2884 2622, 2873 2758, 2853 2850" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2677" y="2429.5" width="203" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2778.5" y="2447.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Checks and rewrites rule</text>
+    <text x="2778.5" y="2465.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">expressions during edits</text>
   </g>
   <g class="c4-edge" data-id="levirz">
-    <path d="M 2365 2046 C 2297 2090, 2216 2144, 2146 2197 C 1996 2313, 1990 2382, 1829 2480 C 1772 2515, 1706 2544, 1646 2566" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2112.5" y="2263.5" width="249" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2237" y="2281.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Queries DomainGraph and guards</text>
-    <text x="2237" y="2299.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">story dependencies</text>
+    <path d="M 2274 2046 C 2281 2062, 2286 2078, 2290 2094 C 2295 2118, 2294 2125, 2290 2149 C 2262 2306, 2275 2380, 2151 2480 C 2063 2552, 1940 2586, 1840 2602" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2248.5" y="2263.5" width="249" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2373" y="2281.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Queries DomainGraph and guards</text>
+    <text x="2373" y="2299.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">story dependencies</text>
   </g>
   <g class="c4-edge" data-id="1y4n0hg">
-    <path d="M 2350 2007 C 2297 2021, 2237 2036, 2181 2046 C 2124 2057, 1697 2051, 1658 2094 C 1635 2120, 1636 2155, 1646 2188" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1628" y="2098.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1751.5" y="2116.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Recomputes route bindings when</text>
-    <text x="1751.5" y="2134.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">an entity key changes</text>
+    <path d="M 2131 2046 C 2118 2062, 2105 2078, 2094 2094 C 2075 2123, 2060 2157, 2047 2188" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2064" y="2098.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2187.5" y="2116.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Recomputes route bindings when</text>
+    <text x="2187.5" y="2134.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">an entity key changes</text>
   </g>
   <g class="c4-edge" data-id="1ism51g">
-    <path d="M 696 2377 C 656 2482, 604 2661, 643 2811 C 685 2974, 688 3046, 825 3142 C 933 3219, 1297 3255, 1515 3270" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="621.5" y="2760.5" width="225" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="734" y="2778.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads entity kinds, context</text>
-    <text x="734" y="2796.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">boundaries, and flows</text>
+    <path d="M 973 2377 C 969 2410, 967 2447, 972 2480 C 1020 2797, 994 2959, 1257 3142 C 1373 3223, 1764 3258, 1993 3271" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="998.5" y="2760.5" width="225" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1111" y="2778.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads entity kinds, context</text>
+    <text x="1111" y="2796.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">boundaries, and flows</text>
   </g>
   <g class="c4-edge" data-id="1vgre18">
-    <path d="M 788 2377 C 815 2415, 853 2456, 897 2480 C 1044 2560, 1109 2484, 1271 2528 C 1283 2532, 1294 2535, 1306 2539" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="861.5" y="2429.5" width="249" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="986" y="2447.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Projects DomainGraph and story</text>
-    <text x="986" y="2465.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">traces into lanes</text>
+    <path d="M 980 2377 C 981 2414, 990 2454, 1017 2480 C 1086 2547, 1353 2505, 1446 2528 C 1464 2533, 1482 2538, 1500 2545" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="981.5" y="2429.5" width="249" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1106" y="2447.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Projects DomainGraph and story</text>
+    <text x="1106" y="2465.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">traces into lanes</text>
   </g>
   <g class="c4-edge" data-id="1x4egvg">
-    <path d="M 877 353 C 823 510, 722 848, 743 1139 C 745 1161, 748 1166, 750 1187 C 756 1267, 758 1288, 750 1367 C 748 1389, 744 1394, 740 1415 C 735 1440, 741 1448, 730 1470 C 716 1497, 694 1491, 683 1518 C 653 1592, 656 1623, 683 1698 C 707 1764, 760 1819, 815 1860" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="694.5" y="1088.5" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="822" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Discovers workspaces and writes</text>
-    <text x="822" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">derived files</text>
+    <path d="M 2527 284 C 2317 313, 1938 372, 1624 464 C 1293 561, 1160 522, 905 753 C 782 865, 772 923, 732 1084 C 726 1108, 728 1115, 732 1139 C 736 1162, 746 1165, 750 1187 C 764 1266, 758 1288, 750 1367 C 748 1389, 742 1394, 740 1415 C 731 1499, 716 1650, 745 1698 C 754 1713, 905 1797, 1030 1865" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="683.5" y="1088.5" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="811" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Discovers workspaces and writes</text>
+    <text x="811" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">derived files</text>
   </g>
   <g class="c4-edge" data-id="1vbn2vz">
-    <path d="M 1005 2046 C 1029 2140, 1066 2292, 1090 2425 C 1113 2550, 1074 2594, 1128 2708 C 1222 2910, 1417 3083, 1550 3184" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1087" y="2594.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1207" y="2612.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates manifests and model</text>
-    <text x="1207" y="2630.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">files on load</text>
+    <path d="M 1230 2046 C 1250 2112, 1273 2204, 1273 2286 C 1273 2286, 1273 2286, 1273 2950 C 1273 3102, 1735 3206, 1993 3252" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1232" y="2594.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1352" y="2612.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates manifests and model</text>
+    <text x="1352" y="2630.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">files on load</text>
   </g>
   <g class="c4-edge" data-id="lj1l3r">
-    <path d="M 1057 2046 C 1070 2062, 1083 2079, 1095 2094 C 1208 2240, 1333 2414, 1408 2520" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1285" y="2263.5" width="195" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1382.5" y="2281.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Serializes and parses .</text>
-    <text x="1382.5" y="2299.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">evidence/model trees</text>
+    <path d="M 1262 2046 C 1350 2170, 1510 2393, 1601 2520" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1476" y="2263.5" width="195" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1573.5" y="2281.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Serializes and parses .</text>
+    <text x="1573.5" y="2299.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">evidence/model trees</text>
   </g>
   <g class="c4-edge" data-id="r79y0z">
-    <path d="M 2331 1667 C 2470 1720, 2655 1801, 2700 1866 C 2855 2094, 2671 2228, 2779 2480 C 2790 2506, 2809 2503, 2818 2528 C 2845 2604, 2853 2636, 2818 2708 C 2640 3076, 2125 3211, 1855 3257" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2731" y="2429.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2851" y="2447.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates documents and value</text>
-    <text x="2851" y="2465.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">schemas</text>
+    <path d="M 1613 1698 C 1604 1713, 1597 1730, 1592 1746 C 1573 1813, 1538 1967, 1595 2046 C 1632 2098, 1688 2047, 1731 2094 C 1748 2113, 1737 2125, 1744 2149 C 1774 2253, 1751 2300, 1825 2377 C 1864 2418, 1905 2383, 1942 2425 C 1992 2483, 2098 2968, 2143 3181" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1921" y="2429.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2041" y="2447.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates documents and value</text>
+    <text x="2041" y="2465.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">schemas</text>
   </g>
   <g class="c4-edge" data-id="av9060">
-    <path d="M 2212 1698 C 2218 1714, 2224 1731, 2228 1746 C 2237 1778, 2232 1787, 2239 1818 C 2290 2066, 2395 2131, 2339 2377 C 2299 2554, 2197 2741, 2130 2851" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2319" y="2263.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2439" y="2281.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Inspects rule derivations for</text>
-    <text x="2439" y="2299.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">readOnly field origins</text>
+    <path d="M 1839 1672 C 1870 1682, 1902 1691, 1933 1698 C 2029 1720, 2294 1687, 2372 1746 C 2486 1833, 2394 1941, 2492 2046 C 2525 2082, 2554 2062, 2590 2094 C 2700 2194, 2655 2280, 2766 2377 C 2805 2411, 2844 2382, 2872 2425 C 2956 2553, 2910 2738, 2869 2850" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2730" y="2263.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2850" y="2281.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Inspects rule derivations for</text>
+    <text x="2850" y="2299.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">readOnly field origins</text>
   </g>
   <g class="c4-edge" data-id="1ww218r">
-    <path d="M 2194 1698 C 2221 1809, 2256 1992, 2218 2046 C 2183 2097, 2142 2065, 2087 2094 C 2019 2131, 1992 2135, 1946 2197 C 1897 2266, 1934 2307, 1887 2377 C 1869 2404, 1850 2398, 1832 2425 C 1818 2447, 1831 2462, 1813 2480 C 1768 2528, 1705 2559, 1646 2580" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2068" y="2098.5" width="224" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2180" y="2116.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Builds DomainGraph and</text>
-    <text x="2180" y="2134.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">evaluates contract topology</text>
+    <path d="M 1530 1698 C 1515 1713, 1501 1729, 1490 1746 C 1473 1774, 1487 1787, 1480 1818 C 1475 1840, 1469 1844, 1466 1866 C 1448 1994, 1430 2068, 1530 2149 C 1580 2189, 1628 2146, 1665 2197 C 1674 2210, 1673 2398, 1672 2518" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1511" y="2098.5" width="224" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1623" y="2116.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Builds DomainGraph and</text>
+    <text x="1623" y="2134.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">evaluates contract topology</text>
   </g>
   <g class="c4-edge" data-id="1jl941c">
-    <path d="M 2110 1698 C 2026 1819, 1881 2023, 1845 2046 C 1761 2101, 1687 2016, 1624 2094 C 1602 2122, 1608 2156, 1623 2189" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1983" y="1932.5" width="224" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2095" y="1950.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Projects canonical routes,</text>
-    <text x="2095" y="1968.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">field origins, and runtime…</text>
+    <path d="M 1628 1698 C 1622 1714, 1616 1730, 1612 1746 C 1592 1835, 1635 2029, 1648 2046 C 1675 2084, 1701 2070, 1741 2094 C 1790 2124, 1842 2159, 1887 2192" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1644" y="1932.5" width="224" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1756" y="1950.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Projects canonical routes,</text>
+    <text x="1756" y="1968.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">field origins, and runtime…</text>
   </g>
   <g class="c4-edge" data-id="cqukby">
-    <path d="M 2216 1698 C 2241 1746, 2271 1799, 2290 1818 C 2306 1835, 2323 1850, 2342 1863" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="2255" y="1758.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2378.5" y="1776.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Edits models in projection and</text>
-    <text x="2378.5" y="1794.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">hypermedia tests</text>
+    <path d="M 1839 1651 C 1959 1684, 2107 1726, 2130 1746 C 2163 1775, 2185 1818, 2200 1857" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="2146" y="1758.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2269.5" y="1776.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Edits models in projection and</text>
+    <text x="2269.5" y="1794.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">hypermedia tests</text>
   </g>
   <g class="c4-edge" data-id="pfp6xi">
-    <path d="M 2011 1644 C 1935 1665, 1846 1698, 1775 1746 C 1740 1770, 1751 1799, 1714 1818 C 1505 1927, 1415 1808, 1187 1866 C 1175 1869, 1164 1873, 1152 1877" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1733" y="1758" width="250" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1858" y="1776" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads and writes generated</text>
-    <text x="1858" y="1794" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">OpenAPI files through managed…</text>
-  </g>
-  <g class="c4-edge" data-id="1hj16un">
-    <path d="M 1070 277 C 1515 315, 2749 447, 2985 753 C 3170 993, 2668 1163, 2391 1237" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2981.5" y="757.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="3105" y="775.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Shares tier and rule names for</text>
-    <text x="3105" y="793.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">filters and reports</text>
+    <path d="M 1519 1681 C 1504 1687, 1489 1693, 1474 1698 C 1400 1725, 1364 1696, 1303 1746 C 1284 1762, 1259 1811, 1239 1857" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1261" y="1758" width="250" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1386" y="1776" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads and writes generated</text>
+    <text x="1386" y="1794" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">OpenAPI files through managed…</text>
   </g>
   <g class="c4-edge" data-id="1wzdhoc">
-    <path d="M 2381 1352 C 2409 1370, 2437 1391, 2459 1415 C 2477 1435, 2463 1453, 2484 1470 C 2552 1527, 2614 1456, 2678 1518 C 2777 1615, 2724 1685, 2761 1818 C 2840 2100, 2939 2159, 2939 2452 C 2939 2452, 2939 2452, 2939 2950 C 2939 3172, 2198 3247, 1855 3270" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2885" y="2263.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="3005" y="2281.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads model, story, and value</text>
-    <text x="3005" y="2299.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">schemas</text>
+    <path d="M 1367 1361 C 1362 1364, 1357 1366, 1352 1367 C 1266 1399, 1240 1392, 1152 1415 C 1068 1438, 1049 1450, 965 1470 C 852 1498, 786 1432, 707 1518 C 700 1526, 634 2276, 634 2286 C 634 2286, 634 2286, 634 2950 C 634 3226, 1594 3271, 1993 3278" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="589" y="2263.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="709" y="2281.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads model, story, and value</text>
+    <text x="709" y="2299.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">schemas</text>
   </g>
   <g class="c4-edge" data-id="jf5s6s">
-    <path d="M 2061 1367 C 1960 1425, 1845 1495, 1831 1518 C 1821 1536, 1835 1684, 1821 1698 C 1767 1757, 1536 1713, 1463 1746 C 1454 1751, 1329 1857, 1325 1866 C 1292 1939, 1295 1972, 1325 2046 C 1360 2133, 1436 2111, 1471 2197 C 1514 2301, 1507 2431, 1495 2519" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1304.5" y="1932.5" width="202" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1405.5" y="1950.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Resolves story traces,</text>
-    <text x="1405.5" y="1968.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">fixtures, and assertions</text>
+    <path d="M 1367 1349 C 1298 1380, 1232 1410, 1225 1415 C 1102 1514, 1113 1578, 1011 1698 C 944 1777, 889 1770, 850 1866 C 820 1941, 805 1980, 850 2046 C 951 2196, 1085 2086, 1227 2197 C 1305 2258, 1288 2307, 1357 2377 C 1409 2430, 1472 2481, 1529 2523" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="829.5" y="1932.5" width="202" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="930.5" y="1950.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Resolves story traces,</text>
+    <text x="930.5" y="1968.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">fixtures, and assertions</text>
   </g>
   <g class="c4-edge" data-id="5n3e3z">
-    <path d="M 2127 1367 C 2081 1411, 2027 1466, 1981 1518 C 1914 1594, 1930 1648, 1842 1698 C 1773 1738, 1541 1687, 1489 1746 C 1468 1771, 1484 1787, 1489 1818 C 1501 1895, 1559 2081, 1594 2149 C 1601 2163, 1609 2176, 1618 2189" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1466.5" y="1758.5" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1594" y="1776.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Rehearses fulfillment scenarios</text>
-    <text x="1594" y="1794.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">and candidate negative flows</text>
+    <path d="M 1526 1367 C 1526 1414, 1528 1462, 1535 1470 C 1636 1582, 1771 1405, 1869 1518 C 1921 1579, 1918 1635, 1869 1698 C 1815 1768, 1731 1677, 1677 1746 C 1657 1772, 1657 1793, 1677 1818 C 1733 1890, 1808 1805, 1875 1866 C 1923 1910, 1968 2078, 1994 2188" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1654.5" y="1758.5" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1782" y="1776.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Rehearses fulfillment scenarios</text>
+    <text x="1782" y="1794.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">and candidate negative flows</text>
   </g>
   <g class="c4-edge" data-id="19qauwh">
-    <path d="M 2381 1360 C 2401 1376, 2419 1394, 2432 1415 C 2478 1487, 2498 1721, 2505 1856" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="2469.5" y="1584.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2578.5" y="1602.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Exercises model changes in</text>
-    <text x="2578.5" y="1620.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">projection tests</text>
+    <path d="M 1687 1336 C 1737 1358, 1791 1384, 1837 1415 C 1987 1516, 1968 1615, 2128 1698 C 2225 1749, 2300 1662, 2370 1746 C 2399 1782, 2381 1823, 2349 1859" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="2105.5" y="1584.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2214.5" y="1602.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Exercises model changes in</text>
+    <text x="2214.5" y="1620.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">projection tests</text>
   </g>
   <g class="c4-edge" data-id="gs402x">
-    <path d="M 2061 1362 C 2056 1364, 2051 1366, 2046 1367 C 1945 1403, 1909 1375, 1810 1415 C 1733 1447, 1715 1463, 1653 1518 C 1575 1588, 1585 1634, 1503 1698 C 1445 1744, 1280 1823, 1151 1881" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="1631" y="1584.5" width="203" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1732.5" y="1602.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Loads model examples for</text>
-    <text x="1732.5" y="1620.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">compiler tests</text>
+    <path d="M 1367 1348 C 1323 1371, 1283 1395, 1269 1415 C 1178 1547, 1177 1740, 1186 1856" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="1194" y="1584.5" width="203" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1295.5" y="1602.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Loads model examples for</text>
+    <text x="1295.5" y="1620.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">compiler tests</text>
   </g>
   <g class="c4-edge" data-id="hnjlo5">
-    <path d="M 2208 1367 C 2201 1411, 2193 1463, 2186 1508" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2184.5" y="1419.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2308" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Consumes browser-safe delivery</text>
-    <text x="2308" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">routes and hypermedia types</text>
+    <path d="M 1367 1342 C 1307 1375, 1261 1420, 1296 1470 C 1303 1480, 1410 1518, 1509 1551" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1281.5" y="1419.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1405" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Consumes browser-safe delivery</text>
+    <text x="1405" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">routes and hypermedia types</text>
   </g>
   <g class="c4-edge" data-id="wni49t">
-    <path d="M 967 353 C 1030 447, 1137 597, 1252 705 C 1309 759, 1379 810, 1442 851" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1227.5" y="591.5" width="207" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1331" y="609.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs HTTP acceptance and</text>
-    <text x="1331" y="627.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">contract diffing</text>
+    <path d="M 2622 353 C 2527 481, 2354 716, 2257 848" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2509.5" y="591.5" width="207" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2613" y="609.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs HTTP acceptance and</text>
+    <text x="2613" y="627.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">contract diffing</text>
   </g>
   <g class="c4-edge" data-id="edjms2">
-    <path d="M 1448 1036 C 1397 1075, 1349 1126, 1327 1187 C 1320 1206, 1330 1352, 1317 1367 C 1260 1436, 1201 1375, 1121 1415 C 1058 1448, 1031 1455, 1000 1518 C 991 1536, 1003 1683, 990 1698 C 931 1769, 857 1685, 790 1746 C 740 1792, 730 1982, 750 2046 C 767 2100, 780 2113, 823 2149 C 861 2181, 897 2155, 924 2197 C 967 2265, 963 2308, 924 2377 C 904 2413, 866 2390, 846 2425 C 834 2447, 839 2457, 846 2480 C 929 2764, 985 2842, 1205 3039 C 1295 3120, 1417 3181, 1515 3221" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="788" y="2098.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="908" y="2116.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates suite manifests and</text>
-    <text x="908" y="2134.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">HTTP value schemas</text>
+    <path d="M 2345 954 C 2507 970, 2751 1023, 2873 1187 C 3021 1387, 2891 1498, 2897 1746 C 2897 1752, 2897 2145, 2900 2149 C 2935 2199, 2989 2151, 3028 2197 C 3102 2286, 3074 2337, 3074 2452 C 3074 2452, 3074 2452, 3074 2950 C 3074 3106, 2597 3209, 2333 3254" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2865" y="2098.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2985" y="2116.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates suite manifests and</text>
+    <text x="2985" y="2134.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">HTTP value schemas</text>
   </g>
   <g class="c4-edge" data-id="1c6mpt5">
-    <path d="M 1625 1036 C 1650 1122, 1692 1256, 1741 1367 C 1818 1542, 1899 1561, 1945 1746 C 1953 1777, 1966 1794, 1945 1818 C 1864 1915, 1746 1770, 1665 1866 C 1613 1928, 1612 1987, 1665 2046 C 1731 2120, 2039 2021, 2105 2094 C 2188 2187, 1997 2180, 1985 2197 C 1940 2264, 1966 2300, 1985 2377 C 2003 2451, 2044 2455, 2062 2528 C 2088 2636, 2085 2763, 2078 2849" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="1619.5" y="1932.5" width="258" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1748.5" y="1950.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Evaluates step-time CEL example</text>
-    <text x="1748.5" y="1968.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">expectations</text>
+    <path d="M 2345 1029 C 2371 1045, 2397 1064, 2420 1084 C 2536 1189, 2526 1249, 2629 1367 C 2649 1390, 2666 1387, 2678 1415 C 2733 1545, 2542 1924, 2612 2046 C 2658 2126, 2706 2113, 2790 2149 C 2856 2178, 2902 2139, 2945 2197 C 3026 2307, 2957 2684, 2906 2811 C 2901 2824, 2895 2838, 2888 2850" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="2566.5" y="1932.5" width="258" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2695.5" y="1950.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Evaluates step-time CEL example</text>
+    <text x="2695.5" y="1968.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">expectations</text>
   </g>
   <g class="c4-edge" data-id="q8ynoa">
-    <path d="M 1499 1036 C 1458 1078, 1415 1131, 1389 1187 C 1355 1263, 1396 1308, 1338 1367 C 1289 1418, 1243 1372, 1187 1415 C 1070 1506, 1128 1608, 1011 1698 C 955 1742, 914 1702, 859 1746 C 812 1785, 807 1807, 792 1866 C 772 1944, 742 1984, 792 2046 C 854 2123, 929 2035, 1008 2094 C 1123 2181, 1070 2269, 1163 2377 C 1210 2432, 1271 2482, 1327 2522" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="830" y="1758.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="939" y="1776.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Checks story projection in</text>
-    <text x="939" y="1794.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">suite fixtures</text>
+    <path d="M 2193 1036 C 2201 1142, 2209 1312, 2180 1367 C 2126 1470, 2029 1420, 1967 1518 C 1841 1720, 1953 1820, 1879 2046 C 1820 2226, 1738 2244, 1686 2425 C 1678 2455, 1673 2488, 1671 2519" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="1877" y="1758.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1986" y="1776.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Checks story projection in</text>
+    <text x="1986" y="1794.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">suite fixtures</text>
   </g>
   <g class="c4-edge" data-id="ruyni9">
-    <path d="M 1605 1036 C 1607 1152, 1592 1353, 1479 1470 C 1422 1529, 1352 1454, 1302 1518 C 1253 1582, 1276 1623, 1302 1698 C 1334 1789, 1392 1781, 1436 1866 C 1474 1940, 1452 1971, 1487 2046 C 1510 2096, 1521 2107, 1556 2149 C 1567 2163, 1580 2177, 1593 2190" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1271.5" y="1584.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1395" y="1602.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs scoped contract stubs and</text>
-    <text x="1395" y="1620.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">reads response paths</text>
+    <path d="M 2211 1036 C 2241 1147, 2291 1345, 2310 1518 C 2319 1598, 2359 1635, 2310 1698 C 2261 1763, 2187 1685, 2133 1746 C 2112 1771, 2141 1792, 2123 1818 C 2098 1855, 2059 1829, 2035 1866 C 2003 1918, 2004 2080, 2009 2187" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2303.5" y="1584.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2427" y="1602.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs scoped contract stubs and</text>
+    <text x="2427" y="1620.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">reads response paths</text>
   </g>
   <g class="c4-edge" data-id="1x4sk0v">
-    <path d="M 1760 1001 C 1800 1013, 1842 1026, 1882 1036 C 2118 1100, 2229 1025, 2411 1187 C 2514 1280, 2439 1377, 2541 1470 C 2589 1514, 2641 1466, 2678 1518 C 2752 1623, 2671 1765, 2598 1859" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="2515" y="1419.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2635" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Exercises authored changes in</text>
-    <text x="2635" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">acceptance tests</text>
+    <path d="M 2345 1036 C 2362 1050, 2378 1066, 2390 1084 C 2490 1229, 2370 1332, 2479 1470 C 2509 1508, 2550 1478, 2575 1518 C 2617 1586, 2611 1627, 2575 1698 C 2536 1775, 2463 1834, 2394 1876" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="2453" y="1419.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2573" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Exercises authored changes in</text>
+    <text x="2573" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">acceptance tests</text>
   </g>
   <g class="c4-edge" data-id="gsc4w7">
-    <path d="M 1523 1036 C 1512 1052, 1501 1068, 1492 1084 C 1430 1201, 1494 1275, 1400 1367 C 1348 1419, 1293 1363, 1242 1415 C 1113 1549, 1232 1660, 1135 1818 C 1126 1833, 1115 1846, 1104 1859" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1224.5" y="1419.5" width="261" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1355" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads suite manifests, release</text>
-    <text x="1355" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">contracts, and workspace sources</text>
+    <path d="M 2025 970 C 1948 988, 1859 1022, 1800 1084 C 1710 1180, 1807 1272, 1717 1367 C 1673 1414, 1635 1380, 1582 1415 C 1569 1424, 1498 1506, 1489 1518 C 1436 1593, 1458 1639, 1388 1698 C 1339 1740, 1295 1699, 1252 1746 C 1225 1776, 1211 1818, 1204 1856" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1564.5" y="1419.5" width="261" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1695" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads suite manifests, release</text>
+    <text x="1695" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">contracts, and workspace sources</text>
   </g>
   <g class="c4-edge" data-id="1c6mv2z">
-    <path d="M 1674 1036 C 1686 1052, 1697 1068, 1707 1084 C 1780 1203, 1753 1260, 1842 1367 C 1889 1423, 1951 1473, 2009 1513" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1828.5" y="1253.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1937.5" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Consumes projected routes,</text>
-    <text x="1937.5" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">hypermedia, and OpenAPI</text>
+    <path d="M 2100 1036 C 2060 1080, 2015 1134, 1980 1187 C 1904 1304, 1930 1360, 1844 1470 C 1833 1485, 1820 1498, 1807 1511" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1966.5" y="1253.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2075.5" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Consumes projected routes,</text>
+    <text x="2075.5" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">hypermedia, and OpenAPI</text>
   </g>
   <g class="c4-edge" data-id="vx9rl0">
-    <path d="M 1760 1032 C 1849 1080, 1961 1139, 2052 1187" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1906.5" y="1088.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2015.5" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Shares flow types and path</text>
-    <text x="2015.5" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">expansion</text>
+    <path d="M 2025 977 C 1863 1007, 1629 1056, 1597 1084 C 1570 1108, 1553 1144, 1543 1178" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1556.5" y="1088.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1665.5" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Shares flow types and path</text>
+    <text x="1665.5" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">expansion</text>
   </g>
   <g class="c4-edge" data-id="16pjqmz">
-    <path d="M 1070 308 C 1178 341, 1322 394, 1436 464 C 1461 480, 1485 499, 1507 519" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1417.5" y="405.5" width="203" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1519" y="423.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Scaffolds workspaces and</text>
-    <text x="1519" y="441.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">publishes or verifies…</text>
+    <path d="M 2527 287 C 2378 314, 2152 367, 1978 464 C 1952 479, 1926 498, 1904 519" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2112.5" y="405.5" width="203" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2214" y="423.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Scaffolds workspaces and</text>
+    <text x="2214" y="441.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">publishes or verifies…</text>
   </g>
   <g class="c4-edge" data-id="14in9qg">
-    <path d="M 1760 704 C 1761 705, 1763 705, 1764 705 C 2173 827, 2357 620, 2712 856 C 2862 956, 2899 1014, 2945 1187 C 2963 1255, 3013 1750, 2998 1818 C 2993 1841, 2981 1843, 2976 1866 C 2959 1945, 2951 1970, 2976 2046 C 3002 2126, 3055 2121, 3088 2197 C 3134 2303, 3136 2337, 3136 2452 C 3136 2452, 3136 2452, 3136 2950 C 3136 3210, 2238 3265, 1855 3276" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <path d="M 1974 704 C 1975 705, 1977 705, 1978 705 C 2080 734, 2847 692, 2934 753 C 2975 782, 2967 808, 2977 856 C 2998 956, 2979 983, 2980 1084 C 2981 1256, 2981 1299, 2980 1470 C 2979 1646, 2977 1690, 2976 1866 C 2976 1946, 2933 1979, 2976 2046 C 3004 2090, 3050 2053, 3081 2094 C 3084 2098, 3136 2447, 3136 2452 C 3136 2452, 3136 2452, 3136 2950 C 3136 3085, 3029 3097, 2902 3142 C 2714 3210, 2486 3245, 2333 3263" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
     <rect x="2959" y="1932.5" width="232" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
     <text x="3075" y="1950.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads model types and hashes</text>
     <text x="3075" y="1968.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">revisions and artifacts</text>
   </g>
   <g class="c4-edge" data-id="1r3ej1v">
-    <path d="M 1760 704 C 1761 705, 1763 705, 1764 705 C 1960 766, 2023 713, 2224 753 C 2378 785, 2426 778, 2563 856 C 2751 964, 2833 989, 2920 1187 C 2952 1261, 2931 1288, 2920 1367 C 2896 1541, 2854 1576, 2812 1746 C 2733 2070, 2866 2218, 2661 2480 C 2631 2519, 2595 2493, 2562 2528 C 2470 2628, 2551 2722, 2450 2811 C 2388 2867, 2348 2832, 2269 2859 C 2258 2863, 2247 2867, 2236 2871" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="2792.5" y="1758.5" width="216" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2900.5" y="1776.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Verifies example rule</text>
-    <text x="2900.5" y="1794.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">evaluation across delivery</text>
+    <path d="M 1974 704 C 1975 704, 1977 705, 1978 705 C 2405 850, 2964 494, 2964 945 C 2964 945, 2964 945, 2964 1444 C 2964 1597, 2836 1598, 2798 1746 C 2790 1777, 2794 1787, 2798 1818 C 2817 1969, 2787 2031, 2883 2149 C 2913 2187, 2953 2157, 2980 2197 C 3015 2250, 2998 2418, 2995 2480 C 2987 2630, 3004 2680, 2931 2811 C 2924 2825, 2915 2838, 2906 2851" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="2778.5" y="1758.5" width="216" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2886.5" y="1776.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Verifies example rule</text>
+    <text x="2886.5" y="1794.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">evaluation across delivery</text>
   </g>
   <g class="c4-edge" data-id="1ao75xc">
-    <path d="M 1449 705 C 1365 757, 1272 819, 1240 856 C 1135 980, 1156 1040, 1089 1187 C 1060 1250, 1013 1425, 961 1470 C 906 1519, 855 1467, 803 1518 C 727 1593, 746 1641, 730 1746 C 711 1870, 685 2071, 748 2149 C 799 2212, 856 2153, 924 2197 C 1010 2254, 998 2304, 1070 2377 C 1120 2428, 1133 2443, 1194 2480 C 1238 2508, 1254 2506, 1301 2528 C 1303 2529, 1305 2530, 1307 2531" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="782" y="1584.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="891" y="1602.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Projects story reports and</text>
-    <text x="891" y="1620.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">lists pending assumptions</text>
+    <path d="M 1654 704 C 1653 704, 1651 705, 1650 705 C 1471 786, 1383 728, 1234 856 C 1108 966, 1123 1034, 1057 1187 C 1004 1309, 1055 1376, 961 1470 C 914 1517, 860 1465, 820 1518 C 652 1744, 641 2001, 880 2149 C 995 2221, 1083 2104, 1180 2197 C 1239 2254, 1169 2311, 1216 2377 C 1269 2451, 1312 2437, 1392 2480 C 1427 2499, 1465 2519, 1501 2537" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="799" y="1584.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="908" y="1602.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Projects story reports and</text>
+    <text x="908" y="1620.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">lists pending assumptions</text>
   </g>
   <g class="c4-edge" data-id="qej05h">
-    <path d="M 1760 704 C 1761 704, 1763 705, 1764 705 C 1910 753, 1958 713, 2106 753 C 2390 830, 2522 836, 2680 1084 C 2727 1158, 2746 1384, 2740 1470 C 2733 1572, 2734 1599, 2709 1698 C 2695 1754, 2697 1771, 2665 1818 C 2655 1833, 2644 1846, 2631 1859" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="2711" y="1253.5" width="225" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2823.5" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Verifies editor changes and</text>
-    <text x="2823.5" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">undo across delivery</text>
+    <path d="M 1974 704 C 1975 704, 1977 705, 1978 705 C 2074 741, 2109 716, 2204 753 C 2546 888, 2630 1055, 2699 1415 C 2736 1607, 2675 1692, 2527 1818 C 2488 1851, 2441 1878, 2394 1898" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="2662" y="1253.5" width="225" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2774.5" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Verifies editor changes and</text>
+    <text x="2774.5" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">undo across delivery</text>
   </g>
   <g class="c4-edge" data-id="1920zgm">
-    <path d="M 1440 704 C 1439 705, 1437 705, 1436 705 C 1335 737, 1039 680, 963 753 C 901 814, 929 1054, 912 1139 C 902 1191, 882 1324, 853 1367 C 834 1397, 817 1392, 791 1415 C 765 1438, 762 1447, 737 1470 C 714 1493, 699 1491, 683 1518 C 644 1586, 626 1788, 621 1866 C 613 1992, 596 2033, 645 2149 C 651 2163, 657 2176, 665 2189" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <path d="M 1654 704 C 1653 705, 1651 705, 1650 705 C 1575 727, 1007 700, 950 753 C 850 848, 952 1253, 876 1367 C 852 1403, 825 1389, 791 1415 C 764 1436, 762 1447, 737 1470 C 714 1493, 696 1489, 683 1518 C 635 1625, 654 1933, 683 2046 C 696 2097, 703 2112, 740 2149 C 764 2173, 792 2194, 822 2211" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
     <rect x="744" y="1419.5" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
     <text x="871.5" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Verifies layout does not change</text>
     <text x="871.5" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">release bytes</text>
   </g>
   <g class="c4-edge" data-id="wpyee5">
-    <path d="M 1529 705 C 1493 750, 1449 806, 1410 856 C 1299 1002, 1240 1020, 1165 1187 C 1048 1449, 1114 1543, 1034 1818 C 1030 1831, 1026 1844, 1022 1857" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1147.5" y="1253.5" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1275" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Resolves workspace settings and</text>
-    <text x="1275" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">atomically writes managed files</text>
+    <path d="M 1679 705 C 1494 831, 1176 1060, 1117 1187 C 1014 1410, 1100 1705, 1157 1857" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1099.5" y="1253.5" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1227" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Resolves workspace settings and</text>
+    <text x="1227" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">atomically writes managed files</text>
   </g>
   <g class="c4-edge" data-id="1r3ejy9">
-    <path d="M 1760 704 C 1761 704, 1763 705, 1764 705 C 1977 794, 2087 704, 2261 856 C 2474 1043, 2579 1228, 2432 1470 C 2411 1506, 2376 1533, 2340 1553" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2466" y="1088.5" width="213" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2572.5" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Projects, validates, and</text>
-    <text x="2572.5" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">prepares OpenAPI releases</text>
+    <path d="M 1814 705 C 1814 809, 1814 987, 1816 1139 C 1818 1262, 1821 1293, 1823 1415 C 1823 1440, 1833 1448, 1823 1470 C 1817 1485, 1809 1498, 1799 1510" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1803" y="1088.5" width="213" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1909.5" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Projects, validates, and</text>
+    <text x="1909.5" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">prepares OpenAPI releases</text>
   </g>
   <g class="c4-edge" data-id="6b3rge">
-    <path d="M 1724 705 C 1744 721, 1764 737, 1782 753 C 1934 889, 1972 924, 2098 1084 C 2121 1114, 2144 1148, 2164 1179" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="2030" y="922.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2153.5" y="940.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Compiles model stories into an</text>
-    <text x="2153.5" y="958.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">acceptance projection</text>
+    <path d="M 1723 705 C 1684 748, 1641 802, 1611 856 C 1557 957, 1537 1089, 1531 1177" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1582" y="922.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1705.5" y="940.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Compiles model stories into an</text>
+    <text x="1705.5" y="958.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">acceptance projection</text>
   </g>
   <g class="c4-edge" data-id="1tv2o40">
-    <path d="M 1600 705 C 1600 749, 1600 801, 1600 846" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1575.5" y="757.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1684.5" y="775.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Renders v16 suites and the</text>
-    <text x="1684.5" y="793.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Bruno contract index</text>
+    <path d="M 1914 705 C 1964 750, 2026 804, 2077 850" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1996.5" y="757.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2105.5" y="775.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Renders v16 suites and the</text>
+    <text x="2105.5" y="793.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Bruno contract index</text>
   </g>
   <g class="c4-edge" data-id="1vwj6i4">
-    <path d="M 1070 265 C 1537 269, 2896 289, 3323 401 C 3530 456, 3756 400, 3756 614 C 3756 614, 3756 614, 3756 1957 C 3756 2035, 3756 2122, 3756 2187" fill="none" stroke="#818cf8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
+    <path d="M 2847 283 C 3145 322, 3756 425, 3756 614 C 3756 614, 3756 614, 3756 1957 C 3756 2035, 3756 2122, 3756 2187" fill="none" stroke="#818cf8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
     <rect x="3748.5" y="1253.5" width="246" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
     <text x="3871.5" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads .evidence/model and</text>
     <text x="3871.5" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">writes release/ &amp; acceptance/…</text>
   </g>
   <g class="c4-edge" data-id="1k4f26i">
-    <path d="M 1142 2033 C 1157 2038, 1172 2043, 1187 2046 C 1389 2094, 1912 2079, 2119 2094 C 2613 2130, 2738 2133, 3229 2197 C 3349 2213, 3483 2236, 3586 2254" fill="none" stroke="#818cf8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
-    <rect x="2790" y="2098.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="2913.5" y="2116.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads/writes .evidence/model/,</text>
-    <text x="2913.5" y="2134.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">config.json, and workflows</text>
+    <path d="M 1359 2009 C 1412 2024, 1472 2038, 1528 2046 C 2206 2147, 2392 1991, 3070 2094 C 3250 2122, 3449 2181, 3586 2227" fill="none" stroke="#818cf8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
+    <rect x="3302" y="2098.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3425.5" y="2116.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads/writes .evidence/model/,</text>
+    <text x="3425.5" y="2134.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">config.json, and workflows</text>
   </g>
   <g class="c4-edge" data-id="1krc168">
-    <path d="M 750 276 C 651 291, 526 325, 442 401 C 218 603, 196 994, 199 1177" fill="none" stroke="#34d399" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-green)"/>
-    <rect x="199.5" y="757.5" width="237" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="318" y="775.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs compiled HTTP black-box</text>
-    <text x="318" y="793.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">tests</text>
+    <path d="M 2527 264 C 2042 266, 610 281, 442 401 C 194 579, 185 988, 195 1177" fill="none" stroke="#34d399" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+    <rect x="181.5" y="757.5" width="237" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="300" y="775.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs compiled HTTP black-box</text>
+    <text x="300" y="793.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">tests</text>
   </g>
   <g class="c4-edge" data-id="1o62su3">
-    <path d="M 1440 953 C 1100 965, 327 1002, 243 1084 C 234 1093, 238 1127, 236 1139 C 234 1152, 231 1165, 228 1177" fill="none" stroke="#34d399" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+    <path d="M 2025 985 C 1939 1004, 1830 1025, 1732 1036 C 1650 1046, 304 1029, 243 1084 C 234 1093, 238 1127, 236 1139 C 234 1152, 231 1165, 228 1177" fill="none" stroke="#34d399" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-green)"/>
     <rect x="189" y="1088.5" width="260" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
     <text x="319" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs Playwright HTTP acceptance</text>
     <text x="319" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">steps</text>
   </g>
   <g class="c4-edge" data-id="hiwq61">
-    <path d="M 1070 268 C 1584 283, 3167 332, 3251 401 C 3484 593, 3494 992, 3484 1177" fill="none" stroke="#fbbf24" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-amber)"/>
-    <rect x="3437" y="766" width="247" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="3560.5" y="784" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Invokes pinned oasdiff locally</text>
+    <path d="M 2847 288 C 2982 312, 3161 351, 3213 401 C 3432 612, 3470 996, 3476 1177" fill="none" stroke="#fbbf24" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-amber)"/>
+    <rect x="3402" y="766" width="247" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3525.5" y="784" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Invokes pinned oasdiff locally</text>
   </g>
   <g class="c4-edge" data-id="5e6whe">
-    <path d="M 1760 980 C 1857 999, 1983 1022, 2096 1036 C 2365 1071, 2435 1048, 2704 1084 C 2940 1117, 3000 1124, 3229 1187 C 3254 1194, 3281 1203, 3306 1211" fill="none" stroke="#fbbf24" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-amber)"/>
-    <rect x="3011" y="1088.5" width="195" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="3108.5" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs oasdiff 1.38.0 for</text>
-    <text x="3108.5" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">compatibility</text>
+    <path d="M 2345 971 C 2494 994, 2723 1034, 2918 1084 C 3059 1121, 3091 1140, 3229 1187 C 3254 1196, 3280 1205, 3306 1215" fill="none" stroke="#fbbf24" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-amber)"/>
+    <rect x="3066" y="1088.5" width="195" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3163.5" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs oasdiff 1.38.0 for</text>
+    <text x="3163.5" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">compatibility</text>
   </g>
 </svg>

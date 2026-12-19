@@ -1,34 +1,8 @@
-import type {
-  AcceptanceRunReport,
-  StepExecutionResult,
-} from '@evidence/acceptance/runner';
-import { acceptanceTiers } from '@evidence/acceptance-compiler';
-
-export interface AcceptanceReport {
-  readonly passed: boolean;
-  readonly targetUrl: string;
-  readonly asOf?: string;
-  readonly totalDurationMs: number;
-  readonly suites: readonly AcceptanceRunReport[];
-  readonly gate?: 'regression' | 'dod';
-  /** WIP is explicit and never changes passed:false into a green test. */
-  readonly pending?: boolean;
-}
+import { summarizeTiers, type AcceptanceReport } from '@evidence/runtime';
+export type { AcceptanceReport } from '@evidence/runtime';
+import type { StepExecutionResult } from '@evidence/acceptance/runner';
 const display = (value: unknown): string =>
   JSON.stringify(value) ?? 'undefined';
-
-export function summarizeTiers(report: AcceptanceReport) {
-  return acceptanceTiers.map((tier) => {
-    const totals = { tier, passed: 0, failed: 0, skipped: 0, total: 0 };
-    for (const { tiers } of report.suites) {
-      totals.passed += tiers[tier].passed;
-      totals.failed += tiers[tier].failed;
-      totals.skipped += tiers[tier].skipped;
-      totals.total += tiers[tier].total;
-    }
-    return totals;
-  });
-}
 
 export function trafficLightReport(
   report: AcceptanceReport,

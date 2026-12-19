@@ -31,9 +31,6 @@
       "path": "../../libs/evidence-delivery-pipeline/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/evidence-acceptance-compiler/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/evidence-acceptance/tsconfig.lib.json"
     },
     {

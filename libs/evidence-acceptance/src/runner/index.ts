@@ -27,6 +27,7 @@ export type { AcceptanceGate } from '../suite/selection.js';
 export type { DriftIssue } from './driftInspector.js';
 
 export interface AcceptanceRunOptions extends SuiteSelection {
+  readonly signal?: AbortSignal;
   readonly strictDrift?: boolean;
   /** Directory containing the generated acceptance manifest. */
   readonly suitePath: string;
@@ -121,6 +122,7 @@ export function validateAsOf(value: string): string {
 export async function runAcceptanceSuite(
   options: AcceptanceRunOptions,
 ): Promise<AcceptanceRunReport> {
+  options.signal?.throwIfAborted();
   const suitePath = path.resolve(options.suitePath);
   const current = await readAcceptanceSuite(suitePath);
   const { acceptance } = current.execution;
@@ -266,9 +268,12 @@ export async function runAcceptanceSuite(
   const openApi = stubContract
     ? undefined
     : readPublishedContract(regression ? baselineRoot : root);
+  options.signal?.throwIfAborted();
   await options.preflight?.();
+  options.signal?.throwIfAborted();
   const started = performance.now();
   const steps = await runPlaywrightSuite(projection, {
+    signal: options.signal,
     authProfiles: profiles,
     openApi,
     targetUrl,
@@ -282,6 +287,7 @@ export async function runAcceptanceSuite(
     ...(asOf && { asOf }),
     ...(scope && { scope }),
   });
+  options.signal?.throwIfAborted();
   const outcomes = new Map<string, 'passed' | 'failed' | 'skipped'>();
   for (const step of steps) {
     if (outcomes.get(step.flow) === 'failed') continue;

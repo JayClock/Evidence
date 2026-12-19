@@ -1,7 +1,4 @@
-import {
-  summarizeTiers,
-  type AcceptanceReport,
-} from './trafficLightReporter.js';
+import { summarizeTiers, type AcceptanceReport } from './acceptanceReport.js';
 const xml = (value: unknown): string =>
   Array.from(String(value ?? ''))
     .filter(

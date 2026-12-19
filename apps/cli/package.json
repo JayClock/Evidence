@@ -111,7 +111,6 @@
   },
   "dependencies": {
     "@evidence/acceptance": "workspace:*",
-    "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/delivery-pipeline": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-io": "workspace:*",

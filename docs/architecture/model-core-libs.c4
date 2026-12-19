@@ -285,7 +285,6 @@ model {
   evidence.cli -[inproc]-> evidence.libs.evidence-runtime 'Calls shared workspace services'
   evidence.cli -[inproc]-> evidence.libs.evidence-protocol 'Validates app server messages'
   evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Runs HTTP acceptance and contract diffing'
-  evidence.cli -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Shares tier and rule names for filters and reports'
   evidence.cli -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Scaffolds workspaces and publishes or verifies deliverables'
   evidence.cli -[testdep]-> evidence.libs.evidence-fulfillment 'Checks offline rehearsal in CLI story tests'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check, story projection, compile, and lineage'

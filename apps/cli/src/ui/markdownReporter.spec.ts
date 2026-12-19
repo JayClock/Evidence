@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { markdownReport, junitReport } from './markdownReporter.js';
+import { markdownReport, junitReport } from '@evidence/runtime';
 import {
   trafficLightReport,
   type AcceptanceReport,

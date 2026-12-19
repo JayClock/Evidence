@@ -12,3 +12,6 @@ export * from './syncDesktopArtifacts.js';
 export * from './readDelivery.js';
 export * from './preview.js';
 export * from './delivery.js';
+export * from './acceptance.js';
+export * from './acceptanceReport.js';
+export * from './markdownReporter.js';
