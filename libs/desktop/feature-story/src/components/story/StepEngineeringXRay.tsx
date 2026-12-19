@@ -3,7 +3,7 @@ import type {
   CanvasAiIntent,
   CanvasQuickMutatorActions,
 } from '@evidence/desktop-contracts/canvas';
-import { Badge, Button, httpMethodStyle } from '@evidence/desktop-ui-kit';
+import { Badge, Button, cn, httpMethodStyle } from '@evidence/desktop-ui-kit';
 import {
   whatIfRulesForStep,
   type DomainGraph,
@@ -31,6 +31,9 @@ export function StepEngineeringXRay({
   quickMutate,
   onDispatchIntent,
   expanded,
+  inLens = false,
+  selectedField,
+  timing,
   onOpenChainDebug,
   onOpenDomain,
 }: {
@@ -43,6 +46,9 @@ export function StepEngineeringXRay({
   quickMutate?: Pick<CanvasQuickMutatorActions, 'lockRequestInput'>;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   expanded: boolean;
+  inLens?: boolean;
+  selectedField?: string;
+  timing?: StoryScene['timing'];
   onOpenChainDebug?: (sequence: number) => void;
   onOpenDomain?: (contextRef: string) => void;
 }) {
@@ -111,14 +117,35 @@ export function StepEngineeringXRay({
       : undefined;
   const roleLabels = (refs: readonly string[]) =>
     refs.map((id) => graph?.getEntity(id)?.label ?? id).join('、');
+  const debugAction = onOpenChainDebug && (
+    <Button
+      type="button"
+      size="xs"
+      variant="outline"
+      className="ml-auto"
+      onClick={() => onOpenChainDebug(scene.stepIndex)}
+    >
+      <Play aria-hidden="true" data-icon="inline-start" /> 联调此步
+    </Button>
+  );
   return (
     <section
       aria-label="工程契约 X 光"
       data-engineering-contract=""
       tabIndex={-1}
-      className="mx-2.5 mb-2 rounded-md border border-border bg-muted/50 p-2 text-xs"
+      className={cn(
+        'rounded-md border border-border bg-muted/50 p-2 text-xs',
+        inLens
+          ? 'flex h-full min-w-0 flex-col gap-2 overflow-hidden'
+          : 'mx-2.5 mb-2',
+      )}
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div
+        className={cn(
+          'flex shrink-0 flex-wrap items-center gap-2',
+          inLens && 'max-h-20 overflow-auto overscroll-contain',
+        )}
+      >
         {route ? (
           <>
             <Badge style={httpMethodStyle(route.method)}>{route.method}</Badge>
@@ -137,20 +164,28 @@ export function StepEngineeringXRay({
           {' · CEL '}
           {rules.length}
         </span>
-        {onOpenChainDebug && (
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            className="ml-auto"
-            onClick={() => onOpenChainDebug(scene.stepIndex)}
-          >
-            <Play aria-hidden="true" data-icon="inline-start" /> 联调此步
-          </Button>
-        )}
+        {!inLens && debugAction}
       </div>
       {expanded && (
-        <div className="mt-2 space-y-3">
+        <div
+          data-story-engineering-scroll={inLens ? '' : undefined}
+          className={cn(
+            'space-y-3',
+            inLens
+              ? 'min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain wrap-anywhere'
+              : 'mt-2',
+          )}
+        >
+          {inLens && timing?.rawIso && (
+            <p
+              data-story-field="asOf"
+              tabIndex={-1}
+              aria-current={selectedField === 'asOf' || undefined}
+              className="aria-current:bg-accent"
+            >
+              演练时点 · <time dateTime={timing.rawIso}>{timing.rawIso}</time>
+            </p>
+          )}
           {route && (
             <section
               aria-label="权限与暴露面"
@@ -181,6 +216,7 @@ export function StepEngineeringXRay({
             </section>
           )}
           <ContractFieldList
+            selectedField={selectedField}
             fields={output ?? [...inputs, ...serverFields]}
             graph={graph}
             entity={entity}
@@ -257,6 +293,9 @@ export function StepEngineeringXRay({
               </Button>
             )}
         </div>
+      )}
+      {inLens && debugAction && (
+        <div className="flex shrink-0">{debugAction}</div>
       )}
     </section>
   );

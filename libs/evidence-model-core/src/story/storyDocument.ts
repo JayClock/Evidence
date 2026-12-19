@@ -26,14 +26,13 @@ export const businessDate = (value?: string): string | undefined => {
 export const documentReferenceOf = ({
   values,
 }: FlowStepTrace): string | undefined => {
-  for (const value of [values.ref, values.id]) {
-    if (
-      typeof value === 'string' &&
-      value.trim() &&
-      !/^[a-f0-9]{32,}$/iu.test(value)
-    )
-      return value;
-  }
+  if (typeof values.ref === 'string' && values.ref.trim()) return values.ref;
+  if (
+    typeof values.id === 'string' &&
+    values.id.trim() &&
+    !/^[a-f0-9]{32,}$/iu.test(values.id)
+  )
+    return values.id;
   return undefined;
 };
 
@@ -63,7 +62,7 @@ export function businessTextValue(
       (/^(?:[^#]+#|[a-f0-9]{32,}$)/iu.test(value) ? '关联单据待明确' : value)
     );
   }
-  return /^[a-f0-9]{32,}$/iu.test(value) ? '未提供业务编号' : value;
+  return value;
 }
 
 export interface BuildStoryDocumentContext {
@@ -162,7 +161,7 @@ export const buildStoryDocument = (
     name: string,
     origin: DocumentCardField['origin'],
   ): string => {
-    if (value === null) return '未填写';
+    if (value === null) return '空值（null）';
     if (typeof value === 'boolean') return value ? '是' : '否';
     if (
       attribute?.valueType === 'money' ||
@@ -221,6 +220,24 @@ export const buildStoryDocument = (
     const rawValue = step.values[name];
     const emphasis = fieldEmphasis(name, attribute, rawValue);
     const value = displayValue(rawValue, attribute, name, provenance.origin);
+    const countUnit =
+      attribute?.meaning.match(/按([^、，。\s]{1,8})计量/u)?.[1];
+    const measured =
+      countUnit && typeof rawValue === 'number' && value === String(rawValue);
+    const currencyUnit =
+      attribute?.valueType === 'money' &&
+      rawValue &&
+      typeof rawValue === 'object' &&
+      'currency' in rawValue &&
+      typeof rawValue.currency === 'string'
+        ? rawValue.currency
+        : attribute &&
+            value !== String(rawValue) &&
+            /单位为\s*(?:CNY\s*分|人民币分)/u.test(attribute.meaning) &&
+            (attribute.valueType === 'int' || attribute.valueType === 'uint')
+          ? '人民币分（凭证以元展示）'
+          : undefined;
+    const unit = measured ? countUnit : currencyUnit;
     // Older models may link a prior step by ID without declaring an explicit source.
     const references = Array.isArray(rawValue) ? rawValue : [rawValue];
     const linksPriorStep =
@@ -237,8 +254,9 @@ export const buildStoryDocument = (
     fields.push({
       name,
       label: attribute?.label ?? name,
-      value,
+      value: measured ? `${value} ${countUnit}` : value,
       ...provenance,
+      ...(unit && { unit }),
       ...(linksPriorStep && { isReference: true }),
       ...(emphasis && { emphasis }),
     });

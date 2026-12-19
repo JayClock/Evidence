@@ -315,18 +315,19 @@ describe('EditorScreen stage navigation', () => {
   it('resets the zoom with Cmd+0 and fits the model with Shift+1 without business RPC', async () => {
     const api = readyProject();
     const load = vi.spyOn(api.story, 'load');
+    const preview = vi.spyOn(api.projects, 'deliveryLivePreview');
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
     // Initial projection is debounced independently of the first paint.
-    await waitFor(() => expect(load).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(load).toHaveBeenCalled();
+      expect(preview).toHaveBeenCalled();
+    });
     load.mockClear();
-    const requests = [
-      vi.spyOn(api.projects, 'request'),
-      vi.spyOn(api.projects, 'deliveryLivePreview'),
-      load,
-    ];
+    preview.mockClear();
+    const requests = [vi.spyOn(api.projects, 'request'), preview, load];
     // React Flow keeps the pan/zoom transform on its viewport element.
     const world = () =>
       container.querySelector('.react-flow__viewport') as HTMLElement;

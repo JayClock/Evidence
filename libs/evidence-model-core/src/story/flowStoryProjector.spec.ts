@@ -393,10 +393,50 @@ it.each([
       name: 'amount',
       label: '金额',
       value: '¥39.00',
+      unit: '人民币分（凭证以元展示）',
       emphasis: 'highlight',
       origin: 'submitted',
     },
   ]);
+});
+
+it('keeps a long business reference, modeled units and distinct empty receipt values', () => {
+  const model = modelFixture();
+  const request = model.entities.find(isFulfillmentRequest)!;
+  request.attributes!.push({
+    name: 'quantity',
+    label: '订购数量',
+    meaning: '按件计量的订购数量',
+    valueType: 'int',
+    required: true,
+  });
+  const reference = 'abcdef0123456789'.repeat(4);
+  const step = stepFixture({
+    values: {
+      ref: reference,
+      quantity: 3,
+      zero: 0,
+      checked: false,
+      empty: '',
+      unknown: null,
+    },
+  });
+  const receipt = projectStoryFacts(flowFixture([step]), model).scenes[0]!
+    .documentCard;
+  expect(receipt.referenceCode).toBe(reference);
+  const fields = new Map(
+    receipt.submittedFields.map((field) => [field.name, field]),
+  );
+  expect(fields.get('quantity')).toMatchObject({
+    label: '订购数量',
+    value: '3 件',
+    unit: '件',
+  });
+  expect(fields.get('zero')?.value).toBe('0');
+  expect(fields.get('checked')?.value).toBe('否');
+  expect(fields.get('empty')?.value).toBe('');
+  expect(fields.get('unknown')?.value).toBe('空值（null）');
+  expect(fields.has('missing')).toBe(false);
 });
 
 it('links a document number only to an unambiguous preceding business document', () => {

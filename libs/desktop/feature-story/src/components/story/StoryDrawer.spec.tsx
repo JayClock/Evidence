@@ -30,7 +30,7 @@ const setup = async ({
   noRules = false,
   withDeadline = true,
   aiConfigured = true,
-  engineering = true,
+  engineering = false,
   onReview = undefined as
     | ((focus: StoryReviewFocus) => Promise<boolean>)
     | undefined,
@@ -97,6 +97,7 @@ const setup = async ({
   const onRehearsalPrefix = vi.fn();
   const Harness = () => {
     const [liveDocument, setLiveDocument] = useState(document);
+    const [lens, setLens] = useState(engineering);
     const playback = useStoryPlayback({
       api: window.evidenceAPI.story,
       rootPath: '/models/test',
@@ -105,9 +106,7 @@ const setup = async ({
     });
     return (
       <>
-        <button disabled={!playback.canNext} onClick={playback.next}>
-          下一步
-        </button>
+        <button onClick={() => setLens(!lens)}>切换视角</button>
         <StoryDrawer
           playback={drawerPlayback(playback)}
           aiConfigured={aiConfigured}
@@ -116,7 +115,8 @@ const setup = async ({
           onDiscussWhatIf={onDiscussWhatIf}
           onGapSlot={onGapSlot}
           onRehearsalPrefix={onRehearsalPrefix}
-          engineering={engineering}
+          engineering={lens}
+          onOpenEngineering={() => setLens(true)}
           onReview={onReview}
           onReviewDispute={(id, status) =>
             setLiveDocument(
@@ -266,7 +266,7 @@ describe('StoryDrawer', () => {
     );
     expect(screen.getByText('待补充', { exact: true })).toBeVisible();
     const receipt = within(screen.getByRole('article', { name: '业务单据' }));
-    const clarify = receipt.getByRole('button', {
+    const clarify = screen.getByRole('button', {
       name: '补齐标准时间属性 · 澄清',
     });
     const rehearse = receipt.getByRole('button', {
@@ -346,8 +346,13 @@ describe('StoryDrawer', () => {
     ).toBeNull();
     expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
     expect(screen.getByRole('article', { name: '本幕叙事' })).toHaveTextContent(
-      '2026年11月11日 08:00 UTC，采购方向供应方签署《采购协议》。',
+      '采购方向供应方签署《采购协议》。',
     );
+    expect(
+      within(currentStep() as HTMLElement).getByRole('button', {
+        name: '2026年11月11日 08:00 UTC',
+      }),
+    ).toBeVisible();
     const next = screen.getByRole('button', { name: /下一步/ });
     fireEvent.click(next);
     expect(currentStep()).toHaveAttribute('data-story-step', '2');
@@ -510,6 +515,9 @@ describe('StoryDrawer', () => {
       card.getByRole('heading', { name: '系统自动核定 / 带出（1 项）' }),
     ).toBeVisible();
     fireEvent.click(
+      card.getByRole('button', { name: '展开核对', expanded: false }),
+    );
+    fireEvent.click(
       card.getByRole('button', { name: '查看合同金额的数值来源' }),
     );
     expect(screen.getByText('引自《采购协议》')).toBeVisible();
@@ -523,11 +531,12 @@ describe('StoryDrawer', () => {
     expect(card.getByText('合同金额')).toBeVisible();
     fireEvent.click(card.getByRole('button', { name: '收起' }));
     fireEvent.click(next);
+    const nextReceipt = within(
+      screen.getByRole('article', { name: '业务单据' }),
+    );
+    fireEvent.click(nextReceipt.getByRole('button', { name: '展开核对' }));
     expect(
-      within(screen.getByRole('article', { name: '业务单据' })).getByRole(
-        'button',
-        { name: '查看合同金额的数值来源' },
-      ),
+      nextReceipt.getByRole('button', { name: '查看合同金额的数值来源' }),
     ).toBeVisible();
   });
 
@@ -770,6 +779,51 @@ describe('StoryDrawer', () => {
     expect(screen.queryByText('已收集 2 条修改意见')).toBeNull();
   });
 
+  it('keeps one detail mounted, restores field focus and traces explicitly', async () => {
+    await setup();
+    const step = currentStep() as HTMLElement;
+    const receipt = within(step).getByRole('article', { name: '业务单据' });
+    const field = step.querySelector<HTMLElement>(
+      '[data-story-lens="business"] [data-story-field="asOf"]',
+    )!;
+    const value = within(field).getByRole('button', { pressed: false });
+    const reading = screen.getByLabelText('故事阅读区');
+    reading.scrollTop = 64;
+    fireEvent.scroll(reading);
+    fireEvent.click(value);
+    expect(value).toHaveAttribute('aria-pressed', 'true');
+    const panel = step.querySelector<HTMLElement>(
+      '[data-story-lens="engineering"]',
+    )!;
+    const business = receipt.closest('[data-story-lens]');
+    expect(panel).toHaveAttribute('inert');
+    expect(screen.queryByRole('region', { name: '工程契约 X 光' })).toBeNull();
+    act(() => value.focus());
+    fireEvent.click(screen.getByRole('button', { name: '追溯字段' }));
+    expect(business).toHaveAttribute('inert');
+    expect(panel).not.toHaveAttribute('inert');
+    expect(panel).toContainElement(document.activeElement as HTMLElement);
+    const inner = panel.querySelector('[data-story-engineering-scroll]')!;
+    inner.scrollTop = 28;
+    const switcher = screen.getByRole('button', { name: '切换视角' });
+    act(() => switcher.focus());
+    fireEvent.click(switcher);
+    expect(switcher).toHaveFocus();
+    expect(within(step).getByRole('article', { name: '业务单据' })).toBe(
+      receipt,
+    );
+    expect(value).toHaveAttribute('aria-pressed', 'true');
+    expect(reading.scrollTop).toBe(64);
+    expect(inner.scrollTop).toBe(28);
+    fireEvent.click(value);
+    expect(value).toHaveAttribute('aria-pressed', 'false');
+    const toggle = step.querySelector('[data-story-step-toggle]')!;
+    fireEvent.click(toggle);
+    fireEvent.click(switcher);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(document.querySelectorAll('[data-story-lens]')).toHaveLength(0);
+  });
+
   it('only offers scene actions once a story has steps', async () => {
     await setup({ empty: true });
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
@@ -822,6 +876,8 @@ it('labels a reusable fragment on its receipt', async () => {
       })),
     },
   });
-  expect(screen.getByText('可复用片段')).toBeVisible();
+  expect(
+    within(currentStep() as HTMLElement).getByText('可复用片段'),
+  ).toBeVisible();
   expect(screen.queryByText('等待前序')).toBeNull();
 });

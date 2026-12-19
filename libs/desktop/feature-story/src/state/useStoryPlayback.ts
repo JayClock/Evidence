@@ -456,12 +456,16 @@ export const useStoryPlayback = ({
     error: error ?? currentDetail?.error,
     stale,
     ready,
+    stepDetailReady: currentDetail?.data !== undefined,
     stepCount: localSteps.length,
     stepNumber: step ? index + 1 : 0,
     canPrevious: ready && previousIndex >= 0,
     canNext,
     selectFlow,
     openAtEntityExample,
+    first: () => {
+      if (flowReady) moveTo(0);
+    },
     previous: () => {
       if (ready && previousIndex >= 0) {
         moveTo(previousIndex);

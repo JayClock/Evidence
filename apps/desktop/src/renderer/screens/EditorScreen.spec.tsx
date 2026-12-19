@@ -182,13 +182,17 @@ describe('EditorScreen', () => {
     expect(drawer.queryByText('流程步骤')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '收起流程导航' }));
     expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
-    const banner = within(canvas).getByRole('group', { name: '当前业务流' });
-    expect(banner).toHaveTextContent(/逾期交付.*1\/1/);
+    const story = within(screen.getByRole('region', { name: '业务故事' }));
+    const banner = story.getByRole('group', { name: '当前业务流' });
+    const transport = story.getByRole('group', { name: '故事演练' });
+    expect(banner).toHaveTextContent('逾期交付');
+    await waitFor(() => expect(transport).toHaveTextContent('1/1'));
     expect(
-      within(banner).getByRole('button', { name: '上一步' }),
+      within(transport).getByRole('button', { name: '上一步' }),
     ).toBeDisabled();
+    expect(within(canvas).queryByRole('button', { name: '上一步' })).toBeNull();
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    expect(banner).toHaveTextContent('1/1');
+    expect(transport).toHaveTextContent('1/1');
     fireEvent.keyDown(window, { key: '3', ctrlKey: true });
     const reopened = within(
       screen.getByRole('complementary', { name: '业务流' }),
@@ -199,11 +203,9 @@ describe('EditorScreen', () => {
     )!;
     expect(node).not.toHaveTextContent('409');
     fireEvent.click(node);
-    expect(banner).toHaveTextContent('1/1');
+    expect(transport).toHaveTextContent('1/1');
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(
-      within(canvas).getByRole('group', { name: '当前业务流' }),
-    ).toBeVisible();
+    expect(story.getByRole('group', { name: '当前业务流' })).toBeVisible();
     expect(node).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(api.calls.persistence).toHaveLength(0);
@@ -381,7 +383,12 @@ describe('EditorScreen', () => {
     fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
       target: { value: '尾款到账回执' },
     });
-    fireEvent.click(screen.getByRole('option', { name: /尾款到账回执/ }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: '业务对象' })).getByRole(
+        'option',
+        { name: /尾款到账回执/ },
+      ),
+    );
     await waitFor(() =>
       expect(receipt()).toHaveAttribute('aria-pressed', 'true'),
     );
@@ -1678,7 +1685,12 @@ describe('EditorScreen', () => {
     fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
       target: { value: '交付请求' },
     });
-    fireEvent.click(screen.getByRole('option', { name: /交付请求/ }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: '业务对象' })).getByRole(
+        'option',
+        { name: /交付请求/ },
+      ),
+    );
     await waitFor(() =>
       expect(screen.getByLabelText('业务边界')).toHaveTextContent('全部'),
     );
@@ -2163,7 +2175,12 @@ describe('EditorScreen sensors', () => {
     fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
       target: { value: '采购协议' },
     });
-    fireEvent.click(screen.getByRole('option', { name: /采购协议/ }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: '业务对象' })).getByRole(
+        'option',
+        { name: /采购协议/ },
+      ),
+    );
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     expect(
       await screen.findByRole('group', { name: '对象操作' }),

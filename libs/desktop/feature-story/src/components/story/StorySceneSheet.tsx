@@ -1,6 +1,6 @@
 import { type RenameSemanticTerm } from './SemanticTermChip';
 import { PictogramTerms } from './PictogramSentenceRow';
-import { ValueProvenancePopover } from './ValueProvenancePopover';
+import { originLabel, ValueProvenancePopover } from './ValueProvenancePopover';
 import { type ReactNode } from 'react';
 import {
   type DocumentCardField,
@@ -26,6 +26,7 @@ import {
 function ReceiptFields({
   fields,
   selectedField,
+  onSelectField,
   isBreach,
   diff,
   onComment,
@@ -33,6 +34,7 @@ function ReceiptFields({
 }: {
   fields: readonly DocumentCardField[];
   selectedField?: string;
+  onSelectField?: (fieldName: string) => void;
   isBreach: boolean;
   diff?: StoryStepDiff;
   onComment?: (fieldName: string, immediate?: boolean) => void;
@@ -76,7 +78,10 @@ function ReceiptFields({
                   →{' '}
                 </>
               )}
-              {value}
+              {value === '' ? '（空字符串）' : value}
+              {onSelectField && origin === 'derived' && (
+                <span className="ms-1 text-xs text-muted-foreground">派生</span>
+              )}
             </span>
           );
           return (
@@ -89,55 +94,68 @@ function ReceiptFields({
             >
               <dt className="wrap-anywhere text-muted-foreground">{label}</dt>
               <dd className="flex min-w-0 flex-col items-end gap-0.5 text-right">
-                {onComment || onDispute ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="ghost"
-                        className="h-auto max-w-full whitespace-normal px-1"
-                        aria-label={`审阅字段 ${label}`}
-                      >
-                        {caption}
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      {onComment && (
-                        <>
-                          <DropdownMenuItem onSelect={() => onComment(name)}>
-                            提修改意见
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onSelect={() => onComment(name, true)}
-                          >
-                            直接让 AI 修改此字段
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                      {onDispute && (
-                        <DropdownMenuItem onSelect={() => onDispute(name)}>
-                          发起争议质询
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : (
-                  <ValueProvenancePopover
-                    label={label}
-                    origin={origin}
-                    explanation={explanation}
+                {onSelectField && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="h-auto max-w-full whitespace-normal px-1"
+                    aria-pressed={selectedField === name}
+                    onClick={() => onSelectField(name)}
                   >
                     {caption}
-                  </ValueProvenancePopover>
+                  </Button>
                 )}
-                {explanation && (onComment || onDispute) && (
-                  <ValueProvenancePopover
-                    label={label}
-                    origin={origin}
-                    explanation={explanation}
-                  />
-                )}
+                <span className="flex items-center gap-1">
+                  {onComment || onDispute ? (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="ghost"
+                          className="h-auto max-w-full whitespace-normal px-1"
+                          aria-label={`审阅字段 ${label}`}
+                        >
+                          {onSelectField ? '审阅' : caption}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        {onComment && (
+                          <>
+                            <DropdownMenuItem onSelect={() => onComment(name)}>
+                              提修改意见
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onSelect={() => onComment(name, true)}
+                            >
+                              直接让 AI 修改此字段
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                        {onDispute && (
+                          <DropdownMenuItem onSelect={() => onDispute(name)}>
+                            发起争议质询
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : (
+                    <ValueProvenancePopover
+                      label={label}
+                      origin={origin}
+                      explanation={explanation}
+                    >
+                      {onSelectField ? undefined : caption}
+                    </ValueProvenancePopover>
+                  )}
+                  {explanation && (onComment || onDispute) && (
+                    <ValueProvenancePopover
+                      label={label}
+                      origin={origin}
+                      explanation={explanation}
+                    />
+                  )}
+                </span>
               </dd>
             </div>
           );
@@ -151,11 +169,14 @@ export const StorySceneSheet = ({
   scene,
   compact = false,
   selectedField,
+  onSelectField,
   engineering = true,
   added,
   diff,
   onComment,
   actions,
+  onTrace,
+  sharedModelingGaps = false,
   systemFieldsExpanded,
   onSystemFieldsExpandedChange,
   onGapSlot,
@@ -166,6 +187,7 @@ export const StorySceneSheet = ({
   scene: StoryScene;
   compact?: boolean;
   selectedField?: string;
+  onSelectField?: (fieldName: string) => void;
   engineering?: boolean;
   added?: boolean;
   diff?: StoryStepDiff;
@@ -175,6 +197,8 @@ export const StorySceneSheet = ({
     immediate?: boolean,
   ) => void;
   actions?: ReactNode;
+  onTrace?: () => void;
+  sharedModelingGaps?: boolean;
   onDispute?: (fieldName: string) => void;
   onRename?: RenameSemanticTerm;
   editActivity?: boolean;
@@ -184,6 +208,23 @@ export const StorySceneSheet = ({
 }) => {
   const { activity, documentCard, timing, narrative } = scene;
   const { isBreach, submittedFields, systemFields, submittedBy } = documentCard;
+  const fields = [...submittedFields, ...systemFields];
+  const activeField = fields.find(({ name }) => name === selectedField);
+  const keyRule = fields.find(
+    ({ origin, explanation }) => origin === 'derived' && explanation,
+  );
+  const prose =
+    onSelectField && narrative.status === 'baseline'
+      ? narrative.prose.replace(`${timing.displayDate}，`, '')
+      : narrative.prose;
+  const showTiming =
+    !onSelectField ||
+    ![...submittedFields, ...(systemFieldsExpanded ? systemFields : [])].some(
+      ({ value }) => value === timing.displayDate,
+    );
+  const timeText = [timing.displayDate, timing.relativeTime]
+    .filter(Boolean)
+    .join(' · ');
   const hasSystemFields = systemFields.length > 0;
   const slots = scene.gapSlots ?? [];
   const acceptance =
@@ -238,35 +279,44 @@ export const StorySceneSheet = ({
             )}
           </div>
         )}
-        {onDispute ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+        {((showTiming && (timing.rawIso || !onSelectField)) || onDispute) && (
+          <div
+            className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
+            data-story-field="asOf"
+            tabIndex={-1}
+          >
+            {showTiming && onSelectField && timing.rawIso ? (
               <Button
                 size="xs"
                 variant="ghost"
-                className="self-start text-muted-foreground"
-                aria-label="审阅字段 演练时点"
+                aria-pressed={selectedField === 'asOf'}
+                onClick={() => onSelectField('asOf')}
               >
-                {timing.displayDate}
-                {timing.relativeTime && ` · ${timing.relativeTime}`}
+                <time dateTime={timing.rawIso}>{timeText}</time>
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onSelect={() => onDispute('asOf')}>
-                发起争议质询
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : timing.rawIso ? (
-          <time
-            dateTime={timing.rawIso}
-            className="text-[11px] text-muted-foreground"
-          >
-            {timing.displayDate}
-            {timing.relativeTime ? ` · ${timing.relativeTime}` : ''}
-          </time>
-        ) : (
-          <span className="text-muted-foreground">{timing.displayDate}</span>
+            ) : (
+              showTiming &&
+              !onDispute && <time dateTime={timing.rawIso}>{timeText}</time>
+            )}
+            {onDispute && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    aria-label="审阅字段 演练时点"
+                  >
+                    {onSelectField ? '审阅' : timeText}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onSelect={() => onDispute('asOf')}>
+                    发起争议质询
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
         )}
         {added && <Badge variant="outline">本轮新增</Badge>}
         {diff?.narrationChanged && <Badge variant="outline">旁白已修改</Badge>}
@@ -275,7 +325,7 @@ export const StorySceneSheet = ({
         )}
       </header>
       <article aria-label="本幕叙事" className="flex flex-col gap-2">
-        {narrative.prose.split(/\r?\n\s*\r?\n/u).map((paragraph, i) => (
+        {prose.split(/\r?\n\s*\r?\n/u).map((paragraph, i) => (
           <p key={i} className="whitespace-pre-wrap break-words leading-6">
             {paragraph}
           </p>
@@ -336,6 +386,7 @@ export const StorySceneSheet = ({
               <ReceiptFields
                 fields={submittedFields}
                 selectedField={selectedField}
+                onSelectField={onSelectField}
                 isBreach={isBreach}
                 diff={diff}
                 onComment={reviewField}
@@ -368,6 +419,7 @@ export const StorySceneSheet = ({
                 <ReceiptFields
                   fields={systemFields}
                   selectedField={selectedField}
+                  onSelectField={onSelectField}
                   isBreach={isBreach}
                   diff={diff}
                   onComment={reviewField}
@@ -398,9 +450,10 @@ export const StorySceneSheet = ({
               ))}
             </ul>
           )}
-          {(modelingSlots.length > 0 || exampleSlots.length > 0) && (
+          {((!sharedModelingGaps && modelingSlots.length > 0) ||
+            exampleSlots.length > 0) && (
             <div className="flex flex-col gap-2 p-3">
-              {modelingSlots.length > 0 && (
+              {!sharedModelingGaps && modelingSlots.length > 0 && (
                 <div
                   role="group"
                   aria-label="模型规范缺口"
@@ -444,6 +497,37 @@ export const StorySceneSheet = ({
           )}
         </article>
       </Card>
+      {onSelectField && (
+        <footer className="grid gap-2">
+          <p
+            aria-live="polite"
+            className="h-10 overflow-auto wrap-anywhere text-xs leading-5 text-muted-foreground"
+          >
+            {activeField
+              ? `${activeField.label} · 来源：${activeField.explanation ?? originLabel[activeField.origin]}${activeField.unit ? ` · 单位：${activeField.unit}` : ''}`
+              : selectedField === 'asOf'
+                ? '演练时点 · 来源：本步样例记录，按记录时区展示'
+                : (keyRule?.explanation ?? '凭证按本步样例与前置单据展示。')}
+          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <p className="min-w-0 wrap-anywhere">
+              {scene.expectation
+                ? `下一步 · ${scene.expectation.assignedToRoleLabel}办理《${scene.expectation.expectedWorkObject}》`
+                : '故事已结束'}
+            </p>
+            {onTrace && (
+              <Button
+                size="xs"
+                variant="outline"
+                className="min-w-20"
+                onClick={onTrace}
+              >
+                {selectedField ? '追溯字段' : '查看契约'}
+              </Button>
+            )}
+          </div>
+        </footer>
+      )}
       {actions}
     </Card>
   );

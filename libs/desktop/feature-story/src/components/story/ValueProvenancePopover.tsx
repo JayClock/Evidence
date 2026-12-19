@@ -7,7 +7,7 @@ import {
 } from '@evidence/desktop-ui-kit';
 import type { DocumentCardFieldOrigin } from '@evidence/model-core';
 
-const originLabel: Record<DocumentCardFieldOrigin, string> = {
+export const originLabel: Record<DocumentCardFieldOrigin, string> = {
   submitted: '本张单据填写',
   derived: '按业务约定核算',
   referenced: '沿用前置单据',

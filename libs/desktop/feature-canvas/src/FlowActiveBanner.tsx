@@ -3,6 +3,7 @@ import {
   ACCEPTANCE_STATUS_LABELS,
   Badge,
   Button,
+  cn,
   Input,
   Popover,
   PopoverContent,
@@ -75,6 +76,7 @@ export function FlowActiveBanner({
   onEscape = onClear,
   shortcuts = true,
   playback,
+  inStory = false,
 }: {
   flow: FlowHighlightResult;
   activeStep: number | null;
@@ -84,6 +86,7 @@ export function FlowActiveBanner({
   onEscape?: () => void;
   shortcuts?: boolean;
   playback?: FlowPlaybackControls;
+  inStory?: boolean;
 }) {
   const local = flow.orderedSteps.filter(({ inherited }) => !inherited);
   const count = local.length;
@@ -193,10 +196,21 @@ export function FlowActiveBanner({
     <div
       role="group"
       aria-label="当前业务流"
-      data-canvas-control=""
-      className="pointer-events-none flex shrink-0 flex-col items-center gap-1 text-xs [&>*]:pointer-events-auto"
+      data-canvas-control={inStory ? undefined : ''}
+      className={cn(
+        'flex shrink-0 flex-col gap-1 text-xs',
+        !inStory &&
+          'pointer-events-none items-center [&>*]:pointer-events-auto',
+      )}
     >
-      <div className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-surface px-2 py-1 shadow-hud">
+      <div
+        className={cn(
+          'flex max-w-full flex-wrap items-center gap-1 bg-surface py-1',
+          inStory
+            ? 'border-b border-border px-3.5'
+            : 'justify-center rounded-xl border border-border px-2 shadow-hud',
+        )}
+      >
         {navigation && (
           <nav
             aria-label="走查历史"
@@ -351,7 +365,7 @@ export function FlowActiveBanner({
             {flow.storyTitle}
           </strong>
         )}
-        {playback?.activeActLabel && activeStep !== null && (
+        {!inStory && playback?.activeActLabel && activeStep !== null && (
           <span
             className="max-w-32 truncate text-muted-foreground"
             title={playback.activeActLabel}
@@ -367,36 +381,40 @@ export function FlowActiveBanner({
             title="返回业务流全景"
             onClick={() => onSelectStep(null)}
           >
-            {position}/{count}
+            {inStory ? '查看全流程' : `${position}/${count}`}
           </Button>
         ) : (
           <span className="shrink-0 text-muted-foreground tabular-nums">
             {position > 0 ? `${position}/${count}` : `${count} 步`}
           </span>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          aria-label="上一步"
-          disabled={previous === null}
-          onClick={() => previous !== null && onSelectStep(previous)}
-        >
-          <span aria-hidden="true">◀</span> 上一步
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          aria-label="下一步"
-          disabled={next === null}
-          onClick={() => next !== null && onSelectStep(next)}
-        >
-          下一步 <span aria-hidden="true">▶</span>
-        </Button>
+        {!inStory && (
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-label="上一步"
+              disabled={previous === null}
+              onClick={() => previous !== null && onSelectStep(previous)}
+            >
+              <span aria-hidden="true">◀</span> 上一步
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-label="下一步"
+              disabled={next === null}
+              onClick={() => next !== null && onSelectStep(next)}
+            >
+              下一步 <span aria-hidden="true">▶</span>
+            </Button>
+          </>
+        )}
         {playback && (
           <>
-            {playback.cameraMode === 'manual' && (
+            {!inStory && playback.cameraMode === 'manual' && (
               <Button
                 size="xs"
                 variant="outline"
@@ -450,33 +468,34 @@ export function FlowActiveBanner({
             )}
           </>
         )}
-        {flow.source === 'structural' ? (
-          <span>{FLOW_SECTION_LABELS.structural}（仅预览）</span>
-        ) : (
-          flow.prefixProgress && (
-            <>
-              <span>
-                {ACCEPTANCE_STATUS_LABELS.compiled.label}{' '}
-                {flow.prefixProgress.compiledCount}/
-                {flow.prefixProgress.totalCount} 步
-              </span>
-              {flow.prefixProgress.frontierStepSequence !== undefined && (
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  onClick={() =>
-                    onSelectStep(
-                      flow.prefixProgress?.frontierStepSequence ?? null,
-                    )
-                  }
-                >
-                  定位{ACCEPTANCE_STATUS_LABELS.frontier.label}
-                </Button>
-              )}
-            </>
-          )
-        )}
+        {!inStory &&
+          (flow.source === 'structural' ? (
+            <span>{FLOW_SECTION_LABELS.structural}（仅预览）</span>
+          ) : (
+            flow.prefixProgress && (
+              <>
+                <span>
+                  {ACCEPTANCE_STATUS_LABELS.compiled.label}{' '}
+                  {flow.prefixProgress.compiledCount}/
+                  {flow.prefixProgress.totalCount} 步
+                </span>
+                {flow.prefixProgress.frontierStepSequence !== undefined && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() =>
+                      onSelectStep(
+                        flow.prefixProgress?.frontierStepSequence ?? null,
+                      )
+                    }
+                  >
+                    定位{ACCEPTANCE_STATUS_LABELS.frontier.label}
+                  </Button>
+                )}
+              </>
+            )
+          ))}
         <Button
           type="button"
           variant="ghost"

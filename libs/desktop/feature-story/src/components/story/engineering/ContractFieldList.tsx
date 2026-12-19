@@ -35,12 +35,14 @@ export function ContractFieldList({
   graph,
   entity,
   output,
+  selectedField,
   ...actions
 }: FieldActions & {
   fields: readonly DeliveryField[];
   graph?: DomainGraph;
   entity?: EntityAST;
   output: boolean;
+  selectedField?: string;
 }) {
   const entries = useMemo(() => {
     if (!graph || !entity?.attributes?.some(({ keyData }) => keyData)) return;
@@ -60,6 +62,7 @@ export function ContractFieldList({
           <ContractField
             key={field.name}
             field={field}
+            selected={selectedField === field.name}
             graph={graph}
             entity={entity}
             output={output}
@@ -74,6 +77,7 @@ export function ContractFieldList({
 
 function ContractField({
   field,
+  selected,
   graph,
   entity,
   output,
@@ -82,6 +86,7 @@ function ContractField({
   onDispatchIntent,
 }: FieldActions & {
   field: DeliveryField;
+  selected?: boolean;
   graph?: DomainGraph;
   entity?: EntityAST;
   output: boolean;
@@ -96,7 +101,10 @@ function ContractField({
       : originLabels[field.reason];
   return (
     <details
-      className="group rounded-md border border-border bg-surface"
+      data-story-field={field.name}
+      tabIndex={-1}
+      aria-current={selected || undefined}
+      className="group rounded-md border border-border bg-surface aria-current:border-primary"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-1 px-2 py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">

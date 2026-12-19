@@ -1,7 +1,7 @@
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import type { Ref } from 'react';
 import { storyRoleLabel, type StoryScene } from '@evidence/model-core';
-import { Badge, cn } from '@evidence/desktop-ui-kit';
+import { ACCEPTANCE_STATUS_LABELS, Badge, cn } from '@evidence/desktop-ui-kit';
 import { SemanticTermChip, type RenameSemanticTerm } from './SemanticTermChip';
 
 export function PictogramSentenceRow({
@@ -9,6 +9,8 @@ export function PictogramSentenceRow({
   open,
   contentId,
   needsDecision,
+  changed,
+  disputeCount,
   buttonRef,
   onToggle,
   onRename,
@@ -18,12 +20,15 @@ export function PictogramSentenceRow({
   open: boolean;
   contentId: string;
   needsDecision?: boolean;
+  changed?: boolean;
+  disputeCount?: number;
   buttonRef?: Ref<HTMLButtonElement>;
   onToggle: () => void;
   onRename?: RenameSemanticTerm;
   editActivity?: boolean;
 }) {
-  const { narrative, stepIndex, timing } = scene;
+  const { narrative, stepIndex, timing, acceptanceStatus } = scene;
+  const status = acceptanceStatus && ACCEPTANCE_STATUS_LABELS[acceptanceStatus];
   return (
     <div className="relative flex flex-wrap items-center gap-1.5 rounded-[9px] px-2.5 py-2 text-xs hover:bg-muted/50">
       <button
@@ -50,7 +55,10 @@ export function PictogramSentenceRow({
         onRename={onRename}
         editActivity={editActivity}
       />
-      {timing.rawIso && (
+      {!open && status && (
+        <Badge variant={status.variant}>{status.label}</Badge>
+      )}
+      {!open && timing.rawIso && (
         <time
           className="text-muted-foreground tabular-nums"
           dateTime={timing.rawIso}
@@ -66,6 +74,8 @@ export function PictogramSentenceRow({
           待拍板
         </Badge>
       )}
+      {changed && <Badge variant="outline">本轮变化</Badge>}
+      {!!disputeCount && <Badge variant="warning">争议 {disputeCount}</Badge>}
       <ChevronRight
         aria-hidden="true"
         className={cn(

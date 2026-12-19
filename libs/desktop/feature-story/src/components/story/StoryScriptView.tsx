@@ -22,6 +22,7 @@ import type { Assumption, AssumptionResolution } from '@evidence/schema';
 import { AssumptionCard } from './AssumptionCard';
 import { StorySceneSheet } from './StorySceneSheet';
 import { PictogramSentenceRow } from './PictogramSentenceRow';
+import { StoryLensSlot } from './StoryLensSlot';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
 
 export function StoryScriptView({
@@ -30,6 +31,10 @@ export function StoryScriptView({
   stepFocusVersion,
   jumpStep,
   location,
+  onOpenEngineering,
+  revealVersion,
+  onInteraction,
+  disputeCounts,
   revealField,
   onActiveStep,
   onComment,
@@ -56,7 +61,11 @@ export function StoryScriptView({
   activeStep?: number;
   stepFocusVersion?: number;
   jumpStep?: number;
-  location?: StoryLocation;
+  location?: StoryLocation & { nonce: number };
+  onOpenEngineering?: () => void;
+  revealVersion?: number;
+  onInteraction?: () => void;
+  disputeCounts?: ReadonlyMap<number, readonly unknown[]>;
   revealField?: string;
   onActiveStep?: (sequence: number) => void;
   onComment?: (
@@ -78,13 +87,19 @@ export function StoryScriptView({
   renderDisputes?: (scene: StoryScene) => ReactNode;
   renderWhatIf?: (scene: StoryScene) => ReactNode;
   onGapSlot?: (slot: FlowGapSlot) => void;
-  systemFields?: { sceneKey: string; open: boolean };
+  systemFields?: ReadonlyMap<string, boolean>;
   onSystemFieldsChange: (state: { sceneKey: string; open: boolean }) => void;
-  renderEngineering?: (scene: StoryScene, expanded: boolean) => ReactNode;
+  renderEngineering?: (scene: StoryScene, selectedField?: string) => ReactNode;
   renderDiagnostics?: (scene: StoryScene) => ReactNode;
 }) {
   const contentId = useId();
   const activeSummary = useRef<HTMLButtonElement>(null);
+  const [trace, setTrace] = useState<{ key: string; field?: string }>();
+  const [selected, setSelected] = useState<{
+    key: string;
+    field?: string;
+    nonce?: number;
+  }>();
   const [collapsed, setCollapsed] = useState<number>();
   const { scenes, acts } = projection;
   const actByStep = new Map(
@@ -122,10 +137,10 @@ export function StoryScriptView({
   });
   useLayoutEffect(() => {
     setCollapsed(undefined);
-  }, [currentStep, jumpStep, stepFocusVersion]);
+  }, [currentStep, jumpStep, stepFocusVersion, revealVersion]);
   useEffect(() => {
     if (activeStep !== undefined) scrollToActiveStep();
-  }, [activeStep, stepFocusVersion]);
+  }, [activeStep, stepFocusVersion, revealVersion]);
   const cards = (target?: StoryScene) =>
     assumptionsByScene
       .get(target)
@@ -150,11 +165,18 @@ export function StoryScriptView({
         const frontier = projection.prefixProgress.frontierStepSequence;
         const act = actByStep.get(scene.stepIndex);
         const previousAct = actByStep.get(scenes[index - 1]?.stepIndex);
+        const modelingGaps =
+          scene.gapSlots?.filter(({ category }) => category === 'modeling') ??
+          [];
         const zoom = scene.zoomableContextRef;
         const open = expandedStep === scene.stepIndex;
         const id = `${contentId}-${scene.stepIndex}`;
         const selectedField =
-          location?.stepKey === key ? location.fieldName : undefined;
+          selected?.key === key && selected.nonce === location?.nonce
+            ? selected.field
+            : location?.stepKey === key
+              ? location.fieldName
+              : undefined;
         const needsDecision = assumptionsByScene
           .get(scene)
           ?.some(({ status }) => status === 'ai_assumed');
@@ -174,6 +196,7 @@ export function StoryScriptView({
             >
               <section
                 data-story-step={scene.stepIndex}
+                data-story-step-key={key}
                 tabIndex={-1}
                 aria-current={
                   currentStep === scene.stepIndex ? 'step' : undefined
@@ -184,27 +207,28 @@ export function StoryScriptView({
                   open={open}
                   contentId={id}
                   needsDecision={needsDecision}
+                  changed={
+                    diff?.addedStepKeys.has(key) || diff?.modifiedSteps.has(key)
+                  }
+                  disputeCount={disputeCounts?.get(scene.stepIndex)?.length}
                   onRename={onRename}
                   editActivity={projection.source === 'authored'}
                   buttonRef={
                     activeStep === scene.stepIndex ? activeSummary : undefined
                   }
                   onToggle={() => {
+                    onInteraction?.();
                     setCollapsed(open ? scene.stepIndex : undefined);
                     if (!open && activeStep !== scene.stepIndex)
                       onActiveStep?.(scene.stepIndex);
                   }}
                 />
                 {renderDiagnostics?.(scene)}
-                <DisclosureContent open={!!engineering} unmount>
-                  {renderEngineering?.(scene, open) ?? (
-                    <StepEngineeringXRay scene={scene} expanded={open} />
-                  )}
-                </DisclosureContent>
                 <DisclosureContent id={id} open={open} unmount>
                   <div className="space-y-2 px-2.5 pb-2.5">
-                    {engineering &&
-                      frontier !== undefined &&
+                    {cards(scene)}
+                    {renderDisputes?.(scene)}
+                    {frontier !== undefined &&
                       scene.acceptanceStatus === 'waiting_upstream' &&
                       !scene.gapSlots?.length && (
                         <p className="text-muted-foreground">
@@ -212,44 +236,99 @@ export function StoryScriptView({
                           步补齐后即可一并交付。
                         </p>
                       )}
-                    <StorySceneSheet
-                      scene={scene}
-                      compact
-                      engineering={engineering}
-                      diff={diff?.modifiedSteps.get(key)}
-                      added={diff?.addedStepKeys.has(key)}
-                      selectedField={selectedField}
-                      onComment={onComment}
-                      onGapSlot={onGapSlot}
-                      systemFieldsExpanded={
-                        (selectedField === revealField &&
-                          scene.documentCard.systemFields.some(
-                            ({ name }) => name === revealField,
-                          )) ||
-                        (systemFields?.sceneKey === sceneKey
-                          ? systemFields.open
-                          : engineering || !!diff?.modifiedSteps.get(key))
-                      }
-                      onSystemFieldsExpandedChange={(open) =>
-                        onSystemFieldsChange({ sceneKey, open })
-                      }
-                      onDispute={
-                        onDispute &&
-                        ((fieldName) => onDispute(scene, fieldName))
-                      }
-                      actions={
-                        onComment && (
+                    {modelingGaps.length > 0 && (
+                      <div
+                        role="group"
+                        aria-label="模型规范缺口"
+                        className="grid gap-2"
+                      >
+                        {modelingGaps.map((slot) => (
                           <Button
+                            key={slot.slotId}
+                            type="button"
                             size="xs"
-                            variant="ghost"
-                            className="self-start"
-                            onClick={() => onComment(scene)}
+                            variant="outline"
+                            className="h-auto justify-start whitespace-normal text-start"
+                            disabled={!onGapSlot}
+                            onClick={() => onGapSlot?.(slot)}
                           >
-                            添加修改意见
+                            {slot.label} · 澄清
                           </Button>
-                        )
+                        ))}
+                      </div>
+                    )}
+                    <StoryLensSlot
+                      engineering={!!engineering}
+                      selectedField={selectedField}
+                      trace={open && trace?.key === key ? trace : undefined}
+                      onTraceComplete={() => setTrace(undefined)}
+                      business={
+                        <StorySceneSheet
+                          scene={scene}
+                          compact
+                          sharedModelingGaps
+                          engineering
+                          diff={diff?.modifiedSteps.get(key)}
+                          added={diff?.addedStepKeys.has(key)}
+                          selectedField={selectedField}
+                          onSelectField={(field) => {
+                            onInteraction?.();
+                            setSelected({
+                              key,
+                              field:
+                                selectedField === field ? undefined : field,
+                              nonce: location?.nonce,
+                            });
+                          }}
+                          onTrace={
+                            onOpenEngineering &&
+                            (() => {
+                              onInteraction?.();
+                              setTrace({ key, field: selectedField });
+                              onOpenEngineering();
+                            })
+                          }
+                          onComment={onComment}
+                          onGapSlot={onGapSlot}
+                          systemFieldsExpanded={
+                            (selectedField === revealField &&
+                              scene.documentCard.systemFields.some(
+                                ({ name }) => name === revealField,
+                              )) ||
+                            (systemFields?.get(sceneKey) ??
+                              !!diff?.modifiedSteps.get(key))
+                          }
+                          onSystemFieldsExpandedChange={(open) =>
+                            onSystemFieldsChange({ sceneKey, open })
+                          }
+                          onDispute={
+                            onDispute &&
+                            ((fieldName) => onDispute(scene, fieldName))
+                          }
+                        />
+                      }
+                      contract={
+                        open &&
+                        (renderEngineering?.(scene, selectedField) ?? (
+                          <StepEngineeringXRay
+                            scene={scene}
+                            expanded
+                            inLens
+                            timing={scene.timing}
+                            selectedField={selectedField}
+                          />
+                        ))
                       }
                     />
+                    {onComment && (
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => onComment(scene)}
+                      >
+                        添加修改意见
+                      </Button>
+                    )}
                     {zoom && onZoomDomain && (
                       <Button
                         type="button"
@@ -260,8 +339,6 @@ export function StoryScriptView({
                         查看「{zoom.label}」内部流程 ({zoom.stepCount} 步) →
                       </Button>
                     )}
-                    {cards(scene)}
-                    {renderDisputes?.(scene)}
                     {renderWhatIf?.(scene)}
                   </div>
                 </DisclosureContent>

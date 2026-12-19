@@ -76,6 +76,13 @@ export const StoryReviewStage = ({
   pendingStoryAssumptionIds = [],
   analysis,
   stageActions,
+  walkControls,
+  storyBadge,
+  onOpenEngineering,
+  onStartRehearsal,
+  rehearsalUnavailable,
+  rehearsalSuspended,
+  rehearsalInterruption,
   quickMutate,
   onOpenChainDebug,
 }: {
@@ -113,6 +120,15 @@ export const StoryReviewStage = ({
   pendingStoryAssumptionIds?: readonly string[];
   analysis: LiveDeliveryPreview | null;
   stageActions?: ReactNode;
+  walkControls?: ReactNode;
+  storyBadge?: NonNullable<
+    React.ComponentProps<typeof StoryDrawer>['storyBadge']
+  >;
+  onOpenEngineering?: () => void;
+  onStartRehearsal?: () => void;
+  rehearsalUnavailable?: boolean;
+  rehearsalSuspended?: boolean;
+  rehearsalInterruption?: number;
   quickMutate?: CanvasQuickMutatorActions;
   onOpenChainDebug: (sequence: number) => void;
 }) => {
@@ -287,7 +303,7 @@ export const StoryReviewStage = ({
     <StoryDrawer
       engineering={engineering}
       renderDiagnostics={renderDiagnostics}
-      renderEngineering={(scene, expanded) => {
+      renderEngineering={(scene, selectedField) => {
         const structural =
           story.projection?.source === 'structural'
             ? routesByStep.structural.get(scene.activity.workObject.entityId)
@@ -299,7 +315,10 @@ export const StoryReviewStage = ({
         return (
           <StepEngineeringXRay
             scene={scene}
-            expanded={expanded}
+            expanded
+            inLens
+            timing={scene.timing}
+            selectedField={selectedField}
             binding={binding}
             graph={graph}
             quickMutate={quickMutate}
@@ -314,6 +333,13 @@ export const StoryReviewStage = ({
         );
       }}
       stageActions={stageActions}
+      walkControls={walkControls}
+      storyBadge={storyBadge}
+      onOpenEngineering={onOpenEngineering}
+      onStartRehearsal={onStartRehearsal}
+      rehearsalUnavailable={rehearsalUnavailable}
+      rehearsalSuspended={rehearsalSuspended}
+      rehearsalInterruption={rehearsalInterruption}
       onZoomDomain={openDomain}
       activeReviewStep={activeFlowStep ?? undefined}
       stepFocusVersion={stepFocusVersion}
@@ -349,7 +375,7 @@ export const StoryReviewStage = ({
       revisedAssumptionId={revisedAssumptionId}
       reviewStrip={
         nextTriage && (
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-warning-border bg-warning-subtle px-3.5 py-1 text-xs text-warning">
+          <>
             <strong>本故事待确认 {triageCount} 项</strong>
             <div className="flex flex-wrap gap-1">
               {pendingStoryAssumptionIds.length >= 2 && (
@@ -379,7 +405,7 @@ export const StoryReviewStage = ({
                 <ArrowDown aria-hidden="true" />
               </Button>
             </div>
-          </div>
+          </>
         )
       }
       onResolveAssumption={(resolution) => void resolve(resolution)}

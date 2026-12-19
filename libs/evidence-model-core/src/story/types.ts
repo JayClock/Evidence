@@ -26,6 +26,7 @@ export interface DocumentCardField {
   readonly value: string;
   readonly origin: DocumentCardFieldOrigin;
   readonly isReference?: true;
+  readonly unit?: string;
   readonly emphasis?: DocumentCardFieldEmphasis;
   readonly explanation?: string;
 }

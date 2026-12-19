@@ -2,6 +2,7 @@ import { StepDiagnostics } from './editor/StepDiagnostics';
 import { remoteProjection } from '../state/remoteProjection';
 import {
   DomainFocusCanvas,
+  FlowActiveBanner,
   gapSlotPrompt,
 } from '@evidence/desktop-feature-canvas';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -850,6 +851,8 @@ const EditorWorkspace = ({
             data-workbench-story-reading=""
             tabIndex={-1}
             hidden={!!domain || !!comparison}
+            inert={ledgerOpen || isDeliveryOpen}
+            aria-hidden={ledgerOpen || isDeliveryOpen || undefined}
             className="h-full min-h-0"
           >
             <StoryReviewStage
@@ -868,6 +871,43 @@ const EditorWorkspace = ({
               activeFlowStep={surfaces.activeFlowStep}
               stepFocusVersion={surfaces.stepFocusVersion}
               engineering={engineering}
+              onOpenEngineering={surfaces.showEngineering}
+              onStartRehearsal={() => {
+                modeling.closeCanvasAi(false);
+                closeChainDebug();
+              }}
+              rehearsalUnavailable={
+                !!domain ||
+                !!comparison ||
+                !!activeOverlay ||
+                isDeliveryOpen ||
+                ledgerOpen ||
+                paletteOpen ||
+                shortcutsOpen
+              }
+              rehearsalSuspended={
+                modeling.threadOpen || surfaces.chainDebugOpen
+              }
+              rehearsalInterruption={storyLocation?.nonce}
+              storyBadge={
+                playback.controls.navigation?.flows.find(
+                  ({ flowId }) => flowId === selectedFlowId,
+                )?.badge ?? (story.projection?.journey ? 'journey' : undefined)
+              }
+              walkControls={
+                navigation.flowHighlight && (
+                  <FlowActiveBanner
+                    inStory
+                    flow={navigation.flowHighlight}
+                    activeStep={surfaces.activeFlowStep}
+                    previewStep={null}
+                    onSelectStep={playback.chooseStep}
+                    onClear={surfaces.escapeFlow}
+                    shortcuts={false}
+                    playback={playback.controls}
+                  />
+                )
+              }
               openDomain={surfaces.openDomain}
               domainOpen={!!domain}
               focusWhatIf={surfaces.focusWhatIf}

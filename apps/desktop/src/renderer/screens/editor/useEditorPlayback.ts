@@ -22,7 +22,9 @@ import { storyRoleOf } from '@evidence/desktop-ui-kit';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 
-type NavigationEntry = Omit<StoryLocation, 'source'>;
+type NavigationEntry = Omit<StoryLocation, 'source'> & {
+  lens: EditorSurfaces['canvasLens'];
+};
 
 const sourceLabels: Record<StoryLocation['source'], string> = {
   initial: '首次加载',
@@ -63,6 +65,7 @@ export const useEditorPlayback = (
   const remembered = useRef(new Map<string, string>());
   const {
     canvasLens,
+    setCanvasLens,
     storyLocation,
     selectedFlowId,
     activeFlowStep,
@@ -134,7 +137,10 @@ export const useEditorPlayback = (
         : (explicit ?? rememberedStep ?? pending ?? steps[0]);
       const request = {
         ...location,
-        stepKey: step?.ref,
+        stepKey:
+          location.source === 'history' && location.stepKey && !explicit
+            ? location.stepKey
+            : step?.ref,
         workspace,
         nonce: ++requestNumber.current,
       };
@@ -262,6 +268,7 @@ export const useEditorPlayback = (
             flowId: selectedFlowId,
             stepKey: currentStepKey,
             viaLabel: history.viaLabel,
+            lens: canvasLens,
             ...(storyLocation?.stepKey === currentStepKey && {
               fieldName: storyLocation?.fieldName,
               item: storyLocation?.item,
@@ -269,7 +276,13 @@ export const useEditorPlayback = (
             }),
           }
         : undefined,
-    [selectedFlowId, currentStepKey, history.viaLabel, storyLocation],
+    [
+      selectedFlowId,
+      currentStepKey,
+      history.viaLabel,
+      storyLocation,
+      canvasLens,
+    ],
   );
   const locate = useCallback(
     (location: StoryLocation, explicitNull = false) => {
@@ -342,7 +355,15 @@ export const useEditorPlayback = (
             viaLabel: target.viaLabel,
           },
     );
-    applyLocation({ ...target, source: 'history' });
+    const { lens, ...location } = target;
+    if (
+      applyLocation({
+        ...location,
+        engineering: lens === 'engineering',
+        source: 'history',
+      })
+    )
+      setCanvasLens(lens);
   };
   const entityToStories = useMemo(() => {
     const index = new Map<string, EntityStoryRef[]>();

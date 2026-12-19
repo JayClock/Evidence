@@ -107,6 +107,7 @@ export const EditorCanvasStage = ({
           document={state.document}
           viewMode="simplified"
           suspendFlowShortcuts
+          companionFlowControls
           selection={state.selection}
           visible={surfaces.layout.companionGraphOpen}
           playback={playback.controls}

@@ -2,7 +2,7 @@
 // travel with the component, not with the app that happens to host it.
 import '@xyflow/react/dist/style.css';
 
-import { TooltipProvider, cn } from '@evidence/desktop-ui-kit';
+import { Button, TooltipProvider, cn } from '@evidence/desktop-ui-kit';
 
 import {
   useCallback,
@@ -143,6 +143,7 @@ interface CanvasViewportProps {
   scope?: ContextScope | null;
   scopeGroups?: DomainGraphLayout['contextGroups'];
   suspendFlowShortcuts?: boolean;
+  companionFlowControls?: boolean;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   /** Newly grown evidence to frame once the next layout is ready. */
   frameRequest?: readonly string[] | null;
@@ -298,6 +299,7 @@ const CanvasSurface = ({
   scopeGroups = layout.contextGroups,
   onScopeChange,
   suspendFlowShortcuts = false,
+  companionFlowControls = false,
   frameRequest,
   onFrameComplete,
   onSelectNode,
@@ -1141,7 +1143,23 @@ const CanvasSurface = ({
       </div>
       {domainFocus}
 
-      {flowHighlight && (
+      {flowHighlight &&
+        companionFlowControls &&
+        playback?.cameraMode === 'manual' && (
+          <div className="pointer-events-none absolute inset-x-2 top-24 z-30 text-center">
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              data-canvas-control=""
+              className="pointer-events-auto"
+              onClick={() => playback.onCameraModeChange('auto')}
+            >
+              重新跟随
+            </Button>
+          </div>
+        )}
+      {flowHighlight && !companionFlowControls && (
         <div className="pointer-events-none absolute inset-x-2 top-24 z-30">
           <FlowActiveBanner
             playback={playback}
