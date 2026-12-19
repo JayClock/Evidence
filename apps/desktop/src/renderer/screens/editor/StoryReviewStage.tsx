@@ -16,7 +16,7 @@ import {
 import { ArrowDown } from 'lucide-react';
 import { Button, toast } from '@evidence/desktop-ui-kit';
 import type { TriageItem } from './triageItems';
-import type { HealthFinding } from './modelHealthFindings';
+import type { HealthFinding } from '@evidence/desktop-feature-delivery';
 import { StepDiagnostics } from './StepDiagnostics';
 import type {
   AssumptionResolution,

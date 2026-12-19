@@ -1,6 +1,6 @@
 import { Sparkles } from 'lucide-react';
 import { Button } from '@evidence/desktop-ui-kit';
-import type { HealthFinding } from './modelHealthFindings';
+import type { HealthFinding } from '@evidence/desktop-feature-delivery';
 
 const labels = {
   example: 'AI 补全示例单据',

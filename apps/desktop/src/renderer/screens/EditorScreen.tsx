@@ -19,11 +19,7 @@ import { isContextEntity, type DomainModelDocument } from '@evidence/schema';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { WorkbenchSaveStatus } from '../components/WorkbenchSaveStatus';
 import { CommandPalette } from '../components/command/CommandPalette';
-import {
-  DomainLedgerTable,
-  downloadLedgerCsv,
-  useEntityLedger,
-} from '@evidence/desktop-feature-ledger';
+import { EntityLedgerSheet } from '@evidence/desktop-feature-ledger';
 import { FlowNavigatorRail } from '../components/layout/FlowNavigatorRail';
 import {
   DomainBoundaryZoomView,
@@ -39,17 +35,12 @@ import {
   navigatorFlowProgress,
   useChainSession,
   useDeliveryHub,
+  useDeliveryFindings,
+  type HealthAction,
+  type HealthFinding,
   type DeliveryTab,
 } from '@evidence/desktop-feature-delivery';
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-  Toaster,
-  toast,
-} from '@evidence/desktop-ui-kit';
+import { Button, Toaster } from '@evidence/desktop-ui-kit';
 import { useMcpBridge } from '../state/useMcpBridge';
 import { useAiConfiguration } from '../state/AiConfiguration';
 import { useEditorSession } from '../state/useEditorSession';
@@ -62,12 +53,6 @@ import {
   nextTriageItem,
   type TriageItem,
 } from './editor/triageItems';
-import {
-  indexFindingsByStep,
-  modelHealthFindings,
-  type HealthAction,
-  type HealthFinding,
-} from './editor/modelHealthFindings';
 import { StoryFirstStage } from './editor/StoryFirstStage';
 import { EditorAiComposer } from './editor/EditorAiComposer';
 import { AgentSessionProvider } from '../state/AgentSessionState';
@@ -280,14 +265,6 @@ const EditorWorkspace = ({
     initialDocument,
     ai?.settingsRevision ?? 0,
   );
-  const routeLabels = useMemo(() => {
-    const labels = new Map<string, string>();
-    for (const { entityRef, method, path } of delivery.analysis?.reviewRoutes ??
-      [])
-      if (!labels.has(entityRef))
-        labels.set(entityRef, `${method.toUpperCase()} ${path}`);
-    return labels;
-  }, [delivery.analysis?.reviewRoutes]);
   const engineering = surfaces.canvasLens === 'engineering';
   const storyFlows = delivery.analysis?.storyFlows;
   const domain = surfaces.domainFocus;
@@ -384,12 +361,6 @@ const EditorWorkspace = ({
     !delivery.stale && delivery.analysis?.savedDelivery
       ? delivery.analysis.savedDelivery
       : syncStatus;
-  const entityLedger = useEntityLedger(
-    state.graph,
-    diagnosticsStale ? null : diagnostics,
-    ledgerOpen,
-    delivery.analysis?.reviewRoutes,
-  );
   const generateScenario = (storyId: string | null) => {
     const story = state.document.stories.find(({ id }) => id === storyId);
     const prompt = story
@@ -404,32 +375,16 @@ const EditorWorkspace = ({
     });
   };
 
-  const findings = useMemo(
-    () =>
-      modelHealthFindings({
-        graph: state.graph,
-        validation: state.validation,
-        analysis: delivery.stale ? null : delivery.analysis,
-        sensorIssues: diagnosticsStale ? [] : (sensors.report?.issues ?? []),
-        sync: deliverySync,
-        acceptance: artifacts?.acceptance,
-      }),
-    [
-      state.graph,
-      state.validation,
-      delivery.stale,
-      delivery.analysis,
-      diagnosticsStale,
-      sensors.report,
-      deliverySync,
-      artifacts?.acceptance,
-    ],
-  );
-  const findingsByStep = useMemo(
-    () => indexFindingsByStep(findings, playback.localFlows),
-    [findings, playback.localFlows],
-  );
-  const blockers = findings.filter(({ blocking }) => blocking);
+  const { findings, findingsByStep, blockers, routeLabels } =
+    useDeliveryFindings({
+      graph: state.graph,
+      validation: state.validation,
+      analysis: delivery.stale ? null : delivery.analysis,
+      sensorIssues: diagnosticsStale ? undefined : sensors.report?.issues,
+      sync: deliverySync,
+      acceptance: artifacts?.acceptance,
+      flows: playback.localFlows,
+    });
   const checking = sensors.loading || delivery.loading;
   const checkAgain = () => {
     if (checking) return;
@@ -1079,48 +1034,17 @@ const EditorWorkspace = ({
           </Button>
         )}
       />{' '}
-      <Dialog
+      <EntityLedgerSheet
         open={ledgerOpen}
-        onOpenChange={(open) => {
-          if (!open) surfaces.closeLedger();
-        }}
-      >
-        <DialogContent
-          data-workbench-ledger=""
-          className="flex h-[min(80vh,720px)] max-w-[min(94vw,var(--spacing-ledger-dialog-max-width))] flex-col"
-          onCloseAutoFocus={restoreCanvasFocus}
-        >
-          <div className="border-b border-border px-4 pt-3.5 pb-2 pr-12">
-            <div className="flex items-center justify-between gap-2">
-              <DialogTitle>实体总台账</DialogTitle>
-              <Button
-                size="xs"
-                variant="outline"
-                disabled={!entityLedger.rows.length}
-                onClick={() => {
-                  try {
-                    downloadLedgerCsv(state.project.name, entityLedger.rows);
-                  } catch {
-                    toast.error('无法导出总台账 CSV');
-                  }
-                }}
-              >
-                导出 CSV
-              </Button>
-            </div>
-            <DialogDescription className="sr-only">
-              查看实体、诊断和对应接口
-            </DialogDescription>
-          </div>
-          <div className="min-h-0 flex-1">
-            <DomainLedgerTable
-              ledger={entityLedger}
-              selectedNodeId={primaryNodeIdOf(state.selection)}
-              onRevealOnGraph={revealOnGraph}
-            />
-          </div>
-        </DialogContent>
-      </Dialog>
+        onClose={surfaces.closeLedger}
+        onCloseAutoFocus={restoreCanvasFocus}
+        projectName={state.project.name}
+        graph={state.graph}
+        diagnostics={diagnosticsStale ? null : diagnostics}
+        routes={delivery.analysis?.reviewRoutes}
+        selectedNodeId={primaryNodeIdOf(state.selection)}
+        onRevealOnGraph={revealOnGraph}
+      />
       <CommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
