@@ -8,11 +8,9 @@ Nx project `desktop-feature-agent`, package `@evidence/desktop-feature-agent`.
 
 `EvidenceAgentThread` supplies the message focus badge, locate action, and tool cards. `toolNarratives.ts` maps Evidence tools to business titles and progress summaries. The modeling cards show the labels of concepts and relationships changed by each action. In the engineering lens, cards offer a separate disclosure for the original tool name, arguments, and result. [Thread registry and local patches](../ui-chat/src/assistant-ui/README.md)
 
-The editor supplies a prompt function that publishes its current revision and
-replays the main process's committed transactions into its local `ModelSession`.
-`useTurnCheckpoints` exposes the applied turn, its change summary, and the
-checkpoint timeline. A restore creates an undoable entry. Story branches and
-MCP writes use the same session history.
+The editor sends turn requests to the bundled CLI. The runtime owns the writable
+session, checkpoint history and ordering of MCP writes. The feature displays the
+confirmed revision and requests a restore through the same session.
 The feature uses the injected `EvidenceAgentApi` from
 `desktop-contracts/agentIpc`; it has no application import or global IPC lookup.
 

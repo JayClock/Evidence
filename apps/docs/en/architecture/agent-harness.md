@@ -37,10 +37,10 @@ Large language models are probabilistic. Stacking more natural-language instruct
 
 | Dimension                | Runtime Inner Loop (Modeling Agent Harness)                                                         | Development Outer Loop (Agent-First Workspace)                                           |
 | :----------------------- | :-------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| **Target**               | Built-in Pi, local ACP CLIs, and `--mcp-stdio` modeling clients                                     | Contributors and coding agents modifying source code, C4 models, and docs                |
+| **Target**               | Built-in Pi, local ACP CLIs, and MCP clients                                                        | Contributors and coding agents modifying source code, C4 models, and docs                |
 | **Feedforward Controls** | Versioned prompts in code, disabled external skill/context discovery, `.strict()` MCP tool registry | Minimal `AGENTS.md`, on-demand `openwiki/`, 4D Nx tags, and restricted-import rules      |
 | **Deterministic Checks** | In-process `createSensorsEngine`, `checkStageGate`, and three independent delivery gates            | `pnpm boundaries:drill` negative probes, `pnpm c4:check`, `pnpm docs:check`, `pnpm knip` |
-| **State & Review**       | `SessionManager` transcript replay + main-process `PatchTransaction` checkpoint history             | Commit conventions, `.husky` hooks, and GitHub Actions CI pipelines                      |
+| **State & Review**       | `SessionManager` transcript replay + CLI runtime `PatchTransaction` checkpoint history              | Commit conventions, `.husky` hooks, and GitHub Actions CI pipelines                      |
 | **Evolution Loop**       | OTLP / Langfuse implicit feedback → Dataset review → `regression` / `ablation` / `matrix`           | PR regression blocking + coordinated C4 and documentation sync before merge              |
 
 The guiding rule is simple: **determinism belongs to code and sensors, semantic inference belongs to the model, and final judgment belongs to humans (Human-in-the-Loop).**
@@ -61,7 +61,7 @@ Rather than building a custom agent loop from scratch, [`createPiAcpHarnessAgent
 - **Instructions as Code**: System prompts live as versioned TypeScript modules under [`libs/evidence-agent/src/prompts/`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-agent/src/prompts) (`role.ts`, `modeling.ts`, `workflow.ts`), assembled in deterministic order by `composeEvidenceSystemPrompt` (`EVIDENCE_SYSTEM_PROMPT`). Passing `{ omit }` supports instruction ablation directly against the production prompt assembly.
 - **Disabled External Discovery**: Each Pi session initializes with `SettingsManager.inMemory()` and explicit `resourceLoaderOptions` (`noSkills: true`, `noExtensions: true`, `noPromptTemplates: true`, `noThemes: true`, `noContextFiles: true`), plus `expandPromptTemplates: false` on `session.prompt`. Business modeling workspaces only carry `.evidence/` sources, preventing stray project skills or context files from silently drifting prompt behavior.
 - **State vs. Source of Truth Separation**: Conversation transcripts are persisted per `cwd` by Pi's `SessionManager` and replayed on `session/load` (`replay`), while `.evidence/model/` remains the sole authoritative model state.
-- **Shared Contract for External Engines**: Local ACP CLIs (`claude-agent-acp`, `codex-acp`, `opencode acp`) and external `--mcp-stdio` clients pass through the same host validation and tool boundary (see [Configure AI & MCP](/en/how-to/ai-and-mcp)).
+- **Shared Contract for External Engines**: Local ACP CLIs (`claude-agent-acp`, `codex-acp`, `opencode acp`) and external MCP clients pass through the same host validation and tool boundary (see [Configure AI & MCP](/en/how-to/ai-and-mcp)).
 
 ### 1.2 Separating Computation from Inference: Disabled Built-In Tools & Single Write Channel
 
@@ -69,7 +69,7 @@ Allowing a modeling assistant to edit `.evidence/model/*.json` with generic file
 
 1. **Built-In Tools Disabled (`noTools: 'builtin'`)**: Pi receives only the ACP-connected `mcp.tools` list (`tools: mcp.tools.map(({ name }) => name)`), both on new sessions and on session resume. Built-in shell and filesystem tools are never exposed.
 2. **Single Typed Tool Registry with `.strict()` Validation**: Domain operators and portable analysis tools live in [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts) (`MODEL_TOOL_NAMES`), while desktop host queries and projection previews live in [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts) (`createEvidenceTools`). Every input is validated by `.strict()` Zod schemas before reaching host ports; write tools carry `MODEL_WRITE_ANNOTATIONS` (`destructiveHint: true`, `idempotentHint: false`).
-3. **Typed writes and checkpoints**. The main process checks the baseline and runs typed operators. On settlement, the renderer replays the revisioned transactions as one `ModelSession` change and records before and after snapshots for restore.
+3. **Typed writes and checkpoints**. The CLI runtime checks the revision, applies typed commands and owns turn history. Editors request a checkpoint restore through the same session.
 
 First drafts start with `get_modeling_bootstrap_context`. Contract modeling proceeds through `grow_contract`, `grow_fulfillment`, `trace_evidence` where upstream sources are known, and `upsert_stories`. Self-hosted domains use `grow_domain` and `upsert_stories`. The 20-operator session registry supplies 17 MCP write tools. References can use business keys while persisted links use UUIDs. Each growth write includes a compact `sensorBlockers` summary. Repeated explicit sensor calls count toward loop detection. Consecutive growth writes can report the same gap while the story is still being authored.
 

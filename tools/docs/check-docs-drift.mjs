@@ -732,6 +732,9 @@ function walkMarkdownFiles(rootDir, relSubDir, { recursive = true } = {}) {
       if (SKIP_WALK_DIRS.has(entry.name)) continue;
       const rel = relBase ? path.posix.join(relBase, entry.name) : entry.name;
       if (entry.isDirectory()) {
+        // Forge copies the CLI README into its generated application bundle.
+        // The git pass still checks tracked files under this path.
+        if (rel === 'apps/desktop/out') continue;
         if (recursive) visit(path.join(absDir, entry.name), rel);
       } else if (entry.isFile() && entry.name.endsWith('.md')) {
         results.push(rel);

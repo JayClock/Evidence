@@ -39,7 +39,10 @@ function createCli(context: CommandContext): CAC {
     'Target workspace root (default: discover from current directory)',
   );
   cli
-    .command('app-server', 'Serve local JSON-RPC over stdio')
+    .command(
+      'app-server',
+      'Serve local JSON-RPC with --stdio (initialize first)',
+    )
     .option('--stdio', 'Use newline-delimited JSON')
     .action((options: CommandOptions) => {
       if (options.stdio !== true)
@@ -66,7 +69,10 @@ function createCli(context: CommandContext): CAC {
   cli
     .command('mcp', 'Serve MCP tools on a workspace or an authorized bridge')
     .option('--stdio', 'Use standard I/O')
-    .option('--bridge', 'Forward to an explicitly configured bridge')
+    .option(
+      '--bridge',
+      'Use EVIDENCE_MCP_HTTP_URL and EVIDENCE_MCP_BEARER_TOKEN instead of --workspace',
+    )
     .action((options: CommandOptions) => serveTools('mcp', options, context));
   cli
     .command('acp', 'Start the built-in ACP provider')
@@ -82,9 +88,14 @@ function createCli(context: CommandContext): CAC {
       )
       .option(
         '--input <file>',
-        'JSON file containing operations or resolutions',
+        name === 'model'
+          ? 'JSON operator or array of up to 1000 operations'
+          : 'JSON object with a resolutions array',
       )
-      .option('--if-digest <digest>', 'Require this saved source digest')
+      .option(
+        '--if-digest <digest>',
+        'Require the SHA-256 from evidence inspect --digest',
+      )
       .option('--json', 'Emit structured receipts and errors')
       .action((action: string, options: CommandOptions) =>
         editCommand(name, action, options, context),

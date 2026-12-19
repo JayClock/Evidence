@@ -79,8 +79,8 @@ Model edits are locked while an AI turn is running. Once the turn settles, use t
 ### 9. Cursor or Claude Desktop does not list `evidence-desktop` tools
 
 1. Launch the target client at least once so its config directory exists before starting Evidence;
-2. Keep an Evidence desktop editor window **open with a workspace loaded** (`--mcp-stdio` proxies to the live desktop socket);
-3. Confirm `command` and `headless.js` in the MCP config point to your active Evidence installation;
+2. Keep a project open in the Evidence editor.
+3. After a restart, choose **文件 → 注册或更新 MCP 客户端…** to refresh the endpoint and token. For custom commands see [MCP setup](./ai-and-mcp).
 4. Reload MCP in the client and call `get_app_state` first.
 
 ---

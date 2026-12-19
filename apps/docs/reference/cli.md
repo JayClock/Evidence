@@ -1,6 +1,6 @@
 ---
 title: Evidence CLI 命令与参数
-description: evidence 命令行工具全部子命令（init、check、story、export、test、diff、compile、inspect、lineage）与参数参考。
+description: Evidence CLI 建模、推演、交付、HTTP 验收和本地 AI 服务命令参考。
 docType: reference
 nxProjects:
   - cli
@@ -36,8 +36,39 @@ covers:
 | `export`               | 详见 [`export`](#export)                                                | 生成或逐字节校验 OpenAPI 3.1、HTTP 验收清单与受管工作流。             |
 | `diff <base> <target>` | `--format markdown\|json`                                               | 用固定版本 `oasdiff` 比较两个工作区或 OpenAPI JSON 文件的接口兼容性。 |
 | `compile`              | `--compact`                                                             | 校验并写出 `.evidence/derived/model.json` 编译快照。                  |
-| `inspect`              | `--json`                                                                | 打印模型名称与实体、关系、规则计数。                                  |
+| `inspect`              | `--json` / `--digest`                                                   | 打印模型名称与实体、关系、规则计数。                                  |
 | `lineage`              | `--compact`                                                             | 写出 `.evidence/derived/lineage.json` 关键属性溯源图。                |
+| `model apply`          | `--input <file>` `--if-digest <sha>` `--json`                           | 提交单个算子或 JSON 批次并打印回执。                                  |
+| `assumption resolve`   | `--input <file>` `--if-digest <sha>` `--json`                           | 记录待确认假设的裁决。                                                |
+| `journey run`          | `--flow <id>`                                                           | 根据已保存的模型运行旅程。                                            |
+| `story simulate`       | `--flow <id>` `--step <ref>` [`--trigger <id>`]                         | 从指定步骤试算，不保存。                                              |
+| `agent` / `agent exec` | `--prompt <text>`                                                       | 与已授权的助手交互或执行一条指令。                                    |
+| `mcp`                  | `--stdio`，另选 `--workspace <dir>` 或 `--bridge`                       | 独立提供工具或连接已授权的编辑器。                                    |
+| `acp`                  | `--stdio`                                                               | 启动已配置的内置 ACP 提供方。                                         |
+| `app-server`           | `--stdio`                                                               | 通过本地管道提供带版本的 JSON-RPC 服务。                              |
+
+## 编辑已保存的项目
+
+桌面自带 CLI，无需另装全局 CLI 或系统 Node。独立命令写入前请关闭该项目的编辑窗口。查询读取已保存的数据。若源文件摘要变化，请先核对当前模型，再决定是否重新应用修改。
+
+在已有项目的测试副本中，将以下内容保存为 `ops.json`。
+
+```json
+[{ "operator": "update_model_manifest", "input": { "name": "终端起草的采购订单" } }]
+```
+
+```sh
+digest=$(evidence inspect --digest)
+evidence model apply --input ops.json --if-digest "$digest" --json
+evidence check
+evidence story
+evidence export
+evidence export --verify --strict
+```
+
+用 `persistedRevision` 确认保存版本。批次内可用 `method` 指定 `model.undo`、`model.redo`、`checkpoint.create` 和 `checkpoint.restore`。检查点的 `name` 只在本批次有效。确认待决假设时，将 `{"resolutions":[{"id":"替换为实际编号","action":"confirm"}]}` 保存成文件，传给 `assumption resolve --input`。
+
+使用本地 ACP 程序时，将 `EVIDENCE_ACP_EXECUTABLE` 设为可执行文件的绝对路径。执行 `evidence agent exec --prompt "审阅合同"` 可能产生模型费用。连接外部客户端前请阅读 [MCP 注册与迁移](../how-to/ai-and-mcp)。
 
 ---
 

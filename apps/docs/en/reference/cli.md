@@ -1,6 +1,6 @@
 ---
 title: Evidence CLI Commands & Flags
-description: Complete command and flag reference for the evidence CLI (init, check, story, export, test, diff, compile, inspect, lineage).
+description: Evidence CLI reference for modeling, story simulation, delivery, HTTP testing and local AI services.
 docType: reference
 nxProjects:
   - cli
@@ -36,8 +36,39 @@ After [installing the CLI from npm](../guide/installation), run `evidence --help
 | `export`               | See [`export`](#export)                                                 | Generate or byte-verify OpenAPI 3.1 contracts, acceptance suites, and managed workflows. |
 | `diff <base> <target>` | `--format markdown\|json`                                               | Compare two workspaces or OpenAPI specs using pinned `oasdiff`.                          |
 | `compile`              | `--compact`                                                             | Check and write `.evidence/derived/model.json`.                                          |
-| `inspect`              | `--json`                                                                | Print model name and entity, relationship, and rule counts.                              |
+| `inspect`              | `--json` / `--digest`                                                   | Print model name and entity, relationship, and rule counts.                              |
 | `lineage`              | `--compact`                                                             | Write `.evidence/derived/lineage.json` attribute provenance report.                      |
+| `model apply`          | `--input <file>` `--if-digest <sha>` `--json`                           | Apply a single operator or a JSON batch and print receipts.                              |
+| `assumption resolve`   | `--input <file>` `--if-digest <sha>` `--json`                           | Record decisions about pending assumptions.                                              |
+| `journey run`          | `--flow <id>`                                                           | Run an authored journey from saved data.                                                 |
+| `story simulate`       | `--flow <id>` `--step <ref>` [`--trigger <id>`]                         | Preview a change without saving.                                                         |
+| `agent` / `agent exec` | `--prompt <text>`                                                       | Chat interactively or run one prompt with an authorized provider.                        |
+| `mcp`                  | `--stdio` and either `--workspace <dir>` or `--bridge`                  | Serve tools independently or connect to an authorized editor.                            |
+| `acp`                  | `--stdio`                                                               | Start the configured built-in ACP provider.                                              |
+| `app-server`           | `--stdio`                                                               | Serve versioned JSON-RPC over local pipes.                                               |
+
+## Editing a saved workspace
+
+The desktop ships its own CLI. It needs no global CLI or system Node installation. Close the editor for this project before running a separate writer. Read commands see saved data. If a digest changes, inspect the current model before deciding whether to reapply an edit.
+
+Try the following in a disposable copy of an existing project. Save this array as `ops.json`.
+
+```json
+[{ "operator": "update_model_manifest", "input": { "name": "终端起草的采购订单" } }]
+```
+
+```sh
+digest=$(evidence inspect --digest)
+evidence model apply --input ops.json --if-digest "$digest" --json
+evidence check
+evidence story
+evidence export
+evidence export --verify --strict
+```
+
+Use `persistedRevision` to confirm a save. Batch steps can use `model.undo`, `model.redo`, `checkpoint.create` and `checkpoint.restore` as their `method`. Checkpoints have a `name` local to the batch. To confirm a real pending assumption, pass a file like `{"resolutions":[{"id":"replace-with-id","action":"confirm"}]}` to `assumption resolve --input`.
+
+For a local ACP executable, set `EVIDENCE_ACP_EXECUTABLE` to its absolute path. `evidence agent exec --prompt "Review the contract"` can incur provider costs. See [MCP registration and migration](../how-to/ai-and-mcp) before connecting external clients.
 
 ---
 

@@ -13,7 +13,7 @@ covers:
 
 # MCP 工具清单与写入边界
 
-当桌面工作台打开某项目时，内置 Pi、ACP CLI 以及通过 `--mcp-stdio` 连接的外部客户端（Cursor、Claude Desktop）共用同一套 MCP 工具表面。连接后应先执行 `tools/list` 核对当前版本的工具 Schema，仅在要确认当前工作区时调用 `get_app_state`，读取当前选区直接用 `get_focus_context`。
+当桌面工作台打开某项目时，内置 Pi、ACP CLI 以及通过 MCP 连接的外部客户端（Cursor、Claude Desktop）共用同一套 MCP 工具表面。连接后应先执行 `tools/list` 核对当前版本的工具 Schema，仅在要确认当前工作区时调用 `get_app_state`，读取当前选区直接用 `get_focus_context`。
 
 ## 工具分类清单
 
@@ -74,7 +74,7 @@ covers:
 
 ## 架构边界与使用准则
 
-- **传输安全**：桌面只监听 `127.0.0.1` 并要求每次启动生成的 Bearer 令牌。Streamable HTTP 客户端可直连；仅支持 stdio 的客户端使用 `headless.js --mcp-stdio` 转发。ACP 令牌仅能访问所属编辑窗口。
+- **传输安全**：桌面只监听 `127.0.0.1` 并要求每次启动生成的 Bearer 令牌。Streamable HTTP 客户端可直连；仅支持 stdio 的客户端使用 `evidence mcp --stdio --bridge` 转发。ACP 令牌仅能访问所属编辑窗口。
 - **只通过类型化算子写入**：不要直接编辑 `.evidence/model/*.json`，也不要提交 JSON Patch 写入。主进程核对模型快照后执行算子，生成可审阅、可撤销的补丁。`get_api_diff` 的 `proposedPatches` 仍可只读试算，不会修改模型。
 - **非幂等写入重试原则**：写算子带有 `destructiveHint: true` 与 `idempotentHint: false` 标记；如果调用超时，应先调用 `get_domain_model` 读取当前状态，确认是否已落入事务后再决定下一步操作。
 - **预览工具不写入交付物**：`get_api_diff` 与 `preview_openapi_contract` 仅用于预览与诊断；桌面保存与 `evidence export --watch` 自动同步发布契约及验收文件（原生清单、Bruno 集合与索引），也可运行 `pnpm evidence export`，再对运行中的后端执行 `pnpm evidence test`。

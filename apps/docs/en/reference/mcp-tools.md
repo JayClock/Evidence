@@ -13,7 +13,7 @@ covers:
 
 # MCP Tools & Write Boundaries
 
-When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and external `--mcp-stdio` clients (Cursor, Claude Desktop) share the exact same MCP tool surface. Call `tools/list` to inspect live schemas, call `get_app_state` only when you need to confirm the workspace. Read the selection directly with `get_focus_context`.
+When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and external MCP clients (Cursor, Claude Desktop) share the exact same MCP tool surface. Call `tools/list` to inspect live schemas, call `get_app_state` only when you need to confirm the workspace. Read the selection directly with `get_focus_context`.
 
 ## Tool Catalog
 
@@ -74,7 +74,7 @@ Pass arrays to general edits. For example, this call renames one entity and upda
 
 ## Architectural & Safety Rules
 
-- **Local Transport**: The desktop listens only on `127.0.0.1` with a per-launch Bearer token. Streamable HTTP clients connect directly; stdio-only clients use `headless.js --mcp-stdio` as a proxy. ACP credentials are scoped to the owning editor.
+- **Local Transport**: The desktop listens only on `127.0.0.1` with a per-launch Bearer token. Streamable HTTP clients connect directly; stdio-only clients use `evidence mcp --stdio --bridge` as a proxy. ACP credentials are scoped to the owning editor.
 - **Typed Writes Only**: Submit model changes through MCP operators, not raw file edits or JSON Patch requests. The host checks the model snapshot, runs the operator, then generates reversible patches for review. `get_api_diff` can still simulate `proposedPatches` without changing the model.
 - **Non-Idempotent Writes**: Write tools carry `destructiveHint: true` and `idempotentHint: false`. After a timeout, call `get_domain_model` first to check current state before retrying.
 - **Read-only previews**: `get_api_diff` and `preview_openapi_contract` are read-only previews; desktop saves and `evidence export --watch` sync release contracts and acceptance files (native, Bruno and index); `pnpm evidence export` performs an explicit export. Use `pnpm evidence test` to check your running service.

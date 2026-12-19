@@ -59,8 +59,8 @@ The three model packages share `layer:domain` and `platform:universal`. Dependen
 2. **Read-only graph and guarded mutators**
    - Core's `createDomainGraph` indexes entities, `FulfillmentPair`s, and relationships; private mutators in `evidence-model-session` run against Immer drafts with business guards (rejecting self-references, dangling derivation target removals, or invalid `plays_role` directions).
 3. **Unified Operators & `ModelSession` (`evidence-model-session`)**
-   - The UI dispatches model commands via `session.dispatch`; Agent and MCP callers submit typed commands through the tool registry in `evidence-mcp`. Both use `MODEL_OPERATORS` and `executeOperator(document, command)`, without caller-specific restrictions in the operators. Transactions retain `source` for audit and review.
-   - `createModelSession` manages the active document, lazy `DomainGraph`, and a 100-entry undo/redo stack. The Electron main process checks the submitted baseline and editor revision, executes the typed command, and generates a transaction for renderer replay via `applyCommittedTransaction`.
+   - The renderer sends typed edit requests. Agent and MCP callers submit commands through the tool registry. The CLI runtime checks revisions and uses `createModelSession` to apply operators and maintain undo/redo history.
+   - Each window selects objects locally and renders a read-only projection of the confirmed revision.
 
 ---
 

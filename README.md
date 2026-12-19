@@ -79,7 +79,7 @@ flowchart LR
 ## 核心能力
 
 - **假设驱动的故事审阅**。从口述、合同或蓝图起草主线，标明实质假设、现实备选和争议凭证。拍板后后台验证已解锁的契约前缀。[建模指南](https://jayclock.github.io/Evidence/how-to/ingestion-and-progressive-modeling)
-- **AI 原生工作台与受控算子**：支持内置 Pi（云端模型或无 Key 本地 Ollama 等 OpenAI 兼容端点）、本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`），以及 Cursor / Claude Desktop 通过 `--mcp-stdio` 连接当前选区。所有写入均为原子补丁，支持逐轮审阅与撤销。[配置 AI 与 MCP](https://jayclock.github.io/Evidence/how-to/ai-and-mcp)
+- **AI 原生工作台与受控算子**：支持内置 Pi（云端模型或无 Key 本地 Ollama 等 OpenAI 兼容端点）、本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`），以及 Cursor / Claude Desktop 通过桌面 MCP 桥 连接当前选区。所有写入均为原子补丁，支持逐轮审阅与撤销。[配置 AI 与 MCP](https://jayclock.github.io/Evidence/how-to/ai-and-mcp)
 - **故事回放与 What-If 异常推演**：离线重放带业务时钟和旁白（`narration`）的领域故事；在任意履约请求处推演 5 类本地异常假设（到期未交 / 超时确认 / 量额不足 / 结果不达标 / 缺少佐证），直观查看被冻结的下游步骤并与 AI 续写补救分支。[故事与异常推演](https://jayclock.github.io/Evidence/how-to/story-and-whatif)
 - **CEL 派生与能力输出纪律**：用 `fact` 记录凭证自身形成的事实，用 `reference` 追溯上游字段。通过 Google CEL 或边界角色 `capability-output` 声明金额、期限、数量和状态规则。模型投影自动将派生与能力输出字段移出接口入参，自动派生 HTTP 422 / 409 与能力错误负向校验，并支持在规则上声明 `counterexamples` 反例。[锁定派生与能力输出](https://jayclock.github.io/Evidence/how-to/cel-derivation)
 - **OpenAPI 3.1 投影、切片索引与双门禁验收**：导出零私有扩展的 HAL-only OpenAPI 3.1 单点契约（`application/hal+json`，可直接对接 `openapi-typescript`、`orval`、Prism 等工具），同时自动生成 `.evidence/INDEX.md`、`AGENTS.md` 受管区块、端点切片卡（`index/slices/*.json`）、Bruno 集合（支持 `evidence export --watch` 与桌面端自动同步）。通过 `evidence test`（配合 `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` / `--auth-profiles`）运行 `regression` 与 `dod` 黑盒门禁及 `--stub-map` 分服务测试，并用固定版本 `oasdiff` 检查契约兼容性；在桌面端按 `Shift+D` 还可切入工程视角，直接对「正向联调 / 负向用例 / 契约」做原位链式联调。 [AI Coding 工作流](https://jayclock.github.io/Evidence/how-to/ai-coding-workflow) · [接入 CI 门禁](https://jayclock.github.io/Evidence/how-to/ci-gates)
@@ -106,11 +106,11 @@ pnpm desktop
 3. 在订单步骤展开「系统自动核定 / 带出」，验证服务端计算总价 `15,000` 分；按 `Alt+D` 打开交付中心预览投影出的接口与验收清单。
 4. 在首页粘贴业务原文并开始 AI 起草。在审核台拍板假设、核对争议举证或选择第二例子。可从 Checkpoint 回退业务修改，再保存到本地项目。
 
-| 助手类型                    | 接入方式                                                                                     |
-| --------------------------- | -------------------------------------------------------------------------------------------- |
-| **内置 Pi**                 | 选择厂商与模型，或添加本地端点（如 Ollama `http://127.0.0.1:11434/v1`，允许留空 Key）。      |
-| **本地 ACP CLI**            | 在本机安装并登录 `claude-agent-acp`、`codex-acp` 或 `opencode acp`，在工作台测试握手后启用。 |
-| **Cursor / Claude Desktop** | 启动目标客户端后保持 Evidence 编辑器打开，自动注册 `evidence-desktop` MCP stdio 工具。       |
+| 助手类型                    | 接入方式                                                                                             |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **内置 Pi**                 | 选择厂商与模型，或添加本地端点（如 Ollama `http://127.0.0.1:11434/v1`，允许留空 Key）。              |
+| **本地 ACP CLI**            | 在本机安装并登录 `claude-agent-acp`、`codex-acp` 或 `opencode acp`，在工作台测试握手后启用。         |
+| **Cursor / Claude Desktop** | 保持项目打开，在 **文件 → 注册或更新 MCP 客户端…** 确认注册并重载客户端。Evidence 重启后需重新确认。 |
 
 ### 方式二：在终端跑通 CLI 闭环
 

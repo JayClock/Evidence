@@ -37,17 +37,17 @@ import { withBase } from 'vitepress'
 
 | 维度           | 运行时内环（建模 Agent Harness）                                                             | 开发期外环（Agent-First Workspace）                                               |
 | :------------- | :------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| **作用对象**   | 建模对话中的内置 Pi、本地 ACP CLI 与 `--mcp-stdio` 客户端                                    | 修改框架源码、架构模型与文档的研发者及编码 Agent                                  |
+| **作用对象**   | 建模对话中的内置 Pi、本地 ACP CLI 与 MCP 客户端                                              | 修改框架源码、架构模型与文档的研发者及编码 Agent                                  |
 | **前馈约束**   | 代码化提示词、禁用工作区外部技能/上下文发现、禁用内置文件工具，仅开放 `.strict()` MCP 工具集 | 精简 `AGENTS.md`、按需检索 `openwiki/`、四维 Nx 标签与受限导入规则                |
 | **确定性校验** | 进程内传感器 `createSensorsEngine`、`checkStageGate` 与三道交付关卡                          | `pnpm boundaries:drill` 负向演练、`pnpm c4:check`、`pnpm docs:check`、`pnpm knip` |
-| **状态与审阅** | `SessionManager` 会话回放 + 主进程 `PatchTransaction` 轮次 Checkpoint                        | Git 提交契约、`husky` 本地门禁与 GitHub Actions CI 流水线                         |
+| **状态与审阅** | `SessionManager` 会话回放 + CLI 运行时 `PatchTransaction` 轮次 Checkpoint                    | Git 提交契约、`husky` 本地门禁与 GitHub Actions CI 流水线                         |
 | **演化闭环**   | OTLP / Langfuse 隐式负反馈归因 → Dataset 评审 → `regression` / `ablation` / `matrix`         | PR 门禁阻断回归，代码重构与 C4 / 文档同步收口                                     |
 
 核心原则只有一条：**确定性归代码与传感器，语义推断归模型，关键裁决归人类（Human-in-the-Loop）。**
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/agent-mcp-zh.svg')" alt="L3 Agent、MCP、传感器与离线评测组件架构" />
-  <div class="ev-diagram-caption">L3B · 内置 Pi 与外部 ACP/MCP 客户端经 evidence-mcp 内部工具注册表与主进程桥接读写模型，并由原生传感器与离线评测闭环守护</div>
+  <div class="ev-diagram-caption">L3B · 内置 Pi 与外部 ACP/MCP 客户端经 evidence-mcp 内部工具注册表与 CLI 运行时读写模型，并由原生传感器与离线评测闭环守护</div>
 </div>
 
 ---
@@ -61,7 +61,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 - **指令即代码**：建模系统提示词作为版本化 TypeScript 模块存放在 [`libs/evidence-agent/src/prompts/`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-agent/src/prompts)（`role.ts`、`modeling.ts`、`workflow.ts`），经 `index.ts` 中的 `composeEvidenceSystemPrompt` 按固定顺序拼装为 `EVIDENCE_SYSTEM_PROMPT`，并支持通过 `omit` 参数做指令消融实验。
 - **隔离工作区外部发现**：创建 Pi 会话时使用 `SettingsManager.inMemory()`，并在 `resourceLoaderOptions` 中显式开启 `noSkills: true`、`noExtensions: true`、`noPromptTemplates: true`、`noThemes: true`、`noContextFiles: true`，同时在 `session.prompt` 传入 `expandPromptTemplates: false`。因此业务建模项目只需存放 `.evidence/` 模型文件，桌面端不会从当前工作区意外加载外部技能或零散上下文，消除提示词漂移。
 - **状态与真相源分离**：对话历史由 Pi `SessionManager` 按工作区持久化并支持 `session/load` 重放（`replay`），而模型事实的唯一真相源始终是 `.evidence/model/` 下的结构化资产。
-- **同一套协议适配外部引擎**：本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`）与外部 `--mcp-stdio` 客户端接入同一套宿主校验与工具契约（见 [配置 AI 建模助手与外部 MCP 客户端](/how-to/ai-and-mcp)）。
+- **同一套协议适配外部引擎**：本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`）与外部 MCP 客户端接入同一套宿主校验与工具契约（见 [配置 AI 建模助手与外部 MCP 客户端](/how-to/ai-and-mcp)）。
 
 ### 1.2 计算与推断分离：禁用内置文件工具，收口单一写通道
 
@@ -69,7 +69,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 
 1. **禁用通用工具，仅白名单暴露 MCP 工具**：Pi 会话配置 `noTools: 'builtin'`，仅注入经 ACP 连接的 `mcp.tools`（`tools: mcp.tools.map(({ name }) => name)`），在新建和恢复会话时均不回退到内置文件/Shell 工具。
 2. **单一注册通道与 `.strict()` 契约**：所有领域写算子与通用分析工具集中在 [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts)（`MODEL_TOOL_NAMES`），桌面宿主查询与投影预览由 [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts)（`createEvidenceTools`）补充。所有入参在触及宿主端口前均经过 Zod `.strict()` 校验；写算子统一标注 `MODEL_WRITE_ANNOTATIONS`（`destructiveHint: true`、`idempotentHint: false`）。
-3. **类型化写入与 Checkpoint**。主进程校验模型基线并执行类型化算子。轮次结束后，渲染端按版本号将事务作为单次 `ModelSession` 变更生效，并记录轮次前后快照供回退。
+3. **类型化写入与检查点**。CLI 运行时核对版本、执行算子并维护回合历史。编辑器通过同一会话请求恢复检查点。
 
 首轮起草先用 `get_modeling_bootstrap_context`。合同业务依次使用 `grow_contract`、`grow_fulfillment`、`trace_evidence`（按已知来源追溯）和 `upsert_stories`，自研领域使用 `grow_domain` 和 `upsert_stories`。会话层的 20 个算子中，17 个通过 MCP 暴露。调用允许使用业务键，落盘引用使用 UUID。生长写入附带 `sensorBlockers` 摘要。传感器循环统计重复的显式检查，同一缺口可以在故事逐步建成前出现在多个阶段的摘要中。
 

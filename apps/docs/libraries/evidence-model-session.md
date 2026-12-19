@@ -20,7 +20,7 @@ covers:
 `@evidence/model-session` 负责模型编辑。它使用 [`evidence-model-core`](/libraries/evidence-model-core) 的只读图谱，并在实体键变更时，通过 [`evidence-fulfillment`](/libraries/evidence-fulfillment) 的规范寻址同步故事路径参数。它不读写文件，也不调用 IPC。
 
 - **本地编辑：** `createModelSession` 管理当前文档、惰性图谱、选区与撤销/重做历史。通过 `session.dispatch` 提交类型化 `OperatorCommand`，不要调用私有变更函数。
-- **外部写入：** 宿主调用 `prepareCommittedTransaction`，传入命令、理由、基线与外部来源（`agent` 或 `mcp`）。它会核对基线并生成正反补丁，渲染器把已提交事务重放进同一会话历史。若基线过期，应重新读取当前模型、审阅改动后再提交。
+- **桌面编辑**由 CLI 运行时执行。渲染端通过 `@evidence/model-session/view` 读取投影，基于已确认的版本提交意图。版本过期时，先获取新快照再决定是否重试。
 - **选区：** `describeSelectionContext`、`selectedEntityDetails` 与 `selectionOperators` 将有序选区适配成图谱事实和类型化命令。纯图谱查询仍由内核提供。
 
 ```ts

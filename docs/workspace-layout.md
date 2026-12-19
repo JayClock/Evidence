@@ -29,8 +29,8 @@ the root, though tagged `platform:node` because it consumes `evidence-api/delive
 The Node library `evidence-acceptance` serializes native suites, renders Bruno,
 runs HTTP acceptance, and compares contracts. `evidence-delivery-pipeline`
 composes OpenAPI, story reports and acceptance output, coordinates revision guards,
-and publishes artifacts and workflows via model I/O. CLI and desktop services
-call the pipeline; renderer features import the compiler instead.
+and publishes artifacts and workflows via model I/O. The CLI runtime calls the pipeline for terminal commands and desktop sessions.
+Renderer features can import the read-only compiler.
 
 ## Published workspace files
 
@@ -159,18 +159,13 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   the delivery pipeline composes acceptance and API, but acceptance cannot
   depend on delivery, Agent, or desktop).
 - Model packages form a one-way graph: `evidence-model-session` depends on `evidence-fulfillment` for canonical route addressing, and both depend on the read-only `evidence-model-core`.
-- Desktop editor features dispatch typed model operators through `ModelSession`.
-  Built-in Pi and external ACP agents call the same MCP tool registry, which
-  submits transactions to the main process. ESLint restricts private mutation imports and retired write methods.
-- Electron main registers IPC handlers, checks window ownership and manages
-  Electron lifecycle. It delegates workspace, story, delivery and agent-session
-  operations to `desktop-services` rather than importing the lower engines.
+- `@evidence/protocol` defines the versioned JSON-RPC messages shared by the CLI and desktop. Its schemas are browser-safe.
+- `@evidence/runtime` owns the write lock, model session, save queue, agent turns, story execution and delivery. Terminal commands call the runtime directly. Electron supervises the bundled `app-server --stdio` child and authorizes each window handle.
+- Renderer features use `@evidence/model-session/view` for read-only projections and local selection. Use `pnpm nx run workspace:writer-check` for forbidden source imports, call sites and bundle tests.
 - `desktop-contracts` contains transport types, channel constants and input
   validation. Renderer features use domain or projection entry points for
   selection, story and delivery behavior.
-- Agent, MCP and desktop service code uses `evidence-model-io` for workspace
-  file access. Direct filesystem imports are limited to named exceptions such
-  as local registration and process bootstrap.
+- The runtime uses `evidence-model-io` for workspace files. Native path selection, external client registration and process startup stay in the desktop shell.
 - `pnpm boundaries:drill` verifies that forbidden imports and write calls fail lint.
 
 ## Architecture & extraction boundaries (C4 source of truth)

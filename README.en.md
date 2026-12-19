@@ -79,7 +79,7 @@ flowchart LR
 ## Core Capabilities
 
 - **Assumption-driven story review**. Draft the business flow from notes, clauses, or a blueprint. Confirm consequential assumptions, verify dispute evidence, and try a second example. Confirmed steps progress through contract validation in the background. [Modeling guide](https://jayclock.github.io/Evidence/en/how-to/ingestion-and-progressive-modeling)
-- **AI-Native Workbench & Typed Operators**: Connect built-in Pi (cloud models or keyless local OpenAI-compatible endpoints such as Ollama), local ACP CLIs (`claude-agent-acp`, `codex-acp`, `opencode acp`), or external MCP clients (Cursor / Claude Desktop via `--mcp-stdio`). All writes execute as atomic reviewable patches. [AI & MCP Setup](https://jayclock.github.io/Evidence/en/how-to/ai-and-mcp)
+- **AI-Native Workbench & Typed Operators**: Connect built-in Pi (cloud models or keyless local OpenAI-compatible endpoints such as Ollama), local ACP CLIs (`claude-agent-acp`, `codex-acp`, `opencode acp`), or external MCP clients (Cursor / Claude Desktop via the desktop MCP bridge). All writes execute as atomic reviewable patches. [AI & MCP Setup](https://jayclock.github.io/Evidence/en/how-to/ai-and-mcp)
 - **Story Replay & What-If Breach Simulation**: Replay business stories offline with explicit business clocks and `narration`; trigger five local breach hypotheses (overdue non-delivery, late confirmation, quantity/amount shortfall, failed outcome, missing supporting evidence) to inspect frozen downstream steps and co-author remedies with AI. [Story & What-If](https://jayclock.github.io/Evidence/en/how-to/story-and-whatif)
 - **CEL Derivation & Capability Discipline**: Record evidence facts with `fact` and trace upstream attributes with `reference`. Declare totals, deadlines, and completion predicates with CEL, and bind boundary operation results with `capability-output`. Exported API schemas keep derived and capability outputs read-only, while acceptance compilation derives HTTP `422` / `409` and capability-error checks alongside rule `counterexamples`. [CEL & Capability Outputs](https://jayclock.github.io/Evidence/en/how-to/cel-derivation)
 - **OpenAPI 3.1 Projection, Slice Index & Dual-Gate Acceptance**: Generate extension-free HAL-only OpenAPI 3.1 contracts (`application/hal+json`, ready for `openapi-typescript`, `orval`, or Prism), alongside `.evidence/INDEX.md`, managed `AGENTS.md` blocks, per-endpoint slice cards (`index/slices/*.json`), and Bruno collections (auto-synced on desktop saves or `evidence export --watch`). Run `evidence test` (`EVIDENCE_ACCEPTANCE_AUTH_PROFILES` / `--auth-profiles`) for `regression` and `dod` gates plus `--stub-map`, check breaking changes via pinned `oasdiff`, or press `Shift+D` in the desktop Engineering Lens for in-place Forward / Negative Cases / Contract chain debugging. [AI Coding Workflow](https://jayclock.github.io/Evidence/en/how-to/ai-coding-workflow) · [CI Gates](https://jayclock.github.io/Evidence/en/how-to/ci-gates)
@@ -106,11 +106,11 @@ pnpm desktop
 3. Expand the server-computed fields on the order step to verify the derived total (`15,000` minor units), and press `Alt+D` to inspect projected OpenAPI interfaces and acceptance coverage.
 4. Paste your business text on the home screen and start AI drafting. Review the Story or Journey, submit batch comments, or restore a checkpoint, then save the draft to a local project.
 
-| Assistant                   | How to Connect                                                                                                                          |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **Built-in Pi**             | Select a provider and model, or add a local OpenAI-compatible endpoint such as Ollama (`http://127.0.0.1:11434/v1`) without an API key. |
-| **Local ACP CLI**           | Install and authenticate `claude-agent-acp`, `codex-acp`, or `opencode acp`, test the handshake in Settings, and enable the preset.     |
-| **Cursor / Claude Desktop** | Launch the client once, keep the Evidence editor open, and connect through the auto-registered `evidence-desktop` MCP stdio server.     |
+| Assistant                   | How to Connect                                                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Built-in Pi**             | Select a provider and model, or add a local OpenAI-compatible endpoint such as Ollama (`http://127.0.0.1:11434/v1`) without an API key.  |
+| **Local ACP CLI**           | Install and authenticate `claude-agent-acp`, `codex-acp`, or `opencode acp`, test the handshake in Settings, and enable the preset.      |
+| **Cursor / Claude Desktop** | Open the editor, choose **文件 → 注册或更新 MCP 客户端…**, confirm registration and reload the client. Repeat after restarting Evidence. |
 
 ### Option 2: Run the CLI Loop in Your Terminal
 

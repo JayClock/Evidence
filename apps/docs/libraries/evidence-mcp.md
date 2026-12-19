@@ -40,7 +40,7 @@ try {
 }
 ```
 
-仅支持 stdio 的客户端使用 `headless.js --mcp-stdio`，通过 `EVIDENCE_MCP_HTTP_URL` 和 `EVIDENCE_MCP_BEARER_TOKEN` 接入同一个 HTTP 服务。ACP 会话获得独立令牌，只能访问所属编辑窗口，失效后不会回退到前台窗口。应用重启后需要重载客户端配置。
+仅支持 stdio 的客户端使用 `evidence mcp --stdio --bridge`，通过 `EVIDENCE_MCP_HTTP_URL` 和 `EVIDENCE_MCP_BEARER_TOKEN` 接入同一个 HTTP 服务。ACP 会话获得独立令牌，只能访问所属编辑窗口，失效后不会回退到前台窗口。应用重启后需重新确认注册，并重载客户端配置。
 
 ## 公开入口
 

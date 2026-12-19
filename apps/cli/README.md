@@ -17,5 +17,34 @@ Linux and Windows (x64 and arm64). Keep optional npm dependencies enabled.
 On other platforms, set `EVIDENCE_OASDIFF_BIN` to a compatible executable;
 the CLI reports the required version if it cannot run the tool.
 
+## Edit a project
+
+Use an empty directory for `evidence init --name "My model" --no-github`.
+For a project with existing stories, close its editor and save this example as `ops.json` in a disposable copy.
+
+```json
+[{ "operator": "update_model_manifest", "input": { "name": "Purchase orders" } }]
+```
+
+```sh
+digest=$(evidence inspect --digest)
+evidence model apply --input ops.json --if-digest "$digest" --json
+evidence check
+evidence story
+evidence export
+evidence export --verify --strict
+```
+
+Review `persistedRevision` in the receipt. If the digest changed, inspect the
+current project before retrying. The desktop includes a matching CLI, so you
+can open the same directory there and continue editing. Wait for delivery to
+sync before closing the window and verifying again.
+
+## Local services
+
+- `evidence app-server --stdio` accepts newline-delimited JSON-RPC. Send `initialize` with `{"version":{"major":1,"minor":0}}` before opening a workspace.
+- `evidence mcp --stdio --workspace .` owns a standalone session until EOF. Use `evidence mcp --stdio --bridge` with the authorized desktop endpoint and token to work with the open canvas.
+- `evidence acp --stdio` serves a configured built-in provider. For a local ACP agent, set `EVIDENCE_ACP_EXECUTABLE` to its absolute path. Use `evidence agent` interactively or `evidence agent exec --prompt "Review the contract"` for one turn. Provider charges can apply.
+
 See the [Evidence documentation](https://jayclock.github.io/Evidence/) and
 [issue tracker](https://github.com/JayClock/Evidence/issues).

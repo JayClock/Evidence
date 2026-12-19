@@ -1,6 +1,6 @@
 ---
 title: 配置 AI 建模助手与外部 MCP 客户端
-description: 配置桌面内置 Pi（云端模型或本地 Ollama）、挂载本地 ACP CLI 助手，以及通过 --mcp-stdio 接入 Cursor / Claude Desktop。
+description: 配置桌面内置 Pi（云端模型或本地 Ollama）、挂载本地 ACP CLI 助手，以及通过 MCP 桥 接入 Cursor / Claude Desktop。
 docType: how-to
 nxProjects:
   - evidence-mcp
@@ -14,7 +14,7 @@ covers:
 
 # 配置 AI 建模助手与外部 MCP 客户端
 
-Evidence 支持三种协作接入模式：在桌面工作台内使用 **内置 Pi**、挂载本机 **ACP CLI 助手**，或让 **Cursor / Claude Desktop** 等外部工具通过 `--mcp-stdio` 连接当前打开的模型画布。
+Evidence 支持三种协作接入模式：在桌面工作台内使用 **内置 Pi**、挂载本机 **ACP CLI 助手**，或让 **Cursor / Claude Desktop** 等外部工具通过授权的 MCP 桥 连接当前打开的模型画布。
 
 ## 模式一：内置 Pi（云端厂商与本地 Ollama）
 
@@ -58,13 +58,19 @@ Pi 的配置保存在应用数据目录下的 `pi-agent/`。已保存的 API Key
 
 外部编辑器或桌面 AI 客户端可通过 `evidence-desktop` MCP Server 读取当前画布选区、截图和模型状态，或调用受控模型算子：
 
-1. **自动发现与合并**：先启动至少一次目标客户端（使其用户配置目录存在），再打开 Evidence 桌面应用并载入目标项目。Evidence 会幂等地将 `evidence-desktop` 项合并到既有配置中（不覆盖其他已配 Server）：
+1. 先启动一次目标客户端，再在 Evidence 中打开项目。选择 **文件 → 注册或更新 MCP 客户端…**，核对目标路径，逐项确认。Evidence 只更新以下文件的 `mcpServers.evidence-desktop` 条目。
    - **Cursor**：`~/.cursor/mcp.json`
    - **Claude Desktop（macOS）**：`~/Library/Application Support/Claude/claude_desktop_config.json`
    - **Claude Desktop（Windows）**：`%APPDATA%\Claude\claude_desktop_config.json`
 2. **重启或重载客户端 MCP**：确认 `evidence-desktop` 状态就绪，列出可用工具后，用 `get_focus_context` 获取画布上下文；仅在工作区不明确时调用 `get_app_state`。找实体 UUID 时用 `search_model_entities`，查看故事或试算时分别用 `inspect_story` 和 `evaluate_rule_or_scenario`。
-3. **接入其他客户端**：从已注册的配置中复制与客户端传输类型匹配的 `mcpServers.evidence-desktop` 项。Cursor 直连 Streamable HTTP（`url` 和 Bearer `Authorization`）；Claude Desktop 通过 `headless.js --mcp-stdio` 和 `EVIDENCE_MCP_HTTP_URL`、`EVIDENCE_MCP_BEARER_TOKEN` 转发。Evidence 每次启动都会更换端口和令牌，重启后需重新加载客户端配置。不要提交令牌。
+3. Cursor 通过 Streamable HTTP 和 Bearer 令牌直连。Claude Desktop 用 Electron 的 Node 模式启动随包 CLI，参数为 `mcp --stdio --bridge`。自定义客户端可运行 `evidence mcp --stdio --bridge`，通过环境变量 `EVIDENCE_MCP_HTTP_URL` 和 `EVIDENCE_MCP_BEARER_TOKEN` 传入本次授权的地址和令牌。桌面每次重启都会轮换端口和令牌，请重新确认注册并重载客户端。客户端配置和 `userData/mcp-backups` 中的私有备份可能包含凭据，请勿提交、记录或截图分享。
+
+### 迁移已有客户端
+
+旧的 `headless.js --mcp-stdio` 和 `--acp-builtin` 启动器已移除。受管条目用注册菜单预览并确认升级。自定义命令请手动迁至 `evidence mcp --stdio --bridge` 或 `evidence acp --stdio`。选择 **文件 → 恢复 MCP 注册…** 只恢复摘要匹配的受管条目。配置已被修改时，请先核对差异。回退应用时，桌面与随包 CLI 要一起回退。
+
+独立建模时，先关闭该项目的编辑窗口，在项目根目录运行 `evidence mcp --stdio --workspace .`。进程退出后会释放写锁。截图等依赖画布的工具需连接已打开的编辑器。
 
 首轮起草先用 `get_modeling_bootstrap_context` 匹配业务材料并读取现有模型。合同业务依次使用 `grow_contract`、`grow_fulfillment`、`trace_evidence`（按已知来源追溯）和 `upsert_stories`，领域生命周期使用 `grow_domain` 与 `upsert_stories`。生长时在下游凭证或标的上用 `tracesTo` 指向上游，在角色上用 `playedBy` 指明扮演方。用 `trace_evidence` 同批提交支撑凭证、边界能力、字段来源与派生规则，再查看 `sensorBlockers`。回看指定对象、关系或审阅请求时使用 `get_focus_context`。
 
-所有通过 MCP 提交的模型写入都会在主进程经过 Revision 校验，并与画布共用同一套逐轮审阅或撤销栈。完整工具清单见 [MCP 工具清单与边界](../reference/mcp-tools)。
+所有通过 MCP 提交的模型写入都会在 CLI 运行时经过版本校验，并与画布共用同一套逐轮审阅或撤销栈。完整工具清单见 [MCP 工具清单与边界](../reference/mcp-tools)。

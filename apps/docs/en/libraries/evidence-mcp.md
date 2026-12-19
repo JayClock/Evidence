@@ -40,7 +40,7 @@ try {
 }
 ```
 
-Stdio-only clients run `headless.js --mcp-stdio` with `EVIDENCE_MCP_HTTP_URL` and `EVIDENCE_MCP_BEARER_TOKEN` to reach the same HTTP server. An ACP session has a separate credential scoped to its own editor and never falls back to the foreground window when that credential expires. Reload the client configuration after restarting Evidence.
+Stdio-only clients run `evidence mcp --stdio --bridge` with `EVIDENCE_MCP_HTTP_URL` and `EVIDENCE_MCP_BEARER_TOKEN` to reach the same HTTP server. An ACP session has a separate credential scoped to its own editor and never falls back to the foreground window when that credential expires. After restarting Evidence, confirm registration again and reload the client.
 
 ## Public entry points
 

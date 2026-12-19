@@ -59,8 +59,8 @@ import { withBase } from 'vitepress'
 2. **只读图谱与受控变更**
    - 内核的 `createDomainGraph` 构建实体索引、履约对（`FulfillmentPair`）与关系拓扑；`evidence-model-session` 的私有变更函数在 Immer 草稿上执行原地变更并校验业务守卫（例如禁止自引用关系、禁止删除仍被派生规则引用的目标属性、`plays_role` 方向检验）。
 3. **统一算子契约与 `ModelSession`（`evidence-model-session`）**
-   - UI 通过 `session.dispatch` 执行模型命令，Agent / MCP 通过 `evidence-mcp` 内的工具注册表提交类型化命令，两者共用 `MODEL_OPERATORS` 与 `executeOperator(document, command)`。算子不区分调用方；事务层保留 `source` 用于审计与审阅。
-   - `createModelSession` 持有当前文档、惰性 `DomainGraph` 与 100 条正/反补丁历史；外部 MCP 写入先在桌面主进程核对模型基线和编辑会话 revision，执行类型化命令并生成 `PatchTransaction`，再由渲染进程通过 `applyCommittedTransaction` 重放入同一撤销/重做栈（ESLint 规则禁止 UI 层直接调用私有 `mutate` 或绕过 `session.dispatch`）。
+   - 桌面编辑器发送类型化编辑请求。Agent 与 MCP 通过工具注册表提交命令。CLI 运行时核对版本，并用 `createModelSession` 执行算子、管理撤销和重做历史。
+   - 各窗口独立维护选区，渲染已确认版本的只读投影。
 
 ---
 

@@ -13,7 +13,7 @@ nx test desktop         # vitest: node project store + jsdom renderer
 nx typecheck desktop    # tsc for app and spec configs
 nx build desktop        # cached host build for nx run-many
 pnpm desktop:package    # unpacked app with native oasdiff in apps/desktop/out/
-pnpm desktop:verify-packaged     # run the packaged app and both headless services
+pnpm desktop:verify-packaged     # run the packaged app and bundled ACP/MCP commands
 pnpm desktop:make -- --skip-package   # make installers from the verified app
 pnpm release:desktop:dry-run          # preview the version, tag and changelog
 ```
@@ -142,12 +142,12 @@ delivery views from the feature libraries below.
 ```text
 apps/desktop/
 ├── src/
-│   ├── main/          # main process: windows, IPC, ProjectStore, watcher,
-│   │                  # ACP client, MCP bridge, and sensors
+│   ├── main/          # windows, IPC, authorized paths, keychain,
+│   │                  # MCP transport and CLI supervision
 │   ├── preload/       # the only `contextBridge` surface (index.ts)
 │   └── renderer/      # editor shell and remaining screens; composes Feature libs
 ├── tests/             # integration tests against the product-procurement fixture
-└── forge.config.mjs   # main, headless ACP/MCP, and preload entries
+└── forge.config.mjs   # main and preload entries plus the staged CLI
 ```
 
 The folder per process mirrors Electron's runtime boundaries: `main/` may import
@@ -162,7 +162,7 @@ Renderer behavior is shared through Nx libraries:
 | Renderer concern                                                   | Source of truth                                                              |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | read-only graph, story projections, diagnostic reports and indices | `@evidence/model-core` (universal)                                           |
-| undo, typed commands, patch transactions, and selection            | `@evidence/model-session` (universal)                                        |
+| read-only projection, edit requests and selection                  | `@evidence/model-session/view` (universal)                                   |
 | canonical delivery addressing and What-If evaluation               | `@evidence/fulfillment` (universal)                                          |
 | IPC DTOs and channel constants                                     | `@evidence/desktop-contracts`                                                |
 | layout, viewport                                                   | `@evidence/canvas-interaction`                                               |
@@ -179,10 +179,7 @@ The feature libraries own their colocated tests. `EditorScreen` still coordinate
 selection, layout and cross-feature behavior; project services, window lifecycle
 and IPC registration remain in the Electron main process. No library imports
 application files. Node agent/acceptance implementations are never imported as
-runtime code by a browser feature. `desktop-services` uses the Node-only
-`evidence-delivery-pipeline` for workspace exports and the `evidence-sensors`
-engine for diagnostics; renderer diagnostics consume `SensorReport` over IPC
-and `createDiagnosticIndex` from model-core.
+runtime code by a browser feature. The CLI runs `evidence-delivery-pipeline` and `evidence-sensors`. Renderer diagnostics consume `SensorReport` over the typed bridge.
 
 ## Module resolution
 
@@ -200,17 +197,23 @@ a library's `/browser` entry whenever a Node-only adapter exists.
 ## Data flow
 
 ```text
-.evidence/model ── project open ──▶ ModelSession (renderer)
-                                           │ document changes, undo/redo, AI patches
-                                           ▼
-                      main-process queue (fixed 400 ms debounce)
-                                           │ recorded source revision and disk digest
-                                           ▼
-.evidence/model ◀── serialized writes ── verified disk revision
-                                           ├─ context API drafts (.evidence/delivery)
-                                           ├─ in-process diagnostics
-                                           └─ Bruno collection (.evidence/acceptance)
+Editor intent → preload → main window authorization → bundled CLI app-server
+Terminal command ───────────────────────────────────→ @evidence/runtime
+                                                       ├─ ModelSession and history
+                                                       ├─ persistence and disk digest
+                                                       └─ diagnostics and delivery
 ```
+
+Electron starts the bundled `cli-host/dist/cli.js app-server --stdio` in Node mode.
+Keep the RunAsNode fuse enabled. Startup verifies resources and negotiates a build
+and protocol version. The desktop works without a separate installation of Node
+or a global CLI. Each window receives an opaque handle. Edits carry the expected
+revision and an operation ID. Only the runtime holds the workspace write lock.
+
+If the host disconnects, stop editing and check the saved project before retrying.
+Reopen with a complete matching build. Never mix a different CLI into the app.
+For rollback, preserve unsaved material, close all writers and first test a copy
+of the project with the previous complete desktop distribution.
 
 - There is no Save button. `Cmd/Ctrl+S` flushes queued edits immediately or
   regenerates artifacts for an already persisted model. Normal close and quit
@@ -282,29 +285,14 @@ empty canvas offers a business-scenario guide. Review a turn with **保留** or
 If the request has no flow example yet, use **定位** to find its card and add
 an example to a business flow to enable playback for that request.
 
-## Agent and sensors (phase 3)
+## Agent and sensors
 
-```text
-Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prompt
-                                    │ ACP v1 stdio → built-in Pi or external Agent
-                                    │ Evidence MCP tools → stage model changes
-                                    ▼
-                main commits an atomic PatchTransaction to its live model
-                                    │
-                                    ▼
-                agent:patch-committed ──▶ ModelSession (pending turn)
-                accepted turn       ──▶ undo history and main persistence queue
-                persisted revision  ──▶ diagnostics and derived files
-```
+The main process authorizes a workspace and supplies the selected provider's
+launch configuration. The CLI runtime runs the ACP conversation, approves or
+rejects operations against the current revision and keeps turn checkpoints.
+The editor follows events and reloads a snapshot after a gap. Undo and checkpoint
+restoration send commands back to that same session. Inquiries are read-only.
 
-- The renderer never receives stored model credentials. During a turn, local
-  document writes pause while main validates and commits AI patches against the
-  published revision. Read-only inquiries cannot write.
-- The editor replays versioned RFC 6902 transactions in turn order. The result
-  carries committed transactions so missed broadcasts can be recovered. A kept
-  turn enters history as one edit. A reverted turn restores its original snapshot.
-- Sensors run in-process and are the only implementation: there is no mode to
-  select and no interpreter to install.
 - Key data that still owes a provider decision is a warning, not a static error,
   but it keeps `isStageGateReady` false — the model can be saved, the gate stays
   shut.
@@ -333,26 +321,17 @@ Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prom
 
 ## MCP transport
 
-```text
-Cursor / HTTP MCP client ────── Streamable HTTP + Bearer ──────┐
-Claude Desktop / ACP ── stdio ──▶ headless.js --mcp-stdio ──────┤
-                                                              ▼
-                                                 main process: MCP session
-                                                              │ IPC: capture + write authorization
-                                                              ▼
-                                                 renderer: canvas + ModelSession
-```
+Cursor uses authenticated loopback HTTP. Claude Desktop uses the bundled
+`mcp --stdio --bridge` command. **文件 → 注册或更新 MCP 客户端…** previews each
+change before writing the managed entry. Repeat after restarting the desktop
+because its endpoint and token rotate. **文件 → 恢复 MCP 注册…** restores a
+matching registration from the private `userData/mcp-backups` directory.
+See [client migration](../docs/en/how-to/ai-and-mcp.md) for custom commands.
 
-- `nx build evidence-mcp` builds the protocol package; the desktop declares it as
-  a dependency and Vite aliases it in tests.
-- Call `tools/list` for the current registry of read tools and model operations.
-  Model edits go through the same command and undo path as edits in the canvas.
-- Screenshots are captured with selection rings and the zoom control hidden, so a
-  multimodal agent reviews the model, not the editor.
-- The app merges its server entry into `~/.cursor/mcp.json` and the Claude Desktop
-  config when those directories already exist. It preserves other servers and
-  rotates the loopback port and bearer token on launch. Reload client configuration
-  after restarting Evidence.
+The desktop provides window authorization and captures the selected canvas.
+The runtime checks revisions and executes MCP tools using the same editor
+history. For an independent session, close the project and use
+`evidence mcp --stdio --workspace .`. Canvas capture requires a connected editor.
 
 ## Application icons
 

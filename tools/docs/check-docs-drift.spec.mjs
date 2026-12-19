@@ -930,6 +930,9 @@ test('runDocsDriftCheck verifies a temporary workspace fixture end-to-end', asyn
     '---\ntitle: Concept\ndescription: Summary\ndocType: concept\n---\n',
   );
 
+  const host = path.join(root, 'apps/desktop/out/check/resources/cli-host');
+  mkdirSync(host, { recursive: true });
+  writeFileSync(path.join(host, 'README.md'), '# Bundled CLI');
   const errors = await runDocsDriftCheck(root, {
     nxGraphFile: 'nx-graph.json',
   });

@@ -15,9 +15,9 @@ covers:
 
 # `evidence-model-io` 磁盘适配库
 
-`@evidence/model-io` 是 Evidence 的工作区与磁盘 I/O 适配层（`layer:io`、`platform:node`、`scope:model`），为 CLI、桌面端 Electron 主进程与传感器提供**工作区发现、`.evidence/model/` 源树原子读写、确定性模型指纹计算、共享配置解析与受管 GitHub 工作流同步**。
+`@evidence/model-io` 是 Evidence 的工作区与磁盘 I/O 适配层（`layer:io`、`platform:node`、`scope:model`），为 CLI 运行时与传感器提供**工作区发现、`.evidence/model/` 源树原子读写、确定性模型指纹计算、共享配置解析与受管 GitHub 工作流同步**。
 
-- **运行环境**：强依赖 `node:fs`、`node:crypto` 与 `node:path`，仅可在 Node 进程侧（桌面主进程、CLI、传感器或脚本）导入；纯内存模型解析与序列化由 `evidence-model-core` 承担。
+- **运行环境**：强依赖 `node:fs`、`node:crypto` 与 `node:path`，仅可在 Node 进程侧（CLI 运行时、传感器或脚本）导入；纯内存模型解析与序列化由 `evidence-model-core` 承担。
 - **源码位置**：[`libs/evidence-model-io`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-io) · 统一从根入口 `@evidence/model-io` 导出。
 
 ### 明确非目标（Non-Goals）

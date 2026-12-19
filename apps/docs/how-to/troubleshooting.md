@@ -79,8 +79,8 @@ AI 正在写入时，模型编辑暂时锁定。轮次结束后即可继续编�
 ### 9. Cursor 或 Claude Desktop 看不到 `evidence-desktop` 工具
 
 1. 确保至少启动过一次目标客户端，使 `~/.cursor/` 或 Claude 配置目录已经存在；
-2. 保持 Evidence 桌面编辑器窗口处于**打开且已载入某个工作区**的状态（stdio 代理依赖活动中的桌面 IPC 套接字）；
-3. 检查配置中的 `command` 与 `headless.js` 路径是否仍指向当前安装的 Evidence 版本；
+2. 保持项目编辑窗口打开。
+3. 重启后选择 **文件 → 注册或更新 MCP 客户端…**，确认更新地址和令牌。自定义启动脚本请按 [MCP 配置](./ai-and-mcp) 迁移。
 4. 在客户端重载 MCP 后先调用 `get_app_state` 确认连通。
 
 ---
