@@ -3,20 +3,19 @@ import {
   negativeDerivationRules,
 } from '@evidence/acceptance-compiler';
 import path from 'node:path';
+import { checkWorkspacePath, writeWorkspaceFile } from '@evidence/model-io';
 import {
-  openWorkspace,
-  readWorkspaceConfig,
-  resolveWorkspaceConfig,
-  checkWorkspacePath,
-  writeWorkspaceFile,
-} from '@evidence/model-io';
-import {
-  runAcceptanceSuite,
+  authProfilesEnv,
+  parseAuthProfiles,
+  prepareAcceptanceSuite,
   validateTargetUrl,
   type AcceptanceRunOptions,
 } from '@evidence/acceptance/runner';
-import { compileWorkspaceAcceptanceBaseline } from '@evidence/delivery-pipeline';
-import { readCommandModel } from './queries.js';
+import {
+  acceptanceInputs,
+  AcceptanceInputError,
+  type AcceptanceBinding,
+} from './acceptanceInputs.js';
 import { withWorkspaceLease } from './lease.js';
 import type { AcceptanceReport } from './acceptanceReport.js';
 import { markdownReport, junitReport } from './markdownReporter.js';
@@ -65,6 +64,7 @@ export interface AcceptanceInput
   baselineRoot?: string;
   allowPending?: boolean;
   allowDrift?: boolean;
+  binding?: AcceptanceBinding;
   writeReports?: boolean;
 }
 export function acceptWorkspace(root: string, input: AcceptanceInput) {
@@ -88,10 +88,13 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
       );
     return rule;
   });
-  const workspace = openWorkspace(root);
-  const { acceptance } = resolveWorkspaceConfig(
-    readWorkspaceConfig(workspace.root),
+  const inputs = await acceptanceInputs(
+    root,
+    input.baselineRoot,
+    input.binding,
+    signal,
   );
+  const { workspace, acceptance, current, baseline } = inputs;
   const targetUrl = validateTargetUrl(input.targetUrl ?? acceptance.targetHost);
   const timeoutMs = input.timeoutMs ?? acceptance.timeoutMs;
   if (
@@ -109,35 +112,47 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
   const strictDrift = !(input.allowDrift ?? acceptance.allowDrift);
   const allowPending =
     gate === 'dod' && (input.allowPending ?? acceptance.allowPending);
-  const baselineWorkspace = input.baselineRoot
-    ? openWorkspace(input.baselineRoot)
-    : undefined;
-  const suitePath = workspace.acceptance;
-  checkWorkspacePath(workspace.root, suitePath, 'directory');
-  const baseline = baselineWorkspace
-    ? await compileWorkspaceAcceptanceBaseline(
-        resolveWorkspaceConfig(readWorkspaceConfig(baselineWorkspace.root)),
-        await readCommandModel(baselineWorkspace.root),
+  const prepare = async () =>
+    prepareAcceptanceSuite({
+      ...input,
+      current,
+      authProfiles:
+        input.authProfiles ?? parseAuthProfiles(process.env[authProfilesEnv]),
+      tiers,
+      rules,
+      suitePath: workspace.acceptance,
+      targetUrl,
+      timeoutMs,
+      baseline,
+      strictDrift,
+      concurrency: input.concurrency ?? acceptance.concurrency,
+      preflight: scope
+        ? undefined
+        : () => healthProbe(targetUrl, timeoutMs, signal),
+    });
+  const prepared = await prepare().catch((error: unknown) => {
+    signal?.throwIfAborted();
+    // Keep actionable selection and auth diagnostics, never echo parser or validator inputs.
+    const detail =
+      error instanceof Error &&
+      /^(No acceptance |Missing (primary|foreign) auth profile|Foreign auth profile|Invalid auth profiles|Cannot load the stub contract|--as-of|--stub-map|Concurrency must)/.test(
+        error.message,
       )
-    : undefined;
-  const suite = await runAcceptanceSuite({
-    ...input,
-    tiers,
-    rules,
-    suitePath,
-    workspaceRoot: workspace.root,
-    baselineWorkspaceRoot: baselineWorkspace?.root,
-    targetUrl,
-    timeoutMs,
-    baseline,
-    strictDrift,
-    concurrency: input.concurrency ?? acceptance.concurrency,
-    preflight: scope
-      ? undefined
-      : () => healthProbe(targetUrl, timeoutMs, signal),
+        ? error.message
+        : undefined;
+    throw new AcceptanceInputError('ACCEPTANCE_INPUT_INVALID', detail);
   });
+  await inputs.verify();
+  const suite = await prepared.execute();
   signal?.throwIfAborted();
   const report: AcceptanceReport = {
+    input: {
+      version: 1,
+      current: current.identity,
+      ...(baseline && { baseline: baseline.identity }),
+      executedSide: gate === 'regression' && baseline ? 'baseline' : 'current',
+      selectionDigest: prepared.selectionDigest,
+    },
     passed: suite.passed,
     targetUrl,
     ...(asOf === undefined ? {} : { asOf }),

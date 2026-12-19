@@ -225,6 +225,7 @@ export async function acceptanceInputs(
             await source.verify();
             active();
           });
+          active();
         } catch {
           signal?.throwIfAborted();
           changed();

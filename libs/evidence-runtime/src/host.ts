@@ -31,6 +31,7 @@ import {
   createEmptyDomainModel,
 } from '@evidence/schema';
 import { acceptWorkspace } from './acceptance.js';
+import { AcceptanceInputError } from './acceptanceInputs.js';
 import { startChainDebug } from './chainDebugService.js';
 import { planAndDeliver, reviewRemovals } from './delivery.js';
 import { openEditor, EditorError, type WorkspaceEditor } from './editor.js';
@@ -297,12 +298,14 @@ export function createRuntimeHost(
         controller.signal.throwIfAborted();
         emit(entry, revision, 'completed', data, taskId);
       })
-      .catch(() =>
+      .catch((error: unknown) =>
         emit(
           entry,
           revision,
           controller.signal.aborted ? 'cancelled' : 'failed',
-          {},
+          !controller.signal.aborted && error instanceof AcceptanceInputError
+            ? { code: error.code }
+            : {},
           taskId,
         ),
       )
@@ -798,10 +801,27 @@ export function createRuntimeHost(
         return receipt;
       }
       case 'acceptance.run': {
-        await requireSaved();
+        const sourceDigest = await requireSaved();
+        const isCurrent = () => {
+          const state = editor.state();
+          return (
+            sessions.get(sessionId) === entry &&
+            state.revision === revision &&
+            state.persistedRevision === revision &&
+            state.sourceDigest === sourceDigest
+          );
+        };
+        if (!isCurrent())
+          throw new EditorError('REVISION_CONFLICT', editor.state().revision);
         const { taskId, target, scope, asOf } = request.params;
         return start(entry, taskId, (signal) =>
-          acceptWorkspace(root, { signal, scope, asOf, targetUrl: target }),
+          acceptWorkspace(root, {
+            signal,
+            scope,
+            asOf,
+            targetUrl: target,
+            binding: { sourceDigest, isCurrent },
+          }),
         );
       }
       case 'debug.start': {

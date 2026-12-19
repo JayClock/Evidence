@@ -5,12 +5,13 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { initializeWorkspace, writeWorkspaceConfig } from '@evidence/model-io';
+import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
 import {
-  writeDirectoryAtomically,
-  initializeWorkspace,
-  writeWorkspaceConfig,
-} from '@evidence/model-io';
-import { createEmptyDomainModel } from '@evidence/schema';
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
+import { deliverWorkspace } from '@evidence/runtime';
 import { dispatch } from '../router.js';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -18,16 +19,18 @@ vi.setConfig({ testTimeout: 60_000 });
 let root: string;
 beforeEach(async () => {
   root = await mkdtemp(path.join(tmpdir(), 'evidence-test-'));
-  const { acceptance } = await initializeWorkspace(
-    root,
-    createEmptyDomainModel(),
-  );
-  writeDirectoryAtomically(acceptance, {
-    'evidence-acceptance.json': await readFile(
-      new URL('./fixtures/payment-acceptance.json', import.meta.url),
-      'utf8',
-    ),
+  const story = createPaymentStory();
+  story.steps.length = 1;
+  story.id = 'flow';
+  story.tags = ['dod', 'payment'];
+  story.steps[0]!.asOf = '2026-03-31T10:00:00Z';
+  story.steps[0]!.values = { quantity: 5 };
+  const model = createProcurementModel();
+  model.stories = [story];
+  await initializeWorkspace(root, model, {
+    delivery: { auth: { scheme: 'header' } },
   });
+  await deliverWorkspace(root, { openapi: false, tests: true });
 });
 afterEach(() => rm(root, { recursive: true, force: true }));
 
@@ -41,11 +44,27 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
       return;
     }
     clocks.push(req.headers['x-evidence-asof']);
-    res.setHeader('content-type', 'application/hal+json');
+    const href = '/procurements/one';
+    res.writeHead(201, {
+      'content-type': 'application/hal+json',
+      location: href,
+    });
     res.end(
       JSON.stringify({
-        amount,
-        _links: { self: { href: '/pay' } },
+        total_minor_units: amount,
+        quantity: 5,
+        signed_at: '2026-03-31T10:00:00Z',
+        _links: {
+          self: { href },
+          curies: [
+            {
+              name: 'ev',
+              href: DEFAULT_WORKSPACE_CONFIG.delivery.hypermedia
+                .curieHrefTemplate,
+              templated: true,
+            },
+          ],
+        },
         ...(extra && { extra }),
       }),
     );
@@ -61,7 +80,8 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
       stderr: (text: string) => errors.push(text),
       color: false,
     };
-    const args = ['test', '--target', target];
+    const base = ['test', '--target', target];
+    const args = [...base, '--tier', 'smoke'];
     expect(await dispatch(args, context)).toBe(0);
     expect(output.pop()).toContain('PASSED (Green)');
     amount = 501;
@@ -140,7 +160,13 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
     extra = true;
     expect(
       await dispatch(
-        [...args, '--scope', 'context.payment', '--concurrency', '2'],
+        [
+          ...args,
+          '--scope',
+          'e0d0675e-06b3-5915-af89-0107287723fe',
+          '--concurrency',
+          '2',
+        ],
         context,
       ),
     ).toBe(1);
@@ -153,7 +179,7 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
     expect(
       await dispatch(
         [
-          ...args,
+          ...base,
           '--tier',
           'happy',
           '--tier',
@@ -172,10 +198,11 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
       total: 1,
     });
     expect(
-      await dispatch([...args, '--tier', 'derived_negative'], context),
+      await dispatch([...base, '--tier', 'rule_counterexample'], context),
     ).toBe(0);
     expect(output.pop()).toContain('No acceptance flows in the selected tiers');
     await writeWorkspaceConfig(root, {
+      delivery: { auth: { scheme: 'header' } },
       acceptance: {
         allowDrift: true,
         allowPending: true,
@@ -183,6 +210,9 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
         concurrency: 2,
       },
     });
+    expect(await dispatch([...args, '--json'], context)).toBe(1);
+    expect(JSON.parse(output.pop()!).error).toContain('ACCEPTANCE_INPUT_STALE');
+    await deliverWorkspace(root, { openapi: false, tests: true });
     expect(await dispatch(args, context)).toBe(0);
     expect(await dispatch([...args, '--no-allow-drift'], context)).toBe(1);
     amount = 501;
@@ -211,7 +241,7 @@ it('fails closed for unreachable targets, invalid clocks and unsupported inputs'
     stderr: () => undefined,
     color: false,
   };
-  const args = ['test', '--target', target, '--json'];
+  const args = ['test', '--target', target, '--json', '--tier', 'smoke'];
   expect(
     await dispatch(
       ['test', '--target', target, '--scenarios', 'old.hurl', '--json'],
