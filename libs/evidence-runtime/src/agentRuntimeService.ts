@@ -89,7 +89,6 @@ export interface AgentRuntimeOptions {
   ) => Promise<AgentLaunchSelection>;
   exportFeedback?: (trace: TurnTrace, kind: FeedbackKind) => Promise<void>;
   approve?: Parameters<typeof createRuntimeMcpSession>[0]['approve'];
-  atomicTurn?: boolean;
   mcpLaunch?: { command: string; args: string[] };
   mcpEndpoint?: string | (() => string | undefined);
   version?: string;
@@ -144,7 +143,6 @@ export const createAgentRuntime = ({
   sessionFactory = createAcpAgentSession,
   sessionDirectory,
   resolveLaunchSpec,
-  atomicTurn,
   approve,
   mcpLaunch,
   mcpEndpoint,
@@ -560,8 +558,7 @@ export const createAgentRuntime = ({
         running: false,
         committed,
       };
-      const settleReview =
-        atomicTurn || turn.reviewRequest ? model.beginReview() : undefined;
+      const settleReview = turn.reviewRequest ? model.beginReview() : undefined;
       const firstWrite = committed.length;
       let reviewAccepted = false;
       activeTurn = turn;

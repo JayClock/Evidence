@@ -193,7 +193,7 @@ it('promotes only managed drafts, reuses receipts, detects replay gaps and rejec
 }, 45000);
 
 it.skipIf(process.platform === 'win32')(
-  'commits two authorized agent writes without approvals and restores one turn checkpoint',
+  'persists each authorized agent write before turn completion and restores one checkpoint',
   async () => {
     const root = mkdtempSync(resolve(tmpdir(), 'agent-writes-'));
     const { call, events, terminal, close } = start(
@@ -215,7 +215,16 @@ it.skipIf(process.platform === 'win32')(
       });
       const done = await terminal('rename');
       expect(events.some((e) => e.params.type === 'approval')).toBe(false);
-      expect(events.filter((e) => e.params.type === 'applied')).toHaveLength(1);
+      expect(
+        events
+          .filter((e) => ['applied', 'persisted'].includes(e.params.type))
+          .map(({ params }) => [params.type, params.revision]),
+      ).toEqual([
+        ['applied', 1],
+        ['persisted', 1],
+        ['applied', 2],
+        ['persisted', 2],
+      ]);
       expect(done).toMatchObject({
         type: 'completed',
         data: { revision: 2, checkpointId: 'rename' },
@@ -231,6 +240,45 @@ it.skipIf(process.platform === 'win32')(
       });
       expect(restored.revision).toBe(3);
       expect(await inspect(3)).toMatchObject({ modelName: 'Before' });
+    } finally {
+      await close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+  30000,
+);
+
+it.skipIf(process.platform === 'win32')(
+  'keeps a persisted edit undoable when the agent fails later in the turn',
+  async () => {
+    const root = mkdtempSync(resolve(tmpdir(), 'interrupted-writes-'));
+    const { call, terminal, close } = start(
+      undefined,
+      resolve(import.meta.dirname, 'fixtures/offline.mjs'),
+    );
+    try {
+      await call('initialize', { version: VERSION });
+      const { sessionId } = await call('workspace.create', {
+        root,
+        name: 'Before',
+      });
+      await call('agent.start', {
+        sessionId,
+        operationId: 'start',
+        taskId: 'interrupted',
+        expectedRevision: 0,
+        prompt: 'fail after rename',
+      });
+      expect((await terminal('interrupted')).type).toBe('failed');
+      const inspect = async (revision: number) =>
+        (await call('model.inspect', { sessionId, revision })).data;
+      expect(await inspect(1)).toMatchObject({ modelName: 'First' });
+      await call('model.undo', {
+        sessionId,
+        operationId: 'undo',
+        expectedRevision: 1,
+      });
+      expect(await inspect(2)).toMatchObject({ modelName: 'Before' });
     } finally {
       await close();
       rmSync(root, { recursive: true, force: true });

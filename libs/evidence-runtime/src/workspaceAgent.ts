@@ -30,11 +30,11 @@ export function createWorkspaceAgent(
 ) {
   const baseline = editor.snapshot().document;
   const approvals = createApprovals(ask);
-  let active: string | undefined;
+  type Turn = { id: string; review: boolean; writeError?: unknown };
+  let active: Turn | undefined;
   let bridge: Awaited<ReturnType<typeof startEvidenceMcpHttp>> | undefined;
   const runtime = createAgentRuntime({
     ...ports,
-    atomicTurn: true,
     rootPath: editor.root,
     approve:
       writePolicy === 'session-authorized' ? undefined : approvals.request,
@@ -42,12 +42,19 @@ export function createWorkspaceAgent(
     transport: {
       publishSessionState: (state) => notify('', { state }),
       publishReport: (report) => {
-        if (active) notify(active, { report });
+        if (active) notify(active.id, { report });
       },
       publishEvent: (event) => {
-        if (active) notify(active, { event });
+        if (active) notify(active.id, { event });
       },
-      publishPatch: () => undefined,
+      publishPatch(transaction) {
+        if (!active || active.id !== transaction.turnId) return;
+        try {
+          editor.commitTurn([transaction]);
+        } catch (error) {
+          active.writeError = error;
+        }
+      },
     },
   });
   async function connect() {
@@ -60,11 +67,18 @@ export function createWorkspaceAgent(
           !active
         )
           throw new EvidenceMcpError('NO_ACTIVE_PROJECT', 'SESSION_CLOSED');
-        if (request.method === 'commit_model_operator')
-          return runtime.requestSessionPatch(
+        if (request.method === 'commit_model_operator') {
+          const turn = active;
+          if (turn.writeError) throw turn.writeError;
+          const result = await runtime.requestSessionPatch(
             request.request,
             context.sessionToken,
           );
+          if (turn.writeError) throw turn.writeError;
+          if (!turn.review && result.success && result.undoable)
+            await editor.flush();
+          return result;
+        }
         if (request.method === 'get_canvas_screenshot')
           throw new EvidenceMcpError('SCREENSHOT_FAILED', 'CANVAS_UNAVAILABLE');
         const value = await runtime.handleMcpRead(request, context);
@@ -103,7 +117,11 @@ export function createWorkspaceAgent(
       if (active) throw Error('TURN_BUSY');
       const { readOnly, document, revision } = editor.snapshot();
       if (readOnly) throw Error('READ_ONLY');
-      active = taskId;
+      const turn: Turn = {
+        id: taskId,
+        review: focus?.kind === 'canvas' && !!focus.reviewRequest,
+      };
+      active = turn;
       const abort = () => {
         void runtime.resetModel().catch(() => undefined);
       };
@@ -128,13 +146,12 @@ export function createWorkspaceAgent(
           retryOfTurnId,
         );
         signal.throwIfAborted();
-        const receipt = committed.length
-          ? editor.commitTurn(committed)
-          : undefined;
+        if (turn.writeError) throw turn.writeError;
+        if (turn.review && committed.length) editor.commitTurn(committed);
         const saved = await editor.flush();
         return {
           revision: saved.revision,
-          checkpointId: receipt?.checkpointId,
+          checkpointId: committed[0]?.turnId,
         };
       } finally {
         active = undefined;

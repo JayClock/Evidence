@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 const send = (data) => console.log(JSON.stringify({ jsonrpc: '2.0', ...data }));
 let bridge;
@@ -20,6 +21,10 @@ async function rename(name) {
   });
   const { error, result } = await response.json();
   if (error || result.isError) throw Error('Model write failed');
+  const model = JSON.parse(
+    await readFile('.evidence/model/model.json', 'utf8'),
+  );
+  if (model.name !== name) throw Error('Model write was not persisted');
 }
 for await (const line of createInterface({ input: process.stdin })) {
   const { id, method, params } = JSON.parse(line);
@@ -33,6 +38,13 @@ for await (const line of createInterface({ input: process.stdin })) {
     );
     send({ id, result: { sessionId: 'offline' } });
   } else if (method === 'session/prompt') {
+    if (
+      params.prompt.some((part) => part.text?.includes('fail after rename'))
+    ) {
+      await rename('First');
+      send({ id, error: { code: -32603, message: 'interrupted' } });
+      continue;
+    }
     if (params.prompt.some((part) => part.text?.includes('rename twice'))) {
       await rename('First');
       await rename('Second');
