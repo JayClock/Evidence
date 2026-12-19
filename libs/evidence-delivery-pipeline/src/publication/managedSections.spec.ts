@@ -40,6 +40,13 @@ it('changes only interior bytes, including when surrounding bytes are not valid 
   expect(
     verifyManagedSection(Buffer.from(block.replaceAll('\n', '\r\n')), block),
   ).toBe('stale');
+  const crlfBlock = block.replaceAll('\n', '\r\n');
+  const crlfMerged = mergeManagedSection(existing, crlfBlock);
+  expect(crlfMerged).toEqual(
+    Buffer.concat([before, Buffer.from(crlfBlock), after]),
+  );
+  expect(verifyManagedSection(crlfMerged, crlfBlock)).toBe('synchronized');
+  expect(mergeManagedSection(crlfMerged, crlfBlock)).toEqual(crlfMerged);
 });
 
 it.each([start, end, `${end}\n${start}`, `${block}\n${block}`])(

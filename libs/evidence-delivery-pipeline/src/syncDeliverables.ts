@@ -8,9 +8,7 @@ import {
   checkManagedFiles,
   checkWorkspacePath,
   readWorkspaceFile,
-  mergeManagedSection,
   verifyDirectoryOutput,
-  verifyManagedSection,
   withStagedDirectories,
   writeManagedFiles,
   writeWorkspaceFile,
@@ -23,6 +21,10 @@ import {
 } from '@evidence/schema';
 import { pendingAssumptionsOf } from '@evidence/model-core';
 import { renderGithubWorkflows } from './githubWorkflows.js';
+import {
+  mergeManagedSection,
+  verifyManagedSection,
+} from './publication/managedSections.js';
 import { renderDeliverables } from './renderDeliverables.js';
 import {
   readWorkspaceDeliverableInputs,

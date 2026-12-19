@@ -63,10 +63,6 @@ export {
   writeManagedFiles,
 } from './managedWorkflows.js';
 export {
-  mergeManagedSection,
-  verifyManagedSection,
-} from './managedSections.js';
-export {
   DEFAULT_WORKSPACE_CONFIG,
   WORKSPACE_ACCEPTANCE_LIMITS,
   parseWorkspaceConfig,
