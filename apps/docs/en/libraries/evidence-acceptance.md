@@ -13,7 +13,7 @@ nxTargets:
   - evidence-acceptance:diff
 covers:
   - libs/evidence-acceptance/src/index.ts
-  - libs/evidence-acceptance/src/commands.ts
+  - libs/evidence-acceptance/src/diff/compareDiffTargets.ts
   - libs/evidence-acceptance/src/runner/index.ts
   - libs/evidence-acceptance/src/renderers/suiteRenderer.ts
 ---
@@ -22,7 +22,7 @@ covers:
 
 The Node-only `@evidence/acceptance` library serializes HTTP acceptance manifests and Bruno collections, runs Playwright API gates without a browser, and compares OpenAPI contracts with native `oasdiff`. It owns `layer:orchestration`, `platform:node`, and `scope:acceptance`.
 
-- The root renders and reads suites and exposes contract comparison. `./runner` exposes HTTP execution and validation; `./commands` exposes the CLI's `runDiff`.
+- The root renders and reads suites and exposes contract comparison. The `./runner` entry exposes HTTP execution and validation.
 - For in-memory compilation and renderer previews, use [`evidence-acceptance-compiler`](/en/libraries/evidence-acceptance-compiler). For joint OpenAPI and suite export, workspace setup, or managed workflows, use [`evidence-delivery-pipeline`](/en/libraries/evidence-delivery-pipeline).
 - The runner can stub external prerequisite contexts in scoped runs. The system under test runs independently.
 
@@ -48,13 +48,13 @@ For callers with verified inputs, `prepareAcceptanceSuite` accepts `current: { s
 
 ## 2. Common Pitfalls (Do / Don't)
 
-| Topic                           | Do                                                                                                          | Don't                                                                             | Guard / Error                              |
-| :------------------------------ | :---------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- | :----------------------------------------- |
-| **Keep artifacts synchronized** | Re-run `evidence export` and verify with `evidence export --verify` after every model change                | Hand-edit `evidence-acceptance.json` or ship stale test suites                    | `evidence export --verify` mismatch        |
-| **Validate strict UTC `asOf`**  | Validate story/override clocks with `validateAsOf` (strict UTC RFC 3339)                                    | Omit `asOf` to depend on host timezone or pass impossible dates like `2026-02-30` | `validateAsOf` error                       |
-| **Provision pinned `oasdiff`**  | Run `pnpm api:setup` (or set `EVIDENCE_OASDIFF_BIN`) for `oasdiff 1.38.0` before calling `compareContracts` | Fall back to naive JSON comparison or mix incompatible `oasdiff` versions         | `OasdiffError` (fail-closed version check) |
-| **Use targeted subpaths**       | Import `@evidence/acceptance-compiler` in browsers; use `./runner` or `./commands` in Node                  | Import root or `./runner` inside Electron renderer / browser bundles              | ESLint boundary & bundle errors            |
-| **Scoped stubbing**             | Always pass `--scope <id>` whenever supplying `stubMap`, and reset target service state between runs        | Supply `stubMap` without `scope` or reuse dirty target state across forked flows  | `--stub-map requires --scope`              |
+| Topic                           | Do                                                                                                   | Don't                                                                             | Guard / Error                              |
+| :------------------------------ | :--------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- | :----------------------------------------- |
+| **Keep artifacts synchronized** | Re-run `evidence export` and verify with `evidence export --verify` after every model change         | Hand-edit `evidence-acceptance.json` or ship stale test suites                    | `evidence export --verify` mismatch        |
+| **Validate strict UTC `asOf`**  | Validate story/override clocks with `validateAsOf` (strict UTC RFC 3339)                             | Omit `asOf` to depend on host timezone or pass impossible dates like `2026-02-30` | `validateAsOf` error                       |
+| **Provision pinned `oasdiff`**  | Run `pnpm api:setup` (or set `EVIDENCE_OASDIFF_BIN`) for `oasdiff 1.38.0` before comparing contracts | Fall back to naive JSON comparison or mix incompatible `oasdiff` versions         | `OasdiffError` (fail-closed version check) |
+| **Use targeted subpaths**       | Import `@evidence/acceptance-compiler` in browsers; use the root or `./runner` in Node               | Import root or `./runner` inside Electron renderer / browser bundles              | ESLint boundary & bundle errors            |
+| **Scoped stubbing**             | Always pass `--scope <id>` whenever supplying `stubMap`, and reset target service state between runs | Supply `stubMap` without `scope` or reuse dirty target state across forked flows  | `--stub-map requires --scope`              |
 
 ## 3. Core API Quick Reference
 
@@ -70,21 +70,42 @@ Read `evidence-acceptance.json` through `parseSuite` or `readAcceptanceSuite`. N
 - **`runAcceptanceSuite(options)`**: Tier-ordered concurrent runner (default concurrency `4`, `--bail` ancestor/stage pruning), supporting `gate: 'regression' | 'dod'`, `scope` + `stubMap` contract stubs, `asyncPoll` polling, and HAL navigation.
 - **`validateAsOf` / `validateTargetUrl`**: Strict UTC RFC 3339 timestamp validation and credential/query-free HTTP(S) target URL validation.
 
-### 3.3 Contract Diffing and Commands (`.`, `./commands`)
+### 3.3 Contract Comparison (`.`)
 
-- **Diffing (`.`)**: `compareContracts(baseSnapshot, targetSnapshot, runner?)` (checks matching `modelId`, and clean diagnostics before invoking the native comparator), `compareOpenApiContracts(base, target, runner?)`, `OasdiffRunner`.
-- **CLI Handlers (`@evidence/acceptance/commands`)**: `runDiff` (returns exit code `0` compatible / `1` breaking / `2` invalid input or tool error).
+```ts
+import { compareDiffTargets } from '@evidence/acceptance';
+
+const result = await compareDiffTargets({
+  base: './baseline-workspace',
+  target: './candidate-workspace',
+  cwd: process.cwd(),
+});
+if (result.kind === 'compared') {
+  console.log(result.diff.hasBreakingChanges, result.diff.changelog);
+} else {
+  console.log(result.diagnostics);
+}
+```
+
+`compareDiffTargets({ base, target, cwd? })` reads workspace roots, saved model directories, or OpenAPI JSON entry files. A workspace resolves to its published contract when present and to its model otherwise. Each model uses its own workspace delivery settings. Supply `cwd` for relative operands.
+
+- `compared` carries the full `diff`, including `hasBreakingChanges`, `changes`, the Markdown `changelog`, and native `details`. Model comparisons include both model digests.
+- `invalid-model` carries the model validation `diagnostics`. Input and tool failures reject the promise. `OasdiffError` exposes the comparator's `stdout` and `stderr`.
+
+`evidence diff` prints the changelog or full JSON comparison and exits with code `0` for compatible changes or `1` for breaking changes. For validation failures it prints `{ valid: false, diagnostics }` to stdout and exits with code `1`. Input and tool errors go to stderr with exit code `1`.
+
+Use `compareContracts(baseSnapshot, targetSnapshot, runner?)` for in-memory model API snapshots and `compareOpenApiContracts(base, target, runner?)` for OpenAPI objects. `OasdiffRunner` also accepts a custom executable path and timeout.
 
 ## 4. Common Errors & Troubleshooting
 
-| Error / Message                                                 | Typical Cause                                                                                          | How to Fix                                                                            |
-| :-------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
-| `Invalid generated acceptance suite`                            | Missing `evidence-acceptance.json`, wrong schema version, or invalid capture ordering                  | Regenerate the suite via `pnpm evidence export --tests`                               |
-| `validateAsOf` / `validateTargetUrl` error                      | Non-UTC timestamp, invalid calendar date, or URL with query/fragment/credentials                       | Supply a valid UTC timestamp (`2026-03-31T10:00:00Z`) and clean base URL              |
-| `OasdiffError`                                                  | `pnpm api:setup` not run, wrong `oasdiff` version (must be `1.38.0`), or process timeout               | Run `pnpm api:setup` or point `EVIDENCE_OASDIFF_BIN` to `oasdiff 1.38.0`              |
-| `API_MODEL_MISMATCH` / `API_DIFF_INPUT_MISMATCH`                | `compareContracts` / `runDiff` given snapshots from different models or mixed workspace/OpenAPI inputs | Verify both inputs share `modelId` and are both workspaces or both OpenAPI JSON files |
-| `DriftIssue` (`extraneous_field` / `missing_required`)          | Backend returned undeclared fields, missed required properties, or violated JSON Schema types          | Inspect `DriftIssue.path` and align the backend response serialization                |
-| `--stub-map requires --scope` / `No acceptance steps for scope` | `stubMap` supplied without `scope`, or chosen `scope` contains zero executable acceptance steps        | Pass `--scope <id>` and verify the context ID                                         |
+| Error / Message                                                 | Typical Cause                                                                                   | How to Fix                                                               |
+| :-------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------- |
+| `Invalid generated acceptance suite`                            | Missing `evidence-acceptance.json`, wrong schema version, or invalid capture ordering           | Regenerate the suite via `pnpm evidence export --tests`                  |
+| `validateAsOf` / `validateTargetUrl` error                      | Non-UTC timestamp, invalid calendar date, or URL with query/fragment/credentials                | Supply a valid UTC timestamp (`2026-03-31T10:00:00Z`) and clean base URL |
+| `OasdiffError`                                                  | `pnpm api:setup` not run, wrong `oasdiff` version (must be `1.38.0`), or process timeout        | Run `pnpm api:setup` or point `EVIDENCE_OASDIFF_BIN` to `oasdiff 1.38.0` |
+| `API_MODEL_MISMATCH` / `API_DIFF_INPUT_MISMATCH`                | Different model identities or operands that resolve to a model and an OpenAPI contract          | Use matching model IDs and two models or two OpenAPI contracts           |
+| `DriftIssue` (`extraneous_field` / `missing_required`)          | Backend returned undeclared fields, missed required properties, or violated JSON Schema types   | Inspect `DriftIssue.path` and align the backend response serialization   |
+| `--stub-map requires --scope` / `No acceptance steps for scope` | `stubMap` supplied without `scope`, or chosen `scope` contains zero executable acceptance steps | Pass `--scope <id>` and verify the context ID                            |
 
 ## 5. Development & Verification Commands
 

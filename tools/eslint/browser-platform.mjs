@@ -33,7 +33,6 @@ const NODE_PACKAGES_WITH_BROWSER_ENTRY = [
 
 const NODE_ONLY_DELIVERY = [
   '@evidence/acceptance',
-  '@evidence/acceptance/commands',
   '@evidence/acceptance/runner',
   '@evidence/delivery-pipeline',
 ];

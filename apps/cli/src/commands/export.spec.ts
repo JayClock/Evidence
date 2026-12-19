@@ -603,6 +603,30 @@ it('protects released order operations through deprecation and an acknowledged d
   ).toBe(0);
   const { operations, digest } = JSON.parse(review);
   expect(operations).toContain('GET /orders');
+  expect(digest).toEqual(expect.any(String));
+  let reviewText = '';
+  expect(
+    await dispatch(['diff', '--review-removals'], {
+      ...context(),
+      stdout: (message) => {
+        reviewText = message;
+      },
+    }),
+  ).toBe(0);
+  expect(reviewText.split('\n')).toEqual([
+    ...operations,
+    'evidence export --confirm-removal ' + digest,
+  ]);
+  const reviewErrors: string[] = [];
+  expect(
+    await dispatch(['diff', paths.root, '--review-removals'], {
+      ...context(),
+      stderr: (message) => reviewErrors.push(message),
+    }),
+  ).toBe(1);
+  expect(reviewErrors).toEqual([
+    'Error: --review-removals compares the workspace against its published contract',
+  ]);
   expect(await run('export', '--confirm-removal', 'wrong')).toBe(1);
   expect(await run('export', '--confirm-removal', digest)).toBe(0);
   expect(collection().get).toBeUndefined();

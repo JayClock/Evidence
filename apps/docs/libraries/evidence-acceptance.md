@@ -13,7 +13,7 @@ nxTargets:
   - evidence-acceptance:diff
 covers:
   - libs/evidence-acceptance/src/index.ts
-  - libs/evidence-acceptance/src/commands.ts
+  - libs/evidence-acceptance/src/diff/compareDiffTargets.ts
   - libs/evidence-acceptance/src/runner/index.ts
   - libs/evidence-acceptance/src/renderers/suiteRenderer.ts
 ---
@@ -22,7 +22,7 @@ covers:
 
 仅供 Node 使用的 `@evidence/acceptance` 负责序列化 HTTP 验收清单、Bruno 集合、用 Playwright API 执行黑盒门禁，以及调用原生 `oasdiff` 比对契约。包标签为 `layer:orchestration`、`platform:node`、`scope:acceptance`。
 
-- 根入口提供套件读写与契约比对；`./runner` 提供 HTTP 执行与参数校验；`./commands` 提供 CLI 的 `runDiff`。
+- 根入口提供套件读写与契约比对，`./runner` 提供 HTTP 执行与参数校验。
 - 纯内存编译与渲染进程预览使用 [`evidence-acceptance-compiler`](/libraries/evidence-acceptance-compiler)。联合导出 OpenAPI 和验收产物、初始化工作区或生成受管工作流使用 [`evidence-delivery-pipeline`](/libraries/evidence-delivery-pipeline)。
 - 作用域验收可为外部依赖上下文提供契约 Stub；被测系统必须独立运行。
 
@@ -52,8 +52,8 @@ Runtime 核对已保存的模型、生效配置、展开后的完整清单和 Op
 | :------------------------- | :----------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- | :------------------------------------- |
 | **导出产物同步验证**       | 修改模型后通过 `evidence export` 重新生成，再用 `evidence export --verify` 保证 `.evidence/acceptance/` 同步 | 手工改写 `evidence-acceptance.json` 或忽略模型变更后的重新导出               | `evidence export --verify` 校验失败    |
 | **严格校验 UTC `asOf`**    | 业务时钟先经过 `validateAsOf`（严格 UTC RFC 3339）后再传给 `runAcceptanceSuite`                              | 省略 `asOf` 依赖本机本地时间，或传入 `2026-02-30` 等非法日历日期             | `validateAsOf` 抛错                    |
-| **使用固定版本 `oasdiff`** | 运行 `compareContracts` / `OasdiffRunner` 前先执行 `pnpm api:setup` 配置 `oasdiff 1.38.0`                    | 缺失工具时用简单 JSON 对比冒充兼容性检查，或混用不兼容版本的 `oasdiff`       | `OasdiffError`（版本校验 fail-closed） |
-| **按运行环境选子路径**     | 桌面渲染端预览仅导入 `@evidence/acceptance-compiler`；执行端按需导 `./runner` / `./commands`                 | 在浏览器或渲染进程直接导入根入口或 `./runner`（引入 `node:fs` 与子进程执行） | 打包失败 & ESLint 边界错误             |
+| **使用固定版本 `oasdiff`** | 比对契约前先执行 `pnpm api:setup` 配置 `oasdiff 1.38.0`                                                      | 缺失工具时用简单 JSON 对比冒充兼容性检查，或混用不兼容版本的 `oasdiff`       | `OasdiffError`（版本校验 fail-closed） |
+| **按运行环境选子路径**     | 桌面渲染端预览仅导入 `@evidence/acceptance-compiler`；Node 端按需使用根入口或 `./runner`                     | 在浏览器或渲染进程直接导入根入口或 `./runner`（引入 `node:fs` 与子进程执行） | 打包失败 & ESLint 边界错误             |
 | **作用域验收配 `--scope`** | 传 `--stub-map` 映射外部依赖地址时必须同时传 `--scope <id>` 隔离单一业务上下文                               | 不传 `--scope` 却指定 `--stub-map`，或在跨轮验收间不重置测试服务状态         | `--stub-map requires --scope`          |
 
 ## 3. 核心 API 速查
@@ -70,21 +70,42 @@ Runtime 核对已保存的模型、生效配置、展开后的完整清单和 Op
 - **`runAcceptanceSuite(options)`**：按 Tier 顺序并发执行（默认并发 `4`、`--bail` 失败剪枝祖先/后续阶段），支持 `gate: 'regression' | 'dod'`、`scope` + `stubMap` 外部契约 Stub 路由、`asyncPoll` 异步结果轮询与超媒体跟踪。
 - **`validateAsOf` / `validateTargetUrl`**：严格校验 UTC RFC 3339 时间戳与无 query/fragment/凭据的 HTTP(S) URL。
 
-### 3.3 契约比对与命令（`.`、`./commands`）
+### 3.3 契约比对（`.`）
 
-- **契约比对（`.`）**：`compareContracts(baseSnapshot, targetSnapshot, runner?)`（校验同 `modelId`及无契约报错后调用原生比较器）、`compareOpenApiContracts(base, target, runner?)`、`OasdiffRunner`。
-- **CLI 命令封装（`@evidence/acceptance/commands`）**：`runDiff`（返回 `exitCode` `0` 兼容 / `1` 破坏 / `2` 输入或工具错误）.
+```ts
+import { compareDiffTargets } from '@evidence/acceptance';
+
+const result = await compareDiffTargets({
+  base: './baseline-workspace',
+  target: './candidate-workspace',
+  cwd: process.cwd(),
+});
+if (result.kind === 'compared') {
+  console.log(result.diff.hasBreakingChanges, result.diff.changelog);
+} else {
+  console.log(result.diagnostics);
+}
+```
+
+`compareDiffTargets({ base, target, cwd? })` 只读比较工作区根目录、已保存的模型目录或 OpenAPI JSON 入口文件。工作区有已发布契约时优先使用发布版本，否则使用模型。两个模型分别采用各自工作区的交付设置。使用相对路径时传入 `cwd`。
+
+- `compared` 返回完整的 `diff`，包含 `hasBreakingChanges`、`changes`、Markdown `changelog` 和原生比较器返回的 `details`。比较模型时还包含两侧的模型摘要。
+- `invalid-model` 返回模型校验的 `diagnostics`。输入或工具出错时 Promise 拒绝，`OasdiffError` 提供比较器的 `stdout` 和 `stderr`。
+
+`evidence diff` 输出变更日志或完整 JSON。兼容变更退出码为 `0`，破坏性变更为 `1`。模型校验失败时向 stdout 输出 `{ valid: false, diagnostics }`，输入或工具错误写入 stderr，两种情况的退出码均为 `1`。
+
+已有内存 API 快照时可调用 `compareContracts(baseSnapshot, targetSnapshot, runner?)`，已有 OpenAPI 对象时可调用 `compareOpenApiContracts(base, target, runner?)`。`OasdiffRunner` 支持指定可执行文件路径和超时。
 
 ## 4. 常见错误与诊断排查表
 
-| 错误 / 报错信息                                                 | 典型触发原因                                                                                     | 修复方向                                                                       |
-| :-------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| `Invalid generated acceptance suite`                            | 目录下缺少 `evidence-acceptance.json`，或清单结构不符合 Schema / 步骤捕获顺序有误                | 重新执行 `pnpm evidence export --tests` 刷新交付物                             |
-| `validateAsOf` / `validateTargetUrl` 抛错                       | `--as-of` 非严格 UTC `Z` 时间戳（如无效日历日期或带偏移），或 `--target` 含 query/fragment       | 传入合法 UTC 时间（如 `2026-03-31T10:00:00Z`）与纯净基础 URL                   |
-| `OasdiffError`                                                  | 未运行 `pnpm api:setup`、本地 `oasdiff` 版本不是 `1.38.0`，或契约比较超时                        | 先执行 `pnpm api:setup` 或通过 `EVIDENCE_OASDIFF_BIN` 指定 `1.38.0` 可执行文件 |
-| `API_MODEL_MISMATCH` / `API_DIFF_INPUT_MISMATCH`                | `compareContracts` / `runDiff` 对比的两个工作区 `modelId` 不同，或混用了模型与 OpenAPI JSON 路径 | 确认基线与目标属于同一模型，且两边同为工作区目录或同为 OpenAPI JSON 入口       |
-| `DriftIssue`（`extraneous_field` / `missing_required`）         | 测试服务响应多出未建模字段（如手填或泄漏内部字段）、缺失必填字段或类型不符合 Schema              | 对照 `DriftIssue.path` 修正后端响应序列化并重新运行 `runAcceptanceSuite`       |
-| `--stub-map requires --scope` / `No acceptance steps for scope` | 传入 `stubMap` 时未指定 `scope`，或所选 `scope`（上下文）内没有任何可执行步骤                    | 同步传入 `--scope <id>`，并核对 `scope` ID 是否对应有效上下文                  |
+| 错误 / 报错信息                                                 | 典型触发原因                                                                               | 修复方向                                                                       |
+| :-------------------------------------------------------------- | :----------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| `Invalid generated acceptance suite`                            | 目录下缺少 `evidence-acceptance.json`，或清单结构不符合 Schema / 步骤捕获顺序有误          | 重新执行 `pnpm evidence export --tests` 刷新交付物                             |
+| `validateAsOf` / `validateTargetUrl` 抛错                       | `--as-of` 非严格 UTC `Z` 时间戳（如无效日历日期或带偏移），或 `--target` 含 query/fragment | 传入合法 UTC 时间（如 `2026-03-31T10:00:00Z`）与纯净基础 URL                   |
+| `OasdiffError`                                                  | 未运行 `pnpm api:setup`、本地 `oasdiff` 版本不是 `1.38.0`，或契约比较超时                  | 先执行 `pnpm api:setup` 或通过 `EVIDENCE_OASDIFF_BIN` 指定 `1.38.0` 可执行文件 |
+| `API_MODEL_MISMATCH` / `API_DIFF_INPUT_MISMATCH`                | 两侧的模型标识不同，或一侧解析为模型、另一侧解析为 OpenAPI 契约                            | 确认模型标识相同，且两边同为模型或同为 OpenAPI 契约                            |
+| `DriftIssue`（`extraneous_field` / `missing_required`）         | 测试服务响应多出未建模字段（如手填或泄漏内部字段）、缺失必填字段或类型不符合 Schema        | 对照 `DriftIssue.path` 修正后端响应序列化并重新运行 `runAcceptanceSuite`       |
+| `--stub-map requires --scope` / `No acceptance steps for scope` | 传入 `stubMap` 时未指定 `scope`，或所选 `scope`（上下文）内没有任何可执行步骤              | 同步传入 `--scope <id>`，并核对 `scope` ID 是否对应有效上下文                  |
 
 ## 5. 开发与验证命令
 

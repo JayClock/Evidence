@@ -33,9 +33,13 @@ beforeEach(() => {
   );
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
-const invoke = (args: string[]) =>
+const invoke = (args: string[], overrides?: NodeJS.ProcessEnv) =>
   new Promise<{ code: number; stdout: string; stderr: string }>((resolve) => {
-    const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: '1' };
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      NO_COLOR: '1',
+      ...overrides,
+    };
     delete env.FORCE_COLOR;
     execFile(
       process.execPath,
@@ -230,6 +234,12 @@ it('accepts an additive deposit contract and blocks new required caller fields',
   ]);
   expect(compatible.code, compatible.stderr).toBe(0);
   expect(JSON.parse(compatible.stdout).hasBreakingChanges).toBe(false);
+  const compatibleMarkdown = await invoke(['diff', baseline, current]);
+  expect(compatibleMarkdown).toEqual({
+    code: 0,
+    stdout: JSON.parse(compatible.stdout).changelog + '\n',
+    stderr: '',
+  });
   const published = [baseline, current].map((source) => {
     const workspace = path.join(root, path.basename(source));
     cpSync(
@@ -290,6 +300,12 @@ it('accepts an additive deposit contract and blocks new required caller fields',
   const result = await invoke(['diff', current, broken, '--format', 'json']);
   expect(result.code, result.stdout + result.stderr).toBe(1);
   expect(JSON.parse(result.stdout).hasBreakingChanges).toBe(true);
+  const breakingMarkdown = await invoke(['diff', current, broken]);
+  expect(breakingMarkdown).toEqual({
+    code: 1,
+    stdout: JSON.parse(result.stdout).changelog + '\n',
+    stderr: '',
+  });
   const exportBroken = await invoke([
     'export',
     '--workspace',
@@ -307,6 +323,68 @@ it('accepts an additive deposit contract and blocks new required caller fields',
   expect(serviceBreaking.code, serviceBreaking.stderr).toBe(1);
   expect(JSON.parse(serviceBreaking.stdout).hasBreakingChanges).toBe(true);
 }, 30000);
+
+it('keeps validation diagnostics on stdout for both diff formats', async () => {
+  writeFileSync(path.join(root, '.evidence/model/model.json'), '{invalid json');
+  const model = path.join(root, '.evidence/model');
+  const relativeBase = path.relative(
+    root,
+    path.join(baseline, '.evidence/model'),
+  );
+  const json = await invoke(['diff', relativeBase, model, '--format', 'json']);
+  expect(json.code).toBe(1);
+  expect(json.stderr).toBe('');
+  expect(JSON.parse(json.stdout)).toEqual({
+    valid: false,
+    diagnostics: expect.arrayContaining([
+      expect.objectContaining({
+        code: 'FM_INVALID',
+        message: expect.stringContaining('invalid JSON'),
+      }),
+    ]),
+  });
+  expect(await invoke(['diff', relativeBase, model])).toEqual(json);
+}, 30_000);
+
+it.each([
+  [baseline, 'missing.json', /API_DIFF_INPUT_MISMATCH/],
+  ['missing.json', 'also-missing.json', /missing\.json/],
+])(
+  'prints diff input errors to stderr with exit 1',
+  async (base, target, error) => {
+    const result = await invoke(['diff', base, target, '--format', 'json']);
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toMatch(error);
+  },
+  30_000,
+);
+
+it.skipIf(process.platform === 'win32')(
+  'prints native diff failure details to stderr',
+  async () => {
+    const binary = path.join(root, 'failing-oasdiff');
+    writeFileSync(
+      binary,
+      '#!/bin/sh\necho comparator-output\necho comparator-error >&2\nexit 1\n',
+      {
+        mode: 0o700,
+      },
+    );
+    const result = await invoke(
+      ['diff', baseline, current, '--format', 'json'],
+      {
+        EVIDENCE_OASDIFF_BIN: binary,
+      },
+    );
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('oasdiff failed');
+    expect(result.stderr.match(/comparator-output/g)).toHaveLength(1);
+    expect(result.stderr.match(/comparator-error/g)).toHaveLength(1);
+  },
+  30_000,
+);
 
 it('rejects the retired context selector', async () => {
   const result = await invoke([

@@ -1,5 +1,5 @@
+import { compareDiffTargets, OasdiffError } from '@evidence/acceptance';
 import { getWorkspace } from '../model.js';
-import { reviewRemovals, runDiff } from '@evidence/runtime';
 import {
   stringOption,
   type CommandOptions,
@@ -21,6 +21,7 @@ export async function diffCommand(
         '--review-removals compares the workspace against its published contract',
       );
     const workspace = getWorkspace(context, options);
+    const { reviewRemovals } = await import('@evidence/runtime/delivery');
     const { operations, digest } = await reviewRemovals(workspace.root);
     context.stdout(
       format === 'json'
@@ -35,12 +36,34 @@ export async function diffCommand(
   }
   if (!base || !target)
     throw new Error('Expected diff <base> <target> or diff --review-removals');
-  const result = await runDiff({ base, target, format, cwd: context.cwd });
-  if (result.error) throw new Error(result.error);
+  const result = await compareDiffTargets({
+    base,
+    target,
+    cwd: context.cwd,
+  }).catch((error: unknown) => {
+    if (!(error instanceof OasdiffError)) throw error;
+    const lines = [error.message];
+    for (const output of [error.stdout, error.stderr]) {
+      const text = output.trim();
+      if (text && !lines.some((line) => line.includes(text)))
+        lines.push(output);
+    }
+    throw new Error(lines.join('\n'), { cause: error });
+  });
+  if (result.kind === 'invalid-model') {
+    context.stdout(
+      JSON.stringify(
+        { valid: false, diagnostics: result.diagnostics },
+        null,
+        2,
+      ),
+    );
+    return 1;
+  }
   context.stdout(
-    typeof result.output === 'string'
-      ? result.output
-      : JSON.stringify(result.output, null, 2),
+    format === 'json'
+      ? JSON.stringify(result.diff, null, 2)
+      : result.diff.changelog,
   );
-  return result.exitCode === 0 ? 0 : 1;
+  return result.diff.hasBreakingChanges ? 1 : 0;
 }

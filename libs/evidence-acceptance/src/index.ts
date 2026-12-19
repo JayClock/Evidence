@@ -29,4 +29,13 @@ export {
   compareOpenApiContracts,
   type ContractComparison,
 } from './diff/compareContracts.js';
-export { OasdiffRunner, type OasdiffChange } from './diff/oasdiffRunner.js';
+export {
+  compareDiffTargets,
+  type CompareDiffTargetsOptions,
+  type CompareDiffTargetsResult,
+} from './diff/compareDiffTargets.js';
+export {
+  OasdiffError,
+  OasdiffRunner,
+  type OasdiffChange,
+} from './diff/oasdiffRunner.js';

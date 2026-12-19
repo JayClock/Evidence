@@ -10,7 +10,6 @@ import {
 } from '@evidence/delivery-pipeline';
 import type { Publication } from './workspaceOwner.js';
 import { withWorkspaceLease } from './lease.js';
-export { runDiff } from '@evidence/acceptance/commands';
 export function rulePathsOf(
   files: readonly { path: string; content: string }[],
 ) {
