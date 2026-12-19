@@ -682,11 +682,24 @@ describe('Editor modeling and patch review', () => {
         await screen.findByRole('region', { name: '业务故事' }),
       );
       expect(await drawer.findByText('签署即生效')).toBeVisible();
-      fireEvent.click(
-        drawer.getByRole('button', {
-          name: mode === 'batch' ? '全部按当前口径确认' : '沿用当前口径',
-        }),
-      );
+      if (mode === 'batch') {
+        fireEvent.click(
+          drawer.getByRole('button', { name: /本故事待确认 2 项/ }),
+        );
+        const list = within(
+          screen.getByRole('dialog', { name: '本故事审阅清单' }),
+        );
+        expect(
+          list.getByRole('button', { name: '确认所选 0 项' }),
+        ).toBeDisabled();
+        for (const checkbox of list.getAllByRole('checkbox'))
+          fireEvent.click(checkbox);
+        fireEvent.click(list.getByRole('button', { name: '确认所选 2 项' }));
+        await list.findByRole('heading', { name: '审阅记录' });
+        fireEvent.click(list.getByRole('button', { name: '关闭' }));
+      } else {
+        fireEvent.click(drawer.getByRole('button', { name: '沿用当前口径' }));
+      }
       expect(
         (await drawer.findAllByText('已拍板 · 双方签署时生效'))[0],
       ).toBeVisible();
@@ -953,6 +966,19 @@ describe('Editor modeling and patch review', () => {
     expect(
       await inline.findByRole('article', { name: dispute.title }),
     ).toBeVisible();
+    fireEvent.keyDown(
+      stage.getByRole('button', { name: '审阅字段 演练时点' }),
+      { key: 'ArrowDown' },
+    );
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: '发起争议质询' }),
+    );
+    await waitFor(() =>
+      expect(
+        inline.getByRole('article', { name: dispute.title }),
+      ).toHaveFocus(),
+    );
+    expect(api.calls.prompt).toHaveLength(1);
     fireEvent.click(
       await stage.findByRole('button', { name: '改名 采购协议' }),
     );
@@ -1172,9 +1198,8 @@ describe('Editor modeling and patch review', () => {
       await screen.findByRole('menuitem', { name: '提修改意见' }),
     );
     submitComment('实付 190 分。');
-    fireEvent.click(
-      script.getByRole('button', { name: '一次性提交给 AI 修订' }),
-    );
+    fireEvent.click(script.getByRole('button', { name: '修改意见 2' }));
+    fireEvent.click(screen.getByRole('button', { name: '提交 2 条修改意见' }));
     await waitFor(() =>
       expect(api.calls.prompt[1]?.focus).toMatchObject({
         kind: 'canvas',
@@ -1199,7 +1224,7 @@ describe('Editor modeling and patch review', () => {
     if (!firstStep) throw new Error('Missing first step');
     fireEvent.click(firstStep);
     expect(script.getByText('旁白已修改')).toBeVisible();
-    expect(script.queryByText('已收集 2 条修改意见')).toBeNull();
+    expect(script.queryByRole('button', { name: '修改意见 2' })).toBeNull();
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
     fireEvent.click(screen.getByRole('button', { name: '撤回本轮' }));
     await act(async () => undefined);
@@ -1219,6 +1244,84 @@ describe('Editor modeling and patch review', () => {
     expect(
       delivery.getByRole('list', { name: `${storyTitle}的 API 步骤` }),
     ).toBeVisible();
+  });
+
+  it('A3 previews, edits and submits comments for two flows, retaining the failed group for retry', async () => {
+    const document = createDesktopStoryFixture();
+    const primary = document.stories[0]!;
+    const alternate = {
+      ...structuredClone(primary),
+      id: 'alternate-review-flow',
+      title: '第二条履约流',
+    };
+    document.stories.push(alternate);
+    const api = readyProject(document);
+    api.story.load = async ({ document: live, preferredFlowId }) => ({
+      ...projectModelStories(live ?? document, { preferredFlowId }),
+      snapshotId: crypto.randomUUID(),
+    });
+    const prompt = api.agent.prompt;
+    let failSecond = true;
+    api.agent.prompt = async (input) => {
+      const result = await prompt(input);
+      return failSecond &&
+        input.focus?.kind === 'canvas' &&
+        input.focus.storyReviewFocus?.flowId === alternate.id
+        ? { success: false, error: '第二个流程连接中断' }
+        : result;
+    };
+    render(<EditorScreen rootPath="/models/procurement" />);
+    const script = within(
+      await screen.findByRole('region', { name: '业务故事' }),
+    );
+    const add = async (text: string) => {
+      fireEvent.click(
+        await script.findByRole('button', { name: '添加修改意见' }),
+      );
+      fireEvent.change(script.getByRole('textbox'), {
+        target: { value: text },
+      });
+      fireEvent.click(script.getByRole('button', { name: '保存修改意见' }));
+    };
+    await selectCanvasFlow(/采购履约流/);
+    await script.findByRole('heading', { name: primary.title });
+    await add('第一条流程修改意见');
+    await selectCanvasFlow(/第二条履约流/);
+    await script.findByRole('heading', { name: alternate.title });
+    await add('第二条流程原意见');
+    fireEvent.click(script.getByRole('button', { name: '修改意见 2' }));
+    const list = within(screen.getByRole('dialog', { name: '修改意见' }));
+    expect(list.getByText(/第二条履约流 · 第 1 步/)).toBeVisible();
+    const alternateRow = list.getByText('第二条流程原意见').closest('li')!;
+    fireEvent.click(within(alternateRow).getByRole('button', { name: '编辑' }));
+    fireEvent.change(list.getByRole('textbox', { name: '修改意见原话' }), {
+      target: { value: '第二条流程新意见' },
+    });
+    fireEvent.click(list.getByRole('button', { name: '保存修改意见' }));
+    expect(api.calls.prompt).toHaveLength(0);
+    fireEvent.click(list.getByRole('button', { name: '提交 2 条修改意见' }));
+    expect(await list.findByRole('alert')).toHaveTextContent(
+      '余下修改意见已保留',
+    );
+    expect(list.queryByText('第一条流程修改意见')).toBeNull();
+    expect(list.getByText('第二条流程新意见')).toBeVisible();
+    for (const [index, flowId] of [primary.id, alternate.id].entries())
+      expect(api.calls.prompt[index]?.focus).toMatchObject({
+        kind: 'canvas',
+        storyReviewFocus: { flowId },
+      });
+    failSecond = false;
+    fireEvent.click(list.getByRole('button', { name: '提交 1 条修改意见' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '修改意见' })).toBeNull(),
+    );
+    expect(api.calls.prompt[2]?.focus).toMatchObject({
+      kind: 'canvas',
+      storyReviewFocus: {
+        flowId: alternate.id,
+        comments: [{ comment: '第二条流程新意见' }],
+      },
+    });
   });
 
   it('opens the new Journey ahead of its newly authored root Story', async () => {

@@ -181,7 +181,7 @@ describe('StoryDrawer', () => {
     ).toBeNull();
   });
 
-  it('discloses unresolved proof inline and removes the banner after accepting the last dispute', async () => {
+  it('D4 discloses unresolved proof inline and keeps the accepted dispute readable', async () => {
     const model = createDesktopStoryFixture();
     const story = model.stories[0]!;
     const step = story.steps[1]!;
@@ -206,16 +206,15 @@ describe('StoryDrawer', () => {
     ];
     await setup({ engineering: false, model });
 
-    const navigation = screen.getByRole('navigation', { name: '争议待核对' });
     expect(
       screen.queryByText('提交时间与记录不一致。', { exact: false }),
     ).toBeNull();
-    fireEvent.click(
-      within(navigation).getByRole('button', { name: '第 2 步（1 项）' }),
-    );
+    const toggle = document.querySelector<HTMLElement>(
+      '[data-story-step="2"] [data-story-step-toggle]',
+    )!;
+    fireEvent.click(toggle);
     await act(async () => vi.advanceTimersByTimeAsync(20));
     expect(currentStep()).toHaveAttribute('data-story-step', '2');
-    expect(currentStep()).toHaveFocus();
     expect(
       within(currentStep() as HTMLElement).getByRole('button', {
         name: '交付请求提交时点',
@@ -225,7 +224,7 @@ describe('StoryDrawer', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY);
     });
-    expect(navigation).not.toBeInTheDocument();
+    expect(screen.getByText('举证已确认')).toBeVisible();
     expect(screen.queryByText('这条业务流尚无争议考题。')).toBeNull();
   });
 
@@ -775,9 +774,10 @@ describe('StoryDrawer', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: '保存修改意见' }));
     }
+    fireEvent.click(screen.getByRole('button', { name: '修改意见 2' }));
     await act(async () =>
       fireEvent.click(
-        screen.getByRole('button', { name: '一次性提交给 AI 修订' }),
+        screen.getByRole('button', { name: '提交 2 条修改意见' }),
       ),
     );
     expect(onReview).toHaveBeenCalledExactlyOnceWith({
@@ -787,10 +787,10 @@ describe('StoryDrawer', () => {
         expect.objectContaining({ stepSequence: 2, comment: '延长交付期限' }),
       ],
     });
-    expect(screen.queryByText('已收集 2 条修改意见')).toBeNull();
+    expect(screen.queryByRole('button', { name: '修改意见 2' })).toBeNull();
   });
 
-  it('keeps one detail mounted, restores field focus and traces explicitly', async () => {
+  it('N3 keeps one detail mounted, restores field focus and traces explicitly', async () => {
     await setup();
     const step = currentStep() as HTMLElement;
     const receipt = within(step).getByRole('article', { name: '业务单据' });

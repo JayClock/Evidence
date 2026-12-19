@@ -35,7 +35,7 @@ describe('EditorScreen stage navigation', () => {
     Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
   });
 
-  it('prioritizes assumptions and opens the remaining dispute in its own flow', async () => {
+  it('N4 prioritizes assumptions and opens the remaining dispute in its own flow', async () => {
     const model = createDesktopStoryFixture();
     const primary = model.stories[0]!;
     const alternate = {
@@ -94,7 +94,7 @@ describe('EditorScreen stage navigation', () => {
     const rail = within(screen.getByRole('complementary', { name: '业务流' }));
     const inbox = within(rail.getByRole('region', { name: '待确认收件箱' }));
     const review = within(screen.getByRole('region', { name: '业务故事' }));
-    await review.findByText('本故事待确认 1 项');
+    await review.findByRole('button', { name: /本故事待确认 1 项/ });
     fireEvent.click(top.getByRole('button', { name: '待确认 1' }));
     const assumption = (
       await review.findByRole('heading', { name: '签署即生效' })
@@ -102,7 +102,7 @@ describe('EditorScreen stage navigation', () => {
     await waitFor(() => expect(assumption).toHaveFocus());
     expect(review.queryByRole('navigation', { name: '争议待核对' })).toBeNull();
     fireEvent.click(review.getByRole('button', { name: '沿用当前口径' }));
-    await waitFor(() => expect(review.queryByText(/本故事待确认/)).toBeNull());
+    await review.findByRole('button', { name: /已审阅 1\/1/ });
     expect(top.queryByRole('button', { name: /^待确认/ })).toBeNull();
     expect(inbox.queryByRole('button', { name: /签署即生效/ })).toBeNull();
 
@@ -124,10 +124,7 @@ describe('EditorScreen stage navigation', () => {
     await waitFor(() => expect(card).toHaveFocus());
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.keyDown(window, { key: 'k', metaKey: true });
-    fireEvent.click(
-      await screen.findByRole('option', { name: /处理下一项待确认/ }),
-    );
+    fireEvent.click(inbox.getByRole('button', { name: /核对另一条采购流/ }));
     const reopened = await review.findByRole('article', {
       name: model.disputes[0]!.title,
     });
@@ -139,14 +136,21 @@ describe('EditorScreen stage navigation', () => {
       expect(
         rail.getByRole('region', { name: '待确认收件箱' }),
       ).toHaveTextContent('暂无待确认项');
-      expect(review.queryByText(/本故事待确认/)).toBeNull();
+      expect(review.getByRole('button', { name: /已审阅 1\/1/ })).toBeVisible();
       expect(
         review.queryByRole('navigation', { name: '争议待核对' }),
       ).toBeNull();
     });
+    fireEvent.click(review.getByRole('button', { name: /已审阅 1\/1/ }));
+    const records = within(
+      screen.getByRole('dialog', { name: '本故事审阅清单' }),
+    );
+    fireEvent.click(records.getByRole('button', { name: '定位' }));
+    await waitFor(() => expect(reopened).toHaveFocus());
+    expect(reopened).toHaveAttribute('data-pending', 'false');
   });
 
-  it('keeps inbox scroll and focuses only the last requested item after a late projection', async () => {
+  it('N1 keeps inbox scroll and focuses only the last requested item after a late projection', async () => {
     const model = createDesktopStoryFixture();
     const primary = model.stories[0]!;
     const alternate = {

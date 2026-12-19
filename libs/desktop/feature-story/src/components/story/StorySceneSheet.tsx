@@ -1,7 +1,7 @@
 import { type RenameSemanticTerm } from './SemanticTermChip';
 import { PictogramTerms } from './PictogramSentenceRow';
 import { originLabel, ValueProvenancePopover } from './ValueProvenancePopover';
-import { type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import {
   type DocumentCardField,
   type FlowGapSlot,
@@ -31,6 +31,7 @@ function ReceiptFields({
   diff,
   onComment,
   onDispute,
+  onQuestion,
 }: {
   fields: readonly DocumentCardField[];
   selectedField?: string;
@@ -39,7 +40,9 @@ function ReceiptFields({
   diff?: StoryStepDiff;
   onComment?: (fieldName: string, immediate?: boolean) => void;
   onDispute?: (fieldName: string) => void;
+  onQuestion?: (fieldName: string) => void;
 }) {
+  const handoffFocus = useRef<() => void>(undefined);
   return (
     <dl className="grid gap-1.5">
       {fields.map(
@@ -106,7 +109,7 @@ function ReceiptFields({
                   </Button>
                 )}
                 <span className="flex items-center gap-1">
-                  {onComment || onDispute ? (
+                  {onComment || onDispute || onQuestion ? (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
@@ -119,7 +122,16 @@ function ReceiptFields({
                           {onSelectField ? '审阅' : caption}
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent>
+                      <DropdownMenuContent
+                        onCloseAutoFocus={(event) => {
+                          const action = handoffFocus.current;
+                          handoffFocus.current = undefined;
+                          if (action) {
+                            event.preventDefault();
+                            action();
+                          }
+                        }}
+                      >
                         {onComment && (
                           <>
                             <DropdownMenuItem onSelect={() => onComment(name)}>
@@ -132,8 +144,21 @@ function ReceiptFields({
                             </DropdownMenuItem>
                           </>
                         )}
+                        {onQuestion && (
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              handoffFocus.current = () => onQuestion(name);
+                            }}
+                          >
+                            询问此字段
+                          </DropdownMenuItem>
+                        )}
                         {onDispute && (
-                          <DropdownMenuItem onSelect={() => onDispute(name)}>
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              handoffFocus.current = () => onDispute(name);
+                            }}
+                          >
                             发起争议质询
                           </DropdownMenuItem>
                         )}
@@ -148,7 +173,7 @@ function ReceiptFields({
                       {onSelectField ? undefined : caption}
                     </ValueProvenancePopover>
                   )}
-                  {explanation && (onComment || onDispute) && (
+                  {explanation && (onComment || onDispute || onQuestion) && (
                     <ValueProvenancePopover
                       label={label}
                       origin={origin}
@@ -181,6 +206,7 @@ export const StorySceneSheet = ({
   onSystemFieldsExpandedChange,
   onGapSlot,
   onDispute,
+  onQuestion,
   onRename,
   editActivity,
 }: {
@@ -200,6 +226,7 @@ export const StorySceneSheet = ({
   onTrace?: () => void;
   sharedModelingGaps?: boolean;
   onDispute?: (fieldName: string) => void;
+  onQuestion?: (fieldName: string) => void;
   onRename?: RenameSemanticTerm;
   editActivity?: boolean;
   systemFieldsExpanded?: boolean;
@@ -207,6 +234,7 @@ export const StorySceneSheet = ({
   onGapSlot?: (slot: FlowGapSlot) => void;
 }) => {
   const { activity, documentCard, timing, narrative } = scene;
+  const timingHandoff = useRef<() => void>(undefined);
   const { isBreach, submittedFields, systemFields, submittedBy } = documentCard;
   const fields = [...submittedFields, ...systemFields];
   const activeField = fields.find(({ name }) => name === selectedField);
@@ -279,7 +307,9 @@ export const StorySceneSheet = ({
             )}
           </div>
         )}
-        {((showTiming && (timing.rawIso || !onSelectField)) || onDispute) && (
+        {((showTiming && (timing.rawIso || !onSelectField)) ||
+          onDispute ||
+          onQuestion) && (
           <div
             className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
             data-story-field="asOf"
@@ -296,9 +326,10 @@ export const StorySceneSheet = ({
               </Button>
             ) : (
               showTiming &&
-              !onDispute && <time dateTime={timing.rawIso}>{timeText}</time>
+              !onDispute &&
+              !onQuestion && <time dateTime={timing.rawIso}>{timeText}</time>
             )}
-            {onDispute && (
+            {(onDispute || onQuestion) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -309,10 +340,34 @@ export const StorySceneSheet = ({
                     {onSelectField ? '审阅' : timeText}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem onSelect={() => onDispute('asOf')}>
-                    发起争议质询
-                  </DropdownMenuItem>
+                <DropdownMenuContent
+                  onCloseAutoFocus={(event) => {
+                    const action = timingHandoff.current;
+                    timingHandoff.current = undefined;
+                    if (action) {
+                      event.preventDefault();
+                      action();
+                    }
+                  }}
+                >
+                  {onQuestion && (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        timingHandoff.current = () => onQuestion('asOf');
+                      }}
+                    >
+                      询问此字段
+                    </DropdownMenuItem>
+                  )}
+                  {onDispute && (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        timingHandoff.current = () => onDispute('asOf');
+                      }}
+                    >
+                      发起争议质询
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -391,6 +446,7 @@ export const StorySceneSheet = ({
                 diff={diff}
                 onComment={reviewField}
                 onDispute={onDispute}
+                onQuestion={onQuestion}
               />
             </div>
           )}
@@ -424,6 +480,7 @@ export const StorySceneSheet = ({
                   diff={diff}
                   onComment={reviewField}
                   onDispute={onDispute}
+                  onQuestion={onQuestion}
                 />
               </CollapsibleContent>
             </Collapsible>

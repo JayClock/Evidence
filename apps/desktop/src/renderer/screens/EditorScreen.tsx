@@ -14,10 +14,16 @@ import {
 import {
   projectBoundaryIndependence,
   rehearsalPrefixPrompt,
+  resolveStoryTraces,
   type SensorIssue,
 } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
-import { canonicalStepRef, type DomainModelDocument } from '@evidence/schema';
+import {
+  canonicalStepRef,
+  equalJsonData,
+  type Assumption,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { WorkbenchSaveStatus } from '../components/WorkbenchSaveStatus';
 import { CommandPalette } from '../components/command/CommandPalette';
@@ -27,9 +33,14 @@ import {
   StoryVariationComparison,
   FlowNavigatorRail,
   StoryReviewStage,
+  StoryReviewList,
+  type TriageFilter,
   useStoryNavigation,
+  useStoryReviewComments,
   buildStorySearchIndex,
+  buildTriage,
   type StorySearchResult,
+  type StoryLocation,
   type StoryLocationSource,
   type TriageItem,
 } from '@evidence/desktop-feature-story';
@@ -144,6 +155,7 @@ const EditorWorkspace = ({
   const modeling = useEditorModeling(state, surfaces);
   const { liveModel, modelActionsBlocked } = modeling;
   const review = useEditorReview(state, surfaces, modeling);
+  const reviewComments = useStoryReviewComments();
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
   const [preflightInitiallyExpanded, setPreflightInitiallyExpanded] =
     useState(false);
@@ -162,7 +174,19 @@ const EditorWorkspace = ({
     navigatorHandoff.current = true;
     layout.closeOverlay();
   };
-  const reviewItem = storyLocation?.item;
+  const [triageFilter, setTriageFilter] = useState<TriageFilter>('all');
+  const [reviewList, setReviewList] = useState<{ flowId?: string }>();
+  const [discussionJump, setDiscussionJump] = useState<{
+    item: TriageItem;
+    afterNonce?: number;
+  }>();
+  const [reviewReturn, setReviewReturn] = useState<StoryLocation>();
+  const [locatedReviewNonce, setLocatedReviewNonce] = useState<number>();
+  const scope = review.subject?.target;
+  const reviewItem =
+    scope && (scope.kind === 'assumption' || scope.kind === 'dispute')
+      ? scope
+      : storyLocation?.item;
   const reviewIdentity = reviewItem
     ? reviewItem.kind === 'assumption'
       ? { assumptionId: reviewItem.id }
@@ -174,6 +198,9 @@ const EditorWorkspace = ({
     terminalWorkObjectRefs,
     inbox,
     storyTriage,
+    filteredInbox,
+    history: reviewHistory,
+    otherInStory,
     nextInStory,
     nextInInbox,
     nextAssumption,
@@ -185,6 +212,7 @@ const EditorWorkspace = ({
     state.flows,
     selectedFlowId,
     reviewIdentity,
+    triageFilter,
   );
   const playback = useEditorPlayback(
     state,
@@ -211,12 +239,104 @@ const EditorWorkspace = ({
     return playback.locate({ flowId, stepKey: step?.ref, engineering, source });
   };
   const openTriageItem = ({ kind, id, flowId, stepKey }: TriageItem) => {
-    if (
-      playback.locate({ flowId, stepKey, item: { kind, id }, source: 'review' })
-    )
-      showLocatedStory();
+    setReviewReturn(undefined);
+    const located = playback.locate({
+      flowId,
+      stepKey,
+      item: { kind, id },
+      source: 'review',
+    });
+    if (located) showLocatedStory();
+    return located;
   };
-  const locateReviewSource = (source: ReviewSource) => {
+  const openStepDiscussion = () => {
+    const scene = story.scene;
+    if (!scene || !selectedFlowId) {
+      modeling.focusComposer();
+      return;
+    }
+    const step = { storyId: scene.storyId, stepId: scene.stepId };
+    review.open({
+      label: '核对本步',
+      target: { kind: 'step', ...step },
+      flowId: selectedFlowId,
+      step,
+      sequence: scene.stepIndex,
+    });
+  };
+  const discussTriage = () => {
+    const item = filteredInbox[0];
+    if (!item) {
+      openStepDiscussion();
+      return;
+    }
+    if (openTriageItem(item))
+      setDiscussionJump({ item, afterNonce: storyLocation?.nonce });
+  };
+  useLayoutEffect(() => {
+    if (!discussionJump || storyLocation?.nonce === discussionJump.afterNonce)
+      return;
+    const { item } = discussionJump;
+    if (
+      storyLocation?.item?.id !== item.id ||
+      storyLocation.item.kind !== item.kind
+    ) {
+      setDiscussionJump(undefined);
+      return;
+    }
+    if (locatedReviewNonce !== storyLocation.nonce) return;
+    setDiscussionJump(undefined);
+    const step = state.flows
+      .find(({ flowId }) => flowId === item.flowId)
+      ?.steps.find(({ ref }) => ref === item.stepKey);
+    if (!step) return;
+    review.open({
+      label: item.title,
+      target: { kind: item.kind, id: item.id },
+      flowId: item.flowId,
+      step: { storyId: step.storyId, stepId: step.stepId },
+      sequence: item.sequence,
+    });
+  }, [discussionJump, locatedReviewNonce, storyLocation, state.flows, review]);
+  const confirmBatch = async (selected: readonly Assumption[]) => {
+    if (modelActionsBlocked || !surfaces.allowModelAction())
+      throw Error('当前无法确认审阅。');
+    const revision = state.session.revision();
+    const live = state.session.getDocument();
+    const liveItems = selectedFlowId
+      ? buildTriage(live, resolveStoryTraces(live)).byFlow.get(selectedFlowId)
+      : undefined;
+    const invalid = selected.filter(
+      (item) =>
+        !liveItems?.some(
+          ({ id, kind, processed }) =>
+            kind === 'assumption' && id === item.id && !processed,
+        ) ||
+        item.status !== 'ai_assumed' ||
+        review.blockedAssumptions.has(item.id) ||
+        !equalJsonData(
+          item,
+          live.assumptions?.find(({ id }) => id === item.id),
+        ),
+    );
+    if (invalid.length)
+      throw Error(
+        `请重新核对 · ${invalid.map(({ summary }) => summary).join('、')}`,
+      );
+    await state.session.requestEdit(
+      {
+        operator: 'resolve_assumptions',
+        input: {
+          resolutions: selected.map(({ id }) => ({ id, action: 'confirm' })),
+        },
+      },
+      { expectedRevision: revision },
+    );
+  };
+  const locateReviewSource = (
+    source: Pick<ReviewSource, 'storyId' | 'stepId' | 'fieldName'>,
+    returnTo?: StoryLocation,
+  ) => {
     const flows = playback.localFlows;
     const flow = [
       flows.find(({ flowId }) => flowId === selectedFlowId),
@@ -235,14 +355,37 @@ const EditorWorkspace = ({
         entry.stepId === source.stepId &&
         (flow.journey || entry.origin === 'local'),
     );
-    if (flow && step)
+    if (!flow || !step) return;
+    const returnTarget = review.subject?.target;
+    const returnStep =
+      returnTarget &&
+      state.flows
+        .find(({ flowId }) => flowId === review.subject?.flowId)
+        ?.steps.find(({ sequence }) => sequence === review.subject?.sequence);
+    const previous =
+      returnTo ??
+      (returnStep && review.subject?.flowId
+        ? {
+            flowId: review.subject.flowId,
+            stepKey: returnStep.ref,
+            source: 'review' as const,
+            item:
+              returnTarget?.kind === 'assumption' ||
+              returnTarget?.kind === 'dispute'
+                ? returnTarget
+                : undefined,
+          }
+        : storyLocation);
+    if (
       playback.locate({
         flowId: flow.flowId,
         stepKey: step.ref,
         fieldName: source.fieldName,
         engineering: false,
         source: 'receipt',
-      });
+      })
+    )
+      setReviewReturn(previous);
   };
   const navigation = useCanvasNavigation(
     state,
@@ -830,6 +973,16 @@ const EditorWorkspace = ({
               onOpenDomain={surfaces.openDomain}
               structuralFlows={structuralFlows}
               triageItems={inbox}
+              activeTriageItem={reviewItem}
+              triageControls={{
+                filter: triageFilter,
+                onFilter: setTriageFilter,
+                onList: () => setReviewList({}),
+                onDiscuss: discussTriage,
+                onNext: nextInInbox
+                  ? () => openTriageItem(nextInInbox)
+                  : undefined,
+              }}
               activeStep={surfaces.activeFlowStep}
               onSelectTriageItem={openTriageItem}
               selectedStoryId={selectedFlowId}
@@ -923,6 +1076,48 @@ const EditorWorkspace = ({
               graph={state.graph}
               edits={state.session}
               revision={state.persistenceRevision}
+              reviewComments={reviewComments}
+              commentFlowLabels={
+                new Map(
+                  state.flows.map(({ flowId, flowTitle }) => [
+                    flowId,
+                    flowTitle,
+                  ]),
+                )
+              }
+              onLocateComment={({ flowId, comment }) => {
+                const flow = state.flows.find((item) => item.flowId === flowId);
+                const matches =
+                  flow?.steps.filter(
+                    ({ storyId, stepId, entityId, origin }) =>
+                      (flow.journey || origin === 'local') &&
+                      storyId === comment.storyId &&
+                      stepId === comment.stepId &&
+                      entityId === comment.workObjectRef,
+                  ) ?? [];
+                const step =
+                  matches.find(
+                    ({ sequence }) => sequence === comment.stepSequence,
+                  ) ?? (matches.length === 1 ? matches[0] : undefined);
+                if (!step) return false;
+                return playback.locate({
+                  flowId,
+                  stepKey: step.ref,
+                  fieldName: comment.fieldName,
+                  source: 'receipt',
+                });
+              }}
+              onQuestion={(scene, fieldName) => {
+                if (!selectedFlowId) return;
+                const step = { storyId: scene.storyId, stepId: scene.stepId };
+                review.open({
+                  label: `核对字段 · ${fieldName}`,
+                  target: { kind: 'step', ...step, fieldName },
+                  flowId: selectedFlowId,
+                  step,
+                  sequence: scene.stepIndex,
+                });
+              }}
               onDiscussReview={(assumption, scene) =>
                 review.open({
                   label: `待确认 · ${assumption.summary}`,
@@ -946,6 +1141,44 @@ const EditorWorkspace = ({
                   }),
                 })
               }
+              onDisputeSource={(id, scene, source) => {
+                if (!selectedFlowId) return;
+                const stepKey = state.flows
+                  .find(({ flowId }) => flowId === selectedFlowId)
+                  ?.steps.find(
+                    ({ sequence }) => sequence === scene.stepIndex,
+                  )?.ref;
+                if (stepKey)
+                  locateReviewSource(source, {
+                    flowId: selectedFlowId,
+                    stepKey,
+                    item: { kind: 'dispute', id },
+                    source: 'review',
+                  });
+              }}
+              onReviewDispute={review.actOnDispute}
+              onSupplementDispute={
+                review.aiAvailable
+                  ? (id) => void review.actOnDispute(id, 'supplement')
+                  : undefined
+              }
+              disputeFeedback={review.disputeFeedback}
+              disputeAiAvailable={review.aiAvailable}
+              onLocateDispute={(id, scene) => {
+                if (!selectedFlowId) return;
+                const stepKey = state.flows
+                  .find(({ flowId }) => flowId === selectedFlowId)
+                  ?.steps.find(
+                    ({ sequence }) => sequence === scene.stepIndex,
+                  )?.ref;
+                if (stepKey)
+                  playback.locate({
+                    flowId: selectedFlowId,
+                    stepKey,
+                    item: { kind: 'dispute', id },
+                    source: 'review',
+                  });
+              }}
               allowModelAction={surfaces.allowModelAction}
               checkpoint={modeling.checkpoints.latest}
               onRevertRename={
@@ -1045,29 +1278,35 @@ const EditorWorkspace = ({
                     <Button
                       size="xs"
                       variant="outline"
-                      onClick={() => {
-                        const scene = story.scene;
-                        if (!scene || !selectedFlowId) return;
-                        const step = {
-                          storyId: scene.storyId,
-                          stepId: scene.stepId,
-                        };
-                        review.open({
-                          label: '核对本步',
-                          target: { kind: 'step', ...step },
-                          flowId: selectedFlowId,
-                          step,
-                          sequence: scene.stepIndex,
-                        });
-                      }}
+                      onClick={openStepDiscussion}
                     >
                       核对本步
+                    </Button>
+                  )}
+                  {reviewReturn && storyLocation?.source === 'receipt' && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => {
+                        playback.locate(reviewReturn);
+                        setReviewReturn(undefined);
+                      }}
+                    >
+                      返回审阅位置
                     </Button>
                   )}
                   {chainAction}
                 </>
               }
               reviewJump={externalConflict ? undefined : storyLocation}
+              onReviewLocated={setLocatedReviewNonce}
+              assumptionStepKeys={
+                new Map(
+                  storyTriage?.flatMap(({ kind, id, stepKey }) =>
+                    kind === 'assumption' ? [[id, stepKey]] : [],
+                  ),
+                )
+              }
               favorite={
                 !!selectedFlowId && playback.favorites.has(selectedFlowId)
               }
@@ -1092,11 +1331,17 @@ const EditorWorkspace = ({
                   />
                 ) : null;
               }}
-              triageCount={storyTriage?.length ?? 0}
+              triageCount={
+                storyTriage?.filter(({ processed }) => !processed).length ?? 0
+              }
+              reviewedCount={
+                storyTriage?.filter(({ processed }) => processed).length ?? 0
+              }
+              otherTriageCount={otherInStory}
+              onOpenReviewList={() =>
+                selectedFlowId && setReviewList({ flowId: selectedFlowId })
+              }
               onSelectTriageItem={openTriageItem}
-              pendingStoryAssumptionIds={storyTriage
-                ?.filter(({ kind }) => kind === 'assumption')
-                .map(({ id }) => id)}
               revealOnGraph={revealOnGraph}
               onOpenPrerequisite={(storyId, stepId) => {
                 const step = playback.localFlows
@@ -1415,6 +1660,60 @@ const EditorWorkspace = ({
         {announcement}
       </span>
       <Toaster />
+      {reviewList && (
+        <StoryReviewList
+          title={reviewList.flowId ? '本故事审阅清单' : '审阅收件箱'}
+          items={
+            reviewList.flowId
+              ? (storyTriage ?? [])
+              : [...inbox, ...reviewHistory]
+          }
+          assumptions={state.document.assumptions ?? []}
+          blockedIds={review.blockedAssumptions}
+          questions={
+            reviewList.flowId
+              ? review.questions.filter(
+                  ({ flowId }) => flowId === reviewList.flowId,
+                )
+              : review.questions
+          }
+          onVerifyQuestion={review.verifyQuestion}
+          onLocateQuestion={(item) => {
+            const flow = state.flows.find(
+              ({ flowId }) => flowId === item.flowId,
+            );
+            const step = flow?.steps.find(
+              ({ storyId, stepId, sequence }) =>
+                storyId === item.storyId &&
+                stepId === item.stepId &&
+                sequence === item.sequence,
+            );
+            if (
+              !flow ||
+              !step ||
+              !playback.locate({
+                flowId: flow.flowId,
+                stepKey: step.ref,
+                fieldName: item.fieldName,
+                source: 'receipt',
+              })
+            )
+              return false;
+            setReviewList(undefined);
+            return true;
+          }}
+          busy={modelActionsBlocked}
+          onClose={() => setReviewList(undefined)}
+          onLocate={(item) => {
+            if (!openTriageItem(item)) return false;
+            setReviewList(undefined);
+            return true;
+          }}
+          onConfirm={
+            reviewList.flowId === selectedFlowId ? confirmBatch : undefined
+          }
+        />
+      )}
     </div>
   );
 };

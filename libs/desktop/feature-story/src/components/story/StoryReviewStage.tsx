@@ -31,10 +31,11 @@ import type {
 import { ArrowDown } from 'lucide-react';
 import { Button, toast } from '@evidence/desktop-ui-kit';
 import type { TriageItem } from '../../model/triageItems';
-import type { Assumption, StoryReviewRequest } from '@evidence/schema';
+import type { Assumption } from '@evidence/schema';
 import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
 import {
   computeStoryProjectionDiff,
+  projectModelStories,
   rehearsalPrefixPrompt,
   rehearsalRangeOf,
 } from '@evidence/model-core';
@@ -47,7 +48,17 @@ export const StoryReviewStage = ({
   edits,
   revision,
   onDiscussReview,
+  onQuestion,
+  reviewComments,
+  commentFlowLabels,
+  onLocateComment,
   onDiscussDispute,
+  onReviewDispute,
+  onSupplementDispute,
+  onDisputeSource,
+  disputeFeedback,
+  onLocateDispute,
+  disputeAiAvailable,
   allowModelAction,
   checkpoint,
   onRevertRename,
@@ -69,13 +80,17 @@ export const StoryReviewStage = ({
   revealOnGraph,
   onOpenPrerequisite,
   reviewJump,
+  onReviewLocated,
+  assumptionStepKeys,
   favorite,
   onToggleFavorite,
   nextTriage,
   renderDiagnostics,
   triageCount,
   onSelectTriageItem,
-  pendingStoryAssumptionIds = [],
+  reviewedCount,
+  otherTriageCount,
+  onOpenReviewList,
   analysis,
   stageActions,
   walkControls,
@@ -97,11 +112,25 @@ export const StoryReviewStage = ({
   graph: DomainGraph;
   edits: Pick<EditorClient, 'requestEdit' | 'getDocument' | 'revision'>;
   revision: number;
+  reviewComments: React.ComponentProps<typeof StoryDrawer>['reviewComments'];
+  commentFlowLabels: React.ComponentProps<
+    typeof StoryDrawer
+  >['commentFlowLabels'];
+  onLocateComment: React.ComponentProps<typeof StoryDrawer>['onLocateComment'];
+  onQuestion: React.ComponentProps<typeof StoryDrawer>['onQuestion'];
   onDiscussReview?: (item: Assumption, scene?: StoryScene) => void;
   onDiscussDispute?: (
     item: { id: string; title: string },
     scene: StoryScene,
   ) => void;
+  onReviewDispute?: React.ComponentProps<typeof StoryDrawer>['onReviewDispute'];
+  onDisputeSource?: React.ComponentProps<typeof StoryDrawer>['onDisputeSource'];
+  onSupplementDispute?: React.ComponentProps<
+    typeof StoryDrawer
+  >['onSupplementDispute'];
+  disputeFeedback?: React.ComponentProps<typeof StoryDrawer>['disputeFeedback'];
+  onLocateDispute: (disputeId: string, scene: StoryScene) => void;
+  disputeAiAvailable: boolean;
   allowModelAction: () => boolean;
   checkpoint?: TurnCheckpoint;
   onRevertRename?: () => void;
@@ -123,13 +152,17 @@ export const StoryReviewStage = ({
   revealOnGraph: (id: string) => void;
   onOpenPrerequisite: (storyId: string, stepId: string) => void;
   reviewJump?: StoryLocationRequest;
+  onReviewLocated?: (nonce: number) => void;
+  assumptionStepKeys?: ReadonlyMap<string, string>;
   favorite?: boolean;
   onToggleFavorite?: () => void;
   nextTriage?: TriageItem;
   renderDiagnostics: (scene: StoryScene) => ReactNode;
   triageCount: number;
   onSelectTriageItem: (item: TriageItem) => void;
-  pendingStoryAssumptionIds?: readonly string[];
+  reviewedCount: number;
+  otherTriageCount: number;
+  onOpenReviewList: () => void;
   analysis: LiveDeliveryPreview | null;
   stageActions?: ReactNode;
   walkControls?: ReactNode;
@@ -194,13 +227,13 @@ export const StoryReviewStage = ({
   }, [document.assumptions, projectedAssumptions]);
   const projectedDisputes = story.projection?.disputes;
   const disputes = useMemo(() => {
-    // Review actions update the document before the evidence projection reloads.
-    const pending = new Set(
-      document.disputes
-        ?.filter(({ status }) => status !== 'accepted')
-        .map(({ id }) => id),
+    const statusById = new Map(
+      document.disputes?.map(({ id, status }) => [id, status]),
     );
-    return projectedDisputes?.filter(({ id }) => pending.has(id));
+    return projectedDisputes?.flatMap((item) => {
+      const status = statusById.get(item.id);
+      return status ? [{ ...item, status }] : [];
+    });
   }, [document.disputes, projectedDisputes]);
   const pair = useStoryComparison({
     ...source,
@@ -233,20 +266,37 @@ export const StoryReviewStage = ({
           sketch: false,
         });
       };
-  const onReviewRequest = (
-    reviewRequest: Extract<StoryReviewRequest, { kind: 'dispute' }>,
-  ) =>
-    dispatchIntent({
+  const onReviewRequest: NonNullable<
+    React.ComponentProps<typeof StoryDrawer>['onReviewRequest']
+  > = async (reviewRequest, scene) => {
+    const { targetStepRef, fieldName } = reviewRequest;
+    const findDispute = () =>
+      edits
+        .getDocument()
+        .disputes?.find(
+          ({ fieldTarget }) =>
+            fieldTarget?.targetStepRef.storyId === targetStepRef.storyId &&
+            fieldTarget?.targetStepRef.stepId === targetStepRef.stepId &&
+            fieldTarget?.fieldName === fieldName,
+        );
+    const existing = findDispute();
+    if (existing) {
+      onLocateDispute(existing.id, scene);
+      return true;
+    }
+    if (!disputeAiAvailable || modelActionsBlocked || !allowModelAction())
+      return false;
+    const submitted = await dispatchIntent({
       focus: {
         kind: 'canvas',
         reviewRequest,
         reviewExecution: { kind: 'dispute', revision: edits.revision() },
       },
-      prompt: reviewRequest.targetStepRef
-        ? '请从对方立场质询所选字段，引用原始样本或明确指出缺证。'
-        : '请核对这条争议的缺失凭证，有可靠依据时补齐并更新举证链。',
+      prompt: '请从对方立场质询所选字段，引用原始样本或明确指出缺证。',
       sketch: false,
     });
+    return submitted && !!findDispute();
+  };
   const resolveLocally = async (
     resolutions: { id: string; action: 'confirm' | 'reopen' }[],
   ) => {
@@ -408,6 +458,8 @@ export const StoryReviewStage = ({
           </div>
         )
       }
+      onReviewLocated={onReviewLocated}
+      assumptionStepKeys={assumptionStepKeys}
       reviewJump={
         reviewJump?.workspace === source.rootPath ? reviewJump : undefined
       }
@@ -415,60 +467,105 @@ export const StoryReviewStage = ({
       onToggleFavorite={onToggleFavorite}
       assumptions={assumptions}
       reviewStrip={
-        nextTriage && (
-          <>
-            <strong>本故事待确认 {triageCount} 项</strong>
-            <div className="flex flex-wrap gap-1">
-              {pendingStoryAssumptionIds.length >= 2 && (
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  disabled={modelActionsBlocked}
-                  onClick={() =>
-                    resolveLocally(
-                      pendingStoryAssumptionIds.map((id) => ({
-                        id,
-                        action: 'confirm',
-                      })),
-                    )
-                  }
-                >
-                  全部按当前口径确认
-                </Button>
-              )}
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() => onSelectTriageItem(nextTriage)}
+        <div className="flex flex-wrap items-center gap-1">
+          {triageCount + reviewedCount > 0 ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              className="tabular-nums"
+              onClick={onOpenReviewList}
+            >
+              <span
+                aria-hidden="true"
+                className="grid size-4 place-items-center rounded-full"
+                style={{
+                  background: `conic-gradient(var(--color-primary) ${(reviewedCount / (triageCount + reviewedCount)) * 100}%, var(--color-border) 0)`,
+                }}
               >
-                下一项（第 {nextTriage.sequence} 步）
-                <ArrowDown aria-hidden="true" />
-              </Button>
-            </div>
-          </>
-        )
+                <span className="size-3 rounded-full bg-surface" />
+              </span>
+              已审阅 {reviewedCount}/{triageCount + reviewedCount} ·
+              本故事待确认 {triageCount} 项
+            </Button>
+          ) : (
+            <Button
+              size="xs"
+              variant="ghost"
+              className="tabular-nums text-muted-foreground"
+              onClick={onOpenReviewList}
+            >
+              {story.projection?.scenes.length ?? 0} 步 · 审阅清单
+            </Button>
+          )}
+          {nextTriage && (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => onSelectTriageItem(nextTriage)}
+            >
+              下一项（第 {nextTriage.sequence} 步）
+              <ArrowDown aria-hidden="true" />
+            </Button>
+          )}
+          {!nextTriage && otherTriageCount > 0 && (
+            <span className="text-muted-foreground tabular-nums">
+              其余类别 {otherTriageCount} 项
+            </span>
+          )}
+        </div>
       }
+      onQuestion={onQuestion}
       onDiscussReview={onDiscussReview}
       onDiscussDispute={onDiscussDispute}
       onResolveAssumption={(resolution) => void resolveLocally([resolution])}
-      onReviewRequest={
-        modelActionsBlocked || aiConfigured === false
-          ? undefined
-          : onReviewRequest
-      }
+      onReviewRequest={onReviewRequest}
       disputes={disputes}
-      onReviewDispute={async (id, status) => {
-        try {
-          await edits.requestEdit({
-            operator: 'review_dispute',
-            input: { id, status },
-          });
-        } catch (error) {
-          toast.error(
-            error instanceof Error ? error.message : '未能保存争议核对结果。',
-          );
-        }
+      onDisputeSource={onDisputeSource}
+      onReviewDispute={
+        story.loading || story.stale ? undefined : onReviewDispute
+      }
+      onSupplementDispute={
+        story.loading || story.stale ? undefined : onSupplementDispute
+      }
+      disputeFeedback={disputeFeedback}
+      reviewComments={reviewComments}
+      commentFlowLabels={commentFlowLabels}
+      onLocateComment={onLocateComment}
+      validateComments={({ flowId, comments }) => {
+        const live = edits.getDocument();
+        const { selected } = projectModelStories(live, {
+          targetFlowId: flowId,
+        });
+        const invalid: number[] = [];
+        const valid = comments.flatMap((comment, index) => {
+          const matches =
+            selected?.flow.source === 'authored'
+              ? selected.flow.steps.filter(
+                  ({ storyId, stepId, entityId, origin }) =>
+                    (selected.flow.journey || origin === 'local') &&
+                    storyId === comment.storyId &&
+                    stepId === comment.stepId &&
+                    entityId === comment.workObjectRef,
+                )
+              : [];
+          const step =
+            matches.find(({ sequence }) => sequence === comment.stepSequence) ??
+            (matches.length === 1 ? matches[0] : undefined);
+          if (
+            step &&
+            (!comment.fieldName ||
+              live.entities
+                .find(({ id }) => id === step.entityId)
+                ?.attributes?.some(({ name }) => name === comment.fieldName))
+          )
+            return [{ ...comment, stepSequence: step.sequence }];
+          invalid.push(index);
+          return [];
+        });
+        return {
+          invalid,
+          focus: valid.length ? { flowId, comments: valid } : undefined,
+        };
       }}
       onReview={
         aiConfigured === false

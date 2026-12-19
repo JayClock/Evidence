@@ -6,7 +6,11 @@ export type { StoryEngineeringNavigation } from './components/story/StoryScriptV
 export { StoryReviewStage } from './components/story/StoryReviewStage';
 export { StoryVariationComparison } from './components/story/StoryVariationComparison';
 export { useStoryNavigation } from './state/useStoryNavigation';
-export type { TriageItem } from './model/triageItems';
+export {
+  buildTriage,
+  type TriageFilter,
+  type TriageItem,
+} from './model/triageItems';
 export type {
   StoryLocation,
   StoryLocationRequest,
@@ -17,3 +21,8 @@ export {
   searchStories,
   type StorySearchResult,
 } from './model/storySearch';
+export {
+  StoryReviewList,
+  type LocalReviewQuestion,
+} from './components/story/StoryReviewList';
+export { useStoryReviewComments } from './state/useStoryReviewComments';

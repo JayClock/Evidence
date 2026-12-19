@@ -37,12 +37,19 @@ import {
   StoryScriptView,
   type StoryEngineeringNavigation,
 } from './StoryScriptView';
-import type { Assumption, StoryReviewRequest } from '@evidence/schema';
+import type { Assumption } from '@evidence/schema';
 import type { ReactNode } from 'react';
-import { DisputePlaybackPane } from './DisputePlaybackPane';
+import {
+  DisputePlaybackPane,
+  type ProjectedDispute,
+} from './DisputePlaybackPane';
 import { disputeStepIn } from '../../state/disputeStepIn';
+import { StoryCommentList } from './StoryCommentList';
 import { useStoryRehearsal } from '../../state/useStoryRehearsal';
-import { useStoryReviewComments } from '../../state/useStoryReviewComments';
+import {
+  useStoryReviewComments,
+  type QueuedComment,
+} from '../../state/useStoryReviewComments';
 
 /** Presentation state can outlive the drawer without keeping its DOM mounted. */
 export function useStoryDrawerViewState() {
@@ -98,16 +105,39 @@ interface StoryDrawerProps {
     scene: StoryScene,
   ) => void;
   disputes?: NonNullable<StoryPlaybackController['projection']>['disputes'];
-  onReviewDispute?: (id: string, status: 'accepted' | 'gap_reported') => void;
+  onReviewDispute?: (id: string, status: ProjectedDispute['status']) => void;
+  onDisputeSource?: (
+    id: string,
+    scene: StoryScene,
+    source: { storyId: string; stepId: string; fieldName: string },
+  ) => void;
+  onSupplementDispute?: (id: string) => void;
+  disputeFeedback?: React.ComponentProps<
+    typeof DisputePlaybackPane
+  >['feedback'];
+  onQuestion?: (scene: StoryScene, fieldName: string) => void;
   onReviewRequest?: (
-    request: Extract<StoryReviewRequest, { kind: 'dispute' }>,
+    request: {
+      kind: 'dispute';
+      targetStepRef: { storyId: string; stepId: string };
+      fieldName: string;
+    },
+    scene: StoryScene,
   ) => void | Promise<boolean>;
   onRename?: RenameSemanticTerm;
   checkpointControl?: ReactNode;
   reviewJump?: StoryLocationRequest;
+  onReviewLocated?: (nonce: number) => void;
+  assumptionStepKeys?: ReadonlyMap<string, string>;
   favorite?: boolean;
   onToggleFavorite?: () => void;
   onReview?: (focus: StoryReviewFocus) => Promise<boolean>;
+  reviewComments?: ReturnType<typeof useStoryReviewComments>;
+  commentFlowLabels?: ReadonlyMap<string, string>;
+  onLocateComment?: (item: QueuedComment) => boolean;
+  validateComments?: Parameters<
+    ReturnType<typeof useStoryReviewComments>['submit']
+  >[1];
   busy?: boolean;
   engineering?: boolean;
   renderEngineering?: (
@@ -152,13 +182,23 @@ export const StoryDrawer = ({
   onDiscussDispute,
   disputes = playback.projection?.disputes,
   onReviewDispute,
+  onSupplementDispute,
+  onDisputeSource,
+  disputeFeedback,
   onReviewRequest,
+  onQuestion,
   onRename,
   checkpointControl,
   reviewJump,
+  onReviewLocated,
+  assumptionStepKeys,
   favorite,
   onToggleFavorite,
   onReview,
+  reviewComments,
+  commentFlowLabels,
+  onLocateComment,
+  validateComments,
   busy = false,
   engineering = false,
   renderEngineering,
@@ -179,24 +219,47 @@ export const StoryDrawer = ({
 }: StoryDrawerProps) => {
   const localView = useStoryDrawerViewState();
   const {
-    comments,
+    comments: localComments,
     scrollPositions,
     prerequisites,
     setPrerequisites,
     systemFields,
     setSystemFields,
   } = viewState ?? localView;
+  const comments = reviewComments ?? localComments;
+  const [commentListOpen, setCommentListOpen] = useState(false);
   const [stepJump, setStepJump] = useState<{
     flowId?: string;
     sequence: number;
   }>();
-  const [draft, setDraft] = useState<{
+  type CommentDraft = {
     flowId: string;
     scene: StoryScene;
     fieldName?: string;
     immediate?: boolean;
     text: string;
-  }>();
+  };
+  const [drafts, setDrafts] = useState<Record<string, CommentDraft>>({});
+  const [draftTarget, setDraftTarget] = useState<Record<string, string>>({});
+  const setDraft = (value: CommentDraft | undefined) => {
+    const key = value
+      ? JSON.stringify([
+          value.flowId,
+          value.scene.storyId,
+          value.scene.stepId,
+          value.fieldName,
+        ])
+      : draftTarget[flowId ?? ''];
+    if (!key) return;
+    if (value)
+      setDraftTarget((previous) => ({ ...previous, [value.flowId]: key }));
+    setDrafts((previous) => {
+      const next = { ...previous };
+      if (value) next[key] = value;
+      else delete next[key];
+      return next;
+    });
+  };
   const [sending, setSending] = useState(false);
   const [commentError, setCommentError] = useState(false);
   const [challenge, setChallenge] = useState<{
@@ -331,7 +394,6 @@ export const StoryDrawer = ({
     NonNullable<StoryDrawerProps['disputes']>[number][]
   >();
   for (const dispute of disputes ?? []) {
-    if (dispute.status === 'accepted') continue;
     const target = disputeStepIn(scenes, dispute);
     if (!target) continue;
     const items = disputesByStep.get(target.stepIndex) ?? [];
@@ -412,7 +474,7 @@ export const StoryDrawer = ({
         item.kind === 'assumption' ? 'data-assumption-id' : 'data-dispute-id';
       const selector =
         item.kind === 'assumption'
-          ? '[data-assumption-id][data-pending="true"]'
+          ? '[data-assumption-id]'
           : '[data-dispute-id]';
       target = Array.from(
         scene?.querySelectorAll<HTMLElement>(selector) ?? [],
@@ -471,6 +533,7 @@ export const StoryDrawer = ({
         setLocationStatus({ nonce: pendingReview.nonce, text: status });
       consumedJumpRef.current = pendingReview.nonce;
       setConsumedReviewJump(pendingReview.nonce);
+      if (!status && item) onReviewLocated?.(pendingReview.nonce);
       setLostAnchor(undefined);
       if (
         reviewScene?.documentCard.systemFields.some(
@@ -490,19 +553,31 @@ export const StoryDrawer = ({
     jumpSequence,
     pendingStep,
     pendingReview,
+    onReviewLocated,
     reviewScene,
     setSystemFields,
     scrollKey,
     scrollPositions,
   ]);
   const queued = comments.queue.filter((item) => item.flowId === flowId);
-  const currentDraft = draft?.flowId === flowId ? draft : undefined;
-  const canComment =
-    !!onReview && projection?.source === 'authored' && !!flowId;
+  const currentDraft = drafts[draftTarget[flowId ?? ''] ?? ''];
+  const canComment = projection?.source === 'authored' && !!flowId;
   const openComment = canComment
     ? (scene: StoryScene, fieldName?: string, immediate?: boolean) => {
         setCommentError(false);
-        setDraft({ flowId, scene, fieldName, immediate, text: '' });
+        const key = JSON.stringify([
+          flowId,
+          scene.storyId,
+          scene.stepId,
+          fieldName,
+        ]);
+        setDraft({
+          flowId,
+          scene,
+          fieldName,
+          immediate: !!onReview && immediate,
+          text: drafts[key]?.text ?? '',
+        });
       }
     : undefined;
   const onDispute =
@@ -514,16 +589,23 @@ export const StoryDrawer = ({
             fieldName,
             failed: false,
           };
+          const fail = () =>
+            setChallenge((current) =>
+              current === request ? { ...request, failed: true } : current,
+            );
           setChallenge(request);
           try {
-            const result = await onReviewRequest({
-              kind: 'dispute',
-              targetStepRef: { storyId: scene.storyId, stepId: scene.stepId },
-              fieldName,
-            });
-            if (result === false) setChallenge({ ...request, failed: true });
+            const result = await onReviewRequest(
+              {
+                kind: 'dispute',
+                targetStepRef: { storyId: scene.storyId, stepId: scene.stepId },
+                fieldName,
+              },
+              scene,
+            );
+            if (result === false) fail();
           } catch {
-            setChallenge({ ...request, failed: true });
+            fail();
           }
         }
       : undefined;
@@ -567,13 +649,14 @@ export const StoryDrawer = ({
                 onDiscussDispute(dispute, item);
               })
             }
-            onFix={
-              onReviewRequest &&
-              ((disputeId) => {
-                void onReviewRequest({ kind: 'dispute', disputeId });
-              })
-            }
-            onJump={(storyId, stepId) => {
+            onSupplement={onSupplementDispute}
+            feedback={disputeFeedback}
+            onJump={(id, source) => {
+              if (onDisputeSource) {
+                onDisputeSource(id, item, source);
+                return;
+              }
+              const { storyId, stepId } = source;
               const target = projection?.scenes.find(
                 (item) => item.storyId === storyId && item.stepId === stepId,
               );
@@ -601,7 +684,7 @@ export const StoryDrawer = ({
     }
   };
   const sendDraft = () => {
-    if (!currentDraft || !onReview || !flowId) return;
+    if (!currentDraft || !flowId) return;
     const { scene, fieldName, immediate, text } = currentDraft;
     if (!text.trim()) return;
     const comment: StoryReviewComment = {
@@ -612,15 +695,27 @@ export const StoryDrawer = ({
       fieldName,
       comment: text.trim(),
     };
-    if (immediate) {
-      void submitReview(() => onReview({ flowId, comments: [comment] })).then(
-        (success) => {
-          if (success)
-            setDraft((latest) =>
-              latest === currentDraft ? undefined : latest,
-            );
-        },
-      );
+    if (immediate && onReview) {
+      const focus = { flowId, comments: [comment] };
+      void submitReview(() => {
+        const validated = validateComments?.(focus);
+        if (validated && !validated.focus) return Promise.resolve(false);
+        return onReview(validated?.focus ?? focus);
+      }).then((success) => {
+        if (success)
+          setDrafts((previous) => {
+            const key = JSON.stringify([
+              flowId,
+              scene.storyId,
+              scene.stepId,
+              fieldName,
+            ]);
+            if (previous[key] !== currentDraft) return previous;
+            const next = { ...previous };
+            delete next[key];
+            return next;
+          });
+      });
     } else if (queued.length < 50) {
       comments.add(flowId, comment);
       setDraft(undefined);
@@ -733,35 +828,22 @@ export const StoryDrawer = ({
         </header>
       )}
       {walkControls}
-      {(reviewStrip || disputesByStep.size > 0) && (
+      {(reviewStrip || comments.queue.length > 0) && (
         <div
           role="group"
           aria-label="本故事审阅摘要"
-          className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-warning-border bg-warning-subtle px-3.5 py-1 text-xs text-warning"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-border bg-surface px-3.5 py-1 text-xs"
         >
           {reviewStrip}
-          {disputesByStep.size > 0 && (
-            <nav
-              aria-label="争议待核对"
-              className="flex flex-wrap items-center gap-1"
+          {comments.queue.length > 0 && (
+            <Button
+              size="xs"
+              variant="ghost"
+              className="tabular-nums"
+              onClick={() => setCommentListOpen(true)}
             >
-              <span className="font-medium">争议待核对</span>
-              {scenes
-                .filter(({ stepIndex }) => disputesByStep.has(stepIndex))
-                .map(({ stepIndex }) => {
-                  const items = disputesByStep.get(stepIndex)!;
-                  return (
-                    <Button
-                      key={stepIndex}
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => jumpToScene(stepIndex)}
-                    >
-                      第 {stepIndex} 步（{items.length} 项）
-                    </Button>
-                  );
-                })}
-            </nav>
+              修改意见 {comments.queue.length}
+            </Button>
           )}
         </div>
       )}
@@ -915,6 +997,7 @@ export const StoryDrawer = ({
               onComment={openComment}
               diff={diff}
               assumptions={assumptions}
+              assumptionStepKeys={assumptionStepKeys}
               onResolveAssumption={onResolveAssumption}
               onDiscussReview={onDiscussReview}
               busy={busy}
@@ -924,6 +1007,13 @@ export const StoryDrawer = ({
               onZoomDomain={onZoomDomain}
               onRename={onRename}
               onDispute={onDispute}
+              onQuestion={
+                onQuestion &&
+                ((scene, fieldName) => {
+                  transport.stop();
+                  onQuestion(scene, fieldName);
+                })
+              }
               renderDisputes={renderInlineDisputes}
               onGapSlot={onGapSlot}
               systemFields={systemFields}
@@ -951,7 +1041,7 @@ export const StoryDrawer = ({
           {checkpointControl}
         </div>
       )}
-      {(queued.length > 0 || currentDraft || commentError) && (
+      {(currentDraft || commentError) && (
         <footer className="shrink-0 space-y-2 border-t border-border bg-surface p-3">
           {currentDraft && (
             <form
@@ -1008,48 +1098,18 @@ export const StoryDrawer = ({
               本轮修订未完成，可重试。已收集的意见仍保留。
             </p>
           )}
-          {queued.length > 0 && flowId && onReview && (
-            <>
-              <details>
-                <summary className="cursor-pointer">
-                  已收集 {queued.length} 条修改意见
-                </summary>
-                <ul className="mt-1 max-h-28 space-y-1 overflow-y-auto">
-                  {queued.map(({ id, comment }) => (
-                    <li
-                      key={id}
-                      className="flex items-start justify-between gap-2"
-                    >
-                      <span className="wrap-anywhere">
-                        第 {comment.stepSequence} 步
-                        {comment.fieldName ? ` · ${comment.fieldName}` : ''} ·{' '}
-                        {comment.comment}
-                      </span>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => comments.remove(id)}
-                      >
-                        移除
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-              <Button
-                type="button"
-                size="xs"
-                disabled={sending || busy}
-                onClick={() =>
-                  void submitReview(() => comments.submit(flowId, onReview))
-                }
-              >
-                一次性提交给 AI 修订
-              </Button>
-            </>
-          )}
         </footer>
+      )}
+      {commentListOpen && (
+        <StoryCommentList
+          comments={comments}
+          flowLabels={commentFlowLabels}
+          busy={busy}
+          send={onReview}
+          validate={validateComments}
+          onLocate={onLocateComment}
+          onClose={() => setCommentListOpen(false)}
+        />
       )}
     </section>
   );

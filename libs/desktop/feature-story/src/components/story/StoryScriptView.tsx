@@ -51,6 +51,7 @@ export function StoryScriptView({
   onComment,
   diff,
   assumptions = projection.assumptions,
+  assumptionStepKeys,
   onResolveAssumption,
   onDiscussReview,
   busy,
@@ -60,6 +61,7 @@ export function StoryScriptView({
   onZoomDomain,
   onRename,
   onDispute,
+  onQuestion,
   renderDisputes,
   renderWhatIf,
   onGapSlot,
@@ -85,6 +87,7 @@ export function StoryScriptView({
   ) => void;
   diff?: StoryProjectionDiff;
   assumptions?: readonly Assumption[];
+  assumptionStepKeys?: ReadonlyMap<string, string>;
   onResolveAssumption?: (resolution: {
     id: string;
     action: 'confirm' | 'reopen';
@@ -95,6 +98,7 @@ export function StoryScriptView({
   onZoomDomain?: (contextRef: string) => void;
   onRename?: RenameSemanticTerm;
   onDispute?: (scene: StoryScene, fieldName: string) => void;
+  onQuestion?: (scene: StoryScene, fieldName: string) => void;
   renderDisputes?: (scene: StoryScene) => ReactNode;
   renderWhatIf?: (scene: StoryScene) => ReactNode;
   onGapSlot?: (slot: FlowGapSlot) => void;
@@ -121,11 +125,14 @@ export function StoryScriptView({
   );
   const assumptionsByScene = new Map<StoryScene | undefined, Assumption[]>();
   for (const item of assumptions ?? []) {
+    const stepKey = assumptionStepKeys?.get(item.id);
     const target = scenes.find((scene) =>
-      item.targetRefs.some(
-        ({ storyId, stepId }) =>
-          storyId === scene.storyId && (!stepId || stepId === scene.stepId),
-      ),
+      stepKey
+        ? storyProjectionStepKey(scene) === stepKey
+        : item.targetRefs.some(
+            ({ storyId, stepId }) =>
+              storyId === scene.storyId && (!stepId || stepId === scene.stepId),
+          ),
     );
     const items = assumptionsByScene.get(target) ?? [];
     items.push(item);
@@ -343,6 +350,10 @@ export function StoryScriptView({
                           }
                           onSystemFieldsExpandedChange={(open) =>
                             onSystemFieldsChange({ sceneKey, open })
+                          }
+                          onQuestion={
+                            onQuestion &&
+                            ((fieldName) => onQuestion(scene, fieldName))
                           }
                           onDispute={
                             onDispute &&

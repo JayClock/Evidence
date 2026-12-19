@@ -72,6 +72,8 @@ type FlowNavigatorRailProps = {
   onOpenDomain?: (contextRef: string, domainStoryId?: string) => void;
   terminalWorkObjectRefs?: ReadonlySet<string>;
   triageItems?: readonly TriageItem[];
+  triageControls?: React.ComponentProps<typeof TriageInboxSection>['controls'];
+  activeTriageItem?: Pick<TriageItem, 'kind' | 'id'>;
   activeStep?: number | null;
   onSelectTriageItem?: (item: TriageItem) => void;
   selectedStoryId: string | null;
@@ -431,6 +433,8 @@ export function FlowNavigatorRail({
   onOpenDomain,
   terminalWorkObjectRefs,
   triageItems = [],
+  triageControls,
+  activeTriageItem,
   activeStep,
   onSelectTriageItem,
   ...controls
@@ -741,7 +745,8 @@ export function FlowNavigatorRail({
             items={triageItems}
             onSelect={onSelectTriageItem}
             collapseCount={inboxCollapseCount}
-            activeItem={location?.item}
+            activeItem={activeTriageItem ?? location?.item}
+            controls={triageControls}
           />
         )}
         {showingResults && (

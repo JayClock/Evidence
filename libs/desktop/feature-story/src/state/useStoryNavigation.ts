@@ -1,13 +1,18 @@
 import { useMemo } from 'react';
 import { isContextEntity, type DomainModelDocument } from '@evidence/schema';
 import type { FlowScenarioTrace } from '@evidence/model-core';
-import { buildTriage, nextTriageItem } from '../model/triageItems';
+import {
+  buildTriage,
+  nextTriageItem,
+  type TriageFilter,
+} from '../model/triageItems';
 
 export function useStoryNavigation(
   document: DomainModelDocument,
   flows: readonly FlowScenarioTrace[],
   selectedFlowId: string | null,
   reviewJump?: { assumptionId?: string; disputeId?: string },
+  filter: TriageFilter = 'all',
 ) {
   const terminalWorkObjectRefs = useMemo(
     () =>
@@ -33,12 +38,22 @@ export function useStoryNavigation(
   const storyTriage = selectedFlowId
     ? triage.byFlow.get(selectedFlowId)
     : undefined;
-  const nextInStory = storyTriage && nextTriageItem(storyTriage, reviewJump);
-  const nextInInbox = nextTriageItem(triage.inbox, reviewJump);
+  const filteredInbox =
+    filter === 'all'
+      ? triage.inbox
+      : triage.inbox.filter(({ kind }) => kind === filter);
+  const pendingInStory =
+    storyTriage?.filter(({ processed }) => !processed) ?? [];
+  const filteredInStory = pendingInStory.filter(
+    ({ kind }) => filter === 'all' || kind === filter,
+  );
+  const nextInStory = nextTriageItem(filteredInStory, reviewJump);
+  const nextInInbox = nextTriageItem(filteredInbox, reviewJump);
   const pendingAssumptions = triage.inbox.filter(
     ({ kind }) => kind === 'assumption',
   );
-  const nextAssumption = nextTriageItem(pendingAssumptions, reviewJump);
+  const nextAssumption =
+    nextTriageItem(pendingAssumptions, reviewJump) ?? pendingAssumptions[0];
   const { journeys, structuralFlows } = useMemo(
     () => ({
       journeys: flows.filter(({ journey }) => journey),
@@ -53,6 +68,9 @@ export function useStoryNavigation(
     terminalWorkObjectRefs,
     inbox: triage.inbox,
     storyTriage,
+    filteredInbox,
+    history: triage.history,
+    otherInStory: pendingInStory.length - filteredInStory.length,
     nextInStory,
     nextInInbox,
     nextAssumption,

@@ -10,6 +10,11 @@ export interface QueuedComment {
   comment: StoryReviewComment;
 }
 
+export type ValidateComments = (focus: StoryReviewFocus) => {
+  focus?: StoryReviewFocus;
+  invalid: number[];
+};
+
 export function useStoryReviewComments() {
   const [queue, setQueue] = useState<QueuedComment[]>([]);
   const nextId = useRef(0);
@@ -19,19 +24,43 @@ export function useStoryReviewComments() {
   };
   const remove = (id: number) =>
     setQueue((previous) => previous.filter((item) => item.id !== id));
+  const update = (id: number, comment: string) =>
+    setQueue((previous) =>
+      previous.map((item) =>
+        item.id === id
+          ? { ...item, comment: { ...item.comment, comment } }
+          : item,
+      ),
+    );
   const submit = async (
-    flowId: string,
+    batch: readonly QueuedComment[],
+    validate: ValidateComments,
     send: (focus: StoryReviewFocus) => Promise<boolean>,
   ) => {
-    const batch = queue.filter((item) => item.flowId === flowId);
-    if (
-      !batch.length ||
-      !(await send({ flowId, comments: batch.map(({ comment }) => comment) }))
-    )
-      return false;
-    const submitted = new Set(batch.map(({ id }) => id));
-    setQueue((previous) => previous.filter(({ id }) => !submitted.has(id)));
-    return true;
+    const groups = new Map<string, QueuedComment[]>();
+    for (const item of batch) {
+      const group = groups.get(item.flowId) ?? [];
+      group.push(item);
+      groups.set(item.flowId, group);
+    }
+    const invalid: string[] = [];
+    for (const [flowId, items] of groups) {
+      const { focus, invalid: stale } = validate({
+        flowId,
+        comments: items.map(({ comment }) => comment),
+      });
+      invalid.push(...stale.map((index) => items[index].comment.comment));
+      if (!focus) continue;
+      if (!(await send(focus)))
+        throw Error('本轮修订未完成，余下修改意见已保留。');
+      const submitted = new Set(
+        items.filter((_, index) => !stale.includes(index)),
+      );
+      // Remove only the exact versions that were sent. New and edited rows survive.
+      setQueue((previous) => previous.filter((item) => !submitted.has(item)));
+    }
+    if (invalid.length)
+      throw Error(`意见目标已变化，已保留 · ${invalid.join('、')}`);
   };
-  return { queue, add, remove, submit };
+  return { queue, add, remove, update, submit };
 }

@@ -1,7 +1,13 @@
 import { useId, useState } from 'react';
 import { ArrowUpRight, Check, ChevronRight } from 'lucide-react';
-import { Button, DisclosureContent, cn } from '@evidence/desktop-ui-kit';
-import type { TriageItem } from '../../model/triageItems';
+import {
+  Button,
+  DisclosureContent,
+  ToggleGroup,
+  ToggleGroupItem,
+  cn,
+} from '@evidence/desktop-ui-kit';
+import type { TriageFilter, TriageItem } from '../../model/triageItems';
 
 const keyOf = ({ kind, id }: TriageItem) => `${kind}:${id}`;
 const chevron =
@@ -12,11 +18,19 @@ export function TriageInboxSection({
   onSelect,
   collapseCount,
   activeItem,
+  controls,
 }: {
   items: readonly TriageItem[];
   onSelect: (item: TriageItem) => void;
   collapseCount: number;
   activeItem?: Pick<TriageItem, 'kind' | 'id'>;
+  controls?: {
+    filter: TriageFilter;
+    onFilter: (filter: TriageFilter) => void;
+    onList: () => void;
+    onDiscuss: () => void;
+    onNext?: () => void;
+  };
 }) {
   const contentId = useId();
   const moreId = useId();
@@ -47,7 +61,13 @@ export function TriageInboxSection({
     });
   }
 
-  const { rows } = listState;
+  const filter = controls?.filter ?? 'all';
+  const rows = listState.rows.filter(
+    ({ kind }) => filter === 'all' || kind === filter,
+  );
+  const visibleCount = items.filter(
+    ({ kind }) => filter === 'all' || kind === filter,
+  ).length;
   if (!listState.seen) return null;
   const hasMore = rows.length > 4;
   const clear = items.length === 0;
@@ -55,7 +75,10 @@ export function TriageInboxSection({
 
   const renderRow = (item: TriageItem) => {
     const key = keyOf(item);
-    const active = activeItem?.kind === item.kind && activeItem.id === item.id;
+    const active =
+      liveById.has(key) &&
+      activeItem?.kind === item.kind &&
+      activeItem.id === item.id;
     return (
       <li key={key}>
         <DisclosureContent
@@ -78,6 +101,8 @@ export function TriageInboxSection({
               const live = liveById.get(key);
               if (live) onSelect(live);
             }}
+            data-triage-kind={item.kind}
+            data-triage-id={item.id}
             aria-current={active ? 'step' : undefined}
             className={cn(
               'group flex w-full items-center gap-1 rounded px-1 py-1 text-start text-xs transition-[background-color,color] duration-(--duration-state) ease-(--ease-state) hover:bg-background focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary',
@@ -117,12 +142,7 @@ export function TriageInboxSection({
   return (
     <section
       aria-label="待确认收件箱"
-      className={cn(
-        'mb-2 rounded-md border p-1.5 transition-[background-color,border-color] duration-(--duration-state)',
-        clear
-          ? 'border-success-border bg-success-subtle'
-          : 'border-warning-border bg-warning-subtle',
-      )}
+      className="mb-2 rounded-md border border-border bg-muted/40 p-1.5"
     >
       <h3>
         <button
@@ -132,7 +152,7 @@ export function TriageInboxSection({
           onClick={() => setDisclosure({ collapseCount, open: !open, more })}
           className={cn(
             'flex w-full items-center gap-1 rounded px-1 py-1 text-start text-xs font-semibold focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary',
-            clear ? 'text-success' : 'text-warning',
+            clear && 'text-success',
           )}
         >
           <ChevronRight
@@ -145,6 +165,39 @@ export function TriageInboxSection({
         </button>
       </h3>
       <DisclosureContent id={contentId} open={open}>
+        {controls && (
+          <div className="flex flex-wrap items-center gap-1 py-1">
+            <ToggleGroup
+              type="single"
+              aria-label="审阅筛选"
+              value={filter}
+              onValueChange={(value) => {
+                if (value) controls.onFilter(value as TriageFilter);
+              }}
+            >
+              <ToggleGroupItem value="all">全部</ToggleGroupItem>
+              <ToggleGroupItem value="assumption">口径</ToggleGroupItem>
+              <ToggleGroupItem value="dispute">争议</ToggleGroupItem>
+            </ToggleGroup>
+            {controls.onNext && (
+              <Button size="xs" variant="ghost" onClick={controls.onNext}>
+                下一项
+              </Button>
+            )}
+          </div>
+        )}
+        {controls && !clear && !visibleCount && (
+          <p role="status" className="px-1 text-xs text-muted-foreground">
+            当前类别暂无待办，另有 {items.length} 项
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => controls.onFilter('all')}
+            >
+              恢复全部
+            </Button>
+          </p>
+        )}
         <ul>{(hasMore ? rows.slice(0, 3) : rows).map(renderRow)}</ul>
         {hasMore && (
           <>
@@ -161,7 +214,7 @@ export function TriageInboxSection({
                 setDisclosure({ collapseCount, open: true, more: !more })
               }
             >
-              {more ? '收起' : `展开其余 ${Math.max(0, items.length - 3)} 项`}
+              {more ? '收起' : `展开其余 ${Math.max(0, visibleCount - 3)} 项`}
             </Button>
           </>
         )}
@@ -170,6 +223,16 @@ export function TriageInboxSection({
             暂无待确认项
           </p>
         </DisclosureContent>
+        {controls && (
+          <div className="flex flex-wrap gap-1">
+            <Button size="xs" variant="ghost" onClick={controls.onList}>
+              完整清单
+            </Button>
+            <Button size="xs" variant="ghost" onClick={controls.onDiscuss}>
+              {visibleCount ? '和 AI 审阅' : '向 AI 提问'}
+            </Button>
+          </div>
+        )}
       </DisclosureContent>
     </section>
   );

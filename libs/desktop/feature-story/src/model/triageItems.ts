@@ -10,7 +10,10 @@ export interface TriageItem {
   flowTitle: string;
   sequence: number;
   stepKey: string;
+  processed?: boolean;
 }
+
+export type TriageFilter = 'all' | TriageItem['kind'];
 
 export function buildTriage(
   document: DomainModelDocument,
@@ -26,10 +29,11 @@ export function buildTriage(
     ? indexStoryReview(document)
     : undefined;
   const inbox: TriageItem[] = [];
+  const history: TriageItem[] = [];
   const byFlow = new Map<string, TriageItem[]>();
   const seen = new Set<string>();
   function add(
-    item: Pick<TriageItem, 'id' | 'kind' | 'title'>,
+    item: Pick<TriageItem, 'id' | 'kind' | 'title' | 'processed'>,
     owner: string | undefined,
     findStep: (
       steps: FlowScenarioTrace['steps'],
@@ -54,12 +58,16 @@ export function buildTriage(
       return [target];
     });
     const target = targets.find(({ flowId }) => flowId === owner) ?? targets[0];
-    if (target) inbox.push(target);
+    if (target) (item.processed ? history : inbox).push(target);
   }
   for (const assumption of document.assumptions ?? []) {
-    if (assumption.status !== 'ai_assumed') continue;
     add(
-      { id: assumption.id, kind: 'assumption', title: assumption.summary },
+      {
+        id: assumption.id,
+        kind: 'assumption',
+        title: assumption.summary,
+        processed: assumption.status !== 'ai_assumed',
+      },
       assumption.targetRefs[0]?.storyId,
       (steps) =>
         steps.find((step) =>
@@ -70,9 +78,13 @@ export function buildTriage(
     );
   }
   for (const dispute of document.disputes ?? []) {
-    if (dispute.status === 'accepted') continue;
     add(
-      { id: dispute.id, kind: 'dispute', title: dispute.title },
+      {
+        id: dispute.id,
+        kind: 'dispute',
+        title: dispute.title,
+        processed: dispute.status === 'accepted',
+      },
       (dispute.fieldTarget?.targetStepRef ?? dispute.evidenceChain[0]?.stepRef)
         ?.storyId,
       (steps) => disputeStepIn(steps, dispute),
@@ -80,7 +92,7 @@ export function buildTriage(
   }
   for (const items of byFlow.values())
     items.sort((a, b) => a.sequence - b.sequence);
-  return { inbox, byFlow };
+  return { inbox, byFlow, history };
 }
 
 export function nextTriageItem(
@@ -92,5 +104,5 @@ export function nextTriageItem(
       id ===
       (kind === 'assumption' ? current?.assumptionId : current?.disputeId),
   );
-  return items[index + 1] ?? items[0];
+  return items[index + 1] ?? (index > 0 ? items[0] : undefined);
 }

@@ -16,10 +16,14 @@ import { EditorScreen } from './EditorScreen';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
 import { aiConfigStatus } from '@evidence/desktop-testing/desktopApi';
 import { readyProject } from '../../../tests/editorScreenFixture';
+import { pendingAssumptionsOf } from '@evidence/model-core';
+import type { DomainModelDocument } from '@evidence/schema';
 import { loadStorySnapshot } from '@evidence/runtime';
 import {
   commodityRfpRoot,
   directOrderId,
+  directOrderStep,
+  deliveryDecisionId,
   loadStoryLensScenario,
   paymentDecisionId,
   paymentDisputeId,
@@ -109,13 +113,16 @@ function paymentProposal(input: AgentPromptInput): ReviewProposal {
 async function setup(
   options: {
     configured?: boolean;
+    prepare?: (document: DomainModelDocument) => void;
     readOnly?: boolean;
     scenario?: Parameters<typeof loadStoryLensScenario>[0];
   } = {},
 ) {
-  const { document } = await loadStoryLensScenario(
-    options.scenario ?? 'decisions',
-  );
+  const scenario = await loadStoryLensScenario(options.scenario ?? 'decisions');
+  const document = options.prepare
+    ? structuredClone(scenario.document)
+    : scenario.document;
+  options.prepare?.(document);
   const api = readyProject(document);
   api.story.load = async ({ document: live, preferredFlowId }) => ({
     ...(await loadStorySnapshot({
@@ -393,8 +400,21 @@ it.each([false, true])(
   },
 );
 
-it('keeps an evidence question on the existing dispute and shows the verified missing field', async () => {
-  const { api, document } = await setup({ scenario: 'combined' });
+function removePaymentProof(document: DomainModelDocument) {
+  const step = directOrderStep(document, 'pay');
+  const proof = document.entities
+    .find(({ id }) => id === step.workObjectRef)
+    ?.attributes?.find(({ name }) => name === 'payment_proof_id');
+  assert(proof);
+  proof.required = false;
+  delete step.values.payment_proof_id;
+}
+
+it('D1 keeps an evidence question on the existing dispute and shows the verified missing field', async () => {
+  const { api, document } = await setup({
+    scenario: 'combined',
+    prepare: removePaymentProof,
+  });
   const dispute = document.disputes!.find(({ id }) => id === paymentDisputeId)!;
   const { stepRef, proofField } = dispute.evidenceChain[0]!;
   const evidence = { ...stepRef, fieldName: proofField };
@@ -415,6 +435,8 @@ it('keeps an evidence question on the existing dispute and shows the verified mi
   const item = within(
     await screen.findByRole('article', { name: dispute.title }),
   );
+  expect(item.getByText('凭证缺失')).toBeVisible();
+  expect(item.queryByRole('button', { name: '确认举证' })).toBeNull();
   fireEvent.click(item.getByRole('button', { name: '和 AI 核对' }));
   send(screen.getByRole('textbox', { name: '业务场景' }), '流水在哪里？');
   expect(await screen.findByText('待补证 · 渠道流水号')).toBeVisible();
@@ -426,6 +448,7 @@ it('keeps an evidence question on the existing dispute and shows the verified mi
   });
   expect(confirmation()).toBeNull();
   expect(api.calls.persistence).toHaveLength(0);
+  expect(item.queryByRole('button', { name: '确认举证' })).toBeNull();
 });
 
 it('W3 invalidates a displayed receipt after another client changes the revision', async () => {
@@ -457,4 +480,278 @@ it('W3 invalidates a displayed receipt after another client changes the revision
     twoDays,
   );
   expect(api.calls.prompt).toHaveLength(1);
+});
+
+const openStoryReviewList = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: /本故事待确认/ }));
+  return within(screen.getByRole('dialog', { name: '本故事审阅清单' }));
+};
+
+it('N2 keeps same-step disputes separate through the journey and filters the next discussion', async () => {
+  const secondTitle = '渠道流水是否一致？';
+  const journey = 'payment-review-journey';
+  const { api } = await setup({
+    scenario: 'combined',
+    prepare(document) {
+      const first = document.disputes![0]!;
+      document.disputes!.push({
+        ...structuredClone(first),
+        id: 'dispute.second-proof',
+        title: secondTitle,
+        fieldTarget: {
+          targetStepRef: first.fieldTarget!.targetStepRef,
+          fieldName: 'payment_proof_id',
+        },
+      });
+      document.journeys = [
+        ...(document.journeys ?? []),
+        {
+          type: 'journey',
+          id: journey,
+          title: '付款审阅旅程',
+          rootStoryId: directOrderId,
+          prerequisiteBindings: [],
+          roleBindings: [],
+        },
+      ];
+    },
+  });
+  const inbox = within(screen.getByRole('region', { name: '待确认收件箱' }));
+  fireEvent.click(inbox.getByRole('radio', { name: '争议' }));
+  expect(inbox.getAllByRole('button', { name: /实付金额与合同/ })).toHaveLength(
+    1,
+  );
+  expect(
+    inbox.getAllByRole('button', { name: /渠道流水是否一致/ }),
+  ).toHaveLength(1);
+  fireEvent.click(inbox.getByRole('button', { name: '和 AI 审阅' }));
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  await waitFor(() => expect(input).toHaveFocus());
+  expect(api.calls.prompt).toHaveLength(0);
+  expect(inbox.getByRole('button', { name: /实付金额与合同/ })).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
+  fireEvent.click(inbox.getByRole('button', { name: '下一项' }));
+  const second = await screen.findByRole('article', { name: secondTitle });
+  await waitFor(() => expect(second).toHaveFocus());
+  expect(
+    inbox.getByRole('button', { name: /实付金额与合同/ }),
+  ).not.toHaveAttribute('aria-current');
+  fireEvent.click(within(second).getByRole('button', { name: '和 AI 核对' }));
+  send(input, '请核对渠道流水。');
+  await waitFor(() =>
+    expect(api.calls.prompt[0]?.focus).toMatchObject({
+      readOnly: true,
+      reviewDiscussion: {
+        target: { kind: 'dispute', id: 'dispute.second-proof' },
+      },
+    }),
+  );
+  expect(api.calls.persistence).toHaveLength(0);
+  const journeyRow = await screen.findByRole('button', {
+    name: /付款审阅旅程.*幕/,
+    pressed: false,
+  });
+  fireEvent.click(journeyRow);
+  const list = await openStoryReviewList();
+  expect(list.getByText(secondTitle)).toBeVisible();
+  expect(list.getByText(/实付金额与合同/)).toBeVisible();
+});
+
+it('N4 counts unlocatable assumptions in the model gate and recovers an exhausted filter', async () => {
+  const { document } = await setup({
+    scenario: 'combined',
+    prepare(document) {
+      const first = document.assumptions![0]!;
+      document.assumptions!.push({
+        ...structuredClone(first),
+        id: 'assumption.other-target',
+        summary: '未定位的业务口径',
+        targetRefs: [
+          {
+            storyId: directOrderId,
+            entityIds: ['ffffffff-ffff-4fff-8fff-ffffffffffff'],
+          },
+        ],
+      });
+    },
+  });
+  expect(pendingAssumptionsOf(document)).toHaveLength(3);
+  expect(screen.getByRole('button', { name: '待确认 2' })).toBeVisible();
+  const inbox = within(screen.getByRole('region', { name: '待确认收件箱' }));
+  expect(inbox.queryByText('未定位的业务口径')).toBeNull();
+  fireEvent.click(inbox.getByRole('radio', { name: '争议' }));
+  const item = inbox.getByRole('button', { name: /实付金额与合同/ });
+  fireEvent.click(item);
+  expect(inbox.queryByRole('button', { name: '下一项' })).toBeNull();
+  await screen.findByText('其余类别 2 项');
+});
+
+it.each([false, true])(
+  'W6 confirms a selected subset or stops on selected changes (stale=%s)',
+  async (stale) => {
+    const { api } = await setup({ scenario: 'combined' });
+    await card();
+    const list = await openStoryReviewList();
+    expect(list.getAllByRole('checkbox')).toHaveLength(2);
+    expect(list.getByRole('button', { name: '确认所选 0 项' })).toBeDisabled();
+    fireEvent.click(list.getByRole('checkbox', { name: `勾选 ${payment}` }));
+    const editedId = stale ? paymentDecisionId : deliveryDecisionId;
+    const live = api.agentMock.liveModel()!;
+    await act(async () => {
+      await api.projects.request(live.editorId, 'model.apply', {
+        operationId: crypto.randomUUID(),
+        expectedRevision: live.revision,
+        operator: 'record_assumptions',
+        input: {
+          assumptions: [
+            {
+              ...live.document.assumptions!.find(({ id }) => id === editedId)!,
+              currentChoice: '双方另行约定',
+            },
+          ],
+        },
+      });
+    });
+    await list.findByText('当前口径 · 双方另行约定');
+    fireEvent.click(list.getByRole('button', { name: '确认所选 1 项' }));
+    if (stale) {
+      expect(await list.findByRole('alert')).toHaveTextContent('重新勾选');
+      expect(
+        list.getByRole('checkbox', { name: `勾选 ${payment}` }),
+      ).toBeChecked();
+    } else {
+      expect(
+        await list.findByRole('heading', { name: '审阅记录' }),
+      ).toBeVisible();
+    }
+    expect(
+      api.agentMock
+        .liveModel()!
+        .document.assumptions!.map(({ status }) => status),
+    ).toEqual([stale ? 'ai_assumed' : 'user_confirmed', 'ai_assumed']);
+    expect(api.agentMock.liveModel()!.document.disputes?.[0]?.status).toBe(
+      'pending_review',
+    );
+    expect(api.calls.prompt).toHaveLength(0);
+  },
+);
+
+it('D2 shows the observed and asserted proof values with source and blocks confirmation', async () => {
+  const { document } = await setup({
+    scenario: 'combined',
+    prepare(document) {
+      const dispute = document.disputes![0]!;
+      dispute.evidenceChain = [
+        {
+          ...dispute.evidenceChain[0]!,
+          proofField: 'paid_minor',
+          proofValue: 3200,
+        },
+      ];
+    },
+  });
+  const pane = await card(document.disputes![0]!.title);
+  expect(pane.getByRole('button', { name: '渠道支付凭证' })).toBeVisible();
+  expect(pane.getByText('4500')).toBeVisible();
+  expect(pane.getByText('主张引用值 3200 与凭证不符')).toBeVisible();
+  expect(pane.queryByRole('button', { name: '确认举证' })).toBeNull();
+});
+
+it('D3 requires a successful report and reauthorizes supplementation against its new revision', async () => {
+  const { api, document } = await setup({
+    scenario: 'combined',
+    prepare: removePaymentProof,
+  });
+  const request = api.projects.request;
+  let failReport = true;
+  vi.spyOn(api.projects, 'request').mockImplementation(
+    async (id, method, params) => {
+      if (method === 'model.apply' && failReport) throw Error('无法报告缺口');
+      return request(id, method, params);
+    },
+  );
+  const prompt = api.agent.prompt;
+  let failProof = true;
+  api.agent.prompt = async (input) => {
+    const result = await prompt(input);
+    return failProof
+      ? { success: false, error: '补证连接中断' }
+      : { ...result, proofOutcome: 'unchanged' };
+  };
+  const pane = await card(document.disputes![0]!.title);
+  expect(pane.queryByRole('button', { name: '确认举证' })).toBeNull();
+  fireEvent.click(pane.getByRole('button', { name: '报告缺口' }));
+  expect(await pane.findByRole('alert')).toHaveTextContent('无法报告缺口');
+  expect(api.calls.prompt).toHaveLength(0);
+  failReport = false;
+  fireEvent.click(pane.getByRole('button', { name: '报告缺口' }));
+  const authorize = await pane.findByRole('button', { name: '授权 AI 补证' });
+  expect(api.calls.prompt).toHaveLength(0);
+  const live = api.agentMock.liveModel()!;
+  expect(live.document.disputes![0]!.status).toBe('gap_reported');
+  await waitFor(() => expect(authorize).toBeEnabled());
+  fireEvent.click(authorize);
+  expect(await pane.findByRole('alert')).toHaveTextContent('补证连接中断');
+  expect(api.calls.prompt[0]?.focus).toMatchObject({
+    reviewRequest: { kind: 'dispute', disputeId: paymentDisputeId },
+    reviewExecution: { kind: 'dispute', revision: live.revision },
+  });
+  failProof = false;
+  fireEvent.click(pane.getByRole('button', { name: '授权 AI 补证' }));
+  expect(await pane.findByText(/暂未找到新增可核实凭证/)).toBeVisible();
+  expect(api.agentMock.liveModel()!.document.disputes![0]!.status).toBe(
+    'gap_reported',
+  );
+  expect(pane.queryByRole('button', { name: '确认举证' })).toBeNull();
+});
+
+it('I4 records a step question locally and verifies it without writing or sending', async () => {
+  const { api } = await setup();
+  await card();
+  fireEvent.click(screen.getByRole('button', { name: '核对本步' }));
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  fireEvent.change(input, { target: { value: '还有特殊情况吗？' } });
+  fireEvent.click(screen.getByRole('button', { name: '记录为待核实问题' }));
+  const list = await openStoryReviewList();
+  expect(list.getByText('还有特殊情况吗？')).toBeVisible();
+  fireEvent.click(list.getByRole('button', { name: '标为已核实' }));
+  expect(list.getByText(/第 2 步 · 已核实/)).toBeVisible();
+  expect(api.calls.prompt).toHaveLength(0);
+  expect(api.calls.persistence).toHaveLength(0);
+});
+
+it('I4 binds a field question only when the user opens that explicit field', async () => {
+  const { api } = await setup();
+  await card();
+  const fieldMenu = screen.getByRole('button', { name: '审阅字段 演练时点' });
+  fireEvent.keyDown(fieldMenu, { key: 'ArrowDown' });
+  fireEvent.click(await screen.findByRole('menuitem', { name: '询问此字段' }));
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  await waitFor(() => expect(input).toHaveFocus());
+  send(input, '此时点按哪个时区计算？');
+  await waitFor(() =>
+    expect(api.calls.prompt[0]?.focus).toMatchObject({
+      readOnly: true,
+      reviewDiscussion: {
+        target: { kind: 'step', ...bill, fieldName: 'asOf' },
+      },
+    }),
+  );
+  fireEvent.click(
+    await screen.findByRole('button', { name: '记录为待核实问题' }),
+  );
+  const list = await openStoryReviewList();
+  expect(list.getByText(/第 2 步 · asOf · 待核实/)).toBeVisible();
+  expect(api.calls.persistence).toHaveLength(0);
+});
+
+it('N4 restores an empty category filter to the complete inbox', async () => {
+  await setup();
+  const inbox = within(screen.getByRole('region', { name: '待确认收件箱' }));
+  fireEvent.click(inbox.getByRole('radio', { name: '争议' }));
+  expect(inbox.queryByRole('button', { name: /付款申请多久有效/ })).toBeNull();
+  fireEvent.click(inbox.getByRole('button', { name: '恢复全部' }));
+  expect(inbox.getByRole('button', { name: /付款申请多久有效/ })).toBeVisible();
 });

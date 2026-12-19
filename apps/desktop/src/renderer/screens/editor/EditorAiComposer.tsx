@@ -1,3 +1,4 @@
+import { Button } from '@evidence/desktop-ui-kit';
 import { useCallback, useMemo, useRef } from 'react';
 import { AgentComposer } from '@evidence/desktop-feature-agent';
 import {
@@ -217,6 +218,15 @@ export const EditorAiComposer = ({
               </p>
               {review.unsupportedAgent && (
                 <p role="status">受控审阅需要支持 Evidence MCP 的对话引擎。</p>
+              )}
+              {review.questionText && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  onClick={review.recordQuestion}
+                >
+                  记录为待核实问题
+                </Button>
               )}
               {review.notice && <p role="status">{review.notice}</p>}
               {review.recentInput && (

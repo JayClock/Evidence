@@ -1,10 +1,11 @@
+import type { LocalReviewQuestion } from '@evidence/desktop-feature-story';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   ReviewProposalSchema,
   type ReviewDiscussion,
   type ReviewProposal,
 } from '@evidence/desktop-contracts/agentIpc';
-import { equalJsonData } from '@evidence/schema';
+import { equalJsonData, type DisputePlayback } from '@evidence/schema';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorModeling } from './useEditorModeling';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -20,7 +21,14 @@ export type ReviewReceipt = {
   error?: string;
 };
 
-const keyOf = ({ target }: ReviewSubject) => JSON.stringify(target);
+const proofResultText = {
+  unchanged: '暂未找到新增可核实凭证，可继续核对来源。',
+  incomplete: '已补充凭证，仍有缺口，请核对举证链。',
+  ready: '凭证已可核对。请查看实际来源后确认举证。',
+};
+
+const keyOf = ({ target, flowId, sequence }: ReviewSubject) =>
+  JSON.stringify([target, flowId, sequence]);
 
 export function useEditorReview(
   state: EditorSessionState,
@@ -36,6 +44,10 @@ export function useEditorReview(
   const unsupportedAgent =
     activeAgent?.kind === 'external' && !activeAgent.supportsMcpPassthrough;
   const aiAvailable = ai?.aiConfigured !== false && !unsupportedAgent;
+  const [disputeFeedback, setDisputeFeedback] = useState<
+    ReadonlyMap<string, { busy: boolean; text: string; error?: boolean }>
+  >(() => new Map());
+  const disputeAction = useRef(false);
   const [subject, setSubject] = useState<ReviewSubject>();
   const [receipts, setReceipts] = useState<ReadonlyMap<string, ReviewReceipt>>(
     () => new Map(),
@@ -45,6 +57,22 @@ export function useEditorReview(
   const [inputs, setInputs] = useState<ReadonlyMap<string, string[]>>(
     () => new Map(),
   );
+  const [draftText, setDraftText] = useState<ReadonlyMap<string, string>>(
+    () => new Map(),
+  );
+  const [questions, setQuestions] = useState<LocalReviewQuestion[]>([]);
+  const nextQuestionId = useRef(0);
+  const blockedAssumptions = new Set<string>();
+  for (const [key, text] of draftText) {
+    const [target] = JSON.parse(key) as [ReviewSubject['target']];
+    if (target.kind === 'assumption' && text.trim())
+      blockedAssumptions.add(target.id);
+  }
+  for (const [key, values] of inputs) {
+    const [target] = JSON.parse(key) as [ReviewSubject['target']];
+    if (target.kind === 'assumption' && values.length)
+      blockedAssumptions.add(target.id);
+  }
   const active = useRef<ReviewSubject | undefined>(undefined);
   const current = useRef<ReviewReceipt | undefined>(undefined);
   const mounted = useRef(false);
@@ -157,6 +185,82 @@ export function useEditorReview(
     !state.reloadError &&
     surfaces.allowModelAction();
 
+  const actOnDispute = async (
+    id: string,
+    action: DisputePlayback['status'] | 'supplement',
+  ) => {
+    if (disputeAction.current || !allowed()) return;
+    const revision = session.revision();
+    const dispute = session
+      .getDocument()
+      .disputes?.find((item) => item.id === id);
+    const report = (text: string, busy = false, error = false) => {
+      if (mounted.current)
+        setDisputeFeedback((previous) =>
+          new Map(previous).set(id, { text, busy, error }),
+        );
+    };
+    const expectedStatus =
+      action === 'pending_review'
+        ? 'accepted'
+        : action === 'gap_reported'
+          ? 'pending_review'
+          : undefined;
+    if (
+      !dispute ||
+      persistenceRevision !== revision ||
+      (expectedStatus && dispute.status !== expectedStatus) ||
+      (action === 'accepted' && dispute.status === 'accepted') ||
+      (action === 'supplement' &&
+        (dispute.status !== 'gap_reported' || !aiAvailable))
+    ) {
+      report('争议状态已变化，请重新核对。', false, true);
+      return;
+    }
+
+    disputeAction.current = true;
+    report(action === 'supplement' ? '正在补证…' : '正在保存…', true);
+    try {
+      if (action === 'supplement') {
+        invalidate();
+        modeling.openCanvasAi();
+        const result = await agent.submit(
+          '请核对这条争议的缺失凭证，有可靠依据时补齐并更新举证链。',
+          {
+            kind: 'canvas',
+            reviewRequest: { kind: 'dispute', disputeId: id },
+            reviewExecution: { kind: 'dispute', revision },
+          },
+        );
+        if (!result.success) throw Error(result.error);
+        report(proofResultText[result.proofOutcome ?? 'unchanged']);
+      } else {
+        await session.requestEdit(
+          {
+            operator: 'review_dispute',
+            input: { id, status: action },
+          },
+          { expectedRevision: revision },
+        );
+        report(
+          action === 'gap_reported'
+            ? '缺口已报告，可单独授权 AI 补证。'
+            : action === 'accepted'
+              ? '举证已确认。'
+              : '已重新进入待审。',
+        );
+      }
+    } catch (error) {
+      report(
+        error instanceof Error ? error.message : '争议核对未完成。',
+        false,
+        true,
+      );
+    } finally {
+      disputeAction.current = false;
+    }
+  };
+
   const send = async (original: string) => {
     const item = active.current;
     if (
@@ -186,6 +290,7 @@ export function useEditorReview(
       sequence,
       revision,
     };
+    setDraftText((current) => new Map(current).set(key, ''));
     setInputs((current) =>
       new Map(current).set(key, [...previous, original].slice(-8)),
     );
@@ -349,8 +454,59 @@ export function useEditorReview(
 
   const recentInput = subject && inputs.get(keyOf(subject))?.at(-1);
 
+  const questionText =
+    subject?.target.kind === 'step'
+      ? draftText.get(keyOf(subject))?.trim() || recentInput
+      : undefined;
+  const recordQuestion = () => {
+    if (subject?.target.kind !== 'step' || !questionText) return;
+    const {
+      target: { storyId, stepId, fieldName },
+      flowId,
+      sequence,
+    } = subject;
+    const id = nextQuestionId.current++;
+    setQuestions((previous) => {
+      if (
+        previous.some(
+          (item) =>
+            item.flowId === flowId &&
+            item.storyId === storyId &&
+            item.stepId === stepId &&
+            item.fieldName === fieldName &&
+            item.text === questionText,
+        )
+      )
+        return previous;
+      return [
+        ...previous,
+        {
+          id,
+          flowId,
+          storyId,
+          stepId,
+          fieldName,
+          sequence,
+          text: questionText,
+          verified: false,
+        },
+      ];
+    });
+    setNotice('问题已保存到本地会话的审阅清单。');
+  };
+
   return {
     subject,
+    questions,
+    questionText,
+    recordQuestion,
+    verifyQuestion: (id: number) =>
+      setQuestions((previous) =>
+        previous.map((item) =>
+          item.id === id ? { ...item, verified: true } : item,
+        ),
+      ),
+
     aiAvailable,
     unsupportedAgent,
     scope: subject && keyOf(subject),
@@ -362,13 +518,22 @@ export function useEditorReview(
     stop,
     send,
     approve,
-    editDraft: () => invalidate(),
+    blockedAssumptions,
+    disputeFeedback,
+    actOnDispute,
+    editDraft: (text: string) => {
+      invalidate();
+      const item = active.current;
+      if (item)
+        setDraftText((previous) => new Map(previous).set(keyOf(item), text));
+    },
     deny: () => invalidate('denied'),
     recentInput,
     clear: () => {
       exit();
       setReceipts(new Map());
       setInputs(new Map());
+      setDraftText(new Map());
     },
     discardRecentInput: () => {
       invalidate('denied');

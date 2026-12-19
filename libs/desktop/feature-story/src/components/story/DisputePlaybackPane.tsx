@@ -2,21 +2,31 @@ import { useId } from 'react';
 import { Badge, Button } from '@evidence/desktop-ui-kit';
 import type { BusinessStoryProjection } from '@evidence/model-core';
 
-type Dispute = NonNullable<BusinessStoryProjection['disputes']>[number];
+export type ProjectedDispute = NonNullable<
+  BusinessStoryProjection['disputes']
+>[number];
 
 export function DisputePlaybackPane({
   disputes,
   onReview,
   onDiscuss,
-  onFix,
+  onSupplement,
+  feedback,
   onJump,
   disabled,
 }: {
-  disputes: readonly Dispute[];
-  onDiscuss?: (dispute: Dispute) => void;
-  onReview?: (id: string, status: 'accepted' | 'gap_reported') => void;
-  onFix?: (id: string) => void;
-  onJump?: (storyId: string, stepId: string) => void;
+  disputes: readonly ProjectedDispute[];
+  onDiscuss?: (dispute: ProjectedDispute) => void;
+  onReview?: (id: string, status: ProjectedDispute['status']) => void;
+  onSupplement?: (id: string) => void;
+  feedback?: ReadonlyMap<
+    string,
+    { busy: boolean; text: string; error?: boolean }
+  >;
+  onJump?: (
+    id: string,
+    source: { storyId: string; stepId: string; fieldName: string },
+  ) => void;
   disabled?: boolean;
 }) {
   const id = useId();
@@ -26,11 +36,13 @@ export function DisputePlaybackPane({
         const hasGap = dispute.proof.some(
           ({ status }) => status !== 'supported',
         );
+        const result = feedback?.get(dispute.id);
         const headingId = `${id}-${dispute.id}`;
         return (
           <article
             key={dispute.id}
             data-dispute-id={dispute.id}
+            data-pending={dispute.status !== 'accepted'}
             aria-labelledby={headingId}
             tabIndex={-1}
             className="space-y-2 rounded-md border border-border bg-surface p-2 focus-visible:outline-2 focus-visible:outline-primary"
@@ -41,7 +53,13 @@ export function DisputePlaybackPane({
                   {dispute.title}
                 </h4>
                 <Badge variant={hasGap ? 'warning' : 'outline'}>
-                  {hasGap ? '凭证待核对' : '待审阅'}
+                  {dispute.status === 'accepted'
+                    ? '举证已确认'
+                    : dispute.status === 'gap_reported'
+                      ? '已报告缺口'
+                      : hasGap
+                        ? '凭证待核对'
+                        : '待审阅'}
                 </Badge>
               </div>
               <blockquote className="rounded border-l-2 border-primary bg-background px-2 py-1">
@@ -51,7 +69,15 @@ export function DisputePlaybackPane({
             <ol className="space-y-1 border-l border-border pl-2">
               {dispute.proof.map(
                 (
-                  { stepRef, evidenceLabel, value, status, explanation },
+                  {
+                    stepRef,
+                    evidenceLabel,
+                    value,
+                    proofValue,
+                    proofField,
+                    status,
+                    explanation,
+                  },
                   index,
                 ) => (
                   <li key={`${stepRef.storyId}:${stepRef.stepId}:${index}`}>
@@ -59,7 +85,12 @@ export function DisputePlaybackPane({
                       className="text-primary underline-offset-2 hover:underline"
                       type="button"
                       disabled={!onJump}
-                      onClick={() => onJump?.(stepRef.storyId, stepRef.stepId)}
+                      onClick={() =>
+                        onJump?.(dispute.id, {
+                          ...stepRef,
+                          fieldName: proofField,
+                        })
+                      }
                     >
                       {evidenceLabel}
                     </button>
@@ -72,8 +103,15 @@ export function DisputePlaybackPane({
                     </strong>
                     {status === 'different' && (
                       <span className="ml-2 text-warning">
-                        与主张引用值不符
+                        主张引用值{' '}
+                        {typeof proofValue === 'string'
+                          ? proofValue
+                          : JSON.stringify(proofValue)}{' '}
+                        与凭证不符
                       </span>
+                    )}
+                    {status === 'supported' && (
+                      <span className="ml-2 text-muted-foreground">已核实</span>
                     )}
                     <p className="text-muted-foreground">{explanation}</p>
                   </li>
@@ -94,27 +132,46 @@ export function DisputePlaybackPane({
                   和 AI 核对
                 </Button>
               )}
-              {hasGap ? (
+              {dispute.status === 'accepted' ? (
                 <Button
                   size="xs"
-                  disabled={disabled || !onFix}
-                  onClick={() => {
-                    onReview?.(dispute.id, 'gap_reported');
-                    onFix?.(dispute.id);
-                  }}
+                  variant="outline"
+                  disabled={disabled || result?.busy || !onReview}
+                  onClick={() => onReview?.(dispute.id, 'pending_review')}
                 >
-                  让 AI 补齐凭证
+                  重新审阅
                 </Button>
+              ) : hasGap ? (
+                dispute.status === 'gap_reported' ? (
+                  <Button
+                    size="xs"
+                    disabled={disabled || result?.busy || !onSupplement}
+                    onClick={() => onSupplement?.(dispute.id)}
+                  >
+                    授权 AI 补证
+                  </Button>
+                ) : (
+                  <Button
+                    size="xs"
+                    disabled={disabled || result?.busy || !onReview}
+                    onClick={() => onReview?.(dispute.id, 'gap_reported')}
+                  >
+                    报告缺口
+                  </Button>
+                )
               ) : (
                 <Button
                   size="xs"
-                  disabled={disabled || !onReview}
+                  disabled={disabled || result?.busy || !onReview}
                   onClick={() => onReview?.(dispute.id, 'accepted')}
                 >
                   确认举证
                 </Button>
               )}
             </div>
+            {result && (
+              <p role={result.error ? 'alert' : 'status'}>{result.text}</p>
+            )}
           </article>
         );
       })}
