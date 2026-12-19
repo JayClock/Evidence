@@ -1,25 +1,19 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { readAcceptanceSuite } from '../../libs/evidence-acceptance/dist/index.js';
-import { runPlaywrightSuite } from '../../libs/evidence-acceptance/dist/runner/playwright/runSuite.js';
-import { loadStubContracts } from '../../libs/evidence-acceptance/dist/runner/stubs/loadStubContracts.js';
+import { stubFixture } from './stub-fixture.mjs';
 
 // Use a fresh stub per flow, including the upstream contexts of cross-layer journeys.
 const root = resolve('examples', process.argv[2]);
-const suite = await readAcceptanceSuite(resolve(root, '.evidence/acceptance'));
+const { suite, contract, run } = await stubFixture(root);
 const contexts = new Set(
   suite.flows.flatMap((flow) => flow.steps.map((step) => step.contextRef)),
 );
-const stubContract = await loadStubContracts(
-  root,
-  [...contexts],
-  suite.modelId,
-);
+const stubContract = contract([...contexts]);
 const data = resolve(root, 'reference-data.json');
 if (existsSync(data))
   stubContract.readFixtures = JSON.parse(readFileSync(data, 'utf8'));
-const steps = await runPlaywrightSuite(suite, {
+const steps = await run(suite, {
   stubContract,
   targetUrl: 'http://stub.evidence.invalid',
   scope: '@stub',
