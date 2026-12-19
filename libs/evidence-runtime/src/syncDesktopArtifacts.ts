@@ -1,15 +1,15 @@
 import { withWorkspaceLease } from './lease.js';
-import { deliverySource } from './delivery.js';
 import type { ArtifactStatus } from './artifactStatus.js';
 import type { SensorsEngine } from '@evidence/sensors';
 import type { workspacePaths } from '@evidence/model-io';
-import {
-  createWorkspaceRevisionGuard,
-  readWorkspaceDeliverableInputs,
-  syncWorkspacePipeline,
-  type WorkspaceModelFingerprint,
-  type WorkspacePipelineTools,
+import type {
+  WorkspaceModelFingerprint,
+  WorkspacePipelineTools,
 } from '@evidence/delivery-pipeline';
+import {
+  readWorkspaceArtifactRevision,
+  syncWorkspaceArtifacts,
+} from './syncWorkspaceArtifacts.js';
 
 export type DesktopArtifactOptions = WorkspacePipelineTools & {
   fingerprint?: WorkspaceModelFingerprint;
@@ -32,24 +32,14 @@ export async function syncDesktopArtifacts({
   isCurrent: () => boolean;
   update: (change: Partial<ArtifactStatus>) => void;
 }) {
-  const inputs = readWorkspaceDeliverableInputs(workspace);
-  const guard = createWorkspaceRevisionGuard(workspace, {
-    sourceDigest,
-    inputs,
-    isCurrent,
-    fingerprint,
-  });
-  const saved = await deliverySource(workspace.root);
-  if (saved.sourceDigest !== sourceDigest || !isCurrent()) return;
-  const { document } = saved;
-  await syncWorkspacePipeline({
+  const revision = await readWorkspaceArtifactRevision(workspace);
+  if (revision.sourceDigest !== sourceDigest || !isCurrent()) return;
+  const { document } = revision;
+  await syncWorkspaceArtifacts(revision, {
     publish:
       publish ?? ((commit) => withWorkspaceLease([workspace.root], commit)),
-    rulePaths: saved.rulePaths,
-    workspace,
-    document,
-    inputs,
-    guard,
+    isCurrent,
+    fingerprint,
     tools,
     onStart: () => update({}),
     onDelivery: (status) => {

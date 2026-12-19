@@ -11,7 +11,16 @@ export * from './artifactPipelineService.js';
 export * from './syncDesktopArtifacts.js';
 export * from './readDelivery.js';
 export * from './preview.js';
-export * from './delivery.js';
+export { planAndDeliver, rulePathsOf, runDiff } from './delivery.js';
+export {
+  deliverWorkspace,
+  reviewRemovals,
+  watchWorkspaceDelivery,
+  type DeliveryOptions,
+  type DeliveryResult,
+  type WatchWorkspaceDeliveryOptions,
+  type WatchWorkspaceDeliveryResult,
+} from './workspaceDelivery.js';
 export * from './acceptance.js';
 export * from './acceptanceReport.js';
 export * from './markdownReporter.js';

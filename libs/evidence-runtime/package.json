@@ -20,6 +20,12 @@
       "import": "./dist/native.js",
       "default": "./dist/native.js"
     },
+    "./delivery": {
+      "@evidence/source": "./src/workspaceDelivery.ts",
+      "types": "./dist/workspaceDelivery.d.ts",
+      "import": "./dist/workspaceDelivery.js",
+      "default": "./dist/workspaceDelivery.js"
+    },
     "./queries": {
       "@evidence/source": "./src/queries.ts",
       "types": "./dist/queries.d.ts",

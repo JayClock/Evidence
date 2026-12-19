@@ -1,99 +1,50 @@
-import {
-  createWorkspaceRevisionGuard,
-  readWorkspaceDeliverableInputs,
-  syncWorkspacePipeline,
-} from '@evidence/delivery-pipeline';
-import { openWorkspace, watchModelSource } from '@evidence/model-io';
-import { equalJsonData } from '@evidence/schema';
+import { watchWorkspaceDelivery } from '@evidence/runtime/delivery';
 import type { CommandContext } from '../context.js';
-import { deliverySource } from '@evidence/runtime';
 import { reportPendingAssumptions } from './pendingAssumptions.js';
 
-/** Watch stable saved inputs and publish with the same guards as desktop autosync. */
 export async function watchDelivery(
   root: string,
   context: CommandContext,
 ): Promise<number> {
-  let synced: unknown;
-  let lastError: string | undefined;
-  let dirty = false;
-  let stopping = false;
-  let running: Promise<void> | undefined;
-  const stopped = Promise.withResolvers<number>();
+  const controller = new AbortController();
+  let exitCode: number | undefined;
   const stop = (code: number) => {
-    stopping = true;
-    stopped.resolve(code);
+    exitCode ??= code;
+    controller.abort();
   };
   const interrupt = () => stop(130);
   const terminate = () => stop(143);
+  const reportError = (error: unknown) =>
+    context.stderr(error instanceof Error ? error.message : String(error));
 
-  async function sync() {
-    try {
-      const source = await deliverySource(root);
-      const job = {
-        ...source,
-        inputs: readWorkspaceDeliverableInputs(source.workspace),
-      };
-      const { workspace, inputs, sourceDigest } = job;
-      const key = [sourceDigest, inputs.effectiveConfig];
-      if (equalJsonData(key, synced) || stopping) return;
-      const guard = createWorkspaceRevisionGuard(workspace, {
-        inputs,
-        sourceDigest,
-        isCurrent: () => !stopping,
-      });
-      const result = await syncWorkspacePipeline({ ...job, guard });
-      if (!result || !(await guard())) return;
-      if (result.kind === 'synced') {
-        reportPendingAssumptions(context, result.plan.pendingAssumptions);
-        for (const { code, message } of result.plan.warnings)
+  process.on('SIGINT', interrupt);
+  process.on('SIGTERM', terminate);
+  try {
+    await watchWorkspaceDelivery(root, {
+      signal: controller.signal,
+      onError(error) {
+        stop(1);
+        reportError(error);
+      },
+      onResult(result) {
+        if (result.kind !== 'synced') {
+          context.stderr(`Delivery ${result.kind}: ${result.error}`);
+          return;
+        }
+        reportPendingAssumptions(context, result.pendingAssumptions);
+        for (const { code, message } of result.warnings)
           context.stderr(`${code}: ${message}`);
         context.stdout(
-          `OpenAPI and acceptance synchronized (${result.plan.stats?.flowCount ?? 0} flows).`,
+          `OpenAPI and acceptance synchronized (${result.flowCount} flows).`,
         );
-      } else {
-        context.stderr(`Delivery ${result.kind}: ${result.error}`);
-      }
-      if (result.kind !== 'failed') synced = key;
-      lastError = undefined;
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      if (!stopping && message !== lastError) context.stderr(message);
-      lastError = message;
-    }
-  }
-  const schedule = () => {
-    dirty = true;
-    running ??= (async () => {
-      while (dirty && !stopping) {
-        dirty = false;
-        await sync();
-      }
-    })().finally(() => {
-      running = undefined;
-      if (dirty && !stopping) schedule();
+      },
     });
-  };
-
-  const workspace = openWorkspace(root);
-  const watcher = watchModelSource(workspace.model, schedule, {
-    additionalFiles: [workspace.config],
-    persistent: true,
-    onError: (error) => {
-      context.stderr(error instanceof Error ? error.message : String(error));
-      stop(1);
-    },
-  });
-  process.once('SIGINT', interrupt);
-  process.once('SIGTERM', terminate);
-  try {
-    await Promise.race([watcher.ready, stopped.promise]);
-    if (!stopping) schedule();
-    return await stopped.promise;
+  } catch (error) {
+    if (exitCode === undefined) throw error;
+    reportError(error);
   } finally {
-    await watcher.close();
-    await running;
     process.off('SIGINT', interrupt);
     process.off('SIGTERM', terminate);
   }
+  return exitCode ?? 0;
 }

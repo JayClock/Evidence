@@ -77,6 +77,7 @@ it('watches saved model and settings changes, preserving the last valid release 
     cwd: root,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  const exited = once(child, 'exit');
   let output = '';
   child.stdout.on('data', (chunk) => {
     output += String(chunk);
@@ -172,11 +173,11 @@ it('watches saved model and settings changes, preserving the last valid release 
     throw new Error(`Delivery watcher failed: ${output}`, { cause: error });
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
-      const exit = once(child, 'exit');
       child.kill('SIGTERM');
-      await exit;
+      await exited;
     }
   }
+  if (process.platform !== 'win32') expect(await exited).toEqual([143, null]);
 }, 40_000);
 
 describe('built evidence binary full lifecycle', () => {

@@ -4,7 +4,9 @@ import type { CommandContext } from '../context.js';
 /** Print the same business decision checklist in local and release checks. */
 export function reportPendingAssumptions(
   context: CommandContext,
-  pending: readonly PendingAssumption[],
+  pending: readonly (Omit<PendingAssumption, 'storyIds'> & {
+    readonly storyIds: readonly string[];
+  })[],
   strict = false,
 ): boolean {
   for (const { id, summary, impact, storyIds } of pending)

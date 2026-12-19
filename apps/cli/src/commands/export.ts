@@ -1,4 +1,4 @@
-import { deliverWorkspace, withWorkspaceLease } from '@evidence/runtime';
+import { deliverWorkspace } from '@evidence/runtime/delivery';
 import { watchDelivery } from './watchDelivery.js';
 import { reportPendingAssumptions } from './pendingAssumptions.js';
 import {
@@ -43,9 +43,7 @@ export async function exportCommand(
       throw new Error(
         '--watch uses workspace settings; remove the GitHub or agent entry flags',
       );
-    return withWorkspaceLease([workspace.root], () =>
-      watchDelivery(workspace.root, context),
-    );
+    return watchDelivery(workspace.root, context);
   }
   const openapi = !githubOnly && (values.openapi === true || !values.tests);
   const tests = !githubOnly && (values.tests === true || !values.openapi);
