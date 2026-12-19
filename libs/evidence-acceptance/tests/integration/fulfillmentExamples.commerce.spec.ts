@@ -3,7 +3,7 @@ import path from 'node:path';
 import { operationFor } from '@evidence/api/testing';
 import { evaluateScenario } from '@evidence/fulfillment';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
-import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
+import { loadStubFixture } from '../support/loadStubFixture.js';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
@@ -328,7 +328,7 @@ it('executes the first anchored business request with a preflight response captu
     ({ id }) => id === `route.read.${house!.entityRef}`,
   )!;
   const [preflight, brief] = custom.steps;
-  const contracts = await loadStubContracts(
+  const contracts = await loadStubFixture(
     renovation,
     [...new Set([domainRead.contextRef, brief!.contextRef])],
     document.manifest.id,

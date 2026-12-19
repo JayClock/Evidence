@@ -1,12 +1,9 @@
-import path from 'node:path';
 import { z } from 'zod';
-import { readPublishedContract } from '@evidence/api';
 import {
   acceptanceTiers,
   type AcceptanceTier,
   type SuiteProjection,
 } from '@evidence/acceptance-compiler';
-import { readAcceptanceSuite } from '../suite/io.js';
 import {
   selectAcceptanceFlows,
   type SuiteSelection,
@@ -15,30 +12,26 @@ import type { DriftIssue } from './driftInspector.js';
 import { compactCanonicalJson, digestBytes } from '@evidence/schema';
 import { preparePlaywrightSuite } from './playwright/runSuite.js';
 import { sliceFlow } from './flowIsolation.js';
-import {
-  loadStubContracts,
-  type StubContract,
-} from './stubs/loadStubContracts.js';
+import type { StubContract } from './stubs/stubContract.js';
 import { webUrl } from './webUrl.js';
-import {
-  authHeaders,
-  authProfilesEnv,
-  parseAuthProfiles,
-  type AuthProfiles,
-} from './authProfiles.js';
+import { authHeaders, type AuthProfiles } from './authProfiles.js';
 export {
   authProfilesEnv,
   parseAuthProfiles,
   type AuthProfiles,
 } from './authProfiles.js';
-export type { StubContract } from './stubs/loadStubContracts.js';
+export type { StubContract } from './stubs/stubContract.js';
 export type { AcceptanceGate } from '../suite/selection.js';
 export type { DriftIssue } from './driftInspector.js';
 
-export interface AcceptanceRunOptions extends SuiteSelection {
+export interface AcceptanceRunOptions extends Omit<SuiteSelection, 'baseline'> {
+  readonly current: AcceptanceSide;
+  readonly baseline?: AcceptanceSide;
   readonly signal?: AbortSignal;
   readonly strictDrift?: boolean;
-  /** Directory containing the generated acceptance manifest. */
+  /** Runtime applies this policy to the DoD verdict after execution. */
+  readonly allowPending?: boolean;
+  /** Display label for reports only. Execution never opens this path. */
   readonly suitePath: string;
   readonly targetUrl?: string;
   readonly authProfiles?: AuthProfiles;
@@ -50,8 +43,6 @@ export interface AcceptanceRunOptions extends SuiteSelection {
   readonly bail?: boolean;
   readonly scope?: string;
   readonly stubMap?: Readonly<Record<string, string>>;
-  readonly workspaceRoot?: string;
-  readonly baselineWorkspaceRoot?: string;
   /** Optional preflight called only after validation and non-empty selection. */
   readonly preflight?: () => Promise<void>;
 }
@@ -127,41 +118,10 @@ export function validateAsOf(value: string): string {
   return value;
 }
 
-// Temporary adapter for the existing CLI and disk fixtures during migration.
 export async function runAcceptanceSuite(
   options: AcceptanceRunOptions,
 ): Promise<AcceptanceRunReport> {
-  options.signal?.throwIfAborted();
-  const suitePath = path.resolve(options.suitePath);
-  const current = await readAcceptanceSuite(suitePath);
-  const root = options.workspaceRoot ?? path.resolve(suitePath, '../..');
-  const side = async (suite: SuiteProjection, root: string) => {
-    const openApi = readPublishedContract(root);
-    const stubSource =
-      options.scope && openApi
-        ? await loadStubContracts(
-            root,
-            [
-              ...new Set(
-                suite.flows.flatMap((f) => f.steps.map((s) => s.contextRef)),
-              ),
-            ],
-            suite.modelId,
-          )
-        : undefined;
-    return { suite, openApi, stubSource };
-  };
-  const prepared = await prepareAcceptanceSuite({
-    ...options,
-    suitePath,
-    authProfiles:
-      options.authProfiles ?? parseAuthProfiles(process.env[authProfilesEnv]),
-    current: await side(current, root),
-    baseline:
-      options.baseline &&
-      (await side(options.baseline, options.baselineWorkspaceRoot ?? root)),
-  });
-  return prepared.execute();
+  return (await prepareAcceptanceSuite(options)).execute();
 }
 
 export interface AcceptanceSide {
@@ -169,21 +129,13 @@ export interface AcceptanceSide {
   readonly openApi?: object;
   readonly stubSource?: Omit<StubContract, 'contextIds'>;
 }
-export interface PreparedAcceptanceOptions
-  extends Omit<
-    AcceptanceRunOptions,
-    'workspaceRoot' | 'baselineWorkspaceRoot' | 'baseline'
-  > {
-  readonly current: AcceptanceSide;
-  readonly baseline?: AcceptanceSide;
-}
 export interface PreparedAcceptance {
   readonly selectionDigest: string;
   execute(): Promise<AcceptanceRunReport>;
 }
 /** Resolve every executable input, including validators, before the caller's last revision check. */
 export async function prepareAcceptanceSuite(
-  options: PreparedAcceptanceOptions,
+  options: AcceptanceRunOptions,
 ): Promise<PreparedAcceptance> {
   options.signal?.throwIfAborted();
   const { suitePath, signal, preflight } = options;
@@ -273,9 +225,13 @@ export async function prepareAcceptanceSuite(
     compactCanonicalJson({
       flows: projection.flows.map((flow) => [
         flow.id,
-        flow.steps.map((step) => step.ref),
+        flow.steps.map((step) => [step.ref, asOf ?? step.asOf]),
       ]),
       gate: options.gate,
+      executedSide: regression ? 'baseline' : 'current',
+      allowPending:
+        options.gate === 'dod' &&
+        (options.allowPending ?? acceptance.allowPending),
       scope,
       asOf,
       targetUrl,

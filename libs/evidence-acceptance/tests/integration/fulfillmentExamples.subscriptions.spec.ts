@@ -5,7 +5,7 @@ import { readModelDirectory } from '@evidence/model-io';
 import { evaluateScenario } from '@evidence/fulfillment';
 import { buildDeliveryRoutes } from '@evidence/api';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
-import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
+import { loadStubFixture } from '../support/loadStubFixture.js';
 import { operationFor } from '@evidence/api/testing';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 import { loadExample, step } from '../support/fulfillmentExamples.js';
@@ -644,7 +644,7 @@ it('preloads nested domain details into each local HTTP stub', async () => {
   const publishing = document.entities.find(
     ({ key }) => key === 'context.publishing',
   )!;
-  const contracts = await loadStubContracts(
+  const contracts = await loadStubFixture(
     workspace,
     [publishing.id],
     suite.modelId,

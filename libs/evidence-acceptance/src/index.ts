@@ -14,7 +14,16 @@ export type {
   SuiteFlow,
   SuiteStep,
 } from '@evidence/acceptance-compiler';
-export { runAcceptanceSuite, validateAsOf } from './runner/index.js';
+export {
+  runAcceptanceSuite,
+  prepareAcceptanceSuite,
+  validateAsOf,
+  type AcceptanceSide,
+  type AcceptanceRunOptions,
+  type AcceptanceRunReport,
+  type PreparedAcceptance,
+  type StubContract,
+} from './runner/index.js';
 export {
   compareContracts,
   compareOpenApiContracts,

@@ -9,7 +9,7 @@ import {
   createFlowExecutor,
   type HttpTransport,
 } from './playwright/flowSteps.js';
-import type { StubContract } from './stubs/loadStubContracts.js';
+import type { StubContract } from './stubs/stubContract.js';
 import { prepareStubContract, startContractStubs } from './stubs/stubServer.js';
 import { createSuiteDrift } from './suiteDrift.js';
 import { webUrl } from './webUrl.js';

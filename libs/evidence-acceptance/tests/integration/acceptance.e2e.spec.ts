@@ -1,3 +1,4 @@
+import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { modelDailyDeadlines } from '../support/dailyDeadlines.js';
 import { withPaymentServer } from '../support/paymentServer.js';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
@@ -65,13 +66,14 @@ beforeEach(async () => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 function execute(fault = 'none', negative = false) {
-  return withPaymentServer(fault, (host) =>
+  return withPaymentServer(fault, async (host) =>
     runAcceptanceSuite({
       tiers: negative ? ['derived_negative'] : ['smoke', 'happy'],
       ...(negative && {
         filter: 'payment__neg__confirmed__input-forbidden-field*',
       }),
       suitePath: suite,
+      current: { suite: await readAcceptanceSuite(suite) },
       targetUrl: host,
     }),
   );
@@ -145,10 +147,11 @@ describe(
       const modelDirectory = path.join(root, 'model');
       await writeModelDirectory(modelDirectory, document);
       await writeSuite(modelDirectory, suite);
-      const report = await withPaymentServer('none', (targetUrl) =>
+      const report = await withPaymentServer('none', async (targetUrl) =>
         runAcceptanceSuite({
           tiers: ['happy'],
           suitePath: suite,
+          current: { suite: await readAcceptanceSuite(suite) },
           targetUrl,
           filter: 'payment-review',
         }),
@@ -374,7 +377,20 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
         topology.variationPoints.some((item: { id: string }) => item.id === id),
       ).toBe(true);
   }
-  const options = { suitePath: workspace.acceptance, workspaceRoot };
+  const options = {
+    suitePath: workspace.acceptance,
+    current: {
+      suite: await readAcceptanceSuite(workspace.acceptance),
+      openApi: readPublishedContract(workspaceRoot),
+      stubSource: {
+        model: document,
+        document: delivery.openapi,
+        routes: delivery.routes,
+        hypermedia: delivery.hypermedia,
+        affordances: delivery.affordances,
+      },
+    },
+  };
   const baseline = readFileSync(
     path.join(workspace.acceptance, 'evidence-acceptance.json'),
   );

@@ -1,3 +1,4 @@
+import { readPublishedContract } from '@evidence/api';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { text } from 'node:stream/consumers';
@@ -7,21 +8,21 @@ import {
   type AcceptanceRunOptions,
 } from '../../src/runner/index.js';
 import { sliceFlow } from '../../src/runner/flowIsolation.js';
-import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
+import { loadStubFixture } from './loadStubFixture.js';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 
 /** Expose one flow's isolated domain runtime as a loopback deployment. */
 export async function runScopedStubFixture(
   options: Omit<
     AcceptanceRunOptions,
-    'targetUrl' | 'scope' | 'stubMap' | 'filter'
+    'current' | 'targetUrl' | 'scope' | 'stubMap' | 'filter'
   > & { workspaceRoot: string },
   suite: SuiteProjection,
   flow: SuiteFlow,
   contextIds: string[],
 ) {
   const scope = flow.steps.at(-1)!.contextRef;
-  const contracts = await loadStubContracts(
+  const contracts = await loadStubFixture(
     options.workspaceRoot,
     contextIds,
     suite.modelId,
@@ -107,6 +108,7 @@ export async function runScopedStubFixture(
         },
       }),
       ...options,
+      current: { suite, openApi: readPublishedContract(options.workspaceRoot) },
       scope,
       targetUrl: address(scope),
       stubMap: Object.fromEntries(

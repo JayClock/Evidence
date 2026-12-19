@@ -22,7 +22,7 @@ import {
   releaseFilesOf,
   splitOpenApiContract,
 } from '@evidence/api';
-import { loadStubContracts } from './loadStubContracts.js';
+import { loadStubFixture } from '../../../tests/support/loadStubFixture.js';
 import { prepareStubContract, startContractStubs } from './stubServer.js';
 import { parseNavigation } from '../httpNavigation.js';
 import { readResponseField as field } from '@evidence/fulfillment';
@@ -339,7 +339,7 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
     await mkdir(workspace.delivery, { recursive: true });
 
     writeDirectoryAtomically(workspace.release, releaseFiles);
-    const contracts = await loadStubContracts(
+    const contracts = await loadStubFixture(
       root,
       [contextRef],
       document.manifest.id,

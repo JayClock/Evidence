@@ -38,7 +38,7 @@ import {
   type SuiteStep,
 } from '@evidence/acceptance-compiler';
 
-import type { StubContract } from './loadStubContracts.js';
+import type { StubContract } from './stubContract.js';
 import { bindEvidenceIds } from '../../suite/evidenceIds.js';
 
 // A request supplies a fresh store even when its stub shares this context with other flows.

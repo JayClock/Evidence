@@ -114,7 +114,15 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
     gate === 'dod' && (input.allowPending ?? acceptance.allowPending);
   const prepare = async () =>
     prepareAcceptanceSuite({
-      ...input,
+      asOf,
+      gate,
+      scope,
+      signal,
+      allowPending,
+      filter: input.filter,
+      tags: input.tags,
+      bail: input.bail,
+      stubMap: input.stubMap,
       current,
       authProfiles:
         input.authProfiles ?? parseAuthProfiles(process.env[authProfilesEnv]),

@@ -1,10 +1,15 @@
+import { readPublishedContract } from '@evidence/api';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { indexPaths, runAcceptanceSuite } from '@evidence/acceptance';
+import {
+  indexPaths,
+  runAcceptanceSuite,
+  readAcceptanceSuite,
+} from '@evidence/acceptance';
 import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 import { createAcceptanceModel, EXAMPLE_AS_OF } from '@evidence/api/testing';
 import {
@@ -78,7 +83,10 @@ it('links the HAL release and acceptance index and runs an exported smoke flow',
       throw new Error('Expected a loopback address');
     const result = await runAcceptanceSuite({
       suitePath: workspace.acceptance,
-      workspaceRoot: root,
+      current: {
+        suite: await readAcceptanceSuite(workspace.acceptance),
+        openApi: readPublishedContract(root),
+      },
       targetUrl: `http://127.0.0.1:${address.port}`,
       authProfiles: {
         primary: { [payment.steps[0]!.actorRef]: { token: 'test-buyer' } },

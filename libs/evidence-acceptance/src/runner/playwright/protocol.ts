@@ -1,5 +1,5 @@
 import type { SuiteProjection } from '@evidence/acceptance-compiler';
-import type { StubContract } from '../stubs/loadStubContracts.js';
+import type { StubContract } from '../stubs/stubContract.js';
 import type { HttpRunOptions } from './flowSteps.js';
 
 export interface PlaywrightRunOptions

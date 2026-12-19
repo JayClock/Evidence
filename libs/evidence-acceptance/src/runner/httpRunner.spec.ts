@@ -174,7 +174,11 @@ async function fixture(
   steps: SuiteStep[] | SuiteProjection,
   handler: RequestListener,
   test: (
-    params: { suitePath: string; targetUrl: string },
+    params: {
+      current: { suite: SuiteProjection };
+      suitePath: string;
+      targetUrl: string;
+    },
     projection: SuiteProjection,
   ) => Promise<void>,
 ) {
@@ -221,6 +225,7 @@ async function fixture(
     await test(
       {
         suitePath,
+        current: { suite: await readAcceptanceSuite(suitePath) },
         targetUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
       },
       projection,
@@ -663,7 +668,7 @@ it('runs baseline flows, skips an unchanged DoD, ignores Bruno files and rejects
         await runAcceptanceSuite({
           ...options,
           gate: 'dod',
-          baseline: projection,
+          baseline: { suite: projection },
           preflight,
         }),
       ).toMatchObject({
@@ -673,8 +678,22 @@ it('runs baseline flows, skips an unchanged DoD, ignores Bruno files and rejects
         emptyReason: expect.any(String),
       });
       expect(preflight).not.toHaveBeenCalled();
-      const baseline = structuredClone(projection);
-      baseline.flows[0]!.steps[0]!.assertions['$.amount'] = 501;
+      const digest = async (allowPending: boolean, token: string) =>
+        (
+          await prepareAcceptanceSuite({
+            ...options,
+            gate: 'dod',
+            baseline: { suite: projection },
+            allowPending,
+            authProfiles: { primary: { tester: { token } } },
+          })
+        ).selectionDigest;
+      expect(await digest(false, 'first')).toBe(await digest(false, 'other'));
+      expect(await digest(true, 'first')).not.toBe(
+        await digest(false, 'first'),
+      );
+      const baseline = { suite: structuredClone(projection) };
+      baseline.suite.flows[0]!.steps[0]!.assertions['$.amount'] = 501;
       expect(
         (await runAcceptanceSuite({ ...options, gate: 'regression', baseline }))
           .passed,
@@ -708,9 +727,9 @@ it('runs baseline flows, skips an unchanged DoD, ignores Bruno files and rejects
         path.join(options.suitePath, 'evidence-acceptance.json'),
         JSON.stringify({ version: 1, projection }),
       );
-      await expect(
-        runAcceptanceSuite({ ...options, preflight }),
-      ).rejects.toThrow('Invalid generated acceptance suite');
+      await expect(readAcceptanceSuite(options.suitePath)).rejects.toThrow(
+        'Invalid generated acceptance suite',
+      );
       expect(preflight).not.toHaveBeenCalled();
     },
   );
@@ -861,7 +880,10 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
           ),
         }),
       );
-      const second = await runAcceptanceSuite(options);
+      const second = await runAcceptanceSuite({
+        ...options,
+        current: { suite: await readAcceptanceSuite(options.suitePath) },
+      });
       expect(second.passed, JSON.stringify(second)).toBe(true);
       expect(peak).toBe(2);
       expect(new Set(created).size).toBe(12);
@@ -1222,6 +1244,29 @@ it('prepares independent response validators with the same schema ID and execute
         );
       await expect(prepared.execute()).rejects.toThrow('already started');
       expect(calls).toEqual(endpoints);
+      // A regression must not accidentally validate the baseline against today's contract.
+      const currentApi = structuredClone(openApi);
+      for (const item of Object.values(currentApi.paths)) {
+        item.post.responses[201].content['application/hal+json'].schema.not = {
+          type: 'string',
+        };
+      }
+      const current = { suite, openApi: currentApi };
+      const control = await runAcceptanceSuite({ ...options, current });
+      for (const step of control.steps)
+        expect(step.driftIssues ?? []).toEqual([]);
+      const regression = await runAcceptanceSuite({
+        ...options,
+        current,
+        baseline: { suite, openApi },
+        gate: 'regression',
+        strictDrift: false,
+      });
+      expect(regression.steps).toHaveLength(2);
+      for (const step of regression.steps)
+        expect(step.driftIssues).toContainEqual(
+          expect.objectContaining({ keyword: 'not' }),
+        );
     },
   );
 });
