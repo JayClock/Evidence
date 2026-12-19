@@ -8,39 +8,14 @@ import {
   createWorkspaceRoot,
   openWorkspace,
   modelDigestOf,
-  readModelDirectory,
   commitModelDirectory,
   ModelSourceChangedError,
 } from '@evidence/model-io';
 import type { DomainModelDocument } from '@evidence/schema';
+import { readWorkspaceSnapshot } from './queries.js';
+export { readWorkspaceSnapshot } from './queries.js';
 import { withWorkspaceLease } from './lease.js';
 
-export async function readWorkspaceSnapshot(
-  rootPath: string,
-  issuePrefix = '',
-) {
-  const { root, model } = openWorkspace(rootPath);
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const parsed = await readModelDirectory(model);
-    const sourceDigest = modelDigestOf(parsed.files);
-    if (modelDigestOf((await readModelDirectory(model)).files) !== sourceDigest)
-      continue;
-    if (parsed.issues.length)
-      throw new Error(
-        issuePrefix +
-          parsed.issues
-            .map((issue) => issue.path + ': ' + issue.message)
-            .join('\n'),
-      );
-    return {
-      root,
-      document: parsed.document,
-      issues: parsed.issues,
-      sourceDigest,
-    };
-  }
-  throw new Error('SOURCE_CHANGED: workspace changed during read');
-}
 export function createWorkspace(
   target: string,
   document: DomainModelDocument,

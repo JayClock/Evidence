@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { execFile } from 'node:child_process';
 import {
   cp,
@@ -78,4 +79,23 @@ it('derives a checked snapshot and lineage inside .evidence from a nested cwd', 
     ),
   ).toBeTypeOf('object');
   expect(await readdir(code)).toEqual([]);
+});
+
+it('runs the compiled check command without loading interactive or delivery services', async () => {
+  const hook = path.join(root, 'check-loads.mjs');
+  await writeFile(
+    hook,
+    "import { registerHooks } from 'node:module';\n" +
+      'registerHooks({resolve(name, context, next) {\n' +
+      "  if (['@evidence/runtime', '@evidence/agent', '@evidence/mcp', '@evidence/delivery-pipeline','@evidence/acceptance'].includes(name)) throw Error('Unexpected dependency: '+name);\n" +
+      '  return next(name, context);\n' +
+      '}});\n',
+  );
+  await cp(fixture, path.join(root, '.evidence/model'), { recursive: true });
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    ['--import', pathToFileURL(hook).href, cli, 'check', '--json'],
+    { cwd: root, timeout: 15000 },
+  );
+  expect(JSON.parse(stdout)).toMatchObject({ valid: true });
 });

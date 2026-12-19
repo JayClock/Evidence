@@ -1,4 +1,4 @@
-import { checkModel, readCommandModel } from '@evidence/runtime';
+import { checkModel, readCommandModel } from '@evidence/runtime/queries';
 import {
   stringOption,
   type CommandContext,

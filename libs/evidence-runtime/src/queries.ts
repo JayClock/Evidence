@@ -11,9 +11,13 @@ import {
   EntityIdSchema,
   type DomainModelDocument,
 } from '@evidence/schema';
-import { writeWorkspaceFile, openWorkspace } from '@evidence/model-io';
+import {
+  writeWorkspaceFile,
+  openWorkspace,
+  readModelDirectory,
+  modelDigestOf,
+} from '@evidence/model-io';
 import { withWorkspaceLease } from './lease.js';
-import { readWorkspaceSnapshot } from './workspaces.js';
 
 export function inspectModel(root: string, model: DomainModelDocument) {
   return {
@@ -65,4 +69,31 @@ export async function deriveWorkspace(
 }
 export async function readCommandModel(root: string) {
   return (await readWorkspaceSnapshot(root, 'FM_INVALID:\n')).document;
+}
+
+export async function readWorkspaceSnapshot(
+  rootPath: string,
+  issuePrefix = '',
+) {
+  const { root, model } = openWorkspace(rootPath);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const parsed = await readModelDirectory(model);
+    const sourceDigest = modelDigestOf(parsed.files);
+    if (modelDigestOf((await readModelDirectory(model)).files) !== sourceDigest)
+      continue;
+    if (parsed.issues.length)
+      throw new Error(
+        issuePrefix +
+          parsed.issues
+            .map((issue) => issue.path + ': ' + issue.message)
+            .join('\n'),
+      );
+    return {
+      root,
+      document: parsed.document,
+      issues: parsed.issues,
+      sourceDigest,
+    };
+  }
+  throw new Error('SOURCE_CHANGED: workspace changed during read');
 }

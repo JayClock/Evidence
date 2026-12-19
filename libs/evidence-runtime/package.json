@@ -19,6 +19,12 @@
       "types": "./dist/native.d.ts",
       "import": "./dist/native.js",
       "default": "./dist/native.js"
+    },
+    "./queries": {
+      "@evidence/source": "./src/queries.ts",
+      "types": "./dist/queries.d.ts",
+      "import": "./dist/queries.js",
+      "default": "./dist/queries.js"
     }
   },
   "nx": {

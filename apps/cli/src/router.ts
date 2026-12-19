@@ -1,16 +1,6 @@
 import { fileURLToPath } from 'node:url';
-import { serveTools, agentCommand } from './commands/agent.js';
-import { editCommand, simulateCommand } from './commands/edit.js';
-import { serve } from './appServer.js';
 import { createRequire } from 'node:module';
 import { cac, type CAC } from 'cac';
-import { initCommand } from './commands/init.js';
-import { testCommand } from './commands/test.js';
-import { exportCommand } from './commands/export.js';
-import { checkCommand } from './commands/check.js';
-import { diffCommand } from './commands/diff.js';
-import { modelCommand } from './commands/model.js';
-import { storyCommand } from './commands/story.js';
 import {
   stringOption,
   type CommandContext,
@@ -44,14 +34,14 @@ function createCli(context: CommandContext): CAC {
       'Serve local JSON-RPC with --stdio (initialize first)',
     )
     .option('--stdio', 'Use newline-delimited JSON')
-    .action((options: CommandOptions) => {
+    .action(async (options: CommandOptions) => {
       if (options.stdio !== true)
         throw new Error('app-server requires --stdio');
 
       const buildId = hostBundle
         ? createRequire(import.meta.url)('./host.json').buildId
         : version;
-      return serve(
+      return (await import('./appServer.js')).serve(
         buildId,
         process.stdin,
         process.stdout,
@@ -63,8 +53,12 @@ function createCli(context: CommandContext): CAC {
   cli
     .command('agent [action]', 'Start a conversation or run exec --prompt')
     .option('--prompt <text>', 'Run a single prompt')
-    .action((action: string | undefined, options: CommandOptions) =>
-      agentCommand(action, options, context),
+    .action(async (action: string | undefined, options: CommandOptions) =>
+      (await import('./commands/agent.js')).agentCommand(
+        action,
+        options,
+        context,
+      ),
     );
   cli
     .command('mcp', 'Serve MCP tools on a workspace or an authorized bridge')
@@ -73,11 +67,15 @@ function createCli(context: CommandContext): CAC {
       '--bridge',
       'Use EVIDENCE_MCP_HTTP_URL and EVIDENCE_MCP_BEARER_TOKEN instead of --workspace',
     )
-    .action((options: CommandOptions) => serveTools('mcp', options, context));
+    .action(async (options: CommandOptions) =>
+      (await import('./commands/agent.js')).serveTools('mcp', options, context),
+    );
   cli
     .command('acp', 'Start the built-in ACP provider')
     .option('--stdio', 'Use standard I/O')
-    .action((options: CommandOptions) => serveTools('acp', options, context));
+    .action(async (options: CommandOptions) =>
+      (await import('./commands/agent.js')).serveTools('acp', options, context),
+    );
   for (const name of ['model', 'assumption'] as const) {
     cli
       .command(
@@ -97,23 +95,34 @@ function createCli(context: CommandContext): CAC {
         'Require the SHA-256 from evidence inspect --digest',
       )
       .option('--json', 'Emit structured receipts and errors')
-      .action((action: string, options: CommandOptions) =>
-        editCommand(name, action, options, context),
+      .action(async (action: string, options: CommandOptions) =>
+        (await import('./commands/edit.js')).editCommand(
+          name,
+          action,
+          options,
+          context,
+        ),
       );
   }
   cli
     .command('journey <action>', 'Run an authored journey (run)')
     .option('--flow <id>', 'Journey ID')
     .option('--json', 'Emit structured results and errors')
-    .action((action: string, options: CommandOptions) => {
+    .action(async (action: string, options: CommandOptions) => {
       if (action !== 'run') throw Error('Expected journey run');
-      return simulateCommand('journey', options, context);
+      return (await import('./commands/edit.js')).simulateCommand(
+        'journey',
+        options,
+        context,
+      );
     });
   cli
     .command('init', 'Initialize .evidence in an existing directory')
     .option('--name <name>', 'Model name')
     .option('--no-github', 'Skip generated GitHub workflows')
-    .action((options: CommandOptions) => initCommand(options, context));
+    .action(async (options: CommandOptions) =>
+      (await import('./commands/init.js')).initCommand(options, context),
+    );
   cli
     .command('check', 'Static model consistency and scope checks')
     .option('--scope <id>', 'Context responsibility scope (repeatable)', {
@@ -121,7 +130,9 @@ function createCli(context: CommandContext): CAC {
     })
     .option('--json', 'Machine-readable report')
     .option('--strict', 'Fail if any business assumptions are pending')
-    .action((options: CommandOptions) => checkCommand(options, context));
+    .action(async (options: CommandOptions) =>
+      (await import('./commands/check.js')).checkCommand(options, context),
+    );
   cli
     .command(
       'story [action]',
@@ -136,8 +147,12 @@ function createCli(context: CommandContext): CAC {
     })
     .option('--export', 'Write to .evidence/stories')
     .option('--compact', 'Compact stories (single-line JSON)')
-    .action((action: string | undefined, options: CommandOptions) =>
-      storyCommand(options, context, action),
+    .action(async (action: string | undefined, options: CommandOptions) =>
+      (await import('./commands/story.js')).storyCommand(
+        options,
+        context,
+        action,
+      ),
     );
   cli
     .command('test', 'Run black-box HTTP acceptance suites')
@@ -187,7 +202,9 @@ function createCli(context: CommandContext): CAC {
     )
     .option('--report <format>', 'markdown | junit')
     .option('--write-reports', 'Write reports to .evidence/reports')
-    .action((options: CommandOptions) => testCommand(options, context));
+    .action(async (options: CommandOptions) =>
+      (await import('./commands/test.js')).testCommand(options, context),
+    );
   cli
     .command('export', 'Export OpenAPI 3.1 and HTTP acceptance suites')
     .ignoreOptionDefaultValue()
@@ -219,7 +236,9 @@ function createCli(context: CommandContext): CAC {
       '--watch',
       'Continuously sync OpenAPI and acceptance from the saved model',
     )
-    .action((options: CommandOptions) => exportCommand(options, context));
+    .action(async (options: CommandOptions) =>
+      (await import('./commands/export.js')).exportCommand(options, context),
+    );
   cli
     .command('diff [base] [target]', 'Compare contracts')
     .option(
@@ -227,8 +246,13 @@ function createCli(context: CommandContext): CAC {
       'List operations removed from the workspace release and print the confirmation digest',
     )
     .option('--format <format>', 'json | markdown (default: markdown)')
-    .action((base: string, target: string, options: CommandOptions) =>
-      diffCommand(base, target, options, context),
+    .action(async (base: string, target: string, options: CommandOptions) =>
+      (await import('./commands/diff.js')).diffCommand(
+        base,
+        target,
+        options,
+        context,
+      ),
     );
   for (const [command, description] of [
     ['compile', 'Compile a checked model snapshot'],
@@ -237,8 +261,12 @@ function createCli(context: CommandContext): CAC {
   ] as const) {
     const registered = cli
       .command(command, description)
-      .action((options: CommandOptions) =>
-        modelCommand(command, options, context),
+      .action(async (options: CommandOptions) =>
+        (await import('./commands/model.js')).modelCommand(
+          command,
+          options,
+          context,
+        ),
       );
     if (command === 'inspect')
       registered

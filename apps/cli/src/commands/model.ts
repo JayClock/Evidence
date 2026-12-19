@@ -3,7 +3,7 @@ import {
   inspectModel,
   readWorkspaceSnapshot,
   readCommandModel,
-} from '@evidence/runtime';
+} from '@evidence/runtime/queries';
 import type { CommandOptions, CommandContext } from '../context.js';
 import { getWorkspace } from '../model.js';
 
