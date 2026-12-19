@@ -1,3 +1,4 @@
+import { editorClientForTest } from '@evidence/desktop-testing/desktopApi';
 import { synthesizeReadStories } from '@evidence/api/delivery';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { createModelSession } from '@evidence/model-session';
@@ -550,7 +551,7 @@ it('opens a read story, previews its removal and commits only on confirmation', 
   const route = { ...ship, method: 'GET' as const, activatedByStories: [id] };
   show(
     controller({
-      session,
+      session: editorClientForTest(session),
       analysis: { ...analysis, reviewRoutes: [sign, route] },
     }),
     false,
@@ -606,7 +607,7 @@ it('promotes a generated read when restricting a role and generates a 403 check'
   });
   show(
     controller({
-      session,
+      session: editorClientForTest(session),
       analysis: {
         ...analysis,
         reviewRoutes: [route],

@@ -1,3 +1,4 @@
+import { editorClientForTest } from '@evidence/desktop-testing/desktopApi';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createModelSession } from '@evidence/model-session';
@@ -22,8 +23,9 @@ const setup = () => {
     }),
   );
   api.projects.deliveryLivePreview = request;
+  const client = editorClientForTest(session);
   const hook = renderHook(() =>
-    useDeliveryHub(api.projects, '/models/test', session, base),
+    useDeliveryHub(api.projects, '/models/test', client, base),
   );
   const edit = (label: string) =>
     session.dispatch(

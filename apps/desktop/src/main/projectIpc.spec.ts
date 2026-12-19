@@ -1,4 +1,8 @@
 import { EventEmitter } from 'node:events';
+import { createWorkspaceWindows } from './workspaceWindows';
+import { createCliSupervisor } from './cliSupervisor';
+import { runtimeChannels } from '../workspaceBridge';
+import { writeModelDirectory } from '@evidence/model-io';
 import {
   mkdir,
   mkdtemp,
@@ -10,7 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/ipc';
 import type { OpenProjectResult } from '@evidence/desktop-contracts/projects';
 import { registerProjectIpc } from './projectIpc';
@@ -32,10 +36,10 @@ const starterModelsDirectory = path.resolve(
 
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
-  changes: [] as (() => void)[],
+
   reveal: vi.fn(),
   pickDirectory: vi.fn(),
-  close: vi.fn(async () => undefined),
+
   loadURL: vi.fn(async (_url: string) => undefined),
 }));
 vi.mock('electron', () => ({
@@ -63,14 +67,30 @@ vi.mock('electron', () => ({
   dialog: { showOpenDialog: mocks.pickDirectory },
   shell: { showItemInFolder: mocks.reveal },
 }));
-vi.mock('@evidence/model-io', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@evidence/model-io')>()),
-  watchModelSource: (_root: string, change: () => void) => {
-    mocks.changes.push(change);
-    return { close: mocks.close, ready: Promise.resolve() };
-  },
-}));
-
+const hosts = new Set<ReturnType<typeof createCliSupervisor>>();
+afterEach(async () => {
+  for (const host of hosts) await host.shutdown();
+  hosts.clear();
+});
+function connect(
+  store: ReturnType<typeof createProjectStore>,
+  drafts: string,
+  owner = (sender: import('electron').WebContents, _root: string) =>
+    sender.id === 1,
+) {
+  const directory = path.resolve(
+    import.meta.dirname,
+    '../../../../dist/cli-host',
+  );
+  const supervisor = createCliSupervisor({
+    directory,
+    native: path.resolve(directory, '../oasdiff/oasdiff'),
+    executable: process.execPath,
+    drafts,
+  });
+  hosts.add(supervisor);
+  return createWorkspaceWindows(supervisor, store, owner);
+}
 const invoke = async <T = unknown>(
   channel: string,
   sender: object,
@@ -95,7 +115,13 @@ it('suggests safe unused paths and only reveals known projects', async () => {
   const preferences = createAppPreferences(root, root);
   const baseDir = path.join(root, 'custom');
   await preferences.update({ defaultProjectsDir: baseDir });
-  registerProjectIpc({ projectStore, preferences, openEditorWindow: vi.fn() });
+  const projects = connect(projectStore, root);
+  registerProjectIpc({
+    projects,
+    projectStore,
+    preferences,
+    openEditorWindow: vi.fn(),
+  });
   const sender = editor(1);
   const targetPath = path.join(baseDir, '采购-计划');
   try {
@@ -119,7 +145,7 @@ it('suggests safe unused paths and only reveals known projects', async () => {
       invoke(channels.projectsRevealInFinder, sender, root),
     ).rejects.toThrow();
     expect(
-      await projectStore.create({
+      await projects.create({
         targetPath: next,
         createDirectory: true,
         name: '采购计划',
@@ -149,6 +175,7 @@ it('keeps a singleton dashboard and closes only the sending dashboard after a su
   const preferences = createAppPreferences(root, root);
   const open = vi.fn(async () => undefined);
   registerProjectIpc({
+    projects: connect(projectStore, root),
     projectStore,
     preferences,
     closeDashboardFor,
@@ -192,7 +219,8 @@ describe('project persistence IPC', () => {
         starterModelsDirectory,
         recentProjectsFile: path.join(root, 'recents.json'),
       });
-      const created = await projectStore.create({
+      const projects = connect(projectStore, root, ownsEditorProject);
+      const created = await projects.create({
         targetPath: root,
         name: 'Imported project',
         templateId: 'blank',
@@ -202,6 +230,7 @@ describe('project persistence IPC', () => {
         document: { entities: [] },
       });
       registerProjectIpc({
+        projects,
         projectStore,
         preferences: createAppPreferences(root, root),
         openEditorWindow,
@@ -236,7 +265,7 @@ describe('project persistence IPC', () => {
         initialPrompt: source,
         startAiDraft: false,
       });
-      expect(JSON.stringify(await projectStore.open(root))).not.toContain(
+      expect(JSON.stringify(opened.success && opened.document)).not.toContain(
         '开通确认函',
       );
       expect(
@@ -260,20 +289,23 @@ describe('project persistence IPC', () => {
         starterModelsDirectory,
         recentProjectsFile: path.join(root, 'recents.json'),
       });
-      const created = await projectStore.create({
+      const projects = connect(projectStore, root);
+      const created = await projects.create({
         targetPath: root,
         name: 'Editable project',
         templateId: 'procurement',
       });
       if (!created.success) throw new Error(created.error);
-      const onPersisted = vi.fn();
-      const persistence = registerProjectIpc({
+      const draft = structuredClone(created.document);
+      draft.rules[0]!.expression = 'true && (';
+      await writeModelDirectory(created.project.modelDirectory, draft);
+      registerProjectIpc({
+        projects,
         projectStore,
         preferences: createAppPreferences(root, root),
         openEditorWindow: vi.fn(),
         ownsProject: (contents, project) =>
           contents.id === sender.id && project === root,
-        onPersisted,
       });
       const opened = await invoke<OpenProjectResult>(
         channels.open,
@@ -281,20 +313,27 @@ describe('project persistence IPC', () => {
         root,
       );
       if (!opened.success) throw new Error(opened.error);
-      const { persistenceId, document } = opened;
-      const draft = structuredClone(document);
-      draft.rules[0]!.expression = 'true && (';
-      const input = { persistenceId, revision: 1, document: draft };
+      const { persistenceId } = opened;
+      const input = {
+        expectedRevision: 0,
+        operationId: 'edit',
+        operator: 'update_model_manifest',
+        input: { name: 'Editable project 2' },
+      };
+      const change = (who: object) =>
+        invoke(
+          runtimeChannels.invoke,
+          who,
+          persistenceId,
+          'model.apply',
+          input,
+        );
+      await expect(change(other)).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
+      await expect(change(sender)).resolves.toMatchObject({ revision: 1 });
       expect(
-        await invoke(channels.enqueuePersistence, other, input),
-      ).toMatchObject({ success: false });
-      expect(await invoke(channels.enqueuePersistence, sender, input)).toEqual({
-        success: true,
-      });
-      expect(persistence.hasPending()).toBe(true);
-      expect(await persistence.drain()).toBe(true); // also the normal quit path
-      const persisted = await projectStore.open(root);
-      expect(persisted).toMatchObject({
+        await invoke(channels.flushPersistence, sender, persistenceId),
+      ).toEqual({ success: true });
+      expect(await invoke(channels.open, other, root)).toMatchObject({
         success: true,
         document: {
           rules: expect.arrayContaining([
@@ -302,36 +341,30 @@ describe('project persistence IPC', () => {
           ]),
         },
       });
-      expect(
-        onPersisted.mock.calls.map(([snapshot]) => snapshot.revision),
-      ).toEqual([0, 1]);
-      sender.send.mockClear();
-      mocks.changes.at(-1)!();
-      // Wait for both reads on the watcher side to settle before changing disk again.
-      await new Promise((resolve) => setTimeout(resolve, 25));
       expect(sender.send).not.toHaveBeenCalledWith(
         channels.persistenceStatus,
         expect.objectContaining({ kind: 'conflict' }),
       );
       const file = path.join(opened.project.modelDirectory, 'model.json');
       const external = (await readFile(file, 'utf8')).replace(
-        'Editable project',
+        'Editable project 2',
         'external title',
       );
       await writeFile(file, external);
-      mocks.changes.at(-1)!();
+
       await vi.waitFor(() =>
         expect(sender.send).toHaveBeenCalledWith(
           channels.persistenceStatus,
           expect.objectContaining({ persistenceId, kind: 'conflict' }),
         ),
       );
-      expect(
-        await invoke(channels.enqueuePersistence, sender, {
+      await expect(
+        invoke(runtimeChannels.invoke, sender, persistenceId, 'model.apply', {
           ...input,
-          revision: 2,
+          operationId: 'stale',
+          expectedRevision: 1,
         }),
-      ).toEqual({ success: true });
+      ).rejects.toThrow('SOURCE_CHANGED');
       expect(
         await invoke(channels.flushPersistence, sender, persistenceId),
       ).toMatchObject({ success: false });
@@ -347,18 +380,13 @@ describe('project persistence IPC', () => {
         success: true,
         document: { manifest: { name: 'external title' } },
       });
-      expect(
-        await invoke(channels.enqueuePersistence, sender, {
-          ...input,
-          revision: 3,
-        }),
-      ).toMatchObject({ success: false });
-      expect(persistence.hasPending()).toBe(false);
+      await expect(change(sender)).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
+      expect(await projects.drain()).toBe(true);
+      expect(projects.hasPending()).toBe(false);
     } finally {
       sender.emit('destroyed');
       await rm(root, { recursive: true, force: true });
     }
-    expect(mocks.close).toHaveBeenCalled();
   });
 });
 
@@ -376,7 +404,13 @@ it('starts a draft with source text and saves persisted changes into an existing
     });
     const open = vi.fn(async () => undefined);
     const draftEditor = editor(19);
+    const projects = connect(
+      projectStore,
+      draftDirectory,
+      (sender) => sender.id === draftEditor.id,
+    );
     registerProjectIpc({
+      projects,
       projectStore,
       preferences: createAppPreferences(root, root),
       openEditorWindow: open,
@@ -406,11 +440,18 @@ it('starts a draft with source text and saves persisted changes into an existing
       ...document,
       manifest: { ...document.manifest, name: '已审阅的维修业务' },
     };
-    await invoke(channels.enqueuePersistence, draftEditor, {
+    await invoke(
+      runtimeChannels.invoke,
+      draftEditor,
       persistenceId,
-      revision: 1,
-      document: updated,
-    });
+      'model.apply',
+      {
+        expectedRevision: 0,
+        operationId: 'edit',
+        operator: 'update_model_manifest',
+        input: { name: updated.manifest.name },
+      },
+    );
     mocks.pickDirectory.mockResolvedValueOnce({
       canceled: false,
       filePaths: [target],
@@ -421,7 +462,7 @@ it('starts a draft with source text and saves persisted changes into an existing
         persistenceId,
       }),
     ).toEqual({ success: true, rootPath: target });
-    expect(await projectStore.open(target)).toMatchObject({
+    expect(await invoke(channels.open, editor(18), target)).toMatchObject({
       success: true,
       document: updated,
     });
@@ -432,7 +473,7 @@ it('starts a draft with source text and saves persisted changes into an existing
     expect(
       (await projectStore.listRecent()).map(({ rootPath }) => rootPath),
     ).toEqual([target]);
-    draftEditor.emit('destroyed');
+    expect(await projects.drain()).toBe(true);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

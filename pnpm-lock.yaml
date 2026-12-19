@@ -352,9 +352,6 @@ importers:
       '@evidence/agent':
         specifier: workspace:*
         version: link:../../libs/evidence-agent
-      '@evidence/api':
-        specifier: workspace:*
-        version: link:../../libs/evidence-api
       '@evidence/canvas-interaction':
         specifier: workspace:*
         version: link:../../libs/evidence-canvas-interaction
@@ -473,6 +470,9 @@ importers:
       '@electron/fuses':
         specifier: ^1.8.0
         version: 1.8.0
+      '@evidence/api':
+        specifier: workspace:*
+        version: link:../../libs/evidence-api
       '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../../libs/evidence-delivery-pipeline

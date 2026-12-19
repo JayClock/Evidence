@@ -1,12 +1,11 @@
-import { createReadStorySynthesizer } from '@evidence/agent/browser';
-import { synthesizeReadStories } from '@evidence/api/delivery';
+import { remoteProjection } from '../state/remoteProjection';
 import {
   DomainFocusCanvas,
   LiveChainProvider,
 } from '@evidence/desktop-feature-canvas';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, GitBranch, Sparkles } from 'lucide-react';
-import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
+import { type EditorSnapshot, primaryNodeIdOf } from '@evidence/model-session';
 import {
   projectBoundaryIndependence,
   alignStoryVariations,
@@ -82,10 +81,18 @@ import { useWorkspaceCommands } from './editor/useWorkspaceCommands';
 
 export const EditorScreen = ({ rootPath }: { rootPath: string }) => (
   <ProjectLoader key={rootPath} rootPath={rootPath}>
-    {({ project, document, persistenceId, initialPrompt, startAiDraft }) => (
+    {({
+      project,
+      document,
+      snapshot,
+      persistenceId,
+      initialPrompt,
+      startAiDraft,
+    }) => (
       <EditorWorkspace
         project={project}
         initialDocument={document}
+        snapshot={snapshot}
         persistenceId={persistenceId}
         initialPrompt={initialPrompt}
         startAiDraft={startAiDraft}
@@ -98,6 +105,7 @@ interface EditorWorkspaceProps {
   project: EvidenceProjectSummary;
   initialDocument: DomainModelDocument;
   persistenceId?: string;
+  snapshot?: EditorSnapshot;
   initialPrompt?: string;
   startAiDraft?: boolean;
 }
@@ -105,35 +113,21 @@ interface EditorWorkspaceProps {
 const EditorWorkspace = ({
   project,
   initialDocument,
+  snapshot,
   persistenceId,
   initialPrompt,
   startAiDraft,
 }: EditorWorkspaceProps) => {
-  const readPolicy = useRef<{ exposeTopLevelCollections?: boolean }>({});
-  const [model] = useState(() =>
-    createModelSession({
-      maintainReads: createReadStorySynthesizer((document) =>
-        synthesizeReadStories(document, readPolicy.current),
-      ),
-      document: initialDocument,
-    }),
-  );
+  const [projection] = useState(() => {
+    if (!persistenceId || !snapshot) throw Error('缺少 CLI 编辑快照。');
+    return remoteProjection(
+      persistenceId,
+      snapshot,
+      window.evidenceAPI.projects,
+    );
+  });
+  const model = projection.client;
   const ai = useAiConfiguration();
-  useEffect(() => {
-    let current = true;
-    void window.evidenceAPI.settings
-      .getWorkspace(project.rootPath)
-      .then((result) => {
-        if (current && result.success)
-          readPolicy.current = result.data.config.delivery.hypermedia;
-      })
-      .catch(() => {
-        /* Settings reports load failures and retains the last valid policy. */
-      });
-    return () => {
-      current = false;
-    };
-  }, [project.rootPath, ai?.settingsRevision]);
   const setSettingsWorkspace = ai?.setWorkspace;
   useLayoutEffect(() => {
     setSettingsWorkspace?.({ rootPath: project.rootPath, name: project.name });
@@ -152,8 +146,7 @@ const EditorWorkspace = ({
   } = surfaces;
   const session = useEditorSession(
     project,
-    model,
-    persistenceId,
+    projection,
     surfaces.collapsedContextIds,
   );
   const { state, flush, reloadFromDisk } = session;
@@ -170,7 +163,7 @@ const EditorWorkspace = ({
       ),
     [state.document.relationships],
   );
-  const modeling = useEditorModeling(state, initialDocument, surfaces);
+  const modeling = useEditorModeling(state, surfaces);
   const { liveModel, modelActionsBlocked } = modeling;
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
   const [preflightInitiallyExpanded, setPreflightInitiallyExpanded] =
@@ -274,11 +267,7 @@ const EditorWorkspace = ({
     navigation;
   const { sensors, diagnosticsStale, diagnostics, syncStatus, artifacts } =
     useEditorDiagnostics(state, liveModel.revision);
-  useMcpBridge({
-    session: state.session,
-    getRevision: liveModel.getRevision,
-    commitMcpPatch: liveModel.commitMcpPatch,
-  });
+  useMcpBridge();
   const { persistence } = state;
   const pendingPersistence = persistence.kind !== 'persisted';
   const externalConflict = persistence.kind === 'conflict';

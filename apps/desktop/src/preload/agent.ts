@@ -1,0 +1,165 @@
+import type {
+  EvidenceAgentApi,
+  AgentPromptResult,
+  AgentStreamEvent,
+  AgentEventPayload,
+  SensorReportPayload,
+  AgentSessionState,
+} from '@evidence/desktop-contracts/agentIpc';
+import type { RuntimeEvent } from '../main/cliHost';
+import type { workspaceBridge } from '../workspaceBridge';
+function listeners<T>() {
+  const callbacks = new Set<(v: T) => void>();
+  return {
+    subscribe(fn: (v: T) => void) {
+      callbacks.add(fn);
+      return () => {
+        callbacks.delete(fn);
+      };
+    },
+    emit(v: T) {
+      for (const cb of callbacks) cb(v);
+    },
+  };
+}
+export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
+  let current:
+    | { rootPath: string; handle: string; revision: number }
+    | undefined;
+  let turn:
+    | {
+        id: string;
+        usage?: AgentStreamEvent;
+        resolve: (value: AgentPromptResult) => void;
+      }
+    | undefined;
+  const states = listeners<AgentSessionState>(),
+    events = listeners<AgentEventPayload>(),
+    reports = listeners<SensorReportPayload>();
+  function owner(root: string) {
+    if (!current || root !== current.rootPath)
+      throw Error('INVALID_WORKSPACE_HANDLE');
+    return current;
+  }
+  const activeId = () => turn?.id;
+  function settle(value: AgentPromptResult) {
+    turn?.resolve(turn.usage ? { ...value, events: [turn.usage] } : value);
+    turn = undefined;
+  }
+  bridge.subscribe((raw) => {
+    const message = raw as RuntimeEvent | { type: 'disconnected' };
+    if (message.type === 'disconnected') {
+      current = undefined;
+      settle({ success: false, error: 'CLI 连接已断开，操作结果未知。' });
+      return;
+    }
+    if (!current || message.sessionId !== current.handle) return;
+    const { rootPath } = current;
+    if (message.type === 'applied')
+      current.revision = Math.max(current.revision, message.revision);
+    const data = message.data;
+    if (message.type === 'agentState')
+      states.emit(data.state as unknown as AgentSessionState);
+    if (!turn || message.taskId !== turn.id) return;
+    if (message.type === 'progress') {
+      if ((data.event as { type?: string })?.type === 'turn-usage')
+        turn.usage = data.event as unknown as AgentStreamEvent;
+      if (data.event)
+        events.emit({
+          rootPath,
+          turnId: turn.id,
+          event: data.event as unknown as AgentStreamEvent,
+        });
+      if (data.report)
+        reports.emit({
+          rootPath,
+          report: data.report as unknown as SensorReportPayload['report'],
+        });
+    }
+    if (message.type === 'completed') settle({ success: true });
+    if (message.type === 'failed' || message.type === 'cancelled')
+      settle({
+        success: false,
+        error:
+          message.type === 'cancelled'
+            ? '访谈已取消。'
+            : '助手执行失败，请检查配置和工作区状态。',
+      });
+  });
+  async function query<T>(
+    root: string,
+    method: Parameters<typeof bridge.request>[1],
+    params: Record<string, unknown> = {},
+  ) {
+    const binding = owner(root);
+    const result = (await bridge.request(binding.handle, method, params)) as {
+      revision: number;
+      data: T;
+    };
+    if (owner(root) !== binding || result.revision < binding.revision)
+      throw Error('STALE_RESPONSE');
+    return result.data;
+  }
+  const api: EvidenceAgentApi = {
+    getSessionState: ({ rootPath }) => query(rootPath, 'agent.state'),
+    warmSession: ({ rootPath }) => query(rootPath, 'agent.warm'),
+    setConfigOption: ({ rootPath, configId, value }) =>
+      query(rootPath, 'agent.configure', { configId, value }),
+    onSessionStateChanged: states.subscribe,
+    onEvent: events.subscribe,
+    onReport: reports.subscribe,
+    async prompt({ rootPath, revision, focus, text, turnId, retryOfTurnId }) {
+      const { handle } = owner(rootPath);
+      if (turn) throw Error('TURN_BUSY');
+      const taskId = turnId ?? crypto.randomUUID();
+      const done = new Promise<AgentPromptResult>((resolve) => {
+        turn = { id: taskId, resolve };
+      });
+      try {
+        await bridge.request(handle, 'agent.start', {
+          taskId,
+          operationId: crypto.randomUUID(),
+          expectedRevision: revision,
+          prompt: text,
+          focus,
+          retryOfTurnId,
+        });
+      } catch (error) {
+        if (activeId() === taskId)
+          settle({ success: false, error: String(error) });
+      }
+      return done;
+    },
+    async abort({ rootPath }) {
+      if (turn)
+        await bridge.request(owner(rootPath).handle, 'agent.cancel', {
+          taskId: turn.id,
+        });
+      return { success: true };
+    },
+    async triggerSensors({ rootPath, scopeRefs }) {
+      return (
+        await query<SensorReportPayload>(rootPath, 'sensors.run', {
+          revision: owner(rootPath).revision,
+          scope: scopeRefs,
+        })
+      ).report;
+    },
+    async latestReport({ rootPath }) {
+      return (await query<SensorReportPayload>(rootPath, 'sensors.latest'))
+        .report;
+    },
+    async publishCanvasContext({ rootPath, selection }) {
+      await query(rootPath, 'agent.selection', { selection });
+    },
+  };
+  return {
+    api,
+    bind(rootPath: string, handle: string, revision: number) {
+      if (current?.handle !== handle)
+        settle({ success: false, error: '工作区已关闭。' });
+      current = { rootPath, handle, revision };
+      void api.warmSession({ rootPath }).catch(() => undefined);
+    },
+  };
+}

@@ -342,7 +342,7 @@
     "Inspects API projection diagnostics and network": "检查 API 投影诊断与超媒体迁移网络",
     "Inspects and projects OpenAPI 3.1 contracts": "探查并投影 OpenAPI 3.1 契约",
     "Inspects entity and attribute schemas": "检查实体与属性 Schema",
-    "Inspects live delivery preview snapshots": "检查实时交付预览快照",
+    "Checks read story generation in integration tests": "在集成测试中校验读取故事生成",
     "Inspects rule derivations for readOnly field origins": "解析派生规则以识别只读字段来源",
     "Invokes native oasdiff for breaking checks": "调用原生 oasdiff 检查破坏性变更",
     "Invokes oasdiff 1.38.0 for native diff": "调用 oasdiff 1.38.0 执行原生契约比对",

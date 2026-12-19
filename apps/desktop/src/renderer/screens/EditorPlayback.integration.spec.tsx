@@ -575,6 +575,17 @@ describe('Editor playback', () => {
     )!.label = '外部更新交付请求';
     api.projects.open = vi.fn(async () => ({
       success: true as const,
+      persistenceId: 'reloaded',
+      snapshot: {
+        revision: 0,
+        persistedRevision: 0,
+        document,
+        canUndo: false,
+        canRedo: false,
+        sourceDigest: 'new',
+        seq: 0,
+        checkpoints: [],
+      },
       project: projectSummary(),
       document,
       issues: [],

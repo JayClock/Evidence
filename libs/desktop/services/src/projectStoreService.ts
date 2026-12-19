@@ -1,25 +1,13 @@
 import { z } from 'zod';
 import { createLocalConfig } from '@evidence/runtime';
 
-import {
-  createWorkspace,
-  createDraft,
-  saveDraft,
-  isDraft as isRuntimeDraft,
-  readWorkspaceSnapshot,
-  workspaceFingerprint,
-  saveWorkspace,
-  ModelSourceChangedError,
-} from '@evidence/runtime';
+import { isDraft as isRuntimeDraft } from '@evidence/runtime';
 import { modelDirectoryExists, workspacePaths } from '@evidence/model-io';
-import { deriveModelId, type DomainModelDocument } from '@evidence/schema';
+import { type DomainModelDocument } from '@evidence/schema';
 
 import type {
-  CreateProjectInput,
   CreateProjectResult,
   EvidenceProjectSummary,
-  OpenProjectResult,
-  WriteProjectResult,
 } from '@evidence/desktop-contracts/projects';
 import { createStarterModels } from './starterModels.js';
 
@@ -39,27 +27,12 @@ export interface ProjectStore {
   listTemplates: ReturnType<typeof createStarterModels>['listProjectTemplates'];
   listRecent(): Promise<readonly EvidenceProjectSummary[]>;
   removeRecent(rootPath: string): Promise<void>;
-  open(rootPath: string): Promise<OpenProjectResult>;
-  /** Writes a starter model to a new workspace. */
-  create(input: CreateProjectInput): Promise<CreateProjectResult>;
-  createDraft(name: string): Promise<CreateProjectResult>;
-  saveDraft(
-    rootPath: string,
-    destination: string,
-  ): Promise<CreateProjectResult>;
   isDraft(rootPath: string): boolean;
-  write(
-    rootPath: string,
-    document: DomainModelDocument,
-    sourceDigest?: string,
-  ): Promise<WriteProjectResult>;
-  /** Latest mtime of the model source tree, used to detect external writes. */
-  fingerprint(rootPath: string): Promise<string | null>;
+  remember(snapshot: {
+    root: string;
+    document: DomainModelDocument;
+  }): Extract<CreateProjectResult, { success: true }>;
 }
-
-const toMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : '未知错误。';
-
 const recentProjectsSchema = z.array(
   z.strictObject({
     rootPath: z.string(),
@@ -89,22 +62,13 @@ const summarize = (
   lastOpenedAt,
 });
 
-/**
- * File-backed project store for the desktop shell.
- *
- * The store never keeps a model in memory: `open` parses the current source
- * tree, `save` writes the document the renderer holds, so an external agent can
- * keep editing the same files without fighting a hidden cache.
- */
 export const createProjectStore = ({
   recentProjectsFile,
   starterModelsDirectory,
   draftDirectory,
   now = () => new Date(),
 }: ProjectStoreOptions): ProjectStore => {
-  const { createStarterDocument, listProjectTemplates } = createStarterModels(
-    starterModelsDirectory,
-  );
+  const { listProjectTemplates } = createStarterModels(starterModelsDirectory);
   const recentProjectsStore = createLocalConfig(
     recentProjectsFile,
     recentProjectsSchema,
@@ -143,43 +107,17 @@ export const createProjectStore = ({
   }: {
     root: string;
     document: DomainModelDocument;
-  }): CreateProjectResult => {
+  }): Extract<CreateProjectResult, { success: true }> => {
     const project = summaryOf(root, document);
     remember(project);
 
     return { success: true, project, document };
   };
 
-  const fingerprint = async (rootPath: string): Promise<string | null> => {
-    try {
-      return await workspaceFingerprint(rootPath);
-    } catch {
-      return null;
-    }
-  };
-
   return {
     listTemplates: listProjectTemplates,
     isDraft,
-    async createDraft(name) {
-      try {
-        if (!draftDirectory) throw new Error('草稿目录不可用。');
-        const document = createStarterDocument('blank', {
-          name,
-          modelId: deriveModelId(name),
-        });
-        return created(await createDraft(draftDirectory, document));
-      } catch (error) {
-        return { success: false, error: toMessage(error) };
-      }
-    },
-    async saveDraft(rootPath, destination) {
-      try {
-        return created(await saveDraft(rootPath, destination, draftDirectory));
-      } catch (error) {
-        return { success: false, error: toMessage(error) };
-      }
-    },
+    remember: created,
     async listRecent() {
       return readRecent().map((project) => ({
         ...project,
@@ -192,59 +130,5 @@ export const createProjectStore = ({
       if (remaining.length !== entries.length)
         recentProjectsStore.save(remaining);
     },
-
-    async create(input) {
-      try {
-        const document = createStarterDocument(input.templateId ?? 'blank', {
-          name: input.name,
-          modelId: input.modelId ?? deriveModelId(input.name),
-        });
-
-        return created(
-          await createWorkspace(input.targetPath, document, {
-            createDirectory: input.createDirectory,
-          }),
-        );
-      } catch (error) {
-        return { success: false, error: toMessage(error) };
-      }
-    },
-
-    async open(rootPath) {
-      try {
-        const parsed = await readWorkspaceSnapshot(rootPath);
-        const { root } = parsed;
-        const project = summaryOf(root, parsed.document);
-
-        remember(project);
-
-        return {
-          success: true,
-          project,
-          document: parsed.document,
-          issues: parsed.issues,
-          sourceDigest: parsed.sourceDigest,
-        };
-      } catch (error) {
-        return { success: false, error: toMessage(error) };
-      }
-    },
-
-    async write(rootPath, document, sourceDigest) {
-      try {
-        const result = await saveWorkspace(rootPath, document, sourceDigest);
-        return { success: true, ...result };
-      } catch (error) {
-        return {
-          success: false,
-          error: toMessage(error),
-          ...(error instanceof ModelSourceChangedError
-            ? { conflict: true }
-            : {}),
-        };
-      }
-    },
-
-    fingerprint,
   };
 };

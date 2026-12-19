@@ -14,8 +14,6 @@ import {
 } from '@evidence/canvas-interaction';
 import { strictValidateDomainModel } from '@evidence/schema';
 
-import { createProjectStore } from '@evidence/desktop-services';
-
 const FIXTURE_ROOT = path.resolve(
   import.meta.dirname,
   '../../../libs/evidence-schema/tests/fixtures/product-procurement',
@@ -110,34 +108,13 @@ describe('product-procurement end to end', () => {
 
   it('saves the tree idempotently and keeps it re-parseable', async () => {
     await withFixtureCopy(async (projectRoot) => {
-      const store = createProjectStore({
-        starterModelsDirectory: path.resolve(
-          import.meta.dirname,
-          '../starter-models',
-        ),
-        recentProjectsFile: path.join(projectRoot, 'recent-projects.json'),
-      });
-      const opened = await store.open(projectRoot);
-
-      expect(opened.success).toBe(true);
-
-      if (!opened.success) {
-        return;
-      }
-
-      const first = await store.write(projectRoot, opened.document);
-
-      expect(first.success).toBe(true);
-
-      const second = await store.write(projectRoot, opened.document);
-
-      expect(second.success).toBe(true);
-
-      if (second.success) {
-        expect(second.written).toEqual([]);
-        expect(second.removed).toEqual([]);
-      }
-
+      const dir = path.join(projectRoot, '.evidence', 'model');
+      const opened = await readModelDirectory(dir);
+      expect(opened.issues).toEqual([]);
+      await writeModelDirectory(dir, opened.document);
+      const second = await writeModelDirectory(dir, opened.document);
+      expect(second.written).toEqual([]);
+      expect(second.removed).toEqual([]);
       const reparsed = await readModelDirectory(
         path.join(projectRoot, '.evidence', 'model'),
       );

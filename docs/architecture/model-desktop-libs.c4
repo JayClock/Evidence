@@ -204,7 +204,7 @@ model {
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-chat 'Renders chat surfaces'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-kit 'Renders shell controls & tokens'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-agent 'Imports browser-safe agent types'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-api 'Inspects live delivery preview snapshots'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-api 'Checks read story generation in integration tests'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-canvas-interaction 'Computes layout & edge routing'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-core 'Indexes sensor findings and reads story steps'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-session 'Owns ModelSession undo/redo and dispatch'

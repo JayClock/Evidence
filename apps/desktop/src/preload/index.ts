@@ -1,7 +1,8 @@
+import { workspaceBridge, runtimeChannels } from '../workspaceBridge';
+import { agentClient } from './agent';
 import { EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI } from '@evidence/desktop-contracts/aiConfig';
 import {
   CHAIN_DEBUG_IPC_CHANNELS as DEBUG,
-  EVIDENCE_AGENT_IPC_CHANNELS as AGENT,
   EVIDENCE_IPC_CHANNELS as WORKSPACE,
   type EvidenceDesktopApi,
 } from '@evidence/desktop-contracts/ipc';
@@ -30,6 +31,11 @@ function subscribe<Payload>(channel: string) {
   };
 }
 
+const bridge = workspaceBridge(
+  (channel, ...args) => ipcRenderer.invoke(channel, ...args),
+  subscribe(runtimeChannels.event),
+);
+const agent = agentClient(bridge);
 const api: EvidenceDesktopApi = {
   chainDebug: {
     startSession: request(DEBUG.startSession),
@@ -68,9 +74,18 @@ const api: EvidenceDesktopApi = {
     startDraft: request(WORKSPACE.startDraft),
     saveDraft: request(WORKSPACE.saveDraft),
     listTemplates: query(WORKSPACE.templates),
-    open: (rootPath, reload) =>
-      ipcRenderer.invoke(WORKSPACE.open, rootPath, reload),
-    enqueuePersistence: request(WORKSPACE.enqueuePersistence),
+    async open(rootPath, reload) {
+      const result = await ipcRenderer.invoke(WORKSPACE.open, rootPath, reload);
+      if (result.success && result.persistenceId)
+        agent.bind(
+          result.project.rootPath,
+          result.persistenceId,
+          result.snapshot.revision,
+        );
+      return result;
+    },
+    request: bridge.request,
+    onRuntimeEvent: bridge.subscribe,
     flushPersistence: request(WORKSPACE.flushPersistence),
     readPersistenceStatus: request(WORKSPACE.readPersistenceStatus),
     onPersistenceStatus: subscribe(WORKSPACE.persistenceStatus),
@@ -92,22 +107,7 @@ const api: EvidenceDesktopApi = {
   story: {
     load: request(STORY.LOAD),
   },
-  agent: {
-    getSessionState: request(AGENT.getSessionState),
-    warmSession: request(AGENT.warmSession),
-    setConfigOption: request(AGENT.setConfigOption),
-    onSessionStateChanged: subscribe(AGENT.sessionStateChanged),
-    prompt: request(AGENT.prompt),
-    commitMcpPatch: request(AGENT.commitMcpPatch),
-    abort: request(AGENT.abort),
-    triggerSensors: request(AGENT.triggerSensors),
-    notifyModelChanged: request(AGENT.modelChanged),
-    latestReport: request(AGENT.latestReport),
-    publishCanvasContext: request(AGENT.canvasContext),
-    onEvent: subscribe(AGENT.events),
-    onReport: subscribe(AGENT.report),
-    onPatchCommitted: subscribe(AGENT.patchCommitted),
-  },
+  agent: agent.api,
   mcp: {
     getStatus: query(MCP.status),
     onStatus: subscribe(MCP.status),

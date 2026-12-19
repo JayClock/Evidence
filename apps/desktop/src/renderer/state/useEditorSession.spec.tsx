@@ -1,11 +1,10 @@
+import { createEmptyDomainModel } from '@evidence/schema';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createDesktopFixture } from '@evidence/desktop-testing';
+import { remoteProjection } from './remoteProjection';
 import {
-  createModelSession,
-  prepareCommittedTransaction,
-} from '@evidence/model-session';
-import {
+  commandPatch,
   installDesktopApi,
   projectSummary,
 } from '@evidence/desktop-testing/desktopApi';
@@ -15,65 +14,79 @@ vi.mock('./useGraphLayout', () => ({
   useGraphLayout: () => ({ layout: {}, layoutError: null }),
 }));
 
-const setup = () => {
-  const api = installDesktopApi();
-  const document = createDesktopFixture();
+const setup = async (document = createDesktopFixture()) => {
   const project = projectSummary();
-  const session = createModelSession({ document });
-  const hook = renderHook(() => useEditorSession(project, session, 'editor'));
+  const api = installDesktopApi({
+    openResult: { success: true, document, project, issues: [] },
+  });
+  const opened = await api.projects.open(project.rootPath);
+  if (!opened.success || !opened.snapshot) throw Error('no snapshot');
+  const projection = remoteProjection('editor', opened.snapshot, api.projects);
+  const hook = renderHook(() => useEditorSession(project, projection));
   const edit = (label: string) =>
-    act(() =>
-      hook.result.current.state.session.dispatch(
-        {
-          operator: 'upsert_entities',
-          input: {
-            entities: [{ ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', label }],
-          },
-        },
-        { rationale: 'update-entity' },
-      ),
-    );
-  return { api, document, project, hook, edit };
-};
-
-describe('editor live persistence', () => {
-  it('queues a completed agent turn and checkpoint restore for persistence', () => {
-    const { api, document, hook } = setup();
-    const { session } = hook.result.current.state;
-    const { transaction } = prepareCommittedTransaction(
-      document,
-      {
-        baseline: document,
+    act(async () => {
+      await projection.client.requestEdit({
         operator: 'upsert_entities',
-        rationale: '修订名称',
-        command: {
+        input: {
+          entities: [{ ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', label }],
+        },
+      });
+    });
+  return { api, document, project, hook, edit, projection };
+};
+describe('editor live persistence', () => {
+  it('adopts an agent checkpoint once and requests restore against the confirmed version', async () => {
+    const { api, hook, document, projection } = await setup();
+    const { session } = hook.result.current.state;
+    await act(async () => {
+      api.agentMock.commitPatch(
+        commandPatch(document, {
           operator: 'upsert_entities',
           input: {
             entities: [{ ref: document.entities[0].id, label: '本轮新名称' }],
           },
-        },
-      },
-      'agent',
-    );
-    if (!transaction) throw new Error('Expected a transaction');
-    act(() =>
-      session.applyCommittedTurn([transaction], { turnId: 'draft-turn' }),
-    );
+        }),
+        undefined,
+        'draft-turn',
+      );
+      await projection.drain();
+    });
+    expect(session.getCheckpoints()).toHaveLength(1);
     expect(api.calls.persistence).toHaveLength(1);
-    expect(api.calls.persistence[0]?.document).toBe(session.getDocument());
-    act(() => session.restoreCheckpoint('draft-turn'));
+    await act(async () => {
+      await session.restoreCheckpoint('draft-turn');
+    });
     expect(api.calls.persistence).toHaveLength(2);
-    expect(api.calls.persistence[1]?.document).toBe(document);
+    expect(session.getDocument()).toEqual(document);
   });
-
-  it('submits edits and undo/redo without a save action, not selection changes', () => {
-    const { api, edit, hook } = setup();
+  it('keeps the last acknowledged state when a command is rejected', async () => {
+    const { api, projection, document } = await setup();
+    const request = api.projects.request;
+    api.projects.request = async (...args) => {
+      if (args[1] === 'model.apply') throw Error('REVISION_CONFLICT');
+      return request(...args);
+    };
+    await expect(
+      projection.client.requestEdit({
+        operator: 'update_model_manifest',
+        input: { name: 'stale' },
+      }),
+    ).rejects.toThrow('REVISION_CONFLICT');
+    expect(projection.client.getDocument()).toEqual(document);
+    expect(api.calls.persistence).toEqual([]);
+  });
+  it('submits edits and undo/redo without a save action, not selection changes', async () => {
+    const { api, edit, hook } = await setup();
     const { session } = hook.result.current.state;
     act(() => session.select('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'));
     expect(api.calls.persistence).toHaveLength(0);
-    edit('同步修改');
-    act(() => session.undo());
-    act(() => session.redo());
+    await edit('同步修改');
+    await act(async () => {
+      await session.undo();
+    });
+    await act(async () => {
+      await session.redo();
+    });
     expect(api.calls.persistence.map(({ revision }) => revision)).toEqual([
       1, 2, 3,
     ]);
@@ -81,11 +94,18 @@ describe('editor live persistence', () => {
     expect(hook.result.current.state.persistence.kind).toBe('persisted');
   });
 
-  it('does not let an older acknowledgement clear a newer pending edit', () => {
-    const { api, edit, hook } = setup();
-    api.projects.enqueuePersistence = async () => ({ success: true });
-    edit('第一版');
-    edit('第二版');
+  it('does not let an older acknowledgement clear a newer pending edit', async () => {
+    const { api, edit, hook } = await setup();
+
+    await edit('第一版');
+    await edit('第二版');
+    act(() =>
+      api.emitPersistenceStatus({
+        persistenceId: 'editor',
+        revision: 2,
+        kind: 'queued',
+      }),
+    );
     act(() =>
       api.emitPersistenceStatus({
         persistenceId: 'editor',
@@ -105,8 +125,8 @@ describe('editor live persistence', () => {
   });
 
   it('reloads only on request and never submits the reloaded disk document as an edit', async () => {
-    const { api, document, project, edit, hook } = setup();
-    edit('本地修改');
+    const { api, document, project, edit, hook } = await setup();
+    await edit('本地修改');
     const external = {
       ...document,
       manifest: { ...document.manifest, name: '外部修改' },
@@ -119,6 +139,16 @@ describe('editor live persistence', () => {
           document: external,
           issues: [],
           persistenceId: 'reloaded',
+          snapshot: {
+            revision: 0,
+            persistedRevision: 0,
+            document: external,
+            canUndo: false,
+            canRedo: false,
+            sourceDigest: 'new',
+            seq: 0,
+            checkpoints: [],
+          },
         }) as const,
     );
     act(() =>
@@ -138,21 +168,97 @@ describe('editor live persistence', () => {
     );
     expect(hook.result.current.state.document).toBe(external);
     expect(hook.result.current.state.canUndo).toBe(false);
-    expect(api.calls.persistence).toHaveLength(1);
-    edit('新会话编辑');
-    expect(api.calls.persistence.at(-1)).toMatchObject({
-      persistenceId: 'reloaded',
-      revision: 1,
-    });
-  });
+    expect(hook.result.current.state.persistenceId).toBe('reloaded');
 
+    expect(api.calls.persistence).toHaveLength(1);
+  });
   it('keeps the current canvas when disk reload fails', async () => {
-    const { api, edit, hook } = setup();
-    edit('本地修改');
+    const { api, edit, hook } = await setup();
+    await edit('本地修改');
     const before = hook.result.current.state.document;
     api.projects.open = async () => ({ success: false, error: 'Git 冲突标记' });
     await act(async () => hook.result.current.reloadFromDisk());
     expect(hook.result.current.state.document).toBe(before);
     expect(hook.result.current.state.reloadError).toBe('Git 冲突标记');
   });
+});
+
+it('locks while a turn is pending and reconciles missed events after cancellation', async () => {
+  const base = createEmptyDomainModel();
+  const { api, project, hook, projection } = await setup(base);
+  const key = 'evidence.modelingPerformance.v1';
+  sessionStorage.removeItem(key);
+  const turnId = crypto.randomUUID();
+  api.agent.prompt = async () => {
+    expect(projection.client.isDocumentLocked()).toBe(true);
+    await expect(projection.client.undo()).rejects.toThrow(
+      'EDITOR_UNAVAILABLE',
+    );
+    api.agentMock.commitPatch(
+      commandPatch(base, {
+        operator: 'grow_contract',
+        input: {
+          contracts: [
+            {
+              key: 'contract',
+              name: 'Sample Agreement',
+              label: '采购协议',
+              roles: [
+                { key: 'buyer', label: '甲方' },
+                { key: 'seller', label: '乙方' },
+              ],
+              contractEvidence: {
+                key: 'agreement',
+                label: '合同凭证',
+                name: 'Agreement',
+              },
+            },
+          ],
+        },
+      }),
+      undefined,
+      turnId,
+    );
+
+    return {
+      success: false,
+      error: 'cancelled',
+      events: [
+        {
+          type: 'turn-usage',
+          usage: {
+            llmTurns: 3,
+            inputTokens: 450,
+            outputTokens: 70,
+            cacheReadTokens: 0,
+            cacheWriteTokens: 0,
+            costUsd: null,
+          },
+        },
+      ],
+    };
+  };
+  await act(async () => {
+    expect(
+      await hook.result.current.state.prompt({
+        rootPath: project.rootPath,
+        text: 'draft',
+        turnId,
+      }),
+    ).toMatchObject({ success: false });
+  });
+  expect(projection.client.isDocumentLocked()).toBe(false);
+  expect(projection.client.getCheckpoints()).toHaveLength(1);
+  expect(projection.client.getDocument().entities.length).toBeGreaterThan(0);
+  await act(async () => {
+    await projection.client.undo();
+  });
+  expect(projection.client.getDocument()).toEqual(base);
+  await vi.waitFor(
+    () =>
+      expect(
+        JSON.parse(sessionStorage.getItem(key) ?? '{}').samples,
+      ).toMatchObject([{ completed: false, progressUpdates: 1, llmTurns: 3 }]),
+    { timeout: 3000 },
+  );
 });

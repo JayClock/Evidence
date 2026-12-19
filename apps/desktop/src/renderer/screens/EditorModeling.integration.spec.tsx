@@ -86,6 +86,7 @@ it('locks a derived request field from the central contract and supports undo', 
     within(field).getByRole('textbox', { name: '应交时间的计算公式' }),
   ).toHaveTextContent('self.expired_at');
   fireEvent.click(lock);
+  await act(async () => undefined);
   const saved = () => api.calls.persistence.at(-1)!.document;
   expect(
     saved()
@@ -95,6 +96,7 @@ it('locks a derived request field from the central contract and supports undo', 
   expect(field).toHaveTextContent('调用方入参');
   expect(lock).toBeDisabled();
   fireEvent.keyDown(window, { key: 'z', metaKey: true });
+  await act(async () => undefined);
   expect(saved()).toEqual(document);
 });
 
@@ -333,6 +335,7 @@ describe('Editor modeling and patch review', () => {
       await waitFor(() => expect(revert).toBeEnabled());
       expect(api.calls.persistence).toHaveLength(1);
       if (decision === 'revert') fireEvent.click(revert);
+      await act(async () => undefined);
       const saved = api.calls.persistence.at(-1)?.document;
       if (decision === 'keep') {
         expect(saved?.entities.map(({ label }) => label)).toEqual(
@@ -939,6 +942,7 @@ describe('Editor modeling and patch review', () => {
     expect(script.queryByText('已收集 2 条修改意见')).toBeNull();
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
     fireEvent.click(screen.getByRole('button', { name: '撤回本轮' }));
+    await act(async () => undefined);
     expect(api.calls.persistence.at(-1)?.document.stories[0]?.steps).toEqual(
       steps,
     );
@@ -1068,6 +1072,7 @@ describe('Editor modeling and patch review', () => {
     expect(undo).toBeEnabled();
     expect(api.calls.persistence).toHaveLength(2);
     fireEvent.click(undo);
+    await act(async () => undefined);
     expect(api.calls.persistence.at(-1)?.document.manifest.name).toBe(
       createDesktopFixture().manifest.name,
     );

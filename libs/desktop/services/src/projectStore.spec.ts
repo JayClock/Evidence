@@ -17,13 +17,76 @@ import { workspacePaths, writeModelDirectory } from '@evidence/model-io';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
-  createProjectStore,
+  createProjectStore as recents,
   RECENT_PROJECTS_FILE,
-} from '@evidence/desktop-services';
+  type ProjectStoreOptions,
+} from './projectStoreService.js';
+import {
+  readWorkspaceSnapshot,
+  workspaceFingerprint,
+  saveWorkspace,
+  createWorkspace,
+  ModelSourceChangedError,
+} from '@evidence/runtime';
+import { deriveModelId } from '@evidence/schema';
+import type { CreateProjectInput } from '@evidence/desktop-contracts/projects';
+import { createStarterModels } from './starterModels.js';
 
+// Exercise the same runtime operations and recent-project bookkeeping separately.
+function createProjectStore(options: ProjectStoreOptions) {
+  const store = recents(options);
+  const failure = (error: unknown) => ({
+    success: false as const,
+    error: String(error),
+    conflict: error instanceof ModelSourceChangedError,
+  });
+  return {
+    ...store,
+    async open(root: string) {
+      try {
+        const snapshot = await readWorkspaceSnapshot(root);
+        return {
+          ...store.remember(snapshot),
+          issues: snapshot.issues,
+          sourceDigest: snapshot.sourceDigest,
+        };
+      } catch (e) {
+        return failure(e);
+      }
+    },
+    async create(input: CreateProjectInput) {
+      try {
+        const doc = createStarterModels(
+          options.starterModelsDirectory,
+        ).createStarterDocument(input.templateId ?? 'blank', {
+          name: input.name,
+          modelId: input.modelId ?? deriveModelId(input.name),
+        });
+        return store.remember(
+          await createWorkspace(input.targetPath, doc, {
+            createDirectory: input.createDirectory,
+          }),
+        );
+      } catch (e) {
+        return failure(e);
+      }
+    },
+    async write(root: string, doc: DomainModelDocument, digest?: string) {
+      try {
+        return {
+          success: true as const,
+          ...(await saveWorkspace(root, doc, digest)),
+        };
+      } catch (e) {
+        return failure(e);
+      }
+    },
+    fingerprint: (root: string) => workspaceFingerprint(root).catch(() => null),
+  };
+}
 const starterModelsDirectory = path.resolve(
   import.meta.dirname,
-  '../../starter-models',
+  '../../../../apps/desktop/starter-models',
 );
 
 const domainModel = (): DomainModelDocument => ({

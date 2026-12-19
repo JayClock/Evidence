@@ -37,6 +37,7 @@ export type OpenProjectResult =
       document: DomainModelDocument;
       issues: readonly ProjectSourceIssue[];
       sourceDigest?: string;
+      snapshot?: import('@evidence/model-session').EditorSnapshot;
       persistenceId?: string;
     } & Partial<ProjectSourceHandoff>)
   | { success: false; error: string };

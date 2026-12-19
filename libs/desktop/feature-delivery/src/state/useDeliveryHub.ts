@@ -1,6 +1,6 @@
 import type { EvidenceDesktopApi } from '@evidence/desktop-contracts/ipc';
 import { useEffect, useRef, useState } from 'react';
-import type { ModelSession } from '@evidence/model-session';
+import type { EditorClient } from '@evidence/model-session';
 import type { DomainModelDocument } from '@evidence/schema';
 import type {
   LiveDeliveryPreview,
@@ -13,13 +13,13 @@ export interface DeliveryHubController {
   error: string | null;
   analysis: LiveDeliveryPreview | null;
   refresh?: () => void;
-  session?: ModelSession;
+  session?: EditorClient;
 }
 
 export const useDeliveryHub = (
   api: Pick<EvidenceDesktopApi['projects'], 'deliveryLivePreview'>,
   rootPath: string,
-  session: ModelSession,
+  session: EditorClient,
   baseDocument: DomainModelDocument,
   settingsRevision?: number,
 ): DeliveryHubController => {

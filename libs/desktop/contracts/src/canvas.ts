@@ -23,16 +23,22 @@ export interface CanvasQuickMutatorActions {
     label?: string;
     name?: string;
     key?: string;
-  }): boolean;
-  renameRelationship(id: string, label: string): boolean;
+  }): boolean | Promise<boolean>;
+  renameRelationship(id: string, label: string): boolean | Promise<boolean>;
   updateCardinality(input: {
     relationshipId: string;
     end: 'source' | 'target';
     cardinality?: CardinalityAST;
-  }): boolean;
-  rebindResponsibleRole(evidenceRef: string, roleRef?: string): boolean;
+  }): boolean | Promise<boolean>;
+  rebindResponsibleRole(
+    evidenceRef: string,
+    roleRef?: string,
+  ): boolean | Promise<boolean>;
   deleteSelection(selection: ModelSelection): void;
-  lockRequestInput(evidenceRef: string, attribute: string): boolean;
+  lockRequestInput(
+    evidenceRef: string,
+    attribute: string,
+  ): boolean | Promise<boolean>;
 }
 export const cardinalityPresets: readonly CardinalityAST[] = [
   { min: 1, max: 1 },

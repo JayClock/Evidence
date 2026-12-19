@@ -178,10 +178,10 @@
     <text x="940.5" y="966" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Forwards headless MCP stdio</text>
   </g>
   <g class="c4-edge" data-id="5bhi1n">
-    <path d="M 1276 1053 C 1295 1086, 1316 1123, 1335 1156 C 1342 1169, 1350 1182, 1357 1196" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1304.5" y="1105.5" width="243" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1426" y="1123.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Hosts local MCP bridge server</text>
-    <text x="1426" y="1141.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">and request handler</text>
+    <path d="M 1276 1053 C 1301 1097, 1332 1150, 1357 1196" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1300.5" y="1105.5" width="243" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1422" y="1123.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Hosts local MCP bridge server</text>
+    <text x="1422" y="1141.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">and request handler</text>
   </g>
   <g class="c4-edge" data-id="ia8rrc">
     <path d="M 1314 684 C 1316 726, 1326 774, 1357 804 C 1375 822, 1391 802, 1414 812 C 1445 826, 1476 846, 1503 867" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
@@ -196,10 +196,10 @@
     <text x="1736" y="606" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">types</text>
   </g>
   <g class="c4-edge" data-id="1ru84hg">
-    <path d="M 1162 613 C 1061 631, 933 665, 837 732 C 805 755, 820 786, 785 804 C 762 816, 568 793, 550 812 C 476 889, 516 952, 550 1053 C 585 1158, 780 1394, 896 1528" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
-    <rect x="581.5" y="1105.5" width="239" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="701" y="1123.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Exercises sensors in</text>
-    <text x="701" y="1141.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">main-process and integration…</text>
+    <path d="M 1162 613 C 1061 631, 933 665, 837 732 C 805 755, 820 786, 785 804 C 762 817, 566 793, 548 812 C 473 889, 498 958, 548 1053 C 565 1087, 591 1075, 617 1101 C 748 1232, 863 1416, 928 1527" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="644.5" y="1105.5" width="239" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="764" y="1123.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Exercises sensors in</text>
+    <text x="764" y="1141.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">main-process and integration…</text>
   </g>
   <g class="c4-edge" data-id="5jyopd">
     <path d="M 1253 1383 C 1252 1383, 1250 1384, 1249 1384 C 1129 1426, 1050 1336, 968 1432 C 947 1458, 944 1493, 948 1526" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
@@ -208,7 +208,7 @@
     <text x="1049.5" y="1472.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">for MCP tools</text>
   </g>
   <g class="c4-edge" data-id="1joopv7">
-    <path d="M 582 684 C 559 785, 540 950, 625 1053 C 682 1123, 744 1056, 822 1101 C 851 1118, 843 1141, 873 1156 C 1020 1232, 1086 1156, 1243 1203" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <path d="M 581 684 C 557 786, 538 952, 625 1053 C 698 1138, 793 1022, 871 1101 C 888 1119, 863 1139, 881 1156 C 938 1211, 1153 1181, 1243 1203" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
     <rect x="582" y="939.5" width="244" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
     <text x="704" y="957.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Connects Pi via in-memory MCP</text>
     <text x="704" y="975.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">transport</text>
@@ -220,10 +220,10 @@
     <text x="925.5" y="780.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">against benchmarks</text>
   </g>
   <g class="c4-edge" data-id="13zxqh4">
-    <path d="M 531 684 C 441 801, 316 1009, 419 1156 C 455 1208, 506 1161, 552 1204 C 615 1264, 567 1323, 628 1384 C 665 1422, 693 1404, 738 1432 C 770 1452, 774 1463, 804 1487 C 821 1501, 839 1515, 857 1529" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="365.5" y="1105.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="489" y="1123.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Grades post-turn model &amp; stage</text>
-    <text x="489" y="1141.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">gates</text>
+    <path d="M 546 684 C 473 800, 374 1006, 464 1156 C 487 1195, 518 1176, 552 1204 C 631 1270, 626 1311, 698 1384 C 748 1435, 807 1487, 859 1529" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="410.5" y="1105.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="534" y="1123.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Grades post-turn model &amp; stage</text>
+    <text x="534" y="1141.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">gates</text>
   </g>
   <g class="c4-edge" data-id="g8zgph">
     <path d="M 1162 276 C 917 297, 461 341, 309 401 C 190 449, 93 465, 93 593 C 93 593, 93 593, 93 1130 C 93 1424, 147 1496, 147 1790 C 147 1790, 147 1790, 147 2619 C 147 2825, 825 2908, 1151 2936" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
@@ -255,10 +255,10 @@
     <text x="1600" y="1959" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Shares What-If evaluation types</text>
   </g>
   <g class="c4-edge" data-id="10abu33">
-    <path d="M 447 659 C 414 678, 382 702, 358 732 C 296 810, 330 1029, 335 1053 C 339 1076, 348 1079, 354 1101 C 361 1125, 351 1135, 364 1156 C 381 1185, 406 1175, 422 1204 C 486 1319, 534 2259, 591 2377 C 617 2431, 659 2481, 699 2522" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="465.5" y="1601.5" width="249" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="590" y="1619.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Builds What-If context for the</text>
-    <text x="590" y="1637.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">in-memory MCP client</text>
+    <path d="M 449 684 C 432 698, 417 715, 405 732 C 355 806, 379 1006, 387 1053 C 391 1076, 397 1080, 403 1101 C 409 1125, 408 1132, 413 1156 C 417 1178, 418 1183, 422 1204 C 508 1724, 364 1902, 591 2377 C 617 2431, 659 2481, 699 2522" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="417.5" y="1601.5" width="249" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="542" y="1619.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Builds What-If context for the</text>
+    <text x="542" y="1637.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">in-memory MCP client</text>
   </g>
   <g class="c4-edge" data-id="hy3lw1">
     <path d="M 821 2708 C 829 2744, 844 2784, 871 2811 C 945 2885, 1057 2920, 1151 2935" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
@@ -285,9 +285,9 @@
     <text x="790" y="1968.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">for sensor tests</text>
   </g>
   <g class="c4-edge" data-id="y79jv5">
-    <path d="M 466 684 C 426 718, 387 762, 367 812 C 328 912, 361 946, 367 1053 C 370 1099, 351 1120, 379 1156 C 412 1200, 460 1161, 493 1204 C 569 1305, 444 1393, 528 1487 C 587 1554, 667 1465, 722 1535 C 814 1653, 692 1720, 666 1866 C 652 1945, 659 1967, 666 2046 C 670 2093, 665 2106, 683 2149 C 688 2163, 695 2176, 703 2189" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="511.5" y="1445" width="232" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="627.5" y="1463" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Shares model selection types</text>
+    <path d="M 497 684 C 463 720, 430 764, 415 812 C 384 915, 408 946, 415 1053 C 418 1099, 405 1117, 428 1156 C 446 1187, 474 1174, 493 1204 C 559 1313, 452 1393, 538 1487 C 595 1550, 670 1469, 722 1535 C 813 1653, 692 1720, 666 1866 C 652 1945, 659 1967, 666 2046 C 670 2093, 665 2106, 683 2149 C 688 2163, 695 2176, 703 2189" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="521.5" y="1445" width="232" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="637.5" y="1463" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Shares model selection types</text>
   </g>
   <g class="c4-edge" data-id="levirz">
     <path d="M 939 2374 C 960 2389, 979 2406, 996 2425 C 1087 2530, 1052 2591, 1125 2708 C 1156 2758, 1196 2810, 1232 2852" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
@@ -303,9 +303,9 @@
   </g>
   <g class="c4-edge" data-id="1k1r9h0">
     <path d="M 1162 275 C 971 294, 647 349, 419 504 C 315 575, 298 615, 250 732 C 214 820, 141 1081, 199 1156 C 249 1222, 323 1143, 379 1204 C 534 1375, 317 1539, 465 1715 C 594 1870, 707 1787, 892 1866 C 894 1867, 896 1868, 898 1869" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="148.5" y="1105.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="272" y="1123.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Inspects live delivery preview</text>
-    <text x="272" y="1141.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">snapshots</text>
+    <rect x="170" y="1105.5" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="297.5" y="1123.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Checks read story generation in</text>
+    <text x="297.5" y="1141.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">integration tests</text>
   </g>
   <g class="c4-edge" data-id="5bhf5p">
     <path d="M 1220 1053 C 1214 1147, 1204 1300, 1199 1432 C 1198 1454, 1200 1798, 1192 1818 C 1186 1832, 1179 1846, 1170 1858" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>

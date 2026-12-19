@@ -1,10 +1,8 @@
 import { z } from 'zod';
 import { CanvasSelectionSchema } from '@evidence/protocol/agent';
 import type {
-  LiveModelInput,
   AgentTurnFocus,
   PatchTransaction,
-  McpWriteSettlement,
 } from '@evidence/protocol/agent';
 export {
   AgentTurnFocusSchema,
@@ -143,11 +141,8 @@ export interface EvidenceAgentApi {
     listener: (state: AgentSessionState) => void,
   ) => () => void;
   prompt: (input: AgentPromptInput) => Promise<AgentPromptResult>;
-  commitMcpPatch: (input: McpWriteInput) => Promise<McpWriteSettlement>;
   abort: (input: AgentProjectInput) => Promise<AgentActionResult>;
   triggerSensors: (input: SensorTriggerInput) => Promise<SensorReport>;
-  /** Fires on every model edit; the main process debounces the sensor run. */
-  notifyModelChanged: (input: LiveModelInput) => Promise<void>;
   latestReport: (input: AgentProjectInput) => Promise<SensorReport | null>;
   /** Publishes the current selection so tools can read it. */
   publishCanvasContext: (input: CanvasContextRegistration) => Promise<void>;
@@ -155,9 +150,6 @@ export interface EvidenceAgentApi {
   onEvent: (listener: (payload: AgentEventPayload) => void) => () => void;
   /** Subscribes to sensor verdicts; returns an unsubscribe. */
   onReport: (listener: (payload: SensorReportPayload) => void) => () => void;
-  onPatchCommitted: (
-    listener: (payload: PatchCommittedPayload) => void,
-  ) => () => void;
 }
 
 export type {

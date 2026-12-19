@@ -17,7 +17,7 @@ export type RenameSemanticTerm = (
   target: SemanticTermTarget,
   previousLabel: string,
   label: string,
-) => boolean;
+) => boolean | Promise<boolean>;
 
 type Tone = 'role' | 'evidence' | 'participant' | 'context';
 
@@ -81,10 +81,13 @@ export function SemanticTermChip({
       <PopoverContent aria-label="修改统一语言术语" className="w-64">
         <form
           className="flex items-center gap-2"
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
             const next = draft.trim();
-            if (next && (next === before || onRename(target, before, next)))
+            if (
+              next &&
+              (next === before || (await onRename(target, before, next)))
+            )
               setOpen(false);
           }}
         >

@@ -4,7 +4,7 @@ import {
   buildDeliveryRoutes,
   resolveEffectiveRoutes,
 } from '@evidence/api/delivery';
-import type { ModelSession } from '@evidence/model-session';
+import type { EditorClient } from '@evidence/model-session';
 import type { ReadStoryAST } from '@evidence/schema';
 import { Checkbox } from '@evidence/desktop-ui-kit';
 
@@ -48,7 +48,7 @@ export function ReadStoryRoles({
   routeId,
   disabled,
 }: {
-  session: ModelSession;
+  session: EditorClient;
   story: ReadStoryAST;
   routeId: string;
   disabled: boolean;
@@ -78,7 +78,7 @@ export function ReadStoryRoles({
           ? route.allowedPartyRoleRefs.includes(e.id)
           : e.contextRef === route.contextRef)),
   );
-  const toggle = (actor: string, allow: boolean) => {
+  const toggle = async (actor: string, allow: boolean) => {
     if (disabled || model !== session.getDocument()) return;
     try {
       const updated = withReader(story, ids, actor, allow);
@@ -95,7 +95,7 @@ export function ReadStoryRoles({
         )
       )
         throw new Error('该角色还受其他故事或生命周期约束，请先核对接口溯源。');
-      session.dispatch({
+      await session.requestEdit({
         operator: 'upsert_stories',
         input: { stories: [{ kind: 'read', story: updated }] },
       });

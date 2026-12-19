@@ -206,7 +206,12 @@ export async function launchCli(options: CliOptions) {
     if (!supported.includes(method)) throw Error('CAPABILITY_UNAVAILABLE');
     if (waiting.size >= 64 || input.writableLength > MAX_FRAME_BYTES)
       throw Error('CLI_BUSY');
-    const request = parseRequest({ jsonrpc: '2.0', id: ++id, method, params });
+    const request = parseRequest({
+      jsonrpc: '2.0',
+      id: ++id,
+      method,
+      params: JSON.parse(JSON.stringify(params)),
+    });
     const line = JSON.stringify(request);
     if (Buffer.byteLength(line) > MAX_FRAME_BYTES)
       throw Error('FRAME_TOO_LARGE');

@@ -44,7 +44,7 @@ export const WorkbenchTopBar = ({
   const saveDraft = async () => {
     if (!state.persistenceId || saving || state.session.isDocumentLocked())
       return;
-    const unlock = state.session.lockDocument();
+    const unlock = await state.pauseEdits();
     setSaving(true);
     try {
       const result = await window.evidenceAPI.projects.saveDraft({

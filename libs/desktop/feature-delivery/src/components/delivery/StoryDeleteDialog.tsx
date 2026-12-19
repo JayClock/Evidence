@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   analyzeStoryDeleteImpact,
-  type ModelSession,
+  type EditorClient,
 } from '@evidence/model-session';
 import type { DomainModelDocument } from '@evidence/schema';
 import { Button, Checkbox, WorkbenchDialog } from '@evidence/desktop-ui-kit';
@@ -15,7 +15,7 @@ export function StoryDeleteDialog({
   disabled,
   onClose,
 }: {
-  session: ModelSession;
+  session: EditorClient;
   document: DomainModelDocument;
   storyId: string;
   analysis: LiveDeliveryPreview;
@@ -51,10 +51,10 @@ export function StoryDeleteDialog({
       r.activatedByStories.every((id) => removed.has(id)),
   );
   const label = (id: string) => names.get(id) ?? id;
-  const apply = () => {
+  const apply = async () => {
     if (session.getDocument() !== document || disabled) return;
     try {
-      session.dispatch({
+      await session.requestEdit({
         operator: 'delete_stories',
         input: {
           storyIds: [storyId],

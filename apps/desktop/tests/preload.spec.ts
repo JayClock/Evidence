@@ -1,9 +1,9 @@
+import { runtimeChannels } from '../src/workspaceBridge';
 import { EventEmitter } from 'node:events';
 import { contextBridge, ipcRenderer } from 'electron';
 import { describe, expect, it, vi } from 'vitest';
 import { EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI } from '@evidence/desktop-contracts/aiConfig';
 import {
-  EVIDENCE_AGENT_IPC_CHANNELS as AGENT,
   EVIDENCE_IPC_CHANNELS as WORKSPACE,
   type EvidenceDesktopApi,
 } from '@evidence/desktop-contracts/ipc';
@@ -31,10 +31,7 @@ describe('sandboxed preload bridge', () => {
     [WORKSPACE.appPreferencesChanged, api.settings.onAppPreferencesChanged],
     [WORKSPACE.persistenceStatus, api.projects.onPersistenceStatus],
     [WORKSPACE.artifactStatus, api.projects.onArtifactStatus],
-    [AGENT.sessionStateChanged, api.agent.onSessionStateChanged],
-    [AGENT.events, api.agent.onEvent],
-    [AGENT.report, api.agent.onReport],
-    [AGENT.patchCommitted, api.agent.onPatchCommitted],
+    [runtimeChannels.event, api.projects.onRuntimeEvent],
     [MCP.status, api.mcp.onStatus],
     [MCP.request, api.mcp.onRequest],
     [MCP.captureMode, api.mcp.onCaptureMode],
@@ -60,7 +57,8 @@ describe('sandboxed preload bridge', () => {
       expect(second.mock.calls).toEqual([[initial], [next]]);
 
       expect(stopSecond()).toBeUndefined();
-      expect(ipcRenderer.emit(channel, event, next)).toBe(false);
+      ipcRenderer.emit(channel, event, next);
+      expect(second).toHaveBeenCalledTimes(2);
     },
   );
 });

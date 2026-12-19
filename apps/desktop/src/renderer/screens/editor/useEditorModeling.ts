@@ -9,16 +9,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  equalJsonData,
-  isEvidenceEntity,
-  type DomainModelDocument,
-} from '@evidence/schema';
+import { equalJsonData, isEvidenceEntity } from '@evidence/schema';
 import {
   useAgentConversation,
   useTurnCheckpoints,
 } from '@evidence/desktop-feature-agent';
-import { useLiveModelBridge } from '../../state/useLiveModelBridge';
+
 import { useAiConfiguration } from '../../state/AiConfiguration';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -44,7 +40,7 @@ const importedSourcePrefix =
 
 export const useEditorModeling = (
   state: EditorSessionState,
-  initialDocument: DomainModelDocument,
+
   surfaces: EditorSurfaces,
 ) => {
   const { project, session, selection } = state;
@@ -69,11 +65,11 @@ export const useEditorModeling = (
     useState<WhatIfFocus | null>(null);
   const checkpoints = useTurnCheckpoints(session);
   const { history, latest } = checkpoints;
-  const liveModel = useLiveModelBridge(
-    project.rootPath,
-    session,
-    initialDocument,
-  );
+  const liveModel = {
+    revision: state.persistenceRevision,
+    error: state.reloadError,
+    prompt: state.prompt,
+  };
   const agent = useAgentConversation(
     window.evidenceAPI.agent,
     project.rootPath,

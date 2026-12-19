@@ -40,6 +40,7 @@ export const capabilities: Method[] = [
   'workspace.create',
   'workspace.snapshot',
   'workspace.saveDraft',
+  'workspace.saveCopy',
   'story.syncReads',
   'workspace.flush',
   'workspace.settings',
@@ -555,6 +556,7 @@ export function createRuntimeHost(
       case 'workspace.regenerate':
       case 'mcp.write':
       case 'workspace.configure':
+      case 'workspace.saveCopy':
       case 'workspace.saveDraft':
       case 'delivery.export': {
         const { operationId, expectedRevision } = request.params;
@@ -570,6 +572,21 @@ export function createRuntimeHost(
         if (expectedRevision !== revision)
           throw new EditorError('REVISION_CONFLICT', revision);
         if (entry.exports.size >= 10000) throw Error('SESSION_OPERATION_LIMIT');
+        if (request.method === 'workspace.saveCopy') {
+          const saved = await createWorkspace(
+            request.params.destination,
+            document,
+            { githubWorkflows: false },
+          );
+          const receipt = {
+            sessionId,
+            operationId,
+            revision,
+            data: { root: saved.root },
+          };
+          entry.exports.set(operationId, { key, receipt });
+          return receipt;
+        }
         const digest = await requireSaved();
         if (editor.state().revision !== revision)
           throw new EditorError('REVISION_CONFLICT', editor.state().revision);

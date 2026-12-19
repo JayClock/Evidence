@@ -44,6 +44,7 @@ export const parameters = {
     createDirectory: z.boolean().optional(),
     templateId: id.optional(),
   }),
+  'workspace.saveCopy': z.strictObject({ ...mutation, destination: path }),
   'workspace.saveDraft': z.strictObject({ ...mutation, destination: path }),
   'workspace.settings': z.strictObject(session),
   'workspace.configure': z.strictObject({

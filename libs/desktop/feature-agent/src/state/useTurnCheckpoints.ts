@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { ModelSession, TurnCheckpoint } from '@evidence/model-session';
+import type { EditorClient, TurnCheckpoint } from '@evidence/model-session';
 
 export const checkpointFlowId = ({
   changes,
@@ -25,7 +25,7 @@ export const checkpointFlowId = ({
   );
 };
 
-export const useTurnCheckpoints = (session: ModelSession) => {
+export const useTurnCheckpoints = (session: EditorClient) => {
   const history = useSyncExternalStore(
     session.subscribe,
     session.getCheckpoints,

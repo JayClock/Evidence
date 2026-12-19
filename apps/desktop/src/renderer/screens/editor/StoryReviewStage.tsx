@@ -178,10 +178,10 @@ export const StoryReviewStage = ({
       sketch: false,
     });
   };
-  const resolveLocally = (resolutions: AssumptionResolution[]) => {
+  const resolveLocally = async (resolutions: AssumptionResolution[]) => {
     if (modelActionsBlocked || !surfaces.allowModelAction()) return;
     try {
-      state.session.dispatch({
+      await state.session.requestEdit({
         operator: 'resolve_assumptions',
         input: { resolutions },
       });
@@ -202,7 +202,7 @@ export const StoryReviewStage = ({
       resolution.action !== 'select_alternative' &&
       resolution.action !== 'override'
     ) {
-      resolveLocally([resolution]);
+      await resolveLocally([resolution]);
       return;
     }
     if (
@@ -233,10 +233,10 @@ export const StoryReviewStage = ({
       setRevisingAssumptionId(undefined);
     }
   };
-  const rename: RenameSemanticTerm = (target, previousLabel, label) => {
+  const rename: RenameSemanticTerm = async (target, previousLabel, label) => {
     if (!surfaces.allowModelAction()) return false;
     try {
-      state.session.dispatch({
+      await state.session.requestEdit({
         operator: 'rename_ubiquitous_term',
         input: { target, previousLabel, label },
       });
@@ -362,9 +362,9 @@ export const StoryReviewStage = ({
           : onReviewRequest
       }
       disputes={disputes}
-      onReviewDispute={(id, status) => {
+      onReviewDispute={async (id, status) => {
         try {
-          state.session.dispatch({
+          await state.session.requestEdit({
             operator: 'review_dispute',
             input: { id, status },
           });

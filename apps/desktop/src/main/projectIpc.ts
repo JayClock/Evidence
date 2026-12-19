@@ -10,21 +10,16 @@ import {
 } from 'electron';
 
 import { EVIDENCE_IPC_CHANNELS } from '@evidence/desktop-contracts/ipc';
-import type { ArtifactStatus } from '@evidence/desktop-contracts/delivery';
+import type { WorkspaceWindows } from './workspaceWindows';
 import type {
   CreateProjectDialogResult,
   CreateProjectInput,
-  LivePersistenceInput,
   ProjectSourceHandoff,
   StartDraftInput,
   SaveDraftInput,
   SaveDraftResult,
 } from '@evidence/desktop-contracts/projects';
-import {
-  createProjectEditorService,
-  type PersistedModel,
-  type ProjectStore,
-} from '@evidence/desktop-services';
+import { type ProjectStore } from '@evidence/desktop-services';
 
 import type { createAppPreferences } from './appPreferences';
 
@@ -75,55 +70,17 @@ export interface ProjectIpcOptions {
   ) => unknown;
   ownsProject?: (sender: WebContents, rootPath: string) => boolean;
   takeInitialPrompt?: (sender: WebContents) => ProjectSourceHandoff | undefined;
-  onPersisted?: (
-    model: PersistedModel,
-    isCurrent: () => boolean,
-    publish: (status: ArtifactStatus) => void,
-  ) => void;
+  projects: WorkspaceWindows;
 }
-
-/**
- * Registers the project IPC surface. The renderer can only read and write the
- * model source tree; dialogs and file watching stay in the main process.
- */
-export const registerProjectIpc = ({
+export function registerProjectIpc({
+  projects,
   projectStore,
   preferences,
   closeDashboardFor,
   openEditorWindow,
   ownsProject = () => false,
   takeInitialPrompt,
-  onPersisted,
-}: ProjectIpcOptions) => {
-  const projects = createProjectEditorService({
-    projectStore,
-    ownsProject,
-    takeInitialPrompt,
-    onPersisted,
-    onEditorReady: attachCloseGuard,
-    publishArtifacts: (sender, status) =>
-      sender.send(EVIDENCE_IPC_CHANNELS.artifactStatus, status),
-    publishPersistence: (sender, status) =>
-      sender.send(EVIDENCE_IPC_CHANNELS.persistenceStatus, status),
-  });
-  function attachCloseGuard(sender: WebContents) {
-    const id = sender.id;
-    const window = BrowserWindow.fromWebContents(sender);
-    let closing = false;
-    window?.on('close', (event) => {
-      if (!projects.hasPendingFor(id)) return;
-      event.preventDefault();
-      if (closing) return;
-      closing = true;
-      void projects.flushFor(id)?.then((result) => {
-        closing = false;
-        if (!result.success || window.isDestroyed()) return;
-        window.close();
-      });
-    });
-    sender.once('destroyed', () => projects.close(id));
-  }
-
+}: ProjectIpcOptions) {
   ipcMain.handle(EVIDENCE_IPC_CHANNELS.showOpenDialog, async (event) => {
     const parent = BrowserWindow.fromWebContents(event.sender);
     const options: OpenDialogOptions = {
@@ -167,7 +124,10 @@ export const registerProjectIpc = ({
 
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.create,
-    async (_event, input: CreateProjectInput) => projectStore.create(input),
+    async (_event, input: CreateProjectInput) =>
+      isAbsolutePath(input?.targetPath)
+        ? projects.create(input)
+        : { success: false, error: '项目路径无效。' },
   );
 
   ipcMain.handle(
@@ -183,7 +143,7 @@ export const registerProjectIpc = ({
           typeof input.startAiDraft !== 'boolean')
       )
         return { success: false, error: '缺少有效的业务原文。' } as const;
-      const result = await projectStore.createDraft(input.name);
+      const result = await projects.create({ name: input.name });
       if (!result.success) return result;
       try {
         await openEditorWindow(
@@ -237,8 +197,8 @@ export const registerProjectIpc = ({
           return { success: false, canceled: true };
         const flushed = await projects.flush(sender, persistenceId);
         if (!flushed.success) return flushed;
-        const saved = await projectStore.saveDraft(rootPath, target);
-        if (!saved.success) return saved;
+        const saved = await projects.saveDraft(sender, persistenceId, target);
+
         try {
           await openEditorWindow(saved.project.rootPath);
           await projectStore.removeRecent(rootPath);
@@ -279,21 +239,22 @@ export const registerProjectIpc = ({
 
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.open,
-    ({ sender }, root: string, reload?: 'discard-pending') =>
-      projects.open(sender, root, reload),
-  );
-  ipcMain.handle(
-    EVIDENCE_IPC_CHANNELS.enqueuePersistence,
-    ({ sender }, input: LivePersistenceInput) =>
-      projects.enqueue(sender, input),
+    async ({ sender }, root: string, reload?: 'discard-pending') => {
+      if (!isAbsolutePath(root))
+        return { success: false, error: '项目路径无效。' };
+      const result = await projects.open(sender, root, reload);
+      return result.success && result.persistenceId
+        ? { ...result, ...takeInitialPrompt?.(sender) }
+        : result;
+    },
   );
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.readPersistenceStatus,
-    ({ sender }, id: string) => projects.readPersistence(sender, id),
+    ({ sender }, id: string) => projects.status(sender, id, 'persistence'),
   );
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.readArtifactStatus,
-    ({ sender }, id: string) => projects.readArtifacts(sender, id),
+    ({ sender }, id: string) => projects.status(sender, id, 'artifacts'),
   );
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.flushPersistence,
@@ -383,10 +344,4 @@ export const registerProjectIpc = ({
       return resolveSuggestedPath(defaultProjectsDir, name);
     },
   );
-
-  return {
-    regenerate: projects.regenerate,
-    hasPending: projects.hasPending,
-    drain: projects.drain,
-  };
-};
+}

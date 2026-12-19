@@ -7,7 +7,7 @@ export {
   RECENT_PROJECTS_FILE,
   type ProjectStore,
 } from './projectStoreService.js';
-export { createProjectEditorService } from './projectEditorService.js';
+
 export type { PersistedModel } from '@evidence/runtime';
 export { createStarterModels } from './starterModels.js';
 export { createArtifactPipeline } from '@evidence/runtime';

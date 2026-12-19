@@ -1,7 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
-import type { ModelSession } from '@evidence/model-session';
-import type { McpWriteSettlement } from '@evidence/desktop-contracts/agentIpc';
 import type {
   McpRendererRequest,
   McpRendererResponse,
@@ -11,12 +9,6 @@ import { resolveCaptureRect, type CaptureRect } from './mcpCapture';
 
 /** The canvas fills its stage, so the capture needs no viewport inset. */
 const VIEWPORT_INSET = 0;
-
-export interface McpBridgeContext {
-  session: ModelSession;
-  getRevision: () => number;
-  commitMcpPatch: (ticket: string) => Promise<McpWriteSettlement>;
-}
 
 const rectOf = (element: Element | null): CaptureRect | null => {
   if (element === null) {
@@ -63,43 +55,13 @@ const captureRect = ({
   });
 };
 
-/** Measures the screenshot viewport and authorizes writes staged in the main process. */
-export const useMcpBridge = (context: McpBridgeContext): void => {
-  const latest = useRef(context);
-  latest.current = context;
-
+/** Expose only canvas geometry to the native screenshot service. */
+export const useMcpBridge = (): void => {
   useEffect(() => {
     const answer = async (
       request: McpRendererRequest,
     ): Promise<McpRendererResponse> => {
-      const context = latest.current;
       const { requestId } = request;
-      if (request.method === 'commit_model_patch') {
-        if (typeof request.payload !== 'string')
-          throw new Error('MCP 写入凭据无效。');
-        const { transaction: _transaction, ...result } =
-          await context.commitMcpPatch(request.payload);
-        const revision = context.getRevision();
-        const undoable = context.session.canUndo();
-        const diagnostics = result.success
-          ? context.session.validate().issues.map((issue) => ({
-              severity: 'block',
-              code: issue.code,
-              message: `${issue.path}: ${issue.message}`,
-            }))
-          : [
-              {
-                severity: 'block',
-                code: result.code ?? 'PATCH_REJECTED',
-                message: result.error,
-              },
-            ];
-        return {
-          requestId,
-          success: true,
-          result: { ...result, revision, undoable, diagnostics },
-        };
-      }
       if (request.method !== 'get_capture_rect')
         throw new Error('未知的 MCP 方法。');
       return {

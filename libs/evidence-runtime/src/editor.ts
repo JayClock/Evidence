@@ -168,7 +168,7 @@ export async function openEditor(
     const flush = async () => {
       if (closed) fail('SESSION_CLOSED');
       const result = await queue.flush();
-      if (!result.success)
+      if (!result.success || queue.status().kind === 'conflict')
         fail(
           queue.status().kind === 'conflict' ? 'SOURCE_CHANGED' : 'SAVE_FAILED',
         );

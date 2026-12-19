@@ -25,6 +25,17 @@ export type EditorView = SelectionActions &
     | 'isDocumentLocked'
     | 'subscribe'
   >;
+/** A window can request an edit but cannot apply it. */
+export type EditorClient = EditorView & {
+  requestEdit: (command: OperatorCommand) => Promise<boolean>;
+  undo: () => Promise<boolean>;
+  redo: () => Promise<boolean>;
+  restoreCheckpoint: (
+    checkpointId: string,
+    position?: 'before' | 'after',
+  ) => Promise<boolean>;
+  revision: () => number;
+};
 export interface EditorSnapshot {
   revision: number;
   persistedRevision: number;
@@ -151,6 +162,18 @@ export function createEditorProjection(
   return {
     view,
     state: () => state,
+    replaceBinding(snapshot: EditorSnapshot) {
+      if (!locked || disposed) throw Error('EDITOR_UNAVAILABLE');
+      state = normalize(snapshot);
+      graph = undefined;
+      selection.reconcile(snapshot.document);
+      emit({ type: 'document-changed', action: 'reload' });
+      emit({
+        type: 'history-changed',
+        canUndo: snapshot.canUndo,
+        canRedo: snapshot.canRedo,
+      });
+    },
     refresh,
     drain: () => pending,
     notify(seq: number, revision: number) {

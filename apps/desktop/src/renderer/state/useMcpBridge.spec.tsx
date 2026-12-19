@@ -1,225 +1,28 @@
-import { useState } from 'react';
-import {
-  type ModelPatchRequest,
-  createModelSession,
-} from '@evidence/model-session';
-import { act, render, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-
-import type { McpRendererRequest } from '@evidence/desktop-contracts/mcpIpc';
-
+import { renderHook, waitFor } from '@testing-library/react';
+import { it, describe, expect } from 'vitest';
+import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
 import { useMcpBridge } from './useMcpBridge';
-import { useLiveModelBridge } from './useLiveModelBridge';
-import {
-  commandPatch,
-  installDesktopApi,
-  projectSummary,
-} from '@evidence/desktop-testing/desktopApi';
-import { createDesktopFixture } from '@evidence/desktop-testing';
-
-const BridgeHarness = ({
-  session,
-}: {
-  session: ReturnType<typeof createModelSession>;
-}) => {
-  const [base] = useState(session.getDocument);
-  const live = useLiveModelBridge(projectSummary().rootPath, session, base);
-  useMcpBridge({
-    session,
-    getRevision: live.getRevision,
-    commitMcpPatch: live.commitMcpPatch,
-  });
-
-  return <p>bridge</p>;
-};
-
-const request = (
-  method: McpRendererRequest['method'],
-  payload: unknown = null,
-): McpRendererRequest => ({ requestId: `req-${method}`, method, payload });
-
-const answerFor = async (
-  api: ReturnType<typeof installDesktopApi>,
-  req: McpRendererRequest | ModelPatchRequest,
-) => {
-  await act(async () => {
-    if ('operator' in req) api.mcpMock.requestWrite(req);
-    else api.mcpMock.request(req);
-  });
-
-  await waitFor(() => {
-    expect(api.mcpMock.responses).toHaveLength(1);
-  });
-
-  const [response] = api.mcpMock.responses;
-
-  api.mcpMock.responses.length = 0;
-
-  return response!;
-};
-
 describe('useMcpBridge', () => {
-  it('replays a main-process write into session history and supports undo', async () => {
-    const api = installDesktopApi();
-    const session = createModelSession({ document: createDesktopFixture() });
-    const before = session.getDocument();
-
-    render(<BridgeHarness session={session} />);
-
-    const response = await answerFor(api, {
-      operator: 'upsert_entities',
-      rationale: '标注请求开始时间',
-      baseline: before,
-      command: {
-        operator: 'upsert_entities',
-        input: {
-          entities: [
-            {
-              ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-              attributes: {
-                upsert: [
-                  {
-                    attributeName: 'started_at',
-                    patch: { label: '申请开始时间' },
-                  },
-                ],
-              },
-            },
-          ],
-        },
-      },
-    });
-
-    expect(response).toMatchObject({
-      success: true,
-      result: { success: true, appliedCommands: ['upsert_entities'] },
-    });
-    expect(
-      session
-        .getGraph()
-        .attribute('9f790b4d-f91f-59f1-afa0-5408679f49dd', 'started_at')?.label,
-    ).toBe('申请开始时间');
-
-    await act(async () => {
-      expect(session.undo()).toBe(true);
-    });
-    expect(session.getDocument()).toEqual(before);
-  });
-
-  it('reports a rejected patch instead of throwing', async () => {
-    const api = installDesktopApi();
-    const session = createModelSession({ document: createDesktopFixture() });
-
-    render(<BridgeHarness session={session} />);
-
-    const response = await answerFor(
-      api,
-      commandPatch(session.getDocument(), {
-        operator: 'delete_entities',
-        input: { entityRefs: ['00000000-0000-5000-8000-000000000000'] },
-      }),
-    );
-
-    expect(response).toMatchObject({
-      success: true,
-      result: { success: false },
-    });
-    expect(JSON.stringify(response)).toContain('找不到业务对象');
-  });
-
-  it('applies consecutive MCP writes as independent checkpoints', async () => {
-    const api = installDesktopApi();
-    const session = createModelSession({ document: createDesktopFixture() });
-    render(<BridgeHarness session={session} />);
-
-    const before = session.getDocument();
-    const rename = (label: string, baseline = session.getDocument()) =>
-      answerFor(
-        api,
-        commandPatch(baseline, {
-          operator: 'upsert_entities',
-          input: { entities: [{ ref: before.entities[0].id, label }] },
-        }),
-      );
-    expect(await rename('first')).toMatchObject({
-      result: { success: true, revision: 2 },
-    });
-    const firstTurn = session.getCheckpoints()[0];
-    expect(await rename('second')).toMatchObject({
-      result: { success: true, revision: 3 },
-    });
-    expect(session.getCheckpoints()[1]?.turnId).not.toBe(firstTurn.turnId);
-    expect(await rename('second')).toMatchObject({
-      result: { success: true, revision: 3 },
-    });
-    expect(await rename('must not apply', before)).toMatchObject({
-      result: { success: false, revision: 3 },
-    });
-    expect(session.getDocument().entities[0].label).toBe('second');
-  });
-
-  it('rejects unexpected fields at the main-process patch boundary', async () => {
-    const api = installDesktopApi();
-    const session = createModelSession({ document: createDesktopFixture() });
-    const before = session.getDocument();
-    render(<BridgeHarness session={session} />);
-    const response = await answerFor(api, {
-      ...commandPatch(before, {
-        operator: 'upsert_entities',
-        input: { entities: [{ ref: before.entities[0].id, label: 'Draft' }] },
-      }),
-      extra: true,
-    } as ModelPatchRequest);
-    expect(response).toMatchObject({ result: { success: false, revision: 1 } });
-    expect(session.getDocument()).toBe(before);
-    expect(session.canUndo()).toBe(false);
-  });
-
-  it('refuses a concurrent write without asking main to consume the ticket', async () => {
-    const api = installDesktopApi();
-    const commit = vi.spyOn(api.agent, 'commitMcpPatch');
-    const session = createModelSession({ document: createDesktopFixture() });
-    render(<BridgeHarness session={session} />);
-    const unlock = session.lockDocument();
-    try {
-      const baseline = session.getDocument();
-      const response = await answerFor(
-        api,
-        commandPatch(baseline, {
-          operator: 'upsert_entities',
-          input: {
-            entities: [
-              { ref: baseline.entities[0].id, label: 'never applied' },
-            ],
-          },
-        }),
-      );
-      expect(response).toMatchObject({
-        result: { success: false, revision: 1 },
-      });
-      expect(commit).not.toHaveBeenCalled();
-      expect(session.canUndo()).toBe(false);
-    } finally {
-      unlock();
-    }
-  });
-
   it('returns null when the canvas is not laid out', async () => {
     const api = installDesktopApi();
-    const session = createModelSession({ document: createDesktopFixture() });
 
-    render(<BridgeHarness session={session} />);
+    renderHook(useMcpBridge);
 
-    const response = await answerFor(api, request('get_capture_rect'));
+    api.mcpMock.request({
+      requestId: 'rect',
+      method: 'get_capture_rect',
+      payload: null,
+    });
+    await waitFor(() => expect(api.mcpMock.responses).toHaveLength(1));
+    const [response] = api.mcpMock.responses;
 
     expect(response).toMatchObject({ success: true, result: null });
   });
 
   it('rejects an unknown method without hanging the caller', async () => {
     const api = installDesktopApi();
-    const session = createModelSession({ document: createDesktopFixture() });
 
-    render(<BridgeHarness session={session} />);
+    renderHook(useMcpBridge);
 
     api.mcpMock.request({
       requestId: 'req-unknown',
@@ -238,9 +41,8 @@ describe('useMcpBridge', () => {
 
   it('toggles screenshot mode on the body element', async () => {
     const api = installDesktopApi();
-    const session = createModelSession({ document: createDesktopFixture() });
 
-    render(<BridgeHarness session={session} />);
+    renderHook(useMcpBridge);
 
     api.mcpMock.setCaptureMode(true);
 

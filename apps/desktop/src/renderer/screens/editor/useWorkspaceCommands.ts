@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
+import { toast, CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
 import type { CommandTarget } from '../../components/command/CommandPalette';
 import type {
   CommandCapabilities,
@@ -79,10 +79,12 @@ export const useWorkspaceCommands = (
         if (allowModelAction()) void flush();
       },
       undo: () => {
-        if (allowModelAction()) state.session.undo();
+        if (allowModelAction())
+          void state.session.undo().catch((e) => toast.error(String(e)));
       },
       redo: () => {
-        if (allowModelAction()) state.session.redo();
+        if (allowModelAction())
+          void state.session.redo().catch((e) => toast.error(String(e)));
       },
       openLedger,
       openChainDebug,

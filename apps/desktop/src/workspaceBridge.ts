@@ -25,10 +25,10 @@ export const workspaceMethods = [
   'agent.start',
   'agent.reply',
   'agent.cancel',
-  'approval.resolve',
+  'workspace.status',
   'agent.state',
   'agent.warm',
-  'agent.reset',
+
   'agent.configure',
   'agent.selection',
   'sensors.run',
@@ -36,9 +36,8 @@ export const workspaceMethods = [
 ] as const satisfies readonly Method[];
 
 export const runtimeChannels = {
-  attach: 'workspace:attach',
   invoke: 'workspace:invoke',
-  close: 'workspace:close',
+
   event: 'workspace:event',
 } as const;
 export function workspaceBridge(
@@ -46,18 +45,15 @@ export function workspaceBridge(
   subscribe: (listener: (message: unknown) => void) => () => void,
 ) {
   return {
-    attach: () => invoke(runtimeChannels.attach),
     request: (
       handle: string,
-      method: (typeof workspaceMethods)[number],
+      method: Method,
       params: Record<string, unknown> = {},
     ) => {
-      if (!workspaceMethods.includes(method))
+      if (!(workspaceMethods as readonly Method[]).includes(method))
         throw Error('INVALID_WORKSPACE_METHOD');
       return invoke(runtimeChannels.invoke, handle, method, params);
     },
-    close: (handle: string, discard = false) =>
-      invoke(runtimeChannels.close, handle, discard),
     subscribe,
   };
 }

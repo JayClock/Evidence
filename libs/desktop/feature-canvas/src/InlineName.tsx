@@ -16,7 +16,7 @@ export function InlineName({
 }: {
   label: string;
   value: string;
-  commit: (value: string) => boolean;
+  commit: (value: string) => boolean | Promise<boolean>;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -35,11 +35,12 @@ export function InlineName({
       <PopoverContent aria-label={`重命名${label}`} data-canvas-control="">
         <form
           className="flex flex-col gap-2"
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
             const draft = new FormData(event.currentTarget).get('label');
             const next = typeof draft === 'string' ? draft.trim() : '';
-            if (next && (next === value || commit(next))) setOpen(false);
+            if (next && (next === value || (await commit(next))))
+              setOpen(false);
           }}
         >
           <Label htmlFor={id}>{label}</Label>

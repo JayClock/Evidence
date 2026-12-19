@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { rootEntries } from '@evidence/api/delivery';
 import { auditUnpairedRequests } from '@evidence/model-core';
-import { type ModelSession } from '@evidence/model-session';
+import { type EditorClient } from '@evidence/model-session';
 import type { DomainModelDocument } from '@evidence/schema';
 import {
   Badge,
@@ -18,7 +18,7 @@ import { RouteContractInspector } from './RouteContractInspector';
 
 type Props = {
   analysis: LiveDeliveryPreview;
-  session?: ModelSession;
+  session?: EditorClient;
   filter: string | undefined;
   onFilter: (id: string | undefined) => void;
   disabled: boolean;

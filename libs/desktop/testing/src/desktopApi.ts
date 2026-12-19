@@ -3,6 +3,7 @@ import {
   type AiConfigStatus,
 } from '@evidence/desktop-contracts/aiConfig';
 import {
+  createModelSession,
   prepareCommittedTransaction,
   type ExternalOperatorSource,
   type OperatorCommand,
@@ -296,6 +297,45 @@ export const installDesktopApi = ({
   };
   const patchListeners = new Set<(payload: PatchCommittedPayload) => void>();
   let live: LiveModelInput | undefined;
+  const runtimeListeners = new Set<(event: unknown) => void>();
+  let model: ReturnType<typeof createModelSession>;
+  function snapshot() {
+    if (!live) throw Error('SESSION_CLOSED');
+    const checkpoints = model.getCheckpoints();
+    const currentCheckpointId = checkpoints.findLast(
+      (cp) => cp.afterDocument === model.getDocument(),
+    )?.turnId;
+    return {
+      revision: live.revision,
+      seq: live.revision,
+      persistedRevision: live.revision,
+      sourceDigest: 'test',
+      document: live.document,
+      canUndo: model.canUndo(),
+      canRedo: model.canRedo(),
+      checkpoints,
+      currentCheckpointId,
+    };
+  }
+  function applied() {
+    if (!live) throw Error('SESSION_CLOSED');
+    const revision = ++live.revision,
+      sessionId = live.editorId;
+    live.document = model.getDocument();
+    calls.modelChanged.push(rootPath);
+    calls.persistence.push({
+      persistenceId: sessionId,
+      revision,
+      document: live.document,
+    });
+    for (const listener of runtimeListeners)
+      listener({ type: 'applied', revision, seq: revision, sessionId });
+    emitPersistenceStatus({
+      persistenceId: sessionId,
+      revision,
+      kind: 'persisted',
+    });
+  }
   let nextPatchId = 0;
   const canvasContexts: CanvasContextRegistration[] = [];
   let latest: SensorReport | null = null;
@@ -304,7 +344,6 @@ export const installDesktopApi = ({
   const mcpStatusListeners = new Set<(status: McpStatus) => void>();
   const mcpCaptureListeners = new Set<(active: boolean) => void>();
   const mcpResponses: McpRendererResponse[] = [];
-  const mcpWrites = new Map<string, ModelPatchRequest>();
   const captureModes: boolean[] = [];
   let mcpStatus: McpStatus = {
     listening: true,
@@ -321,14 +360,8 @@ export const installDesktopApi = ({
         listener(request);
       }
     },
-    requestWrite: (patch) => {
-      const ticket = crypto.randomUUID();
-      mcpWrites.set(ticket, patch);
-      mcpMock.request({
-        requestId: ticket,
-        method: 'commit_model_patch',
-        payload: ticket,
-      });
+    requestWrite(request) {
+      commitPatch(request, 'mcp');
     },
     responses: mcpResponses,
     emitStatus: (next) => {
@@ -372,11 +405,8 @@ export const installDesktopApi = ({
       revision: live.revision + 1,
       ...(focusNodeId === undefined ? {} : { focusNodeId }),
     };
-    live = {
-      ...live,
-      revision: transaction.revision,
-      document: prepared.document,
-    };
+    model.applyCommittedTurn([transaction], { turnId, focusNodeId });
+    applied();
     const payload = {
       rootPath: live.rootPath,
       editorId: live.editorId,
@@ -539,18 +569,55 @@ export const installDesktopApi = ({
       listTemplates: async () => ({ success: true, templates }),
       open: async (rootPath) => {
         calls.open.push(rootPath);
-        return openResult.success
-          ? { persistenceId: 'editor', ...openResult }
-          : openResult;
+        if (!openResult.success || !openResult.document.entities)
+          return openResult;
+        const persistenceId = openResult.persistenceId ?? 'editor';
+        if (!live) {
+          model = createModelSession({ document: openResult.document });
+          live = {
+            rootPath,
+            editorId: persistenceId,
+            revision: 0,
+            document: openResult.document,
+            baseDocument: openResult.document,
+          };
+          calls.modelChanged.push(rootPath);
+        }
+        return { ...openResult, persistenceId, snapshot: snapshot() };
       },
-      enqueuePersistence: async (input) => {
-        calls.persistence.push(input);
-        emitPersistenceStatus({
-          persistenceId: input.persistenceId,
-          revision: input.revision,
-          kind: 'persisted',
-        });
-        return { success: true };
+      onRuntimeEvent(listener) {
+        runtimeListeners.add(listener);
+        return () => runtimeListeners.delete(listener);
+      },
+      async request(sessionId, method, params = {}) {
+        if (!live || live.editorId !== sessionId) throw Error('SESSION_CLOSED');
+        if (method === 'workspace.snapshot')
+          return { sessionId, revision: live.revision, data: snapshot() };
+        const { expectedRevision, operationId, ...command } = params;
+        if (live.revision !== expectedRevision)
+          throw Error('REVISION_CONFLICT');
+        const before = model.getDocument();
+        switch (method) {
+          case 'model.apply':
+            model.dispatch(command as OperatorCommand);
+            break;
+          case 'model.undo':
+            model.undo();
+            break;
+          case 'model.redo':
+            model.redo();
+            break;
+          case 'checkpoint.restore':
+            model.restoreCheckpoint(
+              String(params.checkpointId),
+              params.position === 'after' ? 'after' : 'before',
+            );
+            break;
+          default:
+            throw Error('UNKNOWN_METHOD');
+        }
+        if (model.getDocument() !== before) applied();
+        return { sessionId, revision: live.revision, operationId };
       },
       flushPersistence: async (id) => {
         calls.flushPersistence.push(id);
@@ -637,35 +704,6 @@ export const installDesktopApi = ({
         sessionListeners.add(listener);
         return () => sessionListeners.delete(listener);
       },
-      commitMcpPatch: async ({ ticket, rootPath, editorId, revision }) => {
-        const request = mcpWrites.get(ticket);
-        if (
-          !request ||
-          live?.rootPath !== rootPath ||
-          live.editorId !== editorId ||
-          live.revision !== revision
-        )
-          return {
-            success: false,
-            error: 'No pending MCP write for this editor revision',
-          };
-        mcpWrites.delete(ticket);
-        try {
-          const transaction = commitPatch(request, 'mcp')?.transaction;
-          return {
-            success: true,
-            transaction,
-            createdIds: transaction?.createdIds ?? [],
-            createdEntities: transaction?.createdEntities ?? [],
-            appliedCommands: transaction ? [transaction.operator] : [],
-          };
-        } catch (error) {
-          return {
-            success: false,
-            error: error instanceof Error ? error.message : String(error),
-          };
-        }
-      },
       prompt: async (input) => {
         calls.prompt.push(input);
 
@@ -682,10 +720,6 @@ export const installDesktopApi = ({
 
         return sensorReport;
       },
-      notifyModelChanged: async (input) => {
-        calls.modelChanged.push(input.rootPath);
-        live = input;
-      },
       latestReport: async () => latest,
       publishCanvasContext: async (input) => {
         canvasContexts.push(input);
@@ -699,10 +733,6 @@ export const installDesktopApi = ({
         reportListeners.add(listener);
 
         return () => reportListeners.delete(listener);
-      },
-      onPatchCommitted: (listener) => {
-        patchListeners.add(listener);
-        return () => patchListeners.delete(listener);
       },
     },
     mcp: {
@@ -750,4 +780,25 @@ declare global {
   interface Window {
     evidenceAPI: EvidenceDesktopApi;
   }
+}
+
+export function editorClientForTest(
+  session: ReturnType<typeof createModelSession>,
+): import('@evidence/model-session').EditorClient {
+  let revision = 0;
+  session.subscribe((event) => {
+    if (event.type === 'document-changed') revision++;
+  });
+  return {
+    ...session,
+    revision: () => revision,
+    requestEdit: async (command) => {
+      const before = session.getDocument();
+      session.dispatch(command);
+      return before !== session.getDocument();
+    },
+    undo: async () => session.undo(),
+    redo: async () => session.redo(),
+    restoreCheckpoint: async (...args) => session.restoreCheckpoint(...args),
+  };
 }

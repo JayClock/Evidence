@@ -338,11 +338,11 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "586a0782d66da76728f7e6e6de2699ce647fd05c4b6a4d5ede39adadc38c3d9e",
+    "i18n.zh-CN.json": "c65e7efd3e866e619fbe1b1dcd33bab691283a224daeb1196543030efaf92825",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
     "model-core-libs.c4": "f9f25127a819bded689210d0d8616bd982fe26ddb4d04c47b27310e56cf2e18c",
-    "model-desktop-libs.c4": "2c0b476a23cefa6fba5ed4065d96c2c9cabc799edac356463e73888c1c0d79ed",
+    "model-desktop-libs.c4": "ac2d2967833098db1d4d8647c14bb299bb40fbe792c663333af8e176c7c0e48a",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -376,6 +376,7 @@
     "Checks and rewrites rule expressions during edits",
     "Checks fixture GETs, If-Match writes and HAL navigation",
     "Checks offline rehearsal in CLI story tests",
+    "Checks read story generation in integration tests",
     "Checks story projection in suite fixtures",
     "Commits generated files through workspace I/O",
     "Commits the queued model revision with a digest guard",
@@ -416,7 +417,6 @@
     "Imports browser-safe agent types",
     "Indexes sensor findings and reads story steps",
     "Inspects API projection diagnostics and network",
-    "Inspects live delivery preview snapshots",
     "Inspects rule derivations for readOnly field origins",
     "Invokes native oasdiff for breaking checks",
     "Invokes oasdiff 1.38.0 for native diff",
@@ -517,8 +517,8 @@
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "a9071f4674c61639aa980bf717582ac606dcc00d236170ca1392399ad6230600",
-    "agent-mcp-zh.svg": "b8a8d68cc64f7a003b0b0f653bb41d97f29489ddd456e71c22d3bca3b982dce4",
+    "agent-mcp-en.svg": "f30315107fe0288dd1992e4ba9236a2b01e3d81e04fb0692025b09d8cafdef11",
+    "agent-mcp-zh.svg": "b6502fd705e84ab6fd51a3cca6f1627a85220abfe04d4fef4ced3be43a827182",
     "containers-en.svg": "59d74b0f4d7bffac494606793f72301e41b34fa93aa90cac110f6d2de304be5c",
     "containers-zh.svg": "32984524dbc797dce78ce082bd5b26fb0d8007d88190cac92f7fd1c1a96f0bc2",
     "core-pipeline-en.svg": "9279943337cfb13352a9eb52c9d1dc6e2e87c05678b3299fcd522b3ca97a756b",
@@ -1346,7 +1346,7 @@
       "source": "evidence.desktop-renderer",
       "target": "evidence.libs.evidence-api",
       "kind": "inproc",
-      "title": "Inspects live delivery preview snapshots"
+      "title": "Checks read story generation in integration tests"
     },
     {
       "source": "evidence.desktop-renderer",

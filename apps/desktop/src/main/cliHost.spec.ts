@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import type { EditorSnapshot } from '@evidence/model-session';
 import { remoteProjection } from '../renderer/state/remoteProjection';
 import { workspaceBridge, type workspaceMethods } from '../workspaceBridge';
@@ -146,6 +147,86 @@ it('uses acknowledged snapshots for consecutive edits, restores and local focus'
     expect(projection.view.getDocument().manifest.name).toBe('edit9');
     projection.dispose();
     await supervisor.detach(1);
+  } finally {
+    await supervisor.shutdown();
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 45000);
+
+it('serializes two windows and the MCP bridge while blocking standalone writers', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'owner test '));
+  const supervisor = createCliSupervisor({
+    directory,
+    executable,
+    native,
+    drafts: root,
+  });
+  const compile = () =>
+    spawnSync(executable, [path.join(directory, 'dist', 'cli.js'), 'compile'], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+    });
+  try {
+    const host = await supervisor.start();
+    const { sessionId } = await host.call('workspace.create', {
+      root,
+      name: 'baseline',
+    });
+    const first = await supervisor.attach(1, root, vi.fn()),
+      second = await supervisor.attach(2, root, vi.fn());
+    await host.call('workspace.close', { sessionId });
+    const blocked = compile();
+    expect(blocked.status).toBe(1);
+    expect(blocked.stderr).toContain('WORKSPACE_BUSY');
+    const baseline = (
+      (await supervisor.invoke(1, first.handle, 'workspace.snapshot'))
+        .data as EditorSnapshot
+    ).document;
+    const command = {
+      operator: 'update_model_manifest',
+      input: { name: 'bridge' },
+    };
+    const input = {
+      expectedRevision: 0,
+      operationId: 'bridge-write',
+      request: {
+        operator: command.operator,
+        command,
+        baseline,
+        rationale: 'test',
+      },
+    };
+    await expect(
+      supervisor.invoke(1, first.handle, 'mcp.write', input),
+    ).rejects.toThrow('INVALID_WORKSPACE_METHOD');
+    const receipt = await supervisor.request(
+      1,
+      first.handle,
+      'mcp.write',
+      input,
+    );
+    expect(receipt).toMatchObject({ revision: 1, data: { success: true } });
+    expect(
+      await supervisor.request(1, first.handle, 'mcp.write', input),
+    ).toEqual(receipt);
+    await expect(
+      supervisor.invoke(2, second.handle, 'model.apply', {
+        ...command,
+        expectedRevision: 0,
+        operationId: 'stale',
+      }),
+    ).rejects.toThrow('REVISION_CONFLICT');
+    expect(
+      await supervisor.invoke(2, second.handle, 'model.undo', {
+        expectedRevision: 1,
+        operationId: 'undo',
+      }),
+    ).toMatchObject({ revision: 2 });
+    await supervisor.detach(1);
+    expect(compile().stderr).toContain('WORKSPACE_BUSY');
+    await supervisor.detach(2);
+    expect(compile().status).toBe(0);
   } finally {
     await supervisor.shutdown();
     rmSync(root, { recursive: true, force: true });

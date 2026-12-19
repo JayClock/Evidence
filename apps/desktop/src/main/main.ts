@@ -20,12 +20,11 @@ import { rendererResponse } from './rendererProtocol';
 import { importLoginEnvironment } from './shellEnv';
 
 import { EVIDENCE_MCP_IPC_CHANNELS } from '@evidence/desktop-contracts/mcpIpc';
-import { registerAgentIpc } from './agentIpcHandlers';
+import { createWorkspaceWindows } from './workspaceWindows';
+import { createCliSupervisor } from './cliSupervisor';
 import {
-  createArtifactPipeline,
   createProjectStore,
   RECENT_PROJECTS_FILE,
-  workspaceAgentSessionDirectory,
   createMcpRequestHandler,
   mcpClientConfigs,
   registerMcpIpc,
@@ -79,7 +78,7 @@ const startApplication = async (): Promise<void> => {
   const cliDirectory = app.isPackaged
     ? path.join(process.resourcesPath, 'cli-host')
     : path.resolve(app.getAppPath(), '../../dist/cli-host');
-  let mcpEndpoint: string | undefined;
+
   const cliEntry = path.join(cliDirectory, 'dist', 'cli.js');
   const cipher =
     safeStorage.isEncryptionAvailable() &&
@@ -96,51 +95,60 @@ const startApplication = async (): Promise<void> => {
     version: app.getVersion(),
     environmentReady: loginEnvironment,
   });
-  const artifacts = createArtifactPipeline({
-    fingerprint: projectStore.fingerprint,
-  });
-  const agentIpc = registerAgentIpc({
+  const supervisor = createCliSupervisor({
+    directory: cliDirectory,
+    executable: process.execPath,
+    drafts: path.join(userData, 'drafts'),
+    native:
+      process.env.EVIDENCE_OASDIFF_BIN ??
+      path.join(
+        app.getAppPath(),
+        'resources',
+        process.platform + '-' + process.arch,
+        'oasdiff',
+        process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff',
+      ),
     resolveLaunchSpec: (dir) => aiConfig.resolveLaunchSpec(dir),
-    mcpLaunch: {
-      command: process.execPath,
-      args: [cliEntry, 'mcp', '--stdio', '--bridge'],
-    },
-    mcpEndpoint: () => mcpEndpoint,
-    version: app.getVersion(),
-    sessionDirectoryFor(rootPath, sender) {
-      if (!ownsEditorProject(sender, rootPath))
-        throw new Error('当前窗口未打开此工作区。');
-      return workspaceAgentSessionDirectory(rootPath);
-    },
   });
-
-  const persistence = registerProjectIpc({
+  const persistence = createWorkspaceWindows(
+    supervisor,
+    projectStore,
+    ownsEditorProject,
+  );
+  registerProjectIpc({
+    projects: persistence,
     projectStore,
     preferences,
     closeDashboardFor,
     openEditorWindow,
     ownsProject: ownsEditorProject,
     takeInitialPrompt: takeEditorInitialPrompt,
-    onPersisted: (snapshot, isCurrent, publish) =>
-      artifacts.schedule({ snapshot, isCurrent, publish }),
   });
-  let draining = false;
+  let draining = false,
+    finished = false;
   app.on('before-quit', (event) => {
-    if (!persistence.hasPending() && !artifacts.hasPending() && !draining)
-      return;
+    if (finished) return;
     event.preventDefault();
     if (draining) return;
     draining = true;
-    void persistence.drain().then(async (success) => {
-      if (success) await artifacts.drain();
-      draining = false;
-      if (success) app.quit();
-    });
+    void persistence
+      .drain()
+      .then(async (ok) => {
+        if (ok) {
+          await supervisor.shutdown();
+          finished = true;
+          app.quit();
+        }
+      })
+      .catch(() => console.warn('Workspace shutdown failed'))
+      .finally(() => {
+        draining = false;
+      });
   });
   const storyIpc = registerStoryIpc({
     ownsProject: ownsEditorProject,
   });
-  const aiConfigIpc = registerAiConfigIpc(aiConfig, agentIpc.resetModels);
+  const aiConfigIpc = registerAiConfigIpc(aiConfig, persistence.resetModels);
   app.once('will-quit', () => aiConfigIpc.dispose());
   app.once('will-quit', () => storyIpc.dispose());
   registerDeliveryIpc(ownsEditorProject);
@@ -148,7 +156,7 @@ const startApplication = async (): Promise<void> => {
   registerSettingsIpc({
     ownsProject: ownsEditorProject,
     preferences,
-    regenerate: persistence.regenerate,
+    settings: persistence.settings,
     publishPreferences(snapshot) {
       for (const window of BrowserWindow.getAllWindows())
         if (!window.isDestroyed())
@@ -158,7 +166,6 @@ const startApplication = async (): Promise<void> => {
           );
     },
   });
-  app.once('will-quit', () => agentIpc.dispose());
 
   const runtime = await startMcpBridgeRuntime({
     getActiveContents: () => {
@@ -166,14 +173,10 @@ const startApplication = async (): Promise<void> => {
 
       return active?.webContents ?? null;
     },
-    getSessionContents: agentIpc.sessionContents,
-    commitOperator: (contents, patch, authorize, context) =>
-      context?.sessionToken === undefined
-        ? agentIpc.requestMcpPatch(contents, patch, authorize)
-        : agentIpc.requestSessionPatch(contents, patch, context.sessionToken),
+    commitOperator: persistence.mcpWrite,
     createHandler: ({
       contents,
-      context,
+
       renderer,
       commitOperator,
       capture,
@@ -185,7 +188,7 @@ const startApplication = async (): Promise<void> => {
         capture,
         onCall,
         readSession: contents
-          ? (request) => agentIpc.handleMcpRead(contents, request, context)
+          ? (request) => persistence.mcpRead(contents, request)
           : undefined,
       }),
     publishStatus: (status) => {
@@ -204,7 +207,6 @@ const startApplication = async (): Promise<void> => {
   });
 
   if (runtime !== null) {
-    mcpEndpoint = runtime.endpoint;
     const registration = await synchronizeEvidenceMcpRegistration({
       endpoint: runtime.endpoint,
       token: runtime.token,
@@ -252,9 +254,8 @@ const startApplication = async (): Promise<void> => {
         (item) => item.exists !== false,
       );
       if (latest) {
-        const result = await projectStore.open(latest.rootPath);
-        if (result.success) {
-          await openEditorWindow(result.project.rootPath);
+        {
+          await openEditorWindow(latest.rootPath);
           return;
         }
       }

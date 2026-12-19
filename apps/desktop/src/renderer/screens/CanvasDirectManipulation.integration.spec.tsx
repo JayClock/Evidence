@@ -171,6 +171,7 @@ describe('direct manipulation in the desktop editor', () => {
     expect(edge()).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('dialog')).toBeNull();
     rename('关系名称', '交付验收依据');
+    await act(async () => undefined);
     expect(saved()?.label).toBe('交付验收依据');
     const source = relationActions().getByRole('combobox', {
       name: '起点基数',
@@ -181,6 +182,7 @@ describe('direct manipulation in the desktop editor', () => {
     chooseOption(source, '1');
     chooseOption(source, '1..*');
     chooseOption(target, '0..1');
+    await act(async () => undefined);
     expect(source).toHaveTextContent('1..*');
     expect(target).toHaveTextContent('0..1');
     expect(saved()).toMatchObject({
@@ -191,6 +193,7 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.click(
       relationActions().getByRole('button', { name: '删除关系' }),
     );
+    await act(async () => undefined);
     expect(saved()).toBeUndefined();
     expect(edge()).toBeNull();
     expect(screen.queryByRole('group', { name: '关系操作' })).toBeNull();
@@ -201,14 +204,18 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.click(
       within(notice as HTMLElement).getByRole('button', { name: '撤回' }),
     );
+    await act(async () => undefined);
     expect(saved()?.label).toBe('交付验收依据');
     expect(hit()).toHaveAttribute('points', route);
     fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
+    await act(async () => undefined);
     expect(edge()).toBeNull();
     expect(api.calls.persistence).toHaveLength(7);
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    await act(async () => undefined);
     fireEvent.click(hit());
     fireEvent.keyDown(hit(), { key: 'Delete' });
+    await act(async () => undefined);
     expect(edge()).toBeNull();
     expect(api.calls.persistence).toHaveLength(9);
   });
@@ -232,6 +239,7 @@ describe('direct manipulation in the desktop editor', () => {
     expect(badge).not.toHaveAttribute('tabindex');
     expect(canvas.queryByRole('button', { name: /切换责任角色/ })).toBeNull();
     rename('对象名称', '设备交付请求');
+    await act(async () => undefined);
     const savedRequest = () =>
       api.calls.persistence
         .at(-1)!
@@ -242,9 +250,11 @@ describe('direct manipulation in the desktop editor', () => {
       key: request.key,
     });
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    await act(async () => undefined);
     expect(savedRequest().label).toBe(request.label);
     expect(entityActions().getByText(request.label)).toBeVisible();
     fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
+    await act(async () => undefined);
     expect(savedRequest().label).toBe('设备交付请求');
     expect(entityActions().getByText('设备交付请求')).toBeVisible();
   });
@@ -317,6 +327,7 @@ describe('direct manipulation in the desktop editor', () => {
     );
     expect(api.calls.persistence).toHaveLength(0);
     fireEvent.click(confirm.getByRole('button', { name: '删除对象' }));
+    await act(async () => undefined);
     expect(
       api.calls.persistence
         .at(-1)
@@ -496,6 +507,7 @@ describe('direct manipulation in the desktop editor', () => {
         }),
       );
     });
+    await act(async () => undefined);
     const updated = api.agentMock.liveModel()!.document;
     const summaryBar = screen.getByRole('region', { name: '本轮模型修改' });
     const undo = within(summaryBar).getByRole('button', { name: '撤回本轮' });
@@ -508,6 +520,7 @@ describe('direct manipulation in the desktop editor', () => {
     expect(api.calls.persistence).toHaveLength(3);
     expect(undo).toBeEnabled();
     fireEvent.click(undo);
+    await act(async () => undefined);
     expect(api.agentMock.liveModel()?.document).toEqual(document);
     expect(api.calls.persistence).toHaveLength(4);
     fireEvent.click(proposal);

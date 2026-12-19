@@ -1,5 +1,5 @@
 import { homedir } from 'node:os';
-import { createWorkspaceSettingsService } from '@evidence/desktop-services';
+import type { WorkspaceWindows } from './workspaceWindows';
 import { ipcMain, type WebContents } from 'electron';
 import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/ipc';
 import type {
@@ -22,31 +22,32 @@ const result = async <T>(operation: () => T | Promise<T>) => {
 export function registerSettingsIpc({
   ownsProject,
   preferences,
-  regenerate,
+  settings,
   publishPreferences,
 }: {
   ownsProject: (sender: WebContents, root: string) => boolean;
   preferences: ReturnType<typeof createAppPreferences>;
-  regenerate: (sender: WebContents, root: string) => void;
+  settings: WorkspaceWindows['settings'];
   publishPreferences: (snapshot: AppPreferencesSnapshot) => void;
 }) {
-  const settings = createWorkspaceSettingsService();
-  ipcMain.handle(channels.workspaceSettingsGet, ({ sender }, root: unknown) =>
-    result(() =>
-      settings.readWorkspaceSettings(root, (path) => ownsProject(sender, path)),
-    ),
+  function workspace(
+    sender: WebContents,
+    root: string,
+    input?: WorkspaceSettingsUpdate,
+  ) {
+    return result(() => {
+      if (typeof root !== 'string' || !ownsProject(sender, root))
+        throw Error('当前窗口未打开此工作区。');
+      return settings(sender, root, input);
+    });
+  }
+  ipcMain.handle(channels.workspaceSettingsGet, ({ sender }, root: string) =>
+    workspace(sender, root),
   );
   ipcMain.handle(
     channels.workspaceSettingsUpdate,
     ({ sender }, input: WorkspaceSettingsUpdate) =>
-      result(async () => {
-        const { root, snapshot } = await settings.updateWorkspaceSettings(
-          input,
-          (path) => ownsProject(sender, path),
-        );
-        if (ownsProject(sender, root)) regenerate(sender, root);
-        return snapshot;
-      }),
+      workspace(sender, input?.rootPath, input),
   );
   ipcMain.handle(channels.appPreferencesGet, (_event, legacyLens: unknown) =>
     result(async () => ({

@@ -21,8 +21,8 @@ import {
   createLivePersistence,
   deliverWorkspace,
   workspaceFingerprint,
+  saveWorkspace,
 } from '@evidence/runtime';
-import { createProjectStore } from './projectStoreService.js';
 
 let root: string;
 beforeEach(async () => {
@@ -50,22 +50,21 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
     path.join(workspace.release, 'openapi.json'),
     JSON.stringify(release.openapi),
   );
-  const store = createProjectStore({
-    recentProjectsFile: path.join(root, 'recents.json'),
-    starterModelsDirectory: path.resolve(
-      import.meta.dirname,
-      '../../../../apps/desktop/starter-models',
-    ),
+  const digest = (await workspaceFingerprint(root))!;
+  const pipeline = createArtifactPipeline({
+    fingerprint: workspaceFingerprint,
   });
-  const digest = (await store.fingerprint(root))!;
-  const pipeline = createArtifactPipeline({ fingerprint: store.fingerprint });
   const status = vi.fn();
   let revision = 0;
   const editor = createLivePersistence({
     id: 'editor',
     rootPath: root,
     sourceDigest: digest,
-    write: (model, base) => store.write(root, model, base),
+    write: (model, base) =>
+      saveWorkspace(root, model, base).then((result) => ({
+        success: true as const,
+        ...result,
+      })),
     publish: vi.fn(),
     committed(snapshot) {
       revision = snapshot.revision;
@@ -243,18 +242,13 @@ it('syncs the split release and workflow defaults using the same settings as CLI
     'libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
   );
   const workspace = await initializeWorkspace(root, document);
-  const store = createProjectStore({
-    recentProjectsFile: path.join(root, 'recents.json'),
-    starterModelsDirectory: path.resolve(
-      import.meta.dirname,
-      '../../../../apps/desktop/starter-models',
-    ),
+  const pipeline = createArtifactPipeline({
+    fingerprint: workspaceFingerprint,
   });
-  const pipeline = createArtifactPipeline({ fingerprint: store.fingerprint });
   const snapshot = {
     persistenceId: 'editor',
     revision: 0,
-    sourceDigest: (await store.fingerprint(root))!,
+    sourceDigest: (await workspaceFingerprint(root))!,
     rootPath: root,
     document,
   };

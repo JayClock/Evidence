@@ -1,5 +1,6 @@
 import {
   createEditorProjection,
+  type EditorClient,
   type EditorSnapshot,
   type EditorPort,
 } from '@evidence/model-session';
@@ -48,5 +49,35 @@ export function remoteProjection(
       return receipt;
     },
   };
-  return createEditorProjection(initial, port);
+  const projection = createEditorProjection(initial, port);
+  const client: EditorClient = {
+    ...projection.view,
+    revision: () => projection.state().revision,
+    requestEdit: (command) =>
+      projection.submit({ method: 'model.apply', command }),
+    undo: () => projection.submit({ method: 'model.undo' }),
+    redo: () => projection.submit({ method: 'model.redo' }),
+    restoreCheckpoint: (checkpointId, position = 'before') =>
+      projection.submit({
+        method: 'checkpoint.restore',
+        checkpointId,
+        position,
+      }),
+  };
+  return {
+    ...projection,
+    client,
+    get handle() {
+      return handle;
+    },
+    rebind(nextHandle: string, snapshot: EditorSnapshot) {
+      if (
+        nextHandle === handle ||
+        !isDomainModelDocumentShape(snapshot.document)
+      )
+        throw Error('INVALID_SNAPSHOT');
+      handle = nextHandle;
+      projection.replaceBinding(snapshot);
+    },
+  };
 }

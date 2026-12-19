@@ -39,7 +39,7 @@ export const EVIDENCE_IPC_CHANNELS = {
   saveDraft: 'evidence:project:save-draft',
   showCreateDialog: 'evidence:project:show-create-dialog',
   templates: 'evidence:project:templates',
-  enqueuePersistence: 'evidence:project:enqueue-persistence',
+
   flushPersistence: 'evidence:project:flush-persistence',
   persistenceStatus: 'evidence:project:persistence-status',
   readPersistenceStatus: 'evidence:project:read-persistence-status',
@@ -98,9 +98,12 @@ export interface EvidenceDesktopApi {
       rootPath: string,
       reload?: 'discard-pending',
     ) => Promise<OpenProjectResult>;
-    enqueuePersistence: (
-      input: LivePersistenceInput,
-    ) => Promise<PersistenceResult>;
+    request: (
+      handle: string,
+      method: import('@evidence/protocol').Method,
+      params?: Record<string, unknown>,
+    ) => Promise<unknown>;
+    onRuntimeEvent: (listener: (event: unknown) => void) => () => void;
     flushPersistence: (persistenceId: string) => Promise<PersistenceResult>;
     readPersistenceStatus: (
       persistenceId: string,

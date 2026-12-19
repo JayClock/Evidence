@@ -1,3 +1,4 @@
+import { createWorkspaceSettingsService } from '@evidence/desktop-services';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -42,10 +43,16 @@ beforeEach(async () => {
   workspace = await initializeWorkspace(directory, createEmptyDomainModel());
   regenerate.mockClear();
   publishPreferences.mockClear();
+  const service = createWorkspaceSettingsService();
   registerSettingsIpc({
     ownsProject: (sender, root) => sender === owner && root === workspace.root,
     preferences: createAppPreferences(path.join(directory, 'local'), directory),
-    regenerate,
+    async settings(sender, root, input) {
+      if (!input) return service.readWorkspaceSettings(root, () => true);
+      const value = await service.updateWorkspaceSettings(input, () => true);
+      regenerate(sender, root);
+      return value.snapshot;
+    },
     publishPreferences,
   });
 });

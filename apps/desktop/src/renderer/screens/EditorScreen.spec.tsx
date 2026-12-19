@@ -1918,6 +1918,7 @@ describe('EditorScreen sensors', () => {
     closeWorkbenchDialog('实体总台账');
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
     fireEvent.click(screen.getByRole('button', { name: '撤回本轮' }));
+    await act(async () => undefined);
     expect(api.calls.persistence).toHaveLength(2);
     expect(api.calls.persistence.at(-1)?.document).toEqual(
       createDesktopFixture(),

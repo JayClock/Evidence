@@ -44,6 +44,32 @@ export function createCliSupervisor(options: CliOptions) {
     await host.call('workspace.close', { sessionId: owner.sessionId, discard });
     handles.delete(handle);
   }
+  async function request(
+    windowId: number,
+    handle: string,
+    method: Method,
+    params: Record<string, unknown> = {},
+  ) {
+    const owner = ownerOf(windowId, handle);
+    if ('sessionId' in params) throw Error('INVALID_WORKSPACE_METHOD');
+    const host = await running;
+    if (!host) throw Error('SESSION_CLOSED');
+    const result = await host.call(method, {
+      ...params,
+      sessionId: owner.sessionId,
+    });
+    ownerOf(windowId, handle);
+    if ('sessionId' in result) result.sessionId = handle;
+    if (
+      method === 'workspace.snapshot' &&
+      result.data &&
+      typeof result.data === 'object'
+    )
+      Object.assign(result.data, { sessionId: handle });
+    if (method === 'events.resume' && Array.isArray(result.events))
+      for (const e of result.events) e.params.sessionId = handle;
+    return result;
+  }
   return {
     start,
     async attach(
@@ -61,32 +87,15 @@ export function createCliSupervisor(options: CliOptions) {
       handles.set(handle, { windowId, sessionId: String(sessionId), notify });
       return { ...state, handle };
     },
+    request,
     async invoke(
       windowId: number,
       handle: string,
       method: Method,
       params: Record<string, unknown> = {},
     ) {
-      const owner = ownerOf(windowId, handle);
-      if (!allowed.has(method) || 'sessionId' in params)
-        throw Error('INVALID_WORKSPACE_METHOD');
-      const host = await running;
-      if (!host) throw Error('SESSION_CLOSED');
-      const result = await host.call(method, {
-        ...params,
-        sessionId: owner.sessionId,
-      });
-      ownerOf(windowId, handle);
-      if ('sessionId' in result) result.sessionId = handle;
-      if (
-        method === 'workspace.snapshot' &&
-        result.data &&
-        typeof result.data === 'object'
-      )
-        Object.assign(result.data, { sessionId: handle });
-      if (method === 'events.resume' && Array.isArray(result.events))
-        for (const e of result.events) e.params.sessionId = handle;
-      return result;
+      if (!allowed.has(method)) throw Error('INVALID_WORKSPACE_METHOD');
+      return request(windowId, handle, method, params);
     },
     close,
     async detach(windowId: number) {
