@@ -7,9 +7,10 @@ import { rpcOutput } from './rpcOutput.js';
 const handle = vi.hoisted(() =>
   vi.fn<(request: Request) => Promise<unknown>>(),
 );
+const shutdown = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('@evidence/runtime', async (load) => ({
   ...(await load<typeof import('@evidence/runtime')>()),
-  createRuntimeHost: () => ({ handle, shutdown: async () => undefined }),
+  createRuntimeHost: () => ({ handle, shutdown }),
 }));
 
 it('admits independent RPCs, rejects duplicate IDs and saturation before dispatch, and drains on shutdown', async () => {
@@ -107,4 +108,34 @@ it('unblocks a full output queue when the reader closes', async () => {
   expect(settled.every((r) => r.status === 'rejected')).toBe(true);
   await writer.close();
   expect(lost).toHaveBeenCalledOnce();
+});
+
+it('keeps the transport available for recovery when shutdown cannot save', async () => {
+  shutdown.mockRejectedValueOnce(Error('SOURCE_CHANGED'));
+  handle.mockResolvedValueOnce({
+    sessionId: 'A',
+    revision: 0,
+    sourceDigest: 'digest',
+    data: {},
+  });
+  const input = new PassThrough();
+  const output = new PassThrough();
+  const records: unknown[] = [];
+  output
+    .setEncoding('utf8')
+    .on('data', (frame) => records.push(JSON.parse(frame)));
+  const finished = serve('test', input, output);
+  const write = (id: number, method: string, params: unknown) =>
+    input.write(JSON.stringify({ id, jsonrpc: '2.0', method, params }) + '\n');
+  write(0, 'initialize', { version: VERSION });
+  write(1, 'shutdown', {});
+  write(2, 'workspace.snapshot', { sessionId: 'A' });
+  write(3, 'shutdown', {});
+  input.end();
+  await expect(finished).resolves.toBe(0);
+  expect(records.slice(1)).toMatchObject([
+    { id: 1, error: { message: 'SOURCE_CHANGED' } },
+    { id: 2, result: { sessionId: 'A' } },
+    { id: 3, result: {} },
+  ]);
 });

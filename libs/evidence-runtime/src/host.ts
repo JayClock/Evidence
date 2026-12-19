@@ -148,7 +148,7 @@ export function createRuntimeHost(
   const requests = new WorkspaceQueue();
   const detached = new DetachedWorkspaces();
   let opening = 0;
-  let stopping = false;
+  let stopping: Promise<void> | undefined;
   function emit(
     entry: Entry,
     revision: number,
@@ -879,15 +879,23 @@ export function createRuntimeHost(
   }
   return {
     handle,
-    async shutdown(discard = false) {
-      stopping = true;
-      await requests.drain();
-      const results = await Promise.allSettled([
-        ...Array.from(sessions.values(), (entry) => close(entry, discard)),
-        detached.drain(),
-      ]);
-      for (const result of results)
-        if (result.status === 'rejected') throw result.reason;
+    shutdown(discard = false) {
+      // Shutdown callers share one barrier. If saving fails, the caller with
+      // a live transport can still save a copy, retry, or explicitly discard.
+      return (stopping ??= requests
+        .drain()
+        .then(async () => {
+          const results = await Promise.allSettled([
+            ...Array.from(sessions.values(), (entry) => close(entry, discard)),
+            detached.drain(),
+          ]);
+          for (const result of results)
+            if (result.status === 'rejected') throw result.reason;
+        })
+        .catch((error) => {
+          stopping = undefined;
+          throw error;
+        }));
     },
   };
 }

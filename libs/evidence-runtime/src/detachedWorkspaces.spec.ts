@@ -164,6 +164,9 @@ it('keeps the live editor recoverable when external changes prevent detach', asy
     await expect(call('workspace.detach', { sessionId })).rejects.toThrow(
       'SOURCE_CHANGED',
     );
+    const stop = host.shutdown();
+    expect(host.shutdown()).toBe(stop);
+    await expect(stop).rejects.toThrow('SOURCE_CHANGED');
     await expect(openEditor(root)).rejects.toThrow('WORKSPACE_BUSY');
     expect(
       await call('model.inspect', { sessionId, revision: 0 }),

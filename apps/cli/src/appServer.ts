@@ -217,9 +217,33 @@ export async function serve(
         await send(errorReply(id, -32002, 'NOT_INITIALIZED'));
         continue;
       }
+      const reject = (error: unknown) => {
+        const message = error instanceof Error ? error.message : '';
+        const code =
+          error instanceof EditorError
+            ? error.code
+            : /^[A-Z][A-Z_]+$/.test(message)
+              ? message
+              : message.startsWith('WORKSPACE_BUSY:')
+                ? 'WORKSPACE_BUSY'
+                : 'OPERATION_FAILED';
+        return send(
+          errorReply(
+            id,
+            -32001,
+            code,
+            error instanceof EditorError ? error.currentRevision : undefined,
+          ),
+        );
+      };
       if (request.method === 'shutdown') {
         await drain();
-        await host.shutdown();
+        try {
+          await host.shutdown();
+        } catch (error) {
+          await reject(error);
+          continue;
+        }
         await success({});
         return 0;
       }
@@ -245,23 +269,7 @@ export async function serve(
         try {
           await success(await host.handle(request));
         } catch (error) {
-          const message = error instanceof Error ? error.message : '';
-          const code =
-            error instanceof EditorError
-              ? error.code
-              : /^[A-Z][A-Z_]+$/.test(message)
-                ? message
-                : message.startsWith('WORKSPACE_BUSY:')
-                  ? 'WORKSPACE_BUSY'
-                  : 'OPERATION_FAILED';
-          await send(
-            errorReply(
-              id,
-              -32001,
-              code,
-              error instanceof EditorError ? error.currentRevision : undefined,
-            ),
-          );
+          await reject(error);
         }
       };
       retained += size;
@@ -282,7 +290,9 @@ export async function serve(
     if (automated) process.off('disconnect', writer.lost);
     await drain();
     try {
-      await host.shutdown(true);
+      // A broken pipe can skip the normal EOF path. Attempt persistence before
+      // giving up sessions that can no longer be reached by their parent.
+      await host.shutdown().catch(() => host.shutdown(true));
     } finally {
       await writer.close();
     }
