@@ -1,6 +1,7 @@
 import { watchModelSource, openWorkspace } from '@evidence/model-io';
 import type { ArtifactStatus } from './artifactStatus.js';
 import type { WorkspaceEditor } from './editor.js';
+import { configOf } from './detachedWorkspaces.js';
 import type { WorkspaceOwner } from './workspaceOwner.js';
 import type { PersistedModel } from './livePersistence.js';
 
@@ -13,9 +14,15 @@ export function automateWorkspace(
   const { pipeline } = owner;
   let generation = 0,
     closed = false,
+    detachedConfig: string | undefined,
     artifacts: ArtifactStatus | undefined;
   const check = async () => {
-    if (!closed && !(await editor.checkSource())) generation++;
+    if (
+      !closed &&
+      detachedConfig === undefined &&
+      !(await editor.checkSource())
+    )
+      generation++;
   };
   const watcher = watchModelSource(
     openWorkspace(editor.root).model,
@@ -27,6 +34,7 @@ export function automateWorkspace(
       editor.snapshot();
     if (
       closed ||
+      detachedConfig !== undefined ||
       revision !== persistedRevision ||
       editor.status().kind === 'conflict'
     )
@@ -42,12 +50,22 @@ export function automateWorkspace(
       },
       isCurrent: () =>
         !closed &&
+        (detachedConfig === undefined ||
+          detachedConfig === configOf(editor.root)) &&
         gen === generation &&
         revision === editor.state().revision &&
         editor.status().kind !== 'conflict',
       publish: (status) => {
         artifacts = status;
-        publish(status);
+        if (detachedConfig === undefined) publish(status);
+        else if (
+          status.delivery.kind === 'blocked' ||
+          status.delivery.kind === 'failed'
+        )
+          console.warn(
+            '[artifacts] Detached publication',
+            status.delivery.kind,
+          );
       },
     });
   }
@@ -55,7 +73,24 @@ export function automateWorkspace(
   return {
     schedule,
     status: () => artifacts,
-    drain: pipeline.drain,
+    async detach() {
+      const config = configOf(editor.root);
+      detachedConfig = config;
+      try {
+        await watcher.close();
+      } catch (error) {
+        detachedConfig = undefined;
+        throw error;
+      }
+      return {
+        owner,
+        config,
+        sourceDigest: editor.state().sourceDigest,
+        invalidate() {
+          closed = true;
+        },
+      };
+    },
     async close(discard: boolean) {
       if (discard) closed = true;
       await pipeline.drain();

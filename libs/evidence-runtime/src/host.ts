@@ -8,6 +8,7 @@ import { createWorkspaceAgent, type AgentPorts } from './workspaceAgent.js';
 import { workspaceAgentSessionDirectory } from './agentRuntimeService.js';
 import { WorkspaceOwner, WorkspaceQueue } from './workspaceOwner.js';
 import { workspaceIdentities } from './lease.js';
+import { DetachedWorkspaces } from './detachedWorkspaces.js';
 import { automateWorkspace } from './automation.js';
 import { bindWorkspaceMcp } from './workspaceMcp.js';
 import type { EvidenceMcpAppRequest, McpPatchInput } from '@evidence/mcp';
@@ -145,6 +146,7 @@ export function createRuntimeHost(
   const sessions = new Map<string, Entry>();
   const roots = new Map<string, Entry>();
   const requests = new WorkspaceQueue();
+  const detached = new DetachedWorkspaces();
   let opening = 0;
   let stopping = false;
   function emit(
@@ -184,10 +186,12 @@ export function createRuntimeHost(
       current.clients++;
       return current.editor.state();
     }
-    if (sessions.size + opening >= 64) throw Error('SESSION_LIMIT');
-    const owner = readOnly ? undefined : new WorkspaceOwner(real);
+    if (sessions.size + opening + detached.size >= 64)
+      throw Error('SESSION_LIMIT');
+    let owner: WorkspaceOwner | undefined;
     opening++;
     try {
+      if (!readOnly) owner = await detached.acquire(real);
       const editor = await openEditor(real, {
         readOnly,
         owner,
@@ -235,6 +239,7 @@ export function createRuntimeHost(
       sessions.set(editor.state().sessionId, entry);
       return editor.state();
     } catch (error) {
+      await owner?.pipeline.drain();
       owner?.release();
       throw error;
     } finally {
@@ -248,7 +253,7 @@ export function createRuntimeHost(
     chain.controller.abort();
     await chain.session.close();
   }
-  async function close(entry: Entry, discard = false) {
+  async function close(entry: Entry, discard = false, detach = false) {
     for (const task of entry.tasks.values()) task.controller.abort();
     for (const id of entry.chains.keys()) await stopChain(entry, id);
     await Promise.allSettled(
@@ -256,13 +261,24 @@ export function createRuntimeHost(
     );
     await entry.agent?.close();
     entry.agent = undefined;
-    if (!discard) await entry.editor.flush();
-    await entry.automation?.close(discard);
+    if (!discard) {
+      await entry.editor.flush();
+      if (entry.owner && !(await entry.editor.checkSource()))
+        throw new EditorError('SOURCE_CHANGED', entry.editor.state().revision);
+    }
+    const pending =
+      detach && !discard && entry.automation
+        ? await entry.automation.detach()
+        : undefined;
+    if (!pending) await entry.automation?.close(discard);
     entry.mcp?.close();
-    await entry.editor.close(discard);
+    // Flush has succeeded or the caller explicitly discarded. Stop the editor
+    // before freeing its session, without a second flush after watcher teardown.
+    await entry.editor.close(true);
     sessions.delete(entry.editor.state().sessionId);
     roots.delete(entry.identity);
-    entry.owner?.release();
+    if (pending) detached.retire(entry.editor.root, pending);
+    else entry.owner?.release();
   }
   function start(
     entry: Entry,
@@ -525,10 +541,14 @@ export function createRuntimeHost(
         });
       case 'workspace.flush':
         return editor.flush();
-      case 'workspace.close':
+      case 'workspace.detach':
+      case 'workspace.close': {
+        const detach = request.method === 'workspace.detach';
+        if (detach && !options.automated) throw Error('METHOD_NOT_FOUND');
         if (entry.clients > 1) entry.clients--;
-        else await close(entry, request.params.discard);
+        else await close(entry, request.params.discard, detach);
         return {};
+      }
       case 'events.resume': {
         const { after } = request.params;
         const snapshotRequired =
@@ -862,7 +882,12 @@ export function createRuntimeHost(
     async shutdown(discard = false) {
       stopping = true;
       await requests.drain();
-      for (const entry of sessions.values()) await close(entry, discard);
+      const results = await Promise.allSettled([
+        ...Array.from(sessions.values(), (entry) => close(entry, discard)),
+        detached.drain(),
+      ]);
+      for (const result of results)
+        if (result.status === 'rejected') throw result.reason;
     },
   };
 }

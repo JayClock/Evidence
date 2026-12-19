@@ -84,3 +84,15 @@ it('preserves order with slow output', async () => {
     Array.from({ length: 3000 }, (_, i) => i),
   );
 }, 15000);
+
+it('keeps workspace.detach unavailable on the public stdio channel', async () => {
+  const { child, finish } = start();
+  child.stdin.end(
+    hello +
+      frame(1, 'workspace.detach', { sessionId: 's' }) +
+      frame(2, 'shutdown'),
+  );
+  const [ready, detached] = await finish();
+  expect(ready.result.capabilities).not.toContain('workspace.detach');
+  expect(detached.error.data.code).toBe('METHOD_NOT_FOUND');
+});

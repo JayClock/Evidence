@@ -77,6 +77,7 @@ export async function serve(
   // Electron uses a separate inherited IPC pipe for launch material. No launch
   // parameters or credentials are accepted by the public JSON-RPC transport.
   const automated = process.env.EVIDENCE_DESKTOP_HOST === '1' && !!process.send;
+  let supported = capabilities;
   const agent = agentPorts();
   function privateRequest<T>(fields: Record<string, unknown>, code: string) {
     return new Promise<T>((resolve, reject) => {
@@ -201,10 +202,12 @@ export async function serve(
           await send(errorReply(id, -32000, 'BUILD_MISMATCH'));
           continue;
         }
+        if (automated && request.params.version.minor >= 1)
+          supported = [...capabilities, 'workspace.detach'];
         await success({
           version: VERSION,
           buildId,
-          capabilities,
+          capabilities: supported,
           maxFrameBytes: MAX_FRAME_BYTES,
         });
         initialized = true;
@@ -220,14 +223,15 @@ export async function serve(
         await success({});
         return 0;
       }
-      if (!capabilities.includes(request.method)) {
+      if (!supported.includes(request.method)) {
         await send(errorReply(id, -32601, 'METHOD_NOT_FOUND'));
         continue;
       }
       const control =
         request.method === 'agent.cancel' ||
         request.method === 'task.cancel' ||
-        request.method === 'workspace.close';
+        request.method === 'workspace.close' ||
+        request.method === 'workspace.detach';
       const size = bytes.length;
       // Leave room for cancellation/close even if a caller floods the work queue.
       if (

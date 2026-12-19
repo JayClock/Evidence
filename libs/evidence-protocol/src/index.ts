@@ -1,7 +1,7 @@
 import { AgentTurnFocusSchema, CanvasSelectionSchema } from './agent.js';
 import { z } from 'zod';
 
-export const VERSION = { major: 1, minor: 0 } as const;
+export const VERSION = { major: 1, minor: 1 } as const;
 export const MAX_FRAME_BYTES = 4 * 1024 * 1024;
 const id = z
   .string()
@@ -91,6 +91,10 @@ export const parameters = {
   }),
   'workspace.snapshot': z.strictObject(session),
   'workspace.flush': z.strictObject(session),
+  'workspace.detach': z.strictObject({
+    ...session,
+    discard: z.boolean().optional(),
+  }),
   'workspace.close': z.strictObject({
     ...session,
     discard: z.boolean().optional(),
@@ -326,6 +330,7 @@ export function parseResponse(input: unknown, request: Request) {
       state.parse(response.result);
     else if (
       request.method === 'shutdown' ||
+      request.method === 'workspace.detach' ||
       request.method === 'workspace.close'
     )
       empty.parse(response.result);
