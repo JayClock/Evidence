@@ -4,47 +4,14 @@ import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createEmptyDomainModel } from '@evidence/schema';
 import { commitModelDirectory, openWorkspace } from '@evidence/model-io';
-import { parseRequest, type Method } from '@evidence/protocol';
-import { createRuntimeHost } from './host.js';
+import { fixture, pausePublication } from '../tests/publication.js';
 import { openEditor } from './editor.js';
-import { Publication } from './workspaceOwner.js';
 import { createWorkspace, readWorkspaceSnapshot } from './workspaces.js';
 
 async function setup() {
   const root = mkdtempSync(path.join(tmpdir(), 'detached-'));
   await createWorkspace(root, createEmptyDomainModel({ name: 'example' }));
   return root;
-}
-function fixture() {
-  const notify = vi.fn();
-  const host = createRuntimeHost(notify, { automated: true });
-  let id = 0;
-  const call = (method: Method, params: unknown) =>
-    host.handle(
-      parseRequest({ jsonrpc: '2.0', method, params, id: ++id }),
-    ) as Promise<Record<string, unknown>>;
-  return { notify, host, call };
-}
-function pausePublication(inside = false) {
-  const pause = Promise.withResolvers<void>();
-  const reached = Promise.withResolvers<void>();
-  const original = Publication.prototype.publish;
-  vi.spyOn(Publication.prototype, 'publish').mockImplementationOnce(
-    async function (this: Publication, commit) {
-      const barrier = async () => {
-        reached.resolve();
-        await pause.promise;
-      };
-      if (inside)
-        return original.call(this, async () => {
-          await barrier();
-          return commit();
-        });
-      await barrier();
-      return original.call(this, commit);
-    },
-  );
-  return { reached: reached.promise, resume: () => pause.resolve() };
 }
 afterEach(() => {
   vi.restoreAllMocks();
