@@ -29,133 +29,144 @@ function skipped(
   }));
 }
 
-export async function runPlaywrightSuite(
+export async function preparePlaywrightSuite(
   projection: SuiteProjection,
   options: PlaywrightRunOptions,
-): Promise<StepExecutionResult[]> {
+): Promise<() => Promise<StepExecutionResult[]>> {
   const { stages, ancestors } = planRun(projection, options);
-  if (!stages.length) return [];
-  const { request: requestFactory } = await import('@playwright/test');
   const { targetUrl, stubContract, openApi, concurrency } = options;
   const prepared = prepareStubContract(
     stubContract,
     projection.execution.acceptance.ownership.rejectionStatus,
   );
-  const controller = new AbortController();
-  const signal = options.signal
-    ? AbortSignal.any([options.signal, controller.signal])
-    : controller.signal;
-  let inspector: ReturnType<typeof createSuiteDrift> | undefined;
-  let bailReason: string | undefined;
-  const reports = new Map<number, StepExecutionResult[]>();
-  const completed = projection.flows.map(() =>
-    Promise.withResolvers<string | undefined>(),
+  await prepared?.getBackend();
+  const inspectDrift = await createSuiteDrift(
+    projection,
+    openApi ?? stubContract?.document,
   );
-  const byTier = Map.groupBy(
-    projection.flows.entries(),
-    ([, flow]) => flow.tier,
-  );
+  const { request: requestFactory } = await import('@playwright/test');
+  return async () => {
+    const controller = new AbortController();
+    const signal = options.signal
+      ? AbortSignal.any([options.signal, controller.signal])
+      : controller.signal;
 
-  async function execute(flow: SuiteFlow): Promise<StepExecutionResult[]> {
-    const inspectDrift = await (inspector ??= createSuiteDrift(
-      projection,
-      openApi ?? stubContract?.document,
-    ));
-    signal.throwIfAborted();
-    const evidenceIds = new Map<string, string>();
-    const stubs = await startContractStubs(prepared, flow, evidenceIds);
-    try {
-      const request = await requestFactory.newContext();
-      try {
-        const steps = await executeFlow(
-          flow,
-          { ...options, inspectDrift, execution: projection.execution, signal },
-          request,
-          stubs,
-          evidenceIds,
-          () => requestFactory.newContext(),
-        );
-        // Retain the JSON shape of the step evidence returned by the runner.
-        return JSON.parse(JSON.stringify(steps)) as StepExecutionResult[];
-      } finally {
-        await request.dispose();
-      }
-    } finally {
-      await stubs.close();
-    }
-  }
-
-  for (const { tier, workers, bail } of stages) {
-    if (signal.aborted) break;
-    const entries = byTier.get(tier) ?? [];
-    let cursor = 0;
-    const work = async () => {
-      while (!signal.aborted && cursor < entries.length) {
-        const [index, flow] = entries[cursor++]!;
-        let failure: string | undefined;
-        try {
-          const ancestor = ancestors[index];
-          failure =
-            ancestor === undefined
-              ? undefined
-              : await completed[ancestor]!.promise;
-          if (signal.aborted) return;
-          if (failure !== undefined) {
-            reports.set(
-              index,
-              skipped(flow, targetUrl, `upstream failed: ${failure}`),
-            );
-            continue;
-          }
-          const started = performance.now();
-          let steps: StepExecutionResult[];
-          try {
-            steps = await execute(flow);
-          } catch (error) {
-            const [first, ...rest] = skipped(
-              flow,
-              targetUrl,
-              `upstream step failed: ${flow.steps[0]?.ref}`,
-            );
-            steps = [
-              {
-                ...first!,
-                skipped: false,
-                skipReason: undefined,
-                errored: true,
-                durationMs: Math.round(performance.now() - started),
-                failureDetails:
-                  error instanceof Error ? error.message : String(error),
-              },
-              ...rest,
-            ];
-          }
-          if (signal.aborted) return;
-          reports.set(index, steps);
-          if (steps.some(({ passed, skipped }) => !passed && !skipped)) {
-            failure = flow.id;
-            if (bail) {
-              bailReason = `stage ${tier} failed: ${flow.id}`;
-              controller.abort();
-            }
-          }
-        } finally {
-          completed[index]!.resolve(failure);
-        }
-      }
-    };
-    await Promise.all(
-      Array.from(
-        {
-          length: Math.min(entries.length, concurrency, workers ?? concurrency),
-        },
-        work,
-      ),
+    let bailReason: string | undefined;
+    const reports = new Map<number, StepExecutionResult[]>();
+    const completed = projection.flows.map(() =>
+      Promise.withResolvers<string | undefined>(),
     );
-  }
-  return projection.flows.flatMap(
-    (flow, index) =>
-      reports.get(index) ??
-      skipped(flow, targetUrl, bailReason ?? 'Acceptance run cancelled'),
-  );
+    const byTier = Map.groupBy(
+      projection.flows.entries(),
+      ([, flow]) => flow.tier,
+    );
+
+    async function execute(flow: SuiteFlow): Promise<StepExecutionResult[]> {
+      signal.throwIfAborted();
+      const evidenceIds = new Map<string, string>();
+      const stubs = await startContractStubs(prepared, flow, evidenceIds);
+      try {
+        const request = await requestFactory.newContext();
+        try {
+          const steps = await executeFlow(
+            flow,
+            {
+              ...options,
+              inspectDrift,
+              execution: projection.execution,
+              signal,
+            },
+            request,
+            stubs,
+            evidenceIds,
+            () => requestFactory.newContext(),
+          );
+          // Retain the JSON shape of the step evidence returned by the runner.
+          return JSON.parse(JSON.stringify(steps)) as StepExecutionResult[];
+        } finally {
+          await request.dispose();
+        }
+      } finally {
+        await stubs.close();
+      }
+    }
+
+    for (const { tier, workers, bail } of stages) {
+      if (signal.aborted) break;
+      const entries = byTier.get(tier) ?? [];
+      let cursor = 0;
+      const work = async () => {
+        while (!signal.aborted && cursor < entries.length) {
+          const [index, flow] = entries[cursor++]!;
+          let failure: string | undefined;
+          try {
+            const ancestor = ancestors[index];
+            failure =
+              ancestor === undefined
+                ? undefined
+                : await completed[ancestor]!.promise;
+            if (signal.aborted) return;
+            if (failure !== undefined) {
+              reports.set(
+                index,
+                skipped(flow, targetUrl, `upstream failed: ${failure}`),
+              );
+              continue;
+            }
+            const started = performance.now();
+            let steps: StepExecutionResult[];
+            try {
+              steps = await execute(flow);
+            } catch (error) {
+              const [first, ...rest] = skipped(
+                flow,
+                targetUrl,
+                `upstream step failed: ${flow.steps[0]?.ref}`,
+              );
+              steps = [
+                {
+                  ...first!,
+                  skipped: false,
+                  skipReason: undefined,
+                  errored: true,
+                  durationMs: Math.round(performance.now() - started),
+                  failureDetails:
+                    error instanceof Error ? error.message : String(error),
+                },
+                ...rest,
+              ];
+            }
+            if (signal.aborted) return;
+            reports.set(index, steps);
+            if (steps.some(({ passed, skipped }) => !passed && !skipped)) {
+              failure = flow.id;
+              if (bail) {
+                bailReason = `stage ${tier} failed: ${flow.id}`;
+                controller.abort();
+              }
+            }
+          } finally {
+            completed[index]!.resolve(failure);
+          }
+        }
+      };
+      await Promise.all(
+        Array.from(
+          {
+            length: Math.min(
+              entries.length,
+              concurrency,
+              workers ?? concurrency,
+            ),
+          },
+          work,
+        ),
+      );
+    }
+    return projection.flows.flatMap(
+      (flow, index) =>
+        reports.get(index) ??
+        skipped(flow, targetUrl, bailReason ?? 'Acceptance run cancelled'),
+    );
+  };
 }

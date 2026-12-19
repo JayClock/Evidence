@@ -12,9 +12,13 @@ import {
   type SuiteSelection,
 } from '../suite/selection.js';
 import type { DriftIssue } from './driftInspector.js';
-import { runPlaywrightSuite } from './playwright/runSuite.js';
+import { compactCanonicalJson, digestBytes } from '@evidence/schema';
+import { preparePlaywrightSuite } from './playwright/runSuite.js';
 import { sliceFlow } from './flowIsolation.js';
-import { loadStubContracts } from './stubs/loadStubContracts.js';
+import {
+  loadStubContracts,
+  type StubContract,
+} from './stubs/loadStubContracts.js';
 import { webUrl } from './webUrl.js';
 import {
   authHeaders,
@@ -22,7 +26,11 @@ import {
   parseAuthProfiles,
   type AuthProfiles,
 } from './authProfiles.js';
-export { parseAuthProfiles, type AuthProfiles } from './authProfiles.js';
+export {
+  authProfilesEnv,
+  parseAuthProfiles,
+  type AuthProfiles,
+} from './authProfiles.js';
 export type { StubContract } from './stubs/loadStubContracts.js';
 export type { AcceptanceGate } from '../suite/selection.js';
 export type { DriftIssue } from './driftInspector.js';
@@ -119,13 +127,67 @@ export function validateAsOf(value: string): string {
   return value;
 }
 
-/** Select flows and run their HTTP steps in isolated Playwright API tests. */
+// Temporary adapter for the existing CLI and disk fixtures during migration.
 export async function runAcceptanceSuite(
   options: AcceptanceRunOptions,
 ): Promise<AcceptanceRunReport> {
   options.signal?.throwIfAborted();
   const suitePath = path.resolve(options.suitePath);
   const current = await readAcceptanceSuite(suitePath);
+  const root = options.workspaceRoot ?? path.resolve(suitePath, '../..');
+  const side = async (suite: SuiteProjection, root: string) => {
+    const openApi = readPublishedContract(root);
+    const stubSource =
+      options.scope && openApi
+        ? await loadStubContracts(
+            root,
+            [
+              ...new Set(
+                suite.flows.flatMap((f) => f.steps.map((s) => s.contextRef)),
+              ),
+            ],
+            suite.modelId,
+          )
+        : undefined;
+    return { suite, openApi, stubSource };
+  };
+  const prepared = await prepareAcceptanceSuite({
+    ...options,
+    suitePath,
+    authProfiles:
+      options.authProfiles ?? parseAuthProfiles(process.env[authProfilesEnv]),
+    current: await side(current, root),
+    baseline:
+      options.baseline &&
+      (await side(options.baseline, options.baselineWorkspaceRoot ?? root)),
+  });
+  return prepared.execute();
+}
+
+export interface AcceptanceSide {
+  readonly suite: SuiteProjection;
+  readonly openApi?: object;
+  readonly stubSource?: Omit<StubContract, 'contextIds'>;
+}
+export interface PreparedAcceptanceOptions
+  extends Omit<
+    AcceptanceRunOptions,
+    'workspaceRoot' | 'baselineWorkspaceRoot' | 'baseline'
+  > {
+  readonly current: AcceptanceSide;
+  readonly baseline?: AcceptanceSide;
+}
+export interface PreparedAcceptance {
+  readonly selectionDigest: string;
+  execute(): Promise<AcceptanceRunReport>;
+}
+/** Resolve every executable input, including validators, before the caller's last revision check. */
+export async function prepareAcceptanceSuite(
+  options: PreparedAcceptanceOptions,
+): Promise<PreparedAcceptance> {
+  options.signal?.throwIfAborted();
+  const { suitePath, signal, preflight } = options;
+  const current = options.current.suite;
   const { acceptance } = current.execution;
   const targetUrl = validateTargetUrl(
     options.targetUrl ?? acceptance.targetHost,
@@ -150,8 +212,6 @@ export async function runAcceptanceSuite(
       validateTargetUrl(url),
     ]),
   );
-  const root = options.workspaceRoot ?? path.resolve(suitePath, '../..');
-  const baselineRoot = options.baselineWorkspaceRoot ?? root;
   const slice = (suite: typeof current) =>
     scope
       ? {
@@ -170,11 +230,12 @@ export async function runAcceptanceSuite(
         }
       : suite;
   const currentSlice = slice(current);
-  const baseline = options.baseline && slice(options.baseline);
+  const baseline = options.baseline && slice(options.baseline.suite);
   const regression = options.gate === 'regression' && !!baseline;
   if (scope && !(regression ? baseline : currentSlice).flows.length)
     throw new Error(`No acceptance steps for scope '${scope}'`);
-  const lineage = regression ? options.baseline!.flows : current.flows;
+  const side = regression ? options.baseline! : options.current;
+  const lineage = side.suite.flows;
   const parents = new Map(
     lineage.map(({ id, parentFlowId }) => [id, parentFlowId]),
   );
@@ -207,17 +268,41 @@ export async function runAcceptanceSuite(
     rule_counterexample: { passed: 0, total: 0 },
     derived: { passed: 0, total: 0 },
   };
+  const strictDrift = options.strictDrift ?? !acceptance.allowDrift;
+  const selectionDigest = digestBytes(
+    compactCanonicalJson({
+      flows: projection.flows.map((flow) => [
+        flow.id,
+        flow.steps.map((step) => step.ref),
+      ]),
+      gate: options.gate,
+      scope,
+      asOf,
+      targetUrl,
+      stubMap: Object.fromEntries(stubMap),
+      timeoutMs,
+      concurrency,
+      strictDrift,
+      stages: projection.stages.map((stage) => ({
+        ...stage,
+        bailOnFailure: options.bail ?? stage.bailOnFailure,
+      })),
+    }),
+  );
   if (!selectedFlowCount)
     return {
-      ...summary,
-      passed: true,
-      totalDurationMs: 0,
-      steps: [],
-      tiers,
-      origins,
-      emptyReason: options.tiers?.length
-        ? 'No acceptance flows in the selected tiers.'
-        : 'No incremental flows; baseline and current acceptance requirements are identical.',
+      selectionDigest,
+      execute: async () => ({
+        ...summary,
+        passed: true,
+        totalDurationMs: 0,
+        steps: [],
+        tiers,
+        origins,
+        emptyReason: options.tiers?.length
+          ? 'No acceptance flows in the selected tiers.'
+          : 'No incremental flows; baseline and current acceptance requirements are identical.',
+      }),
     };
   if (
     asOf !== undefined &&
@@ -225,7 +310,7 @@ export async function runAcceptanceSuite(
   )
     throw new Error('--as-of requires acceptance.clockHeader.');
   const profiles =
-    options.authProfiles ?? parseAuthProfiles(process.env[authProfilesEnv]);
+    options.authProfiles && structuredClone(options.authProfiles);
   for (const flow of projection.flows) {
     for (const step of flow.steps) {
       if (scope && step.contextRef !== scope && !stubMap.has(step.contextRef))
@@ -261,19 +346,25 @@ export async function runAcceptanceSuite(
       }
     }
   }
-  const stubContract = await loadStubContracts(
-    regression ? baselineRoot : root,
-    [...external],
-    projection.modelId,
-  );
-  const openApi = stubContract
-    ? undefined
-    : readPublishedContract(regression ? baselineRoot : root);
+  const { stubSource, openApi } = side;
+  if (
+    external.size &&
+    (!stubSource ||
+      !openApi ||
+      stubSource.model.manifest.id !== projection.modelId ||
+      [...external].some(
+        (id) => !stubSource.routes.some((route) => route.contextRef === id),
+      ))
+  )
+    throw Error(
+      'Cannot load the stub contract. Run evidence export --openapi or supply --stub-map.',
+    );
+  const stubContract =
+    external.size && stubSource
+      ? { ...stubSource, contextIds: [...external] }
+      : undefined;
   options.signal?.throwIfAborted();
-  await options.preflight?.();
-  options.signal?.throwIfAborted();
-  const started = performance.now();
-  const steps = await runPlaywrightSuite(projection, {
+  const run = await preparePlaywrightSuite(projection, {
     signal: options.signal,
     authProfiles: profiles,
     openApi,
@@ -282,33 +373,46 @@ export async function runAcceptanceSuite(
     concurrency,
     bail: options.bail,
     parents,
-    strictDrift: options.strictDrift ?? !acceptance.allowDrift,
+    strictDrift,
     stubMap,
     stubContract,
     ...(asOf && { asOf }),
     ...(scope && { scope }),
   });
-  options.signal?.throwIfAborted();
-  const outcomes = new Map<string, 'passed' | 'failed' | 'skipped'>();
-  for (const step of steps) {
-    if (outcomes.get(step.flow) === 'failed') continue;
-    if (!step.skipped)
-      outcomes.set(step.flow, step.passed ? 'passed' : 'failed');
-    else if (!outcomes.has(step.flow)) outcomes.set(step.flow, 'skipped');
-  }
-  for (const flow of projection.flows) {
-    const outcome = outcomes.get(flow.id)!;
-    tiers[flow.tier].total++;
-    tiers[flow.tier][outcome]++;
-    origins[flow.origin].total++;
-    if (outcome === 'passed') origins[flow.origin].passed++;
-  }
+  let startedOnce = false;
   return {
-    ...summary,
-    tiers,
-    origins,
-    steps,
-    passed: steps.every((step) => step.passed || step.skipped),
-    totalDurationMs: Math.round(performance.now() - started),
+    selectionDigest,
+    async execute() {
+      if (startedOnce) throw Error('Acceptance execution already started');
+      startedOnce = true;
+      signal?.throwIfAborted();
+      await preflight?.();
+      signal?.throwIfAborted();
+      const started = performance.now();
+      const steps = await run();
+      signal?.throwIfAborted();
+      const outcomes = new Map<string, 'passed' | 'failed' | 'skipped'>();
+      for (const step of steps) {
+        if (outcomes.get(step.flow) === 'failed') continue;
+        if (!step.skipped)
+          outcomes.set(step.flow, step.passed ? 'passed' : 'failed');
+        else if (!outcomes.has(step.flow)) outcomes.set(step.flow, 'skipped');
+      }
+      for (const flow of projection.flows) {
+        const outcome = outcomes.get(flow.id)!;
+        tiers[flow.tier].total++;
+        tiers[flow.tier][outcome]++;
+        origins[flow.origin].total++;
+        if (outcome === 'passed') origins[flow.origin].passed++;
+      }
+      return {
+        ...summary,
+        tiers,
+        origins,
+        steps,
+        passed: steps.every((step) => step.passed || step.skipped),
+        totalDurationMs: Math.round(performance.now() - started),
+      };
+    },
   };
 }

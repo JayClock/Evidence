@@ -32,7 +32,11 @@ import {
 import { readAcceptanceSuite } from '../suite/io.js';
 import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 import { renderRunnerFixture } from '../../tests/support/renderRunnerFixture.js';
-import { runAcceptanceSuite, validateAsOf } from './index.js';
+import {
+  runAcceptanceSuite,
+  prepareAcceptanceSuite,
+  validateAsOf,
+} from './index.js';
 import { createFlowExecutor } from './playwright/flowSteps.js';
 import { startContractStubs } from './stubs/stubServer.js';
 import { runScopedStubFixture } from '../../tests/support/scopedStubFixture.js';
@@ -1158,4 +1162,66 @@ it('aborts an in-flight HTTP acceptance run without issuing another request', as
     },
   );
   expect(requests).toBe(1);
+});
+
+it('prepares independent response validators with the same schema ID and executes once after disk input is removed', async () => {
+  const endpoints = ['/inquiries', '/commodity-orders'];
+  const calls: string[] = [];
+  const openApi = {
+    openapi: '3.1.0',
+    info: { title: 'Input snapshot', version: '1' },
+    paths: Object.fromEntries(
+      endpoints.map((path, i) => [
+        path,
+        {
+          post: {
+            responses: {
+              201: {
+                description: 'Created',
+                content: {
+                  'application/hal+json': {
+                    schema: {
+                      $id: 'https://example.invalid/smoke-response',
+                      not: i === 0 ? {} : { type: 'object' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ]),
+    ),
+  };
+  await fixture(
+    endpoints.map((path) =>
+      request({ ref: path, route: { path, method: 'POST' }, status: 201 }),
+    ),
+    (req, res) => {
+      calls.push(req.url!);
+      res
+        .writeHead(201, {
+          'content-type': 'application/hal+json',
+          location: req.url!,
+        })
+        .end(JSON.stringify({ _links: { self: { href: req.url! } } }));
+    },
+    async (options, suite) => {
+      const prepared = await prepareAcceptanceSuite({
+        ...options,
+        current: { suite, openApi },
+        strictDrift: false,
+      });
+      await rm(options.suitePath, { recursive: true });
+      expect(calls).toEqual([]);
+      const result = await prepared.execute();
+      expect(calls).toEqual(endpoints);
+      for (const step of result.steps)
+        expect(step.driftIssues).toContainEqual(
+          expect.objectContaining({ keyword: 'not' }),
+        );
+      await expect(prepared.execute()).rejects.toThrow('already started');
+      expect(calls).toEqual(endpoints);
+    },
+  );
 });
