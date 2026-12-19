@@ -1059,7 +1059,8 @@ it('follows a named HAL result across contract-backed dependency stubs', async (
       activity: '签署处理合同',
       asOf: EXAMPLE_AS_OF,
       basedOn: ['payment-request#requested'],
-      values: { id: 'gateway-agreement', signed_at: EXAMPLE_AS_OF },
+      values: { id: 'gateway-agreement' },
+      expect: { '$.signed_at': EXAMPLE_AS_OF },
     },
     {
       id: 'processor-requested',
@@ -1071,8 +1072,10 @@ it('follows a named HAL result across contract-backed dependency stubs', async (
       basedOn: ['processor-signed'],
       values: {
         id: 'gateway-request',
-        started_at: EXAMPLE_AS_OF,
-        expired_at: '2026-04-01T10:00:00Z',
+      },
+      expect: {
+        '$.started_at': EXAMPLE_AS_OF,
+        '$.expired_at': '2026-04-01T10:00:00Z',
       },
     },
     {
@@ -1086,7 +1089,9 @@ it('follows a named HAL result across contract-backed dependency stubs', async (
       values: {
         id: 'gateway-result',
         proof_id: 'payment-proof',
-        confirmed_at: EXAMPLE_AS_OF,
+      },
+      expect: {
+        '$.confirmed_at': EXAMPLE_AS_OF,
       },
     },
   );

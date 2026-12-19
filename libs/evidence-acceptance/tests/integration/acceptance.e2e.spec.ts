@@ -306,8 +306,10 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
       activity: id,
       values: {
         id,
-        started_at: '2026-03-31T10:00:00Z',
-        expired_at: '2026-04-01T10:00:00Z',
+      },
+      expect: {
+        '$.started_at': '2026-03-31T10:00:00Z',
+        '$.expired_at': '2026-04-01T10:00:00Z',
       },
     });
   }
