@@ -3,8 +3,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createMcpBearerToken, TOOL_NAMES } from '@evidence/mcp';
 import { expect, it, vi } from 'vitest';
-import { startMcpBridgeRuntime } from './mcpBridgeRuntime.js';
-import { createMcpRequestHandler } from './mcpRequestHandler.js';
+import { startMcpBridgeRuntime } from './bridgeRuntime.js';
+import { createMcpRequestHandler } from './requestHandler.js';
 
 const appState = {
   isRunning: true,

@@ -57,6 +57,151 @@ test('fails a rendered desktop chunk containing the CLI writer', () => {
       },
     },
   });
-  checkDesktopBundle(bundle('native'));
+  for (const name of ['native', 'localConfig', 'starterModels']) {
+    checkDesktopBundle(bundle(name), 'main');
+    assert.throws(() => checkDesktopBundle(bundle(name)), /workspace writer/);
+    assert.throws(
+      () => checkDesktopBundle(bundle(name), 'preload'),
+      /workspace writer/,
+    );
+  }
+  assert.throws(
+    () => checkDesktopBundle(bundle('editor'), 'main'),
+    /workspace writer/,
+  );
+
   assert.throws(() => checkDesktopBundle(bundle('editor')), /workspace writer/);
+});
+const root = 'libs/desktop/native/src/';
+const catalog = root + 'projects/projectCatalog.ts';
+const main = 'apps/desktop/src/main/main.ts';
+test('only main can name Native entries, including type and lazy imports', () => {
+  for (const part of ['config', 'projects', 'ai', 'mcp']) {
+    const pkg = "'@evidence/desktop-native/" + part + "'";
+    checkSource(main, 'import {value as local} from ' + pkg);
+    for (const file of [
+      renderer,
+      'apps/desktop/src/preload/index.ts',
+      'libs/desktop/feature-story/src/index.ts',
+      'libs/desktop/contracts/src/index.ts',
+      catalog,
+    ]) {
+      for (const source of [
+        'import type {T} from ' + pkg,
+        'export {value} from ' + pkg,
+        'type T = import(' + pkg + ').T',
+        'import(' + pkg + ')',
+        'require(' + pkg + ')',
+      ])
+        assert.throws(() => checkSource(file, source), /Native entry/);
+    }
+  }
+  for (const path of ['', '/src/config/index.ts', '/mcp/bridgeRuntime'])
+    assert.throws(
+      () =>
+        checkSource(
+          main,
+          "import {x} from '@evidence/desktop-native" + path + "'",
+        ),
+      /Native entry/,
+    );
+  assert.throws(
+    () =>
+      checkSource(
+        renderer,
+        "import '../../../../libs/desktop/native/src/config/index.js'",
+      ),
+    /private Native/,
+  );
+});
+test('checks the original symbol and file before allowing access to host capabilities', () => {
+  const config = root + 'config/index.ts';
+  const registration = root + 'mcp/clientRegistration.ts';
+  checkSource(
+    config,
+    "export {createLocalConfig} from '@evidence/runtime/native'",
+  );
+  checkSource(
+    catalog.replaceAll('/', String.fromCharCode(92)),
+    "import {isDraft as test} from '@evidence/runtime/native'",
+  );
+  checkSource(
+    catalog,
+    "import {workspacePaths as paths} from '@evidence/model-io'",
+  );
+  checkSource(catalog, "import {createLocalConfig} from '../config/index.js'");
+  checkSource(
+    registration,
+    "import {writeFileAtomically} from '@evidence/model-io'",
+  );
+  checkSource(
+    root + 'ai/aiConfiguration.ts',
+    "import type {AgentLaunchSelection} from '@evidence/runtime/native'",
+  );
+  checkSource(
+    root + 'ai/acp/localFiles.ts',
+    "import {mkdir} from 'node:fs/promises'",
+  );
+  checkSource(
+    renderer,
+    "import type {EditorSnapshot} from '@evidence/model-session'",
+  );
+  for (const [file, source] of [
+    [main, "import {isDraft} from '@evidence/runtime/native'"],
+    [main, "import type {T} from '@evidence/model-io'"],
+    [
+      config,
+      "export {createStarterModels as createLocalConfig} from '@evidence/runtime/native'",
+    ],
+    [
+      catalog,
+      "import type {AgentLaunchSelection} from '@evidence/runtime/native'",
+    ],
+    [
+      catalog,
+      "import {writeFileAtomically as workspacePaths} from '@evidence/model-io'",
+    ],
+    [catalog, "export * from '@evidence/runtime/native'"],
+    [catalog, "import * as runtime from '@evidence/runtime/native'"],
+    [catalog, "import('@evidence/model-io')"],
+    [catalog, "require('@evidence/runtime/native')"],
+    [catalog, "import '../ai/acp/installer.js'"],
+    [catalog, "import '../config/private.js'"],
+    [catalog, "import('node:fs')"],
+    [catalog, "require('fs/promises')"],
+    [registration, "import {commitModelDirectory} from '@evidence/model-io'"],
+    [registration, "import {isDraft} from '@evidence/runtime/native'"],
+    [registration, "import '@evidence/mcp'"],
+    [registration, "import '@evidence/mcp/tools'"],
+    [registration, "import * as bridge from '@evidence/mcp/bridge'"],
+    [registration, "import {session} from '@evidence/model-session/private'"],
+    [registration, "import '@evidence/runtime'"],
+    [registration, "import '../config/index.js'"],
+    [
+      root + 'ai/acp/localFiles.ts',
+      "import {workspacePaths} from '@evidence/model-io'",
+    ],
+  ])
+    assert.throws(() => checkSource(file, source), undefined, source);
+});
+test('inspects Native and Runtime modules in lazy source and dist chunks', () => {
+  for (const path of [
+    'desktop/native/src/ai/index.ts',
+    'desktop/native/dist/mcp/index.js',
+    'evidence-runtime/dist/native.js',
+    'node_modules/@evidence/runtime/dist/native.js',
+    'node_modules/@evidence/desktop-native/dist/config/index.js',
+    'evidence-runtime/src/starterModels.ts',
+  ]) {
+    const id = ('/repo/libs/' + path).replaceAll('/', String.fromCharCode(92));
+    const bundle = {
+      lazy: { type: 'chunk', modules: { [id]: { renderedLength: 5 } } },
+    };
+    checkDesktopBundle(bundle, 'main');
+    for (const target of ['preload', 'renderer'])
+      assert.throws(
+        () => checkDesktopBundle(bundle, target),
+        /workspace writer/,
+      );
+  }
 });

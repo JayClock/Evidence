@@ -1,6 +1,6 @@
 model {
   extend evidence.libs {
-    // --- Desktop Contracts & Services ---
+    // --- Desktop Contracts & Native ---
     desktop-contracts = component 'desktop-contracts' {
       #layer-contract
       #browser-safe
@@ -24,21 +24,22 @@ model {
       -[inproc]-> evidence.libs.evidence-schema 'Shares DomainModelDocument & diagnostics DTOs'
     }
 
-    desktop-services = component 'desktop-services' {
+    desktop-native = component 'desktop-native' {
       #layer-service
-      technology 'Node.js / Electron Main Services'
-      summary 'Owns workspace lifecycle, story snapshots, background artifacts, and ACP/MCP sessions'
+      technology 'Node.js / Electron host integration'
+      summary 'Manages recent projects, local configuration, MCP connections and AI settings'
       metadata {
-        nxProject 'desktop-services'
+        nxProject 'desktop-native'
         layer 'service'
         platform 'node'
         scope 'desktop'
       }
-      -[inproc]-> evidence.libs.desktop-contracts 'Implements typed workspace, story, agent and delivery IPC operations'
+      -[inproc]-> evidence.libs.desktop-contracts 'Uses project, AI and MCP contracts'
+      -[inproc]-> evidence.libs.evidence-agent 'Resolves launch settings and tests agent connections'
       -[inproc]-> evidence.libs.evidence-mcp 'Hosts local MCP bridge server and request handler'
-      -[inproc]-> evidence.libs.evidence-runtime 'Delegates workspace operations and draft promotion'
-      -[inproc]-> evidence.libs.evidence-model-io 'Reads and watches workspace sources, commits model revisions, and saves settings'
-      -[inproc]-> evidence.libs.evidence-schema 'Validates model documents and diagnostics'
+      -[inproc]-> evidence.libs.evidence-runtime 'Uses local configuration, templates, draft checks and launch types'
+      -[inproc]-> evidence.libs.evidence-model-io 'Checks model directories and updates external MCP client settings'
+      -[inproc]-> evidence.libs.evidence-schema 'Uses model snapshot types for project summaries'
     }
 
     // --- Desktop UI Kit & Chat ---
@@ -185,9 +186,8 @@ model {
   // Desktop Host (Electron Main + Preload) composition edges
   evidence.desktop-host -[inproc]-> evidence.libs.evidence-protocol 'Validates app server messages'
   evidence.desktop-host -[inproc]-> evidence.libs.desktop-contracts 'Implements Electron IPC channels'
-  evidence.desktop-host -[inproc]-> evidence.libs.desktop-services 'Delegates project persistence, story, settings and chain-debug IPC, artifacts and agent sessions'
-  evidence.desktop-host -[inproc]-> evidence.libs.evidence-agent 'Launches the headless agent and resolves provider configuration'
-  evidence.desktop-host -[inproc]-> evidence.libs.evidence-mcp 'Forwards headless MCP stdio'
+  evidence.desktop-host -[inproc]-> evidence.libs.desktop-native 'Uses the project catalog, local settings, MCP bridge and AI configuration'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-mcp 'Types window-bound MCP requests and results'
   evidence.desktop-host -[testdep]-> evidence.libs.evidence-delivery-pipeline 'Tests artifact generation'
   evidence.desktop-host -[testdep]-> evidence.libs.evidence-model-io 'Sets up workspace fixtures on disk'
   evidence.desktop-host -[testdep]-> evidence.libs.evidence-sensors 'Exercises sensors in main-process and integration tests'
@@ -208,7 +208,7 @@ model {
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-api 'Checks read story generation in integration tests'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-canvas-interaction 'Computes layout & edge routing'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-core 'Indexes sensor findings and reads story steps'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-session 'Owns ModelSession undo/redo and dispatch'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-session 'Uses editor view types and dispatches requests'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-schema 'Validates editor ASTs'
   evidence.desktop-renderer -[testdep]-> evidence.libs.desktop-testing 'Renderer integration test harness'
 }

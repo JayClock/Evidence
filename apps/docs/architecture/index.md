@@ -81,14 +81,14 @@ Evidence 采用 **LikeC4 架构即代码（Architecture as Code）** 维护整�
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/agent-mcp-zh.svg')" alt="L3 Agent、MCP、传感器与离线评测" />
-  <div class="ev-diagram-caption">L3B · 内置 Pi 与外部 ACP/MCP 客户端经 evidence-mcp 内部工具注册表与 desktop-services 读写模型并触发传感器</div>
+  <div class="ev-diagram-caption">L3B · desktop-native 将 MCP 请求交给对应窗口的 CLI 会话，evidence-runtime 负责模型写入、传感器检查与产物发布</div>
 </div>
 
 ### 4.3 桌面端工作台与 Typed IPC 边界
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/desktop-workbench-zh.svg')" alt="L3 桌面工作台与 Typed IPC 边界" />
-  <div class="ev-diagram-caption">L3C · Electron Host / Renderer 通过 desktop-contracts 隔离文件系统与视图层，驱动 8 个独立 Feature 模块</div>
+  <div class="ev-diagram-caption">L3C · Electron Host / Renderer 通过 desktop-contracts 隔离文件系统与视图层，驱动 5 个独立 Feature 模块</div>
 </div>
 
 ---

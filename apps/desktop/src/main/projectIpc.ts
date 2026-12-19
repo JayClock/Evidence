@@ -20,7 +20,7 @@ import type {
   SaveDraftInput,
   SaveDraftResult,
 } from '@evidence/desktop-contracts/projects';
-import { type ProjectStore } from '@evidence/desktop-services';
+import { type ProjectCatalog } from '@evidence/desktop-native/projects';
 
 import type { createAppPreferences } from './appPreferences';
 
@@ -61,7 +61,7 @@ function isAbsolutePath(value: unknown): value is string {
 }
 
 export interface ProjectIpcOptions {
-  projectStore: ProjectStore;
+  projectCatalog: ProjectCatalog;
   preferences: Pick<ReturnType<typeof createAppPreferences>, 'get'>;
   closeDashboardFor?: (sender: WebContents) => void;
   openEditorWindow: (
@@ -77,7 +77,7 @@ export interface ProjectIpcOptions {
 }
 export function registerProjectIpc({
   projects,
-  projectStore,
+  projectCatalog,
   preferences,
   closeDashboardFor,
   openEditorWindow,
@@ -111,7 +111,7 @@ export function registerProjectIpc({
     if (!isDashboard(sender)) return false;
     return (
       chosen.get(sender) === root ||
-      (await projectStore.listRecent()).some(
+      (await projectCatalog.listRecent()).some(
         (item) => item.rootPath === root && item.exists !== false,
       )
     );
@@ -228,7 +228,7 @@ export function registerProjectIpc({
       if (
         !input ||
         !isAbsolutePath(input.rootPath) ||
-        !projectStore.isDraft(input.rootPath) ||
+        !projectCatalog.isDraft(input.rootPath) ||
         !ownsProject(sender, input.rootPath)
       )
         return { success: false, error: '当前窗口没有可保存的草稿。' };
@@ -255,7 +255,7 @@ export function registerProjectIpc({
 
         try {
           await openEditorWindow(saved.project.rootPath);
-          await projectStore.removeRecent(rootPath);
+          await projectCatalog.removeRecent(rootPath);
           if (parent && !parent.isDestroyed()) parent.close();
           return { success: true, rootPath: saved.project.rootPath };
         } catch (error) {
@@ -281,7 +281,7 @@ export function registerProjectIpc({
     try {
       return {
         success: true,
-        templates: projectStore.listTemplates(),
+        templates: projectCatalog.listTemplates(),
       } as const;
     } catch (error) {
       return {
@@ -334,7 +334,7 @@ export function registerProjectIpc({
     try {
       return {
         success: true,
-        projects: await projectStore.listRecent(),
+        projects: await projectCatalog.listRecent(),
       } as const;
     } catch (error) {
       return {
@@ -349,7 +349,7 @@ export function registerProjectIpc({
     async (_event, rootPath: unknown) => {
       try {
         if (!isAbsolutePath(rootPath)) throw new Error('项目路径无效。');
-        await projectStore.removeRecent(rootPath);
+        await projectCatalog.removeRecent(rootPath);
         return { success: true } as const;
       } catch (error) {
         return {
@@ -367,7 +367,7 @@ export function registerProjectIpc({
       const normalized = path.resolve(rootPath);
       const authorized =
         ownsProject(sender, normalized) ||
-        (await projectStore.listRecent()).some(
+        (await projectCatalog.listRecent()).some(
           (project) =>
             project.rootPath === normalized && project.exists !== false,
         );

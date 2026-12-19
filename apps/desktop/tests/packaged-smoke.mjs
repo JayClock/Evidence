@@ -402,6 +402,17 @@ async function run() {
   );
   console.log('Packaged Pi ACP handshake passed');
 
+  // Keep the packaged registry lookup offline in the isolated user profile.
+  const agentDir = path.join(temp, 'profile', 'pi-agent');
+  await mkdir(agentDir, { recursive: true });
+  await writeFile(
+    path.join(agentDir, 'acp-registry-cache.json'),
+    JSON.stringify({
+      fetchedAt: new Date().toISOString(),
+      registryVersion: 'fixture',
+      agents: [],
+    }),
+  );
   // Playwright _electron.launch requires the Node CLI inspector fuse. Attach only to Chromium.
   const gui = launch([
     '--remote-debugging-port=0',
@@ -796,6 +807,21 @@ async function run() {
         return JSON.parse(result.content[0].text);
       };
       assert.equal((await callTool('get_app_state')).isRunning, true);
+      const screenshot = await request('tools/call', {
+        name: 'get_canvas_screenshot',
+        arguments: {},
+      });
+      assert(!screenshot.isError, screenshot.content[0].text);
+      const image = screenshot.content.find((part) => part.type === 'image');
+      assert.equal(image?.mimeType, 'image/png');
+      assert.equal(
+        Buffer.from(image.data, 'base64').subarray(0, 8).toString('hex'),
+        '89504e470d0a1a0a',
+      );
+      await editor.waitForFunction(
+        () => document.body.dataset.evidenceCapture === 'false',
+      );
+      checkpoint('MCP returned a PNG and restored canvas controls');
       assert.ok((await callTool('get_focus_context')).selection);
       const index = await callTool('search_model_entities', {
         category: 'context',

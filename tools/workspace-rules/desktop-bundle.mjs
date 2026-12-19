@@ -14,9 +14,20 @@ export function checkDesktopBundle(bundle, target = 'renderer') {
           : /[/]evidence-model-session[/](?:src|dist)[/](?:mutations[/](?!errors[.])|operators|session[/]createModelSession)/.test(
               file,
             )) ||
-        /[/]evidence-runtime[/](?:src|dist)[/](?!native[.]|localConfig[.]|starterModels[.])|[/]evidence-delivery-pipeline[/](?:src|dist)[/]/.test(
+        /[/]evidence-delivery-pipeline[/](?:src|dist)[/]/.test(file) ||
+        (target !== 'main' &&
+          /[/](?:desktop[/]native|@evidence[/]desktop-native)[/](?:src|dist)[/]/.test(
+            file,
+          )) ||
+        (/[/](?:evidence-runtime|@evidence[/]runtime)[/](?:src|dist)[/]/.test(
           file,
-        )
+        ) &&
+          !(
+            target === 'main' &&
+            /[/](?:evidence-runtime|@evidence[/]runtime)[/](?:src|dist)[/](?:native|localConfig|starterModels)[.](?:ts|js)(?:[?].*)?$/.test(
+              file,
+            )
+          ))
       )
         writers.push(file);
     }

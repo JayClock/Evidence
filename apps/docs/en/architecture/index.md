@@ -81,14 +81,14 @@ Only **6 C4 containers** run as independent processes or storage units. Shared T
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/agent-mcp-en.svg')" alt="L3 Agent, MCP, Sensors and Evals" />
-  <div class="ev-diagram-caption">L3B · Built-in Pi and external ACP/MCP clients mutate models through the tool registry in evidence-mcp and desktop-services while triggering native sensors</div>
+  <div class="ev-diagram-caption">L3B · desktop-native routes MCP calls to the owning CLI session. evidence-runtime writes the model, runs sensors and publishes artifacts.</div>
 </div>
 
 ### 4.3 Desktop Workbench & Typed IPC Boundary
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/desktop-workbench-en.svg')" alt="L3 Desktop Workbench and IPC Boundary" />
-  <div class="ev-diagram-caption">L3C · Electron host/renderer separation across desktop-contracts, UI primitives, and eight browser feature modules</div>
+  <div class="ev-diagram-caption">L3C · Electron host/renderer separation across desktop-contracts, UI primitives, and five browser feature modules</div>
 </div>
 
 ---

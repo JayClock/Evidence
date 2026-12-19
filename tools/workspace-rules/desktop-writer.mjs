@@ -1,6 +1,6 @@
 import { isBuiltin } from 'node:module';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { join, relative, resolve, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 const reject = (file, reason) => {
@@ -26,47 +26,157 @@ const writers = new Set([
   'syncDesktopArtifacts',
   'scaffoldWorkspace',
 ]);
+const nativeRoot = 'libs/desktop/native/src/';
+const catalog = 'projects/projectCatalog.ts';
+const registration = 'mcp/clientRegistration.ts';
+const localFiles = 'ai/acp/localFiles.ts';
+const runtimeAccess = {
+  'config/index.ts': ['createLocalConfig'],
+  [catalog]: ['createStarterModels', 'isDraft'],
+  'ai/aiConfiguration.ts': [
+    'AgentLaunchUnavailableError',
+    'AgentLaunchSelection',
+  ],
+};
+const modelAccess = {
+  [catalog]: ['modelDirectoryExists', 'workspacePaths'],
+  [registration]: ['readRegularFile', 'writeFileAtomically'],
+};
+const normalize = (file) => file.replaceAll(String.fromCharCode(92), '/');
+function namedMembers(node) {
+  const clause = ts.isImportDeclaration(node) ? node.importClause : undefined;
+  const bindings = clause?.namedBindings ?? node.exportClause;
+  if (
+    clause?.name ||
+    !bindings ||
+    !(ts.isNamedImports(bindings) || ts.isNamedExports(bindings))
+  )
+    return [];
+  return bindings.elements.map(
+    (member) => (member.propertyName ?? member.name).text,
+  );
+}
 export function checkSource(file, source) {
+  file = posix.normalize(normalize(file));
   const protocol = file.startsWith('libs/evidence-protocol/');
-  const native = file.startsWith('libs/desktop/services/');
+  const main = file.startsWith('apps/desktop/src/main/');
+  const native = file.startsWith(nativeRoot)
+    ? file.slice(nativeRoot.length)
+    : undefined;
+  const area = native?.split('/')[0];
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-  function checkModule(name) {
+  function checkModule(specifier, node, typeOnly = false) {
+    const name = normalize(specifier);
+    const target = name.startsWith('.')
+      ? posix.join(posix.dirname(file), name)
+      : name;
+    const members = namedMembers(node);
+    function requireNames(allowed) {
+      if (
+        !members.length ||
+        members.some((member) => !allowed?.includes(member))
+      )
+        reject(file, 'unauthorized member of ' + name);
+    }
+    if (/^@evidence[/]desktop-native(?:[/]|$)/.test(name)) {
+      if (
+        !main ||
+        !/^@evidence[/]desktop-native[/](projects|config|mcp|ai)$/.test(name) ||
+        !members.length
+      )
+        reject(
+          file,
+          'Native entry restricted to named imports in desktop main',
+        );
+      return;
+    }
+    if (/(?:^|[/])desktop[/]native(?:[/]|$)/.test(target)) {
+      const dest = target.slice(nativeRoot.length);
+      if (
+        !native ||
+        !target.startsWith(nativeRoot) ||
+        (!dest.startsWith(area + '/') &&
+          !(['projects', 'ai'].includes(area) && dest === 'config/index.js'))
+      )
+        reject(file, 'private Native module ' + name);
+      if (dest === 'config/index.js') requireNames(['createLocalConfig']);
+      return;
+    }
     if (protocol) {
-      if (isBuiltin(name) || name.startsWith('node:'))
+      if (!typeOnly && (isBuiltin(name) || name.startsWith('node:')))
         reject(file, 'Node builtin in protocol');
       return;
     }
+    if (native && name.startsWith('.'))
+      reject(file, 'relative import outside Native');
     if (
-      name === '@evidence/model-session/contracts' ||
-      (name === '@evidence/mcp' && native)
+      native &&
+      /^(?:node:)?fs(?:[/]|$)/.test(name) &&
+      ![registration, localFiles].includes(native)
     )
-      reject(file, 'use only public view and bridge contracts');
-    if (name === '@evidence/runtime/native' && native) return;
+      reject(file, 'direct filesystem access');
+    if (name === '@evidence/runtime/native') {
+      requireNames(runtimeAccess[native]);
+      return;
+    }
+    if (/^@evidence[/]model-io(?:[/]|$)/.test(name)) {
+      if (name !== '@evidence/model-io' || !native)
+        reject(file, 'direct model I/O');
+      requireNames(modelAccess[native]);
+      return;
+    }
     if (
-      /^@evidence[/](?:runtime|delivery-pipeline|sensors)(?:[/]|$)|(?:^|[/])evidence-(?:runtime|delivery-pipeline|model-session)[/]/.test(
-        name,
+      native &&
+      /^@evidence[/]mcp(?:[/]|$)/.test(name) &&
+      (area !== 'mcp' || name !== '@evidence/mcp/bridge' || !members.length)
+    )
+      reject(file, 'use only public bridge contracts');
+    if (native && /^@evidence[/]agent(?:[/]|$)/.test(name)) {
+      if (name !== '@evidence/agent') reject(file, 'private Agent module');
+      requireNames(
+        native === 'ai/aiConfiguration.ts'
+          ? [
+              'AI_HARNESS_CONFIG_ENV',
+              'createIsolatedPiModelRuntime',
+              'PI_AGENT_DIR_ENV',
+              'testAcpHandshake',
+              'BuiltinPiLaunchConfig',
+            ]
+          : native === 'ai/acp/launchResolver.ts'
+            ? ['AcpLaunchSpec']
+            : [],
+      );
+    }
+    if (
+      /^(?:@evidence[/](?:runtime|delivery-pipeline|sensors)(?:[/]|$))|(?:^|[/])evidence-(?:runtime|delivery-pipeline|model-session|model-io|mcp)[/]/.test(
+        target,
       )
     )
       reject(file, 'forbidden workspace implementation ' + name);
-    if (name === '@evidence/model-io' && !native)
-      reject(file, 'direct model I/O');
+    if (typeOnly) return;
+    if (name === '@evidence/model-session/contracts')
+      reject(file, 'use only public view and bridge contracts');
+    if (
+      (native && /^@evidence[/]model-session(?:[/]|$)/.test(name)) ||
+      (name === '@evidence/model-session' && !members.length)
+    )
+      reject(file, 'unbounded model import');
   }
   function visit(node) {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
-      if (node.isTypeOnly || node.importClause?.isTypeOnly) return;
-      const name = node.moduleSpecifier?.text;
-      if (name) {
-        checkModule(name);
-        if (
-          !protocol &&
-          ['@evidence/model-session', '@evidence/model-io'].includes(name) &&
-          ((ts.isExportDeclaration(node) && !node.exportClause) ||
-            node.importClause?.namedBindings?.kind ===
-              ts.SyntaxKind.NamespaceImport)
-        )
-          reject(file, 'unbounded model import');
-      }
+      const typeOnly = node.isTypeOnly || node.importClause?.isTypeOnly;
+      if (node.moduleSpecifier)
+        checkModule(node.moduleSpecifier.text, node, typeOnly);
+      if (typeOnly) return;
     }
+    if (
+      ts.isImportTypeNode(node) &&
+      ts.isLiteralTypeNode(node.argument) &&
+      ts.isStringLiteralLike(node.argument.literal)
+    )
+      checkModule(node.argument.literal.text, node, true);
+    if (ts.isExternalModuleReference(node))
+      checkModule(node.expression.text, node);
     if (
       ts.isCallExpression(node) &&
       (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
@@ -75,12 +185,7 @@ export function checkSource(file, source) {
       const arg = node.arguments[0];
       if (!arg || !ts.isStringLiteralLike(arg))
         reject(file, 'unresolved dynamic module');
-      checkModule(arg.text);
-      if (
-        !protocol &&
-        ['@evidence/model-session', '@evidence/model-io'].includes(arg.text)
-      )
-        reject(file, 'dynamic model module');
+      checkModule(arg.text, node);
     }
     if (!protocol) {
       if (
@@ -93,10 +198,11 @@ export function checkSource(file, source) {
         /^(?:evidence:(?:agent|sensor|story|delivery|chain-debug):|commit_model_patch$|--acp-builtin$|--mcp-stdio$|headless[.]js$)/.test(
           node.text,
         ) &&
+        !(native === registration && node.text === '--mcp-stdio') &&
         !(
-          file.endsWith('/mcpRegistration.ts') && node.text === '--mcp-stdio'
-        ) &&
-        !(file.endsWith('/main/main.ts') && node.text === 'headless.js')
+          file === 'apps/desktop/src/main/main.ts' &&
+          node.text === 'headless.js'
+        )
       )
         reject(file, 'retired desktop channel or launcher');
     }

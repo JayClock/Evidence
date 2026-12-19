@@ -12,10 +12,10 @@ import {
 import { c as createTar } from 'tar';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AI_HARNESS_CONFIG_ENV, testAcpHandshake } from '@evidence/agent';
-import { AiConfigService } from './aiConfigService';
-import { AcpRegistryService } from './acpRegistryService';
-import { AcpInstallerService } from './acpInstallerService';
-import { registryTarget } from './acpRegistrySchema';
+import { createAiConfiguration } from './aiConfiguration.js';
+import { AcpRegistryService } from './acp/registry.js';
+import { AcpInstallerService } from './acp/installer.js';
+import { registryTarget } from './acp/registrySchema.js';
 
 vi.mock('@evidence/agent', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -28,7 +28,7 @@ const modelId = 'route/flash';
 const builtin = { providerId, modelId };
 const key = 'fixture-gateway-secret';
 const setup = async (
-  options: Partial<ConstructorParameters<typeof AiConfigService>[0]> = {},
+  options: Partial<Parameters<typeof createAiConfiguration>[0]> = {},
 ) => {
   const temp = await mkdtemp(path.join(tmpdir(), 'evidence-pi-config-'));
   directories.push(temp);
@@ -76,8 +76,8 @@ const setup = async (
   return {
     agentDir,
     endpoint,
-    service: new AiConfigService(settings),
-    reloadFromDisk: () => new AiConfigService(settings),
+    service: createAiConfiguration(settings),
+    reloadFromDisk: () => createAiConfiguration(settings),
     read: (file: string) => readFile(path.join(agentDir, file), 'utf8'),
   };
 };
@@ -261,7 +261,7 @@ describe('managed Evidence AI configuration', () => {
       async () => new Response(new Uint8Array(bytes)),
       target,
     );
-    const service = new AiConfigService({ agentDir, registry, installer });
+    const service = createAiConfiguration({ agentDir, registry, installer });
     await service.refreshRegistry();
     expect(
       (await service.getStatus()).agents.find(({ id }) => id === agentId),

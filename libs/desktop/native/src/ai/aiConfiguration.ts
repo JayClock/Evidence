@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { mkdir } from 'node:fs/promises';
+import { ensureAgentDirectory } from './acp/localFiles.js';
 import {
   clampThinkingLevel,
   getSupportedThinkingLevels,
@@ -33,6 +33,7 @@ import {
 } from '@evidence/desktop-contracts/aiConfig';
 import { z } from 'zod';
 import {
+  isHttpsUrl,
   ACP_ENV_CREDENTIAL,
   agentSettingsSchema,
   readCustomEnv,
@@ -40,16 +41,16 @@ import {
   selectAgentSchema,
   type AgentSettings,
   type RegistryEntry,
-} from './acpRegistrySchema';
-import { AcpRegistryService } from './acpRegistryService';
-import { AcpInstallerService } from './acpInstallerService';
-import { createAcpLaunchResolver } from './acpLaunchResolver';
-import { AiCredentialStore, type CredentialCipher } from './aiConfigFiles';
+} from './acp/registrySchema.js';
+import { AcpRegistryService } from './acp/registry.js';
+import { AcpInstallerService } from './acp/installer.js';
+import { createAcpLaunchResolver } from './acp/launchResolver.js';
+import { AiCredentialStore, type CredentialCipher } from './credentialStore.js';
 import {
   AgentLaunchUnavailableError,
-  createLocalConfig,
   type AgentLaunchSelection,
-} from '@evidence/desktop-services';
+} from '@evidence/runtime/native';
+import { createLocalConfig } from '../config/index.js';
 
 type Model = Parameters<ModelRuntime['completeSimple']>[0];
 const matches = (model: Model, ref: ModelRef) =>
@@ -197,27 +198,39 @@ const abortable = async <T>(
   }
 };
 
-export class AiConfigService {
+type Registry = Pick<
+  AcpRegistryService,
+  'getCatalog' | 'refresh' | 'onUpdated'
+>;
+type Installer = Pick<
+  AcpInstallerService,
+  | 'target'
+  | 'readInstalled'
+  | 'installedCommand'
+  | 'onProgress'
+  | 'install'
+  | 'uninstall'
+>;
+interface AiConfigurationOptions {
+  agentDir: string;
+  cipher?: CredentialCipher;
+  cliEntry?: string;
+  connectionTimeoutMs?: number;
+  environmentReady?: Promise<void>;
+  version?: string;
+  registry?: Registry;
+  installer?: Installer;
+}
+class AiConfigService {
   private state?: ReturnType<AiConfigService['readBuiltin']>;
   private queue: Promise<unknown> = Promise.resolve();
   private readonly credentials: AiCredentialStore;
   private readonly agentsStore;
   private readonly modelsStore;
-  private readonly registry: AcpRegistryService;
-  private readonly installer: AcpInstallerService;
+  private readonly registry: Registry;
+  private readonly installer: Installer;
 
-  constructor(
-    private readonly options: {
-      agentDir: string;
-      cipher?: CredentialCipher;
-      cliEntry?: string;
-      connectionTimeoutMs?: number;
-      environmentReady?: Promise<void>;
-      version?: string;
-      registry?: AcpRegistryService;
-      installer?: AcpInstallerService;
-    },
-  ) {
+  constructor(private readonly options: AiConfigurationOptions) {
     this.registry =
       options.registry ?? new AcpRegistryService(options.agentDir);
     this.installer =
@@ -621,7 +634,8 @@ export class AiConfigService {
 
   async repositoryFor(input: unknown) {
     const agentId = parse(registryAgentId, input, '无效的 ACP 助手 ID。');
-    return (await this.findRegistryAgent(agentId))?.repository;
+    const url = (await this.findRegistryAgent(agentId))?.repository;
+    return url && isHttpsUrl(url) ? url : undefined;
   }
 
   async resolveLaunchSpec(
@@ -721,7 +735,7 @@ export class AiConfigService {
       }
       if (!launch)
         return { success: false, error: '未检测到命令，请检查安装与路径。' };
-      await mkdir(this.options.agentDir, { recursive: true, mode: 0o700 });
+      await ensureAgentDirectory(this.options.agentDir);
       await testAcpHandshake(
         launch,
         this.options.agentDir,
@@ -839,4 +853,29 @@ export class AiConfigService {
       };
     }
   }
+}
+
+export type AiConfiguration = Pick<
+  AiConfigService,
+  | 'getStatus'
+  | 'reload'
+  | 'selectModel'
+  | 'saveProviderKey'
+  | 'saveCustomEndpoint'
+  | 'deleteCustomEndpoint'
+  | 'selectAgent'
+  | 'testConnection'
+  | 'testAgentHandshake'
+  | 'refreshRegistry'
+  | 'installAgent'
+  | 'uninstallAgent'
+  | 'onRegistryUpdated'
+  | 'onInstallProgress'
+  | 'repositoryFor'
+  | 'resolveLaunchSpec'
+>;
+export function createAiConfiguration(
+  options: AiConfigurationOptions,
+): AiConfiguration {
+  return new AiConfigService(options);
 }

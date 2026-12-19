@@ -3,9 +3,10 @@ import {
   EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI,
   type AiConfigStatus,
 } from '@evidence/desktop-contracts/aiConfig';
-import { AcpInstallError } from './acpInstallerService';
-import { isHttpsUrl } from './acpRegistrySchema';
-import type { AiConfigService } from './aiConfigService';
+import {
+  installationMessage,
+  type AiConfiguration,
+} from '@evidence/desktop-native/ai';
 
 const activeEngine = (status: AiConfigStatus) => {
   const profile = status.agents.find(({ id }) => id === status.activeAgentId);
@@ -18,7 +19,7 @@ const activeEngine = (status: AiConfigStatus) => {
 };
 
 export const registerAiConfigIpc = (
-  service: AiConfigService,
+  service: AiConfiguration,
   resetModels: (options?: { rewarm?: boolean }) => Promise<void>,
 ) => {
   let queue: Promise<unknown> = Promise.resolve();
@@ -133,11 +134,7 @@ export const registerAiConfigIpc = (
     try {
       await service.installAgent(id);
     } catch (error) {
-      throw new Error(
-        error instanceof AcpInstallError
-          ? error.message
-          : '无法安装 ACP 助手。',
-      );
+      throw new Error(installationMessage(error, '无法安装 ACP 助手。'));
     }
     return submit(async () => {
       const status = await service.getStatus();
@@ -154,11 +151,7 @@ export const registerAiConfigIpc = (
         if (removingActive) await reset({ rewarm: false });
         await service.uninstallAgent(id);
       } catch (error) {
-        throw new Error(
-          error instanceof AcpInstallError
-            ? error.message
-            : '无法卸载 ACP 助手。',
-        );
+        throw new Error(installationMessage(error, '无法卸载 ACP 助手。'));
       } finally {
         if (removingActive) await reset();
       }
@@ -167,15 +160,18 @@ export const registerAiConfigIpc = (
   );
   ipcMain.handle(AI.openAgentRepository, async (_event, id: unknown) => {
     try {
-      const url = await service.repositoryFor(id);
-      if (!url || !isHttpsUrl(url)) throw new Error('Invalid repository URL');
-      await shell.openExternal(new URL(url).href);
+      const repository = await service.repositoryFor(id);
+      const url = repository && new URL(repository);
+      if (!url || url.protocol !== 'https:')
+        throw new Error('Invalid repository URL');
+      await shell.openExternal(url.href);
     } catch {
       throw new Error('无法打开 ACP 助手仓库。');
     }
   });
   return {
     dispose: () => {
+      if (disposed) return;
       disposed = true;
       stopRegistry();
       stopProgress();

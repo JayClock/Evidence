@@ -30,6 +30,35 @@ const ROOT = path.resolve(
  */
 const CASES = [
   {
+    name: 'renderer importing native config',
+    project: 'desktop',
+    file: 'apps/desktop/src/renderer/__boundary-drill.ts',
+    body: "export {createLocalConfig} from '@evidence/desktop-native/config';",
+    expects: 'Native is available only to desktop main',
+  },
+  {
+    name: 'preload dynamically importing native code',
+    project: 'desktop',
+    file: 'apps/desktop/src/preload/__boundary-drill.ts',
+    body: "export const load=()=>import('@evidence/desktop-native/mcp');",
+    expects: 'Native is available only to desktop main',
+  },
+  {
+    name: 'project catalog importing private AI modules',
+    project: 'desktop-native',
+    file: 'libs/desktop/native/src/projects/__boundary-drill.ts',
+    body: "export {createAiConfiguration} from '../ai/aiConfiguration.js';",
+    expects: 'Projects cannot import private AI',
+  },
+  {
+    name: 'ordinary native module using fs',
+    project: 'desktop-native',
+    file: 'libs/desktop/native/src/ai/__boundary-drill.ts',
+    body: "export const load=()=>import('node:fs');",
+    expects: 'Route filesystem I/O',
+  },
+
+  {
     name: 'renderer restoring a local writer under an alias',
     project: 'desktop',
     file: 'apps/desktop/src/renderer/__boundary-drill.ts',
@@ -186,7 +215,7 @@ const CASES = [
     ['evidence-agent', 'libs/evidence-agent'],
     ['evidence-sensors', 'libs/evidence-sensors'],
     ['evidence-mcp', 'libs/evidence-mcp'],
-    ['desktop-services', 'libs/desktop/services'],
+    ['desktop-native', 'libs/desktop/native'],
   ].map(([project, directory]) => ({
     name: `${project} reading workspace files directly`,
     project,
@@ -325,8 +354,8 @@ const CASES = [
   },
   {
     name: 'a main-process service depending on renderer controls',
-    project: 'desktop-services',
-    file: 'libs/desktop/services/src/__boundary-drill.ts',
+    project: 'desktop-native',
+    file: 'libs/desktop/native/src/__boundary-drill.ts',
     body: "export * from '@evidence/desktop-ui-kit';\n",
     expects: 'A project tagged with "layer:service" can only depend on libs',
   },
@@ -417,6 +446,12 @@ for (const drillCase of CASES) {
       : lint(drillCase.project);
   } finally {
     rmSync(absolute, { force: true });
+    // Nx may build declarations for a probed library as part of lint.
+    const declaration = drillCase.file
+      .replace('/src/', '/dist/')
+      .replace(/[.]ts$/, '.d.ts');
+    for (const output of [declaration, declaration + '.map'])
+      rmSync(path.join(ROOT, output), { force: true });
   }
 
   if (!result.failed) {

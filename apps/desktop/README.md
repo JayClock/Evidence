@@ -9,7 +9,7 @@ the MCP tools already read.
 
 ```bash
 nx start desktop        # Electron Forge dev (Vite HMR for the renderer)
-nx test desktop         # vitest: node project store + jsdom renderer
+nx test desktop         # vitest: project IPC + jsdom renderer
 nx typecheck desktop    # tsc for app and spec configs
 nx build desktop        # cached host build for nx run-many
 pnpm desktop:package    # unpacked app with native oasdiff in apps/desktop/out/
@@ -143,7 +143,7 @@ delivery views from the feature libraries below.
 apps/desktop/
 ├── src/
 │   ├── main/          # windows, IPC, authorized paths, keychain,
-│   │                  # MCP transport and CLI supervision
+│   │                  # MCP authorization and CLI supervision
 │   ├── preload/       # the only `contextBridge` surface (index.ts)
 │   └── renderer/      # editor shell and remaining screens; composes Feature libs
 ├── tests/             # integration tests against the product-procurement fixture
@@ -170,15 +170,20 @@ Renderer behavior is shared through Nx libraries:
 | story, delivery, modeling agent UI/hooks                           | `desktop-feature-story`, `desktop-feature-delivery`, `desktop-feature-agent` |
 | entity ledger                                                      | `desktop-feature-ledger`                                                     |
 | chat thread and message parts                                      | `desktop-ui-chat`                                                            |
-| desktop MCP bridge and services                                    | `desktop-services`                                                           |
 | browser agent stream event DTOs                                    | `@evidence/agent/browser`                                                    |
 | domain story acceptance compilation                                | `@evidence/acceptance-compiler`                                              |
 | shared scripted API/renderer fixtures                              | `@evidence/desktop-testing` (tests only)                                     |
 
 The feature libraries own their colocated tests. `EditorScreen` still coordinates
-selection, layout and cross-feature behavior; project services, window lifecycle
-and IPC registration remain in the Electron main process. No library imports
-application files. Node agent/acceptance implementations are never imported as
+selection, layout and cross-feature behavior. Electron main owns windows, system authorization and IPC registration.
+
+Only main imports the four entries of `@evidence/desktop-native`. The project
+catalog lives in `/projects`, local settings in `/config`, MCP bridge
+management in `/mcp` and provider settings and ACP installation in `/ai`. The
+CLI session bound to each editor delegates model writes and publication to
+Runtime.
+
+No library imports application files. Node agent/acceptance implementations are never imported as
 runtime code by a browser feature. The CLI runs `evidence-delivery-pipeline` and `evidence-sensors`. Renderer diagnostics consume `SensorReport` over the typed bridge.
 
 ## Module resolution

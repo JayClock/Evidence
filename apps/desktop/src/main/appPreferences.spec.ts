@@ -60,9 +60,16 @@ it('serializes partial updates and rejects invalid fields without changing disk 
     preferences.update({ reopenLastProject: 'true' }),
   ).rejects.toThrow();
   expect(await readFile(file, 'utf8')).toBe(previous);
-  await writeFile(file, '{');
-  await expect(preferences.update({ autoUpdate: true })).rejects.toThrow(
-    'preferences.json',
-  );
-  expect(await readFile(file, 'utf8')).toBe('{');
 });
+it.each(['', '{'])(
+  'reports invalid preferences %j without replacing them',
+  async (text) => {
+    const preferences = createAppPreferences(directory, directory);
+    const file = path.join(directory, 'preferences.json');
+    await writeFile(file, text);
+    await expect(preferences.update({ autoUpdate: true })).rejects.toThrow(
+      'preferences.json',
+    );
+    expect(await readFile(file, 'utf8')).toBe(text);
+  },
+);

@@ -61,7 +61,7 @@ model {
       #container
       #layer-app
       technology 'Electron Main + Preload (Node.js)'
-      summary 'Owns filesystem persistence, chokidar watcher, Pi/ACP runtime, atomic MCP writes, and delivery pipeline'
+      summary 'Manages windows, IPC, system permissions and the CLI host for each editor'
       metadata {
         nxProject 'desktop'
         layer 'app'
@@ -142,10 +142,8 @@ model {
   engineer -> evidence.cli 'Runs check, story, export, test, and diff'
   ci-maintainer -> evidence.cli 'Runs non-interactive verification in CI workflows'
 
-  evidence.desktop-host -[fs]-> workspace-fs 'Reads/watches .evidence/model and writes atomic files'
-  evidence.desktop-host -[llm]-> llm-providers 'Hosts Pi agent and bridges ACP / external MCP clients'
-  evidence.desktop-host -[otlp]-> telemetry-backend 'Emits opt-in OTLP turn and tool traces'
-  evidence.desktop-host -[subprocess]-> external-tooling 'Runs bundled oasdiff for contract diffing'
+  evidence.desktop-host -[llm]-> llm-providers 'Checks provider connections and bridges external MCP clients'
+  evidence.cli -[otlp]-> telemetry-backend 'Emits opt-in OTLP turn and tool traces'
 
   evidence.cli -[fs]-> workspace-fs 'Reads .evidence/model and writes release/ & acceptance/ outputs'
   evidence.cli -[http]-> target-service 'Runs compiled HTTP black-box tests'

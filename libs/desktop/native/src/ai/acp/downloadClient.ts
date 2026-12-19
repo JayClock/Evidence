@@ -1,5 +1,5 @@
 import ky from 'ky';
-import { isHttpsUrl } from './acpRegistrySchema';
+import { isHttpsUrl } from './registrySchema.js';
 
 export class AcpDownloadSourceError extends Error {}
 

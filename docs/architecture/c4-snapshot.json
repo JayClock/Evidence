@@ -11,20 +11,14 @@
     },
     "desktop": {
       "dependencies": {
-        "@earendil-works/pi-ai": "^1.5.2",
-        "@earendil-works/pi-coding-agent": "^1.5.2",
         "@headless-tree/core": "^1.8.1",
         "@headless-tree/react": "^1.8.1",
         "electron-squirrel-startup": "^1.0.1",
-        "extract-zip": "^2.0.1",
         "fflate": "^0.8.3",
-        "ky": "^2.2.0",
         "lucide-react": "^1.72.0",
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
-        "tar": "^8.1.3",
         "update-electron-app": "^3.3.0",
-        "yauzl": "^3.4.0",
         "zod": "4.6.7"
       },
       "devDependencies": {
@@ -43,7 +37,6 @@
         "@testing-library/jest-dom": "^6.6.3",
         "@testing-library/react": "^16.3.0",
         "@types/node": "^22.20.1",
-        "@types/yauzl": "^3.4.0",
         "electron": "^38.4.0",
         "libavoid-js": "^0.5.0",
         "playwright-core": "^1.65.2",
@@ -102,13 +95,20 @@
         "tslib": "^2.3.0"
       }
     },
-    "desktop-services": {
+    "desktop-native": {
       "dependencies": {
+        "@earendil-works/pi-ai": "^1.5.2",
+        "@earendil-works/pi-coding-agent": "^1.5.2",
+        "extract-zip": "^2.0.1",
+        "ky": "^2.2.0",
+        "tar": "^8.1.3",
         "tslib": "^2.3.0",
+        "yauzl": "^3.4.0",
         "zod": "4.6.7"
       },
       "devDependencies": {
-        "@modelcontextprotocol/sdk": "1.32.2"
+        "@modelcontextprotocol/sdk": "1.32.2",
+        "@types/yauzl": "^3.4.0"
       },
       "peerDependencies": {
         "electron": "^38.4.0"
@@ -338,13 +338,13 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "3259d2629ef1e4ecb8a9157530add3bd05b6a0c9a9758a974a7de2cd81c28bf5",
+    "i18n.zh-CN.json": "5fc88c9efa592d8a142b4acfa3fce0d69ae2419e4657b3e269fd1715e34ecb4e",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
-    "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
+    "model-context.c4": "994654af74eddfd516fec3732985434b79a5782c8e20f9a2d8a561d33c71724d",
     "model-core-libs.c4": "f9f25127a819bded689210d0d8616bd982fe26ddb4d04c47b27310e56cf2e18c",
-    "model-desktop-libs.c4": "7132a4c5db263c176af4b1141e48bb7f3b907150aa22deaf2031418f05c9fcca",
+    "model-desktop-libs.c4": "297800755f846fed87a01177bf385c8c1f36021a32103c4ea182a8a7b7a493e4",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
+    "views.c4": "1c7aa70f917cdb7e10a1473935afa1fef50a23f780f15238fb18c02e62bea7c4",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
     "tools/architecture/sync-architecture.mjs": "c6eaa1243bc28a15b86b596c6a40c1eb5f9afa54dedd92e69c93ffe49b6a6185"
   },
@@ -359,25 +359,29 @@
   ],
   "viewEdgeLabels": [
     "Atomically writes release/, acceptance/, and workflows",
-    "Authorizes the patch on the current editor revision",
     "Authors fulfillment models visually or via CLI",
     "Builds DomainGraph & runs FM check + CEL oracle",
     "Builds DomainGraph and evaluates contract topology",
     "Builds What-If context for the in-memory MCP client",
     "Builds delivery topology and OpenAPI snapshots",
     "Builds edited model snapshots for sensor tests",
+    "Builds story route snapshots",
     "Calls buildDelivery / buildProjection",
     "Calls delivery IPC ports",
     "Calls guarded write tool over MCP HTTP or stdio",
     "Calls projectAcceptanceTests with projected routes",
     "Calls renderDeliverables for workspace export",
+    "Calls shared workspace services",
     "Calls story/What-If IPC ports",
     "Calls typed contextBridge API and receives PatchTransactions",
     "Checks and rewrites rule expressions during edits",
     "Checks fixture GETs, If-Match writes and HAL navigation",
+    "Checks live previews and persisted artifacts",
     "Checks offline rehearsal in CLI story tests",
+    "Checks provider connections and bridges external MCP clients",
     "Checks read story generation in integration tests",
     "Checks story projection in suite fixtures",
+    "Checks, compiles and traces model snapshots",
     "Commits generated files through workspace I/O",
     "Commits the queued model revision with a digest guard",
     "Compiles model stories into an acceptance projection",
@@ -390,14 +394,16 @@
     "Consumes browser-safe delivery routes and hypermedia types",
     "Consumes preload window.evidenceAPI types",
     "Consumes projected routes, hypermedia, and OpenAPI",
-    "Delegates project persistence, story, settings and chain-debug IPC, artifacts and agent sessions",
+    "Delegates to the owning editor window",
     "Derives aggregate paths and owner roles",
     "Discovers workspace & loads .evidence/model/",
     "Discovers workspaces and writes derived files",
+    "Dispatches the session request",
     "Edits models in projection and hypermedia tests",
     "Edits models, plays stories, reviews AI patch turns",
     "Emits opt-in OTLP turn and tool traces",
     "Evaluates and analyzes sandbox rule examples",
+    "Evaluates isolated what-if scenarios",
     "Evaluates modeling prompts against in-memory MCP",
     "Evaluates step-time CEL example expectations",
     "Executes evidence test --target <url> or diff",
@@ -407,12 +413,10 @@
     "Exports OpenAPI 3.1 contracts and runs HTTP acceptance",
     "Exports opt-in turn and MCP spans",
     "Exports opt-in turn/MCP telemetry and imports traces",
-    "Forwards headless MCP stdio",
+    "Forwards events to the owning editor",
     "Grades post-turn model & stage gates",
-    "Hosts Pi agent and bridges ACP / external MCP clients",
     "Hosts local MCP bridge server and request handler",
     "Implements Electron IPC channels",
-    "Implements typed workspace, story, agent and delivery IPC operations",
     "Imports Langfuse traces into regression suites",
     "Imports browser-safe agent types",
     "Indexes sensor findings and reads story steps",
@@ -421,7 +425,6 @@
     "Invokes native oasdiff for breaking checks",
     "Invokes oasdiff 1.38.0 for native diff",
     "Invokes pinned oasdiff locally",
-    "Launches the headless agent and resolves provider configuration",
     "Loads business stories and domain-stories with their model",
     "Loads model examples for compiler tests",
     "Mounts API delivery hub",
@@ -429,12 +432,12 @@
     "Mounts key-data ledger",
     "Mounts story playback, What-If, and step contracts",
     "Mounts the AI conversation and checkpoint summary",
-    "Owns ModelSession undo/redo and dispatch",
+    "Owns model history, transactions and checkpoints",
     "Projects DomainGraph and story traces into lanes",
     "Projects canonical routes, field origins, and runtime affordances",
     "Projects story reports and lists pending assumptions",
     "Projects, validates, and prepares OpenAPI releases",
-    "Pushes committed PatchTransaction over IPC",
+    "Publishes artifacts for the saved revision",
     "Queries DomainGraph and adapts SensorReport",
     "Queries DomainGraph and guards story dependencies",
     "Reads .evidence/model and writes release/ & acceptance/ outputs",
@@ -448,10 +451,10 @@
     "Reads model, story, and value schemas",
     "Reads operator definitions and prepares model transactions",
     "Reads suite manifests, release contracts, and workspace sources",
-    "Reads/watches .evidence/model and writes atomic files",
     "Reads/writes .evidence/model and derived artifacts",
     "Reads/writes .evidence/model/, config.json, and workflows",
     "Recomputes route bindings when an entity key changes",
+    "Reconciles read stories on edit",
     "Rehearses domain writes, CEL guards and rejected requests",
     "Rehearses fulfillment scenarios and candidate negative flows",
     "Renders assistant-ui thread",
@@ -464,8 +467,8 @@
     "Renders the manifest and optional Bruno files",
     "Renders timeline and What-If cards",
     "Renders v16 suites and the Bruno contract index",
-    "Replays transaction into ModelSession undo/redo stack",
-    "Requests approval over IPC",
+    "Reports revision and publication status",
+    "Resolves launch settings and tests agent connections",
     "Resolves story traces, fixtures, and assertions",
     "Resolves workspace settings and atomically writes managed files",
     "Resolves writable fields and nested aggregate paths",
@@ -473,13 +476,15 @@
     "Returns OpenAPI 3.1 + HAL routes & topology",
     "Returns authored stories and derived negative flows",
     "Returns files + SHA-256 model digest",
+    "Returns session events",
+    "Routes agent tools into workspace sessions",
+    "Runs ACP sessions and model-focused turns",
     "Runs FM check, key-data ledger, and composes SensorReport",
     "Runs FM check, story projection, compile, and lineage",
     "Runs HTTP acceptance and contract diffing",
     "Runs Pi modeling provider against benchmarks",
     "Runs Pi modeling turns and serves MCP tools",
     "Runs Playwright HTTP acceptance steps",
-    "Runs bundled oasdiff for contract diffing",
     "Runs check / story / export / test",
     "Runs check, export --verify, and test gates",
     "Runs check, story, export, test, and diff",
@@ -491,6 +496,7 @@
     "Runs scoped contract stubs and reads response paths",
     "Runs sensors and stage gates for MCP tools",
     "Scaffolds workspaces and publishes or verifies deliverables",
+    "Sends one operator request to the bound CLI session",
     "Serializes and parses .evidence/model trees",
     "Serves authenticated Streamable HTTP to IDE and Pi clients",
     "Shares What-If evaluation types",
@@ -499,8 +505,14 @@
     "Stores userData preferences, credentials, and cache",
     "Streams modeling turns via Pi SDK / ACP",
     "Submits typed operator commit with baseline",
+    "Types window-bound MCP requests and results",
     "Uses agent IPC types",
     "Uses canvas IPC types",
+    "Uses editor view types and dispatches requests",
+    "Uses local configuration, templates, draft checks and launch types",
+    "Uses project, AI and MCP contracts",
+    "Uses real delivery fixtures in renderer tests",
+    "Uses the project catalog, local settings, MCP bridge and AI configuration",
     "Validates ASTs, patches, and semantics",
     "Validates FM documents and schemas",
     "Validates FM syntax & strict semantics",
@@ -516,16 +528,16 @@
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "ca80e4962a342f5d38dea169ca54f769e0e1395069786842244a210892bf7bf6",
-    "agent-mcp-zh.svg": "680a0cb6befee9a0dc0282f6b5daf5144a681ac187c6a5270fcf89d2dd268b4d",
-    "containers-en.svg": "59d74b0f4d7bffac494606793f72301e41b34fa93aa90cac110f6d2de304be5c",
-    "containers-zh.svg": "32984524dbc797dce78ce082bd5b26fb0d8007d88190cac92f7fd1c1a96f0bc2",
+    "agent-mcp-en.svg": "9f58cc6546cdeeefad7a8412605f3dc9b9ea39c9a033cf044c86d8d8e7e70690",
+    "agent-mcp-zh.svg": "6431cca91bdce656e835899f6d20918b1bb6a7c1f87e1c41dbef7cdd1188d047",
+    "containers-en.svg": "eefe9024a5aa0d85124961e2696c509835ddaa3b9f4cec4d14a43e1016a303d1",
+    "containers-zh.svg": "418354736b167d6aa4a5c99e4b1b30287ad94de4e5d002bccd82704dc3d88b7a",
     "core-pipeline-en.svg": "9279943337cfb13352a9eb52c9d1dc6e2e87c05678b3299fcd522b3ca97a756b",
     "core-pipeline-zh.svg": "def75a3168d815846c9d87665b9618920bb140c945054a1fd42453358f2dbd5d",
-    "desktop-workbench-en.svg": "3a5c2357e7929e82d916dcf58070bc80d10ee189f13085b7b49f8ee9a3f2835d",
-    "desktop-workbench-zh.svg": "54d932e43e904114d2023940831ec39c433bb3b3ffbdadec979dc72dd0f03d2f",
-    "flow-desktop-mcp-write-en.svg": "bdece6ae80cd27384e9ad3a82ade9a28d672eb7dd2e8c121aa641c9051f5bc7f",
-    "flow-desktop-mcp-write-zh.svg": "1b61ba8c4773df00432aa8782c475b12cd88afea4a81ebba2dc627832690277d",
+    "desktop-workbench-en.svg": "b03ba4b56b2349bbfb13609153fb677fcc78eddf54311831b27934ba3d7febbd",
+    "desktop-workbench-zh.svg": "0f1cc4a8ec299fbe573fb6f719fbe964439b2cc3eac23194d59553021383ae8d",
+    "flow-desktop-mcp-write-en.svg": "d1e525275187d2c07da353abaeb54cce1a19e66977bb1698ff708fbb3e4d250b",
+    "flow-desktop-mcp-write-zh.svg": "01dd61d37cc122c02b12641a104234c6e67b8040bbaa942bc53d7066b737fa1c",
     "flow-schema-to-acceptance-en.svg": "5ddc20e92d38e12dd9c7314e69543e722d80b69ca01695acd93d894c5dfc66f2",
     "flow-schema-to-acceptance-zh.svg": "1cc5338502ee1b86110ab47923592bfe39adad19ab26d137d8d1e6773aa40bf2",
     "index-en.svg": "a084270711160764fdeed3fb21208e069bd554c2e789cf2b3dd8fe222bc9359a",
@@ -723,15 +735,15 @@
         "scope": "desktop"
       }
     },
-    "evidence.libs.desktop-services": {
-      "id": "evidence.libs.desktop-services",
+    "evidence.libs.desktop-native": {
+      "id": "evidence.libs.desktop-native",
       "kind": "component",
-      "title": "desktop-services",
+      "title": "desktop-native",
       "tags": [
         "layer-service"
       ],
       "metadata": {
-        "nxProject": "desktop-services",
+        "nxProject": "desktop-native",
         "layer": "service",
         "platform": "node",
         "scope": "desktop"
@@ -1181,6 +1193,12 @@
     },
     {
       "source": "evidence.cli",
+      "target": "telemetry-backend",
+      "kind": "otlp",
+      "title": "Emits opt-in OTLP turn and tool traces"
+    },
+    {
+      "source": "evidence.cli",
       "target": "workspace-fs",
       "kind": "fs",
       "title": "Reads .evidence/model and writes release/ & acceptance/ outputs"
@@ -1193,21 +1211,15 @@
     },
     {
       "source": "evidence.desktop-host",
-      "target": "evidence.libs.desktop-services",
+      "target": "evidence.libs.desktop-native",
       "kind": "inproc",
-      "title": "Delegates project persistence, story, settings and chain-debug IPC, artifacts and agent sessions"
+      "title": "Uses the project catalog, local settings, MCP bridge and AI configuration"
     },
     {
       "source": "evidence.desktop-host",
       "target": "evidence.libs.desktop-testing",
       "kind": "testdep",
       "title": "Main-process test fixtures"
-    },
-    {
-      "source": "evidence.desktop-host",
-      "target": "evidence.libs.evidence-agent",
-      "kind": "inproc",
-      "title": "Launches the headless agent and resolves provider configuration"
     },
     {
       "source": "evidence.desktop-host",
@@ -1219,7 +1231,7 @@
       "source": "evidence.desktop-host",
       "target": "evidence.libs.evidence-mcp",
       "kind": "inproc",
-      "title": "Forwards headless MCP stdio"
+      "title": "Types window-bound MCP requests and results"
     },
     {
       "source": "evidence.desktop-host",
@@ -1253,27 +1265,9 @@
     },
     {
       "source": "evidence.desktop-host",
-      "target": "external-tooling",
-      "kind": "subprocess",
-      "title": "Runs bundled oasdiff for contract diffing"
-    },
-    {
-      "source": "evidence.desktop-host",
       "target": "llm-providers",
       "kind": "llm",
-      "title": "Hosts Pi agent and bridges ACP / external MCP clients"
-    },
-    {
-      "source": "evidence.desktop-host",
-      "target": "telemetry-backend",
-      "kind": "otlp",
-      "title": "Emits opt-in OTLP turn and tool traces"
-    },
-    {
-      "source": "evidence.desktop-host",
-      "target": "workspace-fs",
-      "kind": "fs",
-      "title": "Reads/watches .evidence/model and writes atomic files"
+      "title": "Checks provider connections and bridges external MCP clients"
     },
     {
       "source": "evidence.desktop-renderer",
@@ -1369,7 +1363,7 @@
       "source": "evidence.desktop-renderer",
       "target": "evidence.libs.evidence-model-session",
       "kind": "inproc",
-      "title": "Owns ModelSession undo/redo and dispatch"
+      "title": "Uses editor view types and dispatches requests"
     },
     {
       "source": "evidence.desktop-renderer",
@@ -1696,34 +1690,40 @@
       "title": "Reads story ASTs"
     },
     {
-      "source": "evidence.libs.desktop-services",
+      "source": "evidence.libs.desktop-native",
       "target": "evidence.libs.desktop-contracts",
       "kind": "inproc",
-      "title": "Implements typed workspace, story, agent and delivery IPC operations"
+      "title": "Uses project, AI and MCP contracts"
     },
     {
-      "source": "evidence.libs.desktop-services",
+      "source": "evidence.libs.desktop-native",
+      "target": "evidence.libs.evidence-agent",
+      "kind": "inproc",
+      "title": "Resolves launch settings and tests agent connections"
+    },
+    {
+      "source": "evidence.libs.desktop-native",
       "target": "evidence.libs.evidence-mcp",
       "kind": "inproc",
       "title": "Hosts local MCP bridge server and request handler"
     },
     {
-      "source": "evidence.libs.desktop-services",
+      "source": "evidence.libs.desktop-native",
       "target": "evidence.libs.evidence-model-io",
       "kind": "inproc",
-      "title": "Reads and watches workspace sources, commits model revisions, and saves settings"
+      "title": "Checks model directories and updates external MCP client settings"
     },
     {
-      "source": "evidence.libs.desktop-services",
+      "source": "evidence.libs.desktop-native",
       "target": "evidence.libs.evidence-runtime",
       "kind": "inproc",
-      "title": "Delegates workspace operations and draft promotion"
+      "title": "Uses local configuration, templates, draft checks and launch types"
     },
     {
-      "source": "evidence.libs.desktop-services",
+      "source": "evidence.libs.desktop-native",
       "target": "evidence.libs.evidence-schema",
       "kind": "inproc",
-      "title": "Validates model documents and diagnostics"
+      "title": "Uses model snapshot types for project summaries"
     },
     {
       "source": "evidence.libs.desktop-testing",

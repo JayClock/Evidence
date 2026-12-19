@@ -5,8 +5,8 @@ import path from 'node:path';
 import extractZip from 'extract-zip';
 import { c as createTar } from 'tar';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AcpInstallerService } from './acpInstallerService';
-import type { RegistryEntry } from './acpRegistrySchema';
+import { AcpInstallerService } from './installer.js';
+import type { RegistryEntry } from './registrySchema.js';
 
 vi.mock('extract-zip', { spy: true });
 

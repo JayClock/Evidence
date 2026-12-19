@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { McpStatus } from '@evidence/desktop-contracts/mcpIpc';
 
-import type { McpBridgeRuntime } from './mcpBridgeRuntime.js';
+import type { McpBridgeRuntime } from './bridgeRuntime.js';
 
 const handlers = new Map<string, (...args: unknown[]) => unknown>();
 const listeners = new Map<string, (...args: unknown[]) => unknown>();
@@ -25,7 +25,7 @@ vi.mock('electron', () => ({
   },
 }));
 
-const { registerMcpIpc } = await import('./mcpIpcHandlers.js');
+const { registerMcpIpc } = await import('./ipcHandlers.js');
 
 const runtimeOf = (
   status: McpStatus,

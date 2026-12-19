@@ -42,7 +42,7 @@
       "path": "../../libs/desktop/ui-chat/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/desktop/services/tsconfig.lib.json"
+      "path": "../../libs/desktop/native/tsconfig.lib.json"
     },
     {
       "path": "../../libs/desktop/feature-story/tsconfig.lib.json"
@@ -75,10 +75,10 @@
       "path": "../../libs/evidence-sensors/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/evidence-model-io/tsconfig.lib.json"
+      "path": "../../libs/evidence-runtime/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/evidence-runtime/tsconfig.lib.json"
+      "path": "../../libs/evidence-model-io/tsconfig.lib.json"
     },
     {
       "path": "../../libs/desktop/testing/tsconfig.lib.json"

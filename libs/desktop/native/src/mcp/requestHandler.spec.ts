@@ -1,6 +1,6 @@
 import { createEmptyDomainModel } from '@evidence/schema';
 import { expect, it, vi } from 'vitest';
-import { createMcpRequestHandler } from './mcpRequestHandler.js';
+import { createMcpRequestHandler } from './requestHandler.js';
 
 const setup = () => {
   const result = { value: { model: 'live' } };

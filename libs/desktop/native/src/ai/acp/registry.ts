@@ -1,13 +1,13 @@
 import path from 'node:path';
 import type { AcpRegistryStatus } from '@evidence/desktop-contracts/aiConfig';
 import { z } from 'zod';
-import { AcpDownloadSourceError, acpDownloadClient } from './acpDownloadClient';
+import { AcpDownloadSourceError, acpDownloadClient } from './downloadClient.js';
 import {
   registryCacheSchema,
   registryDocumentSchema,
   registryEntrySchema,
-} from './acpRegistrySchema';
-import { createLocalConfig } from '@evidence/desktop-services';
+} from './registrySchema.js';
+import { createLocalConfig } from '../../config/index.js';
 
 const registryUrl =
   'https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json';

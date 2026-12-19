@@ -1,7 +1,10 @@
 import { z } from 'zod';
-import { createLocalConfig } from '@evidence/runtime/native';
+import { createLocalConfig } from '../config/index.js';
 
-import { isDraft as isRuntimeDraft } from '@evidence/runtime/native';
+import {
+  createStarterModels,
+  isDraft as isRuntimeDraft,
+} from '@evidence/runtime/native';
 import { modelDirectoryExists, workspacePaths } from '@evidence/model-io';
 import { type DomainModelDocument } from '@evidence/schema';
 
@@ -9,13 +12,12 @@ import type {
   CreateProjectResult,
   EvidenceProjectSummary,
 } from '@evidence/desktop-contracts/projects';
-import { createStarterModels } from './starterModels.js';
 
 export const RECENT_PROJECTS_FILE = 'workspace-recents.json';
 
 const MAX_RECENT_PROJECTS = 20;
 
-export interface ProjectStoreOptions {
+interface ProjectCatalogOptions {
   /** Absolute path of the JSON file remembering recent projects. */
   recentProjectsFile: string;
   starterModelsDirectory: string;
@@ -23,7 +25,7 @@ export interface ProjectStoreOptions {
   now?: () => Date;
 }
 
-export interface ProjectStore {
+export interface ProjectCatalog {
   listTemplates: ReturnType<typeof createStarterModels>['listProjectTemplates'];
   listRecent(): Promise<readonly EvidenceProjectSummary[]>;
   removeRecent(rootPath: string): Promise<void>;
@@ -62,12 +64,12 @@ const summarize = (
   lastOpenedAt,
 });
 
-export const createProjectStore = ({
+export const createProjectCatalog = ({
   recentProjectsFile,
   starterModelsDirectory,
   draftDirectory,
   now = () => new Date(),
-}: ProjectStoreOptions): ProjectStore => {
+}: ProjectCatalogOptions): ProjectCatalog => {
   const { listProjectTemplates } = createStarterModels(starterModelsDirectory);
   const recentProjectsStore = createLocalConfig(
     recentProjectsFile,

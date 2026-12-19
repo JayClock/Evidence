@@ -12,7 +12,7 @@ each answers a different question.
 | --------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | `apps/`         | Runnable entry points: `desktop` (Electron Forge), `cli` (the `evidence` command) and `docs` (VitePress)       | yes (`apps/*`)                  |
 | `libs/`         | Model/schema/interaction engines, model I/O, shared tools, API projection, acceptance, delivery, Agent and MCP | yes (`libs/*`)                  |
-| `libs/desktop/` | Desktop contracts, Node services, UI libraries, feature libraries and test support                             | yes (`libs/desktop/*`)          |
+| `libs/desktop/` | Desktop contracts, native host integration, UI libraries, feature libraries and test support                   | yes (`libs/desktop/*`)          |
 
 Nothing is a library in two toolchains: every `libs/*` entry is a TypeScript
 package consumed through pnpm, and no Java or Gradle module lives in this
@@ -31,6 +31,11 @@ runs HTTP acceptance, and compares contracts. `evidence-delivery-pipeline`
 composes OpenAPI, story reports and acceptance output, coordinates revision guards,
 and publishes artifacts and workflows via model I/O. The CLI runtime calls the pipeline for terminal commands and desktop sessions.
 Renderer features can import the read-only compiler.
+
+Only Electron main may import `@evidence/desktop-native` through `/projects`,
+`/config`, `/mcp` and `/ai`. These entries handle local metadata, settings,
+external clients and agent configuration. The CLI hosts the editor session.
+Runtime owns workspace writes and delivery publication.
 
 ## Published workspace files
 
@@ -149,7 +154,7 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
 - `type:app` may depend on `type:lib`, never on another app.
 - `type:lib` may depend on `type:lib`.
 - `layer:*` enforces dependency direction: schema → domain → I/O/projection →
-  orchestration; UI controls, desktop contracts, services and features have explicit
+  orchestration; UI controls, desktop contracts, host integration and features have explicit
   allowed inputs. Apps compose the layers; libraries cannot import apps.
 - `platform:universal` cannot import Node/browser projects; browser features
   may consume Node libraries only through declared browser-safe surfaces.

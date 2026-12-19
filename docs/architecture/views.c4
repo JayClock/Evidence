@@ -65,7 +65,9 @@ views {
     include
       evidence.desktop-host,
       evidence.desktop-renderer,
-      evidence.libs.desktop-services,
+      evidence.cli,
+      evidence.libs.evidence-runtime,
+      evidence.libs.desktop-native,
       evidence.libs.evidence-mcp,
       evidence.libs.evidence-agent,
       evidence.libs.evidence-sensors,
@@ -79,14 +81,16 @@ views {
     autoLayout TopBottom 95 55
   }
 
-  // L3C: Desktop Workbench Features & IPC Boundary (14 elements)
+  // L3C: Desktop Workbench Features & IPC Boundary
   view desktop-workbench {
     title 'L3 · Desktop Workbench & IPC Boundary'
-    description 'Electron host/renderer split, typed IPC contracts, UI primitives, and eight browser feature modules'
+    description 'Electron host/renderer split, typed IPC contracts, UI primitives, and five browser feature modules'
     include
       evidence.desktop-host,
       evidence.desktop-renderer,
-      evidence.libs.desktop-services,
+      evidence.cli,
+      evidence.libs.evidence-runtime,
+      evidence.libs.desktop-native,
       evidence.libs.desktop-contracts,
       evidence.libs.desktop-ui-kit,
       evidence.libs.desktop-ui-chat,
@@ -133,18 +137,21 @@ views {
   dynamic view flow-desktop-mcp-write {
     variant sequence
     title 'Flow · Desktop & MCP Single-Transaction Write'
-    description 'External/Pi MCP tool call commits atomically in desktop host and replays into renderer undo history'
+    description 'Desktop MCP calls use the owning CLI session for model changes and publication'
 
     llm-providers -> evidence.libs.evidence-mcp 'Calls guarded write tool over MCP HTTP or stdio'
     evidence.libs.evidence-mcp -> evidence.libs.evidence-mcp 'Validates tool input and builds a model write request'
-    evidence.libs.evidence-mcp -> evidence.libs.desktop-services 'Submits typed operator commit with baseline'
-    evidence.libs.desktop-services -> evidence.desktop-host 'Requests approval over IPC'
-    evidence.desktop-host -> evidence.libs.desktop-services 'Authorizes the patch on the current editor revision'
-    evidence.libs.desktop-services -> evidence.libs.evidence-model-session 'Validates and prepares PatchTransaction'
-    evidence.libs.desktop-services -> evidence.libs.evidence-model-io 'Commits the queued model revision with a digest guard'
+    evidence.libs.evidence-mcp -> evidence.libs.desktop-native 'Submits typed operator commit with baseline'
+    evidence.libs.desktop-native -> evidence.desktop-host 'Delegates to the owning editor window'
+    evidence.desktop-host -> evidence.cli 'Sends one operator request to the bound CLI session'
+    evidence.cli -> evidence.libs.evidence-runtime 'Dispatches the session request'
+    evidence.libs.evidence-runtime -> evidence.libs.evidence-model-session 'Validates and prepares PatchTransaction'
+    evidence.libs.evidence-runtime -> evidence.libs.evidence-model-io 'Commits the queued model revision with a digest guard'
     evidence.libs.evidence-model-io -> workspace-fs 'Writes changed .evidence/model/*.json atomically'
-    evidence.libs.desktop-services -> evidence.libs.evidence-sensors 'Computes SensorReport & stage gates'
-    evidence.desktop-renderer <- evidence.desktop-host 'Pushes committed PatchTransaction over IPC'
-    evidence.desktop-renderer -> evidence.libs.evidence-model-session 'Replays transaction into ModelSession undo/redo stack'
+    evidence.libs.evidence-runtime -> evidence.libs.evidence-sensors 'Computes SensorReport & stage gates'
+    evidence.libs.evidence-runtime -> evidence.libs.evidence-delivery-pipeline 'Publishes artifacts for the saved revision'
+    evidence.libs.evidence-runtime -> evidence.cli 'Reports revision and publication status'
+    evidence.cli -> evidence.desktop-host 'Returns session events'
+    evidence.desktop-host -> evidence.desktop-renderer 'Forwards events to the owning editor'
   }
 }

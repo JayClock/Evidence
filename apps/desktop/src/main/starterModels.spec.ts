@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { deriveModelId, strictValidateDomainModel } from '@evidence/schema';
 
 import { resolve } from 'node:path';
-import { createStarterModels } from '@evidence/desktop-services';
+import { createStarterModels } from '@evidence/runtime';
 
 const { createStarterDocument, listProjectTemplates } = createStarterModels(
   resolve(import.meta.dirname, '../../starter-models'),

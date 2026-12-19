@@ -1,28 +1,17 @@
-import { constants } from 'node:fs';
-import { access, stat } from 'node:fs/promises';
+import { readyFile } from './localFiles.js';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import type { AcpLaunchSpec } from '@evidence/agent';
 import type { AcpDistributionKind } from '@evidence/desktop-contracts/aiConfig';
-import {
-  managedDistribution,
-  type AcpInstallerService,
-} from './acpInstallerService';
+import { managedDistribution, type AcpInstallerService } from './installer.js';
 import {
   isInternalEnv,
   isProviderEnv,
   type AgentSettings,
   type InstalledAgents,
   type RegistryEntry,
-} from './acpRegistrySchema';
+} from './registrySchema.js';
 
-const readyFile = (file: string, mode: number) =>
-  access(file, mode)
-    .then(() => stat(file))
-    .then(
-      (info) => info.isFile(),
-      () => false,
-    );
 const isLangfuseEnv = (name: string) => /^LANGFUSE_/i.test(name);
 
 // Probe each runtime once per status snapshot. A subsequent status read can
@@ -33,7 +22,7 @@ export function createAcpLaunchResolver({
   platform = process.platform,
   inherited = process.env,
 }: {
-  installer: AcpInstallerService;
+  installer: Pick<AcpInstallerService, 'target' | 'installedCommand'>;
   installed: InstalledAgents;
   platform?: NodeJS.Platform;
   inherited?: NodeJS.ProcessEnv;
@@ -108,8 +97,7 @@ export function createAcpLaunchResolver({
         const command = `${base}${suffix}`;
         const script = win && allowScript && /\.(?:c|m)?js$/i.test(command);
         if (win && !script && !/\.(?:exe|com)$/i.test(command)) continue;
-        if (await readyFile(command, script ? constants.R_OK : constants.X_OK))
-          return { command, script };
+        if (await readyFile(command, !script)) return { command, script };
       }
     }
     return undefined;
@@ -136,10 +124,7 @@ export function createAcpLaunchResolver({
         'bin',
         'npx-cli.js',
       );
-      if (
-        (await readyFile(shim, constants.R_OK)) &&
-        (await readyFile(command, constants.R_OK))
-      ) {
+      if ((await readyFile(shim)) && (await readyFile(command))) {
         return { command, script: true };
       }
     }

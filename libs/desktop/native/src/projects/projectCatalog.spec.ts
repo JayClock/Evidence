@@ -5,9 +5,9 @@ import { createEmptyDomainModel } from '@evidence/schema';
 import { workspacePaths } from '@evidence/model-io';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
-  createProjectStore,
+  createProjectCatalog,
   RECENT_PROJECTS_FILE,
-} from './projectStoreService.js';
+} from './projectCatalog.js';
 let root: string;
 const document = createEmptyDomainModel({
   id: 'desktop-project',
@@ -15,7 +15,7 @@ const document = createEmptyDomainModel({
 });
 const now = () => new Date('2026-11-11T08:00:00.000Z');
 const store = () =>
-  createProjectStore({
+  createProjectCatalog({
     starterModelsDirectory: root,
     recentProjectsFile: path.join(root, RECENT_PROJECTS_FILE),
     draftDirectory: path.join(root, 'drafts'),

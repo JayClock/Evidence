@@ -9,9 +9,9 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { AcpInstallerService } from './acpInstallerService';
-import { createAcpLaunchResolver } from './acpLaunchResolver';
-import { registryTarget, type RegistryEntry } from './acpRegistrySchema';
+import { AcpInstallerService } from './installer.js';
+import { createAcpLaunchResolver } from './launchResolver.js';
+import { registryTarget, type RegistryEntry } from './registrySchema.js';
 
 let root: string;
 beforeEach(async () => {

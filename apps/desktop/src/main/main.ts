@@ -12,7 +12,7 @@ import {
   safeStorage,
   protocol,
 } from 'electron';
-import { AiConfigService } from './ai/aiConfigService';
+import { createAiConfiguration } from '@evidence/desktop-native/ai';
 import { registerAiConfigIpc } from './ai/aiConfigIpc';
 import handlingInstallerEvent from 'electron-squirrel-startup';
 import { startAutoUpdates } from './autoUpdate';
@@ -27,16 +27,13 @@ import { EVIDENCE_MCP_IPC_CHANNELS } from '@evidence/desktop-contracts/mcpIpc';
 import { createWorkspaceWindows } from './workspaceWindows';
 import { createCliSupervisor } from './cliSupervisor';
 import {
-  createProjectStore,
+  createProjectCatalog,
   RECENT_PROJECTS_FILE,
-  createMcpRequestHandler,
-  mcpClientConfigs,
-  restoreEvidenceMcpRegistration,
+} from '@evidence/desktop-native/projects';
+import {
+  startDesktopMcpBridge,
   type RegistrationPreview,
-  registerMcpIpc,
-  startMcpBridgeRuntime,
-  synchronizeEvidenceMcpRegistration,
-} from '@evidence/desktop-services';
+} from '@evidence/desktop-native/mcp';
 import { registerProjectIpc } from './projectIpc';
 import {
   closeDashboardFor,
@@ -72,7 +69,7 @@ const startApplication = async (): Promise<void> => {
     );
   }
   const userData = app.getPath('userData');
-  const projectStore = createProjectStore({
+  const projectCatalog = createProjectCatalog({
     draftDirectory: path.join(userData, 'drafts'),
     starterModelsDirectory: path.join(app.getAppPath(), 'starter-models'),
     recentProjectsFile: path.join(userData, RECENT_PROJECTS_FILE),
@@ -92,7 +89,7 @@ const startApplication = async (): Promise<void> => {
     )
       ? safeStorage
       : undefined;
-  const aiConfig = new AiConfigService({
+  const aiConfig = createAiConfiguration({
     agentDir: path.join(userData, 'pi-agent'),
     cipher,
     cliEntry,
@@ -135,14 +132,14 @@ const startApplication = async (): Promise<void> => {
   });
   const persistence = createWorkspaceWindows(
     supervisor,
-    projectStore,
+    projectCatalog,
     ownsEditorProject,
   );
   registerProjectIpc({
     projects: persistence,
     isDashboard,
     workspaceParent: process.env.EVIDENCE_WORKSPACE_PARENT,
-    projectStore,
+    projectCatalog,
     preferences,
     closeDashboardFor,
     openEditorWindow,
@@ -186,46 +183,6 @@ const startApplication = async (): Promise<void> => {
     },
   });
 
-  const runtime = await startMcpBridgeRuntime({
-    getActiveContents: () => {
-      const [active] = listEditorWindows();
-
-      return active?.webContents ?? null;
-    },
-    commitOperator: persistence.mcpWrite,
-    createHandler: ({
-      contents,
-
-      renderer,
-      commitOperator,
-      capture,
-      onCall,
-    }) =>
-      createMcpRequestHandler({
-        renderer,
-        commitOperator,
-        capture,
-        onCall,
-        readSession: contents
-          ? (request) => persistence.mcpRead(contents, request)
-          : undefined,
-      }),
-    publishStatus: (status) => {
-      for (const window of BrowserWindow.getAllWindows()) {
-        if (!window.isDestroyed()) {
-          window.webContents.send(EVIDENCE_MCP_IPC_CHANNELS.status, status);
-        }
-      }
-    },
-  }).catch((error: unknown) => {
-    process.stderr.write(
-      `MCP bridge 未启动：${error instanceof Error ? error.message : '未知错误'}\n`,
-    );
-
-    return null;
-  });
-
-  const configs = mcpClientConfigs({ platform: process.platform });
   const backupDirectory = path.join(userData, 'mcp-backups');
   const authorize = async ({
     action,
@@ -260,71 +217,71 @@ const startApplication = async (): Promise<void> => {
     });
     return response === 1;
   };
-  async function register(automatic = false) {
-    if (!runtime) return;
-    const result = await synchronizeEvidenceMcpRegistration({
-      endpoint: runtime.endpoint,
-      token: runtime.token,
-      executablePath: process.execPath,
-      cliEntry,
-      legacyEntry: path.join(__dirname, 'headless.js'),
-      configs,
-      backupDirectory,
-      authorize: automatic
-        ? async (p) =>
-            p.action === 'create' &&
-            path.dirname(path.dirname(userData)) === realpathSync(tmpdir()) &&
-            path
-              .basename(path.dirname(userData))
-              .startsWith('desktop-smoke-') &&
-            p.digest === 'absent' &&
-            process.env.EVIDENCE_REGISTER_NEW_MCP_HOME ===
-              path.dirname(userData) &&
-            p.configPath.startsWith(path.dirname(userData) + path.sep)
-        : authorize,
+
+  const bridge = await startDesktopMcpBridge({
+    ipcMain,
+    platform: process.platform,
+    backupDirectory,
+    executablePath: process.execPath,
+    cliEntry,
+    legacyEntry: path.join(__dirname, 'headless.js'),
+    authorize,
+    authorizeInitialRegistration: process.env.EVIDENCE_REGISTER_NEW_MCP_HOME
+      ? async (p) =>
+          p.action === 'create' &&
+          path.dirname(path.dirname(userData)) === realpathSync(tmpdir()) &&
+          path.basename(path.dirname(userData)).startsWith('desktop-smoke-') &&
+          p.digest === 'absent' &&
+          process.env.EVIDENCE_REGISTER_NEW_MCP_HOME ===
+            path.dirname(userData) &&
+          p.configPath.startsWith(path.dirname(userData) + path.sep)
+      : undefined,
+    readSession: persistence.mcpRead,
+    getActiveContents: () => {
+      const [active] = listEditorWindows();
+
+      return active?.webContents ?? null;
+    },
+    commitOperator: persistence.mcpWrite,
+    publishStatus: (status) => {
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (!window.isDestroyed()) {
+          window.webContents.send(EVIDENCE_MCP_IPC_CHANNELS.status, status);
+        }
+      }
+    },
+  }).catch((error: unknown) => {
+    process.stderr.write(
+      `MCP bridge 未启动：${error instanceof Error ? error.message : '未知错误'}\n`,
+    );
+
+    return null;
+  });
+
+  async function register() {
+    if (!bridge) return;
+    const result = await bridge.register();
+    await dialog.showMessageBox({
+      message: 'MCP 客户端注册',
+      detail: [
+        ...result.updated.map((c) => c + ' 已连接'),
+        ...result.skipped.map((c) => c + ' 未更改'),
+        ...result.failed.map((e) => e.client + ' ' + e.error),
+      ].join(String.fromCharCode(10)),
     });
-    runtime.setRegisteredClients(result.updated);
-    if (!automatic) {
-      await dialog.showMessageBox({
-        message: 'MCP 客户端注册',
-        detail: [
-          ...result.updated.map((c) => c + ' 已连接'),
-          ...result.skipped.map((c) => c + ' 未更改'),
-          ...result.failed.map((e) => e.client + ' ' + e.error),
-        ].join(String.fromCharCode(10)),
-      });
-    }
   }
   async function restore() {
-    if (!runtime) return;
-    const registered = new Set(runtime.status().registeredClients);
-    for (const config of configs) {
-      try {
-        if (
-          await restoreEvidenceMcpRegistration(config, {
-            backupDirectory,
-            authorize,
-          })
-        )
-          registered.delete(config.client);
-      } catch {
+    if (!bridge) return;
+    for (const { client, status } of await bridge.restore())
+      if (status === 'failed')
         await dialog.showMessageBox({
-          message: config.client + ' 无匹配的备份或配置已发生变化，未恢复。',
+          message: client + ' 无匹配的备份或配置已发生变化，未恢复。',
         });
-      }
-    }
-    runtime.setRegisteredClients([...registered]);
   }
-  if (runtime !== null) {
-    if (process.env.EVIDENCE_REGISTER_NEW_MCP_HOME) await register(true);
-    const ipc = registerMcpIpc({ runtime, ipcMain });
-
+  if (bridge)
     app.once('will-quit', () => {
-      ipc.dispose();
-      void runtime.dispose();
+      void bridge.dispose().catch(() => console.warn('MCP bridge 关闭失败。'));
     });
-  }
-
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       ...(isMac ? [{ role: 'appMenu' as const }] : []),
@@ -338,12 +295,12 @@ const startApplication = async (): Promise<void> => {
           },
           {
             label: '注册或更新 MCP 客户端…',
-            enabled: !!runtime,
+            enabled: !!bridge,
             click: () => void register(),
           },
           {
             label: '恢复 MCP 注册…',
-            enabled: !!runtime,
+            enabled: !!bridge,
             click: () => void restore(),
           },
           { type: 'separator' },
@@ -362,7 +319,7 @@ const startApplication = async (): Promise<void> => {
   startAutoUpdates(local?.autoUpdate);
   if (local?.reopenLastProject) {
     try {
-      const latest = (await projectStore.listRecent()).find(
+      const latest = (await projectCatalog.listRecent()).find(
         (item) => item.exists !== false,
       );
       if (latest) {

@@ -7,7 +7,7 @@ import {
   restoreEvidenceMcpRegistration,
   mcpClientConfigs,
   synchronizeEvidenceMcpRegistration,
-} from './mcpRegistration.js';
+} from './clientRegistration.js';
 
 const endpoint = 'http://127.0.0.1:32123/mcp';
 const options = {

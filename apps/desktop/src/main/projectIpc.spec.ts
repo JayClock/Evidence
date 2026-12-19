@@ -19,7 +19,7 @@ import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/i
 import type { OpenProjectResult } from '@evidence/desktop-contracts/projects';
 import { registerProjectIpc } from './projectIpc';
 import { createAppPreferences } from './appPreferences';
-import { createProjectStore } from '@evidence/desktop-services';
+import { createProjectCatalog } from '@evidence/desktop-native/projects';
 import {
   closeDashboardFor,
   listEditorWindows,
@@ -37,6 +37,8 @@ const starterModelsDirectory = path.resolve(
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
 
+  fromWebContents: vi.fn(() => null as { isDestroyed(): boolean } | null),
+  confirmClose: vi.fn(),
   reveal: vi.fn(),
   pickDirectory: vi.fn(),
 
@@ -51,7 +53,7 @@ vi.mock('electron', () => ({
       mocks.handlers.set(channel, handler),
   },
   BrowserWindow: class extends EventEmitter {
-    static fromWebContents = () => null;
+    static fromWebContents = mocks.fromWebContents;
     webContents = editor(3);
     loadURL = mocks.loadURL;
     isDestroyed = vi.fn(() => false);
@@ -66,7 +68,10 @@ vi.mock('electron', () => ({
       this.emit('closed');
     }
   },
-  dialog: { showOpenDialog: mocks.pickDirectory },
+  dialog: {
+    showOpenDialog: mocks.pickDirectory,
+    showMessageBox: mocks.confirmClose,
+  },
   shell: { showItemInFolder: mocks.reveal },
 }));
 const hosts = new Set<ReturnType<typeof createCliSupervisor>>();
@@ -76,7 +81,7 @@ async function stopHosts() {
 }
 afterEach(stopHosts);
 function connect(
-  store: ReturnType<typeof createProjectStore>,
+  projectCatalog: ReturnType<typeof createProjectCatalog>,
   drafts: string,
   owner = (sender: import('electron').WebContents, _root: string) =>
     sender.id === 1,
@@ -92,7 +97,7 @@ function connect(
     drafts,
   });
   hosts.add(supervisor);
-  return createWorkspaceWindows(supervisor, store, owner);
+  return createWorkspaceWindows(supervisor, projectCatalog, owner);
 }
 const invoke = async <T = unknown>(
   channel: string,
@@ -111,18 +116,18 @@ it('suggests safe unused paths and only reveals known projects', async () => {
   const root = await realpath(
     await mkdtemp(path.join(tmpdir(), 'dashboard-ipc-')),
   );
-  const projectStore = createProjectStore({
+  const projectCatalog = createProjectCatalog({
     starterModelsDirectory,
     recentProjectsFile: path.join(root, 'recents.json'),
   });
   const preferences = createAppPreferences(root, root);
   const baseDir = path.join(root, 'custom');
   await preferences.update({ defaultProjectsDir: baseDir });
-  const projects = connect(projectStore, root);
+  const projects = connect(projectCatalog, root);
   registerProjectIpc({
     isDashboard: () => true,
     projects,
-    projectStore,
+    projectCatalog,
     preferences,
     openEditorWindow: vi.fn(),
   });
@@ -173,7 +178,7 @@ it('keeps a singleton dashboard and closes only the sending dashboard after a su
   vi.stubGlobal('MAIN_WINDOW_VITE_DEV_SERVER_URL', undefined);
   const root = await mkdtemp(path.join(tmpdir(), 'dashboard-close-'));
   const dashboard = openOrFocusDashboardWindow();
-  const projectStore = createProjectStore({
+  const projectCatalog = createProjectCatalog({
     starterModelsDirectory,
     recentProjectsFile: path.join(root, 'recents.json'),
   });
@@ -182,8 +187,8 @@ it('keeps a singleton dashboard and closes only the sending dashboard after a su
   registerProjectIpc({
     isDashboard: () => true,
 
-    projects: connect(projectStore, root),
-    projectStore,
+    projects: connect(projectCatalog, root),
+    projectCatalog,
     preferences,
     closeDashboardFor,
     openEditorWindow: open,
@@ -229,11 +234,11 @@ describe('project persistence IPC', () => {
     const dashboard = editor(1);
     const source = '客户提交开通申请。\n服务商出具开通确认函。';
     try {
-      const projectStore = createProjectStore({
+      const projectCatalog = createProjectCatalog({
         starterModelsDirectory,
         recentProjectsFile: path.join(root, 'recents.json'),
       });
-      const projects = connect(projectStore, root, ownsEditorProject);
+      const projects = connect(projectCatalog, root, ownsEditorProject);
       const created = await projects.create({
         targetPath: root,
         name: 'Procurement',
@@ -247,7 +252,7 @@ describe('project persistence IPC', () => {
       registerProjectIpc({
         isDashboard: () => true,
         projects,
-        projectStore,
+        projectCatalog,
         preferences: createAppPreferences(root, root),
         openEditorWindow,
         ownsProject: ownsEditorProject,
@@ -302,11 +307,11 @@ describe('project persistence IPC', () => {
     const sender = editor(1);
     const other = editor(2);
     try {
-      const projectStore = createProjectStore({
+      const projectCatalog = createProjectCatalog({
         starterModelsDirectory,
         recentProjectsFile: path.join(root, 'recents.json'),
       });
-      const projects = connect(projectStore, root);
+      const projects = connect(projectCatalog, root);
       const created = await projects.create({
         targetPath: root,
         name: 'Editable project',
@@ -319,7 +324,7 @@ describe('project persistence IPC', () => {
       registerProjectIpc({
         isDashboard: (s) => s.id === other.id,
         projects,
-        projectStore,
+        projectCatalog,
         preferences: createAppPreferences(root, root),
         openEditorWindow: vi.fn(),
         ownsProject: (contents, project) =>
@@ -446,7 +451,7 @@ it('starts a draft with source text and saves persisted changes into an existing
     const target = path.join(root, 'repository');
     await mkdir(target);
     await writeFile(path.join(target, 'README.md'), 'existing file');
-    const projectStore = createProjectStore({
+    const projectCatalog = createProjectCatalog({
       draftDirectory,
       starterModelsDirectory,
       recentProjectsFile: path.join(root, 'recents.json'),
@@ -454,14 +459,14 @@ it('starts a draft with source text and saves persisted changes into an existing
     const open = vi.fn(async () => undefined);
     const draftEditor = editor(19);
     const projects = connect(
-      projectStore,
+      projectCatalog,
       draftDirectory,
       (sender) => sender.id === draftEditor.id,
     );
     registerProjectIpc({
       isDashboard: () => true,
       projects,
-      projectStore,
+      projectCatalog,
       preferences: createAppPreferences(root, root),
       openEditorWindow: open,
       ownsProject: (sender) => sender.id === draftEditor.id,
@@ -521,7 +526,7 @@ it('starts a draft with source text and saves persisted changes into an existing
     );
     expect(open).toHaveBeenLastCalledWith(target);
     expect(
-      (await projectStore.listRecent()).map(({ rootPath }) => rootPath),
+      (await projectCatalog.listRecent()).map(({ rootPath }) => rootPath),
     ).toEqual([target]);
     expect(await projects.drain()).toBe(true);
   } finally {
@@ -534,19 +539,19 @@ it('remembers only successful CLI creates and opens and preserves starter files'
   const tempRoot = await realpath(
     await mkdtemp(path.join(tmpdir(), 'catalog-ipc-')),
   );
-  const projectStore = createProjectStore({
+  const projectCatalog = createProjectCatalog({
     starterModelsDirectory,
     recentProjectsFile: path.join(tempRoot, 'recents.json'),
     now: () => new Date('2026-11-11T08:00:00.000Z'),
   });
-  const projects = connect(projectStore, tempRoot);
+  const projects = connect(projectCatalog, tempRoot);
   const sender = editor(1);
   registerProjectIpc({
     isDashboard: () => true,
     ownsProject: (contents, root) =>
       contents.id === sender.id && path.dirname(root) === tempRoot,
     projects,
-    projectStore,
+    projectCatalog,
     preferences: createAppPreferences(tempRoot, tempRoot),
     openEditorWindow: vi.fn(),
   });
@@ -559,7 +564,7 @@ it('remembers only successful CLI creates and opens and preserves starter files'
     const open = () =>
       invoke<OpenProjectResult>(channels.open, sender, projectRoot);
     expect(await open()).toMatchObject({ success: false });
-    expect(await projectStore.listRecent()).toEqual([]);
+    expect(await projectCatalog.listRecent()).toEqual([]);
     const result = await projects.create({
       targetPath: projectRoot,
       name: '采购履约模型',
@@ -596,7 +601,7 @@ it('remembers only successful CLI creates and opens and preserves starter files'
       ),
     ).toContain('revision: .evidence/delivery/release/openapi.json');
 
-    const [recent] = await projectStore.listRecent();
+    const [recent] = await projectCatalog.listRecent();
 
     expect(recent?.rootPath).toBe(await realpath(projectRoot));
 
@@ -604,19 +609,52 @@ it('remembers only successful CLI creates and opens and preserves starter files'
       result.document.relationships.length,
     );
     expect(result.project.ruleCount).toBe(result.document.rules.length);
-    await projectStore.removeRecent(projectRoot);
+    await projectCatalog.removeRecent(projectRoot);
     expect(
       await projects.create({ targetPath: projectRoot, name: 'collision' }),
     ).toMatchObject({ success: false });
-    expect(await projectStore.listRecent()).toEqual([]);
+    expect(await projectCatalog.listRecent()).toEqual([]);
     const reopened = await open();
     if (!reopened.success) throw Error(reopened.error);
     expect(reopened.document.entities.map((e) => e.id).sort()).toEqual(
       result.document.entities.map((e) => e.id).sort(),
     );
-    expect(await projectStore.listRecent()).toEqual([
+    expect(await projectCatalog.listRecent()).toEqual([
       { ...result.project, exists: true },
     ]);
+    const rename = (revision: number, name: string) =>
+      invoke(
+        runtimeChannels.invoke,
+        sender,
+        reopened.persistenceId,
+        'model.apply',
+        {
+          expectedRevision: revision,
+          operationId: name,
+          operator: 'update_model_manifest',
+          input: { name },
+        },
+      );
+    await rename(0, 'first edit');
+    const [host] = hosts;
+    if (!host) throw Error('CLI supervisor missing');
+    vi.spyOn(host, 'close').mockRejectedValueOnce(new Error('save failed'));
+    mocks.fromWebContents.mockReturnValueOnce({ isDestroyed: () => false });
+    mocks.confirmClose.mockResolvedValueOnce({ response: 0 });
+    expect(await projects.drain()).toBe(false);
+    expect(mocks.confirmClose).toHaveBeenCalledOnce();
+    expect(projects.hasPending()).toBe(true);
+    await rename(1, 'saved on quit');
+    expect(await projects.drain()).toBe(true);
+    expect(projects.hasPending()).toBe(false);
+    expect(
+      JSON.parse(
+        await readFile(
+          path.join(result.project.modelDirectory, 'model.json'),
+          'utf8',
+        ),
+      ).name,
+    ).toBe('saved on quit');
   } finally {
     await stopHosts();
     await rm(tempRoot, { recursive: true, force: true });

@@ -1,0 +1,65 @@
+{
+  "name": "@evidence/desktop-native",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./projects": {
+      "@evidence/source": "./src/projects/index.ts",
+      "types": "./dist/projects/index.d.ts",
+      "import": "./dist/projects/index.js",
+      "default": "./dist/projects/index.js"
+    },
+    "./config": {
+      "@evidence/source": "./src/config/index.ts",
+      "types": "./dist/config/index.d.ts",
+      "import": "./dist/config/index.js",
+      "default": "./dist/config/index.js"
+    },
+    "./mcp": {
+      "@evidence/source": "./src/mcp/index.ts",
+      "types": "./dist/mcp/index.d.ts",
+      "import": "./dist/mcp/index.js",
+      "default": "./dist/mcp/index.js"
+    },
+    "./ai": {
+      "@evidence/source": "./src/ai/index.ts",
+      "types": "./dist/ai/index.d.ts",
+      "import": "./dist/ai/index.js",
+      "default": "./dist/ai/index.js"
+    }
+  },
+  "nx": {
+    "name": "desktop-native",
+    "tags": [
+      "type:lib",
+      "layer:service",
+      "platform:node",
+      "scope:desktop"
+    ]
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "^1.5.2",
+    "@earendil-works/pi-coding-agent": "^1.5.2",
+    "@evidence/agent": "workspace:*",
+    "@evidence/desktop-contracts": "workspace:*",
+    "@evidence/mcp": "workspace:*",
+    "@evidence/model-io": "workspace:*",
+    "@evidence/runtime": "workspace:*",
+    "@evidence/schema": "workspace:*",
+    "extract-zip": "^2.0.1",
+    "ky": "^2.2.0",
+    "tar": "^8.1.3",
+    "tslib": "^2.3.0",
+    "yauzl": "^3.4.0",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "electron": "^38.4.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@types/yauzl": "^3.4.0"
+  }
+}

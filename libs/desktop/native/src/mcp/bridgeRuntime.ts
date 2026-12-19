@@ -22,8 +22,8 @@ import {
 import type {
   McpRendererChannel,
   McpRequestHandlerDeps,
-} from './mcpRequestHandler.js';
-import { imageToPng } from './mcpCapture.js';
+} from './requestHandler.js';
+import { imageToPng } from './capture.js';
 
 export interface McpBridgeRuntimeOptions {
   /** The editor whose `ModelSession` answers model questions. */
@@ -108,7 +108,7 @@ export const startMcpBridgeRuntime = async ({
     payload: unknown,
   ) =>
     new Promise<unknown>((resolve, reject) => {
-      if (contents === null || contents.isDestroyed()) {
+      if (!listening || contents === null || contents.isDestroyed()) {
         reject(new Error('桌面端没有打开的模型窗口，无法读取或修改当前模型。'));
         return;
       }
@@ -125,11 +125,17 @@ export const startMcpBridgeRuntime = async ({
         reject: (cause) => reject(cause),
         timer,
       });
-      contents.send(EVIDENCE_MCP_IPC_CHANNELS.request, {
-        requestId,
-        method,
-        payload,
-      } satisfies McpRendererRequest);
+      try {
+        contents.send(EVIDENCE_MCP_IPC_CHANNELS.request, {
+          requestId,
+          method,
+          payload,
+        } satisfies McpRendererRequest);
+      } catch (error) {
+        clearTimeout(timer);
+        pending.delete(requestId);
+        reject(error);
+      }
     });
 
   const capture = async (
@@ -226,7 +232,12 @@ export const startMcpBridgeRuntime = async ({
   });
 
   endpoint = server.endpoint;
-  publishStatus(status());
+  try {
+    publishStatus(status());
+  } catch (error) {
+    await server.close();
+    throw error;
+  }
 
   return {
     endpoint,

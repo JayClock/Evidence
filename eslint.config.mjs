@@ -53,6 +53,10 @@ const desktopSyntax = [
   },
 ];
 
+export const nativeImport = {
+  regex: '(?:^@evidence/desktop-native|(?:^|/)desktop/native)(?:/|$)',
+  message: 'Native is available only to desktop main.',
+};
 const fsPattern = '^(?:node:)?fs(?:/|$)';
 const fsMessage = 'Route filesystem I/O through @evidence/model-io.';
 const enginePackages =
@@ -457,6 +461,7 @@ export default [
         'error',
         ...desktopSyntax,
         ...runtimeImportSyntax(rendererSensorsPattern, rendererSensorsMessage),
+        ...runtimeImportSyntax(nativeImport.regex, nativeImport.message),
       ],
     },
   },
@@ -508,7 +513,7 @@ export default [
     basePath: import.meta.dirname,
     files: [
       'libs/evidence-{api,acceptance,acceptance-compiler,delivery-pipeline,sensors,agent,mcp}/src/**/*.{ts,mts,cts,js,mjs,cjs}',
-      'libs/desktop/services/src/**/*.{ts,mts,cts,js,mjs,cjs}',
+      'libs/desktop/native/src/**/*.{ts,mts,cts,js,mjs,cjs}',
       'apps/cli/src/**/*.ts',
     ],
     ignores: [
@@ -518,7 +523,8 @@ export default [
       // Process-side credential checks and local MCP registration, not workspace I/O.
       'libs/evidence-agent/src/harness/piAcpHarnessAgent.ts',
       'libs/evidence-agent/src/harness/fixtures/**',
-      'libs/desktop/services/src/mcpRegistration.ts',
+      'libs/desktop/native/src/mcp/clientRegistration.ts',
+      'libs/desktop/native/src/ai/acp/localFiles.ts',
     ],
     rules: {
       'no-restricted-imports': [
@@ -547,7 +553,11 @@ export default [
         'error',
         {
           paths: retiredJsonImports,
-          patterns: [...privateModelImports, rendererSensorsImport],
+          patterns: [
+            ...privateModelImports,
+            nativeImport,
+            rendererSensorsImport,
+          ],
         },
       ],
     },
@@ -564,6 +574,7 @@ export default [
           patterns: [
             ...privateModelImports,
             editorWriteImports,
+            nativeImport,
             rendererSensorsImport,
           ],
         },
@@ -579,10 +590,46 @@ export default [
         'error',
         ...desktopSyntax,
         ...runtimeImportSyntax(rendererSensorsPattern, rendererSensorsMessage),
+        ...runtimeImportSyntax(nativeImport.regex, nativeImport.message),
         {
           selector:
             'CallExpression[callee.type="MemberExpression"]:matches([callee.property.name=/^(applyCommittedTransaction|applyCommittedTurn|reloadDocument|createModelSession|executeOperator|applyModelPatches)$/], [callee.property.value=/^(applyCommittedTransaction|applyCommittedTurn|reloadDocument|createModelSession|executeOperator|applyModelPatches)$/])',
           message: 'Only the CLI workspace session can commit model changes.',
+        },
+      ],
+    },
+  },
+  {
+    basePath: import.meta.dirname,
+    files: ['apps/desktop/src/preload/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: retiredJsonImports, patterns: [nativeImport] },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...runtimeImportSyntax(nativeImport.regex, nativeImport.message),
+      ],
+    },
+  },
+  {
+    basePath: import.meta.dirname,
+    files: ['libs/desktop/native/src/projects/**/*.ts'],
+    ignores: tests,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: retiredJsonImports,
+          patterns: [
+            ...privateModelImports,
+            { regex: fsPattern, message: fsMessage },
+            {
+              regex: '(?:^|/)(?:ai|mcp)(?:/|$)',
+              message: 'Projects cannot import private AI or MCP modules.',
+            },
+          ],
         },
       ],
     },

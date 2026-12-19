@@ -5,7 +5,7 @@ import {
   type McpRendererResponse,
 } from '@evidence/desktop-contracts/mcpIpc';
 
-import type { McpBridgeRuntime } from './mcpBridgeRuntime.js';
+import type { McpBridgeRuntime } from './bridgeRuntime.js';
 
 /**
  * Wires the renderer side of the bridge.
@@ -32,8 +32,12 @@ export const registerMcpIpc = ({
   };
 
   ipcMain.on(EVIDENCE_MCP_IPC_CHANNELS.response, listener);
-  ipcMain.handle(EVIDENCE_MCP_IPC_CHANNELS.status, () => runtime.status());
-
+  try {
+    ipcMain.handle(EVIDENCE_MCP_IPC_CHANNELS.status, () => runtime.status());
+  } catch (error) {
+    ipcMain.removeListener(EVIDENCE_MCP_IPC_CHANNELS.response, listener);
+    throw error;
+  }
   return {
     dispose: () => {
       ipcMain.removeListener(EVIDENCE_MCP_IPC_CHANNELS.response, listener);

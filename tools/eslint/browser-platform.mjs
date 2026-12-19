@@ -15,6 +15,7 @@
 
 import { resolve } from 'node:path';
 import {
+  nativeImport,
   desktopModelEditors,
   editorWriteImports,
   privateModelImports,
@@ -47,6 +48,7 @@ const restrictedImports = (modelImports) => ({
           message:
             'This project is tagged platform:browser. Ask the process over IPC instead of importing a Node builtin; the renderer bundle cannot resolve it.',
         },
+        nativeImport,
         ...modelImports,
       ],
       paths: [

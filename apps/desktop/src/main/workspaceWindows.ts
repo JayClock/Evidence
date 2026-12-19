@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { BrowserWindow, dialog, ipcMain, type WebContents } from 'electron';
 import type { Method } from '@evidence/protocol';
 import type { EditorSnapshot } from '@evidence/model-session';
-import type { ProjectStore } from '@evidence/desktop-services';
+import type { ProjectCatalog } from '@evidence/desktop-native/projects';
 import type { WorkspaceSettingsUpdate } from '@evidence/desktop-contracts/settings';
 import type {
   CreateProjectInput,
@@ -37,7 +37,7 @@ const failure = (e: unknown) => ({
 /** Only the native window registry can bind a writable session. */
 export function createWorkspaceWindows(
   supervisor: Supervisor,
-  store: ProjectStore,
+  projectCatalog: ProjectCatalog,
   owns: (sender: WebContents, root: string) => boolean,
 ) {
   const editors = new Map<WebContents, Binding>();
@@ -209,7 +209,7 @@ export function createWorkspaceWindows(
       const result = await host.call('workspace.snapshot', { sessionId });
       const snap = result.data as Snapshot;
       return {
-        ...store.remember(snap),
+        ...projectCatalog.remember(snap),
         sourceDigest: snap.sourceDigest,
         issues: [],
       };
@@ -252,7 +252,7 @@ export function createWorkspaceWindows(
       owner(sender, b.handle);
       b.revision = Math.max(b.revision, snapshot.revision);
       return {
-        ...store.remember(snapshot),
+        ...projectCatalog.remember(snapshot),
         snapshot,
         issues: [],
         sourceDigest: snapshot.sourceDigest,

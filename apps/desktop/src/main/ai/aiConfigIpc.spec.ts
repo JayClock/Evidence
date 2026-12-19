@@ -5,7 +5,7 @@ import {
   type AiConfigStatus,
 } from '@evidence/desktop-contracts/aiConfig';
 import { aiConfigStatus } from '@evidence/desktop-testing/desktopApi';
-import type { AiConfigService } from './aiConfigService';
+import type { AiConfiguration } from '@evidence/desktop-native/ai';
 import { registerAiConfigIpc } from './aiConfigIpc';
 
 const electron = vi.hoisted(() => ({
@@ -47,7 +47,7 @@ describe('AI configuration IPC', () => {
       getStatus: vi.fn(async () => status),
       selectModel: vi.fn(async () => undefined),
       testConnection: vi.fn(),
-    } as unknown as AiConfigService;
+    } as unknown as AiConfiguration;
     let finish: () => void = () => undefined;
     const reset = vi.fn(
       () =>
@@ -73,7 +73,7 @@ describe('AI configuration IPC', () => {
       ...events,
       reload,
       getStatus: async () => status,
-    } as unknown as AiConfigService;
+    } as unknown as AiConfiguration;
     const reset = vi.fn(async () => expect(reload).toHaveBeenCalledOnce());
     registerAiConfigIpc(service, reset);
     await expect(electron.handlers.get(AI.reload)?.({})).resolves.toEqual(
@@ -89,7 +89,7 @@ describe('AI configuration IPC', () => {
       ...events,
       saveProviderKey,
       getStatus: async () => status,
-    } as unknown as AiConfigService;
+    } as unknown as AiConfiguration;
     registerAiConfigIpc(
       service,
       vi.fn(async () => undefined),
@@ -125,7 +125,7 @@ describe('AI configuration IPC', () => {
       refreshRegistry: async () => publishRegistry(),
       installAgent: async () => publishProgress(progress),
       uninstallAgent: vi.fn(async () => undefined),
-    } as unknown as AiConfigService;
+    } as unknown as AiConfiguration;
     const reset = vi.fn(async () => undefined);
     const ipc = registerAiConfigIpc(service, reset);
     await expect(
@@ -140,6 +140,8 @@ describe('AI configuration IPC', () => {
     expect(service.uninstallAgent).toHaveBeenCalledWith(progress.agentId);
     expect(reset).not.toHaveBeenCalled();
     ipc.dispose();
+    ipc.dispose();
+    expect(electron.handlers.size).toBe(0);
     expect(stopRegistry).toHaveBeenCalledOnce();
     expect(stopProgress).toHaveBeenCalledOnce();
   });
@@ -156,7 +158,7 @@ describe('AI configuration IPC', () => {
         order.push('uninstall');
         current = status;
       },
-    } as unknown as AiConfigService;
+    } as unknown as AiConfiguration;
     registerAiConfigIpc(service, async (options) => {
       order.push(
         options?.rewarm === false ? 'stop' : `warm ${current.activeAgentId}`,
@@ -178,7 +180,7 @@ describe('AI configuration IPC', () => {
       .mockResolvedValueOnce('https://example.test/repo')
       .mockResolvedValueOnce('file:///repo');
     registerAiConfigIpc(
-      { ...events, repositoryFor } as unknown as AiConfigService,
+      { ...events, repositoryFor } as unknown as AiConfiguration,
       vi.fn(),
     );
     const open = electron.handlers.get(AI.openAgentRepository);
@@ -195,7 +197,7 @@ describe('AI configuration IPC', () => {
       selectModel: async () => {
         throw new Error('private provider error');
       },
-    } as unknown as AiConfigService;
+    } as unknown as AiConfiguration;
     const reset = vi.fn();
     registerAiConfigIpc(service, reset);
     await expect(

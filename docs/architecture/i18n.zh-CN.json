@@ -27,7 +27,7 @@
     },
     "desktop-workbench": {
       "title": "L3 · 桌面工作台与 Typed IPC 边界",
-      "description": "Electron 主进程/渲染进程隔离、IPC 契约、UI 控件与八个浏览器端特性模块"
+      "description": "Electron 主进程/渲染进程隔离、IPC 契约、UI 控件与五个浏览器端特性模块"
     },
     "flow-schema-to-acceptance": {
       "title": "动态流 · 从 Schema 到模型再到黑盒验收",
@@ -35,7 +35,7 @@
     },
     "flow-desktop-mcp-write": {
       "title": "动态流 · 桌面端与 MCP 单一事务写通道",
-      "description": "外部/Pi MCP 工具调用在桌面主进程原子提交并重放至渲染端统一撤销栈"
+      "description": "桌面桥接将请求交给所属窗口的 CLI 会话，Runtime 执行变更、保存并发布结果"
     }
   },
   "elements": {
@@ -88,7 +88,7 @@
     "evidence.desktop-host": {
       "title": "桌面主进程宿主",
       "technology": "Electron Main + Preload (Node.js)",
-      "summary": "负责磁盘持久化、文件监听、Pi/ACP 运行时、MCP 原子写入与交付流水线"
+      "summary": "负责窗口、IPC、系统授权和编辑器的 CLI 宿主"
     },
     "evidence.cli": {
       "title": "Evidence 统一 CLI",
@@ -199,10 +199,10 @@
       "technology": "TypeScript / Electron IPC DTO",
       "summary": "定义宿主与渲染进程之间的类型化 IPC 通道与共享传输 DTO"
     },
-    "evidence.libs.desktop-services": {
-      "title": "desktop-services",
-      "technology": "Node.js / 桌面主进程服务",
-      "summary": "负责工作区生命周期、故事快照、后台产物以及 ACP/MCP 会话"
+    "evidence.libs.desktop-native": {
+      "title": "desktop-native",
+      "technology": "Node.js / Electron 宿主集成",
+      "summary": "管理最近项目、本机配置、MCP 连接、AI 设置及 ACP 安装"
     },
     "evidence.libs.desktop-ui-kit": {
       "title": "desktop-ui-kit",
@@ -278,20 +278,13 @@
     "Commits generated files through workspace I/O": "通过工作区 I/O 提交生成文件",
     "Prepares delivery route fixtures for CLI tests": "为 CLI 测试准备交付路由夹具",
     "Shares Agent stream event types": "共享 Agent 事件流类型",
-    "Implements typed workspace, story, agent and delivery IPC operations": "实现类型化的工作区、故事、智能体与交付 IPC 操作",
     "Scaffolds workspaces and synchronizes release and acceptance artifacts": "初始化工作区并同步发布与验收产物",
     "Runs ACP sessions and model-focused turns": "运行 ACP 会话与聚焦模型的对话轮次",
-    "Reads and watches workspace sources, commits model revisions, and saves settings": "读取和监听工作区源文件，提交模型修订并保存设置",
     "Builds FM documents with the current schema": "按当前 Schema 构造 FM 文档",
     "Uses browser-safe negative case grouping": "使用可在浏览器运行的负向用例分组",
-    "Delegates project persistence, story, settings and chain-debug IPC, artifacts and agent sessions": "委托项目持久化、故事、设置及联调 IPC、产物生成与智能体会话",
-    "Launches the headless agent and resolves provider configuration": "启动无界面智能体并解析提供方配置",
-    "Forwards headless MCP stdio": "转发无界面 MCP 的标准输入输出",
     "Tests artifact generation": "测试产物生成",
     "Sets up workspace fixtures on disk": "在磁盘上准备工作区夹具",
     "Exercises sensors in main-process and integration tests": "在主进程与集成测试中运行传感器",
-    "Requests approval over IPC": "通过 IPC 请求授权",
-    "Authorizes the patch on the current editor revision": "对当前编辑器修订授权补丁",
     "Validates and prepares PatchTransaction": "校验并准备补丁事务",
     "Commits the queued model revision with a digest guard": "校验摘要后提交队列中的模型修订",
     "Runs sensors and stage gates for MCP tools": "为 MCP 工具执行传感器与阶段门禁",
@@ -333,7 +326,6 @@
     "Exports opt-in turn/MCP telemetry and imports traces": "导出轮次/MCP 遥测并回流轨迹至评测集",
     "Grades post-turn model & stage gates": "评判轮次后模型质量与阶段门禁",
     "Checks payment receipt bindings in activation rules": "核验开通规则中的到账凭证绑定",
-    "Hosts Pi agent and bridges ACP / external MCP clients": "托管 Pi 助手并桥接 ACP 与外部 MCP 客户端",
     "Hosts local MCP bridge server and request handler": "托管本地 MCP 桥接服务端与请求处理器",
     "Implements Electron IPC channels": "实现 Electron 主进程 IPC 通道",
     "Implements typed MCP/delivery IPC contracts": "实现类型化 MCP 与交付 IPC 契约",
@@ -361,7 +353,6 @@
     "Shares model selection types": "共享模型选区类型",
     "Opens and watches workspace model sources": "打开并监听工作区模型源文件",
     "Projects DomainGraph and story traces into lanes": "将 DomainGraph 与故事轨迹投影为泳道",
-    "Pushes committed PatchTransaction over IPC": "经 IPC 向渲染进程推送已提交 PatchTransaction",
     "Queries rule bindings, entity labels, and DiagnosticIndex": "查询规则绑定、实体标签与 DiagnosticIndex",
     "Queues debounced atomic write to disk": "排队并防抖执行磁盘原子写入",
     "Reads .evidence/model and writes release/ & acceptance/ outputs": "读取 .evidence/model 并写出 release/ 与 acceptance/ 产物",
@@ -375,7 +366,6 @@
     "Builds modeling turn focus": "构建建模会话焦点",
     "Reads saved workspace models on disk": "读取磁盘上已保存的工作区模型",
     "Reads story ASTs": "读取故事 AST",
-    "Reads/watches .evidence/model and writes atomic files": "监听并原子读写 .evidence/model 文件",
     "Reads/writes .evidence/model and derived artifacts": "读写 .evidence/model 与派生产物",
     "Reads/writes .evidence/model/, config.json, and workflows": "读写 .evidence/model/、config.json 与受管工作流",
     "Renders assistant-ui thread": "渲染 assistant-ui 对话线程",
@@ -388,7 +378,6 @@
     "Renders route projections and contract diffs": "渲染路由投影与契约差异",
     "Renders shell controls & tokens": "渲染外壳控件与样式 Token",
     "Renders timeline and What-If cards": "渲染时间线与 What-If 推演卡片",
-    "Replays transaction into ModelSession undo/redo stack": "将事务重放入 ModelSession 统一撤销/重做栈",
     "Requests approval & prepares PatchTransaction": "请求批准并构造 PatchTransaction",
     "Returns HTTP status & JSON responses": "返回 HTTP 状态码与 JSON 响应体",
     "Returns OpenAPI 3.1 + HAL routes & topology": "返回 OpenAPI 3.1 与 HAL 路由及拓扑",
@@ -399,7 +388,6 @@
     "Runs Pi modeling turns and serves MCP tools": "执行 Pi 建模轮次并提供 MCP 工具",
     "Runs Playwright HTTP acceptance steps": "通过 Playwright 运行 HTTP 验收步骤",
     "Runs FM check, key-data ledger, and composes SensorReport": "执行 FM 检查 与关键数据台账审计，汇总 SensorReport",
-    "Runs bundled oasdiff for contract diffing": "调用内置 oasdiff 执行契约差异对比",
     "Runs check / story / export / test": "执行 check / story / export / test 命令",
     "Runs check, export --verify, and test gates": "执行 check、export --verify 与 test 门禁",
     "Runs check, story, export, test, and diff": "执行 check、story、export、test 与 diff",
@@ -455,7 +443,6 @@
     "Opens workspaces and conditionally commits model sources": "打开工作区并按摘要条件提交模型源文件",
     "Scaffolds workspace delivery policy": "初始化工作区交付策略",
     "Shares domain document types": "共享领域文档类型",
-    "Delegates workspace operations and draft promotion": "委托工作区操作和草稿转正",
     "Validates app server messages": "验证应用服务协议消息",
     "Routes agent tools into workspace sessions": "将智能体工具调用路由至工作区会话",
     "Consumes versioned editor requests": "处理带版本的编辑请求",
@@ -478,12 +465,27 @@
     "Builds and evaluates What-If triggers": "创建并求值 What-If 触发器",
     "Edits story fixtures for playback tests": "为播放测试编辑故事夹具",
     "Indexes sensor findings and reads story steps": "索引传感器诊断并读取故事步骤",
-    "Owns ModelSession undo/redo and dispatch": "持有 ModelSession 撤销重做栈与 dispatch 入口",
     "Checks offline rehearsal in CLI story tests": "在 CLI 故事测试中验证离线回放",
     "Loads business stories and domain-stories with their model": "加载模型、业务故事和领域生命周期",
     "Resolves writable fields and nested aggregate paths": "解析可写字段和聚合嵌套路径",
     "Rehearses domain writes, CEL guards and rejected requests": "预演领域写入、CEL 守卫和拒绝请求",
     "Checks fixture GETs, If-Match writes and HAL navigation": "验证预置读取、If-Match 写入和 HAL 导航",
-    "Derives aggregate paths and owner roles": "推导聚合路径和归属角色"
+    "Derives aggregate paths and owner roles": "推导聚合路径和归属角色",
+    "Uses project, AI and MCP contracts": "使用项目、AI 与 MCP 契约",
+    "Uses local configuration, templates, draft checks and launch types": "使用本机配置、模板、草稿判断与启动类型",
+    "Checks model directories and updates external MCP client settings": "检查模型目录并更新外部 MCP 客户端设置",
+    "Uses the project catalog, local settings, MCP bridge and AI configuration": "使用项目目录、本机设置、MCP 桥接与 AI 配置",
+    "Types window-bound MCP requests and results": "为绑定窗口的 MCP 请求与结果提供类型",
+    "Uses model snapshot types for project summaries": "使用模型快照类型生成项目摘要",
+    "Uses editor view types and dispatches requests": "使用编辑器视图类型并分派请求",
+    "Resolves launch settings and tests agent connections": "解析启动配置并测试助手连接",
+    "Checks provider connections and bridges external MCP clients": "检查供应商连接并桥接外部 MCP 客户端",
+    "Delegates to the owning editor window": "委托请求所属的编辑器窗口",
+    "Sends one operator request to the bound CLI session": "向绑定的 CLI 会话发送一次算子请求",
+    "Dispatches the session request": "分派会话请求",
+    "Publishes artifacts for the saved revision": "发布已保存修订的产物",
+    "Reports revision and publication status": "报告修订与发布状态",
+    "Returns session events": "返回会话事件",
+    "Forwards events to the owning editor": "转发事件到所属编辑器"
   }
 }
