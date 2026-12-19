@@ -2,8 +2,6 @@ import { projectModelStories } from '@evidence/model-core';
 import { buildDelivery } from '@evidence/api';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import {
-  openWorkspace,
-  readModelDirectory,
   readWorkspaceConfig,
   resolveWorkspaceConfig,
 } from '@evidence/model-io';
@@ -13,17 +11,21 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import type {
-  StoryLoadInput,
-  StorySnapshot,
-} from '@evidence/desktop-contracts/story';
-
+  FlowScenarioTrace,
+  BusinessStoryProjection,
+} from '@evidence/model-core';
+import { readWorkspaceSnapshot } from './workspaces.js';
+interface StoryLoadInput {
+  rootPath: string;
+  document?: DomainModelDocument;
+  preferredFlowId?: string;
+}
+interface StorySnapshot {
+  flows: readonly FlowScenarioTrace[];
+  selected?: { flow: FlowScenarioTrace; projection: BusinessStoryProjection };
+}
 async function readSavedModel(rootPath: string) {
-  const { document, issues } = await readModelDirectory(
-    openWorkspace(rootPath).model,
-  );
-  if (issues.length)
-    throw new Error(issues.map(({ message }) => message).join('\n'));
-  return document;
+  return (await readWorkspaceSnapshot(rootPath)).document;
 }
 
 export function storyReadinessFor(
@@ -52,7 +54,7 @@ export async function loadStorySnapshot(
   readModel: (
     rootPath: string,
   ) => Promise<DomainModelDocument> = readSavedModel,
-): Promise<Omit<StorySnapshot, 'snapshotId'>> {
+): Promise<StorySnapshot> {
   const model = DomainModelDocumentSchema.parse(
     document ?? (await readModel(rootPath)),
   );

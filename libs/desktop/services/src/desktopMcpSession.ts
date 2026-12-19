@@ -53,7 +53,7 @@ import {
 } from '@evidence/schema';
 import { parseLiveDeliveryInput } from './liveDeliveryPreview.js';
 import { readDelivery } from './readDelivery.js';
-import { storyReadinessFor } from './storyService.js';
+import { storyReadinessFor } from '@evidence/runtime';
 
 export const isMcpModelWrite = (name: string) =>
   Object.hasOwn(MODEL_OPERATORS, name);

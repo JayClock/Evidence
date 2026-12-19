@@ -21,8 +21,8 @@ export {
   type AgentLaunchSelection,
 } from './agentRuntimeService.js';
 export { createLocalConfig } from './localConfig.js';
-export { loadStorySnapshot } from './storyService.js';
-export { startChainDebug } from './chainDebugService.js';
+export { loadStorySnapshot } from '@evidence/runtime';
+export { startChainDebug } from '@evidence/runtime';
 export { createWorkspaceSettingsService } from './workspaceSettingsService.js';
 export { startMcpBridgeRuntime } from './mcpBridgeRuntime.js';
 export { registerMcpIpc } from './mcpIpcHandlers.js';

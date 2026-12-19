@@ -26,8 +26,12 @@
     ]
   },
   "dependencies": {
+    "@evidence/acceptance": "workspace:*",
+    "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/agent": "workspace:*",
+    "@evidence/api": "workspace:*",
     "@evidence/delivery-pipeline": "workspace:*",
+    "@evidence/fulfillment": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-io": "workspace:*",
     "@evidence/model-session": "workspace:*",

@@ -25,7 +25,6 @@
     ]
   },
   "dependencies": {
-    "@evidence/acceptance": "workspace:*",
     "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/agent": "workspace:*",
     "@evidence/api": "workspace:*",

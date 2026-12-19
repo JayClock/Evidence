@@ -40,9 +40,6 @@
     },
     {
       "path": "../../evidence-acceptance-compiler/tsconfig.lib.json"
-    },
-    {
-      "path": "../../evidence-acceptance/tsconfig.lib.json"
     }
   ],
   "exclude": [

@@ -337,11 +337,11 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "38bca02d1b5594e84ca0987c0451affc022e02e02ee397d702f85f0d9ceafe32",
+    "i18n.zh-CN.json": "d4030077e5d820709559399b863801547dd06584c514e31ec096214ba910887e",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
-    "model-core-libs.c4": "ae08d302576e781ceabb25feeaf088ee5b53bde88b1e66b6d2f2c0856d46982d",
-    "model-desktop-libs.c4": "f4c3aad520748f5f64e64f0175d8d612138ec24d23688853015f042724ee1fa9",
+    "model-core-libs.c4": "abb8ff6ae067bb9fea5442aeee55040f0104954f1c4d578315d3ecd583a42789",
+    "model-desktop-libs.c4": "4ba9c46ddf573cc09d78b2a9d795849fcc6116997c98fb3c8658fa099d7fc646",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "234fd676b209886b80c5bea64844db3c2bfa964c9dcb3e52b44be64aa427360c",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -1684,12 +1684,6 @@
     },
     {
       "source": "evidence.libs.desktop-services",
-      "target": "evidence.libs.evidence-acceptance",
-      "kind": "inproc",
-      "title": "Runs window-scoped hypermedia debug sessions with contract stubs or a configured backend"
-    },
-    {
-      "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-agent",
       "kind": "inproc",
       "title": "Runs ACP sessions and model-focused turns"
@@ -2128,15 +2122,39 @@
     },
     {
       "source": "evidence.libs.evidence-runtime",
+      "target": "evidence.libs.evidence-acceptance-compiler",
+      "kind": "inproc",
+      "title": "Compiles story readiness and chain steps"
+    },
+    {
+      "source": "evidence.libs.evidence-runtime",
+      "target": "evidence.libs.evidence-acceptance",
+      "kind": "inproc",
+      "title": "Runs window-scoped hypermedia debug sessions with contract stubs or a configured backend"
+    },
+    {
+      "source": "evidence.libs.evidence-runtime",
       "target": "evidence.libs.evidence-agent",
       "kind": "inproc",
       "title": "Reconciles read stories on edit"
     },
     {
       "source": "evidence.libs.evidence-runtime",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Builds story route snapshots"
+    },
+    {
+      "source": "evidence.libs.evidence-runtime",
       "target": "evidence.libs.evidence-delivery-pipeline",
       "kind": "inproc",
       "title": "Scaffolds workspace delivery policy"
+    },
+    {
+      "source": "evidence.libs.evidence-runtime",
+      "target": "evidence.libs.evidence-fulfillment",
+      "kind": "inproc",
+      "title": "Evaluates isolated what-if scenarios"
     },
     {
       "source": "evidence.libs.evidence-runtime",

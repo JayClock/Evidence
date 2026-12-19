@@ -736,9 +736,6 @@ importers:
 
   libs/desktop/services:
     dependencies:
-      '@evidence/acceptance':
-        specifier: workspace:*
-        version: link:../../evidence-acceptance
       '@evidence/acceptance-compiler':
         specifier: workspace:*
         version: link:../../evidence-acceptance-compiler
@@ -1385,12 +1382,24 @@ importers:
 
   libs/evidence-runtime:
     dependencies:
+      '@evidence/acceptance':
+        specifier: workspace:*
+        version: link:../evidence-acceptance
+      '@evidence/acceptance-compiler':
+        specifier: workspace:*
+        version: link:../evidence-acceptance-compiler
       '@evidence/agent':
         specifier: workspace:*
         version: link:../evidence-agent
+      '@evidence/api':
+        specifier: workspace:*
+        version: link:../evidence-api
       '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../evidence-delivery-pipeline
+      '@evidence/fulfillment':
+        specifier: workspace:*
+        version: link:../evidence-fulfillment
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core

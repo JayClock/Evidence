@@ -1,11 +1,19 @@
 import { buildDelivery } from '@evidence/api';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
-import type { ChainStartInput } from '@evidence/desktop-contracts/chainDebug';
+import type { ChainTarget } from '@evidence/acceptance/chainSession';
+import type { DomainModelDocument } from '@evidence/schema';
 import {
   readWorkspaceConfig,
   resolveWorkspaceConfig,
 } from '@evidence/model-io';
 
+interface ChainStartInput {
+  id: string;
+  rootPath: string;
+  flowId: string;
+  document: DomainModelDocument;
+  target: ChainTarget;
+}
 export async function startChainDebug(
   input: ChainStartInput,
   signal: AbortSignal,

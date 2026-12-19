@@ -35,7 +35,6 @@ model {
       -[inproc]-> evidence.libs.desktop-contracts 'Implements typed workspace, story, agent and delivery IPC operations'
       -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Scaffolds workspaces and synchronizes release and acceptance artifacts'
       -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Projects story steps and negative defenses for live delivery'
-      -[inproc]-> evidence.libs.evidence-acceptance 'Runs window-scoped hypermedia debug sessions with contract stubs or a configured backend'
       -[inproc]-> evidence.libs.evidence-sensors 'Runs native sensors and stage gates on workspace models'
       -[inproc]-> evidence.libs.evidence-agent 'Runs ACP sessions and model-focused turns'
       -[inproc]-> evidence.libs.evidence-model-core 'Projects story snapshots'

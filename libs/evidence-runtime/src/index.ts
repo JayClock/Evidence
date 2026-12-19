@@ -3,3 +3,7 @@ export * from './workspaces.js';
 export * from './livePersistence.js';
 export * from './editor.js';
 export * from './queries.js';
+export * from './storyService.js';
+export * from './chainDebugService.js';
+export * from './stories.js';
+export * from './simulation.js';
