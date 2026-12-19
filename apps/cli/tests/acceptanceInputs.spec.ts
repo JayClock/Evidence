@@ -10,7 +10,7 @@ import { readModelDirectory } from '@evidence/model-io';
 import { expect, it } from 'vitest';
 import { cli, start } from './workspaceServer.js';
 
-it('distinguishes a saved rule from the previously exported counterexample over CLI and RPC', async () => {
+it('rejects stale exports offline and executes the saved rule once over CLI and RPC', async () => {
   const dir = mkdtempSync(resolve(tmpdir(), 'accept-inputs-'));
   const root = resolve(dir, 'RPC');
   const model = resolve(root, '.evidence/model');
@@ -30,7 +30,9 @@ it('distinguishes a saved rule from the previously exported counterexample over 
   const profiles = Object.fromEntries(
     ['primary', 'foreign'].map((key) => [
       key,
-      Object.fromEntries(roles.map((id) => [id, { token: key }])),
+      Object.fromEntries(
+        roles.map((id) => [id, { token: 'test-marker-' + key }]),
+      ),
     ]),
   );
   const env = {
@@ -40,14 +42,20 @@ it('distinguishes a saved rule from the previously exported counterexample over 
     EVIDENCE_ACCEPTANCE_AUTH_PROFILES: JSON.stringify(profiles),
   };
   const requests: string[] = [];
+  let pausePost = false;
+  const posted = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
   const server = createServer((req, res) => {
     requests.push(req.method + ' ' + req.url);
-    res.writeHead(503).end();
+    if (pausePost && req.method === 'POST') {
+      posted.resolve();
+      void release.promise.then(() => res.writeHead(503).end());
+    } else res.writeHead(503).end();
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const target = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
-  const { call, terminal, close } = start(undefined, undefined, env);
+  const { call, terminal, close, events } = start(undefined, undefined, env);
   try {
     await call('initialize', { version: VERSION });
     const { sessionId } = await call('workspace.open', { root });
@@ -109,7 +117,7 @@ it('distinguishes a saved rule from the previously exported counterexample over 
         execFile(
           process.execPath,
           [cli, 'test', '--target', target, '--json'],
-          { cwd, env, timeout: 25000, maxBuffer: 4 * 1024 * 1024 },
+          { cwd, env, timeout: 40000, maxBuffer: 4 * 1024 * 1024 },
           (error, stdout, stderr) => {
             if (error?.code !== 1)
               fail(Error(stderr || 'Expected a failed verification'));
@@ -120,11 +128,16 @@ it('distinguishes a saved rule from the previously exported counterexample over 
     };
     const attempted = ['HEAD /', 'POST /performance-agreements'];
     const stale = await rpc('stale');
-    expect(stale.type).toBe('completed');
-    expect(JSON.stringify(stale.data)).toContain(previous);
-    expect(requests.splice(0)).toEqual(attempted);
-    expect(await command('old')).toContain(previous);
-    expect(requests.splice(0)).toEqual(attempted);
+    expect(stale).toMatchObject({
+      type: 'failed',
+      data: { code: 'ACCEPTANCE_INPUT_STALE' },
+    });
+    expect(requests).toEqual([]);
+    expect(JSON.parse(await command('old'))).toMatchObject({
+      passed: false,
+      error: expect.stringMatching(/^ACCEPTANCE_INPUT_STALE:/),
+    });
+    expect(requests).toEqual([]);
     await publish(1);
     expect(await verify(1)).toMatchObject({ valid: true });
     const fresh = await rpc('fresh');
@@ -137,7 +150,43 @@ it('distinguishes a saved rule from the previously exported counterexample over 
     expect(output).toContain(changed);
     expect(output).not.toContain(previous);
     expect(requests.splice(0)).toEqual(attempted);
+    expect(fresh.data.input).toMatchObject({
+      version: 1,
+      executedSide: 'current',
+      current: { sourceDigest: saved.sourceDigest, contractMode: 'published' },
+      selectionDigest: expect.stringMatching(/^[a-f0-9]{64}$/),
+    });
+    expect(JSON.parse(output).input).toEqual(fresh.data.input);
+    pausePost = true;
+    const taskId = 'cancel-after-post';
+    const params = { sessionId, taskId, revision: 1, target };
+    expect(await call('acceptance.run', params)).toMatchObject({
+      accepted: true,
+    });
+    await posted.promise;
+    expect(await call('task.cancel', { sessionId, taskId })).toMatchObject({
+      accepted: true,
+    });
+    release.resolve();
+    const cancelled = await terminal(taskId);
+    expect(cancelled.type).toBe('cancelled');
+    const replay = await call('events.resume', {
+      sessionId,
+      after: cancelled.seq - 1,
+    });
+    expect(replay).toMatchObject({
+      snapshotRequired: false,
+      events: [{ params: cancelled }],
+    });
+    await expect(call('acceptance.run', params)).rejects.toMatchObject({
+      code: 'TASK_ID_REUSED',
+    });
+    expect(requests).toEqual(attempted);
+    expect(JSON.stringify([events, replay, output])).not.toContain(
+      'test-marker-',
+    );
   } finally {
+    release.resolve();
     server.close();
     server.closeAllConnections();
     try {
@@ -146,4 +195,4 @@ it('distinguishes a saved rule from the previously exported counterexample over 
       rmSync(dir, { force: true, recursive: true });
     }
   }
-}, 45000);
+}, 95000);

@@ -16,7 +16,7 @@ export function start(
   env?: NodeJS.ProcessEnv,
 ) {
   const child = spawn(process.execPath, [cli, 'app-server', '--stdio'], {
-    timeout: 40000,
+    timeout: 90000,
     env: {
       ...process.env,
       ...env,
