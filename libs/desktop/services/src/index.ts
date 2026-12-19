@@ -7,23 +7,13 @@ export {
 export { createStarterModels } from './starterModels.js';
 export {
   AgentLaunchUnavailableError,
-  createAgentRuntime,
-  workspaceAgentSessionDirectory,
-  type AgentRuntime,
-  type AgentRuntimeOptions,
-  type AgentRuntimeTransport,
   type AgentLaunchSelection,
 } from '@evidence/runtime';
 export { createLocalConfig } from '@evidence/runtime';
-export { createWorkspaceSettingsService } from './workspaceSettingsService.js';
 export { startMcpBridgeRuntime } from './mcpBridgeRuntime.js';
 export { registerMcpIpc } from './mcpIpcHandlers.js';
 export {
   mcpClientConfigs,
   synchronizeEvidenceMcpRegistration,
 } from './mcpRegistration.js';
-export {
-  createRuntimeMcpSession as createDesktopMcpSession,
-  isMcpModelWrite,
-} from '@evidence/runtime';
 export { createMcpRequestHandler } from './mcpRequestHandler.js';

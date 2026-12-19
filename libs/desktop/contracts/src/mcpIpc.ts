@@ -1,8 +1,7 @@
 /**
  * IPC channels for the MCP bridge.
  *
- * Model reads use the main-process MCP session. Only viewport measurement and
- * write authorization require a round trip to the renderer.
+ * Only canvas geometry requires a request to the owning renderer.
  */
 export const EVIDENCE_MCP_IPC_CHANNELS = {
   request: 'evidence:mcp:request',
@@ -13,9 +12,8 @@ export const EVIDENCE_MCP_IPC_CHANNELS = {
 
 /** Requests that need the owning canvas. */
 export type McpRendererMethod =
-  | 'commit_model_patch'
   /** Geometry of the region to capture, computed by the renderer's layout. */
-  | 'get_capture_rect';
+  'get_capture_rect';
 
 export interface McpRendererRequest {
   requestId: string;

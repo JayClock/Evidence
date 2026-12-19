@@ -45,6 +45,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('electron', () => ({
   app: { isPackaged: false, getAppPath: () => process.cwd() },
   ipcMain: {
+    on: (channel: string, handler: (...args: unknown[]) => unknown) =>
+      mocks.handlers.set(channel, handler),
     handle: (channel: string, handler: (...args: unknown[]) => unknown) =>
       mocks.handlers.set(channel, handler),
   },
@@ -118,6 +120,7 @@ it('suggests safe unused paths and only reveals known projects', async () => {
   await preferences.update({ defaultProjectsDir: baseDir });
   const projects = connect(projectStore, root);
   registerProjectIpc({
+    isDashboard: () => true,
     projects,
     projectStore,
     preferences,
@@ -177,6 +180,8 @@ it('keeps a singleton dashboard and closes only the sending dashboard after a su
   const preferences = createAppPreferences(root, root);
   const open = vi.fn(async () => undefined);
   registerProjectIpc({
+    isDashboard: () => true,
+
     projects: connect(projectStore, root),
     projectStore,
     preferences,
@@ -185,12 +190,18 @@ it('keeps a singleton dashboard and closes only the sending dashboard after a su
   });
   try {
     expect(openOrFocusDashboardWindow()).toBe(dashboard);
+    await expect(
+      invoke(channels.openEditorWindow, dashboard.webContents, root),
+    ).rejects.toThrow('项目路径');
+    await invoke(channels.droppedDirectory, dashboard.webContents, root);
     open.mockRejectedValueOnce(new Error('failed to open'));
     await expect(
       invoke(channels.openEditorWindow, dashboard.webContents, root),
     ).rejects.toThrow('failed to open');
     expect(dashboard.isDestroyed()).toBe(false);
-    await invoke(channels.openEditorWindow, editor(5), root);
+    await expect(
+      invoke(channels.openEditorWindow, editor(5), root),
+    ).rejects.toThrow('项目路径');
     expect(dashboard.isDestroyed()).toBe(false);
     await preferences.update({ closeDashboardOnOpen: false });
     await invoke(channels.openEditorWindow, dashboard.webContents, root);
@@ -233,6 +244,7 @@ describe('project persistence IPC', () => {
         document: { entities: [] },
       });
       registerProjectIpc({
+        isDashboard: () => true,
         projects,
         projectStore,
         preferences: createAppPreferences(root, root),
@@ -304,6 +316,7 @@ describe('project persistence IPC', () => {
       draft.rules[0]!.expression = 'true && (';
       await writeModelDirectory(created.project.modelDirectory, draft);
       registerProjectIpc({
+        isDashboard: (s) => s.id === other.id,
         projects,
         projectStore,
         preferences: createAppPreferences(root, root),
@@ -332,11 +345,36 @@ describe('project persistence IPC', () => {
           'model.apply',
           input,
         );
+      for (const channel of [
+        'evidence:agent:prompt',
+        'evidence:agent:commit-mcp-patch',
+        'evidence:project:flush-persistence',
+        'evidence:project:read-artifact-status',
+        'evidence:sensor:trigger',
+      ])
+        expect(mocks.handlers.has(channel)).toBe(false);
+      await expect(
+        invoke(
+          runtimeChannels.invoke,
+          sender,
+          persistenceId,
+          'workspace.create',
+          { root },
+        ),
+      ).rejects.toThrow('INVALID_WORKSPACE_METHOD');
+      await expect(
+        invoke(channels.open, sender, path.dirname(root)),
+      ).resolves.toMatchObject({ success: false, error: '项目路径无效。' });
       await expect(change(other)).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
       await expect(change(sender)).resolves.toMatchObject({ revision: 1 });
-      expect(
-        await invoke(channels.flushPersistence, sender, persistenceId),
-      ).toEqual({ success: true });
+      await expect(
+        invoke(
+          runtimeChannels.invoke,
+          sender,
+          persistenceId,
+          'workspace.flush',
+        ),
+      ).resolves.toMatchObject({ revision: 1 });
       expect(await invoke(channels.open, other, root)).toMatchObject({
         success: true,
         document: {
@@ -369,9 +407,14 @@ describe('project persistence IPC', () => {
           expectedRevision: 1,
         }),
       ).rejects.toThrow('SOURCE_CHANGED');
-      expect(
-        await invoke(channels.flushPersistence, sender, persistenceId),
-      ).toMatchObject({ success: false });
+      await expect(
+        invoke(
+          runtimeChannels.invoke,
+          sender,
+          persistenceId,
+          'workspace.flush',
+        ),
+      ).rejects.toThrow('SOURCE_CHANGED');
       expect(await readFile(file, 'utf8')).toBe(external);
       expect(other.send).not.toHaveBeenCalled();
       const reloaded = await invoke<OpenProjectResult>(
@@ -415,6 +458,7 @@ it('starts a draft with source text and saves persisted changes into an existing
       (sender) => sender.id === draftEditor.id,
     );
     registerProjectIpc({
+      isDashboard: () => true,
       projects,
       projectStore,
       preferences: createAppPreferences(root, root),

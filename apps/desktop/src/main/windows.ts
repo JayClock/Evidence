@@ -84,6 +84,13 @@ export const openOrFocusDashboardWindow = (): BrowserWindow => {
   return window;
 };
 
+export function isDashboard(sender: WebContents) {
+  return (
+    !!dashboardWindow &&
+    !dashboardWindow.isDestroyed() &&
+    dashboardWindow.webContents === sender
+  );
+}
 export function closeDashboardFor(sender: WebContents) {
   const window = dashboardWindow;
   if (window && !window.isDestroyed() && window.webContents === sender)

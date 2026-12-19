@@ -34,6 +34,7 @@ import {
 import { registerProjectIpc } from './projectIpc';
 import {
   closeDashboardFor,
+  isDashboard,
   openOrFocusDashboardWindow,
   listEditorWindows,
   openEditorWindow,
@@ -114,6 +115,8 @@ const startApplication = async (): Promise<void> => {
   );
   registerProjectIpc({
     projects: persistence,
+    isDashboard,
+    workspaceParent: process.env.EVIDENCE_WORKSPACE_PARENT,
     projectStore,
     preferences,
     closeDashboardFor,

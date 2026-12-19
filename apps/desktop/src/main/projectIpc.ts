@@ -1,4 +1,4 @@
-import { lstatSync } from 'node:fs';
+import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import {
   BrowserWindow,
@@ -10,6 +10,7 @@ import {
 } from 'electron';
 
 import { EVIDENCE_IPC_CHANNELS } from '@evidence/desktop-contracts/ipc';
+import { listEditorWindows } from './windows';
 import type { WorkspaceWindows } from './workspaceWindows';
 import type {
   CreateProjectDialogResult,
@@ -71,6 +72,8 @@ export interface ProjectIpcOptions {
   ownsProject?: (sender: WebContents, rootPath: string) => boolean;
   takeInitialPrompt?: (sender: WebContents) => ProjectSourceHandoff | undefined;
   projects: WorkspaceWindows;
+  isDashboard: (sender: WebContents) => boolean;
+  workspaceParent?: string;
 }
 export function registerProjectIpc({
   projects,
@@ -80,7 +83,45 @@ export function registerProjectIpc({
   openEditorWindow,
   ownsProject = () => false,
   takeInitialPrompt,
+  isDashboard,
+  workspaceParent,
 }: ProjectIpcOptions) {
+  const chosen = new WeakMap<WebContents, string>();
+  const destination = new WeakMap<WebContents, string>();
+  // Automation can grant direct children of its own isolated directory at launch.
+  function granted(root: string) {
+    if (!workspaceParent || !path.isAbsolute(workspaceParent)) return false;
+    try {
+      return path.dirname(realpathSync(root)) === realpathSync(workspaceParent);
+    } catch {
+      return false;
+    }
+  }
+  async function authorized(sender: WebContents, root: string) {
+    if (!isAbsolutePath(root) || sender.isDestroyed()) return false;
+    if (ownsProject(sender, root)) return true;
+    if (
+      !isDashboard(sender) &&
+      !listEditorWindows().some(
+        (w) => w.webContents === sender && !w.isDestroyed(),
+      )
+    )
+      return false;
+    if (granted(root)) return true;
+    if (!isDashboard(sender)) return false;
+    return (
+      chosen.get(sender) === root ||
+      (await projectStore.listRecent()).some(
+        (item) => item.rootPath === root && item.exists !== false,
+      )
+    );
+  }
+  ipcMain.on(
+    EVIDENCE_IPC_CHANNELS.droppedDirectory,
+    ({ sender }, root: unknown) => {
+      if (isDashboard(sender) && isAbsolutePath(root)) chosen.set(sender, root);
+    },
+  );
   ipcMain.handle(EVIDENCE_IPC_CHANNELS.showOpenDialog, async (event) => {
     const parent = BrowserWindow.fromWebContents(event.sender);
     const options: OpenDialogOptions = {
@@ -97,6 +138,7 @@ export function registerProjectIpc({
       return { success: false, canceled: true } as const;
     }
 
+    chosen.set(event.sender, rootPath);
     return { success: true, rootPath } as const;
   });
 
@@ -118,14 +160,25 @@ export function registerProjectIpc({
         return { success: false, canceled: true };
       }
 
+      destination.set(event.sender, targetPath);
       return { success: true, targetPath };
     },
   );
 
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.create,
-    async (_event, input: CreateProjectInput) =>
-      isAbsolutePath(input?.targetPath)
+    async ({ sender }, input: CreateProjectInput) =>
+      isDashboard(sender) &&
+      isAbsolutePath(input?.targetPath) &&
+      typeof input.name === 'string' &&
+      (granted(input.targetPath) ||
+        destination.get(sender) === input.targetPath ||
+        (input.createDirectory === true &&
+          input.targetPath ===
+            resolveSuggestedPath(
+              (await preferences.get()).defaultProjectsDir,
+              input.name,
+            ).rootPath))
         ? projects.create(input)
         : { success: false, error: '项目路径无效。' },
   );
@@ -134,6 +187,7 @@ export function registerProjectIpc({
     EVIDENCE_IPC_CHANNELS.startDraft,
     async ({ sender }, input: StartDraftInput) => {
       if (
+        !isDashboard(sender) ||
         !input ||
         typeof input.name !== 'string' ||
         !input.name.trim() ||
@@ -240,7 +294,7 @@ export function registerProjectIpc({
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.open,
     async ({ sender }, root: string, reload?: 'discard-pending') => {
-      if (!isAbsolutePath(root))
+      if (!(await authorized(sender, root)))
         return { success: false, error: '项目路径无效。' };
       const result = await projects.open(sender, root, reload);
       return result.success && result.persistenceId
@@ -249,19 +303,6 @@ export function registerProjectIpc({
     },
   );
   ipcMain.handle(
-    EVIDENCE_IPC_CHANNELS.readPersistenceStatus,
-    ({ sender }, id: string) => projects.status(sender, id, 'persistence'),
-  );
-  ipcMain.handle(
-    EVIDENCE_IPC_CHANNELS.readArtifactStatus,
-    ({ sender }, id: string) => projects.status(sender, id, 'artifacts'),
-  );
-  ipcMain.handle(
-    EVIDENCE_IPC_CHANNELS.flushPersistence,
-    ({ sender }, id: string) => projects.flush(sender, id),
-  );
-
-  ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.openEditorWindow,
     async (
       { sender },
@@ -269,7 +310,7 @@ export function registerProjectIpc({
       initialPrompt?: string,
       startAiDraft?: boolean,
     ) => {
-      if (typeof rootPath !== 'string' || !rootPath.trim())
+      if (!(await authorized(sender, rootPath)))
         throw new Error('缺少项目路径。');
       if (
         initialPrompt !== undefined &&

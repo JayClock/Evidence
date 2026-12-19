@@ -17,7 +17,6 @@ import type {
   OpenProjectResult,
   ProjectTemplatesResult,
   RecentProjectsResult,
-  LivePersistenceInput,
   PersistenceResult,
   PersistenceStatus,
   StartDraftInput,
@@ -32,6 +31,7 @@ export const EVIDENCE_IPC_CHANNELS = {
   appPreferencesGet: 'evidence:settings:app-preferences-get',
   appPreferencesUpdate: 'evidence:settings:app-preferences-update',
   appPreferencesChanged: 'evidence:settings:app-preferences-changed',
+  droppedDirectory: 'evidence:native:dropped-directory',
   showOpenDialog: 'evidence:project:show-open-dialog',
   open: 'evidence:project:open',
   create: 'evidence:project:create',
@@ -40,9 +40,7 @@ export const EVIDENCE_IPC_CHANNELS = {
   showCreateDialog: 'evidence:project:show-create-dialog',
   templates: 'evidence:project:templates',
 
-  flushPersistence: 'evidence:project:flush-persistence',
   persistenceStatus: 'evidence:project:persistence-status',
-  readPersistenceStatus: 'evidence:project:read-persistence-status',
   recent: 'evidence:project:recent',
   projectsRemoveRecent: 'evidence:projects:remove-recent',
   projectsRevealInFinder: 'evidence:projects:reveal-in-finder',
@@ -50,25 +48,6 @@ export const EVIDENCE_IPC_CHANNELS = {
   openEditorWindow: 'evidence:project:open-editor-window',
 
   artifactStatus: 'evidence:project:artifact-status',
-  readArtifactStatus: 'evidence:project:read-artifact-status',
-} as const;
-
-/** Shared channel names only; agent validation stays out of the sandboxed preload. */
-export const EVIDENCE_AGENT_IPC_CHANNELS = {
-  prompt: 'evidence:agent:prompt',
-  abort: 'evidence:agent:abort',
-  getSessionState: 'evidence:agent:session-state',
-  warmSession: 'evidence:agent:warm-session',
-  setConfigOption: 'evidence:agent:set-config-option',
-  sessionStateChanged: 'evidence:agent:session-state-changed',
-  events: 'evidence:agent:events',
-  patchCommitted: 'evidence:agent:patch-committed',
-  commitMcpPatch: 'evidence:agent:commit-mcp-patch',
-  canvasContext: 'evidence:agent:canvas-context',
-  triggerSensors: 'evidence:sensor:trigger',
-  modelChanged: 'evidence:sensor:model-changed',
-  latestReport: 'evidence:sensor:latest',
-  report: 'evidence:sensor:report',
 } as const;
 
 export interface EvidenceDesktopApi {
@@ -148,7 +127,6 @@ export type {
   OpenProjectResult,
   ProjectTemplatesResult,
   RecentProjectsResult,
-  LivePersistenceInput,
   PersistenceResult,
   PersistenceStatus,
   StartDraftInput,

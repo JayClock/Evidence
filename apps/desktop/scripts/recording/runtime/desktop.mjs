@@ -30,6 +30,7 @@ const executable = mac
 export function isolatedEnvironment(temp, source = process.env) {
   const env = {
     HOME: temp,
+    EVIDENCE_WORKSPACE_PARENT: temp,
     USERPROFILE: temp,
     APPDATA: temp,
     LOCALAPPDATA: temp,

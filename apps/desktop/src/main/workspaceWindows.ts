@@ -41,7 +41,10 @@ export function createWorkspaceWindows(
   owns: (sender: WebContents, root: string) => boolean,
 ) {
   const editors = new Map<WebContents, Binding>();
-  const opening = new Map<WebContents, Promise<OpenProjectResult>>();
+  const opening = new Map<
+    WebContents,
+    { root: string; result: Promise<OpenProjectResult> }
+  >();
   const observed = new WeakSet<WebContents>();
   const approvals = new Set<string>();
   function owner(sender: WebContents, handle?: string) {
@@ -212,6 +215,8 @@ export function createWorkspaceWindows(
     discard: boolean,
   ): Promise<OpenProjectResult> {
     try {
+      if (!owns(sender, root) && editors.has(sender))
+        throw Error('INVALID_WORKSPACE_HANDLE');
       if (!owns(sender, root))
         return await transient('workspace.open', { root, readOnly: true });
       let b = editors.get(sender);
@@ -264,11 +269,14 @@ export function createWorkspaceWindows(
   return {
     open(sender: WebContents, root: string, reload?: 'discard-pending') {
       const pending = opening.get(sender);
-      if (pending) return pending;
+      if (pending)
+        return pending.root === root
+          ? pending.result
+          : Promise.resolve(failure(Error('INVALID_WORKSPACE_HANDLE')));
       const result = load(sender, root, reload === 'discard-pending').finally(
         () => opening.delete(sender),
       );
-      opening.set(sender, result);
+      opening.set(sender, { root, result });
       return result;
     },
     async create({
@@ -305,16 +313,6 @@ export function createWorkspaceWindows(
         return failure(error);
       }
     },
-    async status(
-      sender: WebContents,
-      handle: string,
-      key: 'artifacts' | 'persistence',
-    ) {
-      const b = owner(sender, handle);
-      const result = await request(b, 'workspace.status');
-      const status = (result.data as Record<string, object>)[key];
-      return status ? { ...status, persistenceId: b.handle } : null;
-    },
     async settings(
       sender: WebContents,
       root: string,
@@ -350,7 +348,9 @@ export function createWorkspaceWindows(
     },
     hasPending: () => editors.size > 0 || opening.size > 0,
     async drain() {
-      await Promise.allSettled(opening.values());
+      await Promise.allSettled(
+        [...opening.values()].map((item) => item.result),
+      );
       return (await Promise.all([...editors.values()].map(drain))).every(
         Boolean,
       );

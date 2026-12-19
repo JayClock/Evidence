@@ -34,6 +34,16 @@ const bridge = workspaceBridge(
   (channel, ...args) => ipcRenderer.invoke(channel, ...args),
   subscribe(runtimeChannels.event),
 );
+async function status<T extends { persistenceId: string }>(
+  handle: string,
+  key: 'artifacts' | 'persistence',
+): Promise<T | null> {
+  const { data } = (await bridge.request(handle, 'workspace.status')) as {
+    data: Record<string, T | undefined>;
+  };
+  const current = data[key];
+  return current ? { ...current, persistenceId: handle } : null;
+}
 const agent = agentClient(bridge);
 const queries = workspaceQueries(agent, bridge);
 const api: EvidenceDesktopApi = {
@@ -81,8 +91,18 @@ const api: EvidenceDesktopApi = {
     },
     request: bridge.request,
     onRuntimeEvent: bridge.subscribe,
-    flushPersistence: request(WORKSPACE.flushPersistence),
-    readPersistenceStatus: request(WORKSPACE.readPersistenceStatus),
+    async flushPersistence(handle) {
+      try {
+        await bridge.request(handle, 'workspace.flush');
+        return { success: true };
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    },
+    readPersistenceStatus: (handle) => status(handle, 'persistence'),
     onPersistenceStatus: subscribe(WORKSPACE.persistenceStatus),
     listRecent: query(WORKSPACE.recent),
     removeRecent: request(WORKSPACE.projectsRemoveRecent),
@@ -96,7 +116,7 @@ const api: EvidenceDesktopApi = {
         startAiDraft,
       ),
     deliveryLivePreview: queries.preview,
-    readArtifactStatus: request(WORKSPACE.readArtifactStatus),
+    readArtifactStatus: (handle) => status(handle, 'artifacts'),
     onArtifactStatus: subscribe(WORKSPACE.artifactStatus),
   },
   story: queries.story,
@@ -112,7 +132,11 @@ const api: EvidenceDesktopApi = {
   },
   system: {
     platform: process.platform,
-    getPathForFile: (file) => webUtils.getPathForFile(file),
+    getPathForFile(file) {
+      const root = webUtils.getPathForFile(file);
+      if (root) ipcRenderer.send(WORKSPACE.droppedDirectory, root);
+      return root;
+    },
   },
 };
 

@@ -8,7 +8,7 @@ import {
 } from '@evidence/mcp';
 import type { McpRendererMethod } from '@evidence/desktop-contracts/mcpIpc';
 
-/** Only geometry and write authorization cross the renderer boundary. */
+/** Only geometry crosses the renderer boundary. */
 export type McpRendererChannel = (
   method: McpRendererMethod,
   payload: unknown,

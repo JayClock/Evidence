@@ -104,12 +104,17 @@ it('routes authenticated ACP calls to the owning editor and revokes expired cred
   }
 });
 
-it('keeps the renderer authorization ticket and rejects another window’s reply', async () => {
+it('routes a write once to the CLI without a renderer round trip', async () => {
   const owner = editor();
-  const other = editor();
-  const writer = vi.fn<Options['commitOperator']>(
-    (_editor, _patch, authorize) => authorize('write-ticket'),
-  );
+  const writer = vi.fn<Options['commitOperator']>().mockResolvedValue({
+    success: true,
+    appliedCommands: ['trace_evidence'],
+    createdIds: [],
+    createdEntities: [],
+    revision: 3,
+    undoable: true,
+    diagnostics: [],
+  });
   const runtime = await setup({
     getActiveContents: () => owner.contents,
     commitOperator: writer,
@@ -132,7 +137,8 @@ it('keeps the renderer authorization ticket and rejects another window’s reply
       name: TOOL_NAMES.trace_evidence,
       arguments: input,
     });
-    await vi.waitFor(() => expect(owner.sent).toHaveLength(1));
+    const reply = await pending;
+    expect(owner.sent).toEqual([]);
     expect(writer).toHaveBeenCalledWith(
       owner.contents,
       expect.objectContaining({
@@ -143,25 +149,8 @@ it('keeps the renderer authorization ticket and rejects another window’s reply
         },
         baseline: expect.objectContaining({ manifest: expect.any(Object) }),
       }),
-      expect.any(Function),
     );
-    const { requestId } = owner.sent[0]!.payload as { requestId: string };
-    expect(owner.sent[0]!.payload).toEqual({
-      requestId,
-      method: 'commit_model_patch',
-      payload: 'write-ticket',
-    });
-    runtime.respond(other.contents, {
-      requestId,
-      success: true,
-      result: { success: false, error: 'wrong window' },
-    });
-    runtime.respond(owner.contents, {
-      requestId,
-      success: true,
-      result: { success: true },
-    });
-    const reply = await pending;
+    expect(writer).toHaveBeenCalledTimes(1);
     expect(reply).toMatchObject({
       content: [{ type: 'text', text: expect.any(String) }],
     });
@@ -181,6 +170,11 @@ it('captures only the authorized canvas and restores its controls', async () => 
     const pending = client.callTool({ name: TOOL_NAMES.screenshot });
     await vi.waitFor(() => expect(owner.sent).toHaveLength(1));
     const { requestId } = owner.sent[0]!.payload as { requestId: string };
+    runtime.respond(editor().contents, {
+      requestId,
+      success: true,
+      result: null,
+    });
     const rect = { x: 24, y: 24, width: 320, height: 120 };
     runtime.respond(owner.contents, { requestId, success: true, result: rect });
     expect((await pending).content).toContainEqual({

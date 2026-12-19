@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import type { PatchTransaction } from '@evidence/desktop-contracts/agentIpc';
+import type { PatchTransaction } from '@evidence/protocol/agent';
 import { describe, expect, it } from 'vitest';
 
 import { createSensorsEngine } from '@evidence/sensors';
@@ -23,7 +23,7 @@ import {
   type EntityCreation,
 } from '@evidence/schema';
 
-import { createAgentRuntime } from '@evidence/desktop-services';
+import { createAgentRuntime } from '@evidence/runtime';
 
 const FIXTURE_ROOT = path.resolve(
   import.meta.dirname,

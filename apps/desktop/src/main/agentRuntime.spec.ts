@@ -1,11 +1,9 @@
+import type { PatchTransaction } from '@evidence/protocol/agent';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  AgentSessionState,
-  PatchTransaction,
-} from '@evidence/desktop-contracts/agentIpc';
+import type { AgentSessionState } from '@evidence/desktop-contracts/agentIpc';
 import {
   composeEvidenceSystemPrompt,
   type AcpAgentSession,
@@ -29,7 +27,7 @@ import {
   createAgentRuntime,
   type AgentRuntimeOptions,
   type AgentLaunchSelection,
-} from '@evidence/desktop-services';
+} from '@evidence/runtime';
 
 const rootPath = path.resolve('/models/procurement');
 const document = createDesktopFixture();

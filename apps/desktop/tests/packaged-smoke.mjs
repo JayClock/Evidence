@@ -72,6 +72,7 @@ const workspace = path.join(temp, 'workspace');
 const env = {
   ...process.env,
   HOME: temp,
+  EVIDENCE_WORKSPACE_PARENT: temp,
   USERPROFILE: temp,
   APPDATA: temp,
   XDG_CONFIG_HOME: temp,

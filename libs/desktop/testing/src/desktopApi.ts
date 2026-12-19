@@ -7,6 +7,8 @@ import {
   prepareCommittedTransaction,
   type ExternalOperatorSource,
   type OperatorCommand,
+  type ModelPatchRequest,
+  type CommittedOperatorTransaction,
 } from '@evidence/model-session';
 import {
   DEFAULT_WORKSPACE_CONFIG,
@@ -29,9 +31,6 @@ import {
   type AgentSessionState,
   type SetAgentConfigOptionInput,
   type AgentPromptInput,
-  type LiveModelInput,
-  type ModelPatchRequest,
-  type PatchCommittedPayload,
   type CanvasContextRegistration,
   type SensorReport,
   type SensorReportPayload,
@@ -53,12 +52,26 @@ import type {
   CreateProjectResult,
   DeliveryPreview,
   EvidenceProjectSummary,
-  LivePersistenceInput,
   OpenProjectResult,
   PersistenceStatus,
   ProjectTemplateMeta,
 } from '@evidence/desktop-contracts/projects';
 
+type PatchCommittedPayload = {
+  transaction: CommittedOperatorTransaction & { turnId: string };
+};
+type LivePersistenceInput = {
+  persistenceId: string;
+  revision: number;
+  document: DomainModelDocument;
+};
+type LiveModelInput = {
+  rootPath: string;
+  editorId: string;
+  revision: number;
+  document: DomainModelDocument;
+  baseDocument: DomainModelDocument;
+};
 export const aiConfigStatus = (
   overrides: Partial<AiConfigStatus> = {},
 ): AiConfigStatus => ({
@@ -179,13 +192,12 @@ export interface AgentMockController {
   emitEvent: (event: AgentEventPayload['event']) => void;
   /** Streams one sensor verdict to every renderer subscriber. */
   emitReport: (report: SensorReport) => void;
-  /** Commits to the mocked main-process model, then streams the transaction. */
+  /** Publishes a new snapshot from the simulated server. */
   commitPatch: (
     patch: ModelPatchRequest,
     focusNodeId?: string,
     turnId?: string,
   ) => PatchCommittedPayload;
-  emitPatch: (payload: PatchCommittedPayload) => void;
   liveModel: () => LiveModelInput | undefined;
   /** Canvas selections the renderer published. */
   canvasContexts: CanvasContextRegistration[];
@@ -303,7 +315,6 @@ export const installDesktopApi = ({
   const emitPersistenceStatus = (status: PersistenceStatus) => {
     for (const listener of persistenceListeners) listener(status);
   };
-  const patchListeners = new Set<(payload: PatchCommittedPayload) => void>();
   let live: LiveModelInput | undefined;
   const runtimeListeners = new Set<(event: unknown) => void>();
   let model: ReturnType<typeof createModelSession>;
@@ -416,13 +427,7 @@ export const installDesktopApi = ({
     };
     model.applyCommittedTurn([transaction], { turnId, focusNodeId });
     applied();
-    const payload = {
-      rootPath: live.rootPath,
-      editorId: live.editorId,
-      transaction,
-    };
-    agentMock.emitPatch(payload);
-    return payload;
+    return { transaction };
   };
 
   const agentMock: AgentMockController = {
@@ -443,9 +448,6 @@ export const installDesktopApi = ({
       }
     },
     liveModel: () => live,
-    emitPatch: (payload) => {
-      for (const listener of patchListeners) listener(payload);
-    },
     commitPatch: (
       request,
       focusNodeId,

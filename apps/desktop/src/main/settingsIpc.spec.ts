@@ -1,4 +1,4 @@
-import { createWorkspaceSettingsService } from '@evidence/desktop-services';
+import { createWorkspaceSettingsService } from '@evidence/runtime';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';

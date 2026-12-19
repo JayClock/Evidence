@@ -42,12 +42,6 @@ export type OpenProjectResult =
     } & Partial<ProjectSourceHandoff>)
   | { success: false; error: string };
 
-export interface LivePersistenceInput {
-  persistenceId: string;
-  revision: number;
-  document: DomainModelDocument;
-}
-
 export type PersistenceResult =
   | { success: true }
   | { success: false; error: string };
@@ -60,17 +54,6 @@ export type PersistenceStatus = PersistenceState & {
   persistenceId: string;
   revision: number;
 };
-
-export type WriteProjectResult =
-  | {
-      success: true;
-      written: readonly string[];
-      unchanged: readonly string[];
-      removed: readonly string[];
-      sourceDigest: string;
-      savedDocument?: DomainModelDocument;
-    }
-  | { success: false; error: string; conflict?: true };
 
 export type RecentProjectsResult =
   | { success: true; projects: readonly EvidenceProjectSummary[] }

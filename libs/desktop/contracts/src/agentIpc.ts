@@ -1,21 +1,15 @@
 import { z } from 'zod';
 import { CanvasSelectionSchema } from '@evidence/protocol/agent';
-import type {
-  AgentTurnFocus,
-  PatchTransaction,
-} from '@evidence/protocol/agent';
+import type { AgentTurnFocus } from '@evidence/protocol/agent';
 export {
   AgentTurnFocusSchema,
   WhatIfFocusSchema,
   PatchFeedbackSchema,
-  type LiveModelInput,
   type AgentTurnFocus,
   type WhatIfFocus,
   type InquiryFocus,
   type RehearsalScope,
   type CanvasContext,
-  type PatchTransaction,
-  type McpWriteSettlement,
 } from '@evidence/protocol/agent';
 import type {
   AgentSessionState,
@@ -26,10 +20,6 @@ export type {
   AgentSessionState,
   SetAgentConfigOptionResult,
 } from '@evidence/agent/browser';
-import type {
-  ModelPatchRequest,
-  ModelPatchResult,
-} from '@evidence/model-session';
 import type { SensorReport } from '@evidence/model-core';
 import type {
   AcpConfigOption,
@@ -40,8 +30,6 @@ export type {
   StoryReviewComment,
   StoryReviewFocus,
 } from '@evidence/model-session';
-
-export { EVIDENCE_AGENT_IPC_CHANNELS } from './ipc.js';
 
 /** Every call carries the project root so the main process can key its runtimes. */
 export interface AgentProjectInput {
@@ -74,33 +62,14 @@ export interface AgentPromptInput extends AgentProjectInput {
   retryOfTurnId?: string;
   /** The editor's last published document revision. */
   revision?: number;
-  editorId?: string;
 }
 
 export type AgentActionResult =
   | { success: true }
   | { success: false; error: string };
 
-export interface PatchCommittedPayload {
-  readonly rootPath: string;
-  readonly editorId: string;
-  readonly transaction: PatchTransaction;
-}
-
-/** Authorizes one main-process MCP write against the locked editor revision. */
-export const McpWriteInputSchema = z
-  .object({
-    rootPath: z.string().min(1),
-    ticket: z.string().uuid(),
-    editorId: z.string().min(1).max(100),
-    revision: z.number().int().positive().safe(),
-  })
-  .strict();
-export type McpWriteInput = z.infer<typeof McpWriteInputSchema>;
-
 /** On settlement, replay committed events if the renderer missed any live broadcasts. */
 export type AgentPromptResult = AgentActionResult & {
-  transactions?: readonly PatchTransaction[];
   events?: readonly AgentStreamEvent[];
 };
 
@@ -152,10 +121,4 @@ export interface EvidenceAgentApi {
   onReport: (listener: (payload: SensorReportPayload) => void) => () => void;
 }
 
-export type {
-  AcpConfigOption,
-  AgentStreamEvent,
-  ModelPatchRequest,
-  ModelPatchResult,
-  SensorReport,
-};
+export type { AcpConfigOption, AgentStreamEvent, SensorReport };

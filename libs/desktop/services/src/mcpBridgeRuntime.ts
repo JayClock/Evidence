@@ -32,8 +32,6 @@ export interface McpBridgeRuntimeOptions {
   commitOperator: (
     contents: WebContents,
     request: McpPatchInput,
-    authorize: (ticket: string) => Promise<McpPatchResult>,
-    context?: McpBridgeContext,
   ) => Promise<McpPatchResult>;
   /** Creates the request handler, kept injectable for tests. */
   createHandler: (deps: {
@@ -191,15 +189,7 @@ export const startMcpBridgeRuntime = async ({
       commitOperator: async (request) => {
         if (!contents || contents.isDestroyed())
           throw new Error('桌面端没有打开的模型窗口，无法修改当前模型。');
-        const authorize = (ticket: string) =>
-          requestRenderer(
-            contents,
-            'commit_model_patch',
-            ticket,
-          ) as Promise<McpPatchResult>;
-        return context.sessionToken === undefined
-          ? commitOperator(contents, request, authorize)
-          : commitOperator(contents, request, authorize, context);
+        return commitOperator(contents, request);
       },
       capture: (rect) => capture(contents, rect),
       onCall: () => {
