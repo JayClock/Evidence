@@ -68,13 +68,7 @@ const exe = path.join(
   mac ? path.join(contents, 'MacOS') : bundle,
   platform === 'win32' ? 'evidence-modeling.exe' : 'evidence-modeling',
 );
-const headless = path.join(
-  resources,
-  'app.asar',
-  '.vite',
-  'build',
-  'headless.js',
-);
+const cliEntry = path.join(resources, 'cli-host', 'dist', 'cli.js');
 const workspace = path.join(temp, 'workspace');
 const env = {
   ...process.env,
@@ -360,7 +354,7 @@ async function run() {
   await mkdir(workspace);
   await mkdir(path.join(temp, '.cursor'));
   await withRpc(
-    [headless, '--acp-builtin'],
+    [exe, cliEntry, 'acp', '--stdio'],
     {
       EVIDENCE_PI_AGENT_DIR: temp,
       EVIDENCE_PI_HARNESS_CONFIG: JSON.stringify({
@@ -712,173 +706,177 @@ async function run() {
   };
   const storyId = 'smoke-signing';
   const assumptionId = 'assumption.packaged-smoke';
-  await withRpc([headless, '--mcp-stdio'], proxyEnv, async (request, send) => {
-    const info = await request('initialize', {
-      protocolVersion: '2025-03-26',
-      capabilities: {},
-      clientInfo: { name: 'smoke', version: '1' },
-    });
-    assert(info.serverInfo.name);
-    send({ method: 'notifications/initialized' });
-    const { tools } = await request('tools/list', {});
-    for (const name of [
-      'get_app_state',
-      'get_domain_model',
-      'get_modeling_bootstrap_context',
-      'get_focus_context',
-      'upsert_relationships',
-      'run_sensors',
-      'search_model_entities',
-      'inspect_story',
-      'upsert_stories',
-      'record_assumptions',
-      'evaluate_rule_or_scenario',
-      'inspect_context_map',
-      'get_api_topology',
-      'preview_openapi_contract',
-      'get_canvas_screenshot',
-      'run_stage_gate',
-      'get_api_diff',
-    ]) {
-      assert(
-        tools.some((tool) => tool.name === name),
-        `Missing MCP tool ${name}`,
+  await withRpc(
+    [exe, cliEntry, 'mcp', '--stdio'],
+    proxyEnv,
+    async (request, send) => {
+      const info = await request('initialize', {
+        protocolVersion: '2025-03-26',
+        capabilities: {},
+        clientInfo: { name: 'smoke', version: '1' },
+      });
+      assert(info.serverInfo.name);
+      send({ method: 'notifications/initialized' });
+      const { tools } = await request('tools/list', {});
+      for (const name of [
+        'get_app_state',
+        'get_domain_model',
+        'get_modeling_bootstrap_context',
+        'get_focus_context',
+        'upsert_relationships',
+        'run_sensors',
+        'search_model_entities',
+        'inspect_story',
+        'upsert_stories',
+        'record_assumptions',
+        'evaluate_rule_or_scenario',
+        'inspect_context_map',
+        'get_api_topology',
+        'preview_openapi_contract',
+        'get_canvas_screenshot',
+        'run_stage_gate',
+        'get_api_diff',
+      ]) {
+        assert(
+          tools.some((tool) => tool.name === name),
+          `Missing MCP tool ${name}`,
+        );
+      }
+      const callTool = async (name, args = {}) => {
+        const response = request('tools/call', { name, arguments: args });
+        if (name === 'upsert_stories' || name === 'record_assumptions')
+          checkpoint(name + ' submitted');
+        const result = await response;
+        assert(!result.isError, `${name}: ${result.content[0].text}`);
+        return JSON.parse(result.content[0].text);
+      };
+      assert.equal((await callTool('get_app_state')).isRunning, true);
+      assert.ok((await callTool('get_focus_context')).selection);
+      const index = await callTool('search_model_entities', {
+        category: 'context',
+        limit: 1,
+      });
+      assert(index.total > 0);
+      const [context] = index.items;
+      assert.equal(
+        (
+          await callTool('get_focus_context', {
+            target: { kind: 'entities', nodeRefs: [context.id] },
+          })
+        ).entity.id,
+        context.id,
       );
-    }
-    const callTool = async (name, args = {}) => {
-      const response = request('tools/call', { name, arguments: args });
-      if (name === 'upsert_stories' || name === 'record_assumptions')
-        checkpoint(name + ' submitted');
-      const result = await response;
-      assert(!result.isError, `${name}: ${result.content[0].text}`);
-      return JSON.parse(result.content[0].text);
-    };
-    assert.equal((await callTool('get_app_state')).isRunning, true);
-    assert.ok((await callTool('get_focus_context')).selection);
-    const index = await callTool('search_model_entities', {
-      category: 'context',
-      limit: 1,
-    });
-    assert(index.total > 0);
-    const [context] = index.items;
-    assert.equal(
-      (
-        await callTool('get_focus_context', {
-          target: { kind: 'entities', nodeRefs: [context.id] },
-        })
-      ).entity.id,
-      context.id,
-    );
-    assert(
-      Array.isArray(
-        (await callTool('inspect_story', { includeDrift: false })).stories,
-      ),
-    );
-    assert.equal(
-      (await callTool('run_sensors', { includeKeyDataDetails: true }))
-        .keyDataAudit.producedBy,
-      'native',
-    );
-    checkpoint(
-      'MCP bridge and model reads passed (' + tools.length + ' tools)',
-    );
-    const stepId = 'signed';
-    const asOf = '2026-03-31T10:00:00Z';
-    assert(contract.contextRef && contract.roleRefs?.length >= 2);
-    // This starter declares an agreed total, no instance id and an occurrence
-    // clock supplied by asOf. The separate HATEOAS fixture does declare an id.
-    const signing = (extra = {}) => ({
-      stories: [
-        {
-          kind: 'fulfillment',
-          story: {
-            type: 'story',
-            kind: 'primary',
-            id: storyId,
-            title: '签署采购协议',
-            primaryContextRef: contract.contextRef,
-            steps: [
-              {
-                id: stepId,
-                sequence: 1,
-                actorRef: contract.roleRefs[0],
-                targetActorRef: contract.roleRefs[1],
-                activity: '签署',
-                workObjectRef: contract.id,
-                asOf,
-                basedOn: [],
-                values: {
-                  quantity: 1,
-                  total_minor_units: 100,
-                  ...extra,
+      assert(
+        Array.isArray(
+          (await callTool('inspect_story', { includeDrift: false })).stories,
+        ),
+      );
+      assert.equal(
+        (await callTool('run_sensors', { includeKeyDataDetails: true }))
+          .keyDataAudit.producedBy,
+        'native',
+      );
+      checkpoint(
+        'MCP bridge and model reads passed (' + tools.length + ' tools)',
+      );
+      const stepId = 'signed';
+      const asOf = '2026-03-31T10:00:00Z';
+      assert(contract.contextRef && contract.roleRefs?.length >= 2);
+      // This starter declares an agreed total, no instance id and an occurrence
+      // clock supplied by asOf. The separate HATEOAS fixture does declare an id.
+      const signing = (extra = {}) => ({
+        stories: [
+          {
+            kind: 'fulfillment',
+            story: {
+              type: 'story',
+              kind: 'primary',
+              id: storyId,
+              title: '签署采购协议',
+              primaryContextRef: contract.contextRef,
+              steps: [
+                {
+                  id: stepId,
+                  sequence: 1,
+                  actorRef: contract.roleRefs[0],
+                  targetActorRef: contract.roleRefs[1],
+                  activity: '签署',
+                  workObjectRef: contract.id,
+                  asOf,
+                  basedOn: [],
+                  values: {
+                    quantity: 1,
+                    total_minor_units: 100,
+                    ...extra,
+                  },
                 },
+              ],
+            },
+          },
+        ],
+      });
+      for (const [field, value] of Object.entries({
+        id: 'smoke-contract',
+        signed_at: asOf,
+      })) {
+        const rejected = await request('tools/call', {
+          name: 'upsert_stories',
+          arguments: signing({ [field]: value }),
+        });
+        assert.equal(
+          rejected.isError,
+          true,
+          'Unexpectedly accepted values.' + field,
+        );
+        assert(
+          rejected.content[0].text.includes(
+            'values.' + field + ': [story.value]',
+          ),
+          rejected.content[0].text,
+        );
+      }
+      checkpoint('procurement input rejections verified');
+      const written = await callTool('upsert_stories', signing());
+      assert.equal(written.saveStatus, 'saved');
+      assert(written.createdIds.includes(storyId));
+      assert(
+        written.rehearsals.some(
+          ({ storyId: id, totalSteps, documentRevision, kind }) =>
+            id === storyId &&
+            totalSteps === 1 &&
+            documentRevision === written.revision &&
+            kind === 'offline-replay',
+        ),
+      );
+      checkpoint('signing saved and replayed at revision ' + written.revision);
+      const recorded = await callTool('record_assumptions', {
+        assumptions: [
+          {
+            type: 'assumption',
+            id: assumptionId,
+            impact: 'high',
+            status: 'ai_assumed',
+            category: 'pricing_and_derivation',
+            summary: '现付不计折扣',
+            rationale: '折扣条件尚待确认。',
+            currentChoice: '不计折扣',
+            alternatives: [
+              {
+                id: 'discount',
+                label: '计入折扣',
+                businessEffect: '结算金额减少。',
               },
             ],
+            targetRefs: [{ storyId, stepId }],
           },
-        },
-      ],
-    });
-    for (const [field, value] of Object.entries({
-      id: 'smoke-contract',
-      signed_at: asOf,
-    })) {
-      const rejected = await request('tools/call', {
-        name: 'upsert_stories',
-        arguments: signing({ [field]: value }),
+        ],
       });
-      assert.equal(
-        rejected.isError,
-        true,
-        'Unexpectedly accepted values.' + field,
-      );
-      assert(
-        rejected.content[0].text.includes(
-          'values.' + field + ': [story.value]',
-        ),
-        rejected.content[0].text,
-      );
-    }
-    checkpoint('procurement input rejections verified');
-    const written = await callTool('upsert_stories', signing());
-    assert.equal(written.saveStatus, 'saved');
-    assert(written.createdIds.includes(storyId));
-    assert(
-      written.rehearsals.some(
-        ({ storyId: id, totalSteps, documentRevision, kind }) =>
-          id === storyId &&
-          totalSteps === 1 &&
-          documentRevision === written.revision &&
-          kind === 'offline-replay',
-      ),
-    );
-    checkpoint('signing saved and replayed at revision ' + written.revision);
-    const recorded = await callTool('record_assumptions', {
-      assumptions: [
-        {
-          type: 'assumption',
-          id: assumptionId,
-          impact: 'high',
-          status: 'ai_assumed',
-          category: 'pricing_and_derivation',
-          summary: '现付不计折扣',
-          rationale: '折扣条件尚待确认。',
-          currentChoice: '不计折扣',
-          alternatives: [
-            {
-              id: 'discount',
-              label: '计入折扣',
-              businessEffect: '结算金额减少。',
-            },
-          ],
-          targetRefs: [{ storyId, stepId }],
-        },
-      ],
-    });
-    assert.equal(recorded.saveStatus, 'saved');
-    assert(recorded.createdIds.includes(assumptionId));
-    assert(recorded.revision > written.revision);
-    checkpoint('assumption saved at revision ' + recorded.revision);
-  });
+      assert.equal(recorded.saveStatus, 'saved');
+      assert(recorded.createdIds.includes(assumptionId));
+      assert(recorded.revision > written.revision);
+      checkpoint('assumption saved at revision ' + recorded.revision);
+    },
+  );
 
   // Renderer and delivery waits are independent of the stdio session timeout.
   const navigation = editor.getByRole('complementary', { name: '业务流' });
