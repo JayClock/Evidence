@@ -29,6 +29,7 @@ import {
   assertValidDomainModel,
   type DomainModelDocument,
 } from '@evidence/schema';
+import type { WorkspaceOwner } from './workspaceOwner.js';
 import { acquireWorkspaceLease } from './lease.js';
 import {
   createLivePersistence,
@@ -92,6 +93,7 @@ export class EditorError extends Error {
   }
 }
 interface Options {
+  owner?: WorkspaceOwner;
   readOnly?: boolean;
   expectedDigest?: string;
   applied?: (state: EditorState, feedback?: LiveModelInput['feedback']) => void;
@@ -102,9 +104,14 @@ export async function openEditor(
   root: string,
   options: Options = {},
 ): Promise<WorkspaceEditor> {
-  const lock = options.readOnly ? undefined : acquireWorkspaceLease([root]);
+  const owner = options.readOnly ? undefined : options.owner;
+  owner?.assertHeld(root);
+  const lock =
+    options.readOnly || owner ? undefined : acquireWorkspaceLease([root]);
+  const writable = !!(lock || owner);
   try {
     const initial = await readWorkspaceSnapshot(root);
+    owner?.assertHeld(root);
     if (
       options.expectedDigest !== undefined &&
       options.expectedDigest !== initial.sourceDigest
@@ -134,7 +141,7 @@ export async function openEditor(
       revision,
       persistedRevision,
       sourceDigest,
-      readOnly: !lock,
+      readOnly: !writable,
     });
     const receipts = new Map<
       string,
@@ -146,6 +153,7 @@ export async function openEditor(
       sourceDigest,
       async write(document, expectedDigest) {
         try {
+          owner?.assertHeld(root);
           return {
             success: true,
             ...(await commitModelDirectory(workspace.model, document, {
@@ -194,7 +202,7 @@ export async function openEditor(
     };
     return {
       commitTurn(transactions) {
-        if (!lock) fail('READ_ONLY');
+        if (!writable) fail('READ_ONLY');
         if (closing || closed) fail('SESSION_CLOSED');
         if (!transactions.length) throw new EditorError('EMPTY_TURN', revision);
         const {
@@ -263,7 +271,7 @@ export async function openEditor(
         const { operationId, expectedRevision } = request.params;
         if (closing || closed || request.params.sessionId !== sessionId)
           fail('SESSION_CLOSED');
-        if (!lock) fail('READ_ONLY');
+        if (!writable) fail('READ_ONLY');
         const digest = createHash('sha256')
           .update(compactCanonicalJson([request.method, request.params]))
           .digest('hex');

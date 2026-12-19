@@ -8,6 +8,7 @@ import {
   type WorkspaceDeliverablesPlan,
   type DeliverableDifference,
 } from '@evidence/delivery-pipeline';
+import type { Publication } from './workspaceOwner.js';
 import { withWorkspaceLease } from './lease.js';
 export { runDiff } from '@evidence/acceptance/commands';
 export function rulePathsOf(
@@ -52,6 +53,7 @@ export async function planAndDeliver(
   options: DeliveryOptions,
   isCurrent: () => boolean,
   expectedDigest?: string,
+  publication?: Publication,
 ): Promise<DeliveryResult> {
   const { workspace, document, sourceDigest, rulePaths } =
     await deliverySource(root);
@@ -68,13 +70,16 @@ export async function planAndDeliver(
     inputs,
     rulePaths,
   });
+  const commit = () =>
+    commitWorkspaceDeliverables(workspace, plan, { beforeCommit: guard });
   if (options.verify) {
-    const differences = verifyWorkspaceDeliverables(workspace, plan);
+    const verify = async () => verifyWorkspaceDeliverables(workspace, plan);
+    const differences = await (publication
+      ? publication.read(verify)
+      : verify());
     if (await guard()) return { plan, differences, sourceDigest };
   } else if (
-    (await commitWorkspaceDeliverables(workspace, plan, {
-      beforeCommit: guard,
-    })) &&
+    (await (publication ? publication.publish(commit) : commit())) &&
     (await guard())
   )
     return { plan, differences: [], sourceDigest };

@@ -6,6 +6,8 @@ import {
 import { buildDeterministicWhatIfTriggers } from '@evidence/fulfillment';
 import { createWorkspaceAgent, type AgentPorts } from './workspaceAgent.js';
 import { workspaceAgentSessionDirectory } from './agentRuntimeService.js';
+import { WorkspaceOwner, WorkspaceQueue } from './workspaceOwner.js';
+import { workspaceIdentities } from './lease.js';
 import { automateWorkspace } from './automation.js';
 import { bindWorkspaceMcp } from './workspaceMcp.js';
 import type { EvidenceMcpAppRequest, McpPatchInput } from '@evidence/mcp';
@@ -102,6 +104,8 @@ export const capabilities: Method[] = [
 type Notification = ReturnType<typeof event.parse>;
 type Pending = { controller: AbortController; done: Promise<void> };
 type Entry = {
+  owner?: WorkspaceOwner;
+  identity: string;
   editor: WorkspaceEditor;
   baseline: ReturnType<WorkspaceEditor['snapshot']>['document'];
   seq: number;
@@ -139,6 +143,10 @@ export function createRuntimeHost(
     ? createStarterModels(options.templates)
     : undefined;
   const sessions = new Map<string, Entry>();
+  const roots = new Map<string, Entry>();
+  const requests = new WorkspaceQueue();
+  let opening = 0;
+  let stopping = false;
   function emit(
     entry: Entry,
     revision: number,
@@ -170,57 +178,68 @@ export function createRuntimeHost(
   }
   async function open(root: string, readOnly = false) {
     const real = realpathSync(root);
-    for (const entry of sessions.values())
-      if (
-        entry.editor.root === real &&
-        entry.editor.state().readOnly === readOnly
-      ) {
-        entry.clients++;
-        return entry.editor.state();
-      }
-    if (sessions.size >= 64) throw Error('SESSION_LIMIT');
-    const editor = await openEditor(real, {
-      readOnly,
-      applied: (state, feedback) => {
-        if (!entry.turn) entry.agent?.synchronize(feedback);
-        emit(entry, state.revision, 'applied');
-      },
-      persisted: (saved) => {
-        entry.automation?.schedule(saved);
-        emit(entry, saved.revision, 'persisted', {
-          sourceDigest: saved.sourceDigest,
-        });
-      },
-      status: (status) => {
-        if (options.automated)
-          emit(entry, status.revision, 'persistence', { status });
-        if (status.kind === 'conflict' || status.kind === 'failed')
-          emit(entry, status.revision, status.kind);
-      },
-    });
-    const entry: Entry = {
-      editor,
-      baseline: editor.snapshot().document,
-      seq: 0,
-      events: [],
-      tasks: new Map(),
-      seen: new Set(),
-      exports: new Map(),
-      chains: new Map(),
-      clients: 1,
-    };
-    if (options.automated && !readOnly) {
-      try {
-        entry.automation = automateWorkspace(editor, (status) =>
-          emit(entry, status.revision, 'artifacts', { status }),
-        );
-      } catch (error) {
-        await editor.close(true);
-        throw error;
-      }
+    const identity = JSON.stringify([readOnly, ...workspaceIdentities(real)]);
+    const current = roots.get(identity);
+    if (current) {
+      current.clients++;
+      return current.editor.state();
     }
-    sessions.set(editor.state().sessionId, entry);
-    return editor.state();
+    if (sessions.size + opening >= 64) throw Error('SESSION_LIMIT');
+    const owner = readOnly ? undefined : new WorkspaceOwner(real);
+    opening++;
+    try {
+      const editor = await openEditor(real, {
+        readOnly,
+        owner,
+        applied: (state, feedback) => {
+          if (!entry.turn) entry.agent?.synchronize(feedback);
+          emit(entry, state.revision, 'applied');
+        },
+        persisted: (saved) => {
+          entry.automation?.schedule(saved);
+          emit(entry, saved.revision, 'persisted', {
+            sourceDigest: saved.sourceDigest,
+          });
+        },
+        status: (status) => {
+          if (options.automated)
+            emit(entry, status.revision, 'persistence', { status });
+          if (status.kind === 'conflict' || status.kind === 'failed')
+            emit(entry, status.revision, status.kind);
+        },
+      });
+      const entry: Entry = {
+        owner,
+        identity,
+        editor,
+        baseline: editor.snapshot().document,
+        seq: 0,
+        events: [],
+        tasks: new Map(),
+        seen: new Set(),
+        exports: new Map(),
+        chains: new Map(),
+        clients: 1,
+      };
+      if (options.automated && owner) {
+        try {
+          entry.automation = automateWorkspace(editor, owner, (status) =>
+            emit(entry, status.revision, 'artifacts', { status }),
+          );
+        } catch (error) {
+          await editor.close(true);
+          throw error;
+        }
+      }
+      roots.set(identity, entry);
+      sessions.set(editor.state().sessionId, entry);
+      return editor.state();
+    } catch (error) {
+      owner?.release();
+      throw error;
+    } finally {
+      opening--;
+    }
   }
   async function stopChain(entry: Entry, id: string) {
     const chain = entry.chains.get(id);
@@ -242,6 +261,8 @@ export function createRuntimeHost(
     entry.mcp?.close();
     await entry.editor.close(discard);
     sessions.delete(entry.editor.state().sessionId);
+    roots.delete(entry.identity);
+    entry.owner?.release();
   }
   function start(
     entry: Entry,
@@ -276,6 +297,16 @@ export function createRuntimeHost(
     return { sessionId, taskId, accepted: true };
   }
   async function handle(request: Request): Promise<unknown> {
+    if (stopping) throw Error('HOST_CLOSING');
+    const params = request.params;
+    const entry =
+      'sessionId' in params ? sessions.get(params.sessionId) : undefined;
+    const paths = entry ? [entry.editor.root] : [];
+    if ('root' in params && params.root) paths.push(params.root);
+    if ('destination' in params) paths.push(params.destination);
+    return requests.run(paths, () => dispatch(request));
+  }
+  async function dispatch(request: Request): Promise<unknown> {
     if (request.method === 'workspace.open')
       return open(request.params.root, request.params.readOnly);
     if (request.method === 'workspace.create') {
@@ -308,6 +339,8 @@ export function createRuntimeHost(
     const entry = sessions.get(sessionId);
     if (!entry) throw Error('SESSION_CLOSED');
     const { editor } = entry;
+    if (request.method !== 'workspace.close')
+      entry.owner?.assertHeld(editor.root);
     const { revision, sourceDigest, document, readOnly } = editor.snapshot();
     const root = editor.root;
     const mcp = () =>
@@ -622,6 +655,7 @@ export function createRuntimeHost(
           { openapi: true, tests: true, verify: true },
           () => editor.state().revision === revision,
           digest,
+          entry.owner?.publication,
         );
         return {
           ...view({
@@ -731,6 +765,7 @@ export function createRuntimeHost(
           },
           () => editor.state().revision === revision,
           digest,
+          entry.owner?.publication,
         );
         const receipt = {
           sessionId,
@@ -825,6 +860,8 @@ export function createRuntimeHost(
   return {
     handle,
     async shutdown(discard = false) {
+      stopping = true;
+      await requests.drain();
       for (const entry of sessions.values()) await close(entry, discard);
     },
   };

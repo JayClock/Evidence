@@ -1,15 +1,16 @@
 import { watchModelSource, openWorkspace } from '@evidence/model-io';
 import type { ArtifactStatus } from './artifactStatus.js';
 import type { WorkspaceEditor } from './editor.js';
-import { createArtifactPipeline } from './artifactPipelineService.js';
+import type { WorkspaceOwner } from './workspaceOwner.js';
 import type { PersistedModel } from './livePersistence.js';
 
-/** The editor retains its exclusive lease until pending publication has drained. */
+/** The root retains its exclusive lease until pending publication has drained. */
 export function automateWorkspace(
   editor: WorkspaceEditor,
+  owner: WorkspaceOwner,
   publish: (status: ArtifactStatus) => void,
 ) {
-  const pipeline = createArtifactPipeline({ publish: (commit) => commit() });
+  const { pipeline } = owner;
   let generation = 0,
     closed = false,
     artifacts: ArtifactStatus | undefined;

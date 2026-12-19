@@ -21,7 +21,7 @@ export class WorkspaceBusyError extends Error {
 function code(error: unknown) {
   return (error as NodeJS.ErrnoException).code;
 }
-function identities(root: string) {
+export function workspaceIdentities(root: string) {
   let current = path.resolve(root);
   const remainder: string[] = [];
   while (true) {
@@ -140,7 +140,7 @@ export function acquireWorkspaceLease(roots: readonly string[]) {
       throw new AggregateError(errors, 'Workspace lease release failed');
   };
   try {
-    for (const key of [...new Set(roots.flatMap(identities))].sort())
+    for (const key of [...new Set(roots.flatMap(workspaceIdentities))].sort())
       held.push(acquire(base, key));
     return { release };
   } catch (error) {
