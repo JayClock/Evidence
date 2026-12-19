@@ -23,7 +23,7 @@ import { SettingsButton } from '../../components/settings/SettingsButton';
 import type { EditorSurfaces } from './useEditorSurfaces';
 
 const lensTabClass =
-  'rounded-md px-3 data-[state=on]:font-semibold data-[state=on]:text-foreground';
+  'rounded-md px-2 @min-[390px]/workspace:px-3 data-[state=on]:font-semibold data-[state=on]:text-foreground';
 
 export const WorkbenchTopBar = ({
   state,
@@ -136,11 +136,23 @@ export const WorkbenchTopBar = ({
             surfaces.setCanvasLens(value);
         }}
       >
-        <ToggleGroupItem value="business" className={lensTabClass}>
-          业务视角
+        <ToggleGroupItem
+          value="business"
+          aria-label="业务视角"
+          className={lensTabClass}
+        >
+          <span>
+            业务<span className="@max-[390px]/workspace:hidden">视角</span>
+          </span>
         </ToggleGroupItem>
-        <ToggleGroupItem value="engineering" className={lensTabClass}>
-          工程视角
+        <ToggleGroupItem
+          value="engineering"
+          aria-label="工程视角"
+          className={lensTabClass}
+        >
+          <span>
+            工程<span className="@max-[390px]/workspace:hidden">视角</span>
+          </span>
           <span
             className="hidden @min-[1280px]/workspace:inline"
             aria-hidden="true"

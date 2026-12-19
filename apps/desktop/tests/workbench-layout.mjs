@@ -183,7 +183,7 @@ export async function checkDirectOrder(editor, context, temp) {
     .getByRole('region', { name: '业务故事导航' })
     .getByRole('treeitem', { name: /^主线 · 直接签约/ })
     .click();
-  const review = page.getByRole('region', { name: '业务故事' });
+  const review = page.getByRole('region', { name: '业务故事', exact: true });
   await review.getByText('直接签约', { exact: true }).first().waitFor();
   const delivery = page
     .getByRole('banner', { name: '工作台顶栏' })
@@ -277,6 +277,8 @@ export async function checkBreakpoints(editor) {
       await editor.getByRole('radio', { name: '工程视角', checked }).waitFor();
       assert.deepEqual(await bounds(), before);
     }
+    const trigger = editor.locator('[data-workbench-trigger="delivery"]');
+    await trigger.focus();
     await editor.keyboard.press('ControlOrMeta+E');
     await sheet.waitFor();
     const box = await sheet.boundingBox();
@@ -289,9 +291,8 @@ export async function checkBreakpoints(editor) {
     );
     await editor.keyboard.press('Escape');
     await sheet.waitFor({ state: 'detached' });
-    await editor.waitForFunction(
-      () =>
-        document.activeElement?.closest('[data-region="canvas-stage"]') != null,
+    await editor.waitForFunction(() =>
+      document.activeElement?.matches('[data-workbench-trigger="delivery"]'),
     );
     if (width === 1180 || width === 1440) {
       const ledger = editor.locator('[data-workbench-ledger]');
@@ -305,11 +306,38 @@ export async function checkBreakpoints(editor) {
       await checkSettings(editor, true, width, height);
     }
   }
-  await editor.setViewportSize({ width: 1179, height: 760 });
-  await editor.getByRole('button', { name: '展开流程导航' }).waitFor();
-  assert.equal((await bounds())[0].width, 0);
+  const button = (name) => editor.getByRole('button', { name, exact: true });
+  for (const width of [1179, 1121, 1024, 920, 820, 768, 390, 320]) {
+    await editor.setViewportSize({ width, height: 760 });
+    await button('展开伴随图').waitFor();
+    if (width < 920) {
+      await button('展开流程导航').click();
+      await button('关闭临时导航').waitFor();
+      await editor.keyboard.press('Escape');
+      await button('展开流程导航').waitFor();
+    }
+    await button('展开伴随图').click();
+    await button('关闭临时伴随图').waitFor();
+    await editor.keyboard.press('Escape');
+    await button('展开伴随图').waitFor();
+    const railWidth = width < 920 ? 0 : 264;
+    assert.deepEqual(
+      (await bounds()).map((box) => box.width),
+      [railWidth, width - railWidth, 0],
+    );
+    const lens = await editor
+      .getByRole('radiogroup', { name: '工作台视角' })
+      .boundingBox();
+    const delivery = await editor
+      .locator('[data-workbench-trigger="delivery"]')
+      .boundingBox();
+    assert(
+      lens.x + lens.width <= delivery.x,
+      JSON.stringify({ width, lens, delivery }),
+    );
+    await snapshot(editor, `compact-${width}`);
+  }
   await editor.setViewportSize({ width: 1360, height: 760 });
-  await editor.getByRole('button', { name: '展开流程导航' }).click();
   await editor.getByRole('button', { name: '收起流程导航' }).waitFor();
   await editor.keyboard.press('Shift+D');
   const chain = editor.locator('[data-workbench-chain-debug]');

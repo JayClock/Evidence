@@ -212,7 +212,11 @@ export async function checkPaneMotion(page, stage, reduced) {
   await page.mouse.move(handle.x + handle.width / 2, handle.y + 20);
   await page.mouse.down();
   await page.mouse.move(handle.x - 240, handle.y + 20);
-  assert.equal(await stage.getAttribute('data-resizing'), '');
+  await page.waitForFunction(() =>
+    document
+      .querySelector('[data-region="workspace-stage"]')
+      ?.hasAttribute('data-resizing'),
+  );
   const dragged = (await measure(1)).tracks[1];
   assert(dragged > defaults[1] + 12);
   assert(await stage.evaluate((el) => !el.getAnimations().length));
@@ -330,7 +334,7 @@ export async function checkDeliveryFocus(page, sheet, reduced) {
   await page.keyboard.press('Escape');
   await sheet.waitFor({ state: 'detached' });
   await page.waitForFunction(() =>
-    document.activeElement?.closest('[data-region="canvas-stage"]'),
+    document.activeElement?.matches('[data-story-step][aria-current="step"]'),
   );
   await page.evaluate(() => {
     window.stopSheetTrace();
