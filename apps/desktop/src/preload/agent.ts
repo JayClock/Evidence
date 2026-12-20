@@ -1,4 +1,3 @@
-import { ReviewProposalSchema } from '@evidence/desktop-contracts/agentIpc';
 import type {
   EvidenceAgentApi,
   AgentPromptResult,
@@ -8,7 +7,6 @@ import type {
   AgentSessionState,
   ReviewDiscussion,
 } from '@evidence/desktop-contracts/agentIpc';
-import { equalJsonData } from '@evidence/schema';
 import type { RuntimeEvent } from '../main/cliHost';
 import type { workspaceBridge } from '../workspaceBridge';
 function listeners<T>() {
@@ -83,20 +81,21 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
         });
     }
     if (message.type === 'completed') {
-      const parsed = ReviewProposalSchema.safeParse(data.reviewProposal);
+      // The host validates the wire event. The renderer checks the active
+      // discussion target and step before offering a preview for approval.
+      const candidate =
+        data.reviewProposal as AgentPromptResult['reviewProposal'];
       const proposal =
-        parsed.success &&
+        candidate &&
         turn.discussion &&
-        parsed.data.original === turn.original &&
-        equalJsonData(parsed.data.target, turn.discussion.target) &&
-        parsed.data.flowId === turn.discussion.flowId &&
-        equalJsonData(parsed.data.step, turn.discussion.step) &&
-        parsed.data.sequence === turn.discussion.sequence &&
-        parsed.data.requestId === turn.id &&
-        parsed.data.rootPath === rootPath &&
-        parsed.data.revision === turn.revision &&
-        current.revision <= parsed.data.revision
-          ? parsed.data
+        candidate.original === turn.original &&
+        candidate.flowId === turn.discussion.flowId &&
+        candidate.sequence === turn.discussion.sequence &&
+        candidate.requestId === turn.id &&
+        candidate.rootPath === rootPath &&
+        candidate.revision === turn.revision &&
+        current.revision <= candidate.revision
+          ? candidate
           : undefined;
       const { proofOutcome, checkpointId } = data;
       settle({

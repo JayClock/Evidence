@@ -1,4 +1,8 @@
-import { AgentTurnFocusSchema, CanvasSelectionSchema } from './agent.js';
+import {
+  AgentTurnFocusSchema,
+  CanvasSelectionSchema,
+  ReviewProposalSchema,
+} from './agent.js';
 import { z } from 'zod';
 
 export const VERSION = { major: 1, minor: 1 } as const;
@@ -298,7 +302,17 @@ export const event = z
       data: jsonObject,
     }),
   })
-  .refine(({ params: { type, data, taskId } }) => {
+  .refine(({ params: { type, data, taskId, revision } }) => {
+    if ('reviewProposal' in data) {
+      const proposal = ReviewProposalSchema.safeParse(data.reviewProposal);
+      if (
+        type !== 'completed' ||
+        !proposal.success ||
+        proposal.data.requestId !== taskId ||
+        proposal.data.revision !== revision
+      )
+        return false;
+    }
     if (type === 'completed' && 'suites' in data && 'input' in data)
       return !!taskId && acceptanceIdentity.safeParse(data.input).success;
     if (

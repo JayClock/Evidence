@@ -189,3 +189,33 @@ it('checks acceptance input identity and preparation failures on both event boun
       .success,
   ).toBe(false);
 });
+
+it('binds a validated review proposal to the completed task and revision', () => {
+  const proposal = {
+    rootPath: '/project',
+    requestId: 'discussion',
+    revision: 1,
+    original: '记录意见',
+    target: { kind: 'step', storyId: 'order', stepId: 'sign' },
+    suggestion: { kind: 'note' },
+    sources: [],
+  };
+  const accepts = (reviewProposal: unknown, type = 'completed') =>
+    event.safeParse({
+      jsonrpc: '2.0',
+      method: 'event',
+      params: {
+        sessionId: 'project',
+        seq: 1,
+        revision: 1,
+        taskId: 'discussion',
+        type,
+        data: { reviewProposal },
+      },
+    }).success;
+  expect(accepts(proposal)).toBe(true);
+  expect(accepts(proposal, 'progress')).toBe(false);
+  expect(accepts({ ...proposal, revision: 0 })).toBe(false);
+  expect(accepts({ ...proposal, requestId: 'previous' })).toBe(false);
+  expect(accepts({ ...proposal, suggestion: {} })).toBe(false);
+});
