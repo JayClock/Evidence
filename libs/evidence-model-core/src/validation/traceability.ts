@@ -16,6 +16,7 @@ import {
 
 import { compileCelExpression } from '@evidence/cel';
 import { inspectAttributeSources } from '../keyData/attributeSources.js';
+import type { DomainGraph } from '../model/graph.js';
 import { aggregateTree } from '../model/aggregateTree.js';
 import { aggregateCollectionName } from '../model/domainSegments.js';
 import type { ModelAdvisory } from './lintRules.js';
@@ -99,23 +100,41 @@ const bindingSources = (bindings: RuleAST['bindings']): Map<string, Source> => {
   return sources;
 };
 
-/** Extract reads from a source or projected rule, including lexical macro aliases. */
-export const extractRuleAttributeAccesses = (
-  rule: Pick<RuleAST, 'id' | 'expression' | 'bindings'>,
-): { accesses: readonly AttributeAccess[]; errors: readonly string[] } => {
-  let ast: ASTNode;
+type RuleExpression = Pick<RuleAST, 'id' | 'expression' | 'bindings'>;
+
+const inspectRuleReads = (rule: RuleExpression, includeUnresolved = false) => {
+  let compiled;
   try {
-    ast = compileCelExpression(rule.expression).expr.ast;
+    compiled = compileCelExpression(rule.expression);
   } catch (error) {
     // Syntax diagnostics belong to the static checks, not to lineage.
-    if (error instanceof ParseError) return { accesses: [], errors: [] };
+    if (error instanceof ParseError) return null;
     throw error;
   }
 
   const sources = bindingSources(rule.bindings);
   const accesses = new Map<string, AttributeAccess>();
+  const verified = new Map<string, AttributeAccess>();
+  const unresolved = new Set<string>();
+  const consumed = new Set<ASTNode>();
+  const free = includeUnresolved ? new Set(compiled.identifiers()) : undefined;
   const errors: string[] = [];
-  walkCelAst(ast, (node, scope) => {
+  walkCelAst(compiled.expr.ast, (node, scope) => {
+    if (node.op === 'rcall') {
+      const [method, receiver, args] = node.args;
+      if (CEL_COLLECTION_MACROS.has(method)) consumed.add(receiver);
+      if (
+        method === 'bind' &&
+        receiver.op === 'id' &&
+        receiver.args === 'cel' &&
+        !scope.has('cel') &&
+        args[0]?.op === 'id' &&
+        args[1] !== undefined
+      ) {
+        consumed.add(receiver);
+        consumed.add(args[1]);
+      }
+    }
     if (node.op === 'rcall' && CEL_COLLECTION_MACROS.has(node.args[0])) {
       const reference = resolveCelReference(node.args[1], scope);
       const source =
@@ -125,10 +144,22 @@ export const extractRuleAttributeAccesses = (
         reference?.members.length === 0 &&
         (source.cardinality !== 'many' || reference.iterated)
       ) {
+        unresolved.add(source.binding);
         errors.push(
           `${rule.id}: CEL macro '${node.args[0]}' iterates binding '${source.binding}', which must declare cardinality: many`,
         );
       }
+    }
+    if (node.op === 'id' && !consumed.has(node)) {
+      const reference = resolveCelReference(node, scope);
+      if (!reference) return;
+      const alias = reference.root;
+      if (
+        reference.members.length === 0 &&
+        (sources.has(alias) ||
+          (!Object.hasOwn(rule.bindings, alias) && free?.has(alias)))
+      )
+        unresolved.add(alias);
     }
     if (
       node.op !== '.' &&
@@ -137,11 +168,13 @@ export const extractRuleAttributeAccesses = (
       node.op !== '[?]'
     )
       return;
+    consumed.add(node.args[0]);
     const reference = resolveCelReference(node, scope);
     if (reference === null && (node.op === '[]' || node.op === '[?]')) {
       const base = resolveCelReference(node.args[0], scope);
       const source = base === null ? undefined : sources.get(base.root);
       if (source !== undefined && base?.members.length === 0) {
+        unresolved.add(source.binding);
         errors.push(
           source.cardinality === 'many' && !base.iterated
             ? `${rule.id}: many binding '${source.binding}' must be accessed through a CEL collection macro`
@@ -150,20 +183,35 @@ export const extractRuleAttributeAccesses = (
       }
       return;
     }
-    const source = reference === null ? undefined : sources.get(reference.root);
-    const attribute = reference?.members[0]?.name;
-    if (source === undefined || attribute === undefined || reference === null)
+    if (reference === null) return;
+    const source = sources.get(reference.root);
+    const attribute = reference.members[0]?.name;
+    if (source === undefined) {
+      if (
+        !Object.hasOwn(rule.bindings, reference.root) &&
+        free?.has(reference.root)
+      )
+        unresolved.add(reference.root);
       return;
+    }
+    if (attribute === undefined) return;
     if (source.cardinality === 'many' && !reference.iterated) {
       errors.push(
         `${rule.id}: many binding '${source.binding}' must be accessed through a CEL collection macro`,
       );
     }
-    accesses.set(`${source.entityRef}#${attribute}#${source.binding}`, {
+    const access = {
       entityRef: source.entityRef,
       attribute,
       binding: source.binding,
-    });
+    };
+    const key = JSON.stringify([source.binding, attribute]);
+    accesses.set(key, access);
+    if ((source.cardinality === 'many') === reference.iterated) {
+      verified.set(key, access);
+    } else {
+      unresolved.add(source.binding);
+    }
   });
 
   return {
@@ -174,8 +222,53 @@ export const extractRuleAttributeAccesses = (
         left.binding.localeCompare(right.binding),
     ),
     errors: dedupe(errors),
+    verified,
+    unresolved,
   };
 };
+
+/** Extract reads from a source or projected rule, including lexical macro aliases. */
+export const extractRuleAttributeAccesses = (
+  rule: RuleExpression,
+): { accesses: readonly AttributeAccess[]; errors: readonly string[] } => {
+  const result = inspectRuleReads(rule);
+  return result
+    ? { accesses: result.accesses, errors: result.errors }
+    : { accesses: [], errors: [] };
+};
+
+/** Modeled fields and remaining object associations for a draft-friendly reader. */
+export function resolveRuleFieldReads(
+  graph: Pick<DomainGraph, 'attribute'>,
+  rule: RuleExpression,
+) {
+  const result = inspectRuleReads(rule, true);
+  const unresolved = result?.unresolved ?? new Set<string>();
+  const knownAliases = new Set<string>();
+  const reads: AttributeAccess[] = [];
+  for (const access of result?.verified.values() ?? []) {
+    if (graph.attribute(access.entityRef, access.attribute)) {
+      reads.push(access);
+      knownAliases.add(access.binding);
+    } else {
+      unresolved.add(access.binding);
+    }
+  }
+  for (const [alias, binding] of Object.entries(rule.bindings)) {
+    if ('ref' in binding && !knownAliases.has(alias)) unresolved.add(alias);
+  }
+  return {
+    reads,
+    unknownReads: [...unresolved].map((alias) => {
+      const binding = Object.hasOwn(rule.bindings, alias)
+        ? rule.bindings[alias]
+        : undefined;
+      return binding && 'ref' in binding
+        ? { alias, entityId: binding.ref }
+        : { alias };
+    }),
+  };
+}
 
 /** Free identifiers exclude local variables introduced by CEL macros. */
 const freeIdentifiers = (rule: RuleAST): readonly string[] => {

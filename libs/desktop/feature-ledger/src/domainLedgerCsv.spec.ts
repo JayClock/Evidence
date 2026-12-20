@@ -33,19 +33,60 @@ describe('ledger CSV export', () => {
     );
   });
 
-  it.each(['=1+1', '  +1', '\tname', '\nname', '-7', '@test', '＝1'])(
-    'writes %j as literal spreadsheet text',
-    (label) => {
-      expect(
-        serializeLedgerCsv([{ ...row, label, contextId: null }]),
-      ).toContain(`"'${label} · Evidence",""`);
-    },
-  );
+  it.each([
+    '=1+1',
+    '  +1',
+    '\tname',
+    '\nname',
+    '-7',
+    '@test',
+    '＝1',
+    '　＋1',
+    '－1',
+    '＠test',
+  ])('writes %j as literal spreadsheet text', (label) => {
+    expect(serializeLedgerCsv([{ ...row, label, contextId: null }])).toContain(
+      `"'${label} · Evidence",""`,
+    );
+  });
 
   it('preserves an unknown route projection in the existing route column', () => {
     expect(serializeLedgerCsv([{ ...row, routes: undefined }])).toMatch(
       /,"待确认"\r\n$/u,
     );
+  });
+
+  it('does not open a download for an empty selection and releases a failed download', () => {
+    vi.useFakeTimers();
+    const create = vi.fn(() => 'blob:ledger');
+    const revoke = vi.fn();
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {
+        throw new Error('download blocked');
+      });
+    vi.stubGlobal(
+      'URL',
+      Object.assign(class extends URL {}, {
+        createObjectURL: create,
+        revokeObjectURL: revoke,
+      }),
+    );
+    try {
+      downloadLedgerCsv('采购', []);
+      expect(create).not.toHaveBeenCalled();
+      expect(click).not.toHaveBeenCalled();
+      expect(() => downloadLedgerCsv('采购', [row])).toThrow(
+        'download blocked',
+      );
+      expect(document.querySelector('a[download]')).toBeNull();
+      vi.runAllTimers();
+      expect(revoke).toHaveBeenCalledWith('blob:ledger');
+    } finally {
+      click.mockRestore();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
   it('downloads an attached Blob link with a safe filename and releases it after navigation starts', () => {

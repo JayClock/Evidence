@@ -6,6 +6,7 @@ import { buildKeyDataLedger } from '../keyData/keyDataLedger.js';
 import {
   analyzeTraceability,
   extractRuleAttributeAccesses,
+  resolveRuleFieldReads,
 } from './traceability.js';
 
 const extract = (expression: string) =>
@@ -134,6 +135,72 @@ it.each([false, true])(
 );
 
 describe('native CEL attribute lineage', () => {
+  it('keeps proven reads through local aliases alongside dynamic and unknown accesses', () => {
+    const attribute = {
+      name: 'amount',
+      label: '金额',
+      meaning: '金额',
+      valueType: 'int',
+      required: true,
+    } as const;
+    const reads = resolveRuleFieldReads(
+      {
+        attribute: (_ref, name) => (name === 'amount' ? attribute : undefined),
+      },
+      {
+        id: 'rule.field-reads',
+        expression:
+          'cel.bind(r, request, quotes.all(request, request.amount > r.amount) && r[key] > 0 && quotes.all(q, q.unmodeled > absent))',
+        bindings: {
+          request: { ref: 'request-id' },
+          quotes: { ref: 'quote-id', cardinality: 'many' },
+          key: { type: 'string' },
+        },
+      },
+    );
+    expect(reads.unknownReads).toHaveLength(3);
+    expect(reads).toEqual({
+      reads: [
+        access('quote-id', 'amount', 'quotes'),
+        access('request-id', 'amount', 'request'),
+      ],
+      unknownReads: expect.arrayContaining([
+        { alias: 'request', entityId: 'request-id' },
+        { alias: 'quotes', entityId: 'quote-id' },
+        { alias: 'absent' },
+      ]),
+    });
+  });
+
+  it('leaves invalid collection access and unparsed rules as object associations', () => {
+    const attribute = {
+      name: 'amount',
+      label: '金额',
+      meaning: '金额',
+      valueType: 'int',
+      required: true,
+    } as const;
+    const graph = { attribute: () => attribute };
+    const bindings = {
+      quotes: { ref: 'quote-id', cardinality: 'many' as const },
+    };
+    for (const expression of [
+      'quotes.amount',
+      'quotes[0].amount',
+      'quotes.all(',
+    ]) {
+      expect(
+        resolveRuleFieldReads(graph, {
+          id: 'rule.field-reads',
+          expression,
+          bindings,
+        }),
+      ).toEqual({
+        reads: [],
+        unknownReads: [{ alias: 'quotes', entityId: 'quote-id' }],
+      });
+    }
+  });
   it('traces nested and chained macros, including filtered maps', () => {
     const result = extract(`confirmations.filter(c, c.amount > 0).map(c,
       proofs.exists(p, p.number == c.number), c).all(c, c.amount == request.amount)`);

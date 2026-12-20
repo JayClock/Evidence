@@ -50,6 +50,7 @@ export const downloadLedgerCsv = (
   projectName: string,
   rows: readonly LedgerEntityRow[],
 ) => {
+  if (!rows.length) return;
   const name = projectName
     .replace(/[<>:"/\\|?*.\p{Cc}]/gu, '-')
     .trim()
@@ -58,13 +59,13 @@ export const downloadLedgerCsv = (
   const blob = new Blob([serializeLedgerCsv(rows)], {
     type: 'text/csv;charset=utf-8',
   });
+  const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
   const release = URL.revokeObjectURL.bind(URL, url);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${name || 'evidence-project'}-ledger-${date}.csv`;
-  document.body.append(link);
   try {
+    link.href = url;
+    link.download = `${name || 'evidence-project'}-ledger-${date}.csv`;
+    document.body.append(link);
     link.click();
   } finally {
     link.remove();

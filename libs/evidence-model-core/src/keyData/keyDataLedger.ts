@@ -10,6 +10,7 @@ import {
   isKeyDataDecisionOwed,
 } from '@evidence/schema';
 import { inspectAttributeSources } from './attributeSources.js';
+import type { ModelAdvisory } from '../validation/lintRules.js';
 
 /** One modeled input that provides a derived value. */
 export interface KeyDataProvider {
@@ -52,6 +53,11 @@ export interface KeyDataLedger {
   /** Items the checker lists as still owed, in document order. */
   decisionOwed: readonly KeyDataEntry[];
   derived: readonly KeyDataEntry[];
+  /** Invalid direct declarations, including on attributes outside the key-data ledger. */
+  sourceIssueOf(
+    entityRef: string,
+    attribute: string,
+  ): ModelAdvisory | undefined;
 }
 
 const emptyCounts = (): Record<KeyDataSourceKind, number> => ({
@@ -166,6 +172,8 @@ export const buildKeyDataLedger = (
     counts,
     decisionOwed: entries.filter((entry) => entry.decisionOwed),
     derived: entries.filter((entry) => entry.source === 'derived'),
+    sourceIssueOf: (entityRef, attribute) =>
+      warnings.get(`${entityRef}#${attribute}`),
   };
 };
 
