@@ -17,6 +17,8 @@ import {
 import { applyModelPatches, executeOperator } from '@evidence/model-session';
 import {
   directOrderId,
+  directOrderStep,
+  storyLensPreviewDraft,
   loadStoryLensScenario,
   paymentDecisionId,
   paymentDisputeId,
@@ -31,9 +33,17 @@ import {
   createDesktopStoryFixture,
   deliveryTimeoutRule,
 } from '@evidence/desktop-testing/story';
+import { diffDomainModels } from '@evidence/model-core';
+import { createApprovals, type Approval } from '@evidence/runtime';
 import type { SensorsEngine } from '@evidence/sensors';
 import {
   createAgentRuntime,
+  createWorkspace,
+  loadStorySnapshot,
+  openEditor,
+  previewDelivery,
+  readWorkspaceSnapshot,
+  type EditRequest,
   type AgentRuntimeOptions,
   type AgentLaunchSelection,
 } from '@evidence/runtime';
@@ -62,7 +72,10 @@ const modelOption = (currentValue = 'fast'): AcpConfigOption => ({
   ],
 });
 
-const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
+const setup = (
+  options: Partial<AgentRuntimeOptions> = {},
+  initial = { document, revision: 1 },
+) => {
   const events: AgentStreamEvent[] = [];
   const patches: PatchTransaction[] = [];
   const publishReport = vi.fn();
@@ -120,10 +133,9 @@ const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
     ...options,
   });
   runtime.notifyModelChanged({
-    rootPath,
-    document,
-    baseDocument: document,
-    revision: 1,
+    rootPath: options.rootPath ?? rootPath,
+    ...initial,
+    baseDocument: initial.document,
   });
   return {
     runtime,
@@ -626,7 +638,7 @@ describe('ACP editor runtime', () => {
     action: 'select_alternative',
     alternativeId: 'two-days',
   } as const;
-  const paymentReview: AgentTurnFocus = {
+  const paymentReview = {
     kind: 'canvas',
     readOnly: true,
     reviewDiscussion: {
@@ -635,7 +647,7 @@ describe('ACP editor runtime', () => {
       flowId: directOrderId,
       step: { storyId: directOrderId, stepId: 'bill' },
     },
-  };
+  } satisfies AgentTurnFocus;
   const paymentProposal = {
     kind: 'revise',
     choice: '自发出起 48 小时',
@@ -651,6 +663,393 @@ describe('ACP editor runtime', () => {
     done: true,
     parts: [{ type: 'text', text }],
   });
+
+  it.each(['complete', 'cancel'] as const)(
+    'runs the combined business review through a saved workspace (%s)',
+    async (outcome) => {
+      const fixture = await loadStoryLensScenario('combined');
+      const baseline = structuredClone(fixture.document);
+      const issued = directOrderStep(baseline, 'issued');
+      const asOf = issued.asOf!;
+      delete issued.asOf;
+      const root = await mkdtemp(path.join(tmpdir(), 'story-lens-review-'));
+      try {
+        await createWorkspace(root, baseline, { githubWorkflows: false });
+        const editor = await openEditor(root);
+        const initial = editor.snapshot();
+        let approval = Promise.withResolvers<Approval>();
+        const approvals = createApprovals((ticket) => approval.resolve(ticket));
+        const { runtime, fake, emit, token } = setup(
+          {
+            rootPath: editor.root,
+            approve: approvals.request,
+            transport: {
+              publishSessionState: () => undefined,
+              publishEvent: () => undefined,
+              publishReport: () => undefined,
+              publishPatch: (transaction) => editor.commitTurn([transaction]),
+            },
+          },
+          { document: initial.document, revision: initial.revision },
+        );
+        const saved = () => readWorkspaceSnapshot(root);
+        const sync = () => {
+          const { document, revision } = editor.snapshot();
+          runtime.notifyModelChanged({
+            rootPath: editor.root,
+            document,
+            baseDocument: initial.document,
+            revision,
+          });
+          return { document, revision };
+        };
+        const edit = (command?: Parameters<typeof executeOperator>[1]) => {
+          const { sessionId, revision } = editor.state();
+          const scope = {
+            sessionId,
+            expectedRevision: revision,
+            operationId: crypto.randomUUID(),
+          };
+          const request: EditRequest = command
+            ? {
+                jsonrpc: '2.0',
+                id: 1,
+                method: 'model.apply',
+                params: { ...scope, ...command },
+              }
+            : { jsonrpc: '2.0', id: 1, method: 'model.undo', params: scope };
+          return editor.edit(request);
+        };
+        const runReview = (
+          text: string,
+          focus: AgentTurnFocus,
+          taskId?: string,
+        ) =>
+          runtime.prompt(
+            text,
+            focus,
+            editor.state().revision,
+            [],
+            taskId,
+            undefined,
+            (transactions) => editor.commitTurn(transactions),
+          );
+        const write = (
+          command: Parameters<typeof executeOperator>[1],
+          source = editor.snapshot().document,
+        ) =>
+          runtime.requestSessionPatch(commandPatch(source, command), token());
+
+        const approveWrite = async (
+          command: Parameters<typeof executeOperator>[1],
+          source?: typeof initial.document,
+        ) => {
+          approval = Promise.withResolvers<Approval>();
+          const pending = write(command, source);
+          const ticket = await approval.promise;
+          expect(ticket.operator).toBe(command.operator);
+          approvals.resolve(
+            ticket.approvalId,
+            ticket.taskId,
+            ticket.revision,
+            true,
+          );
+          return pending;
+        };
+
+        let expectedOnReopen = initial.document;
+        try {
+          const { revision } = sync();
+          fake.prompt.mockImplementationOnce(async () => {
+            expect(
+              await write({
+                operator: 'update_model_manifest',
+                input: { name: 'unauthorized' },
+              }),
+            ).toMatchObject({ success: false, undoable: false });
+            emit(finishReview(reviewBlock(paymentProposal)));
+          });
+          const previewTurn = await runReview('希望采购方在两天内付款', {
+            ...paymentReview,
+            reviewDiscussion: { ...paymentReview.reviewDiscussion, revision },
+          });
+          const preview = previewTurn?.reviewProposal?.preview;
+          expect(preview?.facts).toContainEqual(
+            expect.objectContaining({
+              ...paymentProposal.evidence[0],
+              before: '2026-07-06T13:00:00Z',
+              after: '2026-07-07T13:00:00Z',
+            }),
+          );
+          if (!preview) throw Error('Expected a computed payment preview');
+          expect(editor.snapshot().canUndo).toBe(false);
+          const unchanged = await saved();
+          const approvalFocus = {
+            kind: 'canvas',
+            reviewExecution: {
+              kind: 'assumption',
+              previewId: preview.id,
+              revision,
+            },
+            reviewRequest: {
+              kind: 'assumption',
+              resolution: preview.resolution,
+            },
+          } as const;
+          const rules = {
+            operator: 'mutate_rules' as const,
+            input: {
+              upsert: [
+                {
+                  ruleId: paymentRuleId,
+                  patch: { expression: paymentExpression },
+                },
+              ],
+            },
+          };
+          const discussionToken = token();
+
+          const decision = {
+            operator: 'resolve_assumptions',
+            input: { resolutions: [preview.resolution] },
+          } satisfies Parameters<typeof executeOperator>[1];
+          const secondApproval = Promise.withResolvers<Approval>();
+          fake.prompt.mockImplementationOnce(async () => {
+            expect(await approveWrite(rules)).toMatchObject({ success: true });
+            const revised = executeOperator(initial.document, rules).document;
+            if (outcome === 'cancel') {
+              approval = secondApproval;
+              expect(await write(decision, revised)).toMatchObject({
+                success: false,
+                undoable: false,
+              });
+            } else {
+              expect(editor.state().revision).toBe(revision);
+              expect(await saved()).toEqual(unchanged);
+              expect(await approveWrite(decision, revised)).toMatchObject({
+                success: true,
+              });
+            }
+          });
+          const execution = runReview(
+            '确认刚才的预览',
+            approvalFocus,
+            'confirm-payment',
+          );
+
+          if (outcome === 'cancel') {
+            const rejected = expect(execution).rejects.toThrow();
+            const ticket = await secondApproval.promise;
+            expect(ticket).toMatchObject({
+              taskId: 'confirm-payment',
+              revision: revision + 1,
+              operator: 'resolve_assumptions',
+            });
+            expect(await saved()).toEqual(unchanged);
+            await runtime.abort();
+            await rejected;
+            expect(() =>
+              approvals.resolve(
+                ticket.approvalId,
+                ticket.taskId,
+                ticket.revision,
+                true,
+              ),
+            ).toThrow('APPROVAL_EXPIRED');
+            expect(runtime.ownsToken(discussionToken)).toBe(false);
+            await expect(
+              runReview('重放原确认', approvalFocus),
+            ).rejects.toThrow('重新核对');
+            expect(editor.snapshot()).toEqual(initial);
+            expect(await saved()).toEqual(unchanged);
+          } else {
+            await execution;
+            await editor.flush();
+            const paid = sync();
+            expect(paid.document.assumptions).toContainEqual(
+              expect.objectContaining({
+                id: paymentDecisionId,
+                status: 'user_overridden',
+                currentChoice: preview.choice,
+              }),
+            );
+            const story = await loadStorySnapshot({
+              rootPath: root,
+              document: paid.document,
+              preferredFlowId: directOrderId,
+            });
+            expect(
+              story.selected?.flow.steps.find(({ stepId }) => stepId === 'bill')
+                ?.values.expired_at,
+            ).toBe('2026-07-07T13:00:00Z');
+            expect(
+              paid.document.rules.find(({ id }) => id === paymentRuleId)
+                ?.expression,
+            ).toBe(paymentExpression);
+
+            const report = edit({
+              operator: 'review_dispute',
+              input: { id: paymentDisputeId, status: 'gap_reported' },
+            });
+            const reported = sync();
+            const dispute = reported.document.disputes![0]!;
+            expect(dispute.status).toBe('gap_reported');
+            const proof = {
+              stepRef: dispute.fieldTarget!.targetStepRef,
+              proofField: 'paid_minor',
+              proofValue: 4500,
+              evidenceLabel: '支付回执',
+              explanation: '取自该笔支付回执。',
+            };
+            fake.prompt.mockImplementationOnce(async () => {
+              expect(
+                await approveWrite({
+                  operator: 'upsert_dispute_playbacks',
+                  input: {
+                    disputes: [
+                      {
+                        ...dispute,
+                        status: 'accepted',
+                        evidenceChain: [...dispute.evidenceChain, proof],
+                      },
+                    ],
+                  },
+                }),
+              ).toMatchObject({ success: true });
+            });
+            await expect(
+              runReview('核对支付流水', {
+                kind: 'canvas',
+                reviewRequest: { kind: 'dispute', disputeId: paymentDisputeId },
+                reviewExecution: { kind: 'dispute', revision: report.revision },
+              }),
+            ).resolves.toEqual({ proofOutcome: 'ready' });
+            const supplemented = sync();
+            expect(supplemented.document.disputes?.[0]).toMatchObject({
+              status: 'pending_review',
+              evidenceChain: [...dispute.evidenceChain, proof],
+            });
+            edit({
+              operator: 'review_dispute',
+              input: { id: paymentDisputeId, status: 'accepted' },
+            });
+            const beforeRepair = sync();
+            const check = (document = editor.snapshot().document) =>
+              previewDelivery({
+                rootPath: root,
+                document,
+                baseDocument: initial.document,
+                revision: editor.state().revision,
+              });
+            const projectedGap = await check(
+              storyLensPreviewDraft('combined', beforeRepair.document),
+            );
+            const readiness = (result: Awaited<ReturnType<typeof check>>) =>
+              result.storyReadiness.find(
+                ({ storyId }) => storyId === directOrderId,
+              );
+            expect(readiness(projectedGap)).toMatchObject({
+              frontierStepId: 'issued',
+              frontierCategory: 'example',
+              compiledPrefixLength: 6,
+            });
+            expect(projectedGap.issues).toContainEqual(
+              expect.objectContaining({
+                message: expect.stringContaining('invoice_number'),
+              }),
+            );
+            expect(readiness(await check())).toMatchObject({
+              frontierStepId: 'issued',
+              frontierCategory: 'example',
+              compiledPrefixLength: 6,
+            });
+            const repair = {
+              operator: 'upsert_stories',
+              input: {
+                stories: [
+                  {
+                    kind: 'fulfillment',
+                    storyId: directOrderId,
+                    steps: { upsert: [{ id: 'issued', asOf }] },
+                  },
+                ],
+              },
+            } satisfies Parameters<typeof executeOperator>[1];
+            fake.prompt.mockImplementationOnce(async () => {
+              expect(await approveWrite(repair)).toMatchObject({
+                success: true,
+                undoable: true,
+              });
+            });
+            await runtime.prompt(
+              '核对并补齐第七步的演练时点',
+              {
+                kind: 'canvas',
+                rehearsal: { flowId: directOrderId, fromStep: 7, toStep: 7 },
+              },
+              beforeRepair.revision,
+            );
+            await editor.flush();
+            expect(readiness(await check())).toMatchObject({
+              fullyReady: true,
+              compiledPrefixLength: 7,
+            });
+            const complete = await saved();
+            expect(directOrderStep(complete.document, 'issued').asOf).toBe(
+              asOf,
+            );
+            const diff = diffDomainModels(initial.document, complete.document);
+            expect(diff.rules).toContainEqual(
+              expect.objectContaining({
+                id: paymentRuleId,
+                changeType: 'modified',
+                targetExpression: paymentExpression,
+              }),
+            );
+            expect(diff.stories).toContainEqual(
+              expect.objectContaining({
+                id: directOrderId,
+                changeType: 'modified',
+              }),
+            );
+            edit();
+            await editor.flush();
+            expectedOnReopen = beforeRepair.document;
+            expect((await saved()).document).toEqual(expectedOnReopen);
+            expect(readiness(await check())).toMatchObject({
+              fullyReady: false,
+              compiledPrefixLength: 6,
+            });
+          }
+        } finally {
+          approvals.close();
+          await runtime.resetModel();
+          runtime.dispose();
+          await editor.close();
+        }
+        const reopened = await openEditor(root);
+        try {
+          expect(reopened.snapshot()).toMatchObject({
+            revision: 0,
+            canUndo: false,
+            checkpoints: [],
+            document: expectedOnReopen,
+          });
+          expect(reopened.state().sessionId).not.toBe(initial.sessionId);
+          expect(reopened.snapshot().document.disputes?.[0]?.status).toBe(
+            outcome === 'cancel' ? 'pending_review' : 'accepted',
+          );
+          expect(
+            directOrderStep(reopened.snapshot().document, 'issued').asOf,
+          ).toBeUndefined();
+        } finally {
+          await reopened.close();
+        }
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    },
+  );
 
   it.each([
     'settles',
