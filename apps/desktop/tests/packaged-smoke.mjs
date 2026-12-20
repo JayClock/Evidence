@@ -23,6 +23,7 @@ import {
   checkControl,
   checkDraft,
   checkDirectOrder,
+  checkTouchTargets,
   openChainCommand,
 } from './workbench-layout.mjs';
 import {
@@ -315,6 +316,14 @@ async function checkAssumptionMotion(editor, context) {
     );
     await pending.click();
     const confirm = review.getByRole('button', { name: '沿用当前口径' });
+    if (reducedMotion === 'reduce') {
+      await checkTouchTargets(
+        page,
+        inbox.getByLabel('审阅筛选').locator('button'),
+        confirm,
+        review.getByRole('button', { name: '添加修改意见' }),
+      );
+    }
     // The CLI acknowledges the decision asynchronously. Observe the transition
     // before clicking so the 160 ms exit cannot disappear between driver calls.
     if (reducedMotion === 'no-preference') {

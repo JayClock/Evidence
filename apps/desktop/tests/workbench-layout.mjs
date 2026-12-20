@@ -34,6 +34,36 @@ export async function checkControl(locator, size, icon = false) {
   return result.actual;
 }
 
+export async function checkTouchTargets(page, ...groups) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send('Emulation.setTouchEmulationEnabled', {
+      enabled: true,
+      maxTouchPoints: 5,
+    });
+    await page.waitForFunction(() => matchMedia('(pointer: coarse)').matches);
+    for (const group of groups) {
+      await group.first().waitFor();
+      const targets = await group.evaluateAll((elements) =>
+        elements.map((el) => ({
+          label: el.innerText,
+          height: el.getBoundingClientRect().height,
+          clipped: el.scrollWidth > el.clientWidth,
+        })),
+      );
+      assert(targets.length > 0);
+      for (const target of targets) {
+        assert(target.height >= 34 && !target.clipped, JSON.stringify(target));
+      }
+    }
+  } finally {
+    await session.send('Emulation.setTouchEmulationEnabled', {
+      enabled: false,
+    });
+    await session.detach();
+  }
+}
+
 async function snapshot(page, name) {
   const dir = process.env.EVIDENCE_LAYOUT_SHOTS;
   if (!dir) return;
@@ -560,6 +590,10 @@ async function checkEngineeringJourney(page, review, rail, delivery) {
   await chain.getByRole('tab', { name: '正向联调' }).click();
   await response.getByRole('tab', { name: '步骤回执' }).click();
   const receipts = chain.getByRole('table', { name: '步骤回执' });
+  await checkTouchTargets(
+    page,
+    chain.getByLabel('筛选步骤回执').locator('button'),
+  );
   await receipts
     .getByRole('row')
     .filter({ hasText: 'POST /commodity-orders' })
