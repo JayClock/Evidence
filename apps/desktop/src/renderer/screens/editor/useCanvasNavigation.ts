@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type FlowSimulationSnapshot,
   type ContextScope,
-  type FlowHighlightResult,
 } from '@evidence/canvas-interaction';
 import {
   selectedNodeIdsOf,
@@ -22,16 +21,8 @@ import {
   type ZoomDirection,
 } from '@evidence/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
+import type { CompanionGraphRange } from './CompanionGraphPane';
 import type { EditorSurfaces } from './useEditorSurfaces';
-
-const excludesFlow = (
-  scope: ContextScope | null,
-  flow: FlowHighlightResult | null,
-) =>
-  scope &&
-  flow &&
-  ([...flow.nodeOverlays.keys()].some((id) => !scope.nodeIds.has(id)) ||
-    [...flow.edgeOverlays.keys()].some((id) => !scope.edgeIds.has(id)));
 
 const outsideScope = (selection: ModelSelection, scope: ContextScope) =>
   selection.kind === 'relationship'
@@ -51,7 +42,6 @@ export const useCanvasNavigation = (
     selectedScope,
     setSelectedScope,
     selectedFlowId,
-    selectFlow,
     activeFlowStep,
     selectFlowStep,
     previewFlowStep,
@@ -60,6 +50,7 @@ export const useCanvasNavigation = (
     closeDelivery,
     closeLedger,
   } = surfaces;
+  const [storyRange, setStoryRange] = useState<CompanionGraphRange>('story');
   const focusedContractId = useMemo(() => {
     if (
       selectedScope &&
@@ -153,32 +144,13 @@ export const useCanvasNavigation = (
   const changeScope = useCallback(
     (contextId: string | null) => {
       const next = scopeFor(contextId);
-      if (excludesFlow(next, flowHighlight)) {
-        const target = localFlows.find(
-          ({ primaryContextRef }) => primaryContextRef === contextId,
-        );
-        if (target)
-          selectFlow(
-            target.flowId,
-            target.steps.find(({ origin }) => origin === 'local')?.sequence ??
-              null,
-          );
-      }
+      setStoryRange('story');
       if (contextId) revealOwners(contextId);
       if (next && outsideScope(state.selection, next))
         state.session.clearSelection();
       setSelectedScope(next?.contextId ?? null);
     },
-    [
-      scopeFor,
-      state.selection,
-      state.session,
-      revealOwners,
-      setSelectedScope,
-      flowHighlight,
-      localFlows,
-      selectFlow,
-    ],
+    [scopeFor, state.selection, state.session, revealOwners, setSelectedScope],
   );
   // Deletion/undo and selection from inspectors, sensors or MCP must never
   // leave the editor inspecting an invisible, non-interactive object.
@@ -199,12 +171,18 @@ export const useCanvasNavigation = (
   const tokenRef = useRef(0);
 
   const focusNode = useCallback(
-    (nodeId: string, aboveAiDock = false) => {
+    (nodeId: string, aboveAiDock = false, focusElement = false) => {
+      setStoryRange('story');
       revealOwners(nodeId);
       if (scope !== null && !scope.nodeIds.has(nodeId)) setSelectedScope(null);
       state.session.select(nodeId);
       tokenRef.current += 1;
-      setFocusRequest({ nodeId, token: tokenRef.current, aboveAiDock });
+      setFocusRequest({
+        nodeId,
+        token: tokenRef.current,
+        aboveAiDock,
+        focusElement,
+      });
     },
     [state.session, scope, revealOwners, setSelectedScope],
   );
@@ -212,6 +190,7 @@ export const useCanvasNavigation = (
   const focusEdge = useCallback(
     (edgeId: string, aboveAiDock = false) => {
       if (!state.graph.getRelationship(edgeId)) return;
+      setStoryRange('story');
       revealOwners(edgeId);
       if (scope !== null && !scope.edgeIds.has(edgeId)) setSelectedScope(null);
       state.session.selectEdge(edgeId);
@@ -283,6 +262,7 @@ export const useCanvasNavigation = (
     (issue: SensorIssue) => {
       const target = resolveIssueTarget(issue);
       if (target === null) return;
+      setStoryRange('story');
       revealOwners(target.id);
       if (target.kind === 'node') {
         if (scope !== null && !scope.nodeIds.has(target.id))
@@ -313,16 +293,30 @@ export const useCanvasNavigation = (
 
   const revealOnGraph = useCallback(
     (nodeId: string) => {
+      surfaces.exitStageView();
       surfaces.layout.openCompanionGraph();
-      focusNode(nodeId);
+      surfaces.setCameraFollowMode('manual');
+      focusNode(nodeId, false, true);
       closeLedger();
       closeDelivery();
     },
-    [focusNode, closeLedger, closeDelivery, surfaces.layout.openCompanionGraph],
+    [
+      focusNode,
+      closeLedger,
+      closeDelivery,
+      surfaces.exitStageView,
+      surfaces.setCameraFollowMode,
+      surfaces.layout.openCompanionGraph,
+    ],
   );
 
   return {
     flowHighlight,
+    storyRange,
+    changeStoryRange: (range: CompanionGraphRange) => {
+      setStoryRange(range);
+      setSelectedScope(null);
+    },
     changeScope,
     focusedContractId,
     foldContext,

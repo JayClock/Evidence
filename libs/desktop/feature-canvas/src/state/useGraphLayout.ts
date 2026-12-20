@@ -34,5 +34,8 @@ export const placeGraph = (
 };
 
 /** Lens, selection and playback updates must not recompute journey geometry. */
-export const useGraphLayout = (graph: DomainGraph) =>
-  useMemo(() => placeGraph(graph), [graph]);
+export const useGraphLayout = (graph: DomainGraph, generation = 0) =>
+  useMemo(() => {
+    void generation;
+    return placeGraph(graph);
+  }, [graph, generation]);

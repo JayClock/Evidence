@@ -1,3 +1,4 @@
+import { useId, type ReactNode } from 'react';
 import {
   Button,
   Dialog,
@@ -6,7 +7,11 @@ import {
   DialogTitle,
   toast,
 } from '@evidence/desktop-ui-kit';
-import type { DiagnosticIndex, DomainGraph } from '@evidence/model-core';
+import type {
+  DiagnosticIndex,
+  DomainGraph,
+  FlowScenarioTrace,
+} from '@evidence/model-core';
 import { DomainLedgerTable } from './DomainLedgerTable';
 import { downloadLedgerCsv } from './domainLedgerCsv';
 import type { LedgerRoute } from './entityLedgerProjection';
@@ -20,6 +25,9 @@ interface EntityLedgerSheetProps {
   diagnostics: DiagnosticIndex | null;
   projectName: string;
   routes?: readonly LedgerRoute[];
+  flows?: readonly FlowScenarioTrace[];
+  initiallyTechnical?: boolean;
+  renderStoryAction?: (entityId: string) => ReactNode;
   selectedNodeId: string | null;
   onRevealOnGraph: (id: string) => void;
 }
@@ -32,10 +40,21 @@ export function EntityLedgerSheet({
   diagnostics,
   projectName,
   routes,
+  flows,
+  initiallyTechnical,
+  renderStoryAction,
   selectedNodeId,
   onRevealOnGraph,
 }: EntityLedgerSheetProps) {
-  const entityLedger = useEntityLedger(graph, diagnostics, open, routes);
+  const entityLedger = useEntityLedger(
+    graph,
+    diagnostics,
+    open,
+    routes,
+    flows,
+    initiallyTechnical,
+  );
+  const exportDescriptionId = useId();
   return (
     <Dialog
       open={open}
@@ -52,6 +71,7 @@ export function EntityLedgerSheet({
           <div className="flex items-center justify-between gap-2">
             <DialogTitle>实体总台账</DialogTitle>
             <Button
+              aria-describedby={exportDescriptionId}
               size="xs"
               variant="outline"
               disabled={!entityLedger.rows.length}
@@ -66,6 +86,9 @@ export function EntityLedgerSheet({
               导出 CSV
             </Button>
           </div>
+          <p id={exportDescriptionId} className="text-xs text-muted-foreground">
+            {entityLedger.rows.length} 行 · CSV 包含全部 10 列（含技术列）
+          </p>
           <DialogDescription className="sr-only">
             查看实体、诊断和对应接口
           </DialogDescription>
@@ -75,6 +98,7 @@ export function EntityLedgerSheet({
             ledger={entityLedger}
             selectedNodeId={selectedNodeId}
             onRevealOnGraph={onRevealOnGraph}
+            renderStoryAction={renderStoryAction}
           />
         </div>
       </DialogContent>

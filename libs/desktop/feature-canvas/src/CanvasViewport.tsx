@@ -1,3 +1,4 @@
+import { storyStepScope } from './state/storyStepScope';
 // The engine ships its structural styles beside its JavaScript; the layer must
 // travel with the component, not with the app that happens to host it.
 import '@xyflow/react/dist/style.css';
@@ -144,6 +145,7 @@ interface CanvasViewportProps {
   scopeGroups?: DomainGraphLayout['contextGroups'];
   suspendFlowShortcuts?: boolean;
   companionFlowControls?: boolean;
+  storyRange?: 'step' | 'story';
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   /** Newly grown evidence to frame once the next layout is ready. */
   frameRequest?: readonly string[] | null;
@@ -159,6 +161,7 @@ export type CanvasFocusRequest = {
   token: number;
   /** Centre within the unobscured canvas when the dock is open. */
   aboveAiDock?: boolean;
+  focusElement?: boolean;
 } & ({ nodeId: string } | { nodeIds: readonly string[] });
 
 export type ZoomDirection = 'in' | 'out' | 'fit' | 'reset' | 'selection';
@@ -295,17 +298,31 @@ const CanvasSurface = ({
   overlay = null,
   diagnostics,
   onOpenIssues,
-  scope = null,
+  scope: contextScope = null,
   scopeGroups = layout.contextGroups,
   onScopeChange,
   suspendFlowShortcuts = false,
   companionFlowControls = false,
+  storyRange = 'story',
   frameRequest,
   onFrameComplete,
   onSelectNode,
   onSelectEdge,
   onClearSelection,
 }: CanvasViewportProps) => {
+  const stepScope = useMemo(
+    () =>
+      storyRange === 'step'
+        ? storyStepScope(layout, flowHighlight, activeFlowStep)
+        : null,
+    [storyRange, layout, flowHighlight, activeFlowStep],
+  );
+  const scope = stepScope ?? contextScope;
+  const cameraMode = playback?.cameraMode ?? 'auto';
+  const canvasVisible = visible && !domainFocus;
+  const takeOverCamera = useCallback(() => {
+    if (companionFlowControls) playback?.onCameraModeChange('manual');
+  }, [companionFlowControls, playback?.onCameraModeChange]);
   const { overlay: chainOverlay } = useCanvasChainPresentation();
   const {
     fitBounds,
@@ -518,18 +535,22 @@ const CanvasSurface = ({
   }, [graph, layout, overlay, projection?.edgeOrigins]);
 
   const fitArea = useMemo(
-    () => flowHighlight?.bounds ?? boundsOf(layout, scope),
-    [flowHighlight, layout, scope],
+    () =>
+      stepScope?.bounds ??
+      contextScope?.bounds ??
+      flowHighlight?.bounds ??
+      boundsOf(layout, null),
+    [stepScope, contextScope, flowHighlight, layout],
   );
   const fitContentBounds = useCallback(
     (duration: number) => {
-      if (!viewportSized) return;
+      if (!canvasVisible || !viewportSized) return;
       void fitBounds(fitArea, {
         padding: FIT_PADDING,
         duration,
       });
     },
-    [fitBounds, fitArea, viewportSized],
+    [fitBounds, fitArea, canvasVisible, viewportSized],
   );
   const fitToContent = useCallback(
     () => fitContentBounds(reducedMotion() ? 0 : 180),
@@ -546,11 +567,17 @@ const CanvasSurface = ({
     layout: DomainGraphLayout;
     width: number;
     height: number;
+    storyRange: typeof storyRange;
   } | null>(null);
   useLayoutEffect(() => {
-    if (!viewportInitialized || !viewportSized || layout.bounds.width === 0)
+    if (
+      !canvasVisible ||
+      !viewportInitialized ||
+      !viewportSized ||
+      layout.bounds.width === 0
+    )
       return;
-    const scopeId = scope?.contextId ?? null;
+    const scopeId = contextScope?.contextId ?? null;
     const flowId = flowHighlight?.storyId ?? null;
     const key = JSON.stringify([scopeId, flowId]);
     const previous = previousFit.current;
@@ -563,11 +590,26 @@ const CanvasSurface = ({
       collapsedContexts,
       width: viewportWidth,
       height: viewportHeight,
+      storyRange,
     };
+    if (companionFlowControls) {
+      if (previous) {
+        if (cameraMode === 'manual') return;
+        if (
+          previous.storyRange !== storyRange ||
+          (previous.key !== key && activeFlowStep === null) ||
+          (previous.layout.nodes.length === 0 && layout.nodes.length > 0)
+        )
+          fitContentBounds(0);
+        return;
+      }
+      // The mounted companion keeps its transform across collapse and lens changes.
+    }
     if (
-      (previous?.flowId ?? null) !== flowId ||
-      (flowId && activeFlowStep === null && previous?.step != null) ||
-      (previous && previous.collapsedContexts !== collapsedContexts)
+      !companionFlowControls &&
+      ((previous?.flowId ?? null) !== flowId ||
+        (flowId && activeFlowStep === null && previous?.step != null) ||
+        (previous && previous.collapsedContexts !== collapsedContexts))
     ) {
       setHoveredEdgeId(null);
       if (activeFlowStep !== null) return;
@@ -637,7 +679,11 @@ const CanvasSurface = ({
     collapsedContexts,
     fitToContent,
     layout,
-    scope,
+    contextScope,
+    storyRange,
+    canvasVisible,
+    companionFlowControls,
+    cameraMode,
     viewportInitialized,
     viewportSized,
     getViewport,
@@ -656,13 +702,21 @@ const CanvasSurface = ({
   const stepBox = stepTarget
     ? layout.nodeById.get(stepTarget)?.worldBox
     : undefined;
-  const cameraMode = playback?.cameraMode ?? 'auto';
   const flowId = flowHighlight?.storyId;
   // A visibility change alone isn't a camera command. Coalesce hidden changes
   // and use the latest geometry, not React Flow's pre-resize measurement.
   const pendingFollow = useRef(false);
+  const lastFollowTarget = useRef<{ key: string; layout: DomainGraphLayout }>(
+    null,
+  );
+  const followTarget = JSON.stringify([
+    flowId,
+    activeFlowStep,
+    cameraMode,
+    storyRange,
+  ]);
   const followStep = useEffectEvent(() => {
-    if (!visible || !viewportInitialized || !viewportSized) return;
+    if (!canvasVisible || !viewportInitialized || !viewportSized) return;
     const canvas = canvasRef.current;
     if (
       canvas &&
@@ -671,7 +725,19 @@ const CanvasSurface = ({
     )
       return;
     pendingFollow.current = false;
-    if (!stepBox) return;
+    if (!stepBox || cameraMode === 'manual') return;
+    if (stepScope) {
+      const { x, y, width, height } = stepScope.bounds;
+      const camera = getViewport();
+      const margin = 32;
+      const fits =
+        x * camera.zoom + camera.x >= margin &&
+        y * camera.zoom + camera.y >= margin &&
+        (x + width) * camera.zoom + camera.x <= viewportWidth - margin &&
+        (y + height) * camera.zoom + camera.y <= viewportHeight - margin;
+      if (!fits) fitToContent();
+      return;
+    }
     const actor =
       activeFlowStep !== null &&
       flowHighlight?.stepParticipants.get(activeFlowStep)?.actorNodeId;
@@ -699,13 +765,21 @@ const CanvasSurface = ({
     }
   });
   useEffect(() => {
-    pendingFollow.current = true;
-    followStep();
+    const previous = lastFollowTarget.current;
+    if (
+      !companionFlowControls ||
+      previous?.key !== followTarget ||
+      previous.layout !== layout
+    ) {
+      lastFollowTarget.current = { key: followTarget, layout };
+      pendingFollow.current = true;
+    }
+    if (pendingFollow.current) followStep();
   }, [
-    flowId,
-    activeFlowStep,
+    companionFlowControls,
+    followTarget,
+    layout,
     stepBox,
-    cameraMode,
     viewportInitialized,
     viewportSized,
     viewportWidth,
@@ -713,8 +787,8 @@ const CanvasSurface = ({
   ]);
 
   useEffect(() => {
-    if (visible && pendingFollow.current) followStep();
-  }, [visible]);
+    if (canvasVisible && pendingFollow.current) followStep();
+  }, [canvasVisible]);
 
   const resettingZoom = useRef(false);
   const rememberViewport = useEffectEvent(() => {
@@ -749,12 +823,18 @@ const CanvasSurface = ({
 
   const lastZoomToken = useRef<number | null>(null);
   useEffect(() => {
-    if (zoomCommand === null || lastZoomToken.current === zoomCommand.token) {
+    if (
+      !canvasVisible ||
+      !viewportSized ||
+      zoomCommand === null ||
+      lastZoomToken.current === zoomCommand.token
+    ) {
       return;
     }
     lastZoomToken.current = zoomCommand.token;
     const duration = reducedMotion() ? 0 : 140;
 
+    takeOverCamera();
     if (zoomCommand.direction === 'fit') {
       fitToContent();
       return;
@@ -778,6 +858,9 @@ const CanvasSurface = ({
     void stepZoom(zoomCommand.direction, duration);
   }, [
     zoomCommand,
+    canvasVisible,
+    viewportSized,
+    takeOverCamera,
     fitToContent,
     fitBounds,
     layout,
@@ -789,6 +872,7 @@ const CanvasSurface = ({
   const lastFocusToken = useRef<number | null>(null);
   useEffect(() => {
     if (
+      !canvasVisible ||
       !viewportInitialized ||
       !viewportSized ||
       focusRequest === null ||
@@ -836,6 +920,12 @@ const CanvasSurface = ({
     if (edge !== undefined) setHoveredEdgeId(edge.relationshipId);
 
     lastFocusToken.current = focusRequest.token;
+    if (focusRequest.focusElement)
+      canvasRef.current
+        ?.querySelector<HTMLElement>(
+          `[data-node-id="${CSS.escape(focusRequest.nodeId)}"]`,
+        )
+        ?.focus({ preventScroll: true });
     const currentZoom = getZoom();
     void setCenter(
       point.x,
@@ -847,6 +937,7 @@ const CanvasSurface = ({
     );
   }, [
     focusRequest,
+    canvasVisible,
     layout,
     patchEdgeGuides,
     setCenter,
@@ -860,7 +951,13 @@ const CanvasSurface = ({
   ]);
 
   useEffect(() => {
-    if (!frameRequest?.length || !viewportInitialized || !viewportSized) return;
+    if (
+      !canvasVisible ||
+      !frameRequest?.length ||
+      !viewportInitialized ||
+      !viewportSized
+    )
+      return;
     const boxes = frameRequest.map((id) => layout.nodeById.get(id)?.worldBox);
     if (!boxes.every((box) => box !== undefined)) return;
     const bounds = boundsOfRects(boxes);
@@ -879,6 +976,7 @@ const CanvasSurface = ({
     onFrameComplete?.();
   }, [
     frameRequest,
+    canvasVisible,
     getVisibleHeight,
     layout,
     onFrameComplete,
@@ -893,6 +991,7 @@ const CanvasSurface = ({
       viewMode,
       routeLabels,
       flowActive: !!flowHighlight,
+      explicitStoryNavigation: companionFlowControls,
       onSelectFork: playback?.onSelectFork,
       activeFlowId: flowHighlight?.storyId,
       entityToStories: playback?.entityToStories,
@@ -915,6 +1014,7 @@ const CanvasSurface = ({
     }),
     [
       graph,
+      companionFlowControls,
       playback?.onSelectFork,
       flowHighlight?.storyId,
       playback?.entityToStories,
@@ -962,6 +1062,10 @@ const CanvasSurface = ({
       data-canvas-mode={viewMode}
       data-live-chain={!!chainOverlay}
       data-flow-id={flowHighlight?.storyId}
+      data-story-range={
+        companionFlowControls ? (stepScope ? 'step' : 'story') : undefined
+      }
+      data-camera-mode={companionFlowControls ? cameraMode : undefined}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented || !xray) return;
         if (!(event.target instanceof HTMLElement)) return;
@@ -1019,7 +1123,10 @@ const CanvasSurface = ({
             zoomOnDoubleClick={false}
             preventScrolling
             onMoveStart={(event) => {
-              if (event !== null && activeFlowStep !== null)
+              if (
+                event !== null &&
+                (companionFlowControls || activeFlowStep !== null)
+              )
                 playback?.onCameraModeChange('manual');
             }}
             onPaneClick={onClearSelection}
@@ -1143,7 +1250,8 @@ const CanvasSurface = ({
       </div>
       {domainFocus}
 
-      {flowHighlight &&
+      {!domainFocus &&
+        flowHighlight &&
         companionFlowControls &&
         playback?.cameraMode === 'manual' && (
           <div className="pointer-events-none absolute inset-x-2 top-24 z-30 text-center">
@@ -1185,7 +1293,7 @@ const CanvasSurface = ({
           />
         </div>
       )}
-      {hud && (
+      {!domainFocus && hud && (
         <div
           data-canvas-control=""
           data-evidence-capture-hide=""
@@ -1193,10 +1301,22 @@ const CanvasSurface = ({
         >
           {hud({
             zoom,
-            zoomIn: () => void stepZoom('in', reducedMotion() ? 0 : 120),
-            zoomOut: () => void stepZoom('out', reducedMotion() ? 0 : 120),
-            resetZoom: () => resetZoom(reducedMotion() ? 0 : 120),
-            fitToContent,
+            zoomIn: () => {
+              takeOverCamera();
+              void stepZoom('in', reducedMotion() ? 0 : 120);
+            },
+            zoomOut: () => {
+              takeOverCamera();
+              void stepZoom('out', reducedMotion() ? 0 : 120);
+            },
+            resetZoom: () => {
+              takeOverCamera();
+              resetZoom(reducedMotion() ? 0 : 120);
+            },
+            fitToContent: () => {
+              takeOverCamera();
+              fitToContent();
+            },
             grid,
             onGridChange: setGrid,
             minimapOpen,

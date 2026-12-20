@@ -24,7 +24,9 @@ export function ContextGroupShell({
 }) {
   const { flowActive, graph, onOpenDomain } = useCanvasInteraction();
   const domain =
-    graph.getEntity(data.contextId)?.kind === 'domain' && onOpenDomain;
+    !data.outOfScope &&
+    graph.getEntity(data.contextId)?.kind === 'domain' &&
+    onOpenDomain;
   const { removals } = data;
   return (
     <div

@@ -1,3 +1,4 @@
+import { Button } from '@evidence/desktop-ui-kit';
 import type { ReactNode } from 'react';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import { FloatingCanvasDock } from './FloatingCanvasDock';
@@ -25,6 +26,12 @@ export const EditorCanvasStage = ({
   quickMutate,
   domainFocus,
   routeLabels,
+  storyLocationAction,
+  onGraphStep,
+  onNavigateGraphStory,
+  diagnosticsAvailable,
+  onOpenStepDebug,
+  onRetryLayout,
 }: {
   chain?: CanvasChainPresentation;
   state: EditorSessionState;
@@ -37,6 +44,16 @@ export const EditorCanvasStage = ({
   quickMutate?: CanvasQuickMutatorActions;
   domainFocus?: ReactNode;
   routeLabels?: ReadonlyMap<string, string>;
+  storyLocationAction?: ReactNode;
+  onGraphStep: (sequence: number | null) => void;
+  onNavigateGraphStory: (
+    flowId: string,
+    sequence?: number,
+    label?: string,
+  ) => void;
+  diagnosticsAvailable: boolean;
+  onOpenStepDebug?: () => void;
+  onRetryLayout: () => void;
 }) => {
   const { canvasStageRef, canvasMemory, canvasLens } = surfaces;
   const {
@@ -84,13 +101,30 @@ export const EditorCanvasStage = ({
       }}
       className="relative flex h-full min-h-0 flex-1 flex-col"
     >
-      {state.canvas.layoutError !== null ? (
+      {!domainFocus && state.canvas.layoutError !== null ? (
         <div
           role="alert"
           className="absolute top-24 left-5 z-40 rounded bg-surface px-3 py-2 text-sm shadow"
         >
           画布布局失败：{state.canvas.layoutError}
+          <Button
+            size="xs"
+            variant="outline"
+            className="ml-2"
+            onClick={onRetryLayout}
+          >
+            重试布局
+          </Button>
         </div>
+      ) : !domainFocus &&
+        state.canvas.layout.nodes.length === 0 &&
+        state.canvas.layout.contextGroups.length === 0 ? (
+        <p
+          role="status"
+          className="pointer-events-none absolute inset-x-3 top-24 z-20 text-center text-xs text-muted-foreground"
+        >
+          当前暂无可绘制的对象，可从建模入口添加对象。
+        </p>
       ) : null}
       <div className="relative min-h-0 flex-1">
         <CanvasViewport
@@ -110,11 +144,17 @@ export const EditorCanvasStage = ({
           companionFlowControls
           selection={state.selection}
           visible={surfaces.layout.companionGraphOpen}
-          playback={playback.controls}
+          playback={{
+            ...playback.controls,
+            onNavigateStory: onNavigateGraphStory,
+            onSelectFork: (fork) =>
+              onNavigateGraphStory(fork.flowId, fork.step, fork.title),
+          }}
           flowHighlight={domainFocus ? null : navigation.flowHighlight}
           activeFlowStep={surfaces.activeFlowStep}
           previewFlowStep={surfaces.previewFlowStep}
-          onSelectFlowStep={playback.chooseStep}
+          storyRange={navigation.storyRange}
+          onSelectFlowStep={onGraphStep}
           onPreviewFlowStep={surfaces.setPreviewFlowStep}
           onClearFlow={surfaces.escapeFlow}
           onEscapeFlow={surfaces.escapeFlow}
@@ -137,12 +177,18 @@ export const EditorCanvasStage = ({
                     : dispatchIntent
                 }
                 onViewLedger={surfaces.openLedger}
-                onNavigateStory={(id, sequence, label) => {
-                  playback.navigateStory(id, sequence, label);
-                  surfaces.showEngineering();
-                }}
-                entityToStories={playback.entityToStories}
+                storyAction={storyLocationAction}
               />
+              {onOpenStepDebug && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  className="pointer-events-auto"
+                  onClick={onOpenStepDebug}
+                >
+                  查看当前步联调
+                </Button>
+              )}
               <FloatingCanvasDock
                 controls={controls}
                 onClearWhatIf={
@@ -153,7 +199,7 @@ export const EditorCanvasStage = ({
               />
             </div>
           )}
-          diagnostics={canvasLens === 'engineering' ? diagnostics : undefined}
+          diagnostics={diagnosticsAvailable ? diagnostics : undefined}
           onOpenIssues={onOpenIssues}
           scope={scope}
           scopeGroups={state.layout.contextGroups}

@@ -269,10 +269,14 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /^交付请求（履约请求）/ }),
     );
-    const trigger = entityActions().getByRole('button', {
-      name: /参与故事 \(1\)/,
+    expect(
+      screen
+        .getByRole('region', { name: '业务故事' })
+        .querySelector('[aria-current="step"]'),
+    ).toHaveAttribute('data-story-step', '1');
+    fireEvent.keyDown(screen.getByRole('button', { name: '定位关联故事' }), {
+      key: 'Enter',
     });
-    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
     fireEvent.click(
       await screen.findByRole('menuitem', { name: /采购履约流 · 第 2 步/ }),
     );

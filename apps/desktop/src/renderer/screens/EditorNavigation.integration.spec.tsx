@@ -602,6 +602,125 @@ describe('EditorScreen stage navigation', () => {
     }
   });
 
+  it('G1 switches graph range without leaving the step and locates a reused object by instance', async () => {
+    const model = createDesktopStoryFixture();
+    const primary = model.stories[0]!;
+    model.stories.push({
+      ...structuredClone(primary),
+      id: 'second-procurement',
+      title: '第二条采购故事',
+    });
+    const api = readyProject(model);
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const graph = within(
+      screen.getByRole('complementary', { name: '伴随四色图' }),
+    );
+    const readingStep = () =>
+      screen
+        .getByRole('region', { name: '业务故事' })
+        .querySelector('[aria-current="step"]');
+
+    await waitFor(() =>
+      expect(readingStep()).toHaveAttribute('data-story-step', '1'),
+    );
+    await graph.findByRole('radio', { name: '当前步' });
+    fireEvent.click(graph.getByRole('radio', { name: '当前步' }));
+    expect(graph.getByRole('radio', { name: '当前步' })).toBeChecked();
+    expect(graph.getByRole('button', { name: /^交付确认（/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(readingStep()).toHaveAttribute('data-story-step', '1');
+
+    fireEvent.click(graph.getByRole('radio', { name: '全故事' }));
+    const request = graph.getByRole('button', { name: /^交付请求（/ });
+    fireEvent.keyDown(request, { key: 'Enter' });
+    expect(request).toHaveAttribute('aria-pressed', 'true');
+    expect(readingStep()).toHaveAttribute('data-story-step', '1');
+
+    fireEvent.keyDown(graph.getByRole('button', { name: '定位关联故事' }), {
+      key: 'Enter',
+    });
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: /第二条采购故事 · 第 2 步/ }),
+    );
+    expect(
+      screen.getByRole('heading', { name: '第二条采购故事' }),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(readingStep()).toHaveAttribute('data-story-step', '2'),
+    );
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('G2 keeps the manual camera when switching lenses and reopening the companion', async () => {
+    readyProject(createDesktopStoryFixture());
+    const { container } = render(
+      <EditorScreen rootPath="/models/procurement" />,
+    );
+    await readyCanvas();
+    const viewport = container.querySelector(
+      '[data-region="canvas-viewport"]',
+    )!;
+    const world = container.querySelector<HTMLElement>(
+      '.react-flow__viewport',
+    )!;
+    const graph = within(
+      screen.getByRole('complementary', { name: '伴随四色图' }),
+    );
+    fireEvent.click(graph.getByRole('button', { name: /重置为 100%/ }));
+    await waitFor(() => expect(world.style.transform).toContain('scale(1)'));
+    expect(viewport).toHaveAttribute('data-camera-mode', 'manual');
+    const transform = world.style.transform;
+    fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
+    fireEvent.click(graph.getByRole('button', { name: '关闭伴随图' }));
+    expect(
+      screen.queryByRole('complementary', { name: '伴随四色图' }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '展开伴随图' }));
+    expect(world.style.transform).toBe(transform);
+    fireEvent.click(await graph.findByRole('button', { name: '重新跟随' }));
+    expect(viewport).toHaveAttribute('data-camera-mode', 'auto');
+  });
+
+  it('G4 searches the other party, follows a ledger step and keeps the filter on reopening', async () => {
+    const model = createDesktopStoryFixture();
+    const first = model.stories[0]!.steps[0]!;
+    const party = model.entities.find(({ id }) => id === first.targetActorRef)!;
+    readyProject(model);
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: '1', metaKey: true });
+    const ledger = within(
+      await screen.findByRole('dialog', { name: '实体总台账' }),
+    );
+    fireEvent.change(ledger.getByRole('searchbox'), {
+      target: { value: party.label },
+    });
+    const request = ledger
+      .getByRole('rowheader', { name: /交付请求/ })
+      .closest('tr')!;
+    fireEvent.keyDown(
+      within(request).getByRole('button', { name: '查看关联故事' }),
+      { key: 'Enter' },
+    );
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: /第 2 步 交付请求/ }),
+    );
+    const readingStep = () =>
+      screen
+        .getByRole('region', { name: '业务故事' })
+        .querySelector('[aria-current="step"]');
+    await waitFor(() =>
+      expect(readingStep()).toHaveAttribute('data-story-step', '2'),
+    );
+    fireEvent.keyDown(window, { key: '1', metaKey: true });
+    expect(
+      await screen.findByRole('searchbox', { name: '筛选业务对象' }),
+    ).toHaveValue(party.label);
+  });
+
   it('walks from a ledger row back to the same object on the canvas', async () => {
     readyProject();
     const { container } = render(
@@ -619,9 +738,10 @@ describe('EditorScreen stage navigation', () => {
       ).not.toBeNull(),
     );
     expect(screen.queryByRole('dialog', { name: '实体总台账' })).toBeNull();
-    expect(screen.getByRole('button', { name: /^采购协议（/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await waitFor(() => {
+      const agreement = screen.getByRole('button', { name: /^采购协议（/ });
+      expect(agreement).toHaveAttribute('aria-pressed', 'true');
+      expect(agreement).toHaveFocus();
+    });
   });
 });

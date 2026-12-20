@@ -9,8 +9,9 @@ import { placeGraph, useGraphLayout } from './useGraphLayout';
 export function useCanvasProjection(
   graph: DomainGraph,
   collapsedContextIds: ReadonlySet<string>,
+  generation = 0,
 ) {
-  const placement = useGraphLayout(graph);
+  const placement = useGraphLayout(graph, generation);
   const canvas = useMemo(() => {
     const projection = collapseContextProjection({
       graph: businessCanvasGraph(graph),

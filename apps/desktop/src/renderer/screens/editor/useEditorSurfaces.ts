@@ -1,7 +1,7 @@
 import type { StoryLocationRequest } from '@evidence/desktop-feature-story';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CameraFollowMode } from '@evidence/canvas-interaction';
-import type { EditorView } from '@evidence/model-session/view';
+import type { EditorView, ModelSelection } from '@evidence/model-session/view';
 import { toast } from '@evidence/desktop-ui-kit';
 import { type CanvasViewportMemory } from '@evidence/desktop-feature-canvas';
 import { useWorkspaceLayoutState } from '../../state/useWorkspaceLayoutState';
@@ -197,11 +197,13 @@ export const useEditorSurfaces = (
   const stageOrigin = useRef<{
     lens: typeof lens.canvasLens;
     focus: HTMLElement | null;
+    selection: ModelSelection;
   }>(undefined);
   const rememberStageOrigin = () => {
     const focus = document.activeElement;
     stageOrigin.current = {
       lens: lens.canvasLens,
+      selection: session.getSelection(),
       focus: focus instanceof HTMLElement ? focus : null,
     };
   };
@@ -258,7 +260,20 @@ export const useEditorSurfaces = (
   };
   const exitDomain = () => {
     setStageView({ kind: 'story', flowId: selectedFlowId });
-    session.clearSelection();
+    const selection = stageOrigin.current?.selection;
+    const graph = session.getGraph();
+    if (selection?.kind === 'entities') {
+      const ids = selection.nodeIds.filter((id) => graph.getEntity(id));
+      const primary = graph.getEntity(selection.primaryId);
+      if (ids.length === 1 && primary && selection.attributeName)
+        session.selectAttribute(primary.id, selection.attributeName);
+      else session.selectNodes(ids, selection.primaryId);
+    } else if (
+      selection?.kind === 'relationship' &&
+      graph.getRelationship(selection.edgeId)
+    )
+      session.selectEdge(selection.edgeId);
+    else session.clearSelection();
     restoreStageOrigin();
   };
   const selectDomainStep = (
@@ -326,7 +341,6 @@ export const useEditorSurfaces = (
       setActiveFlowStep(step);
       setStepFocusVersion((version) => version + 1);
       setPreviewFlowStep(null);
-      setCameraFollowMode('auto');
       if (id !== null) restoreStepReceipt();
     },
     [restoreStepReceipt],

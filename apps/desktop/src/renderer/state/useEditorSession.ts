@@ -60,6 +60,8 @@ export interface EditorSessionController {
   state: EditorSessionState;
   flush: () => Promise<void>;
   reloadFromDisk: () => Promise<void>;
+  retryLayout: () => void;
+  refreshProjection: () => Promise<void>;
 }
 
 const errorMessage = (cause: unknown) =>
@@ -72,6 +74,7 @@ export const useEditorSession = (
 ): EditorSessionController => {
   const { client: session, handle: persistenceId } = projection;
   const [version, forceRender] = useState(0);
+  const [layoutGeneration, setLayoutGeneration] = useState(0);
   const [status, setStatus] = useState<PersistenceState>(() =>
     projection.state().persistedRevision < session.revision()
       ? { kind: 'queued' }
@@ -80,6 +83,15 @@ export const useEditorSession = (
   const [reloadError, setReloadError] = useState<string | null>(null);
   const loading = useRef(false);
   const disconnected = useRef(false);
+  const refreshProjection = useCallback(async () => {
+    if (disconnected.current) return;
+    try {
+      await projection.refresh();
+      if (!disconnected.current) setReloadError(null);
+    } catch (error) {
+      if (!disconnected.current) setReloadError(errorMessage(error));
+    }
+  }, [projection]);
   useLayoutEffect(() => {
     const api = window.evidenceAPI.projects;
     let generation = 0;
@@ -137,16 +149,14 @@ export const useEditorSession = (
           .catch((error) => setReloadError(errorMessage(error)));
     });
     refreshStatus();
-    void projection
-      .refresh()
-      .catch((error) => setReloadError(errorMessage(error)));
+    void refreshProjection();
     return () => {
       ++generation;
       offRuntime();
       offSession();
       offStatus();
     };
-  }, [session, projection, persistenceId]);
+  }, [session, projection, persistenceId, refreshProjection]);
   const flush = useCallback(async () => {
     if (loading.current || session.isDocumentLocked()) return;
     await projection.drain();
@@ -248,6 +258,7 @@ export const useEditorSession = (
   const { placement, canvas } = useCanvasProjection(
     snapshot.graph,
     collapsedContextIds,
+    layoutGeneration,
   );
   return {
     state: {
@@ -267,5 +278,7 @@ export const useEditorSession = (
     },
     flush,
     reloadFromDisk,
+    refreshProjection,
+    retryLayout: () => setLayoutGeneration((generation) => generation + 1),
   };
 };

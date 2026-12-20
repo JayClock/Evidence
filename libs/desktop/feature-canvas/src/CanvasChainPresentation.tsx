@@ -20,8 +20,9 @@ export interface CanvasChainPresentation {
   focusedStep: string | null;
   activeTarget?: { ref: string; entityId: string };
   focusStep: (ref: string, entityId: string) => void;
-  runTo: (ref: string) => void;
-  runLabel: (step: ChainStep) => string;
+  openStep?: (step: ChainStep) => void;
+  runTo?: (ref: string) => void;
+  runLabel?: (step: ChainStep) => string;
 }
 
 interface CanvasChainView extends CanvasChainPresentation {

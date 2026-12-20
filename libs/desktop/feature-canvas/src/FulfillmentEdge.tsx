@@ -377,7 +377,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       {(flowOverlay || edge.arrow) && (
         <EndArrow points={route} color={paintedStroke} />
       )}
-      {flowOverlay && badgePoint && (
+      {!data.outOfScope && flowOverlay && badgePoint && (
         <EdgeLabelRenderer>
           <div
             className="absolute z-[6]"

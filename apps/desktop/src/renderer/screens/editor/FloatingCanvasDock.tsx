@@ -51,8 +51,8 @@ export function FloatingCanvasDock({
         size="icon-xs"
         variant="ghost"
         onClick={controls.fitToContent}
-        aria-label="适应画布"
-        title="适应画布"
+        aria-label="适配当前范围"
+        title="适配当前范围"
       >
         <Maximize aria-hidden="true" />
       </Button>

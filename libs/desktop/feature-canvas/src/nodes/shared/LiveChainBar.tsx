@@ -44,18 +44,23 @@ export function LiveChainBar({
         {runReceipt ? ` · ${runReceipt.durationMs} ms` : ''}
         {capturedId ? ` · ${capturedId}` : ''}
       </span>
-      <Button
-        size="xs"
-        variant={step.receipt || !step.url ? 'outline' : 'default'}
-        disabled={chain.busy}
-        onClick={(event) => {
-          event.stopPropagation();
-          chain.focusStep(step.ref, step.entityId);
-          chain.runTo(step.ref);
-        }}
-      >
-        {chain.runLabel(step)}
-      </Button>
+      {(chain.openStep || chain.runTo) && (
+        <Button
+          size="xs"
+          variant={step.receipt || !step.url ? 'outline' : 'default'}
+          disabled={chain.busy}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (chain.openStep) chain.openStep(step);
+            else {
+              chain.focusStep(step.ref, step.entityId);
+              chain.runTo?.(step.ref);
+            }
+          }}
+        >
+          {chain.openStep ? '查看联调' : chain.runLabel?.(step)}
+        </Button>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { Button, CATEGORY_TOKENS, cn } from '@evidence/desktop-ui-kit';
 
@@ -19,7 +20,10 @@ const gateTone: Record<LedgerGate, { className: string; mark: string }> = {
   block: { className: 'bg-destructive-subtle text-destructive', mark: '✕' },
 };
 
-export const createLedgerColumns = (onRevealOnGraph: (id: string) => void) => [
+export const createLedgerColumns = (
+  onRevealOnGraph: (id: string) => void,
+  renderStoryAction?: (id: string) => ReactNode,
+) => [
   column.accessor('label', {
     header: '业务名称 / 分类',
     size: 180,
@@ -124,18 +128,21 @@ export const createLedgerColumns = (onRevealOnGraph: (id: string) => void) => [
   column.display({
     id: 'actions',
     header: '操作',
-    size: 100,
+    size: renderStoryAction ? 200 : 100,
     cell: ({ row }) => (
-      <Button
-        type="button"
-        size="xs"
-        variant="secondary"
-        className="h-[26px] border-transparent bg-muted px-2"
-        aria-label={`在画布定位 ${row.original.label}`}
-        onClick={() => onRevealOnGraph(row.original.id)}
-      >
-        在画布定位
-      </Button>
+      <div className="flex items-center gap-1">
+        <Button
+          type="button"
+          size="xs"
+          variant="secondary"
+          className="h-[26px] border-transparent bg-muted px-2"
+          aria-label={`在画布定位 ${row.original.label}`}
+          onClick={() => onRevealOnGraph(row.original.id)}
+        >
+          在画布定位
+        </Button>
+        {renderStoryAction?.(row.original.id)}
+      </div>
     ),
   }),
 ];

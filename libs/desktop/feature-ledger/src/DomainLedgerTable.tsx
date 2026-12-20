@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   flexRender,
   getCoreRowModel,
@@ -37,19 +37,29 @@ interface DomainLedgerTableProps {
   ledger: ReturnType<typeof useEntityLedger>;
   selectedNodeId: string | null;
   onRevealOnGraph: (entityId: string) => void;
+  renderStoryAction?: (entityId: string) => ReactNode;
 }
 
 export const DomainLedgerTable = ({
   ledger,
   selectedNodeId,
   onRevealOnGraph,
+  renderStoryAction,
 }: DomainLedgerTableProps) => {
-  const { category, setCategory, query, setQuery, counts, rows } = ledger;
-  const [showTechnical, setShowTechnical] = useState(false);
+  const {
+    category,
+    setCategory,
+    query,
+    setQuery,
+    counts,
+    rows,
+    showTechnical,
+    setShowTechnical,
+  } = ledger;
   const scrollRef = useRef<HTMLDivElement>(null);
   const columns = useMemo(
-    () => createLedgerColumns(onRevealOnGraph),
-    [onRevealOnGraph],
+    () => createLedgerColumns(onRevealOnGraph, renderStoryAction),
+    [onRevealOnGraph, renderStoryAction],
   );
   const table = useReactTable({
     data: rows,
@@ -121,7 +131,7 @@ export const DomainLedgerTable = ({
               checked={showTechnical}
               onCheckedChange={(checked) => setShowTechnical(checked === true)}
             />
-            显示技术列（ID / 英文名 / 接口）
+            显示技术列（ID / 英文名 / 接口 / 字段 / 规则）
           </label>
           <div className="relative w-60 max-w-full">
             <Search
@@ -132,7 +142,7 @@ export const DomainLedgerTable = ({
               type="search"
               size="md"
               aria-label="筛选业务对象"
-              placeholder="筛选对象名称、ID 或接口..."
+              placeholder="筛选名称、ID、接口、角色或领域…"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               className="w-full ps-8"

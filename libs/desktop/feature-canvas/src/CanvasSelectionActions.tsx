@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Ellipsis, Sparkles } from 'lucide-react';
 import { domainContextOf } from '@evidence/canvas-interaction';
 import {
@@ -26,7 +26,6 @@ import {
 import {
   relationshipCapabilities,
   type DomainGraph,
-  type EntityStoryRef,
 } from '@evidence/model-core';
 import type { ModelSelection } from '@evidence/model-session/view';
 import type { CardinalityAST } from '@evidence/schema';
@@ -40,8 +39,7 @@ interface SelectionActionsProps {
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   onViewLedger?: () => void;
   onOpenDomain?: (id: string) => void;
-  onNavigateStory?: (flowId: string, sequence: number, label: string) => void;
-  entityToStories?: ReadonlyMap<string, readonly EntityStoryRef[]>;
+  storyAction?: ReactNode;
 }
 
 const groupClass =
@@ -55,11 +53,10 @@ export function CanvasSelectionActions({
   onDispatchIntent,
   onViewLedger,
   onOpenDomain,
-  onNavigateStory,
-  entityToStories,
+  storyAction,
 }: SelectionActionsProps) {
-  if (!engineeringLens) return null;
   if (selection.kind === 'relationship') {
+    if (!engineeringLens) return null;
     const edge = graph.getRelationship(selection.edgeId);
     if (!edge) return null;
     const { canSetCardinality, canRoleify } = relationshipCapabilities(
@@ -140,7 +137,10 @@ export function CanvasSelectionActions({
   const entity = graph.getEntity(selection.primaryId);
   if (!entity) return null;
   const context = domainContextOf(graph, entity.id);
-  const stories = entityToStories?.get(entity.id);
+  if (!engineeringLens)
+    return storyAction ? (
+      <div className="pointer-events-auto">{storyAction}</div>
+    ) : null;
   return (
     <div
       key={entity.id}
@@ -169,33 +169,7 @@ export function CanvasSelectionActions({
             查看所属聚合
           </Button>
         )}
-        {!!stories?.length && onNavigateStory && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" size="xs">
-                参与故事 ({stories.length}) ↗
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              aria-label="参与故事"
-              className="max-h-56 overflow-auto"
-            >
-              {stories.map(
-                ({ flowId, title, journey, sequence, stepNumber }) => (
-                  <DropdownMenuItem
-                    key={`${flowId}:${sequence}`}
-                    onSelect={() =>
-                      onNavigateStory(flowId, sequence, entity.label)
-                    }
-                  >
-                    {journey ? '旅程 · ' : ''}
-                    {title} · 第 {stepNumber} 步 ↗
-                  </DropdownMenuItem>
-                ),
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+        {storyAction}
         {entity.category !== 'context' && onViewLedger && (
           <Button
             type="button"

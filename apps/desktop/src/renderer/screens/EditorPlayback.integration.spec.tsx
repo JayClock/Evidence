@@ -41,6 +41,19 @@ import {
   selectStoryTool,
 } from '../../../tests/editorScreenFixture';
 
+async function locateCanvasRequest(
+  canvas = within(screen.getByRole('complementary', { name: '伴随四色图' })),
+) {
+  fireEvent.click(canvas.getByRole('button', { name: /^交付请求（/ }));
+  const action = canvas.getByRole('button', { name: '定位关联故事' });
+  if (action.hasAttribute('aria-haspopup')) {
+    fireEvent.keyDown(action, { key: 'Enter' });
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: /第 2 步 交付请求/ }),
+    );
+  } else fireEvent.click(action);
+}
+
 describe('Editor playback', () => {
   it.each(['drawer', 'canvas'] as const)(
     'applies rehearsal samples from the %s',
@@ -300,7 +313,7 @@ describe('Editor playback', () => {
     expect(canvas.queryByRole('region', { name: '当前步叙事' })).toBeNull();
     const review = screen.getByRole('region', { name: '业务故事' });
     expect(review.querySelectorAll('[data-story-step]')).toHaveLength(3);
-    fireEvent.click(canvas.getByRole('button', { name: /^交付请求（/ }));
+    await locateCanvasRequest(canvas);
     expect(review.querySelector('[aria-current="step"]')).toHaveAttribute(
       'data-story-step',
       '2',
@@ -332,6 +345,9 @@ describe('Editor playback', () => {
       story.getByRole('heading', { name: '如果违约或超时' }),
     ).toBeVisible();
     const confirmation = screen.getByRole('button', { name: /^交付确认（/ });
+    fireEvent.click(confirmation);
+    fireEvent.click(canvas.getByRole('button', { name: '定位关联故事' }));
+
     for (let click = 0; click < 2; click += 1) {
       fireEvent.click(confirmation);
       expect(confirmation).toHaveAttribute('aria-pressed', 'true');
@@ -546,7 +562,7 @@ describe('Editor playback', () => {
     await selectCanvasFlow();
     await screen.findByRole('heading', { name: '采购履约流' });
     const request = screen.getByRole('button', { name: /^交付请求（/ });
-    fireEvent.click(request);
+    await locateCanvasRequest();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     const stage = within(screen.getByRole('region', { name: '业务故事' }));
     await stage.findByRole('region', { name: '字段契约与来源锁' });
@@ -697,7 +713,7 @@ describe('Editor playback', () => {
         '自动推导流程（仅预览）',
       ),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: /^交付请求（/ }));
+    await locateCanvasRequest();
     const receipt = await screen.findByRole('article', { name: '业务单据' });
     expect(receipt).toHaveTextContent('交付请求');
     fireEvent.click(

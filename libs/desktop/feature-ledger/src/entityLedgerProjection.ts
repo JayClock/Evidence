@@ -1,4 +1,8 @@
-import type { DiagnosticIndex, DomainGraph } from '@evidence/model-core';
+import type {
+  DiagnosticIndex,
+  DomainGraph,
+  FlowScenarioTrace,
+} from '@evidence/model-core';
 import type { EntityCategory } from '@evidence/schema';
 
 export type LedgerCategory = 'all' | 'evidence' | 'bound_route';
@@ -22,6 +26,7 @@ export interface LedgerEntityRow {
   fieldCount: number;
   derivedCount: number;
   routes: string[];
+  storyTerms?: readonly string[];
   responsible: string;
   invariants: readonly { id: string; label: string; expression: string }[];
   gate: LedgerGate;
@@ -43,12 +48,29 @@ export const projectEntityLedger = (
   graph: DomainGraph,
   diagnostics: DiagnosticIndex | null,
   routes: readonly LedgerRoute[] = [],
+  flows: readonly FlowScenarioTrace[] = [],
 ): LedgerEntityRow[] => {
-  const routesByEntity = new Map<string, string[]>();
+  const routesByEntity = new Map<string, Set<string>>();
   for (const route of routes) {
-    const captions = routesByEntity.get(route.entityRef) ?? [];
-    captions.push(`${route.method} ${route.path}`);
+    const captions = routesByEntity.get(route.entityRef) ?? new Set<string>();
+    captions.add(`${route.method} ${route.path}`);
     routesByEntity.set(route.entityRef, captions);
+  }
+  const storyTerms = new Map<string, Set<string>>();
+  for (const flow of flows) {
+    for (const step of flow.steps) {
+      const terms = storyTerms.get(step.entityId) ?? new Set<string>();
+      for (const id of [step.actorRef, step.targetActorRef, step.contextRef]) {
+        if (!id) continue;
+        const entity = graph.getEntity(id);
+        if (entity) {
+          terms.add(entity.label);
+          terms.add(entity.name);
+        }
+        terms.add(id);
+      }
+      storyTerms.set(step.entityId, terms);
+    }
   }
   const rows: LedgerEntityRow[] = [];
   for (const entity of graph.entities()) {
@@ -72,7 +94,8 @@ export const projectEntityLedger = (
               .filter(Boolean)
               .join('、')
           : '',
-      routes: routesByEntity.get(entity.id) ?? [],
+      routes: [...(routesByEntity.get(entity.id) ?? [])],
+      storyTerms: [...(storyTerms.get(entity.id) ?? [])],
       derivedCount:
         entity.attributes?.filter((field) => field.derivedByRuleRef).length ??
         0,
@@ -127,6 +150,7 @@ export const filterEntityLedger = (
         row.responsible,
       ].some(matches) ||
       row.routes.some(matches) ||
+      row.storyTerms?.some(matches) ||
       row.invariants.some(
         ({ id, label, expression }) =>
           matches(id) || matches(label) || matches(expression),

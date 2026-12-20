@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createDesktopFixture } from '@evidence/desktop-testing';
+import { EntityLedgerSheet } from './EntityLedgerSheet';
 import { DomainLedgerTable } from './DomainLedgerTable';
 import { createDomainGraph, type DiagnosticIndex } from '@evidence/model-core';
 import { useEntityLedger } from './useEntityLedger';
@@ -125,6 +126,74 @@ describe('DomainLedgerTable', () => {
     expect(screen.getByText('当前暂无已绑定接口的业务对象。')).toBeVisible();
     chooseView('全部对象 (8)');
     expect(screen.getAllByRole('rowheader')).toHaveLength(8);
+  });
+
+  it('exports filtered rows outside the virtual viewport with every CSV column', async () => {
+    const document = createDesktopFixture();
+    const template = document.entities.find(
+      ({ category }) => category === 'participant',
+    )!;
+    document.entities.push(
+      ...Array.from({ length: 64 }, (_, index) => ({
+        ...template,
+        id: `ledger-object-${index}`,
+        key: `thing.ledger-${index}`,
+        label: `导出测试 ${index}`,
+      })),
+    );
+    const download = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const blobs: Blob[] = [];
+    vi.stubGlobal(
+      'URL',
+      Object.assign(class extends URL {}, {
+        createObjectURL: (blob: Blob) => {
+          blobs.push(blob);
+          return 'blob:ledger-virtual';
+        },
+        revokeObjectURL: vi.fn(),
+      }),
+    );
+    try {
+      render(
+        <EntityLedgerSheet
+          open
+          onClose={vi.fn()}
+          onCloseAutoFocus={(event) => event.preventDefault()}
+          graph={createDomainGraph(document)}
+          diagnostics={null}
+          projectName="导出测试"
+          selectedNodeId={null}
+          onRevealOnGraph={vi.fn()}
+        />,
+      );
+      fireEvent.change(screen.getByRole('searchbox'), {
+        target: { value: '导出测试' },
+      });
+      const table = screen.getByRole('table');
+      expect(table).toHaveAttribute('aria-rowcount', '65');
+      expect(
+        within(table).queryByRole('rowheader', { name: /导出测试 63/ }),
+      ).toBeNull();
+      const button = screen.getByRole('button', { name: '导出 CSV' });
+      expect(button).toHaveAccessibleDescription(
+        '64 行 · CSV 包含全部 10 列（含技术列）',
+      );
+      fireEvent.click(button);
+      expect(download).toHaveBeenCalledOnce();
+      const csv = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(blobs[0]!);
+      });
+      expect(csv).toContain('"关联接口"');
+      expect(csv).toContain('"ledger-object-63"');
+      expect(csv.trim().split('\r\n')).toHaveLength(65);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('renders current diagnostics and sends the entity ID to the graph', () => {

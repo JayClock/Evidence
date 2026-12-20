@@ -58,6 +58,7 @@ export function EntityNodeShell({
     placeholders,
     onFoldContext,
     flowActive,
+    explicitStoryNavigation,
     activeFlowStep,
     onSelectFlowStep,
     onSelectFork,
@@ -98,19 +99,20 @@ export function EntityNodeShell({
     ? (fallbackSteps.find((step) => step.sequence === activeFlowStep) ??
       fallbackSteps[0])
     : undefined;
-  const sequenceBadge = fallbackStep ? (
-    <FlowSequenceBadge
-      steps={fallbackSteps}
-      color={FLOW_HIGHLIGHT_STYLES[fallbackStep.role]}
-      collapsedContextIds={[
-        ...new Set(
-          fallbackSteps.flatMap((step) =>
-            step.collapsedContextId ? [step.collapsedContextId] : [],
+  const sequenceBadge =
+    fallbackStep && !outOfScope ? (
+      <FlowSequenceBadge
+        steps={fallbackSteps}
+        color={FLOW_HIGHLIGHT_STYLES[fallbackStep.role]}
+        collapsedContextIds={[
+          ...new Set(
+            fallbackSteps.flatMap((step) =>
+              step.collapsedContextId ? [step.collapsedContextId] : [],
+            ),
           ),
-        ),
-      ]}
-    />
-  ) : undefined;
+        ]}
+      />
+    ) : undefined;
   const sequences = flowOverlay?.sequences ?? [];
   const currentStep =
     activeFlowStep !== null && sequences.includes(activeFlowStep)
@@ -140,7 +142,7 @@ export function EntityNodeShell({
           ).values(),
         ]
       : [];
-  const canJump = !flowOverlay && storyCount > 0;
+  const canJump = !explicitStoryNavigation && !flowOverlay && storyCount > 0;
   const canPreview =
     capabilities.supportsFlowPreview && flowActive && !outOfScope;
   const previewStep = canPreview
@@ -151,7 +153,7 @@ export function EntityNodeShell({
     ? FLOW_HIGHLIGHT_STYLES.dimOpacity
     : flowNodeOpacity(flowOverlay, stepMuted);
   const onSelect = (id: string, additive: boolean) => {
-    if (currentStep !== undefined && !additive) {
+    if (!explicitStoryNavigation && currentStep !== undefined && !additive) {
       onSelectFlowStep(currentStep);
       if (
         fallbackSteps.some(
@@ -520,7 +522,10 @@ export function EntityNodeShell({
           size="xs"
           variant="outline"
           className="nodrag nopan absolute top-full left-0 mt-1 border-dashed"
-          onClick={() => onSelect(entity.id, false)}
+          onClick={() => {
+            if (!explicitStoryNavigation) onSelect(entity.id, false);
+            else if (currentStep !== undefined) onSelectFlowStep(currentStep);
+          }}
         >
           确认凭证待补齐
         </Button>
@@ -579,7 +584,7 @@ export function EntityNodeShell({
             选择对象
           </ContextMenuItem>
         </ContextMenuGroup>
-        {storyRefs.length > 0 && (
+        {!explicitStoryNavigation && storyRefs.length > 0 && (
           <ContextMenuSub>
             <ContextMenuSubTrigger>在业务故事中走查 ▸</ContextMenuSubTrigger>
             <ContextMenuSubContent>

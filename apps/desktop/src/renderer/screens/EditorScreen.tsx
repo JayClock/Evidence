@@ -85,6 +85,11 @@ import { useEditorReview } from './editor/useEditorReview';
 import type { ReviewSource } from './editor/EditorReviewProposal';
 import { AgentSessionProvider } from '../state/AgentSessionState';
 import { CompanionGraphPane } from './editor/CompanionGraphPane';
+import {
+  EntityStoryLocation,
+  indexEntityStoryTargets,
+  type EntityStoryTarget,
+} from './editor/EntityStoryLocation';
 import { WorkbenchSplitter } from './editor/WorkbenchSplitters';
 import { ProjectLoader } from './editor/ProjectLoader';
 import { useCanvasNavigation } from './editor/useCanvasNavigation';
@@ -166,7 +171,8 @@ const EditorWorkspace = ({
     projection,
     surfaces.collapsedContextIds,
   );
-  const { state, flush, reloadFromDisk } = session;
+  const { state, flush, reloadFromDisk, retryLayout, refreshProjection } =
+    session;
   const modeling = useEditorModeling(state, surfaces);
   const { liveModel, modelActionsBlocked } = modeling;
   const review = useEditorReview(state, surfaces, modeling);
@@ -411,6 +417,27 @@ const EditorWorkspace = ({
     playback.localFlows,
     story.flows,
   );
+  const entityStoryTargets = useMemo(
+    () => indexEntityStoryTargets(playback.localFlows),
+    [playback.localFlows],
+  );
+  const locateGraphStory = (
+    { flowId, stepKey }: Pick<EntityStoryTarget, 'flowId' | 'stepKey'>,
+    viaLabel = '伴随四色图',
+  ) => {
+    if (!playback.locate({ flowId, stepKey, source: 'graph', viaLabel }))
+      return;
+    if (layout.companionOverlay || layout.sidebarOverlay) {
+      navigatorHandoff.current = true;
+      layout.closeOverlay();
+    } else if (viaLabel === '实体总台账') {
+      workspaceRef.current
+        ?.querySelector<HTMLElement>(
+          '[data-workbench-story-reading]:not([hidden])',
+        )
+        ?.focus({ preventScroll: true });
+    }
+  };
   const quickMutate = useCanvasQuickMutations(
     state.session,
     !modelActionsBlocked,
@@ -842,6 +869,37 @@ const EditorWorkspace = ({
   const stepRouteId = currentAnalysis?.storyFlows
     .find(({ storyId }) => storyId === selectedFlowId)
     ?.steps.find(({ ref }) => ref === story.step?.ref)?.routeId;
+  const graphSteps = navigation.flowHighlight?.orderedSteps ?? [];
+  const graphStepIndex = graphSteps.findIndex(
+    ({ sequence }) => sequence === surfaces.activeFlowStep,
+  );
+  const selectGraphStep = (sequence: number | null) => {
+    const target = activeStory?.steps.find(
+      (step) => step.sequence === sequence,
+    );
+    if (activeStory && target)
+      locateGraphStory({
+        flowId: activeStory.flowId,
+        stepKey: target.ref,
+      });
+  };
+  const graphFlow = currentAnalysis?.storyFlows.find(
+    ({ storyId }) => storyId === selectedFlowId,
+  );
+  const graphDebugStep = graphFlow?.steps.find(
+    ({ sequence }) => sequence === surfaces.activeFlowStep,
+  );
+  const graphDebugRoute = graphDebugStep?.routeId;
+  const openGraphDebug = (stepRef: string, routeId: string) => {
+    const target = graphFlow?.steps.find(
+      (step) => step.ref === stepRef && step.routeId === routeId,
+    );
+    if (graphFlow && target)
+      openStepDebug(
+        { mode: 'positive', stepRef, routeId, sequence: target.sequence },
+        graphFlow.storyId,
+      );
+  };
   const [diagnosticFocus, setDiagnosticFocus] = useState<{
     flowId: string;
     sequence?: number;
@@ -1764,15 +1822,59 @@ const EditorWorkspace = ({
             layout.companionOverlay && closeOverlayButton('关闭临时伴随图')
           }
           onOpenLedger={surfaces.openLedger}
+          onClose={() => {
+            layout.toggleCompanionGraph();
+            workspaceRef.current
+              ?.querySelector<HTMLElement>(
+                '[data-workbench-trigger="companion"]',
+              )
+              ?.focus({ preventScroll: true });
+          }}
+          range={graphStepIndex < 0 ? 'story' : navigation.storyRange}
+          onRangeChange={
+            navigation.flowHighlight && !domain
+              ? navigation.changeStoryRange
+              : undefined
+          }
+          stepIndex={
+            graphStepIndex < 0
+              ? undefined
+              : `${graphStepIndex + 1} / ${graphSteps.length}`
+          }
         >
-          {liveModel.error !== null && (
+          {(liveModel.error !== null || sensors.error !== null) && (
             <p
               role="alert"
               className="absolute inset-x-3 top-2 z-20 rounded border border-border bg-surface p-2 text-xs text-destructive"
             >
-              实时诊断同步失败：{liveModel.error}
+              {liveModel.error !== null
+                ? `实时模型同步失败：${liveModel.error}`
+                : `诊断失败：${sensors.error}`}
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                className="ml-2"
+                onClick={() =>
+                  liveModel.error !== null
+                    ? void refreshProjection()
+                    : void sensors.refresh()
+                }
+              >
+                重试
+              </Button>
             </p>
           )}
+          {sensors.loading &&
+            liveModel.error === null &&
+            sensors.error === null && (
+              <p
+                role="status"
+                className="pointer-events-none absolute right-2 top-2 z-20 rounded bg-surface px-2 py-1 text-xs text-muted-foreground"
+              >
+                正在计算诊断…
+              </p>
+            )}
           <div className="h-full min-h-0">
             <EditorCanvasStage
               chain={{
@@ -1783,8 +1885,10 @@ const EditorWorkspace = ({
                 focusedStep: chain.focusedStep ?? chainTarget?.ref ?? null,
                 activeTarget: chainTarget,
                 focusStep: chain.focusStep,
-                runTo: chain.runTo,
-                runLabel: chain.runLabel,
+                openStep:
+                  externalConflict || !graphFlow
+                    ? undefined
+                    : (step) => openGraphDebug(step.ref, step.routeId),
               }}
               domainFocus={
                 domain && (
@@ -1810,6 +1914,32 @@ const EditorWorkspace = ({
               onOpenIssues={openCanvasIssues}
               quickMutate={quickMutate}
               routeLabels={routeLabels}
+              diagnosticsAvailable={!diagnosticsStale && !sensors.error}
+              onRetryLayout={retryLayout}
+              onGraphStep={selectGraphStep}
+              onOpenStepDebug={
+                !externalConflict && graphDebugStep && graphDebugRoute
+                  ? () => openGraphDebug(graphDebugStep.ref, graphDebugRoute)
+                  : undefined
+              }
+              onNavigateGraphStory={(flowId, sequence, label) => {
+                const step = playback.localFlows
+                  .find((flow) => flow.flowId === flowId)
+                  ?.steps.find((step) => step.sequence === sequence);
+                if (step)
+                  locateGraphStory({ flowId, stepKey: step.ref }, label);
+              }}
+              storyLocationAction={
+                state.selection.kind === 'entities' &&
+                state.selection.nodeIds.length === 1 && (
+                  <EntityStoryLocation
+                    key={state.selection.primaryId}
+                    label="定位关联故事"
+                    targets={entityStoryTargets.get(state.selection.primaryId)}
+                    onLocate={(target) => locateGraphStory(target)}
+                  />
+                )
+              }
             />
           </div>
         </CompanionGraphPane>
@@ -2047,7 +2177,20 @@ const EditorWorkspace = ({
         diagnostics={diagnosticsStale ? null : diagnostics}
         routes={delivery.analysis?.reviewRoutes}
         selectedNodeId={primaryNodeIdOf(state.selection)}
-        onRevealOnGraph={revealOnGraph}
+        initiallyTechnical={engineering}
+        flows={playback.localFlows}
+        onRevealOnGraph={(id) => surfaces.handoffModal(() => revealOnGraph(id))}
+        renderStoryAction={(id) => (
+          <EntityStoryLocation
+            label="查看关联故事"
+            targets={entityStoryTargets.get(id)}
+            onLocate={(target) =>
+              surfaces.handoffModal(() =>
+                locateGraphStory(target, '实体总台账'),
+              )
+            }
+          />
+        )}
       />
       <CommandPalette
         open={paletteOpen}

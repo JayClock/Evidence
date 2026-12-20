@@ -15,6 +15,7 @@ export interface CanvasInteraction {
   viewMode: CanvasViewMode;
   routeLabels?: ReadonlyMap<string, string>;
   flowActive: boolean;
+  explicitStoryNavigation?: boolean;
   isPlaying?: boolean;
   onSelectFork?: (fork: FlowForkChip) => void;
   activeFlowId?: string;
