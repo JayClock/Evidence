@@ -59,7 +59,7 @@ export async function focusSubscription({
       if (await expand.isVisible()) await expand.click();
       for (const [label, value] of Object.entries(fields))
         assert.equal(
-          await button(sheet, '审阅字段 ' + label).innerText(),
+          await button(sheet, label + ' ' + value).innerText(),
           value,
         );
       return { state, fields };
@@ -72,7 +72,7 @@ export async function focusSubscription({
   });
   if (late) {
     await checkDeadlineExport(d);
-    await button(story, '如果这一步出现违约或超时？').click();
+    await button(story, '如果违约或超时').click();
     const trigger = button(story, '超时后才支付专栏订阅款');
     await trigger
       .getByText('订阅方在 2026年8月11日 09:00 之后才提交《订阅款到账确认》', {

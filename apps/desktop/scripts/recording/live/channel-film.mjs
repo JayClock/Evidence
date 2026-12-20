@@ -151,7 +151,7 @@ async function tour(d, plan) {
     if (await expand.isVisible()) await d.click(expand);
     for (const name of ['paid_minor', 'bill_id']) {
       const label = receipt.attributes.find((a) => a.name === name).label;
-      const field = button(sheet, '查看' + label + '的数值来源');
+      const field = sheet.locator(`[data-story-field="${name}"] dd button`);
       await field.scrollIntoViewIfNeeded();
       await d.check(label, async () => {
         const value = (await field.innerText()).split(

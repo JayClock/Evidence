@@ -201,7 +201,9 @@ export function WhatIfSection({
                 ({ ruleId, label, result, description }) => (
                   <li key={ruleId}>
                     {label} · {result ? '判定成立' : '判定未成立'}
-                    {description && ` · ${description}`}
+                    {description &&
+                      description !== label &&
+                      ` · ${description}`}
                   </li>
                 ),
               )}
@@ -218,7 +220,7 @@ export function WhatIfSection({
             <p>{activeEvaluation.missingRemedy}</p>
           )}
           {blockedScenes.size ? (
-            <ul className="list-disc ps-4">
+            <ul aria-label="中断步骤" className="list-disc ps-4">
               {[...blockedScenes.values()].map(
                 ({ stepIndex, localStepIndex, activity }) => (
                   <li key={stepIndex}>

@@ -89,7 +89,7 @@ async function runOrder(d, chain, target) {
   const panel = chain.getByRole('tabpanel', { name: '正向联调' });
   await panel.getByText('POST', { exact: true }).waitFor();
   await panel.getByText('/commodity-orders', { exact: true }).waitFor();
-  const body = panel.getByRole('tabpanel', { name: 'Body' });
+  const body = panel.getByRole('tabpanel', { name: '请求体' });
   assert.deepEqual(JSON.parse(await body.innerText()), {
     sku: 'cotton-01',
     quantity: 3,
@@ -170,14 +170,17 @@ export default {
           'total_amount_minor',
         ]) {
           const group = fields
-            .getByRole('group')
+            .getByRole('row')
             .filter({ has: d.page.getByText(key, { exact: true }) });
           await group.scrollIntoViewIfNeeded();
           if (key === 'total_amount_minor') {
-            await group.getByText('服务端派生', { exact: true }).waitFor();
-            await group.getByText('只读', { exact: true }).waitFor();
+            await group.getByText('规则计算', { exact: true }).waitFor();
+            await d.click(
+              group.getByRole('button', { name: '订单总价', exact: true }),
+            );
+            await fields.getByText('只读', { exact: true }).waitFor();
           } else {
-            await group.getByText('调用方入参', { exact: true }).waitFor();
+            await group.getByText('请求传入', { exact: true }).waitFor();
             await d.hold(2200);
           }
         }
@@ -185,7 +188,7 @@ export default {
     });
     const chain = d.page.getByRole('dialog', { name: '链式联调' });
     await d.take(cues[1], async () => {
-      await d.click(d.story.getByRole('button', { name: '链式联调' }));
+      await d.click(d.story.getByRole('button', { name: '联调此步' }));
       await d.check('桌面签约 · 内置 Stub', () =>
         runOrder(d, chain, '内置 Stub'),
       );
@@ -251,7 +254,10 @@ export default {
           .getByRole('banner', { name: '工作台顶栏' })
           .getByRole('button', { name: /^交付就绪/ }),
       );
-      const sheet = d.page.getByRole('dialog', { name: '交付', exact: true });
+      const sheet = d.page.getByRole('dialog', {
+        name: '交付中心',
+        exact: true,
+      });
       await d.click(sheet.getByRole('tab', { name: 'Bruno 黑盒验收' }));
       await d.hold(3800);
       await d.click(sheet.getByRole('tab', { name: /^异常校验/ }));

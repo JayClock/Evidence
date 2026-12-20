@@ -96,12 +96,18 @@ async function document(d, step, id) {
 
 async function field(d, receipt, name, value, explain = false) {
   const button = receipt.getByRole('button', {
-    name: '查看' + name + '的数值来源',
+    name: name + ' ' + value,
     exact: true,
   });
   await button.getByText(value, { exact: true }).scrollIntoViewIfNeeded();
   if (!explain) return;
   await d.click(button);
+  await d.click(
+    receipt.getByRole('button', {
+      name: '查看' + name + '的数值来源',
+      exact: true,
+    }),
+  );
   const source = d.page.getByText(name + ' · 按业务约定核算', { exact: true });
   await source.waitFor();
   await d.hold(3300);
@@ -149,7 +155,14 @@ export default {
     await d.take(cues[1], async () => {
       const search = d.page.getByRole('searchbox', { name: '搜索流程或步骤' });
       await search.fill('货物延迟送达与签收');
-      await selectStory(d, 'late-waybill-fulfillment', '货物延迟送达与签收');
+      await d.click(
+        d.page
+          .getByLabel('流程搜索结果')
+          .getByRole('button', { name: '货物延迟送达与签收', exact: true }),
+      );
+      await d.page
+        .locator('[data-flow-id="late-waybill-fulfillment"]')
+        .waitFor();
       await search.fill('');
       await d.check('桌面 · 卸货送达回执', async () => {
         const receipt = await document(

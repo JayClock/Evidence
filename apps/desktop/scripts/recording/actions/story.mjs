@@ -27,7 +27,10 @@ export async function assertInterrupted(d, expected) {
     exact: true,
   });
   await interrupted.scrollIntoViewIfNeeded();
-  const items = await interrupted.getByRole('listitem').allInnerTexts();
+  const items = await interrupted
+    .getByRole('list', { name: '中断步骤' })
+    .getByRole('listitem')
+    .allInnerTexts();
   assert.deepEqual(items, expected);
   return items;
 }

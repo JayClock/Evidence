@@ -46,7 +46,7 @@ export async function selectJourney(d, id, title, expected) {
       name: '端到端旅程',
       exact: true,
     });
-    await d.click(rail.getByRole('button', { name: title }));
+    await d.click(rail.getByTitle(title, { exact: true }));
     await rail.getByRole('button', { name: title, pressed: true }).waitFor();
     await d.page.locator('[data-flow-id="' + id + '"]').waitFor();
     await d.story
@@ -54,8 +54,11 @@ export async function selectJourney(d, id, title, expected) {
       .waitFor();
     const count = await d.story.locator('[data-story-step]').count();
     assert.ok(count > 0);
-    const status = await d.story.getByRole('status').innerText();
-    assert.equal(status, '已就绪 ' + count + '/' + count + ' 步');
+    const progress = d.story
+      .getByRole('status')
+      .filter({ hasText: '示例就绪' });
+    await progress.getByText(count + '/' + count, { exact: true }).waitFor();
+    const status = await progress.innerText();
     return { id, status };
   });
 }
@@ -79,14 +82,17 @@ export async function documentStep(
     });
     const sheet = card.getByRole('article', { name: '业务单据' });
     const title = sheet.getByRole('heading', { level: 4 });
-    document = await title.innerText();
+    document = (await title.textContent()).replace(/^凭证示例/, '');
     assert.ok(document.startsWith(name.slice(name.indexOf('《'))), document);
     if (heading) assert.ok(document.includes(heading), document);
     if (position) {
-      const index = await d.page
-        .getByRole('button', { name: '返回业务流全景' })
-        .innerText();
-      assert.equal(index, position);
+      const [current, total] = position.split('/');
+      await d.story
+        .getByRole('group', { name: '故事演练' })
+        .getByText(current.padStart(2, '0') + ' / ' + total.padStart(2, '0'), {
+          exact: true,
+        })
+        .waitFor();
     }
     await sheet.getByText(state, { exact: true }).waitFor();
     const expand = sheet.getByRole('button', { name: '展开核对', exact: true });
@@ -94,7 +100,7 @@ export async function documentStep(
     const observed = {};
     for (const [label, expected] of Object.entries(fields)) {
       const field = sheet.getByRole('button', {
-        name: '查看' + label + '的数值来源',
+        name: label + ' ' + expected,
         exact: true,
       });
       await field.scrollIntoViewIfNeeded();

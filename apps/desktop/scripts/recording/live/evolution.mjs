@@ -215,7 +215,9 @@ try {
         assert(m.journeys.includes(id));
       for (const j of selected) await selectJourney(d, j.id, j.title, {});
       await page.getByRole('button', { name: /^交付就绪/ }).click();
-      await page.getByRole('dialog', { name: '交付', exact: true }).waitFor();
+      await page
+        .getByRole('dialog', { name: '交付中心', exact: true })
+        .waitFor();
       await page.screenshot({ path: path.join(evidence, 'delivery.png') });
       await page.keyboard.press('Escape');
       await d.check('export --verify', async () => {

@@ -12,7 +12,7 @@ async function deliveredQuantity(d) {
     .getByRole('heading', { name: '《商品交付回执》 · direct-order-deliver' })
     .waitFor();
   const quantity = await d.story
-    .getByRole('button', { name: '查看实际交付件数的数值来源' })
+    .getByRole('button', { name: '实际交付件数 3', exact: true })
     .getByText('3', { exact: true })
     .innerText();
   assert.equal(quantity, '3');
@@ -35,9 +35,7 @@ export default {
     await d.story
       .getByRole('heading', { name: '《商品交付申请》 · direct-order-ship' })
       .waitFor();
-    await d.click(
-      d.story.getByRole('button', { name: '如果这一步出现违约或超时？' }),
-    );
+    await d.click(d.story.getByRole('button', { name: '如果违约或超时' }));
     const name = '「实际交付件数」不足';
     const card = d.story.getByRole('button', { name, exact: true });
     await d.check('少交假设', async () => {

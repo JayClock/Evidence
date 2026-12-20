@@ -288,9 +288,7 @@ const whatIf = [
     ],
     async (d) => {
       await documentStep(d, ...bill);
-      await d.click(
-        d.story.getByRole('button', { name: '如果这一步出现违约或超时？' }),
-      );
+      await d.click(d.story.getByRole('button', { name: '如果违约或超时' }));
       const trigger = d.story.getByRole('button', { name: late, exact: true });
       await trigger
         .getByText(
