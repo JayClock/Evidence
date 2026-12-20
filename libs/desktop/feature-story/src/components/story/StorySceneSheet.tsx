@@ -490,7 +490,8 @@ export const StorySceneSheet = ({
                   ? `${activeField.label} · 来源：${activeField.explanation ?? originLabel[activeField.origin]}${activeField.unit ? ` · 单位：${activeField.unit}` : ''}`
                   : selectedField === 'asOf'
                     ? '演练时点 · 来源：本步样例记录，按记录时区展示'
-                    : (keyRule?.explanation ??
+                    : (documentCard.calculation ??
+                      keyRule?.explanation ??
                       '凭证按本步样例与前置单据展示。')}
               </p>
               {activeField && (

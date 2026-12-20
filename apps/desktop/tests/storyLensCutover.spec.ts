@@ -190,6 +190,9 @@ it.each(storyLensScenarios)(
     }
 
     if (badTotal) {
+      expect(
+        selected!.projection.scenes[0]?.documentCard.calculation,
+      ).toBeUndefined();
       expect(directOrderStep(draft, 'sign').values).toMatchObject({
         quantity: 3,
         unit_price_minor: 1500,
@@ -208,6 +211,9 @@ it.each(storyLensScenarios)(
     }
     if (scenario === 'normal') {
       expect(document).toEqual(baseDocument);
+      expect(selected!.projection.scenes[0]?.documentCard.calculation).toBe(
+        '订单总价 = 3 件 × ¥15.00 = ¥45.00',
+      );
       expect(
         selected!.projection.scenes[0]?.documentCard.systemFields,
       ).toContainEqual(
@@ -231,6 +237,41 @@ it.each(storyLensScenarios)(
     }
   },
 );
+
+it('D01 keeps all seven examples when the asserted price conflicts with the rule', async () => {
+  const { document, baseDocument } = await loadStoryLensScenario('normal');
+  const sign = directOrderStep(document, 'sign');
+  sign.expect = { ...sign.expect, '$["total_amount_minor"]': 4400 };
+  const preview = await previewDelivery({
+    rootPath: commodityRfpRoot,
+    document,
+    baseDocument,
+    revision: 1,
+  });
+  const story = preview.storyReadiness.find(
+    ({ storyId }) => storyId === directOrderId,
+  );
+  expect(story).toMatchObject({
+    totalSteps: 7,
+    compiledPrefixLength: 0,
+    fullyReady: false,
+  });
+  expect(
+    story?.steps.filter(({ ownGaps }) =>
+      ownGaps.every(({ category }) => category !== 'example'),
+    ),
+  ).toHaveLength(7);
+  expect(story?.steps[0]?.ownGaps).toMatchObject([
+    {
+      kind: 'rule_failure',
+      fieldName: 'total_amount_minor',
+      ruleFailure: {
+        ruleId: 'rule.order-total',
+        values: { actual: 4400, expected: 4500 },
+      },
+    },
+  ]);
+});
 
 it('keeps review targets independent, requires human confirmation, and preserves the invoice gap', async () => {
   const { document, baseDocument, scenario } =

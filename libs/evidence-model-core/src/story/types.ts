@@ -34,6 +34,7 @@ export interface DocumentCardField {
 
 export interface StoryDocumentCard {
   readonly title: string;
+  readonly calculation?: string;
   readonly referenceCode?: string;
   readonly statusLabel: string;
   readonly isBreach: boolean;

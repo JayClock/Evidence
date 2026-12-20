@@ -1,9 +1,12 @@
+import { compileCelExpression } from '@evidence/cel';
+import { ParseError, type ASTNode } from '@evidence/cel/ast';
 import {
   classifyKeyDataSource,
   compactCanonicalJson,
   isAttributeSourceReference,
   type AttributeAST,
   type EntityAST,
+  type RuleAST,
 } from '@evidence/schema';
 
 import type { DomainGraph } from '../model/graph.js';
@@ -144,6 +147,53 @@ function fieldEmphasis(
   return undefined;
 }
 
+/** Only show a numeric equality for a verified product on this receipt. */
+function receiptCalculation(
+  rule: RuleAST | undefined,
+  entityId: string,
+  result: DocumentCardField,
+  fields: readonly DocumentCardField[],
+): string | undefined {
+  if (
+    rule?.target?.entityRef !== entityId ||
+    rule.target.attribute !== result.name ||
+    !Number.isSafeInteger(result.rawValue)
+  )
+    return;
+  let expression: ASTNode;
+  try {
+    expression = compileCelExpression(rule.expression).expr.ast;
+  } catch (error) {
+    if (error instanceof ParseError) return;
+    throw error;
+  }
+  if (expression.op !== '*') return;
+  const [left, right] = expression.args.map((operand) => {
+    if (operand.op !== '.' || operand.args[0].op !== 'id') return;
+    const binding = rule.bindings[operand.args[0].args];
+    if (
+      !binding ||
+      !('ref' in binding) ||
+      binding.ref !== entityId ||
+      binding.cardinality === 'many'
+    )
+      return;
+    return fields.find(({ name }) => name === operand.args[1]);
+  });
+  if (
+    !left ||
+    !right ||
+    !Number.isSafeInteger(left.rawValue) ||
+    !Number.isSafeInteger(right.rawValue)
+  )
+    return;
+  if (Number(left.rawValue) * Number(right.rawValue) !== result.rawValue)
+    return;
+  if (result.unit && left.unit !== result.unit && right.unit !== result.unit)
+    return;
+  return `${result.label} = ${left.value} × ${right.value} = ${result.value}`;
+}
+
 export const buildStoryDocument = (
   step: FlowStepTrace,
   graph: DomainGraph | undefined,
@@ -263,9 +313,22 @@ export const buildStoryDocument = (
     });
   }
   const referenceCode = documentReferenceOf(step);
+  const derived = systemFields.find(({ origin }) => origin === 'derived');
+  const ruleId = derived && attributes.get(derived.name)?.derivedByRuleRef;
+  const calculation =
+    step.acceptanceStatus === 'compiled' &&
+    derived &&
+    ruleId &&
+    receiptCalculation(
+      graph?.getRule(ruleId),
+      step.entityId,
+      derived,
+      submittedFields,
+    );
   const completed = verb.startsWith('已') ? verb : `已${verb}`;
   return {
     title: step.entityLabel,
+    ...(calculation && { calculation }),
     ...(referenceCode && { referenceCode }),
     statusLabel: isBreach ? `${completed} · 违约处置` : completed,
     isBreach,
