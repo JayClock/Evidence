@@ -1,6 +1,8 @@
 import {
+  BookOpen,
   ChevronLeft,
   ChevronRight,
+  CircleCheck,
   Pause,
   Play,
   RotateCcw,
@@ -27,6 +29,9 @@ import {
   Badge,
   Button,
   Textarea,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   FLOW_SECTION_LABELS,
   STORY_ROLE_BADGES,
 } from '@evidence/desktop-ui-kit';
@@ -145,12 +150,13 @@ interface StoryDrawerProps {
     scene: StoryScene,
     navigation: StoryEngineeringNavigation,
   ) => ReactNode;
-  renderDiagnostics?: (scene: StoryScene) => ReactNode;
+  renderDiagnostics?: (scene: StoryScene, blocking: boolean) => ReactNode;
   reviewStrip?: ReactNode;
   stageActions?: ReactNode;
   commentListOpen?: boolean;
   onCommentListClose?: () => void;
   walkControls?: ReactNode;
+  walkNotice?: ReactNode;
   structuralSources?: ReactNode;
   storyBadge?: keyof typeof STORY_ROLE_BADGES;
   onOpenEngineering?: () => void;
@@ -212,6 +218,7 @@ export const StoryDrawer = ({
   commentListOpen: controlledCommentList,
   onCommentListClose,
   walkControls,
+  walkNotice,
   structuralSources,
   storyBadge,
   onOpenEngineering,
@@ -394,6 +401,35 @@ export const StoryDrawer = ({
     : atEnd
       ? '重新演练'
       : '开始演练';
+  const contextCrumb = (
+    <>
+      <BookOpen aria-hidden="true" className="size-3.5 shrink-0" />
+      <span className="truncate">
+        {projection?.journey
+          ? FLOW_SECTION_LABELS.journeys
+          : projection?.source === 'structural'
+            ? FLOW_SECTION_LABELS.structural
+            : FLOW_SECTION_LABELS.stories}
+      </span>
+      {(act?.contextLabel ?? projection?.primaryContextLabel) && (
+        <>
+          <ChevronRight aria-hidden="true" className="size-3 shrink-0" />
+          <span className="truncate">
+            {act?.contextLabel ?? projection?.primaryContextLabel}
+          </span>
+        </>
+      )}
+      {act && (
+        <>
+          <ChevronRight aria-hidden="true" className="size-3 shrink-0" />
+          <span className="truncate">
+            幕 {(projection?.acts?.indexOf(act) ?? 0) + 1} ·{' '}
+            {act.alias ?? act.storyTitle}
+          </span>
+        </>
+      )}
+    </>
+  );
   const progress = projection?.prefixProgress;
   const frontier = progress?.frontierStepSequence;
   const rehearsal = rehearsalRangeOf(progress);
@@ -737,127 +773,167 @@ export const StoryDrawer = ({
       aria-busy={playback.loading}
       inert={collapsed}
       lang="zh-CN"
-      className="flex h-full min-h-0 min-w-0 flex-col bg-surface text-sm text-foreground"
+      className="flex h-full min-h-0 min-w-0 flex-col bg-background text-sm text-foreground @container/stage"
     >
       {(title || stageActions) && (
-        <header className="grid shrink-0 gap-1 border-b border-border bg-surface px-3.5 py-1.5">
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <p className="min-w-0 truncate text-xs text-muted-foreground">
-              {[
-                projection?.journey
-                  ? FLOW_SECTION_LABELS.journeys
-                  : projection?.source === 'structural'
-                    ? FLOW_SECTION_LABELS.structural
-                    : FLOW_SECTION_LABELS.stories,
-                act?.contextLabel ?? projection?.primaryContextLabel,
-                act &&
-                  `幕 ${(projection?.acts?.indexOf(act) ?? 0) + 1} · ${act.alias ?? act.storyTitle}`,
-              ]
-                .filter(Boolean)
-                .join(' / ')}
-            </p>
-            <div
-              role="group"
-              aria-label="故事演练"
-              data-story-transport=""
-              className="flex shrink-0 items-center gap-1"
-            >
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                aria-label={playLabel}
-                disabled={!transport.ready || playback.stepCount < 2}
-                onClick={transport.start}
+        <header className="shrink-0 border-b border-border bg-surface px-[clamp(16px,4cqi,40px)] pt-3 pb-4">
+          <div className="mx-auto grid min-h-[100px] max-w-[940px] content-start gap-1.5">
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              {walkControls ? (
+                <Popover key={activeFlowId}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      className="min-w-0 justify-start px-0 text-xs"
+                      aria-label="流程上下文与走查历史"
+                      onClick={transport.stop}
+                    >
+                      {contextCrumb}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="start"
+                    className="w-auto max-w-[min(90vw,34rem)]"
+                  >
+                    {walkControls}
+                  </PopoverContent>
+                </Popover>
+              ) : (
+                <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                  {contextCrumb}
+                </div>
+              )}
+              <div
+                role="group"
+                aria-label="故事演练"
+                data-story-transport=""
+                className="flex shrink-0 items-center gap-1"
               >
-                <PlayIcon aria-hidden="true" />
-              </Button>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                aria-label="上一步"
-                disabled={!transport.ready || !playback.canPrevious}
-                onClick={() => {
-                  transport.stop();
-                  playback.previous();
-                }}
-              >
-                <ChevronLeft aria-hidden="true" />
-              </Button>
-              <span className="text-xs tabular-nums text-muted-foreground">
-                {playback.stepNumber}/{playback.stepCount}
-              </span>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                aria-label="下一步"
-                disabled={!transport.ready || !playback.canNext}
-                onClick={() => {
-                  transport.stop();
-                  playback.next();
-                }}
-              >
-                <ChevronRight aria-hidden="true" />
-              </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="bg-accent text-primary"
+                  aria-label={playLabel}
+                  disabled={!transport.ready || playback.stepCount < 2}
+                  onClick={transport.start}
+                >
+                  <PlayIcon aria-hidden="true" className="size-3.5" />
+                  <span className="hidden @min-[440px]/stage:inline">
+                    {transport.playing || atEnd ? playLabel : '演练故事'}
+                  </span>
+                </Button>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label="上一步"
+                  disabled={!transport.ready || !playback.canPrevious}
+                  onClick={() => {
+                    transport.stop();
+                    playback.previous();
+                  }}
+                >
+                  <ChevronLeft aria-hidden="true" className="size-3.5" />
+                </Button>
+                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  {String(playback.stepNumber).padStart(2, '0')} /{' '}
+                  {String(playback.stepCount).padStart(2, '0')}
+                </span>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label="下一步"
+                  disabled={!transport.ready || !playback.canNext}
+                  onClick={() => {
+                    transport.stop();
+                    playback.next();
+                  }}
+                >
+                  <ChevronRight aria-hidden="true" className="size-3.5" />
+                </Button>
+              </div>
             </div>
-          </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h1
-              tabIndex={-1}
-              className="min-w-0 flex-1 truncate text-base font-semibold"
-              title={title}
-            >
-              {title}
-            </h1>
-            {kind && <Badge variant={kind.variant}>{kind.label}</Badge>}
-            {onToggleFavorite && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label={favorite ? '取消收藏流程' : '收藏流程'}
-                aria-pressed={!!favorite}
-                title={favorite ? '取消收藏流程' : '收藏流程'}
-                onClick={onToggleFavorite}
+            <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-2">
+              <h1
+                tabIndex={-1}
+                className="min-w-0 truncate text-[23px] leading-tight font-bold"
+                title={title}
               >
-                <Star
-                  aria-hidden="true"
-                  className={favorite ? 'fill-primary text-primary' : undefined}
-                />
-              </Button>
-            )}
-            {stageActions}
-            {progress && (
-              <span
-                role="status"
-                className="shrink-0 text-xs tabular-nums text-muted-foreground"
-              >
-                已就绪 {progress.compiledCount}/{progress.totalCount} 步
-              </span>
-            )}
+                {title}
+              </h1>
+              {kind && (
+                <Badge
+                  variant={kind.variant}
+                  className={
+                    storyBadge === 'primary'
+                      ? 'rounded border-transparent bg-accent text-[11px] text-primary'
+                      : undefined
+                  }
+                >
+                  {kind.label}
+                </Badge>
+              )}
+              {onToggleFavorite && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={favorite ? '取消收藏流程' : '收藏流程'}
+                  aria-pressed={!!favorite}
+                  title={favorite ? '取消收藏流程' : '收藏流程'}
+                  onClick={onToggleFavorite}
+                >
+                  <Star
+                    aria-hidden="true"
+                    className={
+                      favorite ? 'size-4 fill-primary text-primary' : 'size-4'
+                    }
+                  />
+                </Button>
+              )}
+              {progress && (
+                <span
+                  role="status"
+                  className="ms-auto flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground"
+                >
+                  示例就绪{' '}
+                  <strong className="font-semibold text-foreground">
+                    {progress.compiledCount}/{progress.totalCount}
+                  </strong>{' '}
+                  步
+                  {progress.compiledCount === progress.totalCount && (
+                    <CircleCheck
+                      aria-hidden="true"
+                      className="ms-1 size-3.5 text-success"
+                    />
+                  )}
+                </span>
+              )}
+            </div>
+            <div className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-x-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span className="tabular-nums">共 {playback.stepCount} 步</span>
+                {reviewStrip}
+                {controlledCommentList === undefined &&
+                  comments.queue.length > 0 && (
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      className="tabular-nums"
+                      onClick={() => setCommentListOpen(true)}
+                    >
+                      修改意见 {comments.queue.length}
+                    </Button>
+                  )}
+              </div>
+              <div className="ms-auto flex flex-wrap items-center justify-end gap-1">
+                {stageActions}
+              </div>
+            </div>
           </div>
         </header>
       )}
-      {walkControls}
-      {(reviewStrip ||
-        (controlledCommentList === undefined && comments.queue.length > 0)) && (
-        <div
-          role="group"
-          aria-label="本故事审阅摘要"
-          className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-border bg-surface px-3.5 py-1 text-xs"
-        >
-          {reviewStrip}
-          {controlledCommentList === undefined && comments.queue.length > 0 && (
-            <Button
-              size="xs"
-              variant="ghost"
-              className="tabular-nums"
-              onClick={() => setCommentListOpen(true)}
-            >
-              修改意见 {comments.queue.length}
-            </Button>
-          )}
-        </div>
-      )}
+      {walkNotice}
       {lostAnchor === scrollKey && (
         <p role="status" className="px-3 py-1 text-xs text-muted-foreground">
           原阅读步骤已删除，请重新选择。
@@ -881,9 +957,9 @@ export const StoryDrawer = ({
             );
           rememberReadingOffset.current?.();
         }}
-        className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"
+        className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin] [overflow-anchor:none]"
       >
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3.5 pt-3 pb-4">
+        <div className="mx-auto flex w-full max-w-[940px] flex-col gap-3 px-[clamp(16px,4cqi,40px)] pt-[22px] pb-8">
           {playback.projection?.source === 'structural' ? (
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline">
@@ -1031,11 +1107,13 @@ export const StoryDrawer = ({
               onGapSlot={onGapSlot}
               systemFields={systemFields}
               onSystemFieldsChange={setSystemFields}
-              renderWhatIf={(scene) =>
+              renderWhatIf={(scene, actions) =>
                 step?.sequence === scene.stepIndex && (
                   <StorySandboxPane
                     key={step.ref}
+                    actions={actions}
                     playback={playback}
+                    onInteraction={transport.stop}
                     focusRequested={focusWhatIf || localWhatIfStep === step.ref}
                     onFocused={() => {
                       setLocalWhatIfStep(undefined);

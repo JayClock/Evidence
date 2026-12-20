@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { Pencil, type LucideIcon } from 'lucide-react';
 import {
   Button,
   CATEGORY_TOKENS,
@@ -27,10 +27,16 @@ export function SemanticTermChip({
   tone,
   target,
   onRename,
+  icon: Icon,
+  sentence = false,
+  plain = false,
 }: {
   label: string;
   caption?: string;
   tone: Tone;
+  icon?: LucideIcon;
+  sentence?: boolean;
+  plain?: boolean;
   target?: SemanticTermTarget;
   onRename?: RenameSemanticTerm;
 }) {
@@ -38,17 +44,31 @@ export function SemanticTermChip({
   const [draft, setDraft] = useState(label);
   const [before, setBefore] = useState(label);
   const token = CATEGORY_TOKENS[tone];
-  const style = {
-    backgroundColor: token.businessFill,
-    color: token.text,
-    borderColor: token.borderMuted,
-  };
-  const chip =
-    'inline-flex h-auto min-h-5 min-w-0 gap-1 rounded border px-1.5 py-0.5 text-xs font-medium whitespace-normal wrap-anywhere';
+  const style = plain
+    ? undefined
+    : {
+        backgroundColor: token.businessFill,
+        color: token.text,
+        borderColor: token.borderMuted,
+      };
+  const chip = cn(
+    'inline-flex h-auto min-w-0 items-center gap-1 whitespace-normal wrap-anywhere',
+    sentence ? 'text-[13px]' : 'text-xs',
+    plain
+      ? 'border-0 p-0 font-normal'
+      : 'min-h-5 rounded border px-1.5 py-0.5 font-semibold',
+    sentence && !plain && 'min-h-[26px] px-2',
+  );
+  const content = (
+    <>
+      {Icon && <Icon aria-hidden="true" className="size-3 shrink-0" />}
+      <span className="min-w-0">{caption}</span>
+    </>
+  );
   if (!target || !onRename)
     return (
       <span className={chip} style={style}>
-        {caption}
+        {content}
       </span>
     );
   return (
@@ -68,14 +88,17 @@ export function SemanticTermChip({
           variant="outline"
           type="button"
           aria-label={`改名 ${label}`}
+          title={`改名 ${label}`}
           className={cn(
             chip,
-            'relative z-1 decoration-current/30 underline underline-offset-2',
+            'relative z-1 text-inherit hover:underline hover:underline-offset-2',
           )}
           style={style}
         >
-          <span className="min-w-0">{caption}</span>
-          <Pencil aria-hidden="true" className="size-2.5 shrink-0" />
+          {content}
+          {!sentence && (
+            <Pencil aria-hidden="true" className="size-2.5 shrink-0" />
+          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent aria-label="修改统一语言术语" className="w-64">

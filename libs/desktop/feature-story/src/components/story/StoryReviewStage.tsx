@@ -98,6 +98,7 @@ export const StoryReviewStage = ({
   onCommentListClose,
   onDiscussWhatIf,
   walkControls,
+  walkNotice,
   structuralSources,
   storyBadge,
   onOpenEngineering,
@@ -164,7 +165,7 @@ export const StoryReviewStage = ({
   favorite?: boolean;
   onToggleFavorite?: () => void;
   nextTriage?: TriageItem;
-  renderDiagnostics: (scene: StoryScene) => ReactNode;
+  renderDiagnostics: (scene: StoryScene, blocking: boolean) => ReactNode;
   triageCount: number;
   onSelectTriageItem: (item: TriageItem) => void;
   reviewedCount: number;
@@ -176,6 +177,7 @@ export const StoryReviewStage = ({
   onCommentListClose?: () => void;
   onDiscussWhatIf?: React.ComponentProps<typeof StoryDrawer>['onDiscussWhatIf'];
   walkControls?: ReactNode;
+  walkNotice?: ReactNode;
   structuralSources?: ReactNode;
   storyBadge?: NonNullable<
     React.ComponentProps<typeof StoryDrawer>['storyBadge']
@@ -440,6 +442,7 @@ export const StoryReviewStage = ({
       commentListOpen={commentListOpen}
       onCommentListClose={onCommentListClose}
       walkControls={walkControls}
+      walkNotice={walkNotice}
       structuralSources={structuralSources}
       storyBadge={storyBadge}
       onOpenEngineering={onOpenEngineering}

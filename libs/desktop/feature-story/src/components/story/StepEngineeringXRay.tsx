@@ -23,7 +23,7 @@ import {
 } from '@evidence/model-core';
 import { fieldFor } from '@evidence/fulfillment';
 import { ruleRejectionContract, type RuleAST } from '@evidence/schema';
-import { Play } from 'lucide-react';
+import { BookOpen, CodeXml, Play } from 'lucide-react';
 import {
   ContractFieldList,
   type ContractFieldActions,
@@ -93,12 +93,11 @@ export function StepEngineeringXRay({
   const revealed = useRef<{ field: string; element: HTMLElement }>(undefined);
   const activeTab = trace ? 'fields' : tab;
   useLayoutEffect(() => {
-    if (!visible) return;
     const changed = previousField.current !== selectedField;
     const tracing = trace !== undefined && traced.current !== trace;
     previousField.current = selectedField;
     traced.current = trace;
-    if (tracing || (changed && selectedField)) setTab('fields');
+    if (visible && (tracing || (changed && selectedField))) setTab('fields');
   }, [selectedField, trace, visible]);
   useLayoutEffect(() => {
     if (!selectedField) revealed.current = undefined;
@@ -247,18 +246,23 @@ export function StepEngineeringXRay({
       data-engineering-contract=""
       tabIndex={-1}
       className={cn(
-        'rounded-md border border-border bg-muted/50 p-2 text-xs',
+        'text-xs',
         inLens
-          ? 'flex h-full min-w-0 flex-col gap-1 overflow-hidden'
-          : 'mx-2.5 mb-2',
+          ? 'flex h-full min-w-0 flex-col overflow-hidden'
+          : 'mx-2.5 mb-2 rounded-md border border-border bg-muted/50 p-2',
       )}
     >
-      <header className="flex max-h-12 shrink-0 flex-wrap items-center gap-1 overflow-auto overscroll-contain">
+      <header className="flex min-h-6 max-h-12 shrink-0 flex-wrap items-center gap-x-2 overflow-auto overscroll-contain">
         {route ? (
           <>
             <Badge style={httpMethodStyle(route.method)}>{route.method}</Badge>
-            <code className="wrap-anywhere">{route.path}</code>
-            <Badge variant={binding.selectedForExport ? 'outline' : 'warning'}>
+            <code className="min-w-0 flex-1 wrap-anywhere text-secondary-foreground">
+              {route.path}
+            </code>
+            <Badge
+              variant={binding.selectedForExport ? 'outline' : 'warning'}
+              className={cn(inLens && binding.selectedForExport && 'sr-only')}
+            >
               {binding.selectedForExport ? '已导出契约' : '未纳入导出'}
             </Badge>
           </>
@@ -283,11 +287,17 @@ export function StepEngineeringXRay({
         <TabsList
           aria-label="契约内容"
           variant="underline"
-          className="w-full overflow-x-auto whitespace-nowrap"
+          className="w-full gap-2 overflow-x-auto whitespace-nowrap"
         >
-          <TabsTrigger value="fields">字段来源</TabsTrigger>
-          <TabsTrigger value="rules">业务规则</TabsTrigger>
-          <TabsTrigger value="access">权限与履约</TabsTrigger>
+          <TabsTrigger value="fields" className="h-8 px-1 text-xs first:ps-0">
+            字段来源
+          </TabsTrigger>
+          <TabsTrigger value="rules" className="h-8 px-1 text-xs first:ps-0">
+            业务规则
+          </TabsTrigger>
+          <TabsTrigger value="access" className="h-8 px-1 text-xs first:ps-0">
+            权限与履约
+          </TabsTrigger>
         </TabsList>
         <TabsContent
           value="fields"
@@ -303,7 +313,10 @@ export function StepEngineeringXRay({
               data-story-field="asOf"
               tabIndex={-1}
               aria-current={selectedField === 'asOf' || undefined}
-              className="aria-current:bg-accent"
+              className={cn(
+                'aria-current:bg-accent',
+                inLens && selectedField !== 'asOf' && 'sr-only',
+              )}
             >
               演练时点 ·{' '}
               <time dateTime={scene.timing.rawIso}>{scene.timing.rawIso}</time>
@@ -317,6 +330,7 @@ export function StepEngineeringXRay({
                 ((field) =>
                   setLocalField(selectedField === field ? undefined : field))
               }
+              compact={inLens}
               inputs={inputs}
               owned={serverFields}
               output={output}
@@ -436,6 +450,7 @@ export function StepEngineeringXRay({
           data-story-engineering-scroll=""
           className={cn(panelClass, 'space-y-2')}
         >
+          {inLens && binding?.selectedForExport && <p>已导出契约</p>}
           <section aria-label="权限与暴露面">
             <dl className="flex flex-wrap gap-x-4 gap-y-1">
               <div>
@@ -556,7 +571,7 @@ export function StepEngineeringXRay({
           )}
         </TabsContent>
       </Tabs>
-      <footer className="flex shrink-0 flex-wrap items-center gap-1">
+      <footer className="flex min-h-control-xs shrink-0 flex-wrap items-center gap-1">
         <span
           className="min-w-0 grow truncate text-muted-foreground"
           title={roles}
@@ -567,9 +582,10 @@ export function StepEngineeringXRay({
           <Button
             size="xs"
             variant="ghost"
+            className="text-primary"
             onClick={() => actions.onBackToReceipt?.(selectedField)}
           >
-            业务凭证
+            <BookOpen aria-hidden="true" className="size-3.5" /> 业务凭证
           </Button>
         )}
         {onOpenDebug && (
@@ -578,17 +594,19 @@ export function StepEngineeringXRay({
               size="xs"
               variant="ghost"
               disabled={!route}
+              className="text-primary"
               onClick={() => openDebug('sample')}
             >
-              请求与响应
+              <CodeXml aria-hidden="true" className="size-3.5" /> 请求与响应
             </Button>
             <Button
               size="xs"
-              variant="outline"
+              variant="ghost"
               disabled={!route}
+              className="text-primary"
               onClick={() => openDebug('positive')}
             >
-              <Play aria-hidden="true" data-icon="inline-start" /> 联调此步
+              <Play aria-hidden="true" className="size-3.5" /> 联调此步
             </Button>
           </>
         )}

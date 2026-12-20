@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Ellipsis } from 'lucide-react';
+import { ListFilter } from 'lucide-react';
 import {
   Button,
   DropdownMenu,
@@ -38,8 +38,8 @@ export function StoryToolsMenu({
   return (
     <DropdownMenu onOpenChange={(open) => open && onOpen()}>
       <DropdownMenuTrigger asChild>
-        <Button ref={trigger} size="xs" variant="outline" data-story-tools="">
-          <Ellipsis aria-hidden="true" data-icon="inline-start" />
+        <Button ref={trigger} size="xs" variant="ghost" data-story-tools="">
+          <ListFilter aria-hidden="true" data-icon="inline-start" />
           故事工具
         </Button>
       </DropdownMenuTrigger>

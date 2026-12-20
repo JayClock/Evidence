@@ -1,5 +1,11 @@
 import { Sparkles } from 'lucide-react';
-import { Button } from '@evidence/desktop-ui-kit';
+import {
+  Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  cn,
+} from '@evidence/desktop-ui-kit';
 import type { HealthFinding } from '@evidence/desktop-feature-delivery';
 
 const labels = {
@@ -10,19 +16,25 @@ const labels = {
 
 export function StepDiagnostics({
   items,
+  inline,
   onRepair,
   busy,
   checking,
 }: {
+  inline: boolean;
   items: readonly HealthFinding[];
   onRepair: (item: HealthFinding) => void;
   busy: boolean;
   checking: boolean;
 }) {
-  return (
+  const list = (
     <ul
       aria-label="本步交付诊断"
-      className="mx-2.5 mb-2 grid gap-1 rounded-md border border-warning-border bg-warning-subtle px-2 py-1 text-xs text-warning"
+      className={cn(
+        'grid gap-1 text-xs text-warning',
+        inline &&
+          'rounded-md border border-warning-border bg-warning-subtle px-2 py-1',
+      )}
     >
       {items.map((item) => {
         const repair = item.repair;
@@ -49,5 +61,20 @@ export function StepDiagnostics({
         );
       })}
     </ul>
+  );
+  return inline ? (
+    list
+  ) : (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="xs" className="text-warning">
+          <Sparkles aria-hidden="true" className="size-3.5" /> 诊断建议{' '}
+          {items.length}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent aria-label="本步诊断建议" align="end" className="w-80">
+        {list}
+      </PopoverContent>
+    </Popover>
   );
 }

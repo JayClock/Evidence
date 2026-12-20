@@ -174,7 +174,17 @@ describe('StoryDrawer', () => {
     await setup({ engineering: false });
 
     expect(screen.getByRole('heading', { name: '采购履约流' })).toBeVisible();
-    expect(screen.getByText(/已就绪 \d\/3 步/)).toBeVisible();
+    const timeline = screen.getByLabelText('故事阅读区');
+    expect(
+      Array.from(
+        timeline.querySelectorAll('[data-story-step-index]'),
+        (marker) => marker.textContent,
+      ),
+    ).toEqual(['01', '02', '03']);
+    expect(
+      timeline.querySelectorAll('[data-story-step] [data-story-step-index]'),
+    ).toHaveLength(0);
+    expect(screen.getByText('示例就绪', { exact: false })).toBeVisible();
     expect(screen.queryByLabelText('业务检查器')).toBeNull();
     expect(
       screen.queryByText(/争议待举证核对|这条业务流尚无争议考题/),
@@ -270,11 +280,15 @@ describe('StoryDrawer', () => {
         ],
       },
     });
-    expect(screen.getByText('已就绪 1/3 步')).toBeVisible();
+    expect(screen.getByText('示例就绪', { exact: false })).toHaveTextContent(
+      '示例就绪 1/3 步',
+    );
     fireEvent.click(
       screen.getByRole('button', { name: '聚焦待补充（第 2 步）' }),
     );
-    expect(screen.getByText('待补充', { exact: true })).toBeVisible();
+    expect(
+      within(currentStep() as HTMLElement).getByText('待补充', { exact: true }),
+    ).toBeVisible();
     const receipt = within(screen.getByRole('article', { name: '业务单据' }));
     const clarify = screen.getByRole('button', {
       name: '补齐标准时间属性 · 澄清',
@@ -472,7 +486,12 @@ describe('StoryDrawer', () => {
       receipt().getByRole('heading', { name: /《采购协议》\s*· CT-088/u }),
     ).toBeVisible();
     expect(receipt().getByText('已签署')).toBeVisible();
-    expect(receipt().getByRole('term')).toHaveTextContent('签署时间');
+    expect(
+      receipt()
+        .getByRole('button', { name: /^签署时间/ })
+        .closest('header'),
+    ).toContainElement(receipt().getByRole('time'));
+    expect(receipt().queryByRole('term')).toBeNull();
     expect(
       receipt().queryByRole('heading', { name: /本次提交内容|系统自动核定/ }),
     ).toBeNull();
@@ -743,7 +762,7 @@ describe('StoryDrawer', () => {
       '仲裁移交凭证',
     );
     const drawer = screen.getByRole('region', { name: '业务故事' });
-    expect(drawer).toHaveClass('bg-surface');
+    expect(drawer).toHaveClass('bg-background');
     const summary = screen.getByText('此前已完成的步骤');
     expect(summary.closest('details')).toHaveClass('bg-surface');
     expect(summary.closest('details')).not.toHaveAttribute('open');

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
   Button,
@@ -14,7 +14,9 @@ import { WhatIfSection } from './WhatIfSection';
 
 export const StorySandboxPane = ({
   playback,
+  actions,
   focusRequested,
+  onInteraction,
   onFocused,
   aiConfigured,
   onOpenBranchEntity,
@@ -23,7 +25,9 @@ export const StorySandboxPane = ({
   onDiscussWhatIf,
   onConfigureAi,
 }: {
+  actions?: ReactNode;
   focusRequested: boolean;
+  onInteraction?: () => void;
   onFocused?: () => void;
   playback: StoryPlaybackController;
   aiConfigured: boolean;
@@ -75,11 +79,18 @@ export const StorySandboxPane = ({
     step,
     whatIfRequestTarget,
   ]);
-  if (!step || playback.stale || !playback.projection) return null;
+  if (!step || playback.stale || !playback.projection) {
+    return actions ? (
+      <footer className="flex min-h-[41px] items-center border-t border-border px-3">
+        {actions}
+      </footer>
+    ) : null;
+  }
   return (
     <Collapsible
       open={open}
       onOpenChange={(next) => {
+        onInteraction?.();
         if (next && whatIfRequestTarget) {
           onOpenRequest(whatIfRequestTarget);
           return;
@@ -88,28 +99,33 @@ export const StorySandboxPane = ({
         if (!next) playback.resetSceneTrial();
       }}
       className={cn(
-        'min-w-0 rounded-lg border',
+        'min-w-0 rounded-b-[inherit] border-t',
         activeEvaluation
           ? 'border-warning-border bg-warning-subtle'
           : 'border-border bg-surface',
       )}
     >
-      <h3 id={headingId}>
-        <CollapsibleTrigger asChild>
-          <Button
-            ref={trigger}
-            variant="ghost"
-            size="sm"
-            className="group h-auto w-full justify-between px-3 py-2 text-start whitespace-normal"
-          >
-            如果违约或超时
-            <ChevronDown
-              aria-hidden="true"
-              className="size-3.5 shrink-0 group-aria-expanded:rotate-180"
-            />
-          </Button>
-        </CollapsibleTrigger>
-      </h3>
+      <div className="flex min-h-[41px] flex-wrap items-center justify-between gap-1 px-3">
+        {actions}
+        <h3 id={headingId} className="ms-auto">
+          <CollapsibleTrigger asChild>
+            <Button
+              ref={trigger}
+              variant="ghost"
+              size="xs"
+              className="group h-auto min-h-control-xs text-start whitespace-normal"
+            >
+              如果违约或超时
+              {open && (
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-3.5 rotate-180"
+                />
+              )}
+            </Button>
+          </CollapsibleTrigger>
+        </h3>
+      </div>
       <CollapsibleContent asChild>
         <section
           aria-labelledby={headingId}

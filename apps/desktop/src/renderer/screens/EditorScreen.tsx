@@ -9,6 +9,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeftRight,
+  BookOpen,
   GitBranch,
   History,
   ListChecks,
@@ -1640,6 +1641,43 @@ const EditorWorkspace = ({
                   />
                 )
               }
+              walkNotice={
+                (playback.controls.error ||
+                  playback.controls.journeyPreview?.rules.some(
+                    ({ id, error }) =>
+                      error ||
+                      playback.controls.journeyPreview?.triggeredRuleIds.includes(
+                        id,
+                      ),
+                  )) && (
+                  <div className="flex flex-wrap items-center gap-1 border-b border-warning-border bg-warning-subtle px-4 py-1 text-xs">
+                    {playback.controls.error && (
+                      <>
+                        <span role="alert">{playback.controls.error}</span>
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={playback.controls.onRetry}
+                        >
+                          重新读取
+                        </Button>
+                      </>
+                    )}
+                    {playback.controls.journeyPreview?.rules.map(
+                      ({ id, label, error }) =>
+                        error ||
+                        playback.controls.journeyPreview?.triggeredRuleIds.includes(
+                          id,
+                        ) ? (
+                          <span key={id} role="status" className="text-warning">
+                            {error ? '规则暂无法判定：' : '触发业务规则：'}
+                            {label}
+                          </span>
+                        ) : null,
+                    )}
+                  </div>
+                )
+              }
               openDomain={surfaces.openDomain}
               domainOpen={!!domain}
               focusWhatIf={surfaces.focusWhatIf}
@@ -1698,28 +1736,14 @@ const EditorWorkspace = ({
                     story.projection?.flowId === selectedFlowId && (
                       <Button
                         size="xs"
-                        variant="outline"
+                        variant="ghost"
                         aria-label="对比变化点"
                         onClick={openComparison}
                       >
-                        <ArrowLeftRight
-                          aria-hidden="true"
-                          className="size-3.5"
-                        />{' '}
-                        <span className="hidden @min-[560px]/workspace:inline">
-                          对比变化点
-                        </span>
+                        <BookOpen aria-hidden="true" className="size-3.5" />
+                        双例对照
                       </Button>
                     )}
-                  {story.scene && story.projection?.source === 'authored' && (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      onClick={openStepDiscussion}
-                    >
-                      核对本步
-                    </Button>
-                  )}
                   {reviewReturn && storyLocation?.source === 'receipt' && (
                     <Button
                       size="xs"
@@ -1758,6 +1782,16 @@ const EditorWorkspace = ({
                         setStoryToolsOpenCount((count) => count + 1)
                       }
                       actions={[
+                        ...(story.scene &&
+                        story.projection?.source === 'authored'
+                          ? [
+                              {
+                                label: '核对本步',
+                                icon: MessageSquare,
+                                run: openStepDiscussion,
+                              },
+                            ]
+                          : []),
                         {
                           label: '审阅记录',
                           icon: History,
@@ -1850,13 +1884,17 @@ const EditorWorkspace = ({
                   : undefined
               }
               nextTriage={nextInStory}
-              renderDiagnostics={({ stepIndex }) => {
+              renderDiagnostics={({ stepIndex }, blocking) => {
                 const items = selectedFlowId
-                  ? findingsByStep.get(selectedFlowId)?.get(stepIndex)
+                  ? findingsByStep
+                      .get(selectedFlowId)
+                      ?.get(stepIndex)
+                      ?.filter((item) => item.blocking === blocking)
                   : undefined;
                 return items?.length ? (
                   <StepDiagnostics
                     items={items}
+                    inline={blocking}
                     onRepair={(finding) =>
                       handleHealthAction('repair', finding)
                     }

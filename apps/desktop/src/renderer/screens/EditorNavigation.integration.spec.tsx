@@ -39,7 +39,7 @@ describe('EditorScreen stage navigation', () => {
     Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
   });
 
-  it('T1 opens the eight story tools from one contextual menu and restores focus', async () => {
+  it('T1 opens the story tools from one contextual menu and restores focus', async () => {
     const model = createReadyChainStoryFixture();
     const api = readyProject(model);
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
@@ -56,7 +56,7 @@ describe('EditorScreen stage navigation', () => {
     const menu = await screen.findByRole('menu');
     expect(menu).toHaveTextContent(model.stories[0]!.title);
     expect(menu).toHaveTextContent('第 1 步');
-    expect(within(menu).getAllByRole('menuitem')).toHaveLength(8);
+    expect(within(menu).getAllByRole('menuitem')).toHaveLength(9);
     fireEvent.keyDown(menu, { key: 'Escape' });
     await waitFor(() => expect(trigger).toHaveFocus());
 

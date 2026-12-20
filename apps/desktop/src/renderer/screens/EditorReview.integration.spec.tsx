@@ -263,8 +263,9 @@ it('I2–I4 retains complex conditions and a separate-step question in read-only
     expect(screen.getAllByText('原话已保留在本次工作区会话。')).toHaveLength(2),
   );
   expect(confirmation()).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: '核对本步' }));
-  send(input, '还有特殊情况');
+  await selectStoryTool('核对本步');
+  await screen.findAllByText(/^核对本步 · 第/);
+  send(screen.getByRole('textbox', { name: '业务场景' }), '还有特殊情况');
   await waitFor(() => expect(api.calls.prompt).toHaveLength(4));
   expect(api.calls.prompt.at(-1)?.focus).toMatchObject({
     readOnly: true,
@@ -713,10 +714,13 @@ it('D3 requires a successful report and reauthorizes supplementation against its
 it('I4 records a step question locally and verifies it without writing or sending', async () => {
   const { api } = await setup();
   await card();
-  fireEvent.click(screen.getByRole('button', { name: '核对本步' }));
+  await selectStoryTool('核对本步');
+  await screen.findAllByText(/^核对本步 · 第/);
   const input = screen.getByRole('textbox', { name: '业务场景' });
   fireEvent.change(input, { target: { value: '还有特殊情况吗？' } });
-  fireEvent.click(screen.getByRole('button', { name: '记录为待核实问题' }));
+  fireEvent.click(
+    await screen.findByRole('button', { name: '记录为待核实问题' }),
+  );
   const list = await openStoryReviewList();
   expect(list.getByText('还有特殊情况吗？')).toBeVisible();
   fireEvent.click(list.getByRole('button', { name: '标为已核实' }));
@@ -728,6 +732,7 @@ it('I4 records a step question locally and verifies it without writing or sendin
 it('I4 binds a field question only when the user opens that explicit field', async () => {
   const { api } = await setup();
   await card();
+  fireEvent.click(screen.getByRole('button', { name: '字段审阅' }));
   const fieldMenu = screen.getByRole('button', { name: '审阅字段 演练时点' });
   fireEvent.keyDown(fieldMenu, { key: 'ArrowDown' });
   fireEvent.click(await screen.findByRole('menuitem', { name: '询问此字段' }));

@@ -1,3 +1,4 @@
+import { MessageSquare } from 'lucide-react';
 import type { StoryLocation } from '../../model/storyLocation';
 import type { RenameSemanticTerm } from './SemanticTermChip';
 import {
@@ -17,9 +18,10 @@ import {
   type StoryProjectionDiff,
   type StoryScene,
 } from '@evidence/model-core';
-import { Button, Card, DisclosureContent } from '@evidence/desktop-ui-kit';
+import { Button, Card, DisclosureContent, cn } from '@evidence/desktop-ui-kit';
 import type { Assumption } from '@evidence/schema';
 import { AssumptionCard } from './AssumptionCard';
+import { StoryFieldReview } from './StoryFieldReview';
 import { StorySceneSheet } from './StorySceneSheet';
 import { PictogramSentenceRow } from './PictogramSentenceRow';
 import { StoryLensSlot } from './StoryLensSlot';
@@ -98,7 +100,7 @@ export function StoryScriptView({
   onDispute?: (scene: StoryScene, fieldName: string) => void;
   onQuestion?: (scene: StoryScene, fieldName: string) => void;
   renderDisputes?: (scene: StoryScene) => ReactNode;
-  renderWhatIf?: (scene: StoryScene) => ReactNode;
+  renderWhatIf?: (scene: StoryScene, actions: ReactNode) => ReactNode;
   onGapSlot?: (slot: FlowGapSlot) => void;
   systemFields?: ReadonlyMap<string, boolean>;
   onSystemFieldsChange: (state: { sceneKey: string; open: boolean }) => void;
@@ -106,7 +108,7 @@ export function StoryScriptView({
     scene: StoryScene,
     navigation: StoryEngineeringNavigation,
   ) => ReactNode;
-  renderDiagnostics?: (scene: StoryScene) => ReactNode;
+  renderDiagnostics?: (scene: StoryScene, blocking: boolean) => ReactNode;
 }) {
   const contentId = useId();
   const activeSummary = useRef<HTMLButtonElement>(null);
@@ -181,7 +183,7 @@ export function StoryScriptView({
       />
     ));
   return (
-    <div className="space-y-2">
+    <div className="grid gap-3" data-story-timeline="">
       {cards()}
       {scenes.map((scene, index) => {
         const key = storyProjectionStepKey(scene);
@@ -232,9 +234,39 @@ export function StoryScriptView({
           onComment: onComment && ((field) => onComment(scene, field)),
           onDispute: onDispute && ((field) => onDispute(scene, field)),
         };
+        const blockingDiagnostics = renderDiagnostics?.(scene, true);
         const needsDecision = assumptionsByScene
           .get(scene)
           ?.some(({ status }) => status === 'ai_assumed');
+        const actions = open && (
+          <div
+            className="flex min-w-0 flex-wrap items-center gap-1"
+            onFocusCapture={onInteraction}
+          >
+            <StoryFieldReview
+              scene={scene}
+              selectedField={selectedField}
+              onComment={
+                onComment &&
+                ((name, immediate) => onComment(scene, name, immediate))
+              }
+              onQuestion={onQuestion && ((name) => onQuestion(scene, name))}
+              onDispute={onDispute && ((name) => onDispute(scene, name))}
+            />
+            {onComment && (
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-label="添加修改意见"
+                onClick={() => onComment(scene)}
+              >
+                <MessageSquare aria-hidden="true" className="size-3.5" />{' '}
+                修改意见
+              </Button>
+            )}
+            {renderDiagnostics?.(scene, false)}
+          </div>
+        );
         return (
           <Fragment key={key}>
             {act && act !== previousAct && (
@@ -244,145 +276,156 @@ export function StoryScriptView({
                 {act.instanceLabel ? ` · ${act.instanceLabel}` : ''}
               </h3>
             )}
-            <Card
-              asChild
-              elevation="story"
-              className="scroll-mt-3 aria-[current=step]:border-primary/40"
+            <div
+              className={cn(
+                'relative ps-[42px]',
+                index < scenes.length - 1 &&
+                  "before:absolute before:start-[14px] before:top-[30px] before:h-[calc(100%+12px)] before:border-s before:border-border before:content-['']",
+              )}
             >
-              <section
-                data-story-step={scene.stepIndex}
-                data-story-step-key={key}
-                tabIndex={-1}
-                aria-current={
-                  currentStep === scene.stepIndex ? 'step' : undefined
-                }
+              <span
+                aria-hidden="true"
+                data-story-step-index=""
+                className={cn(
+                  'absolute start-0 top-[15px] grid size-[29px] place-items-center rounded-full border border-border bg-surface font-mono text-[11px] font-semibold tabular-nums text-muted-foreground ring-4 ring-background',
+                  currentStep === scene.stepIndex &&
+                    'border-primary bg-primary text-primary-foreground ring-accent',
+                )}
               >
-                <PictogramSentenceRow
-                  scene={scene}
-                  open={open}
-                  contentId={id}
-                  needsDecision={needsDecision}
-                  changed={
-                    diff?.addedStepKeys.has(key) || diff?.modifiedSteps.has(key)
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <Card
+                asChild
+                elevation="story"
+                className="scroll-mt-3 rounded-[10px] aria-[current=step]:border-primary/65 aria-[current=step]:ring-2 aria-[current=step]:ring-accent"
+              >
+                <section
+                  data-story-step={scene.stepIndex}
+                  data-story-step-key={key}
+                  tabIndex={-1}
+                  aria-current={
+                    currentStep === scene.stepIndex ? 'step' : undefined
                   }
-                  disputeCount={disputeCounts?.get(scene.stepIndex)?.length}
-                  onRename={onRename}
-                  editActivity={projection.source === 'authored'}
-                  buttonRef={
-                    activeStep === scene.stepIndex ? activeSummary : undefined
-                  }
-                  onToggle={() => {
-                    onInteraction?.();
-                    setCollapsed(open ? scene.stepIndex : undefined);
-                    if (!open && activeStep !== scene.stepIndex)
-                      onActiveStep?.(scene.stepIndex);
-                  }}
-                />
-                {renderDiagnostics?.(scene)}
-                <DisclosureContent id={id} open={open} unmount>
-                  <div className="space-y-2 px-2.5 pb-2.5">
-                    {cards(scene)}
-                    {renderDisputes?.(scene)}
-                    {frontier !== undefined &&
-                      scene.acceptanceStatus === 'waiting_upstream' &&
-                      !scene.gapSlots?.length && (
-                        <p className="text-muted-foreground">
-                          本步已就绪，等待前序第 {frontier}{' '}
-                          步补齐后即可一并交付。
-                        </p>
+                >
+                  <PictogramSentenceRow
+                    scene={scene}
+                    open={open}
+                    contentId={id}
+                    needsDecision={needsDecision}
+                    blocked={!!blockingDiagnostics}
+                    changed={
+                      diff?.addedStepKeys.has(key) ||
+                      diff?.modifiedSteps.has(key)
+                    }
+                    disputeCount={disputeCounts?.get(scene.stepIndex)?.length}
+                    onRename={onRename}
+                    editActivity={projection.source === 'authored'}
+                    buttonRef={
+                      activeStep === scene.stepIndex ? activeSummary : undefined
+                    }
+                    onToggle={() => {
+                      onInteraction?.();
+                      setCollapsed(open ? scene.stepIndex : undefined);
+                      if (!open && activeStep !== scene.stepIndex)
+                        onActiveStep?.(scene.stepIndex);
+                    }}
+                  />
+                  <DisclosureContent id={id} open={open} unmount>
+                    <div className="space-y-2 px-[18px] pb-4">
+                      {blockingDiagnostics}
+                      {cards(scene)}
+                      {renderDisputes?.(scene)}
+                      {frontier !== undefined &&
+                        scene.acceptanceStatus === 'waiting_upstream' &&
+                        !scene.gapSlots?.length && (
+                          <p className="text-muted-foreground">
+                            本步已就绪，等待前序第 {frontier}{' '}
+                            步补齐后即可一并交付。
+                          </p>
+                        )}
+                      {modelingGaps.length > 0 && (
+                        <div
+                          role="group"
+                          aria-label="模型规范缺口"
+                          className="grid gap-2"
+                        >
+                          {modelingGaps.map((slot) => (
+                            <Button
+                              key={slot.slotId}
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              className="h-auto justify-start whitespace-normal text-start"
+                              disabled={!onGapSlot}
+                              onClick={() => onGapSlot?.(slot)}
+                            >
+                              {slot.label} · 澄清
+                            </Button>
+                          ))}
+                        </div>
                       )}
-                    {modelingGaps.length > 0 && (
-                      <div
-                        role="group"
-                        aria-label="模型规范缺口"
-                        className="grid gap-2"
-                      >
-                        {modelingGaps.map((slot) => (
-                          <Button
-                            key={slot.slotId}
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            className="h-auto justify-start whitespace-normal text-start"
-                            disabled={!onGapSlot}
-                            onClick={() => onGapSlot?.(slot)}
-                          >
-                            {slot.label} · 澄清
-                          </Button>
-                        ))}
-                      </div>
-                    )}
-                    <StoryLensSlot
-                      engineering={!!engineering}
-                      selectedField={selectedField}
-                      trace={engineeringTrace}
-                      onTraceComplete={() => setTrace(undefined)}
-                      business={
-                        <StorySceneSheet
-                          scene={scene}
-                          compact
-                          sharedModelingGaps
-                          engineering
-                          diff={diff?.modifiedSteps.get(key)}
-                          added={diff?.addedStepKeys.has(key)}
-                          selectedField={selectedField}
-                          onSelectField={selectField}
-                          onTrace={
-                            onOpenEngineering &&
-                            (() => {
-                              onInteraction?.();
-                              setTrace({ key, field: selectedField });
-                              onOpenEngineering();
-                            })
-                          }
-                          onComment={onComment}
-                          onGapSlot={onGapSlot}
-                          systemFieldsExpanded={
-                            (selectedField === revealField &&
-                              scene.documentCard.systemFields.some(
-                                ({ name }) => name === revealField,
-                              )) ||
-                            (systemFields?.get(sceneKey) ??
-                              !!diff?.modifiedSteps.get(key))
-                          }
-                          onSystemFieldsExpandedChange={(open) =>
-                            onSystemFieldsChange({ sceneKey, open })
-                          }
-                          onQuestion={
-                            onQuestion &&
-                            ((fieldName) => onQuestion(scene, fieldName))
-                          }
-                          onDispute={
-                            onDispute &&
-                            ((fieldName) => onDispute(scene, fieldName))
-                          }
-                        />
-                      }
-                      contract={
-                        open &&
-                        (renderEngineering?.(scene, engineeringNavigation) ?? (
-                          <StepEngineeringXRay
+                      <StoryLensSlot
+                        engineering={!!engineering}
+                        selectedField={selectedField}
+                        trace={engineeringTrace}
+                        onTraceComplete={() => setTrace(undefined)}
+                        business={
+                          <StorySceneSheet
                             scene={scene}
-                            inLens
-                            {...engineeringNavigation}
+                            compact
+                            sharedModelingGaps
+                            engineering
+                            diff={diff?.modifiedSteps.get(key)}
+                            added={diff?.addedStepKeys.has(key)}
+                            selectedField={selectedField}
+                            onSelectField={selectField}
+                            onTrace={
+                              onOpenEngineering &&
+                              (() => {
+                                onInteraction?.();
+                                setTrace({ key, field: selectedField });
+                                onOpenEngineering();
+                              })
+                            }
+                            onGapSlot={onGapSlot}
+                            systemFieldsExpanded={
+                              (selectedField === revealField &&
+                                scene.documentCard.systemFields.some(
+                                  ({ name }) => name === revealField,
+                                )) ||
+                              (systemFields?.get(sceneKey) ??
+                                !!diff?.modifiedSteps.get(key))
+                            }
+                            onSystemFieldsExpandedChange={(open) =>
+                              onSystemFieldsChange({ sceneKey, open })
+                            }
                           />
-                        ))
-                      }
-                    />
-                    {onComment && (
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => onComment(scene)}
-                      >
-                        添加修改意见
-                      </Button>
-                    )}
-                    {renderWhatIf?.(scene)}
-                  </div>
-                </DisclosureContent>
-              </section>
-            </Card>
+                        }
+                        contract={
+                          open &&
+                          (renderEngineering?.(
+                            scene,
+                            engineeringNavigation,
+                          ) ?? (
+                            <StepEngineeringXRay
+                              scene={scene}
+                              inLens
+                              {...engineeringNavigation}
+                            />
+                          ))
+                        }
+                      />
+                    </div>
+                    {open &&
+                      (renderWhatIf?.(scene, actions) || (
+                        <footer className="flex min-h-[41px] items-center border-t border-border px-3">
+                          {actions}
+                        </footer>
+                      ))}
+                  </DisclosureContent>
+                </section>
+              </Card>
+            </div>
           </Fragment>
         );
       })}

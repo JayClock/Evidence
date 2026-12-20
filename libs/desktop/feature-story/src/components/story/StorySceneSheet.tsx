@@ -1,7 +1,8 @@
 import { type RenameSemanticTerm } from './SemanticTermChip';
 import { PictogramTerms } from './PictogramSentenceRow';
 import { originLabel, ValueProvenancePopover } from './ValueProvenancePopover';
-import { useRef, type ReactNode } from 'react';
+import { ArrowRight, CodeXml, FileText, Route } from 'lucide-react';
+import { type ReactNode } from 'react';
 import {
   type DocumentCardField,
   type FlowGapSlot,
@@ -16,10 +17,6 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
   cn,
 } from '@evidence/desktop-ui-kit';
 
@@ -29,32 +26,17 @@ function ReceiptFields({
   onSelectField,
   isBreach,
   diff,
-  onComment,
-  onDispute,
-  onQuestion,
 }: {
   fields: readonly DocumentCardField[];
   selectedField?: string;
   onSelectField?: (fieldName: string) => void;
   isBreach: boolean;
   diff?: StoryStepDiff;
-  onComment?: (fieldName: string, immediate?: boolean) => void;
-  onDispute?: (fieldName: string) => void;
-  onQuestion?: (fieldName: string) => void;
 }) {
-  const handoffFocus = useRef<() => void>(undefined);
   return (
-    <dl className="grid gap-1.5">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(112px,100%),1fr))] gap-1">
       {fields.map(
-        ({
-          name,
-          label,
-          value,
-          emphasis,
-          explanation,
-          isReference,
-          origin,
-        }) => {
+        ({ name, label, value, explanation, isReference, origin }) => {
           const change =
             diff && Object.hasOwn(diff.fieldDiffs, name)
               ? diff.fieldDiffs[name]
@@ -62,29 +44,20 @@ function ReceiptFields({
           const caption = (
             <span
               className={cn(
-                'max-w-full whitespace-pre-wrap wrap-anywhere',
-                emphasis === 'number' && 'font-semibold tabular-nums',
-                emphasis === 'highlight' &&
-                  'text-[13px] font-semibold tabular-nums',
-                emphasis === 'highlight' &&
-                  origin === 'derived' &&
-                  isBreach &&
-                  'text-warning',
-                isReference &&
-                  'rounded-md bg-accent px-1.5 py-0.5 text-primary',
+                'whitespace-pre-wrap wrap-anywhere text-[15px] font-semibold tabular-nums text-foreground',
+                origin === 'derived' && 'text-[17px] text-primary',
+                origin === 'derived' && isBreach && 'text-warning',
+                isReference && 'text-primary',
                 change && 'bg-warning-subtle text-warning',
               )}
             >
-              {change?.before && (
+              {change?.before !== undefined && (
                 <>
                   <del className="text-muted-foreground">{change.before}</del>{' '}
                   →{' '}
                 </>
               )}
               {value === '' ? '（空字符串）' : value}
-              {onSelectField && origin === 'derived' && (
-                <span className="ms-1 text-xs text-muted-foreground">派生</span>
-              )}
             </span>
           );
           return (
@@ -93,94 +66,38 @@ function ReceiptFields({
               data-story-field={name}
               tabIndex={-1}
               aria-current={selectedField === name ? 'true' : undefined}
-              className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-2 rounded-sm aria-current:bg-accent"
+              className="relative min-w-0 rounded-md px-2 py-1 aria-current:bg-accent"
             >
-              <dt className="wrap-anywhere text-muted-foreground">{label}</dt>
-              <dd className="flex min-w-0 flex-col items-end gap-0.5 text-right">
-                {onSelectField && (
+              <dt className="flex flex-wrap items-center gap-1 wrap-anywhere text-muted-foreground">
+                {label}
+                {origin === 'derived' && (
+                  <span className="font-serif text-primary" title="规则派生">
+                    ƒₓ
+                  </span>
+                )}
+                {explanation && origin === 'referenced' && (
+                  <ValueProvenancePopover
+                    label={label}
+                    origin={origin}
+                    explanation={explanation}
+                  />
+                )}
+              </dt>
+              <dd>
+                {onSelectField ? (
                   <Button
                     size="xs"
                     variant="ghost"
-                    className="h-auto max-w-full whitespace-normal px-1"
+                    className="h-auto max-w-full justify-start px-0 text-start whitespace-normal before:absolute before:inset-0 before:rounded-md before:content-['']"
+                    aria-label={`${label} ${value === '' ? '（空字符串）' : value}`}
                     aria-pressed={selectedField === name}
                     onClick={() => onSelectField(name)}
                   >
                     {caption}
                   </Button>
+                ) : (
+                  caption
                 )}
-                <span className="flex items-center gap-1">
-                  {onComment || onDispute || onQuestion ? (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="ghost"
-                          className="h-auto max-w-full whitespace-normal px-1"
-                          aria-label={`审阅字段 ${label}`}
-                        >
-                          {onSelectField ? '审阅' : caption}
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent
-                        onCloseAutoFocus={(event) => {
-                          const action = handoffFocus.current;
-                          handoffFocus.current = undefined;
-                          if (action) {
-                            event.preventDefault();
-                            action();
-                          }
-                        }}
-                      >
-                        {onComment && (
-                          <>
-                            <DropdownMenuItem onSelect={() => onComment(name)}>
-                              提修改意见
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onSelect={() => onComment(name, true)}
-                            >
-                              直接让 AI 修改此字段
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                        {onQuestion && (
-                          <DropdownMenuItem
-                            onSelect={() => {
-                              handoffFocus.current = () => onQuestion(name);
-                            }}
-                          >
-                            询问此字段
-                          </DropdownMenuItem>
-                        )}
-                        {onDispute && (
-                          <DropdownMenuItem
-                            onSelect={() => {
-                              handoffFocus.current = () => onDispute(name);
-                            }}
-                          >
-                            发起争议质询
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  ) : (
-                    <ValueProvenancePopover
-                      label={label}
-                      origin={origin}
-                      explanation={explanation}
-                    >
-                      {onSelectField ? undefined : caption}
-                    </ValueProvenancePopover>
-                  )}
-                  {explanation && (onComment || onDispute || onQuestion) && (
-                    <ValueProvenancePopover
-                      label={label}
-                      origin={origin}
-                      explanation={explanation}
-                    />
-                  )}
-                </span>
               </dd>
             </div>
           );
@@ -198,15 +115,12 @@ export const StorySceneSheet = ({
   engineering = true,
   added,
   diff,
-  onComment,
   actions,
   onTrace,
   sharedModelingGaps = false,
   systemFieldsExpanded,
   onSystemFieldsExpandedChange,
   onGapSlot,
-  onDispute,
-  onQuestion,
   onRename,
   editActivity,
 }: {
@@ -217,16 +131,9 @@ export const StorySceneSheet = ({
   engineering?: boolean;
   added?: boolean;
   diff?: StoryStepDiff;
-  onComment?: (
-    scene: StoryScene,
-    fieldName?: string,
-    immediate?: boolean,
-  ) => void;
   actions?: ReactNode;
   onTrace?: () => void;
   sharedModelingGaps?: boolean;
-  onDispute?: (fieldName: string) => void;
-  onQuestion?: (fieldName: string) => void;
   onRename?: RenameSemanticTerm;
   editActivity?: boolean;
   systemFieldsExpanded?: boolean;
@@ -234,7 +141,6 @@ export const StorySceneSheet = ({
   onGapSlot?: (slot: FlowGapSlot) => void;
 }) => {
   const { activity, documentCard, timing, narrative } = scene;
-  const timingHandoff = useRef<() => void>(undefined);
   const { isBreach, submittedFields, systemFields, submittedBy } = documentCard;
   const fields = [...submittedFields, ...systemFields];
   const activeField = fields.find(({ name }) => name === selectedField);
@@ -245,28 +151,43 @@ export const StorySceneSheet = ({
     onSelectField && narrative.status === 'baseline'
       ? narrative.prose.replace(`${timing.displayDate}，`, '')
       : narrative.prose;
-  const showTiming =
-    !onSelectField ||
-    ![...submittedFields, ...(systemFieldsExpanded ? systemFields : [])].some(
-      ({ value }) => value === timing.displayDate,
-    );
+  const fieldsAtStoryTime = timing.rawIso
+    ? fields.filter(({ rawValue }) => rawValue === timing.rawIso)
+    : [];
+  const [matchingTime] = fieldsAtStoryTime;
+  const timingField =
+    fieldsAtStoryTime.length === 1 &&
+    matchingTime &&
+    !(diff && Object.hasOwn(diff.fieldDiffs, matchingTime.name))
+      ? matchingTime
+      : undefined;
+  const timeFieldName = timingField?.name ?? 'asOf';
   const timeText = [timing.displayDate, timing.relativeTime]
     .filter(Boolean)
     .join(' · ');
-  const hasSystemFields = systemFields.length > 0;
+  const submitted = submittedFields.filter((field) => field !== timingField);
+  const derived = compact
+    ? systemFields.filter(
+        (field) => field !== timingField && field.origin === 'derived',
+      )
+    : [];
+  const otherSystemFields = systemFields.filter(
+    (field) => field !== timingField && !derived.includes(field),
+  );
+  const primaryFields = [
+    ...submitted.filter(({ rawValue }) => typeof rawValue === 'string'),
+    ...submitted.filter(({ rawValue }) => typeof rawValue !== 'string'),
+    ...derived,
+  ];
   const slots = scene.gapSlots ?? [];
   const acceptance =
-    engineering && scene.acceptanceStatus
+    !compact && engineering && scene.acceptanceStatus
       ? ACCEPTANCE_STATUS_LABELS[scene.acceptanceStatus]
       : undefined;
   const modelingSlots = engineering
     ? slots.filter(({ category }) => category === 'modeling')
     : [];
   const exampleSlots = slots.filter(({ category }) => category === 'example');
-  const reviewField =
-    onComment &&
-    ((field: string, immediate?: boolean) =>
-      onComment(scene, field, immediate));
   const deletedFields =
     diff &&
     Object.entries(diff.fieldDiffs).filter(
@@ -279,109 +200,54 @@ export const StorySceneSheet = ({
   return (
     <Card
       className={cn(
-        'flex flex-col gap-3 p-3 shadow-story-card',
+        'flex flex-col gap-4 p-3 text-[13px] shadow-story-card',
         compact && !added && !diff && 'border-0 p-0 shadow-none',
         added
           ? 'border-s-4 border-s-success'
           : diff && 'border-s-4 border-s-warning',
       )}
     >
-      <header className="flex flex-col gap-1">
-        {!compact && (
-          <h3 className="text-sm font-semibold">
-            <PictogramTerms
-              scene={scene}
-              onRename={onRename}
-              editActivity={editActivity}
-              showParties
-            />
-          </h3>
-        )}
-        {scene.prerequisiteAlias && (
-          <div className="flex flex-wrap items-baseline gap-1.5">
-            <Badge variant="outline">{scene.prerequisiteAlias}</Badge>
-            {scene.instanceLabel && (
-              <span className="text-muted-foreground">
-                {scene.instanceLabel}
-              </span>
-            )}
-          </div>
-        )}
-        {((showTiming && (timing.rawIso || !onSelectField)) ||
-          onDispute ||
-          onQuestion) && (
-          <div
-            className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
-            data-story-field="asOf"
-            tabIndex={-1}
-          >
-            {showTiming && onSelectField && timing.rawIso ? (
-              <Button
-                size="xs"
-                variant="ghost"
-                aria-pressed={selectedField === 'asOf'}
-                onClick={() => onSelectField('asOf')}
-              >
-                <time dateTime={timing.rawIso}>{timeText}</time>
-              </Button>
-            ) : (
-              showTiming &&
-              !onDispute &&
-              !onQuestion && <time dateTime={timing.rawIso}>{timeText}</time>
-            )}
-            {(onDispute || onQuestion) && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    aria-label="审阅字段 演练时点"
-                  >
-                    {onSelectField ? '审阅' : timeText}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  onCloseAutoFocus={(event) => {
-                    const action = timingHandoff.current;
-                    timingHandoff.current = undefined;
-                    if (action) {
-                      event.preventDefault();
-                      action();
-                    }
-                  }}
-                >
-                  {onQuestion && (
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        timingHandoff.current = () => onQuestion('asOf');
-                      }}
-                    >
-                      询问此字段
-                    </DropdownMenuItem>
-                  )}
-                  {onDispute && (
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        timingHandoff.current = () => onDispute('asOf');
-                      }}
-                    >
-                      发起争议质询
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </div>
-        )}
-        {added && <Badge variant="outline">本轮新增</Badge>}
-        {diff?.narrationChanged && <Badge variant="outline">旁白已修改</Badge>}
-        {acceptance && (
-          <Badge variant={acceptance.variant}>{acceptance.label}</Badge>
-        )}
-      </header>
+      {(!compact ||
+        scene.prerequisiteAlias ||
+        added ||
+        diff?.narrationChanged ||
+        (acceptance && scene.acceptanceStatus !== 'compiled')) && (
+        <header className="flex flex-wrap items-center gap-1">
+          {!compact && (
+            <h3 className="text-sm font-semibold">
+              <PictogramTerms
+                scene={scene}
+                onRename={onRename}
+                editActivity={editActivity}
+                showParties
+              />
+            </h3>
+          )}
+          {scene.prerequisiteAlias && (
+            <div className="flex flex-wrap items-baseline gap-1.5">
+              <Badge variant="outline">{scene.prerequisiteAlias}</Badge>
+              {scene.instanceLabel && (
+                <span className="text-muted-foreground">
+                  {scene.instanceLabel}
+                </span>
+              )}
+            </div>
+          )}
+          {added && <Badge variant="outline">本轮新增</Badge>}
+          {diff?.narrationChanged && (
+            <Badge variant="outline">旁白已修改</Badge>
+          )}
+          {acceptance && scene.acceptanceStatus !== 'compiled' && (
+            <Badge variant={acceptance.variant}>{acceptance.label}</Badge>
+          )}
+        </header>
+      )}
       <article aria-label="本幕叙事" className="flex flex-col gap-2">
         {prose.split(/\r?\n\s*\r?\n/u).map((paragraph, i) => (
-          <p key={i} className="whitespace-pre-wrap break-words leading-6">
+          <p
+            key={i}
+            className="whitespace-pre-wrap wrap-anywhere leading-[1.8] text-secondary-foreground"
+          >
             {paragraph}
           </p>
         ))}
@@ -394,72 +260,128 @@ export const StorySceneSheet = ({
         )}
       >
         <article aria-label="业务单据">
-          <header className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-b border-border bg-surface px-3 py-2">
-            <h4 className="min-w-0 flex-[1_1_9rem] wrap-anywhere font-semibold">
-              《{documentCard.title}》
-              {activity.workObject.playedRoles.length > 0 && (
-                <span className="font-normal text-muted-foreground">
-                  （扮演
-                  {activity.workObject.playedRoles
-                    .map((role) => `《${role.roleLabel}》`)
-                    .join('、')}
-                  ）
-                </span>
-              )}
-              {documentCard.referenceCode && (
-                <span className="font-normal text-muted-foreground tabular-nums">
-                  {' '}
-                  · {documentCard.referenceCode}
-                </span>
-              )}
-            </h4>
-            <Badge
-              variant={
-                isBreach || modelingSlots.length
-                  ? 'warning'
-                  : exampleSlots.length
-                    ? 'outline'
-                    : 'success'
-              }
-              className="ml-auto max-w-full whitespace-normal wrap-anywhere"
+          <header className="flex min-h-[43px] flex-wrap items-center gap-x-2 gap-y-1 border-b border-dashed border-border px-3.5 py-1.5 text-xs">
+            <h4
+              className="flex min-w-0 items-center gap-2 wrap-anywhere font-semibold"
+              title={documentCard.title}
             >
-              {!engineering &&
-              slots.some(({ category }) => category === 'modeling')
-                ? timing.rawIso
-                  ? '模拟演练'
-                  : '待补示例单据'
-                : documentCard.statusLabel}
-            </Badge>
+              <FileText
+                aria-hidden="true"
+                className="size-3.5 shrink-0 text-primary"
+              />
+              <span>
+                {compact ? (
+                  <>
+                    <span aria-hidden="true">凭证示例</span>
+                    <span className="sr-only">《{documentCard.title}》</span>
+                  </>
+                ) : (
+                  `《${documentCard.title}》`
+                )}
+                {documentCard.referenceCode && (
+                  <span className="font-normal text-muted-foreground tabular-nums">
+                    {' '}
+                    · {documentCard.referenceCode}
+                  </span>
+                )}
+                {activity.workObject.playedRoles.length > 0 && (
+                  <span className="wrap-anywhere text-muted-foreground">
+                    （扮演
+                    {activity.workObject.playedRoles
+                      .map(({ roleLabel }) => `《${roleLabel}》`)
+                      .join('、')}
+                    ）
+                  </span>
+                )}
+              </span>
+            </h4>
+            {!compact ||
+            isBreach ||
+            modelingSlots.length > 0 ||
+            exampleSlots.length > 0 ? (
+              <Badge
+                variant={
+                  isBreach || modelingSlots.length
+                    ? 'warning'
+                    : exampleSlots.length
+                      ? 'outline'
+                      : 'success'
+                }
+              >
+                {!engineering &&
+                slots.some(({ category }) => category === 'modeling')
+                  ? timing.rawIso
+                    ? '模拟演练'
+                    : '待补示例单据'
+                  : documentCard.statusLabel}
+              </Badge>
+            ) : (
+              <span className="sr-only">{documentCard.statusLabel}</span>
+            )}
+            {timing.rawIso && (
+              <div
+                data-story-field={timeFieldName}
+                tabIndex={-1}
+                aria-current={
+                  selectedField === timeFieldName ? 'true' : undefined
+                }
+                className="ms-auto text-muted-foreground tabular-nums"
+              >
+                {timingField && (
+                  <span
+                    data-story-field="asOf"
+                    tabIndex={-1}
+                    className="sr-only"
+                  >
+                    演练时点
+                  </span>
+                )}
+                {onSelectField ? (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="h-auto px-1 whitespace-normal"
+                    title={timingField?.label}
+                    aria-label={
+                      timingField
+                        ? `${timingField.label} ${timeText}`
+                        : undefined
+                    }
+                    aria-pressed={selectedField === timeFieldName}
+                    onClick={() => onSelectField(timeFieldName)}
+                  >
+                    <time dateTime={timing.rawIso}>{timeText}</time>
+                  </Button>
+                ) : (
+                  <time dateTime={timing.rawIso}>{timeText}</time>
+                )}
+              </div>
+            )}
           </header>
-          {submittedFields.length > 0 && (
-            <div className="grid gap-2 px-3 py-2">
-              {hasSystemFields && (
-                <h5 className="font-semibold">
-                  本次提交内容{submittedBy && `（${submittedBy}）`}
-                </h5>
-              )}
+          {primaryFields.length > 0 && (
+            <div className="grid min-h-[103px] content-center px-1.5 py-3">
+              <h5 className="sr-only">
+                本次提交内容{submittedBy && `（${submittedBy}）`}
+              </h5>
               <ReceiptFields
-                fields={submittedFields}
+                fields={primaryFields}
                 selectedField={selectedField}
                 onSelectField={onSelectField}
                 isBreach={isBreach}
                 diff={diff}
-                onComment={reviewField}
-                onDispute={onDispute}
-                onQuestion={onQuestion}
               />
             </div>
           )}
-          {hasSystemFields && (
+          {otherSystemFields.length > 0 && (
             <Collapsible
               open={systemFieldsExpanded}
               defaultOpen={!compact || !!diff}
               onOpenChange={onSystemFieldsExpandedChange}
-              className="border-t border-dashed border-border bg-surface px-3 py-2"
+              className="border-t border-dashed border-border px-3.5 py-2"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <h5 className="font-medium text-muted-foreground">
-                  系统自动核定 / 带出（{systemFields.length} 项）
+                  系统自动核定 / 带出（{otherSystemFields.length} 项）
                 </h5>
                 <CollapsibleTrigger asChild>
                   <Button size="xs" variant="ghost">
@@ -473,20 +395,17 @@ export const StorySceneSheet = ({
               </div>
               <CollapsibleContent className="pt-1.5">
                 <ReceiptFields
-                  fields={systemFields}
+                  fields={otherSystemFields}
                   selectedField={selectedField}
                   onSelectField={onSelectField}
                   isBreach={isBreach}
                   diff={diff}
-                  onComment={reviewField}
-                  onDispute={onDispute}
-                  onQuestion={onQuestion}
                 />
               </CollapsibleContent>
             </Collapsible>
           )}
-          {!submittedFields.length && !hasSystemFields && (
-            <p className="px-3 py-2 text-muted-foreground">
+          {!fields.length && (
+            <p className="px-3.5 py-2 text-muted-foreground">
               {scene.acceptanceStatus === 'compiled' &&
               activity.workObject.entityKind === 'contract'
                 ? '本步仅确认签署，无额外填报明细。'
@@ -552,38 +471,53 @@ export const StorySceneSheet = ({
               )}
             </div>
           )}
+          {onSelectField && (
+            <div className="flex min-h-[39px] items-start gap-2 border-t border-border bg-surface px-3.5 py-2.5 text-xs text-secondary-foreground">
+              {keyRule && (
+                <span aria-hidden="true" className="font-serif text-primary">
+                  ƒₓ
+                </span>
+              )}
+              <p aria-live="polite" className="min-w-0 flex-1 wrap-anywhere">
+                {activeField
+                  ? `${activeField.label} · 来源：${activeField.explanation ?? originLabel[activeField.origin]}${activeField.unit ? ` · 单位：${activeField.unit}` : ''}`
+                  : selectedField === 'asOf'
+                    ? '演练时点 · 来源：本步样例记录，按记录时区展示'
+                    : (keyRule?.explanation ??
+                      '凭证按本步样例与前置单据展示。')}
+              </p>
+              {activeField && (
+                <ValueProvenancePopover
+                  label={activeField.label}
+                  origin={activeField.origin}
+                  explanation={activeField.explanation}
+                />
+              )}
+            </div>
+          )}
         </article>
       </Card>
       {onSelectField && (
-        <footer className="grid gap-2">
-          <p
-            aria-live="polite"
-            className="h-10 overflow-auto wrap-anywhere text-xs leading-5 text-muted-foreground"
-          >
-            {activeField
-              ? `${activeField.label} · 来源：${activeField.explanation ?? originLabel[activeField.origin]}${activeField.unit ? ` · 单位：${activeField.unit}` : ''}`
-              : selectedField === 'asOf'
-                ? '演练时点 · 来源：本步样例记录，按记录时区展示'
-                : (keyRule?.explanation ?? '凭证按本步样例与前置单据展示。')}
+        <div className="flex min-h-control-xs flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <p className="flex min-w-0 items-center gap-2 wrap-anywhere">
+            <Route aria-hidden="true" className="size-3.5 shrink-0" />
+            {scene.expectation
+              ? `下一步：${scene.expectation.assignedToRoleLabel}办理《${scene.expectation.expectedWorkObject}》`
+              : '故事已结束'}
           </p>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <p className="min-w-0 wrap-anywhere">
-              {scene.expectation
-                ? `下一步 · ${scene.expectation.assignedToRoleLabel}办理《${scene.expectation.expectedWorkObject}》`
-                : '故事已结束'}
-            </p>
-            {onTrace && (
-              <Button
-                size="xs"
-                variant="outline"
-                className="min-w-20"
-                onClick={onTrace}
-              >
-                {selectedField ? '追溯字段' : '查看契约'}
-              </Button>
-            )}
-          </div>
-        </footer>
+          {onTrace && (
+            <Button
+              size="xs"
+              variant="ghost"
+              className="ms-auto px-0 text-primary"
+              onClick={onTrace}
+            >
+              <CodeXml aria-hidden="true" className="size-3.5" />
+              {selectedField ? '追溯字段' : '查看契约'}
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Button>
+          )}
+        </div>
       )}
       {actions}
     </Card>

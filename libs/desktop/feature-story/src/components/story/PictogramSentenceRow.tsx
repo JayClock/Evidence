@@ -1,4 +1,10 @@
-import { ArrowRight, ChevronRight } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  CircleCheck,
+  FileText,
+  UserRound,
+} from 'lucide-react';
 import type { Ref } from 'react';
 import { storyRoleLabel, type StoryScene } from '@evidence/model-core';
 import { ACCEPTANCE_STATUS_LABELS, Badge, cn } from '@evidence/desktop-ui-kit';
@@ -9,6 +15,7 @@ export function PictogramSentenceRow({
   open,
   contentId,
   needsDecision,
+  blocked,
   changed,
   disputeCount,
   buttonRef,
@@ -20,6 +27,7 @@ export function PictogramSentenceRow({
   open: boolean;
   contentId: string;
   needsDecision?: boolean;
+  blocked?: boolean;
   changed?: boolean;
   disputeCount?: number;
   buttonRef?: Ref<HTMLButtonElement>;
@@ -27,10 +35,10 @@ export function PictogramSentenceRow({
   onRename?: RenameSemanticTerm;
   editActivity?: boolean;
 }) {
-  const { narrative, stepIndex, timing, acceptanceStatus } = scene;
+  const { narrative, acceptanceStatus } = scene;
   const status = acceptanceStatus && ACCEPTANCE_STATUS_LABELS[acceptanceStatus];
   return (
-    <div className="relative flex flex-wrap items-center gap-1.5 rounded-[9px] px-2.5 py-2 text-xs hover:bg-muted/50">
+    <div className="relative flex flex-wrap items-center min-h-[58px] gap-x-2 gap-y-1 rounded-[inherit] px-[17px] py-2 text-[13px] hover:bg-muted/50">
       <button
         ref={buttonRef}
         type="button"
@@ -41,30 +49,21 @@ export function PictogramSentenceRow({
         onClick={onToggle}
         className="absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-primary"
       />
-      <span
-        aria-hidden="true"
-        className={cn(
-          'flex size-[22px] shrink-0 items-center justify-center rounded-full bg-muted font-semibold text-muted-foreground tabular-nums',
-          open && 'bg-primary text-primary-foreground',
-        )}
-      >
-        {stepIndex}
-      </span>
       <PictogramTerms
         scene={scene}
         onRename={onRename}
         editActivity={editActivity}
+        timeline
       />
-      {!open && status && (
-        <Badge variant={status.variant}>{status.label}</Badge>
-      )}
-      {!open && timing.rawIso && (
-        <time
-          className="text-muted-foreground tabular-nums"
-          dateTime={timing.rawIso}
-        >
-          {timing.displayDate}
-        </time>
+      {blocked ? (
+        <Badge variant="warning">交付阻断</Badge>
+      ) : acceptanceStatus === 'compiled' ? (
+        <span className="shrink-0 text-success" title={status?.label}>
+          <CircleCheck aria-hidden="true" className="size-3.5" />
+          <span className="sr-only">{status?.label}</span>
+        </span>
+      ) : (
+        status && <Badge variant={status.variant}>{status.label}</Badge>
       )}
       {needsDecision && (
         <Badge
@@ -76,11 +75,11 @@ export function PictogramSentenceRow({
       )}
       {changed && <Badge variant="outline">本轮变化</Badge>}
       {!!disputeCount && <Badge variant="warning">争议 {disputeCount}</Badge>}
-      <ChevronRight
+      <ChevronDown
         aria-hidden="true"
         className={cn(
           'size-3.5 text-muted-foreground motion-safe:transition-[rotate] duration-(--duration-disclosure) ease-(--ease-enter)',
-          open && 'rotate-90',
+          open && 'rotate-180',
         )}
       />
     </div>
@@ -92,9 +91,11 @@ export function PictogramTerms({
   onRename,
   showParties = false,
   editActivity = false,
+  timeline = false,
 }: {
   scene: StoryScene;
   showParties?: boolean;
+  timeline?: boolean;
   editActivity?: boolean;
   onRename?: RenameSemanticTerm;
 }) {
@@ -106,11 +107,18 @@ export function PictogramTerms({
     />
   );
   return (
-    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+    <span
+      className={cn(
+        'flex min-w-0 flex-1 flex-wrap items-center',
+        timeline ? 'gap-x-2 gap-y-1' : 'gap-1',
+      )}
+    >
       <SemanticTermChip
         label={actor.roleLabel}
         caption={showParties ? storyRoleLabel(actor) : undefined}
         tone="role"
+        icon={timeline ? UserRound : undefined}
+        sentence={timeline}
         target={
           actor.roleId ? { kind: 'entity', entityId: actor.roleId } : undefined
         }
@@ -119,6 +127,8 @@ export function PictogramTerms({
       <SemanticTermChip
         label={verb}
         tone="context"
+        plain={timeline}
+        sentence={timeline}
         target={
           editActivity && scene.storyId
             ? { kind: 'activity', storyId: scene.storyId, stepId: scene.stepId }
@@ -126,11 +136,13 @@ export function PictogramTerms({
         }
         onRename={onRename}
       />
-      {arrow}
+      {!timeline && arrow}
       <SemanticTermChip
         label={workObject.entityLabel}
-        caption={`《${workObject.entityLabel}》`}
-        tone={workObject.entityKind === 'evidence' ? 'role' : 'evidence'}
+        caption={timeline ? undefined : `《${workObject.entityLabel}》`}
+        tone="evidence"
+        icon={timeline ? FileText : undefined}
+        sentence={timeline}
         target={{ kind: 'entity', entityId: workObject.entityId }}
         onRename={onRename}
       />
@@ -142,6 +154,8 @@ export function PictogramTerms({
             label={recipient.roleLabel}
             caption={showParties ? storyRoleLabel(recipient) : undefined}
             tone="role"
+            plain={timeline}
+            sentence={timeline}
             target={{ kind: 'entity', entityId: recipient.roleId }}
             onRename={onRename}
           />

@@ -173,8 +173,14 @@ it('traces a derived receipt amount through the contract and leaves it out of th
   await selectCanvasFlow(/直接签约/);
   const stage = await screen.findByRole('region', { name: '业务故事' });
   const receipt = within(stage).getByRole('article', { name: '业务单据' });
-  const system = within(receipt).getByRole('button', { name: /核对|收起/ });
-  if (system.getAttribute('aria-expanded') !== 'true') fireEvent.click(system);
+  expect(
+    Array.from(receipt.querySelectorAll('dl [data-story-field]'), (cell) =>
+      cell.getAttribute('data-story-field'),
+    ),
+  ).toEqual(['sku', 'quantity', 'unit_price_minor', 'total_amount_minor']);
+  expect(
+    within(receipt).getByRole('time').closest('header'),
+  ).toBeInTheDocument();
   const field = receipt.querySelector(
     '[data-story-field="total_amount_minor"]',
   );
@@ -269,7 +275,7 @@ it('locks a derived request field from the central contract and supports undo', 
   );
   const field = () =>
     contract.getByText('due_at', { exact: true }).closest('tr')!;
-  expect(field()).toHaveTextContent('服务端派生');
+  expect(field()).toHaveTextContent('规则计算');
   fireEvent.click(within(field()).getByRole('button', { name: '应交时间' }));
   const lock = await contract.findByRole('button', { name: '设为入参' });
   expect(
@@ -301,11 +307,11 @@ it('locks a derived request field from the central contract and supports undo', 
       .entities.find((entity) => entity.id === id)
       ?.attributes?.find(({ name }) => name === 'due_at'),
   ).toMatchObject({ source: { kind: 'fact' } });
-  await waitFor(() => expect(field()).toHaveTextContent('调用方入参'));
+  await waitFor(() => expect(field()).toHaveTextContent('请求传入'));
   expect(contract.getByRole('button', { name: '设为入参' })).toBeDisabled();
   fireEvent.keyDown(window, { key: 'z', metaKey: true });
   await waitFor(() => expect(saved()).toEqual(document));
-  await waitFor(() => expect(field()).toHaveTextContent('服务端派生'));
+  await waitFor(() => expect(field()).toHaveTextContent('规则计算'));
 });
 
 const exampleCli = {
@@ -946,8 +952,9 @@ describe('Editor modeling and patch review', () => {
     const stage = within(
       await screen.findByRole('region', { name: '业务故事' }),
     );
+    fireEvent.click(await stage.findByRole('button', { name: '字段审阅' }));
     fireEvent.keyDown(
-      await stage.findByRole('button', { name: '审阅字段 演练时点' }),
+      await screen.findByRole('button', { name: '审阅字段 演练时点' }),
       { key: 'ArrowDown' },
     );
     fireEvent.click(
@@ -965,8 +972,9 @@ describe('Editor modeling and patch review', () => {
     expect(
       await inline.findByRole('article', { name: dispute.title }),
     ).toBeVisible();
+    fireEvent.click(stage.getByRole('button', { name: '字段审阅' }));
     fireEvent.keyDown(
-      stage.getByRole('button', { name: '审阅字段 演练时点' }),
+      screen.getByRole('button', { name: '审阅字段 演练时点' }),
       { key: 'ArrowDown' },
     );
     fireEvent.click(
@@ -1176,27 +1184,28 @@ describe('Editor modeling and patch review', () => {
       }),
     );
     expect(script.getByRole('button', { name: '对比变化点' })).toBeVisible();
-    const submitComment = (text: string) => {
-      fireEvent.change(script.getByRole('textbox'), {
+    const submitComment = async (text: string) => {
+      fireEvent.change(await script.findByRole('textbox'), {
         target: { value: text },
       });
       fireEvent.click(script.getByRole('button', { name: '保存修改意见' }));
     };
     fireEvent.click(script.getAllByRole('button', { name: '添加修改意见' })[0]);
-    submitComment('双方已核对签约内容。');
+    await submitComment('双方已核对签约内容。');
     const receiptStep = screen
       .getByRole('region', { name: '业务故事' })
       .querySelector('[data-story-step="3"] [data-story-step-toggle]');
     if (!receiptStep) throw new Error('Missing receipt step');
     fireEvent.click(receiptStep);
-    const receiptField = script.getByRole('button', {
+    fireEvent.click(script.getByRole('button', { name: '字段审阅' }));
+    const receiptField = screen.getByRole('button', {
       name: /审阅字段.*确认金额/,
     });
     fireEvent.keyDown(receiptField, { key: 'Enter' });
     fireEvent.click(
       await screen.findByRole('menuitem', { name: '提修改意见' }),
     );
-    submitComment('实付 190 分。');
+    await submitComment('实付 190 分。');
     await selectStoryTool('修改意见');
     fireEvent.click(
       await screen.findByRole('button', { name: '提交 2 条修改意见' }),
@@ -1989,6 +1998,9 @@ describe('Editor modeling and patch review', () => {
     );
     expect(story.getByRole('button', { name: '到期仍未履约' })).toBeVisible();
     expect(api.calls.prompt).toEqual([]);
+    fireEvent.click(
+      story.getByRole('button', { name: '流程上下文与走查历史' }),
+    );
     fireEvent.click(screen.getByRole('button', { name: '返回单据' }));
     drawer = await radar();
     const responsibility = drawer
@@ -2626,7 +2638,10 @@ describe('Editor modeling and patch review', () => {
     );
     const card = await story.findByRole('article', { name: '业务单据' });
     expect(card).toBeVisible();
-    expect(within(card).getAllByRole('definition')).toHaveLength(2);
+    expect(within(card).getAllByRole('definition')).toHaveLength(1);
+    expect(
+      within(card).getByRole('time').closest('header'),
+    ).toBeInTheDocument();
     expect(within(card).getByText('2026年4月1日 10:00 UTC')).toBeVisible();
     expect(within(card).getByText('2026年4月1日 12:00 UTC')).toBeVisible();
     expect(card.querySelector('details')).toBeNull();
@@ -2711,6 +2726,9 @@ describe('Editor modeling and patch review', () => {
     expect(
       await story.findByRole('heading', { name: '退款请求' }),
     ).toBeVisible();
+    fireEvent.click(
+      story.getByRole('button', { name: '流程上下文与走查历史' }),
+    );
     fireEvent.click(
       await screen.findByRole('button', { name: '返回《买卖付款》' }),
     );
