@@ -30,3 +30,8 @@ export {
 } from './components/story/StoryReviewList';
 export { useStoryReviewComments } from './state/useStoryReviewComments';
 export { StoryToolsMenu } from './components/story/StoryToolsMenu';
+export {
+  supportingStorySources,
+  type SupportingCredential,
+  type SupportingService,
+} from './model/supportingStorySources';
