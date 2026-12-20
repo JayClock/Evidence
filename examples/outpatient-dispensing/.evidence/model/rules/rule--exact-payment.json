@@ -1,0 +1,33 @@
+{
+  "type": "rule",
+  "id": "rule.exact-payment",
+  "kind": "eligibility",
+  "label": "个人实付须等于扣除基金支付后的应付金额",
+  "description": "个人实付须等于扣除基金支付后的应付金额",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "bindings": {
+    "bill": {
+      "ref": "efcefaf8-4957-5183-9db4-dc4c8a9faba3"
+    },
+    "receipt": {
+      "ref": "02b38a66-9fd3-55da-8cbb-95004a5162ff"
+    }
+  },
+  "expression": "receipt.paid_fen == bill.due_fen",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "02b38a66-9fd3-55da-8cbb-95004a5162ff"
+  },
+  "counterexamples": [
+    {
+      "id": "short-payment",
+      "title": "应付四十元，少付一分",
+      "storyId": "insured-pickup",
+      "atStepId": "paid",
+      "inputs": {
+        "paid_fen": 3999
+      }
+    }
+  ]
+}

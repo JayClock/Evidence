@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.review-contract.visit",
+  "kind": "references",
+  "sourceRef": "83983f5e-9983-5f49-96e7-0c338f696c31",
+  "targetRef": "8f2d282b-215b-5f20-8ba3-664332e107e2",
+  "label": "处方送审单归入本次门诊",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

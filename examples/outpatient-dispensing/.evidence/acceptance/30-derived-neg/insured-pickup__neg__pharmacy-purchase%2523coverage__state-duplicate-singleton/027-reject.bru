@@ -1,0 +1,38 @@
+meta {
+  name: insured-pickup__neg__pharmacy-purchase%23coverage__state-duplicate-singleton#reject
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{host}}/purchases/{{capture_136_21_1}}/coverage
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0604808a5ee08e40}}
+  x-evidence-asof: {{asOf_17}}
+}
+
+body:json {
+  {
+    "total_fen": 12000
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+  res.body?.status: eq 409
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

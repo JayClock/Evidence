@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.copay-request.coverage",
+  "kind": "references",
+  "sourceRef": "efcefaf8-4957-5183-9db4-dc4c8a9faba3",
+  "targetRef": "acded193-0b5a-55a8-9634-e100eb514620",
+  "label": "按本次费用分担申请核算个人应付"
+}

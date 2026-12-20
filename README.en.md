@@ -180,7 +180,7 @@ In `examples/freight-dispatch`, unloading receipts in the transport contract dri
 
 ## Business Examples
 
-The ten core workspaces and one advanced example live under [`examples/`](examples/README.en.md) with complete models, stories, OpenAPI 3.1 contracts, and HTTP acceptance suites verified by `pnpm examples:verify`:
+Business examples from L1 to L4 live under [`examples/`](examples/README.en.md) with complete models, stories, OpenAPI 3.1 contracts, and HTTP acceptance suites verified by `pnpm examples:verify`:
 
 | Level                                                      | Example                                                                       | Patterns Demonstrated                                                                                                                                                                       |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -195,6 +195,7 @@ The ten core workspaces and one advanced example live under [`examples/`](exampl
 | **L3 · Cross-Contract Settlement**                         | [Freight Dispatch](examples/freight-dispatch/README.md)                       | Direct cross-contract unloading & sign-off references driving tiered late-delivery deductions                                                                                               |
 | **L3 · Multi-Channel Negotiation**                         | [Multi-Channel Retail](examples/multi-channel-retail/README.md)               | Multi-SKU pricing, B2B counteroffers, a shared purchase order, overdue refunds and HTTP 422 override rejection                                                                              |
 | **L3 · Async Testing**                                     | [Third-Party Testing Commission](examples/lab-testing-commission/README.md)   | Qualification and custody gates, delegated callbacks and result polling, and retesting tied to the original sample.                                                                         |
+| **L4 · Multi-Party Settlement**                            | [Prescription Transfer & Coverage](examples/outpatient-dispensing/README.md)  | Trace an external prescription across three agreements. Reuse the insurer’s decision as proof of the fund share and verify the personal balance before dispensing.                          |
 
 ## Engineering Workflows
 

@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "c95a74c6-512b-5d72-a9eb-4d0c669b57cb",
+  "category": "role",
+  "kind": "party",
+  "key": "role.hospital",
+  "name": "Hospital",
+  "label": "医疗机构",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3"
+}

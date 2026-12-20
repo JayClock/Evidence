@@ -1,0 +1,30 @@
+meta {
+  name: read.context-pharmacy-e2067c39a564#get-7
+  type: http
+  seq: 47
+}
+
+get {
+  url: {{host}}/purchases/{{capture_185_21_1}}/dispense
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0604808a5ee08e40}}
+  x-evidence-asof: {{asOf_23}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

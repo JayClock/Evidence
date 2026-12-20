@@ -1,0 +1,35 @@
+meta {
+  name: review-returned__http__visit__route.read.8f2d282b-215b-5f20-8ba3-664332e107e2__auth-unauthenticated#check
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_2}}
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_38_1", "address_38_1_1", null);
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:request-drug-fee","ev:request-exam-fee","ev:request-review"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

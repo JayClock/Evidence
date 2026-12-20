@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.claim-total-fen",
+  "kind": "derivation",
+  "label": "医保结算回执沿用医保费用申报的药费总额（分）",
+  "description": "医保结算回执沿用医保费用申报的药费总额（分）",
+  "contextRef": "967826f9-6dc0-5631-925c-0b65eb6e6682",
+  "bindings": {
+    "origin": {
+      "ref": "b618e78a-8544-5287-9d8b-0659d7a864cf"
+    }
+  },
+  "expression": "origin.total_fen",
+  "resultType": "int",
+  "target": {
+    "entityRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+    "attribute": "total_fen"
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "activatedByStories": [
+    "pharmacy-agreement"
+  ],
+  "sliceKey": "signContractInsurance",
+  "tier": "smoke",
+  "dependsOn": [],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "pharmacy-agreement",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 1,
+    "stepRef": "pharmacy-agreement#agreement",
+    "bruFile": "00-smoke/flow-001/001-agreement.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.sign.34cb3dec-63e3-5634-9526-226a8db594c1",
+      "operation": ".evidence/delivery/release/paths/insurances.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/contract_insurance.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.34cb3dec-63e3-5634-9526-226a8db594c1",
+      "operation": ".evidence/delivery/release/paths/insurances--contractId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/contract_insurance.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "34cb3dec-63e3-5634-9526-226a8db594c1",
+    "contextRef": "967826f9-6dc0-5631-925c-0b65eb6e6682",
+    "purpose": "sign",
+    "allowedRoles": [
+      "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "5078edcf-b826-5aa9-8ef7-2ebde8da7479"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "signed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "5078edcf-b826-5aa9-8ef7-2ebde8da7479"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "collection",
+      "ev:child-claims",
+      "ev:request-claim"
+    ],
+    "targetSlices": [
+      "ledgerRequestClaim",
+      "listContractInsurance",
+      "readContractInsurance",
+      "requestRequestClaim"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-agreement.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agreement.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "pharmacy-agreement__neg__agreement__auth-forbidden-role",
+        "folder": "30-derived-neg/pharmacy-agreement__neg__agreement__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "role.unauthorized",
+        "sourceFlowId": "pharmacy-agreement",
+        "sourceStepRef": "pharmacy-agreement#agreement",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/pharmacy-agreement__neg__agreement__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "pharmacy-agreement__http__agreement__route.sign.34cb3dec-63e3-5634-9526-226a8db594c1__auth-unauthenticated",
+        "folder": "30-derived-neg/pharmacy-agreement__http__agreement__route.sign.34cb3dec-63e3-5634-9526-226a8db594c1__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.sign.34cb3dec-63e3-5634-9526-226a8db594c1",
+        "sourceFlowId": "pharmacy-agreement",
+        "sourceStepRef": "pharmacy-agreement#agreement",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/pharmacy-agreement__http__agreement__route.sign.34cb3dec-63e3-5634-9526-226a8db594c1__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "pharmacy-agreement__neg__agreement__input-missing-required-agreement_no",
+        "folder": "30-derived-neg/pharmacy-agreement__neg__agreement__input-missing-required-agreement_no",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "agreement_no",
+        "sourceFlowId": "pharmacy-agreement",
+        "sourceStepRef": "pharmacy-agreement#agreement",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/pharmacy-agreement__neg__agreement__input-missing-required-agreement_no --env test --bail)"
+      },
+      {
+        "id": "pharmacy-agreement__neg__agreement__input-forbidden-field-signed_at",
+        "folder": "30-derived-neg/pharmacy-agreement__neg__agreement__input-forbidden-field-signed_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "signed_at",
+        "sourceFlowId": "pharmacy-agreement",
+        "sourceStepRef": "pharmacy-agreement#agreement",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/pharmacy-agreement__neg__agreement__input-forbidden-field-signed_at --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

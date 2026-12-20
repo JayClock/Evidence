@@ -1,0 +1,35 @@
+meta {
+  name: review-returned__http__exam-fee__route.read.11ad046d-af35-58f7-b96d-fae235ddd713__auth-unauthenticated#check
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_3}}
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_43_3", "address_43_3_1", null);
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-exam-fee"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

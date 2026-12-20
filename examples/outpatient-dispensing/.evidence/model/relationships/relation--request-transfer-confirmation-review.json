@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.transfer-confirmation.review",
+  "kind": "references",
+  "sourceRef": "4d53db4c-842c-5beb-a385-b5a19816dc27",
+  "targetRef": "a95d9a05-0356-5552-8b2f-91a3d9023abf",
+  "label": "仅外配已通过院内审核且选择外配的处方"
+}

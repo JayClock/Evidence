@@ -1,0 +1,49 @@
+meta {
+  name: visit-to-pickup#exam-paid
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_7bccaf2b1522b841}}
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "receipt_no": "E-PAY-01"
+  }
+}
+
+vars:post-response {
+  address_175_5: req.getUrl()
+  address_175_5_1: res.body?._links?.["ev:request-exam"]
+  identity_175_5: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.order_no: eq "EX-01"
+  res.body?.receipt_no: eq "E-PAY-01"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_175_4", "address_175_4_1", "ev:confirm-exam-fee", null, {"contractId":"capture_175_1_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request","ev:request-exam"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"confirmed_at\"]", () => res.body?.confirmed_at, () => "2026-06-08T08:15:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,46 @@
+meta {
+  name: rule__rule.claim-matches__inflated-total#reject
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{host}}/insurances/{{capture_22_1_1}}/claims
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8f9b1886477757d2}}
+  x-evidence-asof: {{asOf_18}}
+}
+
+body:json {
+  {
+    "coverage_id": "ext-coverage",
+    "pharmacy_code": "STORE-A",
+    "rx_no": "RX-04",
+    "total_fen": 12001
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "guard.rejected"
+  res.body?.failedRuleRef: eq "rule.claim-matches"
+  res.body?.status: eq 409
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["coverage_id", bru.getVar("identity_22_26")], ["pharmacy_code", JSON.parse("\"STORE-A\"")], ["rx_no", JSON.parse("\"RX-04\"")], ["total_fen", JSON.parse("12001")]]));
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

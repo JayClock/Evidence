@@ -1,0 +1,29 @@
+{
+  "type": "rule",
+  "id": "rule.report-issued",
+  "kind": "precondition",
+  "label": "本例先取得检查报告再送审处方",
+  "description": "本例先取得检查报告再送审处方",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "bindings": {
+    "reports": {
+      "ref": "8e3b898f-ecd7-59d7-982b-220bc1116458",
+      "cardinality": "many"
+    }
+  },
+  "expression": "reports.size() > 0",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "83983f5e-9983-5f49-96e7-0c338f696c31"
+  },
+  "counterexamples": [
+    {
+      "id": "without-report",
+      "title": "检查费已付但报告尚未出具",
+      "storyId": "visit-to-pickup",
+      "atStepId": "review",
+      "basedOn": ["exam-paid"]
+    }
+  ]
+}

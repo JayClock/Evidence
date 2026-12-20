@@ -1,0 +1,52 @@
+{
+  "type": "entity",
+  "id": "a66a86cd-4b01-5672-b88c-19cfa4eac8f8",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.transfer",
+  "name": "Prescription Transfer Confirmation",
+  "label": "外配流转回执",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "responsibleRoleRef": "c95a74c6-512b-5d72-a9eb-4d0c669b57cb",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "rx_no",
+      "label": "处方号",
+      "meaning": "处方号",
+      "valueType": "string",
+      "required": true,
+      "derivedByRuleRef": "rule.transfer-rx-no"
+    },
+    {
+      "name": "pharmacy_code",
+      "label": "定点药店编码",
+      "meaning": "定点药店编码",
+      "valueType": "string",
+      "required": true,
+      "derivedByRuleRef": "rule.transfer-pharmacy-code"
+    },
+    {
+      "name": "trace_no",
+      "label": "电子处方流转流水号",
+      "meaning": "电子处方流转流水号",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

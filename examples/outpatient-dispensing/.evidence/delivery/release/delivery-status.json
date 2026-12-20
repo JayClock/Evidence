@@ -1,0 +1,136 @@
+{
+  "issues": [
+    {
+      "category": "design",
+      "code": "API_DEAD_END_REQUEST",
+      "gapKey": "dead-end:route.request.acded193-0b5a-55a8-9634-e100eb514620",
+      "location": "route.request.acded193-0b5a-55a8-9634-e100eb514620",
+      "message": "履约请求「费用分担申请」缺少后续确认或违约处置入口，流程在此处形成死胡同。",
+      "severity": "gap",
+      "targetRef": "acded193-0b5a-55a8-9634-e100eb514620"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.11ad046d-af35-58f7-b96d-fae235ddd713",
+      "message": "角色「医疗机构」虽有权执行 /visits/{contractId}/exam-fee，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "11ad046d-af35-58f7-b96d-fae235ddd713"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.31889e2f-bd64-5e18-9fbd-971e9962dc1f",
+      "message": "角色「售药方」虽有权执行 /purchases/{contractId}/verification/confirmation，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "31889e2f-bd64-5e18-9fbd-971e9962dc1f"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.sign.34cb3dec-63e3-5634-9526-226a8db594c1",
+      "message": "角色「医保结算方」虽有权执行 /insurances，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "34cb3dec-63e3-5634-9526-226a8db594c1"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.4d53db4c-842c-5beb-a385-b5a19816dc27",
+      "message": "角色「门诊患者」虽有权执行 /visits/{contractId}/transfer，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "4d53db4c-842c-5beb-a385-b5a19816dc27"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.83983f5e-9983-5f49-96e7-0c338f696c31",
+      "message": "角色「门诊患者」虽有权执行 /visits/{contractId}/review，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "83983f5e-9983-5f49-96e7-0c338f696c31"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.8558c132-e012-579a-9c9e-4ef392abf440",
+      "message": "角色「门诊患者」虽有权执行 /visits/{contractId}/pickup，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "8558c132-e012-579a-9c9e-4ef392abf440"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.8848b62d-8f84-5843-8bab-cc4b4f85dada",
+      "message": "角色「参保购药人」虽有权执行 /purchases/{contractId}/verification，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "8848b62d-8f84-5843-8bab-cc4b4f85dada"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.8d82a66c-2600-5c79-b98c-25572666c118",
+      "message": "角色「门诊患者」虽有权执行 /visits/{contractId}/exam，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "8d82a66c-2600-5c79-b98c-25572666c118"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.8e3b898f-ecd7-59d7-982b-220bc1116458",
+      "message": "角色「医疗机构」虽有权执行 /visits/{contractId}/exam/confirmation，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "8e3b898f-ecd7-59d7-982b-220bc1116458"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.a66a86cd-4b01-5672-b88c-19cfa4eac8f8",
+      "message": "角色「医疗机构」虽有权执行 /visits/{contractId}/transfer/confirmation，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "a66a86cd-4b01-5672-b88c-19cfa4eac8f8"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.acded193-0b5a-55a8-9634-e100eb514620",
+      "message": "角色「参保购药人」虽有权执行 /purchases/{contractId}/coverage，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "acded193-0b5a-55a8-9634-e100eb514620"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.sign.b5130965-fbe9-5d5e-bada-d9d6f277d3b9",
+      "message": "角色「参保购药人」虽有权执行 /purchases，但无法从其可见的上游资源获取到该动作入口。",
+      "severity": "warning",
+      "targetRef": "b5130965-fbe9-5d5e-bada-d9d6f277d3b9"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.sign.b5130965-fbe9-5d5e-bada-d9d6f277d3b9",
+      "message": "角色「售药方」虽有权执行 /purchases，但无法从其可见的上游资源获取到该动作入口。",
+      "severity": "warning",
+      "targetRef": "b5130965-fbe9-5d5e-bada-d9d6f277d3b9"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.b618e78a-8544-5287-9d8b-0659d7a864cf",
+      "message": "角色「申报药店」虽有权执行 /insurances/{contractId}/claims，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "b618e78a-8544-5287-9d8b-0659d7a864cf"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.d44bf37a-5f65-5196-84f7-be263ec5eed8",
+      "message": "角色「医疗机构」虽有权执行 /visits/{contractId}/drug-fee，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "d44bf37a-5f65-5196-84f7-be263ec5eed8"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.efcefaf8-4957-5183-9db4-dc4c8a9faba3",
+      "message": "角色「售药方」虽有权执行 /purchases/{contractId}/copay，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "efcefaf8-4957-5183-9db4-dc4c8a9faba3"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.fa530356-54a2-54c3-9a10-76fe3709a0e6",
+      "message": "角色「参保购药人」虽有权执行 /purchases/{contractId}/dispense，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "fa530356-54a2-54c3-9a10-76fe3709a0e6"
+    }
+  ],
+  "modelDigest": "sha256:de9aa8b1ed76f0ebc707603d1443853031db1dca50980b9ce0be3d4b8186f757",
+  "modelId": "outpatient-dispensing",
+  "pendingAssumptions": [],
+  "status": "synced"
+}

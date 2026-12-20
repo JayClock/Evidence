@@ -1,0 +1,31 @@
+meta {
+  name: read.context-pharmacy-e2067c39a564__http__get-13__route.read-from-fa530356-54a2-54c3-9a10-76fe3709a0e6.751fde5e-2835-5563-a289-9d0620f7d0bd__cache-conditional-get#check
+  type: http
+  seq: 54
+}
+
+get {
+  url: {{host}}/purchases/{{capture_183_21_1}}/dispense/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_0604808a5ee08e40}}
+  x-evidence-asof: {{asOf_23}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

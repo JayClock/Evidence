@@ -1,0 +1,42 @@
+meta {
+  name: insured-pickup__http__settled__route.confirm.edaeb375-58a5-5a94-82d2-a5567442600d__auth-unauthenticated#check
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_19}}
+}
+
+body:json {
+  {
+    "fund_fen": 8000,
+    "settlement_no": "SET-04"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_139_28", "address_139_28_1", "ev:confirm-claim", null, {"claimRequestId":"capture_139_27_1"});
+}
+
+tests {
+  evidenceChecks.response(401);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

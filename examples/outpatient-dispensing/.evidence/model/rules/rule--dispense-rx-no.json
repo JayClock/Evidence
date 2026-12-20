@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.dispense-rx-no",
+  "kind": "derivation",
+  "label": "药店发药回执沿用到店取药申请的处方号",
+  "description": "药店发药回执沿用到店取药申请的处方号",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "bindings": {
+    "origin": {
+      "ref": "fa530356-54a2-54c3-9a10-76fe3709a0e6"
+    }
+  },
+  "expression": "origin.rx_no",
+  "resultType": "string",
+  "target": {
+    "entityRef": "751fde5e-2835-5563-a289-9d0620f7d0bd",
+    "attribute": "rx_no"
+  }
+}

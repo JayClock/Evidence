@@ -1,0 +1,45 @@
+meta {
+  name: insured-pickup__http__claim__route.request.b618e78a-8544-5287-9d8b-0659d7a864cf__auth-unauthenticated#check
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_18}}
+}
+
+body:json {
+  {
+    "coverage_id": "ext-coverage",
+    "pharmacy_code": "STORE-A",
+    "rx_no": "RX-04",
+    "total_fen": 12000
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["coverage_id", bru.getVar("identity_132_26")], ["pharmacy_code", JSON.parse("\"STORE-A\"")], ["rx_no", JSON.parse("\"RX-04\"")], ["total_fen", JSON.parse("12000")]]));
+  globalThis.followEvidenceLink("address_132_1", "address_132_1_1", "ev:request-claim", null, {"contractId":"capture_132_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-claim"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

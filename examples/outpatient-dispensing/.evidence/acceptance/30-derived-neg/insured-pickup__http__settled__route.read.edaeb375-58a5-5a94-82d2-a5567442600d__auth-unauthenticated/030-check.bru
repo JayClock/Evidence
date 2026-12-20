@@ -1,0 +1,35 @@
+meta {
+  name: insured-pickup__http__settled__route.read.edaeb375-58a5-5a94-82d2-a5567442600d__auth-unauthenticated#check
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_19}}
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_142_29", "address_142_29_1", null);
+}
+
+tests {
+  evidenceChecks.response(401);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

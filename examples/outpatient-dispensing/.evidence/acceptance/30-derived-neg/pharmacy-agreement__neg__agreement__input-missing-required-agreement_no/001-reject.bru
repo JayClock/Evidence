@@ -1,0 +1,40 @@
+meta {
+  name: pharmacy-agreement__neg__agreement__input-missing-required-agreement_no#reject
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/insurances
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8f9b1886477757d2}}
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "pharmacy_code": "STORE-A"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.pointer: eq "/agreement_no"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

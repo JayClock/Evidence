@@ -1,0 +1,42 @@
+meta {
+  name: insured-pickup__neg__pharmacy-purchase%2F%40proof%2Fclaim-processing%23claim__input-missing-required-coverage_id#reject
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{host}}/insurances/{{capture_134_1_1}}/claims
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8f9b1886477757d2}}
+  x-evidence-asof: {{asOf_18}}
+}
+
+body:json {
+  {
+    "pharmacy_code": "STORE-A",
+    "rx_no": "RX-04",
+    "total_fen": 12000
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.pointer: eq "/coverage_id"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,30 @@
+meta {
+  name: read.context-outpatient-91c162fa6a8b#get-2
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{host}}/visits/{{capture_169_1_1}}/transfer
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_7bccaf2b1522b841}}
+  x-evidence-asof: {{asOf_10}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

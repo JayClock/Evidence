@@ -1,0 +1,38 @@
+meta {
+  name: review-returned__neg__exam__state-duplicate-singleton#reject
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}/visits/{{capture_56_1_1}}/exam
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_7bccaf2b1522b841}}
+  x-evidence-asof: {{asOf_5}}
+}
+
+body:json {
+  {
+    "order_no": "EX-03"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+  res.body?.status: eq 409
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

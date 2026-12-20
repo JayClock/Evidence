@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.visitor-role.patient",
+  "kind": "plays_role",
+  "sourceRef": "b6a40e4e-ae44-54ac-98c3-cac4b5c50349",
+  "targetRef": "54aadd73-a94d-5119-833f-620385c25f44",
+  "label": "登记就诊人凭挂号单接受服务并缴费"
+}

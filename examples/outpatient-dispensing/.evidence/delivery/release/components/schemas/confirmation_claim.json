@@ -1,0 +1,62 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "确认时间",
+      "type": "string"
+    },
+    "coverage_id": {
+      "description": "费用分担申请编号",
+      "readOnly": true,
+      "title": "费用分担申请编号",
+      "type": "string"
+    },
+    "fund_fen": {
+      "description": "经办机构核定的基金支付金额，不代表已向药店拨款",
+      "minimum": 0,
+      "title": "基金支付额（分）",
+      "type": "integer"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "title": "凭证编号",
+      "type": "string"
+    },
+    "rx_no": {
+      "description": "处方号",
+      "readOnly": true,
+      "title": "处方号",
+      "type": "string"
+    },
+    "settlement_no": {
+      "description": "结算流水号",
+      "title": "结算流水号",
+      "type": "string"
+    },
+    "total_fen": {
+      "description": "药店复核处方后确认的本次购药总额，不含院内检查费",
+      "readOnly": true,
+      "title": "药费总额（分）",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "coverage_id",
+    "rx_no",
+    "total_fen",
+    "settlement_no",
+    "fund_fen",
+    "_links"
+  ],
+  "type": "object"
+}

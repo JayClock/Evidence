@@ -1,0 +1,34 @@
+meta {
+  name: read.context-outpatient-c2ac70644773__http__get-17__route.read.acae3bc7-a19c-5122-9e54-fdd4ba150100__cache-conditional-get#check#initial
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{host}}/exam-fee-confirmations/{{capture_176_5_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_1eb3140f0e54952f}}
+  x-evidence-asof: {{asOf_8}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

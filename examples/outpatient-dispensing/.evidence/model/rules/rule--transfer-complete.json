@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.transfer-complete",
+  "kind": "completion",
+  "label": "在约定时间内取得对应的外配流转回执",
+  "description": "在约定时间内取得对应的外配流转回执",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "bindings": {
+    "req": {
+      "ref": "4d53db4c-842c-5beb-a385-b5a19816dc27"
+    },
+    "receipt": {
+      "ref": "a66a86cd-4b01-5672-b88c-19cfa4eac8f8"
+    }
+  },
+  "expression": "receipt.confirmed_at >= req.started_at && receipt.confirmed_at <= req.expired_at",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "a66a86cd-4b01-5672-b88c-19cfa4eac8f8",
+    "requestRef": "4d53db4c-842c-5beb-a385-b5a19816dc27"
+  }
+}

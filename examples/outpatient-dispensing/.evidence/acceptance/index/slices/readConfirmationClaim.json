@@ -1,0 +1,195 @@
+{
+  "activatedByStories": [
+    "read.context-insurance-e2067c39a564"
+  ],
+  "sliceKey": "readConfirmationClaim",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationClaim"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-insurance-e2067c39a564",
+    "flowFolder": "10-happy-path/flow-008",
+    "stepSeq": 45,
+    "stepRef": "read.context-insurance-e2067c39a564#get-5",
+    "bruFile": "10-happy-path/flow-008/045-get-5.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.edaeb375-58a5-5a94-82d2-a5567442600d",
+      "operation": ".evidence/delivery/release/paths/claim-confirmations--claimConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_claim.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.claim-complete",
+        "file": ".evidence/model/rules/rule--claim-complete.json"
+      },
+      {
+        "id": "rule.claim-coverage-id",
+        "file": ".evidence/model/rules/rule--claim-coverage-id.json"
+      },
+      {
+        "id": "rule.claim-rx-no",
+        "file": ".evidence/model/rules/rule--claim-rx-no.json"
+      },
+      {
+        "id": "rule.claim-total-fen",
+        "file": ".evidence/model/rules/rule--claim-total-fen.json"
+      },
+      {
+        "id": "rule.coverage-complete",
+        "file": ".evidence/model/rules/rule--coverage-complete.json"
+      },
+      {
+        "id": "rule.fund-limit",
+        "file": ".evidence/model/rules/rule--fund-limit.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+    "contextRef": "967826f9-6dc0-5631-925c-0b65eb6e6682",
+    "purpose": "read",
+    "allowedRoles": [
+      "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "5078edcf-b826-5aa9-8ef7-2ebde8da7479"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "coverage_id",
+        "reason": "derived"
+      },
+      {
+        "name": "rx_no",
+        "reason": "derived"
+      },
+      {
+        "name": "total_fen",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "5078edcf-b826-5aa9-8ef7-2ebde8da7479"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:contract",
+      "ev:request"
+    ],
+    "targetSlices": [
+      "readContractInsurance",
+      "readRequestClaim"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-008",
+    "prefixFiles": [
+      "10-happy-path/flow-008/001-agreement.bru",
+      "10-happy-path/flow-008/002-visit.bru",
+      "10-happy-path/flow-008/003-discover.bru",
+      "10-happy-path/flow-008/004-exam-fee.bru",
+      "10-happy-path/flow-008/005-discover.bru",
+      "10-happy-path/flow-008/006-exam-paid.bru",
+      "10-happy-path/flow-008/007-exam-fee.bru",
+      "10-happy-path/flow-008/008-exam.bru",
+      "10-happy-path/flow-008/009-discover.bru",
+      "10-happy-path/flow-008/010-report.bru",
+      "10-happy-path/flow-008/011-exam.bru",
+      "10-happy-path/flow-008/012-discover.bru",
+      "10-happy-path/flow-008/013-review.bru",
+      "10-happy-path/flow-008/014-discover.bru",
+      "10-happy-path/flow-008/015-reviewed.bru",
+      "10-happy-path/flow-008/016-review.bru",
+      "10-happy-path/flow-008/017-transfer.bru",
+      "10-happy-path/flow-008/018-discover.bru",
+      "10-happy-path/flow-008/019-transferred.bru",
+      "10-happy-path/flow-008/020-transfer.bru",
+      "10-happy-path/flow-008/021-purchase.bru",
+      "10-happy-path/flow-008/022-verify.bru",
+      "10-happy-path/flow-008/023-discover.bru",
+      "10-happy-path/flow-008/024-verified.bru",
+      "10-happy-path/flow-008/025-verify.bru",
+      "10-happy-path/flow-008/026-coverage.bru",
+      "10-happy-path/flow-008/027-claim.bru",
+      "10-happy-path/flow-008/028-discover.bru",
+      "10-happy-path/flow-008/029-settled.bru",
+      "10-happy-path/flow-008/030-claim.bru",
+      "10-happy-path/flow-008/031-coverage.bru",
+      "10-happy-path/flow-008/032-discover.bru",
+      "10-happy-path/flow-008/033-copay.bru",
+      "10-happy-path/flow-008/034-discover.bru",
+      "10-happy-path/flow-008/035-paid.bru",
+      "10-happy-path/flow-008/036-copay.bru",
+      "10-happy-path/flow-008/037-collect.bru",
+      "10-happy-path/flow-008/038-discover.bru",
+      "10-happy-path/flow-008/039-issued.bru",
+      "10-happy-path/flow-008/040-collect.bru",
+      "10-happy-path/flow-008/041-get-1.bru",
+      "10-happy-path/flow-008/042-get-2.bru",
+      "10-happy-path/flow-008/043-get-3.bru",
+      "10-happy-path/flow-008/044-get-4.bru",
+      "10-happy-path/flow-008/045-get-5.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-008/001-agreement.bru 10-happy-path/flow-008/002-visit.bru 10-happy-path/flow-008/003-discover.bru 10-happy-path/flow-008/004-exam-fee.bru 10-happy-path/flow-008/005-discover.bru 10-happy-path/flow-008/006-exam-paid.bru 10-happy-path/flow-008/007-exam-fee.bru 10-happy-path/flow-008/008-exam.bru 10-happy-path/flow-008/009-discover.bru 10-happy-path/flow-008/010-report.bru 10-happy-path/flow-008/011-exam.bru 10-happy-path/flow-008/012-discover.bru 10-happy-path/flow-008/013-review.bru 10-happy-path/flow-008/014-discover.bru 10-happy-path/flow-008/015-reviewed.bru 10-happy-path/flow-008/016-review.bru 10-happy-path/flow-008/017-transfer.bru 10-happy-path/flow-008/018-discover.bru 10-happy-path/flow-008/019-transferred.bru 10-happy-path/flow-008/020-transfer.bru 10-happy-path/flow-008/021-purchase.bru 10-happy-path/flow-008/022-verify.bru 10-happy-path/flow-008/023-discover.bru 10-happy-path/flow-008/024-verified.bru 10-happy-path/flow-008/025-verify.bru 10-happy-path/flow-008/026-coverage.bru 10-happy-path/flow-008/027-claim.bru 10-happy-path/flow-008/028-discover.bru 10-happy-path/flow-008/029-settled.bru 10-happy-path/flow-008/030-claim.bru 10-happy-path/flow-008/031-coverage.bru 10-happy-path/flow-008/032-discover.bru 10-happy-path/flow-008/033-copay.bru 10-happy-path/flow-008/034-discover.bru 10-happy-path/flow-008/035-paid.bru 10-happy-path/flow-008/036-copay.bru 10-happy-path/flow-008/037-collect.bru 10-happy-path/flow-008/038-discover.bru 10-happy-path/flow-008/039-issued.bru 10-happy-path/flow-008/040-collect.bru 10-happy-path/flow-008/041-get-1.bru 10-happy-path/flow-008/042-get-2.bru 10-happy-path/flow-008/043-get-3.bru 10-happy-path/flow-008/044-get-4.bru 10-happy-path/flow-008/045-get-5.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "read.context-insurance-e2067c39a564__http__get-5__route.read.edaeb375-58a5-5a94-82d2-a5567442600d__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-insurance-e2067c39a564__http__get-5__route.read.edaeb375-58a5-5a94-82d2-a5567442600d__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read.edaeb375-58a5-5a94-82d2-a5567442600d",
+        "sourceFlowId": "read.context-insurance-e2067c39a564",
+        "sourceStepRef": "read.context-insurance-e2067c39a564#get-5",
+        "stepCount": 46,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-insurance-e2067c39a564__http__get-5__route.read.edaeb375-58a5-5a94-82d2-a5567442600d__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "insured-pickup__http__settled__route.read.edaeb375-58a5-5a94-82d2-a5567442600d__auth-unauthenticated",
+        "folder": "30-derived-neg/insured-pickup__http__settled__route.read.edaeb375-58a5-5a94-82d2-a5567442600d__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.edaeb375-58a5-5a94-82d2-a5567442600d",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#settled",
+        "stepCount": 30,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/insured-pickup__http__settled__route.read.edaeb375-58a5-5a94-82d2-a5567442600d__auth-unauthenticated --env test --bail)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+meta {
+  name: external-visit#report
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_1eb3140f0e54952f}}
+  x-evidence-asof: {{asOf_6}}
+}
+
+body:json {
+  {
+    "report_no": "R-04"
+  }
+}
+
+vars:post-response {
+  capture_126_10_1: res.body?.id
+  address_126_10: req.getUrl()
+  address_126_10_1: res.headers.location
+  identity_126_10: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.order_no: eq "EX-04"
+  res.body?.report_no: eq "R-04"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_126_9", "address_126_9_1", "ev:confirm-exam", null, {"contractId":"capture_126_2_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request"],"forbidden":["ev:request-review"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"confirmed_at\"]", () => res.body?.confirmed_at, () => "2026-06-08T09:00:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

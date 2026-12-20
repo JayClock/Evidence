@@ -1,0 +1,162 @@
+{
+  "activatedByStories": [
+    "read.context-outpatient-91c162fa6a8b"
+  ],
+  "sliceKey": "readConfirmationTransfer",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationTransfer"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-outpatient-91c162fa6a8b",
+    "flowFolder": "10-happy-path/flow-005",
+    "stepSeq": 24,
+    "stepRef": "read.context-outpatient-91c162fa6a8b#get-5",
+    "bruFile": "10-happy-path/flow-005/024-get-5.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.a66a86cd-4b01-5672-b88c-19cfa4eac8f8",
+      "operation": ".evidence/delivery/release/paths/transfer-confirmations--transferConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_transfer.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.transfer-complete",
+        "file": ".evidence/model/rules/rule--transfer-complete.json"
+      },
+      {
+        "id": "rule.transfer-pharmacy-code",
+        "file": ".evidence/model/rules/rule--transfer-pharmacy-code.json"
+      },
+      {
+        "id": "rule.transfer-rx-no",
+        "file": ".evidence/model/rules/rule--transfer-rx-no.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "a66a86cd-4b01-5672-b88c-19cfa4eac8f8",
+    "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+    "purpose": "read",
+    "allowedRoles": [
+      "54aadd73-a94d-5119-833f-620385c25f44",
+      "c95a74c6-512b-5d72-a9eb-4d0c669b57cb"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "rx_no",
+        "reason": "derived"
+      },
+      {
+        "name": "pharmacy_code",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "54aadd73-a94d-5119-833f-620385c25f44",
+      "c95a74c6-512b-5d72-a9eb-4d0c669b57cb"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:contract",
+      "ev:downstream",
+      "ev:request",
+      "ev:sign-purchase"
+    ],
+    "targetSlices": [
+      "readContractPurchase",
+      "readContractVisit",
+      "readRequestTransfer",
+      "signContractPurchase"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-005",
+    "prefixFiles": [
+      "10-happy-path/flow-005/001-visit.bru",
+      "10-happy-path/flow-005/002-discover.bru",
+      "10-happy-path/flow-005/003-exam-fee.bru",
+      "10-happy-path/flow-005/004-discover.bru",
+      "10-happy-path/flow-005/005-exam-paid.bru",
+      "10-happy-path/flow-005/006-exam-fee.bru",
+      "10-happy-path/flow-005/007-exam.bru",
+      "10-happy-path/flow-005/008-discover.bru",
+      "10-happy-path/flow-005/009-report.bru",
+      "10-happy-path/flow-005/010-exam.bru",
+      "10-happy-path/flow-005/011-discover.bru",
+      "10-happy-path/flow-005/012-review.bru",
+      "10-happy-path/flow-005/013-discover.bru",
+      "10-happy-path/flow-005/014-reviewed.bru",
+      "10-happy-path/flow-005/015-review.bru",
+      "10-happy-path/flow-005/016-transfer.bru",
+      "10-happy-path/flow-005/017-discover.bru",
+      "10-happy-path/flow-005/018-transferred.bru",
+      "10-happy-path/flow-005/019-transfer.bru",
+      "10-happy-path/flow-005/020-get-1.bru",
+      "10-happy-path/flow-005/021-get-2.bru",
+      "10-happy-path/flow-005/022-get-3.bru",
+      "10-happy-path/flow-005/023-get-4.bru",
+      "10-happy-path/flow-005/024-get-5.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-005/001-visit.bru 10-happy-path/flow-005/002-discover.bru 10-happy-path/flow-005/003-exam-fee.bru 10-happy-path/flow-005/004-discover.bru 10-happy-path/flow-005/005-exam-paid.bru 10-happy-path/flow-005/006-exam-fee.bru 10-happy-path/flow-005/007-exam.bru 10-happy-path/flow-005/008-discover.bru 10-happy-path/flow-005/009-report.bru 10-happy-path/flow-005/010-exam.bru 10-happy-path/flow-005/011-discover.bru 10-happy-path/flow-005/012-review.bru 10-happy-path/flow-005/013-discover.bru 10-happy-path/flow-005/014-reviewed.bru 10-happy-path/flow-005/015-review.bru 10-happy-path/flow-005/016-transfer.bru 10-happy-path/flow-005/017-discover.bru 10-happy-path/flow-005/018-transferred.bru 10-happy-path/flow-005/019-transfer.bru 10-happy-path/flow-005/020-get-1.bru 10-happy-path/flow-005/021-get-2.bru 10-happy-path/flow-005/022-get-3.bru 10-happy-path/flow-005/023-get-4.bru 10-happy-path/flow-005/024-get-5.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "read.context-outpatient-91c162fa6a8b__http__get-5__route.read.a66a86cd-4b01-5672-b88c-19cfa4eac8f8__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-outpatient-91c162fa6a8b__http__get-5__route.read.a66a86cd-4b01-5672-b88c-19cfa4eac8f8__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read.a66a86cd-4b01-5672-b88c-19cfa4eac8f8",
+        "sourceFlowId": "read.context-outpatient-91c162fa6a8b",
+        "sourceStepRef": "read.context-outpatient-91c162fa6a8b#get-5",
+        "stepCount": 25,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-outpatient-91c162fa6a8b__http__get-5__route.read.a66a86cd-4b01-5672-b88c-19cfa4eac8f8__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "external-visit__http__transferred__route.read.a66a86cd-4b01-5672-b88c-19cfa4eac8f8__auth-unauthenticated",
+        "folder": "30-derived-neg/external-visit__http__transferred__route.read.a66a86cd-4b01-5672-b88c-19cfa4eac8f8__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.a66a86cd-4b01-5672-b88c-19cfa4eac8f8",
+        "sourceFlowId": "external-visit",
+        "sourceStepRef": "external-visit#transferred",
+        "stepCount": 19,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/external-visit__http__transferred__route.read.a66a86cd-4b01-5672-b88c-19cfa4eac8f8__auth-unauthenticated --env test --bail)"
+      }
+    ]
+  }
+}

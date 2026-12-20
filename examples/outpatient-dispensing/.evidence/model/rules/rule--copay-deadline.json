@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.copay-deadline",
+  "kind": "derivation",
+  "label": "个人缴费单的演练时限为两小时",
+  "description": "个人缴费单的演练时限为两小时",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "bindings": {
+    "self": {
+      "ref": "efcefaf8-4957-5183-9db4-dc4c8a9faba3"
+    }
+  },
+  "expression": "self.started_at + duration(\"2h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "efcefaf8-4957-5183-9db4-dc4c8a9faba3",
+    "attribute": "expired_at"
+  }
+}

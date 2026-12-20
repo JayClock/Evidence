@@ -1,0 +1,45 @@
+{
+  "type": "rule",
+  "id": "rule.paid-before-pickup",
+  "kind": "precondition",
+  "label": "取药须有同一张处方的审核通过记录和药费回执",
+  "description": "取药须有同一张处方的审核通过记录和药费回执",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "bindings": {
+    "pickup": {
+      "ref": "8558c132-e012-579a-9c9e-4ef392abf440"
+    },
+    "reviews": {
+      "ref": "a95d9a05-0356-5552-8b2f-91a3d9023abf",
+      "cardinality": "many"
+    },
+    "fees": {
+      "ref": "ff6a2641-2020-5bf4-8ecf-272a610063fa",
+      "cardinality": "many"
+    }
+  },
+  "expression": "reviews.exists(r, r.rx_no == pickup.rx_no && r.approved && !r.external) && fees.exists(f, f.rx_no == pickup.rx_no)",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "8558c132-e012-579a-9c9e-4ef392abf440"
+  },
+  "counterexamples": [
+    {
+      "id": "exam-fee-only",
+      "title": "检查费已付且审方通过，但药费尚未缴清",
+      "storyId": "visit-to-pickup",
+      "atStepId": "pickup",
+      "basedOn": ["exam-paid", "reviewed", "drug-fee"]
+    },
+    {
+      "id": "other-prescription",
+      "title": "不能拿已缴费的 RX-01 回执领取 RX-02 的药品",
+      "storyId": "visit-to-pickup",
+      "atStepId": "pickup",
+      "inputs": {
+        "rx_no": "RX-02"
+      }
+    }
+  ]
+}

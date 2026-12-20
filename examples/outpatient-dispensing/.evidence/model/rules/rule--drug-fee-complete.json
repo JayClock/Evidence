@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.drug-fee-complete",
+  "kind": "completion",
+  "label": "在约定时间内取得药费回执",
+  "description": "在约定时间内取得药费回执",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "bindings": {
+    "request": {
+      "ref": "d44bf37a-5f65-5196-84f7-be263ec5eed8"
+    },
+    "result": {
+      "ref": "ff6a2641-2020-5bf4-8ecf-272a610063fa"
+    }
+  },
+  "expression": "result.confirmed_at >= request.started_at && result.confirmed_at <= request.expired_at",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "ff6a2641-2020-5bf4-8ecf-272a610063fa",
+    "requestRef": "d44bf37a-5f65-5196-84f7-be263ec5eed8"
+  }
+}

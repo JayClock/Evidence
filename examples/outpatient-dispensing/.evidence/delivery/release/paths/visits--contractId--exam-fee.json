@@ -1,0 +1,413 @@
+{
+  "get": {
+    "operationId": "read-from-contract.visitRequestExamFee",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_read-from-contract_visit_request_exam-fee_external-visit_exam-fee_1": {
+                "$ref": "../components/examples/route_read-from-contract_visit_request_exam-fee_external-visit_exam-fee_1_d3c21a8793ed.json"
+              },
+              "route_read-from-contract_visit_request_exam-fee_review-returned_exam-fee_2": {
+                "$ref": "../components/examples/route_read-from-contract_visit_request_exam-fee_review-returned_exam-fee_2_15c46e2e747a.json"
+              },
+              "route_read-from-contract_visit_request_exam-fee_visit-to-pickup_exam-fee_3": {
+                "$ref": "../components/examples/route_read-from-contract_visit_request_exam-fee_visit-to-pickup_exam-fee_3_89a357de6022.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/request_exam-fee.json"
+            }
+          }
+        },
+        "description": "读取资源详情",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          "Cache-Control": {
+            "description": "当前业务表示的缓存策略。",
+            "required": true,
+            "schema": {
+              "const": "private, no-cache",
+              "type": "string"
+            }
+          },
+          "Vary": {
+            "description": "影响响应选择的请求头（字段名不区分大小写）。",
+            "required": true,
+            "schema": {
+              "example": "Accept, Authorization",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "403": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "404": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "资源不存在",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "405": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "该资源不支持此方法",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "406": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "不支持请求的响应媒体类型",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "summary": "读取资源详情",
+    "tags": [
+      "flow:queries"
+    ]
+  },
+  "post": {
+    "operationId": "requestRequestExamFee",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_request_request_exam-fee_external-visit_exam-fee_1": {
+              "$ref": "../components/examples/route_request_request_exam-fee_external-visit_exam-fee_1_8030c9d94603.json"
+            },
+            "route_request_request_exam-fee_review-returned_exam-fee_2": {
+              "$ref": "../components/examples/route_request_request_exam-fee_review-returned_exam-fee_2_705fc071395f.json"
+            },
+            "route_request_request_exam-fee_visit-to-pickup_exam-fee_3": {
+              "$ref": "../components/examples/route_request_request_exam-fee_visit-to-pickup_exam-fee_3_1af2e1bff14c.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "order_no": {
+                "description": "接诊医师开具的检查单编号",
+                "title": "检查单号",
+                "type": "string"
+              }
+            },
+            "required": [
+              "order_no"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_request_request_exam-fee_external-visit_exam-fee_1": {
+                "$ref": "../components/examples/route_request_request_exam-fee_external-visit_exam-fee_1_02184ec03baf.json"
+              },
+              "route_request_request_exam-fee_review-returned_exam-fee_2": {
+                "$ref": "../components/examples/route_request_request_exam-fee_review-returned_exam-fee_2_49033c656cc7.json"
+              },
+              "route_request_request_exam-fee_visit-to-pickup_exam-fee_3": {
+                "$ref": "../components/examples/route_request_request_exam-fee_visit-to-pickup_exam-fee_3_fc8f2ea11f45.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/request_exam-fee.json"
+            }
+          }
+        },
+        "description": "发起检查缴费单，开启一个有截止时间的履约窗口",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "403": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "404": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "资源不存在",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "405": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "该资源不支持此方法",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "406": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "不支持请求的响应媒体类型",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "409": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "422": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "summary": "发起检查缴费单，开启一个有截止时间的履约窗口",
+    "tags": [
+      "flow:fulfillment"
+    ]
+  }
+}

@@ -12,7 +12,7 @@ covers:
 
 # Business Examples and Engineering Workflows
 
-The `examples/` directory contains ten core business workspaces, one advanced asynchronous case, and two engineering workshops. Every workspace ships complete `.evidence/model/` sources, rendered story reports (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts, and black-box HTTP acceptance suites continuously verified by `pnpm examples:verify`.
+The `examples/` directory contains business examples from L1 to L4 and engineering workshops. Every workspace ships complete `.evidence/model/` sources, rendered story reports (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts, and black-box HTTP acceptance suites continuously verified by `pnpm examples:verify`.
 
 ## Business Examples
 
@@ -29,6 +29,7 @@ The `examples/` directory contains ten core business workspaces, one advanced as
 | **L3 · Cross-Contract Settlement**                         | `freight-dispatch` (Freight Dispatch)                       | Settlement contract referencing transport unloading & sign-off receipts; comparing 8h early delivery (`85,000`) vs. 26h late deduction (`80,000`).                                                                                                                                                                                                   |
 | **L3 · Multi-Channel Negotiation**                         | `multi-channel-retail` (Multi-Channel Retail)               | Price a multi-SKU basket, or negotiate two rounds of B2B offers. Both channels sign the same order contract; acceptance verifies that clients cannot override negotiated terms.                                                                                                                                                                      |
 | **L3 · Async Testing**                                     | `lab-testing-commission` (Third-Party Testing Commission)   | Qualification and custody gates, delegated callbacks and result polling, and retesting tied to the original sample.                                                                                                                                                                                                                                  |
+| **L4 · Multi-Party Settlement**                            | `outpatient-dispensing` (Prescription Transfer & Coverage)  | Trace an external prescription across three agreements. Reuse the insurer’s decision as proof of the fund share and verify the personal balance before dispensing.                                                                                                                                                                                   |
 
 <script setup>
 import DemoFilm from '../../.vitepress/theme/DemoFilm.vue'
@@ -88,3 +89,4 @@ pnpm examples:verify
    ```
    Steps 1–2 surface both contextual roles and the shared underlying party (`个人会员（订阅用户）`, `续费订户（订阅用户）`), while steps 7 and 12 annotate `自动代扣确认（扮演：充值确认）`, resolve first-period and renewal recharge requests independently, and display `capability-output` fields from the payment channel and entitlement calculator.
 4. **Explore `freight-dispatch`** — open it in the desktop workbench, play `on-time-settlement` to step 8, and compare `late-settlement` alongside local What-If breach hypotheses.
+5. **`outpatient-dispensing`** — Follow `insured-pickup` from the hospital to the pharmacy and the insurance agency. Check why a ¥120 purchase with ¥80 in fund coverage still needs a ¥40 payment receipt before dispensing.

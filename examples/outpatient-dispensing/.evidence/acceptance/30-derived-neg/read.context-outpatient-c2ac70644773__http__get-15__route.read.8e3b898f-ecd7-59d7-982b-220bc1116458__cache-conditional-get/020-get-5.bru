@@ -1,0 +1,30 @@
+meta {
+  name: read.context-outpatient-c2ac70644773#get-5
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{host}}/visits/{{capture_174_1_1}}/exam-fee
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_1eb3140f0e54952f}}
+  x-evidence-asof: {{asOf_8}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

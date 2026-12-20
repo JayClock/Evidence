@@ -1,0 +1,47 @@
+{
+  "type": "entity",
+  "id": "fa530356-54a2-54c3-9a10-76fe3709a0e6",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.dispense",
+  "name": "Retail Dispensing Request",
+  "label": "到店取药申请",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "responsibleRoleRef": "6cfa745f-11d9-58e7-8ea5-3c3d864b04a1",
+  "fulfillmentAction": "按外配处方核对交付并记录流转核销流水",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "演练截止时间",
+      "meaning": "演练截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.dispense-deadline"
+    },
+    {
+      "name": "rx_no",
+      "label": "处方号",
+      "meaning": "处方号",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

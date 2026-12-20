@@ -1,0 +1,207 @@
+{
+  "activatedByStories": [
+    "visit-to-pickup"
+  ],
+  "sliceKey": "confirmConfirmationPickup",
+  "tier": "happy",
+  "dependsOn": [
+    "readRequestPickup",
+    "requestRequestPickup"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "visit-to-pickup",
+    "flowFolder": "10-happy-path/flow-002",
+    "stepSeq": 22,
+    "stepRef": "visit-to-pickup#dispensed",
+    "bruFile": "10-happy-path/flow-002/022-dispensed.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.confirm.953d642b-c4f5-5227-968d-edef1f362d0d",
+      "operation": ".evidence/delivery/release/paths/visits--contractId--pickup--confirmation.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_pickup.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.953d642b-c4f5-5227-968d-edef1f362d0d",
+      "operation": ".evidence/delivery/release/paths/pickup-confirmations--pickupConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_pickup.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.pickup-complete",
+        "file": ".evidence/model/rules/rule--pickup-complete.json"
+      },
+      {
+        "id": "rule.pickup-reference",
+        "file": ".evidence/model/rules/rule--pickup-reference.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.8558c132-e012-579a-9c9e-4ef392abf440"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "953d642b-c4f5-5227-968d-edef1f362d0d",
+    "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+    "purpose": "confirm",
+    "allowedRoles": [
+      "c95a74c6-512b-5d72-a9eb-4d0c669b57cb"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "rx_no",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "8f2d282b-215b-5f20-8ba3-664332e107e2"
+        ],
+        "entityRef": "953d642b-c4f5-5227-968d-edef1f362d0d",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "8558c132-e012-579a-9c9e-4ef392abf440",
+      "8f2d282b-215b-5f20-8ba3-664332e107e2"
+    ],
+    "causalPredecessors": [
+      "8558c132-e012-579a-9c9e-4ef392abf440",
+      "8f2d282b-215b-5f20-8ba3-664332e107e2"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "54aadd73-a94d-5119-833f-620385c25f44",
+      "c95a74c6-512b-5d72-a9eb-4d0c669b57cb"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:request"
+    ],
+    "targetSlices": [
+      "readConfirmationPickup",
+      "readContractVisit",
+      "readRequestPickup"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-002",
+    "prefixFiles": [
+      "10-happy-path/flow-002/001-visit.bru",
+      "10-happy-path/flow-002/002-discover.bru",
+      "10-happy-path/flow-002/003-exam-fee.bru",
+      "10-happy-path/flow-002/004-discover.bru",
+      "10-happy-path/flow-002/005-exam-paid.bru",
+      "10-happy-path/flow-002/006-exam-fee.bru",
+      "10-happy-path/flow-002/007-exam.bru",
+      "10-happy-path/flow-002/008-discover.bru",
+      "10-happy-path/flow-002/009-report.bru",
+      "10-happy-path/flow-002/010-exam.bru",
+      "10-happy-path/flow-002/011-discover.bru",
+      "10-happy-path/flow-002/012-review.bru",
+      "10-happy-path/flow-002/013-discover.bru",
+      "10-happy-path/flow-002/014-reviewed.bru",
+      "10-happy-path/flow-002/015-review.bru",
+      "10-happy-path/flow-002/016-drug-fee.bru",
+      "10-happy-path/flow-002/017-discover.bru",
+      "10-happy-path/flow-002/018-drug-paid.bru",
+      "10-happy-path/flow-002/019-drug-fee.bru",
+      "10-happy-path/flow-002/020-pickup.bru",
+      "10-happy-path/flow-002/021-discover.bru",
+      "10-happy-path/flow-002/022-dispensed.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-002/001-visit.bru 10-happy-path/flow-002/002-discover.bru 10-happy-path/flow-002/003-exam-fee.bru 10-happy-path/flow-002/004-discover.bru 10-happy-path/flow-002/005-exam-paid.bru 10-happy-path/flow-002/006-exam-fee.bru 10-happy-path/flow-002/007-exam.bru 10-happy-path/flow-002/008-discover.bru 10-happy-path/flow-002/009-report.bru 10-happy-path/flow-002/010-exam.bru 10-happy-path/flow-002/011-discover.bru 10-happy-path/flow-002/012-review.bru 10-happy-path/flow-002/013-discover.bru 10-happy-path/flow-002/014-reviewed.bru 10-happy-path/flow-002/015-review.bru 10-happy-path/flow-002/016-drug-fee.bru 10-happy-path/flow-002/017-discover.bru 10-happy-path/flow-002/018-drug-paid.bru 10-happy-path/flow-002/019-drug-fee.bru 10-happy-path/flow-002/020-pickup.bru 10-happy-path/flow-002/021-discover.bru 10-happy-path/flow-002/022-dispensed.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "visit-to-pickup__neg__dispensed__auth-forbidden-role",
+        "folder": "30-derived-neg/visit-to-pickup__neg__dispensed__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "54aadd73-a94d-5119-833f-620385c25f44",
+        "sourceFlowId": "visit-to-pickup",
+        "sourceStepRef": "visit-to-pickup#dispensed",
+        "stepCount": 22,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/visit-to-pickup__neg__dispensed__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "visit-to-pickup__http__dispensed__route.confirm.953d642b-c4f5-5227-968d-edef1f362d0d__auth-unauthenticated",
+        "folder": "30-derived-neg/visit-to-pickup__http__dispensed__route.confirm.953d642b-c4f5-5227-968d-edef1f362d0d__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.confirm.953d642b-c4f5-5227-968d-edef1f362d0d",
+        "sourceFlowId": "visit-to-pickup",
+        "sourceStepRef": "visit-to-pickup#dispensed",
+        "stepCount": 22,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/visit-to-pickup__http__dispensed__route.confirm.953d642b-c4f5-5227-968d-edef1f362d0d__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "visit-to-pickup__neg__dispensed__input-missing-required-issue_no",
+        "folder": "30-derived-neg/visit-to-pickup__neg__dispensed__input-missing-required-issue_no",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "issue_no",
+        "sourceFlowId": "visit-to-pickup",
+        "sourceStepRef": "visit-to-pickup#dispensed",
+        "stepCount": 22,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/visit-to-pickup__neg__dispensed__input-missing-required-issue_no --env test --bail)"
+      },
+      {
+        "id": "visit-to-pickup__neg__dispensed__input-forbidden-field-rx_no",
+        "folder": "30-derived-neg/visit-to-pickup__neg__dispensed__input-forbidden-field-rx_no",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "rx_no",
+        "sourceFlowId": "visit-to-pickup",
+        "sourceStepRef": "visit-to-pickup#dispensed",
+        "stepCount": 22,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/visit-to-pickup__neg__dispensed__input-forbidden-field-rx_no --env test --bail)"
+      },
+      {
+        "id": "visit-to-pickup__neg__dispensed__state-duplicate-singleton",
+        "folder": "30-derived-neg/visit-to-pickup__neg__dispensed__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "953d642b-c4f5-5227-968d-edef1f362d0d",
+        "sourceFlowId": "visit-to-pickup",
+        "sourceStepRef": "visit-to-pickup#dispensed",
+        "stepCount": 23,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/visit-to-pickup__neg__dispensed__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

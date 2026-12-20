@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.claim-request.claim",
+  "kind": "references",
+  "sourceRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+  "targetRef": "b618e78a-8544-5287-9d8b-0659d7a864cf",
+  "label": "医保结算回执对应医保费用申报",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

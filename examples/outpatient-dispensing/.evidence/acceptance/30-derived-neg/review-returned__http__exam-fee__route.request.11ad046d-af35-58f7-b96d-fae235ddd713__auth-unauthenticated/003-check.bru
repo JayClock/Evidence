@@ -1,0 +1,41 @@
+meta {
+  name: review-returned__http__exam-fee__route.request.11ad046d-af35-58f7-b96d-fae235ddd713__auth-unauthenticated#check
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_3}}
+}
+
+body:json {
+  {
+    "order_no": "EX-03"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_40_2", "address_40_2_1", "ev:request-exam-fee", null, {"contractId":"capture_40_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-exam-fee"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

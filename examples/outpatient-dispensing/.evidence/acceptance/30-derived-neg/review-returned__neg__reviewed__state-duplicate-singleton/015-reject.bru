@@ -1,0 +1,40 @@
+meta {
+  name: review-returned__neg__reviewed__state-duplicate-singleton#reject
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{host}}/visits/{{capture_74_1_1}}/review/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_1eb3140f0e54952f}}
+  x-evidence-asof: {{asOf_8}}
+}
+
+body:json {
+  {
+    "approved": false,
+    "external": false,
+    "signature_ref": "S-03"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+  res.body?.status: eq 409
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

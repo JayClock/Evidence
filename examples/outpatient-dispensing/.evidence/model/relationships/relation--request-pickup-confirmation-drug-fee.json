@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.pickup-confirmation.drug-fee",
+  "kind": "references",
+  "sourceRef": "8558c132-e012-579a-9c9e-4ef392abf440",
+  "targetRef": "ff6a2641-2020-5bf4-8ecf-272a610063fa",
+  "label": "凭该处方的药费回执取药"
+}

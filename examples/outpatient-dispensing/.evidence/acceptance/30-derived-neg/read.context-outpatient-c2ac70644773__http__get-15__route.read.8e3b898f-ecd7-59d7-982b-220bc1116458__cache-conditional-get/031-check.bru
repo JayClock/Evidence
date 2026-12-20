@@ -1,0 +1,31 @@
+meta {
+  name: read.context-outpatient-c2ac70644773__http__get-15__route.read.8e3b898f-ecd7-59d7-982b-220bc1116458__cache-conditional-get#check
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{host}}/exam-confirmations/{{capture_174_9_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_1eb3140f0e54952f}}
+  x-evidence-asof: {{asOf_8}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

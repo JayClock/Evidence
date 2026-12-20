@@ -1,0 +1,40 @@
+meta {
+  name: pharmacy-purchase#issued#discover
+  type: http
+  seq: 38
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_b1a749acbb29058d}}
+  x-evidence-asof: {{asOf_23}}
+}
+
+vars:post-response {
+  address_186_38: req.getUrl()
+  address_186_38_1: res.body?._links?.["ev:confirm-dispense"]
+}
+
+assert {
+  res.status: eq 200
+  res.body?.requestState: eq "open"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_186_37", "address_186_37_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self","curies","ev:contract","ev:confirm-dispense"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

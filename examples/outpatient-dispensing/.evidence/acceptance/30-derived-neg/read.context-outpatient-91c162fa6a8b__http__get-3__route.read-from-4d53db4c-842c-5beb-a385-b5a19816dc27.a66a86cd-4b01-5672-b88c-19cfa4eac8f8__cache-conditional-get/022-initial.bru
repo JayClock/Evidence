@@ -1,0 +1,34 @@
+meta {
+  name: read.context-outpatient-91c162fa6a8b__http__get-3__route.read-from-4d53db4c-842c-5beb-a385-b5a19816dc27.a66a86cd-4b01-5672-b88c-19cfa4eac8f8__cache-conditional-get#check#initial
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{host}}/visits/{{capture_168_1_1}}/transfer/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_1eb3140f0e54952f}}
+  x-evidence-asof: {{asOf_10}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

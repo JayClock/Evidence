@@ -1,0 +1,39 @@
+meta {
+  name: rule__rule.settled-before-copay__other-settlement#reject
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{host}}/purchases/{{capture_25_21_1}}/copay
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_b1a749acbb29058d}}
+  x-evidence-asof: {{asOf_20}}
+}
+
+body:json {
+  {
+    "coverage_id": "other-bill"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "guard.rejected"
+  res.body?.failedRuleRef: eq "rule.settled-before-copay"
+  res.body?.status: eq 409
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

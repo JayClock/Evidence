@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.pharmacy-role.merchant",
+  "kind": "plays_role",
+  "sourceRef": "a45126db-b6a1-55ca-822a-4dcf18bbc139",
+  "targetRef": "5078edcf-b826-5aa9-8ef7-2ebde8da7479",
+  "label": "同一家药店按医保协议申报费用"
+}

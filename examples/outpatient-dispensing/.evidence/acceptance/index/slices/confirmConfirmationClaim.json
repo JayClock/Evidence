@@ -1,0 +1,252 @@
+{
+  "activatedByStories": [
+    "claim-processing"
+  ],
+  "sliceKey": "confirmConfirmationClaim",
+  "tier": "happy",
+  "dependsOn": [
+    "requestRequestClaim"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "insured-pickup",
+    "flowFolder": "10-happy-path/flow-003",
+    "stepSeq": 29,
+    "stepRef": "pharmacy-purchase/@proof/claim-processing#settled",
+    "bruFile": "10-happy-path/flow-003/029-settled.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.confirm.edaeb375-58a5-5a94-82d2-a5567442600d",
+      "operation": ".evidence/delivery/release/paths/claim-requests--claimRequestId--confirmation.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_claim.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.edaeb375-58a5-5a94-82d2-a5567442600d",
+      "operation": ".evidence/delivery/release/paths/claim-confirmations--claimConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_claim.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.claim-complete",
+        "file": ".evidence/model/rules/rule--claim-complete.json"
+      },
+      {
+        "id": "rule.claim-coverage-id",
+        "file": ".evidence/model/rules/rule--claim-coverage-id.json"
+      },
+      {
+        "id": "rule.claim-rx-no",
+        "file": ".evidence/model/rules/rule--claim-rx-no.json"
+      },
+      {
+        "id": "rule.claim-total-fen",
+        "file": ".evidence/model/rules/rule--claim-total-fen.json"
+      },
+      {
+        "id": "rule.coverage-complete",
+        "file": ".evidence/model/rules/rule--coverage-complete.json"
+      },
+      {
+        "id": "rule.fund-limit",
+        "file": ".evidence/model/rules/rule--fund-limit.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.acded193-0b5a-55a8-9634-e100eb514620",
+        "seam.fulfillment.b618e78a-8544-5287-9d8b-0659d7a864cf"
+      ],
+      "variationPointIds": [
+        "vp.capability.4d120982-63c5-5241-bb5c-4b662c00a71d.5a7c2b22-041d-56dd-9cb6-7f1f48a429f4"
+      ]
+    }
+  },
+  "runtime": {
+    "entityRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+    "contextRef": "967826f9-6dc0-5631-925c-0b65eb6e6682",
+    "purpose": "confirm",
+    "allowedRoles": [
+      "1612aa4b-b45e-5508-a274-76179ff32a31"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "coverage_id",
+        "reason": "derived"
+      },
+      {
+        "name": "rx_no",
+        "reason": "derived"
+      },
+      {
+        "name": "total_fen",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "b618e78a-8544-5287-9d8b-0659d7a864cf"
+        ],
+        "entityRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "34cb3dec-63e3-5634-9526-226a8db594c1",
+      "b618e78a-8544-5287-9d8b-0659d7a864cf"
+    ],
+    "causalPredecessors": [
+      "34cb3dec-63e3-5634-9526-226a8db594c1",
+      "b618e78a-8544-5287-9d8b-0659d7a864cf"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "5078edcf-b826-5aa9-8ef7-2ebde8da7479"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:request"
+    ],
+    "targetSlices": [
+      "readConfirmationClaim",
+      "readContractInsurance",
+      "readRequestClaim"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-003",
+    "prefixFiles": [
+      "10-happy-path/flow-003/001-agreement.bru",
+      "10-happy-path/flow-003/002-visit.bru",
+      "10-happy-path/flow-003/003-discover.bru",
+      "10-happy-path/flow-003/004-exam-fee.bru",
+      "10-happy-path/flow-003/005-discover.bru",
+      "10-happy-path/flow-003/006-exam-paid.bru",
+      "10-happy-path/flow-003/007-exam-fee.bru",
+      "10-happy-path/flow-003/008-exam.bru",
+      "10-happy-path/flow-003/009-discover.bru",
+      "10-happy-path/flow-003/010-report.bru",
+      "10-happy-path/flow-003/011-exam.bru",
+      "10-happy-path/flow-003/012-discover.bru",
+      "10-happy-path/flow-003/013-review.bru",
+      "10-happy-path/flow-003/014-discover.bru",
+      "10-happy-path/flow-003/015-reviewed.bru",
+      "10-happy-path/flow-003/016-review.bru",
+      "10-happy-path/flow-003/017-transfer.bru",
+      "10-happy-path/flow-003/018-discover.bru",
+      "10-happy-path/flow-003/019-transferred.bru",
+      "10-happy-path/flow-003/020-transfer.bru",
+      "10-happy-path/flow-003/021-purchase.bru",
+      "10-happy-path/flow-003/022-verify.bru",
+      "10-happy-path/flow-003/023-discover.bru",
+      "10-happy-path/flow-003/024-verified.bru",
+      "10-happy-path/flow-003/025-verify.bru",
+      "10-happy-path/flow-003/026-coverage.bru",
+      "10-happy-path/flow-003/027-claim.bru",
+      "10-happy-path/flow-003/028-discover.bru",
+      "10-happy-path/flow-003/029-settled.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-003/001-agreement.bru 10-happy-path/flow-003/002-visit.bru 10-happy-path/flow-003/003-discover.bru 10-happy-path/flow-003/004-exam-fee.bru 10-happy-path/flow-003/005-discover.bru 10-happy-path/flow-003/006-exam-paid.bru 10-happy-path/flow-003/007-exam-fee.bru 10-happy-path/flow-003/008-exam.bru 10-happy-path/flow-003/009-discover.bru 10-happy-path/flow-003/010-report.bru 10-happy-path/flow-003/011-exam.bru 10-happy-path/flow-003/012-discover.bru 10-happy-path/flow-003/013-review.bru 10-happy-path/flow-003/014-discover.bru 10-happy-path/flow-003/015-reviewed.bru 10-happy-path/flow-003/016-review.bru 10-happy-path/flow-003/017-transfer.bru 10-happy-path/flow-003/018-discover.bru 10-happy-path/flow-003/019-transferred.bru 10-happy-path/flow-003/020-transfer.bru 10-happy-path/flow-003/021-purchase.bru 10-happy-path/flow-003/022-verify.bru 10-happy-path/flow-003/023-discover.bru 10-happy-path/flow-003/024-verified.bru 10-happy-path/flow-003/025-verify.bru 10-happy-path/flow-003/026-coverage.bru 10-happy-path/flow-003/027-claim.bru 10-happy-path/flow-003/028-discover.bru 10-happy-path/flow-003/029-settled.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "rule__rule.fund-limit__excess-fund",
+        "folder": "20-rule-counterexamples/flow-013",
+        "origin": "rule_counterexample",
+        "ruleRef": "rule.fund-limit",
+        "key": "excess-fund",
+        "title": "基金支付额高于申报总额",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#settled",
+        "stepCount": 29,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples/flow-013 --env test --bail)"
+      },
+      {
+        "id": "insured-pickup__neg__pharmacy-purchase%2F%40proof%2Fclaim-processing%23settled__auth-forbidden-role",
+        "folder": "30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523settled__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "5078edcf-b826-5aa9-8ef7-2ebde8da7479",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#settled",
+        "stepCount": 29,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523settled__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "insured-pickup__http__settled__route.confirm.edaeb375-58a5-5a94-82d2-a5567442600d__auth-unauthenticated",
+        "folder": "30-derived-neg/insured-pickup__http__settled__route.confirm.edaeb375-58a5-5a94-82d2-a5567442600d__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.confirm.edaeb375-58a5-5a94-82d2-a5567442600d",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#settled",
+        "stepCount": 29,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/insured-pickup__http__settled__route.confirm.edaeb375-58a5-5a94-82d2-a5567442600d__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "insured-pickup__neg__pharmacy-purchase%2F%40proof%2Fclaim-processing%23settled__input-missing-required-fund_fen",
+        "folder": "30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523settled__input-missing-required-fund_fen",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "fund_fen",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#settled",
+        "stepCount": 29,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523settled__input-missing-required-fund_fen --env test --bail)"
+      },
+      {
+        "id": "insured-pickup__neg__pharmacy-purchase%2F%40proof%2Fclaim-processing%23settled__input-forbidden-field-coverage_id",
+        "folder": "30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523settled__input-forbidden-field-coverage_id",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "coverage_id",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#settled",
+        "stepCount": 29,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523settled__input-forbidden-field-coverage_id --env test --bail)"
+      },
+      {
+        "id": "insured-pickup__neg__pharmacy-purchase%2F%40proof%2Fclaim-processing%23settled__state-duplicate-singleton",
+        "folder": "30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523settled__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "edaeb375-58a5-5a94-82d2-a5567442600d",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#settled",
+        "stepCount": 30,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523settled__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

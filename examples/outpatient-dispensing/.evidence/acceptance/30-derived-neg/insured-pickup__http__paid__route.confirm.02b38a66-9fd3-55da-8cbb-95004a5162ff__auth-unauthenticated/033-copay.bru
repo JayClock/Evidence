@@ -1,0 +1,52 @@
+meta {
+  name: pharmacy-purchase#copay
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_b1a749acbb29058d}}
+  x-evidence-asof: {{asOf_20}}
+}
+
+body:json {
+  {
+    "coverage_id": "ext-coverage"
+  }
+}
+
+vars:post-response {
+  capture_151_33_1: res.body?.id
+  address_151_33: req.getUrl()
+  address_151_33_1: res.headers.location
+  identity_151_33: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.due_fen: eq 4000
+  res.body?.expired_at: eq "2026-06-08T03:53:00Z"
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["coverage_id", bru.getVar("identity_151_26")]]));
+  globalThis.followEvidenceLink("address_151_32", "address_151_32_1", "ev:request-copay", null, {"contractId":"capture_151_21_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract"],"forbidden":["ev:confirm-copay"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"coverage_id\"]", () => res.body?.coverage_id, () => bru.getVar("identity_151_26"), true);
+  evidenceChecks.value("$[\"started_at\"]", () => res.body?.started_at, () => "2026-06-08T09:53:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

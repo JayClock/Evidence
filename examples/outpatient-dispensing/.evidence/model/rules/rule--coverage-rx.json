@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.coverage-rx",
+  "kind": "derivation",
+  "label": "分担申请沿用购药单处方号",
+  "description": "分担申请沿用购药单处方号",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "bindings": {
+    "origin": {
+      "ref": "b5130965-fbe9-5d5e-bada-d9d6f277d3b9"
+    }
+  },
+  "expression": "origin.rx_no",
+  "resultType": "string",
+  "target": {
+    "entityRef": "acded193-0b5a-55a8-9634-e100eb514620",
+    "attribute": "rx_no"
+  }
+}

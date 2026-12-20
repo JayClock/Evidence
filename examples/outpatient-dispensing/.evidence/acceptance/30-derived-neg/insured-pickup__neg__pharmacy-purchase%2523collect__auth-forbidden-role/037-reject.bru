@@ -1,0 +1,38 @@
+meta {
+  name: insured-pickup__neg__pharmacy-purchase%23collect__auth-forbidden-role#reject
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{host}}/purchases/{{capture_156_21_1}}/dispense
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_b1a749acbb29058d}}
+  x-evidence-asof: {{asOf_22}}
+}
+
+body:json {
+  {
+    "rx_no": "RX-04"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

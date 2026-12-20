@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.drug-fee-confirmation.review",
+  "kind": "references",
+  "sourceRef": "d44bf37a-5f65-5196-84f7-be263ec5eed8",
+  "targetRef": "a95d9a05-0356-5552-8b2f-91a3d9023abf",
+  "label": "药师审核通过后方可划价收费"
+}

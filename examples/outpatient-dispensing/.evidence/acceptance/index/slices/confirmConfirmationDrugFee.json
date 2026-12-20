@@ -1,0 +1,205 @@
+{
+  "activatedByStories": [
+    "visit-to-pickup"
+  ],
+  "sliceKey": "confirmConfirmationDrugFee",
+  "tier": "happy",
+  "dependsOn": [
+    "readRequestDrugFee",
+    "requestRequestDrugFee"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "visit-to-pickup",
+    "flowFolder": "10-happy-path/flow-002",
+    "stepSeq": 18,
+    "stepRef": "visit-to-pickup#drug-paid",
+    "bruFile": "10-happy-path/flow-002/018-drug-paid.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.confirm.ff6a2641-2020-5bf4-8ecf-272a610063fa",
+      "operation": ".evidence/delivery/release/paths/visits--contractId--drug-fee--confirmation.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_drug-fee.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.ff6a2641-2020-5bf4-8ecf-272a610063fa",
+      "operation": ".evidence/delivery/release/paths/drug-fee-confirmations--drugFeeConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_drug-fee.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.drug-fee-complete",
+        "file": ".evidence/model/rules/rule--drug-fee-complete.json"
+      },
+      {
+        "id": "rule.drug-fee-reference",
+        "file": ".evidence/model/rules/rule--drug-fee-reference.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.d44bf37a-5f65-5196-84f7-be263ec5eed8"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "ff6a2641-2020-5bf4-8ecf-272a610063fa",
+    "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+    "purpose": "confirm",
+    "allowedRoles": [
+      "54aadd73-a94d-5119-833f-620385c25f44"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "rx_no",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "8f2d282b-215b-5f20-8ba3-664332e107e2"
+        ],
+        "entityRef": "ff6a2641-2020-5bf4-8ecf-272a610063fa",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "8f2d282b-215b-5f20-8ba3-664332e107e2",
+      "d44bf37a-5f65-5196-84f7-be263ec5eed8"
+    ],
+    "causalPredecessors": [
+      "8f2d282b-215b-5f20-8ba3-664332e107e2",
+      "d44bf37a-5f65-5196-84f7-be263ec5eed8"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "54aadd73-a94d-5119-833f-620385c25f44",
+      "c95a74c6-512b-5d72-a9eb-4d0c669b57cb"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:request",
+      "ev:request-pickup"
+    ],
+    "targetSlices": [
+      "readConfirmationDrugFee",
+      "readContractVisit",
+      "readRequestDrugFee",
+      "requestRequestPickup"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-002",
+    "prefixFiles": [
+      "10-happy-path/flow-002/001-visit.bru",
+      "10-happy-path/flow-002/002-discover.bru",
+      "10-happy-path/flow-002/003-exam-fee.bru",
+      "10-happy-path/flow-002/004-discover.bru",
+      "10-happy-path/flow-002/005-exam-paid.bru",
+      "10-happy-path/flow-002/006-exam-fee.bru",
+      "10-happy-path/flow-002/007-exam.bru",
+      "10-happy-path/flow-002/008-discover.bru",
+      "10-happy-path/flow-002/009-report.bru",
+      "10-happy-path/flow-002/010-exam.bru",
+      "10-happy-path/flow-002/011-discover.bru",
+      "10-happy-path/flow-002/012-review.bru",
+      "10-happy-path/flow-002/013-discover.bru",
+      "10-happy-path/flow-002/014-reviewed.bru",
+      "10-happy-path/flow-002/015-review.bru",
+      "10-happy-path/flow-002/016-drug-fee.bru",
+      "10-happy-path/flow-002/017-discover.bru",
+      "10-happy-path/flow-002/018-drug-paid.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-002/001-visit.bru 10-happy-path/flow-002/002-discover.bru 10-happy-path/flow-002/003-exam-fee.bru 10-happy-path/flow-002/004-discover.bru 10-happy-path/flow-002/005-exam-paid.bru 10-happy-path/flow-002/006-exam-fee.bru 10-happy-path/flow-002/007-exam.bru 10-happy-path/flow-002/008-discover.bru 10-happy-path/flow-002/009-report.bru 10-happy-path/flow-002/010-exam.bru 10-happy-path/flow-002/011-discover.bru 10-happy-path/flow-002/012-review.bru 10-happy-path/flow-002/013-discover.bru 10-happy-path/flow-002/014-reviewed.bru 10-happy-path/flow-002/015-review.bru 10-happy-path/flow-002/016-drug-fee.bru 10-happy-path/flow-002/017-discover.bru 10-happy-path/flow-002/018-drug-paid.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "visit-to-pickup__neg__drug-paid__auth-forbidden-role",
+        "folder": "30-derived-neg/visit-to-pickup__neg__drug-paid__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "c95a74c6-512b-5d72-a9eb-4d0c669b57cb",
+        "sourceFlowId": "visit-to-pickup",
+        "sourceStepRef": "visit-to-pickup#drug-paid",
+        "stepCount": 18,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/visit-to-pickup__neg__drug-paid__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "visit-to-pickup__http__drug-paid__route.confirm.ff6a2641-2020-5bf4-8ecf-272a610063fa__auth-unauthenticated",
+        "folder": "30-derived-neg/visit-to-pickup__http__drug-paid__route.confirm.ff6a2641-2020-5bf4-8ecf-272a610063fa__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.confirm.ff6a2641-2020-5bf4-8ecf-272a610063fa",
+        "sourceFlowId": "visit-to-pickup",
+        "sourceStepRef": "visit-to-pickup#drug-paid",
+        "stepCount": 18,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/visit-to-pickup__http__drug-paid__route.confirm.ff6a2641-2020-5bf4-8ecf-272a610063fa__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "visit-to-pickup__neg__drug-paid__input-missing-required-receipt_no",
+        "folder": "30-derived-neg/visit-to-pickup__neg__drug-paid__input-missing-required-receipt_no",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "receipt_no",
+        "sourceFlowId": "visit-to-pickup",
+        "sourceStepRef": "visit-to-pickup#drug-paid",
+        "stepCount": 18,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/visit-to-pickup__neg__drug-paid__input-missing-required-receipt_no --env test --bail)"
+      },
+      {
+        "id": "visit-to-pickup__neg__drug-paid__input-forbidden-field-rx_no",
+        "folder": "30-derived-neg/visit-to-pickup__neg__drug-paid__input-forbidden-field-rx_no",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "rx_no",
+        "sourceFlowId": "visit-to-pickup",
+        "sourceStepRef": "visit-to-pickup#drug-paid",
+        "stepCount": 18,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/visit-to-pickup__neg__drug-paid__input-forbidden-field-rx_no --env test --bail)"
+      },
+      {
+        "id": "visit-to-pickup__neg__drug-paid__state-duplicate-singleton",
+        "folder": "30-derived-neg/visit-to-pickup__neg__drug-paid__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "ff6a2641-2020-5bf4-8ecf-272a610063fa",
+        "sourceFlowId": "visit-to-pickup",
+        "sourceStepRef": "visit-to-pickup#drug-paid",
+        "stepCount": 19,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/visit-to-pickup__neg__drug-paid__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "type": "entity",
+  "id": "8d82a66c-2600-5c79-b98c-25572666c118",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.exam",
+  "name": "Examination Request",
+  "label": "检查申请",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "responsibleRoleRef": "54aadd73-a94d-5119-833f-620385c25f44",
+  "fulfillmentAction": "按检查单完成检查并出具报告",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "用于追溯本次门诊中一份具体单据的编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "start",
+      "keyData": true
+    },
+    {
+      "name": "expired_at",
+      "label": "演练截止时间",
+      "meaning": "演练截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "deadline",
+      "keyData": true,
+      "derivedByRuleRef": "rule.exam-deadline"
+    },
+    {
+      "name": "order_no",
+      "label": "检查单号",
+      "meaning": "接诊医师开具的检查单编号",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

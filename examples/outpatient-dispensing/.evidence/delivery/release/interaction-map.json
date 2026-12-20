@@ -1,0 +1,3113 @@
+{
+  "modelId": "outpatient-dispensing",
+  "problems": [
+    {
+      "category": "not_found",
+      "code": "route.missing"
+    },
+    {
+      "category": "transient_error",
+      "code": "route.methodNotAllowed"
+    },
+    {
+      "category": "field_validation",
+      "code": "request.malformed"
+    },
+    {
+      "category": "transient_error",
+      "code": "request.notAcceptable"
+    },
+    {
+      "category": "state_conflict",
+      "code": "request.preconditionFailed"
+    },
+    {
+      "category": "auth_required",
+      "code": "auth.unauthenticated"
+    },
+    {
+      "category": "permission_denied",
+      "code": "role.forbidden"
+    },
+    {
+      "category": "not_found",
+      "code": "resource.missing"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.invalid"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.forbiddenField"
+    },
+    {
+      "category": "business_rule",
+      "code": "guard.rejected"
+    },
+    {
+      "category": "business_rule",
+      "code": "invariant.violated"
+    },
+    {
+      "category": "business_rule",
+      "code": "derivation.failed"
+    },
+    {
+      "category": "state_conflict",
+      "code": "state.conflict"
+    },
+    {
+      "category": "state_conflict",
+      "code": "idempotency.conflict"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.missingProvider"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.rejected"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.contractViolation"
+    },
+    {
+      "category": "transient_error",
+      "code": "internal.error"
+    }
+  ],
+  "resources": [
+    {
+      "entityKey": "confirmation.claim",
+      "entityRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+      "initialState": "recorded",
+      "label": "医保结算回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractInsurance",
+              "path": "/insurances/{contractId}",
+              "targetResource": "contract.insurance",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestClaim",
+              "path": "/claim-requests/{claimRequestId}",
+              "targetResource": "request.claim",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.claim",
+      "entityRef": "b618e78a-8544-5287-9d8b-0659d7a864cf",
+      "initialState": "open",
+      "label": "医保费用申报",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationClaim\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-claim",
+              "method": "POST",
+              "operationId": "confirmConfirmationClaim",
+              "path": "/claim-requests/{claimRequestId}/confirmation",
+              "targetResource": "confirmation.claim",
+              "targetState": "recorded",
+              "title": "登记医保结算回执",
+              "transitions": [
+                {
+                  "ruleRef": "rule.claim-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.claimConfirmationClaim",
+              "path": "/claim-requests/{claimRequestId}/confirmation",
+              "targetResource": "confirmation.claim",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractInsurance",
+              "path": "/insurances/{contractId}",
+              "targetResource": "contract.insurance",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationClaim",
+              "path": "/claim-confirmations/{claimConfirmationId}",
+              "targetResource": "confirmation.claim",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.claimConfirmationClaim",
+              "path": "/claim-requests/{claimRequestId}/confirmation",
+              "targetResource": "confirmation.claim",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractInsurance",
+              "path": "/insurances/{contractId}",
+              "targetResource": "contract.insurance",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationClaim",
+              "path": "/claim-confirmations/{claimConfirmationId}",
+              "targetResource": "confirmation.claim",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.claimConfirmationClaim",
+              "path": "/claim-requests/{claimRequestId}/confirmation",
+              "targetResource": "confirmation.claim",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractInsurance",
+              "path": "/insurances/{contractId}",
+              "targetResource": "contract.insurance",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationClaim",
+              "path": "/claim-confirmations/{claimConfirmationId}",
+              "targetResource": "confirmation.claim",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationClaim"
+          ],
+          "requestRef": "b618e78a-8544-5287-9d8b-0659d7a864cf",
+          "ruleRef": "rule.claim-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "contract.insurance",
+      "entityRef": "34cb3dec-63e3-5634-9526-226a8db594c1",
+      "initialState": "recorded",
+      "label": "定点药店医保服务协议",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-claim / requestRequestClaim",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-claim",
+              "method": "POST",
+              "operationId": "requestRequestClaim",
+              "path": "/insurances/{contractId}/claims",
+              "targetResource": "request.claim",
+              "targetState": "open",
+              "title": "发起医保费用申报，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:child-claims",
+              "method": "GET",
+              "operationId": "ledgerRequestClaim",
+              "path": "/insurances/{contractId}/claims",
+              "targetResource": "request.claim",
+              "title": "读取资源集合"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.drug-fee",
+      "entityRef": "ff6a2641-2020-5bf4-8ecf-272a610063fa",
+      "initialState": "recorded",
+      "label": "药费回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-pickup / requestRequestPickup",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-pickup",
+              "method": "POST",
+              "operationId": "requestRequestPickup",
+              "path": "/visits/{contractId}/pickup",
+              "targetResource": "request.pickup",
+              "targetState": "open",
+              "title": "发起取药申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestDrugFee",
+              "path": "/drug-fee-requests/{drugFeeRequestId}",
+              "targetResource": "request.drug-fee",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.exam",
+      "entityRef": "8e3b898f-ecd7-59d7-982b-220bc1116458",
+      "initialState": "recorded",
+      "label": "检查报告",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-review / requestRequestReview",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-review",
+              "method": "POST",
+              "operationId": "requestRequestReview",
+              "path": "/visits/{contractId}/review",
+              "targetResource": "request.review",
+              "targetState": "open",
+              "title": "发起处方送审单，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestExam",
+              "path": "/exam-requests/{examRequestId}",
+              "targetResource": "request.exam",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.exam-fee",
+      "entityRef": "acae3bc7-a19c-5122-9e54-fdd4ba150100",
+      "initialState": "recorded",
+      "label": "检查费回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-exam / requestRequestExam",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-exam",
+              "method": "POST",
+              "operationId": "requestRequestExam",
+              "path": "/visits/{contractId}/exam",
+              "targetResource": "request.exam",
+              "targetState": "open",
+              "title": "发起检查申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestExamFee",
+              "path": "/exam-fee-requests/{examFeeRequestId}",
+              "targetResource": "request.exam-fee",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.pickup",
+      "entityRef": "953d642b-c4f5-5227-968d-edef1f362d0d",
+      "initialState": "recorded",
+      "label": "药品出库单",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestPickup",
+              "path": "/pickup-requests/{pickupRequestId}",
+              "targetResource": "request.pickup",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.review",
+      "entityRef": "a95d9a05-0356-5552-8b2f-91a3d9023abf",
+      "initialState": "recorded",
+      "label": "药师审方意见",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-drug-fee / requestRequestDrugFee\n  recorded : ev:request-pickup / requestRequestPickup\n  recorded : ev:request-transfer / requestRequestTransfer",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-drug-fee",
+              "method": "POST",
+              "operationId": "requestRequestDrugFee",
+              "path": "/visits/{contractId}/drug-fee",
+              "targetResource": "request.drug-fee",
+              "targetState": "open",
+              "title": "发起药费缴费单，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-pickup",
+              "method": "POST",
+              "operationId": "requestRequestPickup",
+              "path": "/visits/{contractId}/pickup",
+              "targetResource": "request.pickup",
+              "targetState": "open",
+              "title": "发起取药申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-transfer",
+              "method": "POST",
+              "operationId": "requestRequestTransfer",
+              "path": "/visits/{contractId}/transfer",
+              "targetResource": "request.transfer",
+              "targetState": "open",
+              "title": "发起处方外配申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestReview",
+              "path": "/review-requests/{reviewRequestId}",
+              "targetResource": "request.review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.transfer",
+      "entityRef": "a66a86cd-4b01-5672-b88c-19cfa4eac8f8",
+      "initialState": "recorded",
+      "label": "外配流转回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:sign-purchase / signContractPurchase",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:sign-purchase",
+              "method": "POST",
+              "operationId": "signContractPurchase",
+              "path": "/purchases",
+              "targetResource": "contract.purchase",
+              "targetState": "recorded",
+              "title": "签署外配购药单，双方权责自此成立"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:downstream",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestTransfer",
+              "path": "/transfer-requests/{transferRequestId}",
+              "targetResource": "request.transfer",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "contract.visit",
+      "entityRef": "8f2d282b-215b-5f20-8ba3-664332e107e2",
+      "initialState": "recorded",
+      "label": "门诊挂号单",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-drug-fee / requestRequestDrugFee\n  recorded : ev:request-exam / requestRequestExam\n  recorded : ev:request-exam-fee / requestRequestExamFee\n  recorded : ev:request-pickup / requestRequestPickup\n  recorded : ev:request-review / requestRequestReview\n  recorded : ev:request-transfer / requestRequestTransfer",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-drug-fee",
+              "method": "POST",
+              "operationId": "requestRequestDrugFee",
+              "path": "/visits/{contractId}/drug-fee",
+              "targetResource": "request.drug-fee",
+              "targetState": "open",
+              "title": "发起药费缴费单，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-exam",
+              "method": "POST",
+              "operationId": "requestRequestExam",
+              "path": "/visits/{contractId}/exam",
+              "targetResource": "request.exam",
+              "targetState": "open",
+              "title": "发起检查申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-exam-fee",
+              "method": "POST",
+              "operationId": "requestRequestExamFee",
+              "path": "/visits/{contractId}/exam-fee",
+              "targetResource": "request.exam-fee",
+              "targetState": "open",
+              "title": "发起检查缴费单，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-pickup",
+              "method": "POST",
+              "operationId": "requestRequestPickup",
+              "path": "/visits/{contractId}/pickup",
+              "targetResource": "request.pickup",
+              "targetState": "open",
+              "title": "发起取药申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-review",
+              "method": "POST",
+              "operationId": "requestRequestReview",
+              "path": "/visits/{contractId}/review",
+              "targetResource": "request.review",
+              "targetState": "open",
+              "title": "发起处方送审单，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-transfer",
+              "method": "POST",
+              "operationId": "requestRequestTransfer",
+              "path": "/visits/{contractId}/transfer",
+              "targetResource": "request.transfer",
+              "targetState": "open",
+              "title": "发起处方外配申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:child-drug-fee",
+              "method": "GET",
+              "operationId": "read-from-contract.visitRequestDrugFee",
+              "path": "/visits/{contractId}/drug-fee",
+              "targetResource": "request.drug-fee",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-exam",
+              "method": "GET",
+              "operationId": "read-from-contract.visitRequestExam",
+              "path": "/visits/{contractId}/exam",
+              "targetResource": "request.exam",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-exam-fee",
+              "method": "GET",
+              "operationId": "read-from-contract.visitRequestExamFee",
+              "path": "/visits/{contractId}/exam-fee",
+              "targetResource": "request.exam-fee",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-pickup",
+              "method": "GET",
+              "operationId": "read-from-contract.visitRequestPickup",
+              "path": "/visits/{contractId}/pickup",
+              "targetResource": "request.pickup",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-review",
+              "method": "GET",
+              "operationId": "read-from-contract.visitRequestReview",
+              "path": "/visits/{contractId}/review",
+              "targetResource": "request.review",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-transfer",
+              "method": "GET",
+              "operationId": "read-from-contract.visitRequestTransfer",
+              "path": "/visits/{contractId}/transfer",
+              "targetResource": "request.transfer",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.drug-fee",
+      "entityRef": "d44bf37a-5f65-5196-84f7-be263ec5eed8",
+      "initialState": "open",
+      "label": "药费缴费单",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationDrugFee\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-drug-fee",
+              "method": "POST",
+              "operationId": "confirmConfirmationDrugFee",
+              "path": "/visits/{contractId}/drug-fee/confirmation",
+              "targetResource": "confirmation.drug-fee",
+              "targetState": "recorded",
+              "title": "登记药费回执",
+              "transitions": [
+                {
+                  "ruleRef": "rule.drug-fee-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.drug-feeConfirmationDrugFee",
+              "path": "/visits/{contractId}/drug-fee/confirmation",
+              "targetResource": "confirmation.drug-fee",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDrugFee",
+              "path": "/drug-fee-confirmations/{drugFeeConfirmationId}",
+              "targetResource": "confirmation.drug-fee",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.drug-feeConfirmationDrugFee",
+              "path": "/visits/{contractId}/drug-fee/confirmation",
+              "targetResource": "confirmation.drug-fee",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDrugFee",
+              "path": "/drug-fee-confirmations/{drugFeeConfirmationId}",
+              "targetResource": "confirmation.drug-fee",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.drug-feeConfirmationDrugFee",
+              "path": "/visits/{contractId}/drug-fee/confirmation",
+              "targetResource": "confirmation.drug-fee",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDrugFee",
+              "path": "/drug-fee-confirmations/{drugFeeConfirmationId}",
+              "targetResource": "confirmation.drug-fee",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationDrugFee"
+          ],
+          "requestRef": "d44bf37a-5f65-5196-84f7-be263ec5eed8",
+          "ruleRef": "rule.drug-fee-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.exam",
+      "entityRef": "8d82a66c-2600-5c79-b98c-25572666c118",
+      "initialState": "open",
+      "label": "检查申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationExam\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-exam",
+              "method": "POST",
+              "operationId": "confirmConfirmationExam",
+              "path": "/visits/{contractId}/exam/confirmation",
+              "targetResource": "confirmation.exam",
+              "targetState": "recorded",
+              "title": "登记检查报告",
+              "transitions": [
+                {
+                  "ruleRef": "rule.exam-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.examConfirmationExam",
+              "path": "/visits/{contractId}/exam/confirmation",
+              "targetResource": "confirmation.exam",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationExam",
+              "path": "/exam-confirmations/{examConfirmationId}",
+              "targetResource": "confirmation.exam",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.examConfirmationExam",
+              "path": "/visits/{contractId}/exam/confirmation",
+              "targetResource": "confirmation.exam",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationExam",
+              "path": "/exam-confirmations/{examConfirmationId}",
+              "targetResource": "confirmation.exam",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.examConfirmationExam",
+              "path": "/visits/{contractId}/exam/confirmation",
+              "targetResource": "confirmation.exam",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationExam",
+              "path": "/exam-confirmations/{examConfirmationId}",
+              "targetResource": "confirmation.exam",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationExam"
+          ],
+          "requestRef": "8d82a66c-2600-5c79-b98c-25572666c118",
+          "ruleRef": "rule.exam-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.exam-fee",
+      "entityRef": "11ad046d-af35-58f7-b96d-fae235ddd713",
+      "initialState": "open",
+      "label": "检查缴费单",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationExamFee\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-exam-fee",
+              "method": "POST",
+              "operationId": "confirmConfirmationExamFee",
+              "path": "/visits/{contractId}/exam-fee/confirmation",
+              "targetResource": "confirmation.exam-fee",
+              "targetState": "recorded",
+              "title": "登记检查费回执",
+              "transitions": [
+                {
+                  "ruleRef": "rule.exam-fee-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.exam-feeConfirmationExamFee",
+              "path": "/visits/{contractId}/exam-fee/confirmation",
+              "targetResource": "confirmation.exam-fee",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationExamFee",
+              "path": "/exam-fee-confirmations/{examFeeConfirmationId}",
+              "targetResource": "confirmation.exam-fee",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.exam-feeConfirmationExamFee",
+              "path": "/visits/{contractId}/exam-fee/confirmation",
+              "targetResource": "confirmation.exam-fee",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationExamFee",
+              "path": "/exam-fee-confirmations/{examFeeConfirmationId}",
+              "targetResource": "confirmation.exam-fee",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.exam-feeConfirmationExamFee",
+              "path": "/visits/{contractId}/exam-fee/confirmation",
+              "targetResource": "confirmation.exam-fee",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationExamFee",
+              "path": "/exam-fee-confirmations/{examFeeConfirmationId}",
+              "targetResource": "confirmation.exam-fee",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationExamFee"
+          ],
+          "requestRef": "11ad046d-af35-58f7-b96d-fae235ddd713",
+          "ruleRef": "rule.exam-fee-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.pickup",
+      "entityRef": "8558c132-e012-579a-9c9e-4ef392abf440",
+      "initialState": "open",
+      "label": "取药申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationPickup\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-pickup",
+              "method": "POST",
+              "operationId": "confirmConfirmationPickup",
+              "path": "/visits/{contractId}/pickup/confirmation",
+              "targetResource": "confirmation.pickup",
+              "targetState": "recorded",
+              "title": "登记药品出库单",
+              "transitions": [
+                {
+                  "ruleRef": "rule.pickup-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.pickupConfirmationPickup",
+              "path": "/visits/{contractId}/pickup/confirmation",
+              "targetResource": "confirmation.pickup",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationPickup",
+              "path": "/pickup-confirmations/{pickupConfirmationId}",
+              "targetResource": "confirmation.pickup",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.pickupConfirmationPickup",
+              "path": "/visits/{contractId}/pickup/confirmation",
+              "targetResource": "confirmation.pickup",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationPickup",
+              "path": "/pickup-confirmations/{pickupConfirmationId}",
+              "targetResource": "confirmation.pickup",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.pickupConfirmationPickup",
+              "path": "/visits/{contractId}/pickup/confirmation",
+              "targetResource": "confirmation.pickup",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationPickup",
+              "path": "/pickup-confirmations/{pickupConfirmationId}",
+              "targetResource": "confirmation.pickup",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationPickup"
+          ],
+          "requestRef": "8558c132-e012-579a-9c9e-4ef392abf440",
+          "ruleRef": "rule.pickup-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.review",
+      "entityRef": "83983f5e-9983-5f49-96e7-0c338f696c31",
+      "initialState": "open",
+      "label": "处方送审单",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationReview\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-review",
+              "method": "POST",
+              "operationId": "confirmConfirmationReview",
+              "path": "/visits/{contractId}/review/confirmation",
+              "targetResource": "confirmation.review",
+              "targetState": "recorded",
+              "title": "登记药师审方意见",
+              "transitions": [
+                {
+                  "ruleRef": "rule.review-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.reviewConfirmationReview",
+              "path": "/visits/{contractId}/review/confirmation",
+              "targetResource": "confirmation.review",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationReview",
+              "path": "/review-confirmations/{reviewConfirmationId}",
+              "targetResource": "confirmation.review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.reviewConfirmationReview",
+              "path": "/visits/{contractId}/review/confirmation",
+              "targetResource": "confirmation.review",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationReview",
+              "path": "/review-confirmations/{reviewConfirmationId}",
+              "targetResource": "confirmation.review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.reviewConfirmationReview",
+              "path": "/visits/{contractId}/review/confirmation",
+              "targetResource": "confirmation.review",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationReview",
+              "path": "/review-confirmations/{reviewConfirmationId}",
+              "targetResource": "confirmation.review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationReview"
+          ],
+          "requestRef": "83983f5e-9983-5f49-96e7-0c338f696c31",
+          "ruleRef": "rule.review-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.transfer",
+      "entityRef": "4d53db4c-842c-5beb-a385-b5a19816dc27",
+      "initialState": "open",
+      "label": "处方外配申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationTransfer\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-transfer",
+              "method": "POST",
+              "operationId": "confirmConfirmationTransfer",
+              "path": "/visits/{contractId}/transfer/confirmation",
+              "targetResource": "confirmation.transfer",
+              "targetState": "recorded",
+              "title": "登记外配流转回执",
+              "transitions": [
+                {
+                  "ruleRef": "rule.transfer-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.transferConfirmationTransfer",
+              "path": "/visits/{contractId}/transfer/confirmation",
+              "targetResource": "confirmation.transfer",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationTransfer",
+              "path": "/transfer-confirmations/{transferConfirmationId}",
+              "targetResource": "confirmation.transfer",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.transferConfirmationTransfer",
+              "path": "/visits/{contractId}/transfer/confirmation",
+              "targetResource": "confirmation.transfer",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationTransfer",
+              "path": "/transfer-confirmations/{transferConfirmationId}",
+              "targetResource": "confirmation.transfer",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.transferConfirmationTransfer",
+              "path": "/visits/{contractId}/transfer/confirmation",
+              "targetResource": "confirmation.transfer",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVisit",
+              "path": "/visits/{contractId}",
+              "targetResource": "contract.visit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationTransfer",
+              "path": "/transfer-confirmations/{transferConfirmationId}",
+              "targetResource": "confirmation.transfer",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationTransfer"
+          ],
+          "requestRef": "4d53db4c-842c-5beb-a385-b5a19816dc27",
+          "ruleRef": "rule.transfer-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "confirmation.copay",
+      "entityRef": "02b38a66-9fd3-55da-8cbb-95004a5162ff",
+      "initialState": "recorded",
+      "label": "个人支付回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-dispense / requestRequestDispense",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-dispense",
+              "method": "POST",
+              "operationId": "requestRequestDispense",
+              "path": "/purchases/{contractId}/dispense",
+              "targetResource": "request.dispense",
+              "targetState": "open",
+              "title": "发起到店取药申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestCopay",
+              "path": "/copay-requests/{copayRequestId}",
+              "targetResource": "request.copay",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.dispense",
+      "entityRef": "751fde5e-2835-5563-a289-9d0620f7d0bd",
+      "initialState": "recorded",
+      "label": "药店发药回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestDispense",
+              "path": "/dispense-requests/{dispenseRequestId}",
+              "targetResource": "request.dispense",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.verification",
+      "entityRef": "31889e2f-bd64-5e18-9fbd-971e9962dc1f",
+      "initialState": "recorded",
+      "label": "药店复核意见",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-coverage / requestRequestCoverage",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-coverage",
+              "method": "POST",
+              "operationId": "requestRequestCoverage",
+              "path": "/purchases/{contractId}/coverage",
+              "targetResource": "request.coverage",
+              "targetState": "open",
+              "title": "发起费用分担申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestVerification",
+              "path": "/verification-requests/{verificationRequestId}",
+              "targetResource": "request.verification",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "contract.purchase",
+      "entityRef": "b5130965-fbe9-5d5e-bada-d9d6f277d3b9",
+      "initialState": "recorded",
+      "label": "外配购药单",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-copay / requestRequestCopay\n  recorded : ev:request-coverage / requestRequestCoverage\n  recorded : ev:request-dispense / requestRequestDispense\n  recorded : ev:request-verification / requestRequestVerification",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-copay",
+              "method": "POST",
+              "operationId": "requestRequestCopay",
+              "path": "/purchases/{contractId}/copay",
+              "targetResource": "request.copay",
+              "targetState": "open",
+              "title": "发起个人缴费单，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-coverage",
+              "method": "POST",
+              "operationId": "requestRequestCoverage",
+              "path": "/purchases/{contractId}/coverage",
+              "targetResource": "request.coverage",
+              "targetState": "open",
+              "title": "发起费用分担申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-dispense",
+              "method": "POST",
+              "operationId": "requestRequestDispense",
+              "path": "/purchases/{contractId}/dispense",
+              "targetResource": "request.dispense",
+              "targetState": "open",
+              "title": "发起到店取药申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-verification",
+              "method": "POST",
+              "operationId": "requestRequestVerification",
+              "path": "/purchases/{contractId}/verification",
+              "targetResource": "request.verification",
+              "targetState": "open",
+              "title": "发起到店核验申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:child-copay",
+              "method": "GET",
+              "operationId": "read-from-contract.purchaseRequestCopay",
+              "path": "/purchases/{contractId}/copay",
+              "targetResource": "request.copay",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-coverage",
+              "method": "GET",
+              "operationId": "read-from-contract.purchaseRequestCoverage",
+              "path": "/purchases/{contractId}/coverage",
+              "targetResource": "request.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-dispense",
+              "method": "GET",
+              "operationId": "read-from-contract.purchaseRequestDispense",
+              "path": "/purchases/{contractId}/dispense",
+              "targetResource": "request.dispense",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-verification",
+              "method": "GET",
+              "operationId": "read-from-contract.purchaseRequestVerification",
+              "path": "/purchases/{contractId}/verification",
+              "targetResource": "request.verification",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:upstream",
+              "method": "GET",
+              "operationId": "readConfirmationTransfer",
+              "path": "/transfer-confirmations/{transferConfirmationId}",
+              "targetResource": "confirmation.transfer",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.copay",
+      "entityRef": "efcefaf8-4957-5183-9db4-dc4c8a9faba3",
+      "initialState": "open",
+      "label": "个人缴费单",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationCopay\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-copay",
+              "method": "POST",
+              "operationId": "confirmConfirmationCopay",
+              "path": "/purchases/{contractId}/copay/confirmation",
+              "targetResource": "confirmation.copay",
+              "targetState": "recorded",
+              "title": "登记个人支付回执",
+              "transitions": [
+                {
+                  "ruleRef": "rule.copay-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.copayConfirmationCopay",
+              "path": "/purchases/{contractId}/copay/confirmation",
+              "targetResource": "confirmation.copay",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationCopay",
+              "path": "/copay-confirmations/{copayConfirmationId}",
+              "targetResource": "confirmation.copay",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.copayConfirmationCopay",
+              "path": "/purchases/{contractId}/copay/confirmation",
+              "targetResource": "confirmation.copay",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationCopay",
+              "path": "/copay-confirmations/{copayConfirmationId}",
+              "targetResource": "confirmation.copay",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.copayConfirmationCopay",
+              "path": "/purchases/{contractId}/copay/confirmation",
+              "targetResource": "confirmation.copay",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationCopay",
+              "path": "/copay-confirmations/{copayConfirmationId}",
+              "targetResource": "confirmation.copay",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationCopay"
+          ],
+          "requestRef": "efcefaf8-4957-5183-9db4-dc4c8a9faba3",
+          "ruleRef": "rule.copay-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.coverage",
+      "entityRef": "acded193-0b5a-55a8-9634-e100eb514620",
+      "initialState": "open",
+      "label": "费用分担申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationClaim\n  open : ev:request-copay / requestRequestCopay\n  completed : ev:request-copay / requestRequestCopay\n  breached : ev:request-copay / requestRequestCopay\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-copay",
+              "method": "POST",
+              "operationId": "requestRequestCopay",
+              "path": "/purchases/{contractId}/copay",
+              "targetResource": "request.copay",
+              "targetState": "open",
+              "title": "发起个人缴费单，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationClaim",
+              "path": "/claim-confirmations/{claimConfirmationId}",
+              "targetResource": "confirmation.claim",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:request-copay",
+              "method": "POST",
+              "operationId": "requestRequestCopay",
+              "path": "/purchases/{contractId}/copay",
+              "targetResource": "request.copay",
+              "targetState": "open",
+              "title": "发起个人缴费单，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationClaim",
+              "path": "/claim-confirmations/{claimConfirmationId}",
+              "targetResource": "confirmation.claim",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:request-copay",
+              "method": "POST",
+              "operationId": "requestRequestCopay",
+              "path": "/purchases/{contractId}/copay",
+              "targetResource": "request.copay",
+              "targetState": "open",
+              "title": "发起个人缴费单，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationClaim",
+              "path": "/claim-confirmations/{claimConfirmationId}",
+              "targetResource": "confirmation.claim",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationClaim"
+          ],
+          "requestRef": "acded193-0b5a-55a8-9634-e100eb514620",
+          "ruleRef": "rule.coverage-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.dispense",
+      "entityRef": "fa530356-54a2-54c3-9a10-76fe3709a0e6",
+      "initialState": "open",
+      "label": "到店取药申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationDispense\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-dispense",
+              "method": "POST",
+              "operationId": "confirmConfirmationDispense",
+              "path": "/purchases/{contractId}/dispense/confirmation",
+              "targetResource": "confirmation.dispense",
+              "targetState": "recorded",
+              "title": "登记药店发药回执",
+              "transitions": [
+                {
+                  "ruleRef": "rule.dispense-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.dispenseConfirmationDispense",
+              "path": "/purchases/{contractId}/dispense/confirmation",
+              "targetResource": "confirmation.dispense",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDispense",
+              "path": "/dispense-confirmations/{dispenseConfirmationId}",
+              "targetResource": "confirmation.dispense",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.dispenseConfirmationDispense",
+              "path": "/purchases/{contractId}/dispense/confirmation",
+              "targetResource": "confirmation.dispense",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDispense",
+              "path": "/dispense-confirmations/{dispenseConfirmationId}",
+              "targetResource": "confirmation.dispense",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.dispenseConfirmationDispense",
+              "path": "/purchases/{contractId}/dispense/confirmation",
+              "targetResource": "confirmation.dispense",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDispense",
+              "path": "/dispense-confirmations/{dispenseConfirmationId}",
+              "targetResource": "confirmation.dispense",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationDispense"
+          ],
+          "requestRef": "fa530356-54a2-54c3-9a10-76fe3709a0e6",
+          "ruleRef": "rule.dispense-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.verification",
+      "entityRef": "8848b62d-8f84-5843-8bab-cc4b4f85dada",
+      "initialState": "open",
+      "label": "到店核验申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationVerification\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-verification",
+              "method": "POST",
+              "operationId": "confirmConfirmationVerification",
+              "path": "/purchases/{contractId}/verification/confirmation",
+              "targetResource": "confirmation.verification",
+              "targetState": "recorded",
+              "title": "登记药店复核意见",
+              "transitions": [
+                {
+                  "ruleRef": "rule.verification-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.verificationConfirmationVerification",
+              "path": "/purchases/{contractId}/verification/confirmation",
+              "targetResource": "confirmation.verification",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationVerification",
+              "path": "/verification-confirmations/{verificationConfirmationId}",
+              "targetResource": "confirmation.verification",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.verificationConfirmationVerification",
+              "path": "/purchases/{contractId}/verification/confirmation",
+              "targetResource": "confirmation.verification",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationVerification",
+              "path": "/verification-confirmations/{verificationConfirmationId}",
+              "targetResource": "confirmation.verification",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.verificationConfirmationVerification",
+              "path": "/purchases/{contractId}/verification/confirmation",
+              "targetResource": "confirmation.verification",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPurchase",
+              "path": "/purchases/{contractId}",
+              "targetResource": "contract.purchase",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationVerification",
+              "path": "/verification-confirmations/{verificationConfirmationId}",
+              "targetResource": "confirmation.verification",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationVerification"
+          ],
+          "requestRef": "8848b62d-8f84-5843-8bab-cc4b4f85dada",
+          "ruleRef": "rule.verification-complete",
+          "to": "completed"
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "entryRels": [
+        "ev:insurances",
+        "ev:sign-insurance"
+      ],
+      "label": "医保结算方",
+      "operations": [
+        {
+          "halRel": "ev:confirm-claim",
+          "method": "POST",
+          "operationId": "confirmConfirmationClaim",
+          "path": "/claim-requests/{claimRequestId}/confirmation",
+          "resource": "confirmation.claim"
+        },
+        {
+          "halRel": "ev:child-claims",
+          "method": "GET",
+          "operationId": "ledgerRequestClaim",
+          "path": "/insurances/{contractId}/claims",
+          "resource": "request.claim"
+        },
+        {
+          "halRel": "ev:insurances",
+          "method": "GET",
+          "operationId": "listContractInsurance",
+          "path": "/insurances",
+          "resource": "contract.insurance"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.claimConfirmationClaim",
+          "path": "/claim-requests/{claimRequestId}/confirmation",
+          "resource": "confirmation.claim"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationClaim",
+          "path": "/claim-confirmations/{claimConfirmationId}",
+          "resource": "confirmation.claim"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractInsurance",
+          "path": "/insurances/{contractId}",
+          "resource": "contract.insurance"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestClaim",
+          "path": "/claim-requests/{claimRequestId}",
+          "resource": "request.claim"
+        },
+        {
+          "halRel": "ev:sign-insurance",
+          "method": "POST",
+          "operationId": "signContractInsurance",
+          "path": "/insurances",
+          "resource": "contract.insurance"
+        }
+      ],
+      "resources": [
+        "confirmation.claim",
+        "contract.insurance",
+        "request.claim"
+      ],
+      "roleRef": "1612aa4b-b45e-5508-a274-76179ff32a31"
+    },
+    {
+      "entryRels": [
+        "ev:purchases"
+      ],
+      "label": "售药方",
+      "operations": [
+        {
+          "halRel": "ev:confirm-dispense",
+          "method": "POST",
+          "operationId": "confirmConfirmationDispense",
+          "path": "/purchases/{contractId}/dispense/confirmation",
+          "resource": "confirmation.dispense"
+        },
+        {
+          "halRel": "ev:confirm-verification",
+          "method": "POST",
+          "operationId": "confirmConfirmationVerification",
+          "path": "/purchases/{contractId}/verification/confirmation",
+          "resource": "confirmation.verification"
+        },
+        {
+          "halRel": "ev:purchases",
+          "method": "GET",
+          "operationId": "listContractPurchase",
+          "path": "/purchases",
+          "resource": "contract.purchase"
+        },
+        {
+          "halRel": "ev:child-copay",
+          "method": "GET",
+          "operationId": "read-from-contract.purchaseRequestCopay",
+          "path": "/purchases/{contractId}/copay",
+          "resource": "request.copay"
+        },
+        {
+          "halRel": "ev:child-coverage",
+          "method": "GET",
+          "operationId": "read-from-contract.purchaseRequestCoverage",
+          "path": "/purchases/{contractId}/coverage",
+          "resource": "request.coverage"
+        },
+        {
+          "halRel": "ev:child-dispense",
+          "method": "GET",
+          "operationId": "read-from-contract.purchaseRequestDispense",
+          "path": "/purchases/{contractId}/dispense",
+          "resource": "request.dispense"
+        },
+        {
+          "halRel": "ev:child-verification",
+          "method": "GET",
+          "operationId": "read-from-contract.purchaseRequestVerification",
+          "path": "/purchases/{contractId}/verification",
+          "resource": "request.verification"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.copayConfirmationCopay",
+          "path": "/purchases/{contractId}/copay/confirmation",
+          "resource": "confirmation.copay"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.dispenseConfirmationDispense",
+          "path": "/purchases/{contractId}/dispense/confirmation",
+          "resource": "confirmation.dispense"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.verificationConfirmationVerification",
+          "path": "/purchases/{contractId}/verification/confirmation",
+          "resource": "confirmation.verification"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationCopay",
+          "path": "/copay-confirmations/{copayConfirmationId}",
+          "resource": "confirmation.copay"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDispense",
+          "path": "/dispense-confirmations/{dispenseConfirmationId}",
+          "resource": "confirmation.dispense"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationVerification",
+          "path": "/verification-confirmations/{verificationConfirmationId}",
+          "resource": "confirmation.verification"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractPurchase",
+          "otherRels": [
+            "ev:downstream"
+          ],
+          "path": "/purchases/{contractId}",
+          "resource": "contract.purchase"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestCopay",
+          "path": "/copay-requests/{copayRequestId}",
+          "resource": "request.copay"
+        },
+        {
+          "halRel": null,
+          "method": "GET",
+          "operationId": "readRequestCoverage",
+          "path": "/coverages/{coverageId}",
+          "resource": "request.coverage"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestDispense",
+          "path": "/dispense-requests/{dispenseRequestId}",
+          "resource": "request.dispense"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestVerification",
+          "path": "/verification-requests/{verificationRequestId}",
+          "resource": "request.verification"
+        },
+        {
+          "halRel": "ev:request-copay",
+          "method": "POST",
+          "operationId": "requestRequestCopay",
+          "path": "/purchases/{contractId}/copay",
+          "resource": "request.copay"
+        },
+        {
+          "halRel": "ev:sign-purchase",
+          "method": "POST",
+          "operationId": "signContractPurchase",
+          "path": "/purchases",
+          "resource": "contract.purchase"
+        }
+      ],
+      "resources": [
+        "confirmation.copay",
+        "confirmation.dispense",
+        "confirmation.verification",
+        "contract.purchase",
+        "request.copay",
+        "request.coverage",
+        "request.dispense",
+        "request.verification"
+      ],
+      "roleRef": "4ad4a9c7-42dc-5331-a6d1-45e3f6759f1e"
+    },
+    {
+      "entryRels": [
+        "ev:insurances",
+        "ev:sign-insurance"
+      ],
+      "label": "申报药店",
+      "operations": [
+        {
+          "halRel": "ev:child-claims",
+          "method": "GET",
+          "operationId": "ledgerRequestClaim",
+          "path": "/insurances/{contractId}/claims",
+          "resource": "request.claim"
+        },
+        {
+          "halRel": "ev:insurances",
+          "method": "GET",
+          "operationId": "listContractInsurance",
+          "path": "/insurances",
+          "resource": "contract.insurance"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.claimConfirmationClaim",
+          "path": "/claim-requests/{claimRequestId}/confirmation",
+          "resource": "confirmation.claim"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationClaim",
+          "path": "/claim-confirmations/{claimConfirmationId}",
+          "resource": "confirmation.claim"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractInsurance",
+          "path": "/insurances/{contractId}",
+          "resource": "contract.insurance"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestClaim",
+          "path": "/claim-requests/{claimRequestId}",
+          "resource": "request.claim"
+        },
+        {
+          "halRel": "ev:request-claim",
+          "method": "POST",
+          "operationId": "requestRequestClaim",
+          "path": "/insurances/{contractId}/claims",
+          "resource": "request.claim"
+        },
+        {
+          "halRel": "ev:sign-insurance",
+          "method": "POST",
+          "operationId": "signContractInsurance",
+          "path": "/insurances",
+          "resource": "contract.insurance"
+        }
+      ],
+      "resources": [
+        "confirmation.claim",
+        "contract.insurance",
+        "request.claim"
+      ],
+      "roleRef": "5078edcf-b826-5aa9-8ef7-2ebde8da7479"
+    },
+    {
+      "entryRels": [
+        "ev:sign-visit",
+        "ev:visits"
+      ],
+      "label": "门诊患者",
+      "operations": [
+        {
+          "halRel": "ev:confirm-drug-fee",
+          "method": "POST",
+          "operationId": "confirmConfirmationDrugFee",
+          "path": "/visits/{contractId}/drug-fee/confirmation",
+          "resource": "confirmation.drug-fee"
+        },
+        {
+          "halRel": "ev:confirm-exam-fee",
+          "method": "POST",
+          "operationId": "confirmConfirmationExamFee",
+          "path": "/visits/{contractId}/exam-fee/confirmation",
+          "resource": "confirmation.exam-fee"
+        },
+        {
+          "halRel": "ev:visits",
+          "method": "GET",
+          "operationId": "listContractVisit",
+          "path": "/visits",
+          "resource": "contract.visit"
+        },
+        {
+          "halRel": "ev:child-drug-fee",
+          "method": "GET",
+          "operationId": "read-from-contract.visitRequestDrugFee",
+          "path": "/visits/{contractId}/drug-fee",
+          "resource": "request.drug-fee"
+        },
+        {
+          "halRel": "ev:child-exam",
+          "method": "GET",
+          "operationId": "read-from-contract.visitRequestExam",
+          "path": "/visits/{contractId}/exam",
+          "resource": "request.exam"
+        },
+        {
+          "halRel": "ev:child-exam-fee",
+          "method": "GET",
+          "operationId": "read-from-contract.visitRequestExamFee",
+          "path": "/visits/{contractId}/exam-fee",
+          "resource": "request.exam-fee"
+        },
+        {
+          "halRel": "ev:child-pickup",
+          "method": "GET",
+          "operationId": "read-from-contract.visitRequestPickup",
+          "path": "/visits/{contractId}/pickup",
+          "resource": "request.pickup"
+        },
+        {
+          "halRel": "ev:child-review",
+          "method": "GET",
+          "operationId": "read-from-contract.visitRequestReview",
+          "path": "/visits/{contractId}/review",
+          "resource": "request.review"
+        },
+        {
+          "halRel": "ev:child-transfer",
+          "method": "GET",
+          "operationId": "read-from-contract.visitRequestTransfer",
+          "path": "/visits/{contractId}/transfer",
+          "resource": "request.transfer"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.drug-feeConfirmationDrugFee",
+          "path": "/visits/{contractId}/drug-fee/confirmation",
+          "resource": "confirmation.drug-fee"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.exam-feeConfirmationExamFee",
+          "path": "/visits/{contractId}/exam-fee/confirmation",
+          "resource": "confirmation.exam-fee"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.examConfirmationExam",
+          "path": "/visits/{contractId}/exam/confirmation",
+          "resource": "confirmation.exam"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.pickupConfirmationPickup",
+          "path": "/visits/{contractId}/pickup/confirmation",
+          "resource": "confirmation.pickup"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.reviewConfirmationReview",
+          "path": "/visits/{contractId}/review/confirmation",
+          "resource": "confirmation.review"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.transferConfirmationTransfer",
+          "path": "/visits/{contractId}/transfer/confirmation",
+          "resource": "confirmation.transfer"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDrugFee",
+          "path": "/drug-fee-confirmations/{drugFeeConfirmationId}",
+          "resource": "confirmation.drug-fee"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationExam",
+          "path": "/exam-confirmations/{examConfirmationId}",
+          "resource": "confirmation.exam"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationExamFee",
+          "path": "/exam-fee-confirmations/{examFeeConfirmationId}",
+          "resource": "confirmation.exam-fee"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationPickup",
+          "path": "/pickup-confirmations/{pickupConfirmationId}",
+          "resource": "confirmation.pickup"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationReview",
+          "path": "/review-confirmations/{reviewConfirmationId}",
+          "resource": "confirmation.review"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationTransfer",
+          "otherRels": [
+            "ev:upstream"
+          ],
+          "path": "/transfer-confirmations/{transferConfirmationId}",
+          "resource": "confirmation.transfer"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractVisit",
+          "path": "/visits/{contractId}",
+          "resource": "contract.visit"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestDrugFee",
+          "path": "/drug-fee-requests/{drugFeeRequestId}",
+          "resource": "request.drug-fee"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestExam",
+          "path": "/exam-requests/{examRequestId}",
+          "resource": "request.exam"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestExamFee",
+          "path": "/exam-fee-requests/{examFeeRequestId}",
+          "resource": "request.exam-fee"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestPickup",
+          "path": "/pickup-requests/{pickupRequestId}",
+          "resource": "request.pickup"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestReview",
+          "path": "/review-requests/{reviewRequestId}",
+          "resource": "request.review"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestTransfer",
+          "path": "/transfer-requests/{transferRequestId}",
+          "resource": "request.transfer"
+        },
+        {
+          "halRel": "ev:request-exam",
+          "method": "POST",
+          "operationId": "requestRequestExam",
+          "path": "/visits/{contractId}/exam",
+          "resource": "request.exam"
+        },
+        {
+          "halRel": "ev:request-pickup",
+          "method": "POST",
+          "operationId": "requestRequestPickup",
+          "path": "/visits/{contractId}/pickup",
+          "resource": "request.pickup"
+        },
+        {
+          "halRel": "ev:request-review",
+          "method": "POST",
+          "operationId": "requestRequestReview",
+          "path": "/visits/{contractId}/review",
+          "resource": "request.review"
+        },
+        {
+          "halRel": "ev:request-transfer",
+          "method": "POST",
+          "operationId": "requestRequestTransfer",
+          "path": "/visits/{contractId}/transfer",
+          "resource": "request.transfer"
+        },
+        {
+          "halRel": "ev:sign-visit",
+          "method": "POST",
+          "operationId": "signContractVisit",
+          "path": "/visits",
+          "resource": "contract.visit"
+        }
+      ],
+      "resources": [
+        "confirmation.drug-fee",
+        "confirmation.exam",
+        "confirmation.exam-fee",
+        "confirmation.pickup",
+        "confirmation.review",
+        "confirmation.transfer",
+        "contract.visit",
+        "request.drug-fee",
+        "request.exam",
+        "request.exam-fee",
+        "request.pickup",
+        "request.review",
+        "request.transfer"
+      ],
+      "roleRef": "54aadd73-a94d-5119-833f-620385c25f44"
+    },
+    {
+      "entryRels": [
+        "ev:purchases"
+      ],
+      "label": "参保购药人",
+      "operations": [
+        {
+          "halRel": "ev:confirm-copay",
+          "method": "POST",
+          "operationId": "confirmConfirmationCopay",
+          "path": "/purchases/{contractId}/copay/confirmation",
+          "resource": "confirmation.copay"
+        },
+        {
+          "halRel": "ev:purchases",
+          "method": "GET",
+          "operationId": "listContractPurchase",
+          "path": "/purchases",
+          "resource": "contract.purchase"
+        },
+        {
+          "halRel": "ev:child-copay",
+          "method": "GET",
+          "operationId": "read-from-contract.purchaseRequestCopay",
+          "path": "/purchases/{contractId}/copay",
+          "resource": "request.copay"
+        },
+        {
+          "halRel": "ev:child-coverage",
+          "method": "GET",
+          "operationId": "read-from-contract.purchaseRequestCoverage",
+          "path": "/purchases/{contractId}/coverage",
+          "resource": "request.coverage"
+        },
+        {
+          "halRel": "ev:child-dispense",
+          "method": "GET",
+          "operationId": "read-from-contract.purchaseRequestDispense",
+          "path": "/purchases/{contractId}/dispense",
+          "resource": "request.dispense"
+        },
+        {
+          "halRel": "ev:child-verification",
+          "method": "GET",
+          "operationId": "read-from-contract.purchaseRequestVerification",
+          "path": "/purchases/{contractId}/verification",
+          "resource": "request.verification"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.copayConfirmationCopay",
+          "path": "/purchases/{contractId}/copay/confirmation",
+          "resource": "confirmation.copay"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.dispenseConfirmationDispense",
+          "path": "/purchases/{contractId}/dispense/confirmation",
+          "resource": "confirmation.dispense"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.verificationConfirmationVerification",
+          "path": "/purchases/{contractId}/verification/confirmation",
+          "resource": "confirmation.verification"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationCopay",
+          "path": "/copay-confirmations/{copayConfirmationId}",
+          "resource": "confirmation.copay"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDispense",
+          "path": "/dispense-confirmations/{dispenseConfirmationId}",
+          "resource": "confirmation.dispense"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationVerification",
+          "path": "/verification-confirmations/{verificationConfirmationId}",
+          "resource": "confirmation.verification"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractPurchase",
+          "otherRels": [
+            "ev:downstream"
+          ],
+          "path": "/purchases/{contractId}",
+          "resource": "contract.purchase"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestCopay",
+          "path": "/copay-requests/{copayRequestId}",
+          "resource": "request.copay"
+        },
+        {
+          "halRel": null,
+          "method": "GET",
+          "operationId": "readRequestCoverage",
+          "path": "/coverages/{coverageId}",
+          "resource": "request.coverage"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestDispense",
+          "path": "/dispense-requests/{dispenseRequestId}",
+          "resource": "request.dispense"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestVerification",
+          "path": "/verification-requests/{verificationRequestId}",
+          "resource": "request.verification"
+        },
+        {
+          "halRel": "ev:request-coverage",
+          "method": "POST",
+          "operationId": "requestRequestCoverage",
+          "path": "/purchases/{contractId}/coverage",
+          "resource": "request.coverage"
+        },
+        {
+          "halRel": "ev:request-dispense",
+          "method": "POST",
+          "operationId": "requestRequestDispense",
+          "path": "/purchases/{contractId}/dispense",
+          "resource": "request.dispense"
+        },
+        {
+          "halRel": "ev:request-verification",
+          "method": "POST",
+          "operationId": "requestRequestVerification",
+          "path": "/purchases/{contractId}/verification",
+          "resource": "request.verification"
+        },
+        {
+          "halRel": "ev:sign-purchase",
+          "method": "POST",
+          "operationId": "signContractPurchase",
+          "path": "/purchases",
+          "resource": "contract.purchase"
+        }
+      ],
+      "resources": [
+        "confirmation.copay",
+        "confirmation.dispense",
+        "confirmation.verification",
+        "contract.purchase",
+        "request.copay",
+        "request.coverage",
+        "request.dispense",
+        "request.verification"
+      ],
+      "roleRef": "6cfa745f-11d9-58e7-8ea5-3c3d864b04a1"
+    },
+    {
+      "entryRels": [
+        "ev:sign-visit",
+        "ev:visits"
+      ],
+      "label": "医疗机构",
+      "operations": [
+        {
+          "halRel": "ev:confirm-exam",
+          "method": "POST",
+          "operationId": "confirmConfirmationExam",
+          "path": "/visits/{contractId}/exam/confirmation",
+          "resource": "confirmation.exam"
+        },
+        {
+          "halRel": "ev:confirm-pickup",
+          "method": "POST",
+          "operationId": "confirmConfirmationPickup",
+          "path": "/visits/{contractId}/pickup/confirmation",
+          "resource": "confirmation.pickup"
+        },
+        {
+          "halRel": "ev:confirm-review",
+          "method": "POST",
+          "operationId": "confirmConfirmationReview",
+          "path": "/visits/{contractId}/review/confirmation",
+          "resource": "confirmation.review"
+        },
+        {
+          "halRel": "ev:confirm-transfer",
+          "method": "POST",
+          "operationId": "confirmConfirmationTransfer",
+          "path": "/visits/{contractId}/transfer/confirmation",
+          "resource": "confirmation.transfer"
+        },
+        {
+          "halRel": "ev:visits",
+          "method": "GET",
+          "operationId": "listContractVisit",
+          "path": "/visits",
+          "resource": "contract.visit"
+        },
+        {
+          "halRel": "ev:child-drug-fee",
+          "method": "GET",
+          "operationId": "read-from-contract.visitRequestDrugFee",
+          "path": "/visits/{contractId}/drug-fee",
+          "resource": "request.drug-fee"
+        },
+        {
+          "halRel": "ev:child-exam",
+          "method": "GET",
+          "operationId": "read-from-contract.visitRequestExam",
+          "path": "/visits/{contractId}/exam",
+          "resource": "request.exam"
+        },
+        {
+          "halRel": "ev:child-exam-fee",
+          "method": "GET",
+          "operationId": "read-from-contract.visitRequestExamFee",
+          "path": "/visits/{contractId}/exam-fee",
+          "resource": "request.exam-fee"
+        },
+        {
+          "halRel": "ev:child-pickup",
+          "method": "GET",
+          "operationId": "read-from-contract.visitRequestPickup",
+          "path": "/visits/{contractId}/pickup",
+          "resource": "request.pickup"
+        },
+        {
+          "halRel": "ev:child-review",
+          "method": "GET",
+          "operationId": "read-from-contract.visitRequestReview",
+          "path": "/visits/{contractId}/review",
+          "resource": "request.review"
+        },
+        {
+          "halRel": "ev:child-transfer",
+          "method": "GET",
+          "operationId": "read-from-contract.visitRequestTransfer",
+          "path": "/visits/{contractId}/transfer",
+          "resource": "request.transfer"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.drug-feeConfirmationDrugFee",
+          "path": "/visits/{contractId}/drug-fee/confirmation",
+          "resource": "confirmation.drug-fee"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.exam-feeConfirmationExamFee",
+          "path": "/visits/{contractId}/exam-fee/confirmation",
+          "resource": "confirmation.exam-fee"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.examConfirmationExam",
+          "path": "/visits/{contractId}/exam/confirmation",
+          "resource": "confirmation.exam"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.pickupConfirmationPickup",
+          "path": "/visits/{contractId}/pickup/confirmation",
+          "resource": "confirmation.pickup"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.reviewConfirmationReview",
+          "path": "/visits/{contractId}/review/confirmation",
+          "resource": "confirmation.review"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.transferConfirmationTransfer",
+          "path": "/visits/{contractId}/transfer/confirmation",
+          "resource": "confirmation.transfer"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDrugFee",
+          "path": "/drug-fee-confirmations/{drugFeeConfirmationId}",
+          "resource": "confirmation.drug-fee"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationExam",
+          "path": "/exam-confirmations/{examConfirmationId}",
+          "resource": "confirmation.exam"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationExamFee",
+          "path": "/exam-fee-confirmations/{examFeeConfirmationId}",
+          "resource": "confirmation.exam-fee"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationPickup",
+          "path": "/pickup-confirmations/{pickupConfirmationId}",
+          "resource": "confirmation.pickup"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationReview",
+          "path": "/review-confirmations/{reviewConfirmationId}",
+          "resource": "confirmation.review"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationTransfer",
+          "otherRels": [
+            "ev:upstream"
+          ],
+          "path": "/transfer-confirmations/{transferConfirmationId}",
+          "resource": "confirmation.transfer"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractVisit",
+          "path": "/visits/{contractId}",
+          "resource": "contract.visit"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestDrugFee",
+          "path": "/drug-fee-requests/{drugFeeRequestId}",
+          "resource": "request.drug-fee"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestExam",
+          "path": "/exam-requests/{examRequestId}",
+          "resource": "request.exam"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestExamFee",
+          "path": "/exam-fee-requests/{examFeeRequestId}",
+          "resource": "request.exam-fee"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestPickup",
+          "path": "/pickup-requests/{pickupRequestId}",
+          "resource": "request.pickup"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestReview",
+          "path": "/review-requests/{reviewRequestId}",
+          "resource": "request.review"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestTransfer",
+          "path": "/transfer-requests/{transferRequestId}",
+          "resource": "request.transfer"
+        },
+        {
+          "halRel": "ev:request-drug-fee",
+          "method": "POST",
+          "operationId": "requestRequestDrugFee",
+          "path": "/visits/{contractId}/drug-fee",
+          "resource": "request.drug-fee"
+        },
+        {
+          "halRel": "ev:request-exam-fee",
+          "method": "POST",
+          "operationId": "requestRequestExamFee",
+          "path": "/visits/{contractId}/exam-fee",
+          "resource": "request.exam-fee"
+        },
+        {
+          "halRel": "ev:sign-visit",
+          "method": "POST",
+          "operationId": "signContractVisit",
+          "path": "/visits",
+          "resource": "contract.visit"
+        }
+      ],
+      "resources": [
+        "confirmation.drug-fee",
+        "confirmation.exam",
+        "confirmation.exam-fee",
+        "confirmation.pickup",
+        "confirmation.review",
+        "confirmation.transfer",
+        "contract.visit",
+        "request.drug-fee",
+        "request.exam",
+        "request.exam-fee",
+        "request.pickup",
+        "request.review",
+        "request.transfer"
+      ],
+      "roleRef": "c95a74c6-512b-5d72-a9eb-4d0c669b57cb"
+    }
+  ]
+}

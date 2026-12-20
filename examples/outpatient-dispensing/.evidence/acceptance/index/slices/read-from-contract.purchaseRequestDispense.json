@@ -1,0 +1,156 @@
+{
+  "activatedByStories": [
+    "read.context-pharmacy-e2067c39a564"
+  ],
+  "sliceKey": "read-from-contract.purchaseRequestDispense",
+  "tier": "happy",
+  "dependsOn": [
+    "signContractPurchase"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-pharmacy-e2067c39a564",
+    "flowFolder": "10-happy-path/flow-009",
+    "stepSeq": 47,
+    "stepRef": "read.context-pharmacy-e2067c39a564#get-7",
+    "bruFile": "10-happy-path/flow-009/047-get-7.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read-from-b5130965-fbe9-5d5e-bada-d9d6f277d3b9.fa530356-54a2-54c3-9a10-76fe3709a0e6",
+      "operation": ".evidence/delivery/release/paths/purchases--contractId--dispense.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_dispense.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.dispense-deadline",
+        "file": ".evidence/model/rules/rule--dispense-deadline.json"
+      },
+      {
+        "id": "rule.retail-release",
+        "file": ".evidence/model/rules/rule--retail-release.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.fa530356-54a2-54c3-9a10-76fe3709a0e6"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "fa530356-54a2-54c3-9a10-76fe3709a0e6",
+    "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+    "purpose": "read",
+    "allowedRoles": [
+      "4ad4a9c7-42dc-5331-a6d1-45e3f6759f1e",
+      "6cfa745f-11d9-58e7-8ea5-3c3d864b04a1"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "4ad4a9c7-42dc-5331-a6d1-45e3f6759f1e",
+      "6cfa745f-11d9-58e7-8ea5-3c3d864b04a1"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:confirmations",
+      "ev:contract",
+      "ev:result",
+      "ev:confirm-dispense"
+    ],
+    "targetSlices": [
+      "confirmConfirmationDispense",
+      "read-from-request.dispenseConfirmationDispense",
+      "readConfirmationDispense",
+      "readContractPurchase",
+      "readRequestDispense"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-009",
+    "prefixFiles": [
+      "10-happy-path/flow-009/001-agreement.bru",
+      "10-happy-path/flow-009/002-visit.bru",
+      "10-happy-path/flow-009/003-discover.bru",
+      "10-happy-path/flow-009/004-exam-fee.bru",
+      "10-happy-path/flow-009/005-discover.bru",
+      "10-happy-path/flow-009/006-exam-paid.bru",
+      "10-happy-path/flow-009/007-exam-fee.bru",
+      "10-happy-path/flow-009/008-exam.bru",
+      "10-happy-path/flow-009/009-discover.bru",
+      "10-happy-path/flow-009/010-report.bru",
+      "10-happy-path/flow-009/011-exam.bru",
+      "10-happy-path/flow-009/012-discover.bru",
+      "10-happy-path/flow-009/013-review.bru",
+      "10-happy-path/flow-009/014-discover.bru",
+      "10-happy-path/flow-009/015-reviewed.bru",
+      "10-happy-path/flow-009/016-review.bru",
+      "10-happy-path/flow-009/017-transfer.bru",
+      "10-happy-path/flow-009/018-discover.bru",
+      "10-happy-path/flow-009/019-transferred.bru",
+      "10-happy-path/flow-009/020-transfer.bru",
+      "10-happy-path/flow-009/021-purchase.bru",
+      "10-happy-path/flow-009/022-verify.bru",
+      "10-happy-path/flow-009/023-discover.bru",
+      "10-happy-path/flow-009/024-verified.bru",
+      "10-happy-path/flow-009/025-verify.bru",
+      "10-happy-path/flow-009/026-coverage.bru",
+      "10-happy-path/flow-009/027-claim.bru",
+      "10-happy-path/flow-009/028-discover.bru",
+      "10-happy-path/flow-009/029-settled.bru",
+      "10-happy-path/flow-009/030-claim.bru",
+      "10-happy-path/flow-009/031-coverage.bru",
+      "10-happy-path/flow-009/032-discover.bru",
+      "10-happy-path/flow-009/033-copay.bru",
+      "10-happy-path/flow-009/034-discover.bru",
+      "10-happy-path/flow-009/035-paid.bru",
+      "10-happy-path/flow-009/036-copay.bru",
+      "10-happy-path/flow-009/037-collect.bru",
+      "10-happy-path/flow-009/038-discover.bru",
+      "10-happy-path/flow-009/039-issued.bru",
+      "10-happy-path/flow-009/040-collect.bru",
+      "10-happy-path/flow-009/041-get-1.bru",
+      "10-happy-path/flow-009/042-get-2.bru",
+      "10-happy-path/flow-009/043-get-3.bru",
+      "10-happy-path/flow-009/044-get-4.bru",
+      "10-happy-path/flow-009/045-get-5.bru",
+      "10-happy-path/flow-009/046-get-6.bru",
+      "10-happy-path/flow-009/047-get-7.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-009/001-agreement.bru 10-happy-path/flow-009/002-visit.bru 10-happy-path/flow-009/003-discover.bru 10-happy-path/flow-009/004-exam-fee.bru 10-happy-path/flow-009/005-discover.bru 10-happy-path/flow-009/006-exam-paid.bru 10-happy-path/flow-009/007-exam-fee.bru 10-happy-path/flow-009/008-exam.bru 10-happy-path/flow-009/009-discover.bru 10-happy-path/flow-009/010-report.bru 10-happy-path/flow-009/011-exam.bru 10-happy-path/flow-009/012-discover.bru 10-happy-path/flow-009/013-review.bru 10-happy-path/flow-009/014-discover.bru 10-happy-path/flow-009/015-reviewed.bru 10-happy-path/flow-009/016-review.bru 10-happy-path/flow-009/017-transfer.bru 10-happy-path/flow-009/018-discover.bru 10-happy-path/flow-009/019-transferred.bru 10-happy-path/flow-009/020-transfer.bru 10-happy-path/flow-009/021-purchase.bru 10-happy-path/flow-009/022-verify.bru 10-happy-path/flow-009/023-discover.bru 10-happy-path/flow-009/024-verified.bru 10-happy-path/flow-009/025-verify.bru 10-happy-path/flow-009/026-coverage.bru 10-happy-path/flow-009/027-claim.bru 10-happy-path/flow-009/028-discover.bru 10-happy-path/flow-009/029-settled.bru 10-happy-path/flow-009/030-claim.bru 10-happy-path/flow-009/031-coverage.bru 10-happy-path/flow-009/032-discover.bru 10-happy-path/flow-009/033-copay.bru 10-happy-path/flow-009/034-discover.bru 10-happy-path/flow-009/035-paid.bru 10-happy-path/flow-009/036-copay.bru 10-happy-path/flow-009/037-collect.bru 10-happy-path/flow-009/038-discover.bru 10-happy-path/flow-009/039-issued.bru 10-happy-path/flow-009/040-collect.bru 10-happy-path/flow-009/041-get-1.bru 10-happy-path/flow-009/042-get-2.bru 10-happy-path/flow-009/043-get-3.bru 10-happy-path/flow-009/044-get-4.bru 10-happy-path/flow-009/045-get-5.bru 10-happy-path/flow-009/046-get-6.bru 10-happy-path/flow-009/047-get-7.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

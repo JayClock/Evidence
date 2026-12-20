@@ -1,0 +1,42 @@
+meta {
+  name: insured-pickup__neg__pharmacy-purchase%23copay__auth-forbidden-role#reject
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{host}}/purchases/{{capture_144_21_1}}/copay
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0604808a5ee08e40}}
+  x-evidence-asof: {{asOf_20}}
+}
+
+body:json {
+  {
+    "coverage_id": "ext-coverage"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["coverage_id", bru.getVar("identity_144_26")]]));
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

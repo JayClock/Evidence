@@ -1,0 +1,42 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "title": "凭证编号",
+      "type": "string"
+    },
+    "pharmacy_code": {
+      "description": "定点药店编码",
+      "title": "定点药店编码",
+      "type": "string"
+    },
+    "rx_no": {
+      "description": "处方号",
+      "title": "处方号",
+      "type": "string"
+    },
+    "signed_at": {
+      "description": "成立时间",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "成立时间",
+      "type": "string"
+    },
+    "transfer_id": {
+      "description": "外配回执编号",
+      "title": "外配回执编号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "_links",
+    "id",
+    "transfer_id"
+  ],
+  "type": "object"
+}

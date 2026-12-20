@@ -1,0 +1,47 @@
+{
+  "type": "entity",
+  "id": "8558c132-e012-579a-9c9e-4ef392abf440",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.pickup",
+  "name": "Medication Pickup Request",
+  "label": "取药申请",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "responsibleRoleRef": "54aadd73-a94d-5119-833f-620385c25f44",
+  "fulfillmentAction": "药师核对、发药并留存签章记录",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "用于追溯本次门诊中一份具体单据的编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "start",
+      "keyData": true
+    },
+    {
+      "name": "expired_at",
+      "label": "演练截止时间",
+      "meaning": "演练截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "deadline",
+      "keyData": true,
+      "derivedByRuleRef": "rule.pickup-deadline"
+    },
+    {
+      "name": "rx_no",
+      "label": "处方号",
+      "meaning": "医师签发的本次门诊普通处方编号",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

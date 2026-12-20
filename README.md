@@ -180,7 +180,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 
 ## 业务领域案例
 
-[`examples/`](examples/README.md) 提供 10 个核心业务案例和 1 个异步检测进阶案例。每个案例包含模型、故事、OpenAPI 3.1 契约和 HTTP 验收套件，可通过 `pnpm examples:verify` 核对：
+[`examples/`](examples/README.md) 提供从 L1 入门到 L4 四方协作的业务案例。每个案例包含模型、故事、OpenAPI 3.1 契约和 HTTP 验收套件，可通过 `pnpm examples:verify` 核对：
 
 | 梯度                                | 案例目录                                                               | 核心模式与核对重点                                                                                                                                       |
 | ----------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -195,6 +195,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 | **L3 · 跨协议结算**                 | [三方货运调度与托运履约](examples/freight-dispatch/README.md)          | 跨合同直连卸货与签收凭证、按时间阶梯扣款与发票金额分叉                                                                                                   |
 | **L3 · 多渠道协商**                 | [多渠道零售](examples/multi-channel-retail/README.md)                  | 多商品组合定价、企业多轮反要约、统一采购订单、逾期退款与 HTTP 422 覆盖拒绝                                                                               |
 | **L3 · 异步检测**                   | [第三方合规检测委托](examples/lab-testing-commission/README.md)        | 资质与采样交接门槛、第三方回调与结果轮询、引用原样品复检。                                                                                               |
+| **L4 · 四方协作与医保结算**         | [门诊处方外配与医保结算](examples/outpatient-dispensing/README.md)     | 跨三份约定追溯外配处方，核对院内审方与药店复核，以医保结算回执作为费用分担凭证，结清个人应付部分后发药。                                                 |
 
 ## 工程工作流专题
 

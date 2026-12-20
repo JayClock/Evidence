@@ -1,0 +1,41 @@
+meta {
+  name: review-returned__http__exam__route.request.8d82a66c-2600-5c79-b98c-25572666c118__auth-unauthenticated#check
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_5}}
+}
+
+body:json {
+  {
+    "order_no": "EX-03"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_52_5", "address_52_5_1", "ev:request-exam", null, {"contractId":"capture_52_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-exam"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

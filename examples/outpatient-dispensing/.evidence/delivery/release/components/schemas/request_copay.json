@@ -1,0 +1,60 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "coverage_id": {
+      "description": "费用分担申请编号",
+      "title": "费用分担申请编号",
+      "type": "string"
+    },
+    "due_fen": {
+      "description": "个人应付额（分）",
+      "readOnly": true,
+      "title": "个人应付额（分）",
+      "type": "integer"
+    },
+    "expired_at": {
+      "description": "演练截止时间",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "演练截止时间",
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "title": "凭证编号",
+      "type": "string"
+    },
+    "requestState": {
+      "description": "履约请求当前所处的业务状态",
+      "enum": [
+        "open",
+        "completed",
+        "breached"
+      ],
+      "readOnly": true,
+      "title": "履约请求状态",
+      "type": "string"
+    },
+    "started_at": {
+      "description": "发起时间",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "发起时间",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "started_at",
+    "expired_at",
+    "coverage_id",
+    "due_fen",
+    "_links"
+  ],
+  "type": "object"
+}

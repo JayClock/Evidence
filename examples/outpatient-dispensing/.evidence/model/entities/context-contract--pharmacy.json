@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "category": "context",
+  "kind": "contract",
+  "key": "context.pharmacy",
+  "name": "Pharmacy Sale",
+  "label": "院外购药",
+  "rootRefs": ["b5130965-fbe9-5d5e-bada-d9d6f277d3b9"]
+}

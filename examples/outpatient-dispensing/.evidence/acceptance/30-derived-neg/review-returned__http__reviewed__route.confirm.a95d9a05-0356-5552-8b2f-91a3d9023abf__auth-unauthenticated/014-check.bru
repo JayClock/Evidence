@@ -1,0 +1,43 @@
+meta {
+  name: review-returned__http__reviewed__route.confirm.a95d9a05-0356-5552-8b2f-91a3d9023abf__auth-unauthenticated#check
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_8}}
+}
+
+body:json {
+  {
+    "approved": false,
+    "external": false,
+    "signature_ref": "S-03"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_70_13", "address_70_13_1", "ev:confirm-review", null, {"contractId":"capture_70_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:request-pickup","ev:request-transfer"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}
