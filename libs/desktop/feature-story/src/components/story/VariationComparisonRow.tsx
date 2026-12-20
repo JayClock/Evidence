@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   Card,
   Collapsible,
@@ -48,8 +47,7 @@ const originLabels = {
   referenced: '引用带入',
 };
 const sides = ['base', 'variant'] as const;
-const pairLayout = 'grid gap-2 @min-[480px]:grid-cols-2';
-const differenceStyle = 'border-warning-border bg-warning-subtle';
+const pairLayout = 'grid grid-cols-2';
 
 function FieldValue({ field }: { field: DocumentCardField }) {
   return field.rawValue === null
@@ -74,35 +72,38 @@ function ComparisonField({
 }) {
   return (
     <div
+      role="group"
+      aria-label={pair.label}
       className={cn(
-        'grid gap-1 rounded border border-border p-2 text-xs',
-        pair.differences.length > 0 && differenceStyle,
+        pairLayout,
+        'border-t border-border text-xs',
+        pair.differences.length > 0 && 'bg-info-subtle',
       )}
     >
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <h4 className="font-medium">{pair.label}</h4>
-        {engineering && (
-          <code className="text-muted-foreground">{pair.name}</code>
-        )}
-        {pair.differences.map((kind) => (
-          <span key={kind} className="text-warning">
-            {differenceLabels[kind]}
-          </span>
-        ))}
-      </div>
-      <div className={pairLayout}>
-        {sides.map((side) => {
-          const record = pair[side];
-          const field = record?.field;
-          const showOrigin = engineering || pair.differences.includes('origin');
-          return (
-            <div
-              key={side}
-              className="flex min-w-0 flex-col items-start gap-1 wrap-anywhere"
-            >
-              <span className="font-medium text-muted-foreground @min-[480px]:sr-only">
-                {titles[side]}
-              </span>
+      {sides.map((side) => {
+        const record = pair[side];
+        const field = record?.field;
+        const showOrigin = engineering || pair.differences.includes('origin');
+        return (
+          <div
+            key={side}
+            className="flex min-h-9 min-w-0 flex-col items-start gap-x-2 gap-y-0.5 px-2.5 py-1.5 wrap-anywhere @min-[480px]:flex-row @min-[480px]:items-baseline @min-[480px]:justify-between @min-[480px]:px-4"
+          >
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-muted-foreground">
+              <span aria-hidden="true">{pair.label}</span>
+              {side === 'base' && (
+                <>
+                  {engineering && <code>{pair.name}</code>}
+                  {pair.differences.map((kind) => (
+                    <span key={kind} className="text-info">
+                      {differenceLabels[kind]}
+                    </span>
+                  ))}
+                </>
+              )}
+            </div>
+            <div className="flex min-w-0 flex-col items-start @min-[480px]:items-end @min-[480px]:text-right">
+              <span className="sr-only">{titles[side]}</span>
               {!record ? (
                 <span className="text-muted-foreground">—</span>
               ) : record.status !== 'recorded' || !field ? (
@@ -115,7 +116,7 @@ function ComparisonField({
                     <Button
                       size="xs"
                       variant="ghost"
-                      className="h-auto max-w-full justify-start whitespace-normal px-0 text-left text-primary underline-offset-2 tabular-nums hover:underline"
+                      className="h-auto max-w-full px-0 text-left text-sm font-semibold whitespace-normal text-primary underline-offset-2 tabular-nums hover:text-primary hover:underline @min-[480px]:text-right"
                       aria-label={`${titles[side]} · ${pair.label} · 查看字段`}
                       data-variation-side={side}
                       data-variation-field={field.name}
@@ -125,7 +126,7 @@ function ComparisonField({
                     </Button>
                   ) : (
                     <>
-                      <span className="tabular-nums">
+                      <span className="text-sm font-medium tabular-nums">
                         <FieldValue field={field} />
                       </span>
                       {row[side]?.target && (
@@ -154,9 +155,9 @@ function ComparisonField({
                 </>
               )}
             </div>
-          );
-        })}
-      </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -203,23 +204,23 @@ export function VariationComparisonRow({
 
   return (
     <article data-variation-row={row.key}>
-      <Card className="p-2">
+      <Card className="overflow-hidden rounded-md">
         <Collapsible open={expanded} onOpenChange={onExpand}>
           <CollapsibleTrigger asChild>
             <Button
               variant="ghost"
               size="xs"
               data-variation-row-toggle=""
-              className="group h-auto min-h-control-xs w-full justify-start whitespace-normal text-left"
+              className="group h-auto min-h-10 w-full justify-start gap-2 px-2.5 py-1.5 text-left whitespace-normal focus-visible:ring-inset @min-[480px]:px-3.5"
             >
               <ChevronDown
                 aria-hidden="true"
-                className="shrink-0 -rotate-90 group-data-[state=open]:rotate-0"
+                className="size-3 shrink-0 -rotate-90 text-primary group-data-[state=open]:rotate-0"
               />
-              <Badge variant="outline">
+              <span className="shrink-0 font-medium text-primary">
                 {classificationLabels[row.classification]}
-              </Badge>
-              <span className="font-semibold wrap-anywhere">
+              </span>
+              <span className="font-semibold text-foreground wrap-anywhere">
                 {title}
                 {base &&
                   otherTitle &&
@@ -236,9 +237,9 @@ export function VariationComparisonRow({
               )}
             </Button>
           </CollapsibleTrigger>
-          <CollapsibleContent className="grid gap-2 pt-2">
+          <CollapsibleContent className="border-t border-border">
             {(row.reasons.length > 0 || row.incomplete) && (
-              <p className="text-xs text-muted-foreground">
+              <p className="px-2.5 pt-2 text-xs text-muted-foreground @min-[480px]:px-4">
                 {[
                   ...row.reasons.map((reason) => reasonLabels[reason]),
                   ...(row.incomplete ? ['部分履约依据待核对'] : []),
@@ -252,9 +253,23 @@ export function VariationComparisonRow({
                 return (
                   <div
                     key={side}
-                    className="flex min-w-0 flex-col items-start gap-1 rounded border border-border p-2 text-xs wrap-anywhere"
+                    className="flex min-w-0 flex-col gap-1 px-2.5 py-2.5 text-xs wrap-anywhere @min-[480px]:px-4 @min-[480px]:py-3"
                   >
-                    <h3 className="font-semibold">{titles[side]}</h3>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <h3 className="font-semibold">{titles[side]}</h3>
+                      {item?.target && (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          className="h-auto px-0 text-primary hover:text-primary hover:underline"
+                          aria-label={`${titles[side]} · 查看这一步`}
+                          data-variation-side={side}
+                          onClick={() => onVisit(side)}
+                        >
+                          查看这一步
+                        </Button>
+                      )}
+                    </div>
                     {!scene ? (
                       <p className="text-muted-foreground">无对应步骤</p>
                     ) : (
@@ -322,17 +337,7 @@ export function VariationComparisonRow({
                             </div>
                           ),
                         )}
-                        {item?.target ? (
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            aria-label={`${titles[side]} · 查看这一步`}
-                            data-variation-side={side}
-                            onClick={() => onVisit(side)}
-                          >
-                            查看这一步
-                          </Button>
-                        ) : (
+                        {!item?.target && (
                           <p className="text-muted-foreground">
                             步骤已无法定位
                           </p>
@@ -352,9 +357,17 @@ export function VariationComparisonRow({
             </div>
             {submitted.map(renderField)}
             {system.length > 0 && (
-              <Collapsible open={systemExpanded} onOpenChange={onExpandSystem}>
+              <Collapsible
+                className="border-t border-border"
+                open={systemExpanded}
+                onOpenChange={onExpandSystem}
+              >
                 <CollapsibleTrigger asChild>
-                  <Button size="xs" variant="ghost" className="group">
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="group h-auto min-h-9 w-full justify-start px-2.5 focus-visible:ring-inset @min-[480px]:px-4"
+                  >
                     <ChevronDown
                       aria-hidden="true"
                       className="-rotate-90 group-data-[state=open]:rotate-0"
@@ -367,7 +380,7 @@ export function VariationComparisonRow({
                     项差异
                   </Button>
                 </CollapsibleTrigger>
-                <CollapsibleContent className="grid gap-1 pt-1">
+                <CollapsibleContent>
                   {system.map(renderField)}
                 </CollapsibleContent>
               </Collapsible>

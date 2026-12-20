@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { expect, it, vi } from 'vitest';
+import { assert, expect, it, vi } from 'vitest';
 import type { EvidenceStoryApi } from '@evidence/desktop-contracts/story';
-import type {
-  BusinessStoryProjection,
-  DocumentCardField,
+import {
+  parseModelSourceFiles,
+  projectModelStories,
+  type BusinessStoryProjection,
+  type DocumentCardField,
 } from '@evidence/model-core';
 import { chooseOption } from '@evidence/desktop-testing/select';
 import {
@@ -101,6 +103,67 @@ const documentWithCandidates = () => {
 };
 const region = () =>
   within(screen.getByRole('region', { name: '双例同屏对照' }));
+
+it('shows the eight real procurement rows and compares the two payment values in one field row', async () => {
+  const source = import.meta.glob<string>(
+    '../../../../../../examples/commodity-rfp/.evidence/model/**/*.json',
+    { eager: true, query: '?raw', import: 'default' },
+  );
+  const { document, issues } = parseModelSourceFiles(
+    Object.entries(source).map(([path, content]) => ({
+      path: path.replace(/^.*\/\.evidence\/model\//, ''),
+      content,
+    })),
+  );
+  expect(issues).toEqual([]);
+  const direct = projectModelStories(document, {
+    targetFlowId: 'direct-order',
+  }).selected;
+  const quoted = projectModelStories(document, {
+    targetFlowId: 'order-from-quotation',
+  }).selected;
+  assert(direct && quoted);
+  const { props } = documentWithCandidates();
+  const compare = vi.fn<EvidenceStoryApi['compare']>().mockResolvedValue({
+    before: direct.projection,
+    after: quoted.projection,
+  });
+  render(
+    <StoryVariationComparison
+      {...props}
+      source={{ ...props.source, document, compare }}
+      flows={[direct.flow, quoted.flow]}
+      baseStoryId={direct.flow.flowId}
+      variantStoryId={quoted.flow.flowId}
+      originStepRef="direct-order#pay"
+    />,
+  );
+  await region().findByRole('radio', { name: '全部 8', checked: true });
+  expect(region().getAllByRole('article')).toHaveLength(8);
+  expect(region().getAllByRole('button', { name: /单侧步骤/ })).toHaveLength(2);
+
+  const paymentRow = region()
+    .getByRole('button', { name: /货款支付回执/ })
+    .closest('article');
+  assert(paymentRow);
+  const payment = within(paymentRow);
+  fireEvent.click(payment.getByRole('button', { name: /系统字段/ }));
+  const amount = payment.getByRole('group', { name: '已付货款' });
+  expect(amount).toHaveClass('bg-info-subtle');
+  expect(within(amount).getByText('值不同')).toBeVisible();
+  const [base, variant] = within(amount).getAllByRole('button');
+  assert(base && variant);
+  expect(base).toHaveTextContent('¥45.00');
+  expect(variant).toHaveTextContent('¥150.00');
+  fireEvent.click(variant);
+  expect(props.onVisit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      side: 'variant',
+      stepRef: 'order-from-quotation#pay',
+      fieldName: 'paid_minor',
+    }),
+  );
+});
 
 it('restores filters, expansion, local engineering, row offset and the exact visited field', async () => {
   const { props } = documentWithCandidates();
