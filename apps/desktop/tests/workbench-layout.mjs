@@ -147,6 +147,8 @@ async function lensGeometry(review) {
     const port = scroller.getBoundingClientRect();
     return {
       top: port.top,
+      camera: document.querySelector('#workbench-canvas .react-flow__viewport')
+        ?.style.transform,
       scroll: scroller.scrollTop,
       headings: rows.map((row) => {
         const heading = row.querySelector('[data-story-step-toggle]');
@@ -173,15 +175,18 @@ async function checkStoryLenses(page, review, width) {
     const heading = steps.nth(i);
     if ((await heading.getAttribute('aria-expanded')) !== 'true')
       await heading.press('Enter');
-    const receipt = review.locator('[data-story-lens="business"]:visible');
+    const receipt = review.locator(
+      `[data-story-step="${i + 1}"][aria-current="step"] [data-story-lens="business"]:visible`,
+    );
     await receipt.waitFor();
     if (i === 0) {
       const total = receipt.locator('[data-story-field="total_amount_minor"]');
       if (!(await total.isVisible()))
         await receipt.getByRole('button', { name: '展开核对' }).click();
-      await total
-        .getByRole('button', { name: /45\.00/, pressed: false })
-        .click();
+      if ((await total.getAttribute('aria-current')) !== 'true')
+        await total
+          .getByRole('button', { name: /45\.00/, pressed: false })
+          .click();
       await total
         .getByRole('button', { name: /45\.00/, pressed: true })
         .waitFor();
@@ -201,6 +206,10 @@ async function checkStoryLenses(page, review, width) {
         await review
           .locator(`[data-story-lens="${activeLens}"]:not([inert])`)
           .waitFor();
+        assert.equal(
+          await page.locator('[data-story-lens][inert] :focus').count(),
+          0,
+        );
         const after = await lensGeometry(review);
         assert.deepEqual(
           after,
@@ -311,6 +320,10 @@ export async function checkDirectOrder(editor, context, temp) {
   await review
     .getByText('订单总价 = 3 件 × ¥15.00 = ¥45.00', { exact: true })
     .waitFor();
+  for (const width of [1279, 1280, 1359, 1360, 1121, 920, 820, 768, 390, 320]) {
+    await resizeWorkbench(page, width, 760);
+    await checkStoryLenses(page, review, width);
+  }
   for (const [width, height] of [
     [1180, 760],
     [1440, 900],
@@ -419,18 +432,102 @@ export async function checkDirectOrder(editor, context, temp) {
   await review.getByRole('button', { name: '故事工具' }).click();
   await page.getByRole('menuitem', { name: '链式联调' }).click();
   const chain = page.getByRole('dialog', { name: '链式联调' });
+  await chain.getByRole('tab', { name: '正向联调', selected: true }).waitFor();
+  await chain.getByRole('button', { name: '关闭', exact: true }).click();
+  await chain.waitFor({ state: 'detached' });
+  await page.getByRole('radio', { name: '业务视角' }).click();
+  await checkEngineeringJourney(page, review, rail, delivery);
+  await page.close();
+}
+
+async function checkChainSplit(page, chain) {
+  const divider = chain.getByRole('separator', {
+    name: '调整请求和响应面板高度',
+  });
+  const ratio = () => divider.getAttribute('aria-valuetext');
+  const original = '请求 45%，响应 55%';
+  await divider.dblclick();
+  assert.equal(await ratio(), original);
+  const before = await divider.boundingBox();
+  await divider.press('ArrowDown');
+  const after = await divider.boundingBox();
+  assert(after.y > before.y);
+  assert.notEqual(await ratio(), original);
+  const x = after.x + after.width / 2;
+  const y = after.y + after.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 32, { steps: 4 });
+  await page.mouse.up();
+  assert((await divider.boundingBox()).y < after.y);
+  await divider.dblclick();
+  assert.equal(await ratio(), original);
+  // Exercise the fallback without accessing the host clipboard.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async () => {
+          throw new Error('clipboard denied');
+        },
+      },
+    });
+  });
+  try {
+    await chain.getByRole('button', { name: '复制请求体' }).click();
+    await page
+      .getByText('未能写入剪贴板，可选中文本手动复制。', { exact: true })
+      .waitFor();
+  } finally {
+    await page.evaluate(() => Reflect.deleteProperty(navigator, 'clipboard'));
+  }
+}
+
+async function checkEngineeringJourney(page, review, rail, delivery) {
+  const search = rail.getByRole('searchbox', { name: '搜索流程或步骤' });
+  await search.fill('total_amount_minor');
+  await rail
+    .getByRole('region', { name: '直接签约', exact: true })
+    .getByRole('button', { name: /^订单总价 total_amount_minor/ })
+    .click();
+  const total = review.locator(
+    '[data-story-field="total_amount_minor"][aria-current="true"]',
+  );
+  await total.getByRole('button', { name: /45\.00/, pressed: true }).waitFor();
+  await review.getByRole('button', { name: '追溯字段' }).click();
+  const contract = review.getByRole('region', { name: '工程契约 X 光' });
+  await contract
+    .getByRole('row')
+    .filter({ hasText: 'total_amount_minor' })
+    .filter({ hasText: '4500' })
+    .waitFor();
+  assert.match(
+    await contract
+      .getByRole('textbox', { name: '订单总价的计算公式' })
+      .textContent(),
+    /order\.quantity \* order\.unit_price_minor/,
+  );
+  await contract.getByRole('button', { name: '请求与响应' }).click();
+  const chain = page.getByRole('dialog', { name: '链式联调' });
+  const example = chain.getByRole('region', { name: '请求与响应示例' });
+  await example.getByText(/示例 · 未执行/).waitFor();
+  const expected = { sku: 'cotton-01', quantity: 3, unit_price_minor: 1500 };
+  assert.deepEqual(
+    JSON.parse(
+      await example.getByLabel('请求体 JSON', { exact: true }).textContent(),
+    ),
+    expected,
+  );
+  await example.getByRole('button', { name: '正向联调' }).click();
   // Never run a request until the UI confirms the bundled Stub is active.
   await chain
     .getByRole('button', { name: '配置联调环境：内置 Stub' })
     .waitFor();
   const body = chain.getByLabel('请求体 JSON', { exact: true });
   await body.waitFor();
-  assert.deepEqual(JSON.parse(await body.textContent()), {
-    sku: 'cotton-01',
-    quantity: 3,
-    unit_price_minor: 1500,
-  });
+  assert.deepEqual(JSON.parse(await body.textContent()), expected);
   await snapshot(page, 'debug-1440');
+  await checkChainSplit(page, chain);
   await chain.getByTitle('运行当前步骤', { exact: false }).click();
   await chain.getByText(/^201 · /).waitFor();
   await chain.getByText('OpenAPI 3.1 · 通过', { exact: true }).waitFor();
@@ -443,7 +540,74 @@ export async function checkDirectOrder(editor, context, temp) {
   await response.getByRole('tab', { name: /捕获变量 \([1-9]\d*\)/ }).waitFor();
   await chain.getByRole('tab', { name: /负向用例/ }).click();
   await chain.getByRole('radio', { name: '仅失败' }).waitFor();
-  await page.close();
+  const negative = chain
+    .getByRole('listitem')
+    .filter({ hasText: '提交只读字段「total_amount_minor」' });
+  await negative.getByRole('button', { name: /^运行：/ }).click();
+  const passed = negative.getByRole('button', { name: /自动派生 通过/ });
+  await passed.waitFor();
+  if ((await passed.getAttribute('aria-expanded')) !== 'true')
+    await passed.click();
+  await negative
+    .getByRole('status')
+    .filter({ hasText: /422 · .*验收通过/ })
+    .waitFor();
+  const problem = JSON.parse(
+    await negative.getByLabel('响应体 JSON', { exact: true }).textContent(),
+  );
+  assert.equal(problem.code, 'input.forbiddenField');
+  assert.equal(problem.errors[0].pointer, '/total_amount_minor');
+  await chain.getByRole('tab', { name: '正向联调' }).click();
+  await response.getByRole('tab', { name: '步骤回执' }).click();
+  const receipts = chain.getByRole('table', { name: '步骤回执' });
+  await receipts
+    .getByRole('row')
+    .filter({ hasText: 'POST /commodity-orders' })
+    .filter({ hasText: '通过' })
+    .filter({ hasText: '201' })
+    .waitFor();
+  await chain.getByRole('button', { name: '关闭', exact: true }).click();
+  await chain.waitFor({ state: 'detached' });
+  await delivery.click();
+  const hub = page.getByRole('dialog', { name: '交付' });
+  await hub.getByRole('region', { name: '交付前检查' }).waitFor();
+  await hub.getByRole('tab', { name: 'Bruno 黑盒验收' }).click();
+  const summary = hub
+    .locator('summary')
+    .filter({ hasText: /Bruno 已编译验收步骤/ });
+  await summary.click();
+
+  const order = hub
+    .getByRole('listitem')
+    .filter({
+      has: page.getByRole('heading', { name: '直接签约', exact: true }),
+    })
+    .locator('summary')
+    .filter({ hasText: 'POST /commodity-orders · HTTP 201' });
+  await order.click();
+  await hub.getByRole('button', { name: '打开此步联调' }).click();
+  await chain.getByRole('tab', { name: '正向联调', selected: true }).waitFor();
+  assert.match(
+    await chain.getByRole('combobox', { name: '联调业务流' }).innerText(),
+    /直接签约/,
+  );
+  assert.match(
+    await chain.getByRole('combobox', { name: '联调步骤' }).innerText(),
+    /商品订单合同/,
+  );
+  await chain.getByRole('button', { name: '返回 Bruno 验收' }).click();
+  await hub
+    .getByRole('tab', { name: 'Bruno 黑盒验收', selected: true })
+    .waitFor();
+  await page.keyboard.press('Escape');
+  await hub.waitFor({ state: 'detached' });
+  await contract
+    .getByRole('button', { name: '在业务凭证查看 total_amount_minor' })
+    .click();
+  await total.getByRole('button', { name: /45\.00/, pressed: true }).waitFor();
+  console.log(
+    'Traced the order total through the contract, Stub 201 and 422, receipts and Bruno back to the same field',
+  );
 }
 
 export async function openChainCommand(editor) {
