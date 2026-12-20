@@ -1094,41 +1094,42 @@ const EditorWorkspace = ({
   const firstDeliveryGap = focusedDeliveryProgress?.frontierStepSequence;
   const focusedDeliveryStep = diagnosticFocus?.sequence;
   const diagnosticDebugIntent = (
-    flowId: string,
-    sequence: number | undefined,
-    stepRef: string | undefined,
+    target:
+      | NonNullable<typeof diagnosticFocus>
+      | NonNullable<HealthFinding['story']>
+      | undefined,
   ): ChainStepOpenIntent | undefined => {
-    if (!stepRef) return;
+    if (!target || target.sequence === undefined) return;
+    const { flowId, sequence } = target;
     const binding = deliveryDebugAnalysis?.storyFlows
       .find(({ storyId }) => storyId === flowId)
       ?.steps.find(
-        (step) => step.ref === stepRef && step.sequence === sequence,
+        (step) =>
+          step.sequence === sequence &&
+          ('stepId' in target
+            ? step.stepId === target.stepId &&
+              (target.ownerId === undefined || step.storyId === target.ownerId)
+            : step.ref === target.stepRef),
       );
     if (!binding?.routeId) return;
     const flow = playback.localFlows.find((flow) => flow.flowId === flowId);
     if (
       !flow?.steps.some(
         (step) =>
-          step.ref === stepRef &&
-          step.sequence === binding.sequence &&
+          step.ref === binding.ref &&
+          step.sequence === sequence &&
           (flow.journey || step.origin === 'local'),
       )
     )
       return;
     return {
       mode: 'positive',
-      stepRef,
-      sequence: binding.sequence,
+      stepRef: binding.ref,
+      sequence,
       routeId: binding.routeId,
     };
   };
-  const focusedDebugIntent =
-    diagnosticFocus &&
-    diagnosticDebugIntent(
-      diagnosticFocus.flowId,
-      focusedDeliveryStep,
-      diagnosticFocus.stepRef,
-    );
+  const focusedDebugIntent = diagnosticDebugIntent(diagnosticFocus);
   const focusedStepFindings =
     (diagnosticFocus && focusedDeliveryStep !== undefined
       ? findingsByStep.get(diagnosticFocus.flowId)?.get(focusedDeliveryStep)
@@ -1330,6 +1331,12 @@ ${intent.prompt}`,
   const handleHealthAction = (action: HealthAction, item: HealthFinding) => {
     if (externalConflict || state.session.revision() !== liveModel.revision)
       return;
+    if (action === 'debug') {
+      const intent = diagnosticDebugIntent(item.story);
+      if (intent && item.story)
+        openDeliveryStepDebug(item.story.flowId, intent);
+      return;
+    }
     if (action === 'repair' && item.repair !== 'retry' && modelActionsBlocked)
       return;
     if (action === 'restore') {
@@ -2572,6 +2579,7 @@ ${intent.prompt}`,
         checking={checking}
         onCheck={checkAgain}
         onHealthAction={handleHealthAction}
+        canDebug={(finding) => !!diagnosticDebugIntent(finding.story)}
         busy={modelActionsBlocked || externalConflict}
         canLocate={(finding) =>
           !externalConflict &&

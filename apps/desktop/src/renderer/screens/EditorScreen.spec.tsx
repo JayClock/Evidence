@@ -803,6 +803,138 @@ describe('EditorScreen', () => {
     expect(start).toHaveBeenCalledTimes(1);
   });
 
+  it('opens the repeated journey step from its finding and respects the acceptance frontier', async () => {
+    const document = createReadyChainStoryFixture();
+    const story = document.stories[0]!;
+    delete story.steps[1]!.asOf;
+    const root = {
+      ...story,
+      id: 'settlement',
+      title: '结算',
+      prerequisites: [
+        { storyId: story.id, alias: 'sub1' },
+        { storyId: story.id, alias: 'sub2' },
+      ],
+      steps: [story.steps[0]!],
+    };
+    document.stories.push(root);
+    const flowId = 'checkout';
+    document.journeys.push({
+      type: 'journey',
+      id: flowId,
+      title: '采购结算旅程',
+      rootStoryId: root.id,
+      prerequisiteBindings: [],
+      roleBindings: [],
+    });
+    const api = readyProject(document);
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    const start = vi.spyOn(api.chainDebug, 'startSession').mockResolvedValue({
+      flowId,
+      steps: [{ ...stubChainStep(story), ref: `sub1#${story.steps[0]!.id}` }],
+      caseReceipts: {},
+    });
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: /^交付(?:就绪|$)/ }));
+    const delivery = within(
+      await screen.findByRole('dialog', { name: '交付中心' }),
+    );
+    const finding =
+      await delivery.findByText(/「采购结算旅程」第 5 步 缺少演练时间/);
+    const row = within(finding.closest('li')!);
+    fireEvent.click(row.getByRole('button', { name: '联调此步' }));
+    const chain = within(
+      await screen.findByRole('dialog', { name: '链式联调' }),
+    );
+    expect(chain.getByRole('combobox', { name: '联调步骤' })).toHaveTextContent(
+      '05 · 交付请求',
+    );
+    expect(start).toHaveBeenCalledWith(expect.objectContaining({ flowId }));
+    expect(
+      await chain.findByText('补齐验收前沿后，才能联调当前步骤。'),
+    ).toBeVisible();
+    expect(chain.queryByRole('button', { name: '▶ 运行' })).toBeNull();
+    expect(chain.queryByRole('button', { name: '返回 Bruno 验收' })).toBeNull();
+    fireEvent.keyDown(chain.getByRole('tab', { name: '正向联调' }), {
+      key: 'Enter',
+      metaKey: true,
+    });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('withholds finding debug during a refresh, without a route, and in a disk conflict', async () => {
+    const document = createReadyChainStoryFixture();
+    const story = document.stories[0]!;
+    delete story.steps[1]!.asOf;
+    const api = readyProject(document);
+    let unbound = false;
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => {
+        const analysis = await livePreviewOf(input);
+        if (!unbound) return { success: true, analysis };
+        return {
+          success: true,
+          analysis: {
+            ...analysis,
+            storyFlows: analysis.storyFlows.map((flow) =>
+              flow.storyId === story.id
+                ? {
+                    ...flow,
+                    steps: flow.steps.map((step) =>
+                      step.sequence === 2 ? { ...step, routeId: null } : step,
+                    ),
+                  }
+                : flow,
+            ),
+          },
+        };
+      },
+    );
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: /^交付(?:就绪|$)/ }));
+    const delivery = within(
+      await screen.findByRole('dialog', { name: '交付中心' }),
+    );
+    const finding = /「采购履约流」第 2 步 缺少演练时间/;
+    const action = { name: '联调此步' };
+    const row = async () =>
+      within((await delivery.findByText(finding)).closest('li')!);
+    expect((await row()).getByRole('button', action)).toBeVisible();
+    const recheck = delivery.getByRole('button', { name: '重新检查' });
+    unbound = true;
+    fireEvent.click(recheck);
+    expect(delivery.queryByRole('button', action)).toBeNull();
+    await waitFor(() => expect(recheck).toBeEnabled());
+    expect((await row()).queryByRole('button', action)).toBeNull();
+    expect(
+      (await row()).getByRole('button', { name: /定位第 2 步/ }),
+    ).toBeVisible();
+    unbound = false;
+    fireEvent.click(recheck);
+    await waitFor(() =>
+      expect(delivery.getByRole('button', action)).toBeVisible(),
+    );
+    act(() =>
+      api.emitPersistenceStatus({
+        persistenceId: 'editor',
+        revision: 0,
+        kind: 'conflict',
+        error: '外部源文件已更新',
+      }),
+    );
+    expect(delivery.queryByRole('button', action)).toBeNull();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
   it('keeps the attached chain session and AI draft when switching between them', async () => {
     const document = createReadyChainStoryFixture();
     const api = readyProject(document);

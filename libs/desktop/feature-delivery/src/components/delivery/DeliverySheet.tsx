@@ -25,6 +25,7 @@ import type {
   DeliverySyncStatus,
 } from '@evidence/desktop-contracts/delivery';
 import type { FlowFilter } from '../../model/filterFlowSpine';
+import type { HealthAction } from '../../model/modelHealthFindings';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
 import { DeliveryStatusDetails } from './DeliveryStatusDetails';
@@ -33,7 +34,6 @@ import { FlowReviewWorkspace } from './FlowReviewWorkspace';
 import {
   DeliveryPreflightBar,
   type PreflightFinding,
-  type PreflightAction,
   type PreflightStoryProgress,
 } from './DeliveryPreflightBar';
 import {
@@ -70,8 +70,9 @@ export interface DeliverySheetProps<
   findings?: readonly Finding[];
   checking?: boolean;
   onCheck?: () => void;
-  onHealthAction?: (action: PreflightAction, finding: Finding) => void;
+  onHealthAction?: (action: HealthAction, finding: Finding) => void;
   canLocate?: (finding: Finding) => boolean;
+  canDebug?: (finding: Finding) => boolean;
   canRestore?: boolean;
   preflightInitiallyExpanded?: boolean;
   busy?: boolean;
@@ -190,6 +191,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   onCheck,
   onHealthAction,
   canLocate,
+  canDebug,
   canRestore,
   preflightInitiallyExpanded,
   busy,
@@ -467,6 +469,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                   findings={findings}
                   onAction={onHealthAction}
                   canLocate={canLocate}
+                  canDebug={allowDebug ? canDebug : undefined}
                   canRestore={canRestore}
                 />
               ) : (

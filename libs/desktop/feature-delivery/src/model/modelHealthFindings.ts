@@ -36,7 +36,7 @@ export type HealthFinding = {
   prompt?: string;
 };
 
-export type HealthAction = 'locate' | 'restore' | 'repair';
+export type HealthAction = 'locate' | 'restore' | 'repair' | 'debug';
 
 export function indexFindingsByStep(
   findings: readonly HealthFinding[],

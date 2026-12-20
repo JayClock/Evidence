@@ -7,8 +7,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Button, DisclosureContent, cn } from '@evidence/desktop-ui-kit';
-
-export type PreflightAction = 'locate' | 'restore' | 'repair';
+import type { HealthAction } from '../../model/modelHealthFindings';
 
 export interface PreflightFinding {
   id: string;
@@ -53,6 +52,7 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
   onRepairBlockers,
   onAction,
   canLocate,
+  canDebug,
   canRestore,
 }: {
   findings: readonly Finding[];
@@ -66,8 +66,9 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
   busy?: boolean;
   onCheck: () => void;
   onRepairBlockers?: () => void;
-  onAction?: (action: PreflightAction, finding: Finding) => void;
+  onAction?: (action: HealthAction, finding: Finding) => void;
   canLocate?: (finding: Finding) => boolean;
+  canDebug?: (finding: Finding) => boolean;
   canRestore?: boolean;
 }) {
   const [expanded, setExpanded] = useState(
@@ -284,6 +285,15 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
                                   ? `定位第 ${item.story.sequence} 步`
                                   : '在工程视角定位'}{' '}
                                 <ArrowUpRight aria-hidden="true" />
+                              </Button>
+                            )}
+                            {canDebug?.(item) && (
+                              <Button
+                                size="xs"
+                                variant="outline"
+                                onClick={() => onAction('debug', item)}
+                              >
+                                联调此步
                               </Button>
                             )}
                             {!!item.routeIds?.length && (
