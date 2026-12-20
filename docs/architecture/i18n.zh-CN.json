@@ -365,6 +365,7 @@
     "Renders delivery hub UI": "渲染交付中心界面",
     "Renders ledger table controls": "渲染台账表格控件",
     "Renders problems panel UI": "渲染问题列表界面",
+    "Renders proposal reviews and draft recovery": "渲染提案审阅与草稿恢复界面",
     "Renders review controls": "渲染审阅操作控件",
     "Renders route projections and contract diffs": "渲染路由投影与契约差异",
     "Renders shell controls & tokens": "渲染外壳控件与样式 Token",
