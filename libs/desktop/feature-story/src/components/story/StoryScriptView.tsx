@@ -245,7 +245,7 @@ export function StoryScriptView({
           ?.some(({ status }) => status === 'ai_assumed');
         const actions = open && (
           <div
-            className="flex min-w-0 flex-wrap items-center gap-1"
+            className="flex min-w-0 flex-wrap items-center gap-1 [&>button]:touch-target"
             onFocusCapture={onInteraction}
           >
             <StoryFieldReview

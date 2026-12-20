@@ -122,7 +122,7 @@ export function DisputePlaybackPane({
             {hasGap && dispute.suggestedGapFix && (
               <p className="text-warning">{dispute.suggestedGapFix}</p>
             )}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 *:touch-target">
               {onDiscuss && (
                 <Button
                   size="xs"

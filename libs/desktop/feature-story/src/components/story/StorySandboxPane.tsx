@@ -107,7 +107,7 @@ export const StorySandboxPane = ({
     >
       <div className="flex min-h-[41px] flex-wrap items-center justify-between gap-1 px-3">
         {actions}
-        <h3 id={headingId} className="ms-auto">
+        <h3 id={headingId} className="ms-auto *:touch-target">
           <CollapsibleTrigger asChild>
             <Button
               ref={trigger}

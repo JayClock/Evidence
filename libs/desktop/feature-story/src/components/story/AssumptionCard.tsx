@@ -50,7 +50,7 @@ export function AssumptionCard({
         </p>
       )}
       <p className="text-xs text-muted-foreground">{assumption.rationale}</p>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1.5 *:touch-target">
         <Button
           type="button"
           size="xs"
