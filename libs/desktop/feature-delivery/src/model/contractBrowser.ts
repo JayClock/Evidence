@@ -69,13 +69,34 @@ export function contractRows(
     analysis.candidateRoutes.map((route) => [route.id, route]),
   );
   if (mode === 'stories')
-    return calls.map((call) => ({
-      target: callTarget(call),
-      route:
-        byRoute.get(call.step.routeId ?? '') ??
-        routes.get(call.step.routeId ?? ''),
-      call,
-    }));
+    return [
+      ...calls.map((call) => ({
+        target: callTarget(call),
+        route:
+          byRoute.get(call.step.routeId ?? '') ??
+          routes.get(call.step.routeId ?? ''),
+        call,
+      })),
+      ...(analysis.readBindings ?? []).flatMap((binding) => {
+        const separator = binding.ref.indexOf('#');
+        if (separator <= 0) return [];
+        const storyId = binding.ref.slice(0, separator);
+        const route =
+          byRoute.get(binding.routeId) ?? routes.get(binding.routeId);
+        return route
+          ? [
+              {
+                target: {
+                  storyId,
+                  stepRef: binding.ref,
+                  routeId: binding.routeId,
+                },
+                route,
+              },
+            ]
+          : [];
+      }),
+    ];
   if (mode === 'negative')
     return Object.entries(analysis.preview.negativeDefenses).flatMap(
       ([routeId, cases]) =>
@@ -213,7 +234,8 @@ export function visibleContractRows(
       return false;
     const sourceStory =
       row.call?.flow.storyId ??
-      (row.negative && caseSource(row.negative)?.sourceFlowId);
+      (row.negative && caseSource(row.negative)?.sourceFlowId) ??
+      row.target.storyId;
     if (
       view.storyId &&
       (row.call || row.negative

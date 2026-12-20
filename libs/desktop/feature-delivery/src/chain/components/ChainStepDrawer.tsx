@@ -262,20 +262,22 @@ export function ChainStepDrawer({
       className="flex min-h-0 min-w-0 flex-1 flex-col text-xs"
     >
       <header className="flex min-h-[46px] shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2 pr-12">
-        <SheetTitle className="shrink-0 text-sm font-semibold">
-          链式联调
-        </SheetTitle>
-        <ChainTargetSwitch chain={chain} />
         {returnAction && (
           <Button
             type="button"
             size="xs"
             variant="ghost"
+            className="shrink-0 font-semibold text-primary"
             onClick={returnAction.run}
           >
+            <ChevronLeft aria-hidden="true" data-icon="inline-start" />
             {returnAction.label}
           </Button>
         )}
+        <SheetTitle className="shrink-0 text-sm font-semibold">
+          链式联调
+        </SheetTitle>
+        <ChainTargetSwitch chain={chain} />
         <Button
           type="button"
           size="xs"

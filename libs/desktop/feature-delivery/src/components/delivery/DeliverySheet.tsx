@@ -2,6 +2,7 @@ import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug
 import { canonicalStepRef } from '@evidence/schema';
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -117,16 +118,16 @@ function DeliverySurface({
   open,
   onOpenChange,
   onCloseAutoFocus,
-  checkingView,
+  narrow,
   children,
 }: Pick<DeliverySheetProps, 'open' | 'onOpenChange' | 'onCloseAutoFocus'> & {
-  checkingView: boolean;
+  narrow: boolean;
   children: ReactNode;
 }) {
   const content = useRef<HTMLDivElement>(null);
   const closing = useRef<HTMLDivElement | null>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => {
+  useEffect(() => {
     const node = content.current;
     if (!open) {
       closing.current = node;
@@ -171,11 +172,12 @@ function DeliverySurface({
         }}
         data-workbench-delivery=""
         side="center"
-        className={
-          checkingView
+        className={cn(
+          narrow
             ? 'max-w-[750px]'
-            : 'h-[min(84dvh,54rem)] max-w-(--spacing-delivery-sheet-max-width)'
-        }
+            : 'h-[min(calc(100dvh-3rem),60rem)] max-w-(--spacing-delivery-sheet-max-width)',
+          'overflow-hidden',
+        )}
         onCloseAutoFocus={(event) => {
           // FocusScope dispatches after unmount, possibly after a new open.
           if (event.target !== closing.current) {
@@ -241,11 +243,16 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   const initialReadId = model?.readStories.find(
     (s) => s.id === initialStoryId,
   )?.id;
+  const defaultMode: ContractBrowseMode = initialReadId ? 'stories' : 'routes';
   const [contractMode, setContractMode] =
-    useState<ContractBrowseMode>('routes');
+    useState<ContractBrowseMode>(defaultMode);
   const [contractViews, setContractViews] = useState<
     Partial<Record<ContractBrowseMode, ContractBrowseView>>
   >(() => ({
+    stories: {
+      storyId:
+        defaultMode === 'stories' ? (initialStoryId ?? undefined) : undefined,
+    },
     routes: {
       storyId: initialReadId,
       selection: initialRouteId ? { routeId: initialRouteId } : undefined,
@@ -266,7 +273,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     focus?: boolean;
   }>({ routeId: initialRouteId ?? null });
 
-  const [checkingView, setCheckingView] = useState(
+  const [checksExpanded, setChecksExpanded] = useState(
     preflightInitiallyExpanded ?? false,
   );
   const checkButton = useRef<HTMLButtonElement>(null);
@@ -285,7 +292,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   const scrollPositions = useRef<
     Partial<Record<DeliveryTab | 'check', number>>
   >({});
-  const view = checkingView ? 'check' : tab;
+  const view = checksExpanded ? 'check' : tab;
   const attachScrollRoot = useCallback(
     (node: HTMLDivElement | null) => {
       scrollRoot.current = node;
@@ -298,8 +305,12 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     previousSession.current = hub.session;
     setActiveStoryId(initialStoryId ?? null);
     setSelection({ routeId: initialRouteId ?? null });
-    setContractMode('routes');
+    setContractMode(defaultMode);
     setContractViews({
+      stories: {
+        storyId:
+          defaultMode === 'stories' ? (initialStoryId ?? undefined) : undefined,
+      },
       routes: {
         storyId: initialReadId,
         selection: initialRouteId ? { routeId: initialRouteId } : undefined,
@@ -308,7 +319,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     contractPositions.current = {};
     scrollPositions.current = {};
     if (scrollRoot.current) scrollRoot.current.scrollTop = 0;
-    setCheckingView(preflightInitiallyExpanded ?? false);
+    setChecksExpanded(preflightInitiallyExpanded ?? false);
     setFlowFilter('all');
     setFlowMode('routes');
     setShowReads(undefined);
@@ -321,18 +332,22 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     initialStoryId,
     initialRouteId,
     initialReadId,
+    defaultMode,
     preflightInitiallyExpanded,
   ]);
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (
       !open ||
       checkRequest === undefined ||
+      checkRequest === 0 ||
       checkHandled.current === checkRequest
     )
       return;
     checkHandled.current = checkRequest;
-    setCheckingView(true);
+    setChecksExpanded(true);
+    if (scrollRoot.current) scrollRoot.current.scrollTop = 0;
     checkButton.current?.focus({ preventScroll: true });
+    queueMicrotask(() => checkButton.current?.focus({ preventScroll: true }));
   }, [open, checkRequest]);
   useLayoutEffect(() => {
     if (
@@ -344,7 +359,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     )
       return;
     targetHandled.current = openTarget;
-    setCheckingView(false);
+    setChecksExpanded(false);
     if (
       openTarget.routeId !== undefined ||
       openTarget.storyId ||
@@ -354,12 +369,18 @@ export function DeliverySheet<Finding extends PreflightFinding>({
       const standaloneStory =
         model?.readStories.some(({ id }) => id === openTarget.storyId) ||
         model?.domainStories?.some(({ id }) => id === openTarget.storyId);
+      const readStoryTarget = model?.readStories.some(
+        ({ id }) => id === openTarget.storyId,
+      );
       const mode = openTarget.caseId
         ? 'negative'
-        : !standaloneStory &&
-            (openTarget.stepRef || (openTarget.storyId && !openTarget.routeId))
+        : readStoryTarget
           ? 'stories'
-          : 'routes';
+          : !standaloneStory &&
+              (openTarget.stepRef ||
+                (openTarget.storyId && !openTarget.routeId))
+            ? 'stories'
+            : 'routes';
       setContractMode(mode);
       setContractViews((previous) => ({
         ...previous,
@@ -420,15 +441,22 @@ export function DeliverySheet<Finding extends PreflightFinding>({
       (checkCurrent ?? !checking) &&
       !externalChange &&
       !pendingPersistence,
-    initiallyExpanded: preflightInitiallyExpanded,
-    expandRequest:
-      checkingView &&
-      (findings?.some(({ blocking }) => blocking) || checkContext)
-        ? checkRequest
-        : undefined,
-    stories: checkingView ? stories : undefined,
+    expanded: checksExpanded,
+    onExpandedChange: setChecksExpanded,
+    triggerRef: checkButton,
+    stories,
+    onAcceptance: current
+      ? (storyId: string) => {
+          selectAcceptanceFlow(storyId);
+          setCaseState({ filter: 'all' });
+          setCompiledExpanded(true);
+          scrollPositions.current.bruno = 0;
+          if (scrollRoot.current) scrollRoot.current.scrollTop = 0;
+          openArtifact('bruno');
+        }
+      : undefined,
     error: checkError,
-    context: checkingView ? checkContext : undefined,
+    context: checkContext,
     busy: busy || !allowDebug,
     onCheck: onCheck ?? (() => hub.refresh?.()),
     onRepairBlockers: allowDebug ? onRepairBlockers : undefined,
@@ -437,7 +465,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     current && !externalChange ? (onFocusEntity ?? onLocateEntity) : undefined;
   const locateEntity = onLocateEntity ?? onFocusEntity;
   const openArtifact = (key: DeliveryTab) => {
-    setCheckingView(false);
+    setChecksExpanded(false);
     onTabChange(key);
   };
   const browse = (mode: ContractBrowseMode, target: DeliveryOpenTarget) => {
@@ -457,14 +485,45 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     setSelection({ routeId: null });
     setSelectedNegativeId(undefined);
   };
+  const contractActions = (
+    <>
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button size="xs" variant="outline" disabled={!current}>
+            查看 JSON
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="flex max-h-[85vh] w-[min(90vw,65rem)] max-w-none flex-col">
+          <DialogTitle>完整 OpenAPI JSON</DialogTitle>
+          <DialogDescription>当前模型的只读 OpenAPI 3.1 契约</DialogDescription>
+          <pre
+            tabIndex={0}
+            className="min-h-0 overflow-auto rounded-md bg-muted p-3 text-xs"
+          >
+            <code>{analysis && JSON.stringify(analysis.openapi, null, 2)}</code>
+          </pre>
+        </DialogContent>
+      </Dialog>
+      <DeliveryCopyButton
+        label="复制 OpenAPI"
+        success="已复制 OpenAPI"
+        getText={
+          current && !externalChange
+            ? () => JSON.stringify(analysis.openapi, null, 2)
+            : undefined
+        }
+      />
+    </>
+  );
   return (
     <DeliverySurface
-      {...{ open, onOpenChange, onCloseAutoFocus, checkingView }}
+      {...{ open, onOpenChange, onCloseAutoFocus }}
+      narrow={checksExpanded}
     >
       <Tabs
         aria-label="交付中枢"
         activationMode="manual"
-        value={checkingView ? '' : tab}
+        value={checksExpanded ? '' : tab}
         onValueChange={(key) => {
           if (key !== 'openapi' && key !== 'diff' && key !== 'bruno') return;
           setSelection((value) =>
@@ -472,90 +531,45 @@ export function DeliverySheet<Finding extends PreflightFinding>({
           );
           openArtifact(key);
         }}
-        className="@container/delivery-main flex min-h-0 flex-1 flex-col"
+        className="@container/delivery-main flex min-h-0 flex-1 flex-col gap-0"
       >
-        <header className="shrink-0 px-[22px] pt-6">
-          <SheetTitle className="mb-3 text-[17px] font-semibold">
+        <header className="shrink-0">
+          <SheetTitle className="flex h-[52px] items-center border-b border-border px-5 text-[17px] font-semibold">
             交付中心
           </SheetTitle>
-          <div className="flex flex-wrap items-center gap-x-2 border-b border-border">
-            <Button
-              ref={checkButton}
-              variant="ghost"
-              size="sm"
-              className={cn(
-                'h-8 shrink-0 rounded-none border-b-2 border-transparent px-0 text-xs text-muted-foreground',
-                checkingView && 'border-primary font-semibold text-primary',
-              )}
-              aria-expanded={checkingView}
-              aria-controls="delivery-preflight"
-              onClick={() => setCheckingView(true)}
-            >
-              交付前检查
-            </Button>
+          <div className="flex min-h-12 items-center gap-5 border-b border-border px-5">
             <TabsList
               aria-label="交付视图"
               variant="underline"
-              className="h-8 border-b-0"
+              className="h-12 max-w-full overflow-x-auto border-b-0"
             >
-              <TabsTrigger className="h-8 text-xs" value="openapi">
+              <TabsTrigger
+                className="h-11 px-1 text-xs @lg/delivery-main:text-sm"
+                value="openapi"
+              >
                 OpenAPI 3.1 契约
               </TabsTrigger>
-              <TabsTrigger className="h-8 text-xs" value="diff">
-                会话变更 (Diff)
+              <TabsTrigger
+                className="h-11 px-1 text-xs @lg/delivery-main:text-sm"
+                value="diff"
+              >
+                会话变更
               </TabsTrigger>
-              <TabsTrigger className="h-8 text-xs" value="bruno">
+              <TabsTrigger
+                className="h-11 px-1 text-xs @lg/delivery-main:text-sm"
+                value="bruno"
+              >
                 Bruno 黑盒验收
               </TabsTrigger>
             </TabsList>
-          </div>
-        </header>
-        {!checkingView && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-[22px] py-2">
-            {tab === 'bruno' &&
-              (allowDebug ? renderScenarioAction?.(activeStoryId) : null)}
-            {tab === 'openapi' && (
-              <>
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button size="xs" variant="outline" disabled={!current}>
-                      查看 JSON
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="flex max-h-[85vh] w-[min(90vw,65rem)] max-w-none flex-col">
-                    <DialogTitle>完整 OpenAPI JSON</DialogTitle>
-                    <DialogDescription>
-                      当前模型的只读 OpenAPI 3.1 契约
-                    </DialogDescription>
-                    <pre
-                      tabIndex={0}
-                      className="min-h-0 overflow-auto rounded-md bg-muted p-3 text-xs"
-                    >
-                      <code>
-                        {analysis && JSON.stringify(analysis.openapi, null, 2)}
-                      </code>
-                    </pre>
-                  </DialogContent>
-                </Dialog>
-                <DeliveryCopyButton
-                  label="复制 OpenAPI"
-                  success="已复制 OpenAPI"
-                  getText={
-                    current && !externalChange
-                      ? () => JSON.stringify(analysis.openapi, null, 2)
-                      : undefined
-                  }
-                />
-              </>
-            )}
             <Popover>
               <PopoverTrigger asChild>
                 <Button
                   size="xs"
-                  variant="outline"
+                  variant="ghost"
                   aria-label={`交付状态，${status}`}
                   className={cn(
-                    'rounded-full px-2.5 tabular-nums',
+                    'ms-auto px-0 text-xs text-muted-foreground tabular-nums',
                     allowDebug &&
                       sync?.kind === 'synced' &&
                       'border-success-border bg-success-subtle text-success',
@@ -584,7 +598,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
               </PopoverContent>
             </Popover>
           </div>
-        )}
+        </header>
         <div
           ref={attachScrollRoot}
           onScroll={(event) =>
@@ -593,42 +607,33 @@ export function DeliverySheet<Finding extends PreflightFinding>({
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
           data-delivery-scroll
         >
-          {(checkingView || checkRequest === undefined) && (
-            <div id="delivery-preflight">
-              {findings && !fallbackFindings.length ? (
-                <DeliveryPreflightBar
-                  {...preflight}
-                  findings={findings}
-                  onAction={
-                    allowLocation && onHealthAction
-                      ? (action, finding) => {
-                          if (action === 'locate' || allowDebug)
-                            onHealthAction(action, finding);
-                        }
-                      : undefined
-                  }
-                  canLocate={allowLocation ? canLocate : undefined}
-                  canDebug={allowDebug ? canDebug : undefined}
-                  canRestore={allowDebug && canRestore}
-                />
-              ) : (
-                <DeliveryPreflightBar
-                  {...preflight}
-                  findings={[...fallbackFindings, ...(findings ?? [])]}
-                />
-              )}
-            </div>
+          {findings && !fallbackFindings.length ? (
+            <DeliveryPreflightBar
+              {...preflight}
+              findings={findings}
+              onAction={
+                allowLocation && onHealthAction
+                  ? (action, finding) => {
+                      if (action === 'locate' || allowDebug)
+                        onHealthAction(action, finding);
+                    }
+                  : undefined
+              }
+              canLocate={allowLocation ? canLocate : undefined}
+              canDebug={allowDebug ? canDebug : undefined}
+              canRestore={allowDebug && canRestore}
+            />
+          ) : (
+            <DeliveryPreflightBar
+              {...preflight}
+              findings={[...fallbackFindings, ...(findings ?? [])]}
+            />
           )}
           {hub.error && (
             <div className="flex items-start gap-3 bg-destructive-subtle px-4 py-2 text-xs text-destructive">
               <p role="alert" className="whitespace-pre-wrap">
                 {hub.error}
               </p>
-              {!checkingView && checkRequest !== undefined && (
-                <Button size="xs" variant="outline" onClick={preflight.onCheck}>
-                  重新检查
-                </Button>
-              )}
             </div>
           )}
           {!current && analysis && (
@@ -641,10 +646,12 @@ export function DeliverySheet<Finding extends PreflightFinding>({
               正在生成接口预览…
             </p>
           )}
-          <TabsContent
-            value="openapi"
-            hidden={checkingView || tab !== 'openapi'}
-          >
+          <TabsContent value="openapi" hidden={tab !== 'openapi'}>
+            {!analysis && tab === 'openapi' && (
+              <div className="flex items-center justify-end gap-2 border-b border-border px-5 py-2">
+                {contractActions}
+              </div>
+            )}
             {analysis && (
               <StoryGapRadar
                 mode={contractMode}
@@ -689,10 +696,11 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                   ((id, intent) => onDebugStep(id, intent, 'openapi'))
                 }
                 acceptanceReceipts={receipts}
+                actions={tab === 'openapi' ? contractActions : undefined}
               />
             )}
           </TabsContent>
-          <TabsContent value="diff" hidden={checkingView || tab !== 'diff'}>
+          <TabsContent value="diff" hidden={tab !== 'diff'}>
             {analysis && (
               <IncrementalDiffPanel
                 analysis={analysis}
@@ -707,7 +715,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
               />
             )}
           </TabsContent>
-          <TabsContent value="bruno" hidden={checkingView || tab !== 'bruno'}>
+          <TabsContent value="bruno" hidden={tab !== 'bruno'}>
             {analysis && (
               <>
                 <AcceptanceFrontierBanner
@@ -753,50 +761,55 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                   }
                 />
                 {!standalone && (
-                  <FlowReviewWorkspace
-                    analysis={analysis}
-                    activeStoryId={activeStoryId}
-                    onSelectStory={selectAcceptanceFlow}
-                    selectedRouteId={selection.routeId}
-                    selectedStepRef={selection.stepRef}
-                    selectedNegativeId={selectedNegativeId}
-                    onSelectNegative={(id) => {
-                      setSelectedNegativeId(id);
-                      const item =
-                        selection.routeId &&
-                        analysis.preview.negativeDefenses[
-                          selection.routeId
-                        ]?.find(({ id: itemId }) => itemId === id);
-                      const source = item && caseSource(item);
-                      if (!id || !source) return;
-                      setCaseState({
-                        filter: 'negative',
-                        selection: {
-                          storyId: source.sourceFlowId,
-                          stepRef: source.sourceStepRef,
-                          caseId: id,
-                        },
-                      });
-                      setActiveStoryId(source.sourceFlowId);
-                      setCompiledExpanded(true);
-                    }}
-                    filter={flowFilter}
-                    onFilter={setFlowFilter}
-                    mode={flowMode}
-                    onMode={setFlowMode}
-                    showReads={showReads}
-                    onShowReads={setShowReads}
-                    onReturnToStories={() => {
-                      setActiveStoryId(null);
-                      openArtifact('openapi');
-                    }}
-                    focusSelectedRoute={selection.focus}
-                    onSelectRoute={(routeId, stepRef, focus) =>
-                      setSelection({ routeId, stepRef, focus })
-                    }
-                    stale={!current}
-                    onFocusEntity={revealEntity}
-                  />
+                  <details className="mx-5 border-t border-border py-3">
+                    <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                      流程与接口详情
+                    </summary>
+                    <FlowReviewWorkspace
+                      analysis={analysis}
+                      activeStoryId={activeStoryId}
+                      onSelectStory={selectAcceptanceFlow}
+                      selectedRouteId={selection.routeId}
+                      selectedStepRef={selection.stepRef}
+                      selectedNegativeId={selectedNegativeId}
+                      onSelectNegative={(id) => {
+                        setSelectedNegativeId(id);
+                        const item =
+                          selection.routeId &&
+                          analysis.preview.negativeDefenses[
+                            selection.routeId
+                          ]?.find(({ id: itemId }) => itemId === id);
+                        const source = item && caseSource(item);
+                        if (!id || !source) return;
+                        setCaseState({
+                          filter: 'negative',
+                          selection: {
+                            storyId: source.sourceFlowId,
+                            stepRef: source.sourceStepRef,
+                            caseId: id,
+                          },
+                        });
+                        setActiveStoryId(source.sourceFlowId);
+                        setCompiledExpanded(true);
+                      }}
+                      filter={flowFilter}
+                      onFilter={setFlowFilter}
+                      mode={flowMode}
+                      onMode={setFlowMode}
+                      showReads={showReads}
+                      onShowReads={setShowReads}
+                      onReturnToStories={() => {
+                        setActiveStoryId(null);
+                        openArtifact('openapi');
+                      }}
+                      focusSelectedRoute={selection.focus}
+                      onSelectRoute={(routeId, stepRef, focus) =>
+                        setSelection({ routeId, stepRef, focus })
+                      }
+                      stale={!current}
+                      onFocusEntity={revealEntity}
+                    />
+                  </details>
                 )}
               </>
             )}

@@ -479,6 +479,7 @@ export async function checkDirectOrder(editor, context, temp) {
     .waitFor();
   await snapshot(page, 'delivery-1440');
   await sheet.getByRole('tab', { name: 'Bruno 黑盒验收' }).click();
+  await sheet.getByText('流程与接口详情', { exact: true }).click();
   const routes = sheet.getByRole('tab', { name: '按接口浏览' });
   const focus = sheet.getByRole('button', { name: '定位到画布实体' });
   // The preflight panel can put the selected route below the fold. A

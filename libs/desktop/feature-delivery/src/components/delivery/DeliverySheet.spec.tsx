@@ -53,7 +53,7 @@ const DeliveryHarness = (
 };
 
 const openDiff = () =>
-  fireEvent.mouseDown(screen.getByRole('tab', { name: '会话变更 (Diff)' }), {
+  fireEvent.mouseDown(screen.getByRole('tab', { name: '会话变更' }), {
     button: 0,
   });
 const openStatus = () =>
@@ -322,7 +322,7 @@ describe('DeliverySheet', () => {
     );
     expect(views.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'OpenAPI 3.1 契约',
-      '会话变更 (Diff)',
+      '会话变更',
       'Bruno 黑盒验收',
     ]);
     expect(
@@ -578,7 +578,9 @@ it('expands all delivery blockers and dispatches preflight actions', () => {
   const preflight = within(screen.getByRole('region', { name: '交付前检查' }));
   expect(preflight.getByText('2 项阻断交付')).toBeVisible();
   expect(preflight.queryByRole('list')).toBeNull();
-  fireEvent.click(preflight.getByRole('button', { name: '展开检查清单' }));
+  fireEvent.click(
+    preflight.getByRole('button', { name: '交付前检查', expanded: false }),
+  );
   expect(preflight.getAllByRole('listitem')).toHaveLength(2);
   fireEvent.click(preflight.getByRole('button', { name: '定位第 2 步' }));
   expect(onHealthAction).toHaveBeenCalledWith('locate', step);
@@ -762,13 +764,13 @@ it('opens and refocuses preflight without losing the previous artifact', () => {
   const check = screen.getByRole('button', { name: '交付前检查' });
   expect(check).toHaveFocus();
   expect(screen.getByText('示例 3 / 3 步')).toBeVisible();
-  expect(screen.getByText('已编译 1 / 3')).toBeVisible();
+  expect(screen.getByText('可联调前缀 1 / 3')).toBeVisible();
   const clickArtifact = () => {
     const tab = screen.getByRole('tab', { name: 'Bruno 黑盒验收' });
     fireEvent.mouseDown(tab, { button: 0 });
     fireEvent.mouseUp(tab, { button: 0 });
     fireEvent.click(tab);
-    expect(props.onTabChange).toHaveBeenCalledExactlyOnceWith('bruno');
+    expect(check).toHaveAttribute('aria-expanded', 'false');
   };
   clickArtifact();
   expect(

@@ -1,4 +1,10 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { rootEntries } from '@evidence/api/delivery';
 import { auditUnpairedRequests } from '@evidence/model-core';
 import { type EditorClient } from '@evidence/model-session/view';
@@ -62,6 +68,7 @@ type Props = {
   ) => void;
   onFocusEntity?: (ref: string) => void;
   onGenerate?: (ref: string, capability: string) => void;
+  actions?: ReactNode;
 };
 
 function storyGroups(document?: DomainModelDocument) {
@@ -176,6 +183,7 @@ export function StoryGapRadar({
   onLocateStory,
   onFocusEntity,
   onGenerate,
+  actions,
 }: Props) {
   const document = session?.getDocument();
   const [deleting, setDeleting] = useState<{
@@ -357,7 +365,7 @@ export function StoryGapRadar({
   );
   return (
     <section aria-label="故事与接口" className="border-t border-border text-xs">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2">
         <fieldset
           className="flex flex-wrap items-center gap-2"
           aria-label="契约浏览方式"
@@ -429,6 +437,11 @@ export function StoryGapRadar({
           onChange={(event) => filter({ query: event.currentTarget.value })}
           className="h-8 min-w-32 flex-1 rounded-md border border-border bg-background px-2"
         />
+        {actions && (
+          <div className="ms-auto flex shrink-0 items-center gap-2">
+            {actions}
+          </div>
+        )}
       </div>
       <div className="grid min-w-0 @min-[44rem]/delivery-main:grid-cols-[minmax(13rem,27%)_minmax(0,1fr)]">
         <aside className="min-w-0 border-r border-border">

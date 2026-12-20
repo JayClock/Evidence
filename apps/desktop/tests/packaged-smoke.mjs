@@ -653,7 +653,7 @@ async function run() {
   await deliveryView
     .getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true })
     .waitFor();
-  await deliveryView.getByRole('tab', { name: '会话变更 (Diff)' }).click();
+  await deliveryView.getByRole('tab', { name: '会话变更' }).click();
   await deliveryView.getByRole('region', { name: 'API 增量变更' }).waitFor();
   await deliveryView.getByRole('tab', { name: 'Bruno 黑盒验收' }).click();
   await editor.keyboard.press('ControlOrMeta+E');
