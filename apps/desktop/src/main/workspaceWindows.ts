@@ -144,11 +144,12 @@ export function createWorkspaceWindows(
     if (editors.get(b.sender) === b) editors.delete(b.sender);
   }
   async function finish(b: Binding, windowLeaving: boolean): Promise<boolean> {
-    const window = BrowserWindow.fromWebContents(b.sender);
     try {
       await close(b, false, windowLeaving);
       return true;
     } catch {
+      if (b.sender.isDestroyed()) return false;
+      const window = BrowserWindow.fromWebContents(b.sender);
       if (!window || window.isDestroyed()) return false;
       const { response } = await dialog.showMessageBox(window, {
         type: 'warning',
@@ -193,10 +194,12 @@ export function createWorkspaceWindows(
     });
     sender.once('destroyed', () => {
       const b = editors.get(sender);
+      // Quitting can start while the detached window is still flushing.
+      // Share its pending result before the next window drain begins.
       if (b && !b.closing)
-        void close(b, false, true).catch(() =>
-          console.warn('Workspace detach failed'),
-        );
+        void drain(b, true).then((ok) => {
+          if (!ok) console.warn('Workspace detach failed');
+        });
     });
   }
   async function transient(
