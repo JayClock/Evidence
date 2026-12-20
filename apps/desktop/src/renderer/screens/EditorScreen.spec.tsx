@@ -1695,8 +1695,21 @@ describe('EditorScreen', () => {
             '500 · 5 ms',
           );
           expect(
-            within(receipts).getByRole('radio', { name: '未运行 1' }),
-          ).toBeVisible();
+            within(receipts).getByRole('radio', { name: '阻断 1' }),
+          ).toBeChecked();
+          for (const [name, paths] of [
+            ['全部 4', ['/contracts', '/audit', '/requests', target.path]],
+            ['通过 2', ['/contracts', '/audit']],
+            ['未运行 1', [target.path]],
+            ['阻断 1', ['/requests']],
+          ] as const) {
+            fireEvent.click(within(receipts).getByRole('radio', { name }));
+            expect(
+              within(within(receipts).getByRole('table'))
+                .getAllByRole('button')
+                .map((row) => row.textContent),
+            ).toEqual(paths.map((path) => `POST ${path}`));
+          }
           expect(drawer.getByText('OpenAPI 3.1 · 1 项漂移')).toBeVisible();
           fireEvent.keyDown(
             drawer.getByRole('tab', { name: /断言与漂移\s*0\/2/ }),
@@ -1717,9 +1730,215 @@ describe('EditorScreen', () => {
           ).toHaveTextContent('预检阻断 · 未发现可用的上游链接');
         }
         expect(invokedRefs()).toEqual([audit.ref, upstream.ref]);
+        if (outcome === 'failed') {
+          fireEvent.keyDown(drawer.getByRole('tab', { name: '步骤回执' }), {
+            key: 'Enter',
+          });
+          fireEvent.click(drawer.getByRole('button', { name: '重跑原目标' }));
+          await waitFor(() =>
+            expect(invokedRefs()).toEqual([
+              audit.ref,
+              upstream.ref,
+              upstream.ref,
+            ]),
+          );
+        }
       }
     },
   );
+
+  describe('retrying an archived chain report', () => {
+    const retry = { name: '重跑原目标' };
+
+    async function runToFailure({ failNextPreview = false } = {}) {
+      const document = createReadyChainStoryFixture();
+      const api = readyProject(document);
+      const story = document.stories[0]!;
+      const upstream = stubChainStep(story);
+      const target = {
+        ...stubChainStep({ ...story, steps: [story.steps[1]!] }),
+        path: '/requests',
+        url: 'http://stub.evidence.invalid/requests',
+        dependencies: [upstream.ref],
+      };
+      const initialSnapshot: ChainSnapshot = {
+        flowId: story.id,
+        steps: [upstream, target],
+        caseReceipts: {},
+      };
+      let snapshot = initialSnapshot;
+      let revision = 0;
+      const start = vi.fn<typeof api.chainDebug.startSession>(async (input) => {
+        revision = input.revision;
+        return snapshot;
+      });
+      api.chainDebug.startSession = start;
+      vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+        async (input) =>
+          input.revision === 1 && failNextPreview
+            ? { success: false, revision: 1, error: '联调投影失败' }
+            : { success: true, analysis: await livePreviewOf(input) },
+      );
+      const invoke = vi.fn<typeof api.chainDebug.invoke>(
+        async ({ stepRef }) => {
+          const step = snapshot.steps.find(({ ref }) => ref === stepRef)!;
+          const passed = revision > 0;
+          const receipt: CallReceipt = {
+            id: stepRef,
+            name: stepRef,
+            flow: story.id,
+            tier: 'happy',
+            method: step.method,
+            url: step.url!,
+            status: passed ? 201 : 500,
+            expectedStatus: 201,
+            passed,
+            skipped: false,
+            errored: false,
+            durationMs: 5,
+            assertions: [],
+            captures: {},
+            navigation: [],
+            body: undefined,
+          };
+          snapshot = {
+            ...snapshot,
+            steps: snapshot.steps.map((item) =>
+              item.ref === stepRef ? { ...item, receipt } : item,
+            ),
+          };
+          return { receipt, snapshot };
+        },
+      );
+      api.chainDebug.invoke = invoke;
+      render(<EditorScreen rootPath="/models/procurement" />);
+      await readyCanvas();
+      fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+      const drawer = await openChainWorkbench();
+      await drawer.findByLabelText('请求 URL');
+      chooseOption(
+        drawer.getByRole('combobox', { name: '联调步骤' }),
+        /交付请求/,
+      );
+      fireEvent.click(drawer.getByRole('button', { name: '▶ 运行' }));
+      await drawer.findByRole('button', retry);
+
+      const edit = async (steps = initialSnapshot.steps) => {
+        snapshot = { ...initialSnapshot, steps };
+        const nextRevision = api.calls.persistence.length + 1;
+        await act(async () =>
+          api.mcpMock.requestWrite(
+            commandPatch(api.agentMock.liveModel()!.document, {
+              operator: 'update_model_manifest',
+              input: { name: '修复 ' + nextRevision },
+            }),
+          ),
+        );
+        expect(api.calls.persistence.at(-1)?.revision).toBe(nextRevision);
+        return nextRevision;
+      };
+      const checked = (revision: number, report = healthyReport()) =>
+        act(() =>
+          api.emitArtifactStatus({
+            persistenceId: 'editor',
+            revision,
+            sourceDigest: 'disk',
+            delivery: { kind: 'synced', directory: 'api', issues: [] },
+            acceptance: { kind: 'empty' },
+            sensors: { kind: 'checked', report },
+          }),
+        );
+      const expectArchived = () => {
+        const receipts = drawer.getByRole('tabpanel', { name: '步骤回执' });
+        expect(receipts).toHaveTextContent(
+          '原目标 POST /requests · 投影版本 0',
+        );
+        expect(receipts).toHaveTextContent('500 · 5 ms');
+        expect(drawer.queryByRole('button', retry)).toBeNull();
+        expect(invoke).toHaveBeenCalledTimes(1);
+      };
+      return {
+        drawer,
+        edit,
+        checked,
+        expectArchived,
+        invoke,
+        upstream,
+        target,
+        start,
+      };
+    }
+
+    it('waits for a successful current projection and check, then retries the original target on click', async () => {
+      const {
+        drawer,
+        edit,
+        checked,
+        expectArchived,
+        invoke,
+        upstream,
+        target,
+        start,
+      } = await runToFailure({ failNextPreview: true });
+      checked(await edit());
+      expect(await drawer.findByRole('alert')).toHaveTextContent(
+        '联调投影失败',
+      );
+      expectArchived();
+
+      const revision = await edit();
+      await drawer.findByLabelText('请求 URL');
+      expect(start).toHaveBeenLastCalledWith(
+        expect.objectContaining({ revision }),
+      );
+      expectArchived();
+      checked(revision, healthyReport({ passed: false }));
+      expectArchived();
+      checked(revision, healthyReport({ unavailableSensors: ['check_fm'] }));
+      expectArchived();
+
+      checked(revision);
+      // Keep the UI focused on the failed upstream step when retrying.
+      expect(drawer.getByLabelText('请求 URL')).toHaveTextContent('/contracts');
+      expect(invoke).toHaveBeenCalledTimes(1);
+      fireEvent.click(await drawer.findByRole('button', retry));
+      expect(await drawer.findByText('验收通过')).toBeVisible();
+      expect(invoke.mock.calls.map(([{ stepRef }]) => stepRef)).toEqual([
+        upstream.ref,
+        upstream.ref,
+        target.ref,
+      ]);
+    });
+
+    it.each(['deleted', 'entity', 'method', 'path'] as const)(
+      'keeps the report without retry when its target changes (%s)',
+      async (change) => {
+        const {
+          drawer,
+          edit,
+          checked,
+          expectArchived,
+          upstream,
+          target,
+          start,
+        } = await runToFailure();
+        const replacement = {
+          entity: { ...target, entityId: upstream.entityId },
+          method: { ...target, method: 'PUT' as const },
+          path: { ...target, path: '/replacement' },
+        };
+        const revision = await edit(
+          change === 'deleted' ? [upstream] : [upstream, replacement[change]],
+        );
+        checked(revision);
+        await drawer.findByLabelText('请求 URL');
+        expect(start).toHaveBeenLastCalledWith(
+          expect.objectContaining({ revision }),
+        );
+        expectArchived();
+      },
+    );
+  });
 
   it('explains a missing project path instead of rendering an empty canvas', async () => {
     installDesktopApi();
