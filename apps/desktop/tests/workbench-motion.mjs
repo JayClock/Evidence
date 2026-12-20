@@ -355,6 +355,14 @@ export async function checkDockExit(page, dock, reduced) {
   await settle(dock);
   const height = (await dock.boundingBox()).height;
   const thread = await body.elementHandle();
+  const readerHeight = (await body.boundingBox()).height;
+  await body.getByRole('button', { name: '展开阅读' }).click();
+  const restore = body.getByRole('button', { name: '恢复大小', pressed: true });
+  await restore.waitFor();
+  assert((await body.boundingBox()).height > readerHeight);
+  await restore.click();
+  assert.equal((await body.boundingBox()).height, readerHeight);
+  await input.focus();
   if (!reduced)
     await armMotion(page, '[data-surface-motion="dock"]', 'opacity');
   await page.keyboard.press('Escape');
@@ -393,17 +401,21 @@ export async function checkDockExit(page, dock, reduced) {
     assert(await input.evaluate((el) => el === document.activeElement));
     await page.keyboard.press('Escape');
   }
-  await body.waitFor({ state: 'detached' });
+  await body.waitFor({ state: 'hidden' });
+  assert.equal(await dock.getAttribute('aria-hidden'), 'true');
+  assert(await dock.evaluate((el) => el.inert));
   assert.equal(
     await toggle.getAttribute('aria-controls'),
     await dock.getAttribute('id'),
   );
   await toggle.press('Enter');
   await body.waitFor();
+  assert(await body.evaluate((el, previous) => el === previous, thread));
+  assert.equal(await input.inputValue(), '未发送的草稿');
   assert(await body.evaluate((el) => document.activeElement === el));
   await input.fill(draft);
   await page.keyboard.press('Escape');
-  await body.waitFor({ state: 'detached' });
+  await body.waitFor({ state: 'hidden' });
 }
 
 export async function checkStoryMotion(page, reduced) {

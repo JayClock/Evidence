@@ -3271,12 +3271,12 @@
                         {
                           "type": "text",
                           "id": "HBQU9",
-                          "name": "11 / 600",
+                          "name": "审阅字数",
                           "fill": "$ui:muted-foreground",
                           "fontFamily": "Inter",
                           "fontSize": 12,
                           "fontWeight": "normal",
-                          "content": "11 / 600"
+                          "content": "11 / 4000"
                         }
                       ]
                     },
