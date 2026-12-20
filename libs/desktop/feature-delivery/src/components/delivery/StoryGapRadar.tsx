@@ -6,11 +6,23 @@ import {
   type ReactNode,
 } from 'react';
 import { rootEntries } from '@evidence/api/delivery';
-import { auditUnpairedRequests } from '@evidence/model-core';
+import {
+  auditUnpairedRequests,
+  formatBusinessQuantity,
+  receiptCalculation,
+  receiptFieldValue,
+} from '@evidence/model-core';
 import { type EditorClient } from '@evidence/model-session/view';
-import { groupDefinedBy, type DomainModelDocument } from '@evidence/schema';
+import {
+  canonicalStepRef,
+  groupDefinedBy,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
-import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import type {
+  DeliveryReviewRoute,
+  LiveDeliveryPreview,
+} from '@evidence/desktop-contracts/delivery';
 import {
   Badge,
   Button,
@@ -21,6 +33,7 @@ import { buildFlowReviewTree } from '../../model/buildFlowReviewTree';
 import {
   caseSource,
   contractCalls,
+  contractExample,
   contractRows,
   matchesContractTarget,
   visibleContractRows,
@@ -88,10 +101,14 @@ function storyGroups(document?: DomainModelDocument) {
 
 function ContractListItem({
   row,
+  compact,
+  showStory,
   pressed,
   onSelect,
 }: {
   row: ContractRow;
+  compact: boolean;
+  showStory: boolean;
   pressed: boolean;
   onSelect: () => void;
 }) {
@@ -104,30 +121,159 @@ function ContractListItem({
       type="button"
       aria-label={call ? undefined : `${method} ${path}`}
       aria-pressed={pressed}
-      className="block w-full border-t border-border px-3 py-2.5 text-left hover:bg-muted aria-pressed:bg-accent"
+      title={call ? undefined : `${method} ${path}`}
+      className="block w-full rounded px-2 py-1.5 text-left wrap-anywhere hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:bg-accent"
       onClick={onSelect}
     >
-      {call && (
-        <span className="mb-1 block">
-          {call.flow.title} · 第 {call.step.sequence} 步 ·{' '}
-          {call.step.workObjectLabel}
-          <code className="block text-muted-foreground">{call.step.ref}</code>
+      {compact && <span className="block font-medium">{title}</span>}
+      {call ? (
+        <span className="grid gap-1.5 px-1 py-1">
+          <span className="text-[13px] font-semibold">
+            <span className={showStory ? undefined : 'sr-only'}>
+              {call.flow.title} ·{' '}
+            </span>
+            {method} · 第 {call.step.sequence} 步 · {call.step.workObjectLabel}
+          </span>
+          <span className="text-[11px] text-muted-foreground">
+            {path ?? '未绑定接口'}
+          </span>
+          <code className="sr-only">{call.step.ref}</code>
         </span>
-      )}
-      {method ? (
+      ) : !compact && method ? (
         <span className="flex items-baseline gap-2">
           <Badge variant={method === 'GET' ? 'secondary' : 'info'}>
             {method}
           </Badge>
           <code className="min-w-0 [overflow-wrap:anywhere]">{path}</code>
         </span>
-      ) : (
+      ) : !method ? (
         <span className="text-muted-foreground">未绑定接口</span>
-      )}
-      {title && (
+      ) : null}
+      {!call && !compact && title && (
         <span className="mt-1 block text-muted-foreground">{title}</span>
       )}
     </button>
+  );
+}
+
+function CallFields({
+  call,
+  route,
+  document,
+  compact,
+}: {
+  call: ContractCall;
+  route: DeliveryReviewRoute;
+  document: DomainModelDocument | undefined;
+  compact: boolean;
+}) {
+  const { step } = call;
+  const authoredRef = canonicalStepRef(step.storyId, step.stepId);
+  const example = contractExample(route, step.ref, authoredRef);
+  if (!example || example.expectedStatus >= 400) return null;
+
+  const values = { ...example.value, ...example.requestBody };
+  const fields =
+    route.method === 'GET'
+      ? (route.responseFields ?? route.outputFields)
+      : compact
+        ? [...route.derived, ...route.fields, ...route.serviceValues]
+        : [...route.fields, ...route.serviceValues, ...route.derived];
+  const facts = fields
+    .flatMap((field) => {
+      const value = values[field.name];
+      if (value === undefined) return [];
+      const { valueType } = field;
+      const formatted =
+        valueType === 'int' || valueType === 'uint' || valueType === 'money'
+          ? formatBusinessQuantity({ ...field, valueType }, value, 'symbol')
+          : undefined;
+      const rule = field.ruleRef
+        ? document?.rules.find(({ id }) => id === field.ruleRef)
+        : undefined;
+      return [
+        {
+          name: field.name,
+          label: field.label,
+          reason: field.reason,
+          rawValue: value,
+          ...receiptFieldValue(
+            field,
+            value,
+            formatted ??
+              (typeof value === 'string' ? value : JSON.stringify(value)),
+          ),
+          rule,
+        },
+      ];
+    })
+    .slice(0, compact ? 3 : undefined);
+  if (!facts.length) return null;
+
+  if (!compact) {
+    const result = facts.find(({ reason }) => reason === 'derived');
+    const calculation =
+      result &&
+      receiptCalculation(
+        result.rule,
+        route.entityRef,
+        result,
+        facts.filter(({ reason }) => reason === 'caller'),
+      );
+    return (
+      <>
+        {calculation && (
+          <p className="py-2 text-[13px] font-semibold tabular-nums">
+            {calculation}
+          </p>
+        )}
+        <dl aria-label="调用字段" className="divide-y divide-border">
+          {facts.map((field) => (
+            <div
+              key={field.name}
+              className="grid grid-cols-2 items-center gap-2 py-3 @min-[44rem]/delivery-main:grid-cols-[2fr_3fr]"
+            >
+              <dt className="font-medium">
+                {field.label}
+                <code className="block text-[11px] text-muted-foreground">
+                  {field.name}
+                </code>
+              </dt>
+              <dd className="grid items-center gap-2 text-right tabular-nums @min-[44rem]/delivery-main:grid-cols-2">
+                <span className="text-muted-foreground @min-[44rem]/delivery-main:text-left">
+                  {field.reason === 'derived'
+                    ? '规则计算'
+                    : route.method === 'GET'
+                      ? '响应字段'
+                      : field.reason === 'caller'
+                        ? '请求传入'
+                        : '服务返回'}
+                </span>
+                <span className="font-medium">{field.value}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </>
+    );
+  }
+  return (
+    <dl
+      aria-label="调用字段"
+      className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1.5"
+    >
+      {facts.map(({ name, label, value, rule }) => (
+        <div key={name} className="contents">
+          <dt className="font-medium">{label}</dt>
+          <dd className="flex flex-wrap justify-between gap-x-2 wrap-anywhere">
+            <span className="tabular-nums">{value}</span>
+            {rule && (
+              <span className="ms-2 text-muted-foreground">{rule.label}</span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -246,12 +392,13 @@ export function StoryGapRadar({
       ? requestedRow
       : visible[0];
   const route = current?.route;
+  const routeMode = mode === 'routes';
   const node = route && tree.byRouteId.get(route.id);
   const routeCalls = route
     ? calls.filter(({ step }) => step.routeId === route.id)
     : [];
   const chosenCall =
-    mode === 'routes' && selected?.routeId === route?.id
+    routeMode && selected?.routeId === route?.id
       ? routeCalls.find(
           ({ flow, step }) =>
             flow.storyId === selected?.storyId &&
@@ -259,7 +406,7 @@ export function StoryGapRadar({
         )
       : undefined;
   const selectedCallMissing =
-    mode === 'routes' &&
+    routeMode &&
     requestedRow === current &&
     !!selected?.stepRef &&
     !requestedRead &&
@@ -359,24 +506,51 @@ export function StoryGapRadar({
     analysis.openapi.paths[route.path]?.[
       route.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete'
     ];
+  const allowedRoles =
+    route &&
+    (analysis.candidateRoutes
+      .find(({ id }) => id === route.id)
+      ?.allowedRoleLabels.join(' / ') ||
+      (route.method === 'GET' && route.requiresAuth === false
+        ? '公开查阅'
+        : '内部接口'));
   const negativeRoutes = groupDefinedBy(
     mode === 'negative' ? visible : [],
     (row) => row.target.routeId ?? undefined,
   );
+  const routesBySummary = groupDefinedBy(
+    routeMode ? visible : [],
+    ({ route }) => route?.summary,
+  );
+  const byStory = mode === 'stories';
+  const search = (
+    <input
+      type="search"
+      aria-label="搜索契约"
+      placeholder="搜索凭证、角色、路径或字段"
+      value={view.query ?? ''}
+      onChange={(event) => filter({ query: event.currentTarget.value })}
+      className="h-control w-full min-w-32 flex-[1_1_11rem] rounded-control border border-input bg-surface px-2 text-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    />
+  );
   return (
-    <section aria-label="故事与接口" className="border-t border-border text-xs">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2">
+    <section
+      aria-label="故事与接口"
+      className="space-y-2 border-t border-border px-3 pb-3 text-xs @min-[44rem]/delivery-main:px-5"
+    >
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 py-2">
         <fieldset
-          className="flex flex-wrap items-center gap-2"
+          className="flex min-w-0 flex-wrap items-center gap-0.5"
           aria-label="契约浏览方式"
         >
           {Object.entries(modeLabels).map(([key, label]) => (
             <label
               key={key}
-              className="flex cursor-pointer items-center gap-1.5 rounded px-2 py-1.5 has-checked:bg-accent"
+              className="inline-flex h-control cursor-pointer items-center rounded-control px-2 text-control text-muted-foreground hover:bg-muted has-checked:bg-accent has-checked:font-medium has-checked:text-accent-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
             >
               <input
                 type="radio"
+                className="sr-only"
                 name="delivery-contract-mode"
                 value={key}
                 checked={key === mode}
@@ -390,6 +564,7 @@ export function StoryGapRadar({
           <SelectField
             aria-label="上下文边界"
             size="sm"
+            className="w-36 max-w-full"
             value={view.context ? `context:${view.context}` : 'all'}
             onValueChange={(key) =>
               filter({
@@ -410,6 +585,7 @@ export function StoryGapRadar({
           <SelectField
             aria-label="筛选故事"
             size="sm"
+            className="w-36 max-w-full"
             value={
               view.storyId && names.has(view.storyId)
                 ? `story:${view.storyId}`
@@ -429,32 +605,42 @@ export function StoryGapRadar({
             ))}
           </SelectField>
         )}
-        <input
-          type="search"
-          aria-label="搜索契约"
-          placeholder="搜索凭证、角色、路径或字段"
-          value={view.query ?? ''}
-          onChange={(event) => filter({ query: event.currentTarget.value })}
-          className="h-8 min-w-32 flex-1 rounded-md border border-border bg-background px-2"
-        />
+        {!byStory && search}
         {actions && (
-          <div className="ms-auto flex shrink-0 items-center gap-2">
+          <div className="ms-auto flex flex-wrap items-center gap-1.5">
             {actions}
           </div>
         )}
       </div>
-      <div className="grid min-w-0 @min-[44rem]/delivery-main:grid-cols-[minmax(13rem,27%)_minmax(0,1fr)]">
-        <aside className="min-w-0 border-r border-border">
+      <div
+        className={
+          byStory
+            ? 'grid min-w-0 items-start gap-3.5 @min-[44rem]/delivery-main:grid-cols-[minmax(14rem,30%)_minmax(0,1fr)]'
+            : 'grid min-w-0 items-start gap-2.5 @min-[44rem]/delivery-main:grid-cols-[minmax(12rem,23%)_minmax(0,1fr)]'
+        }
+      >
+        <aside className="min-w-0 space-y-2.5">
+          {byStory && <div className="max-w-56">{search}</div>}
           <div
             ref={list}
             onScroll={(event) => {
               listPositions[mode] = event.currentTarget.scrollTop;
             }}
             aria-label="契约列表"
-            className="max-h-[22rem] overflow-auto overscroll-contain @min-[44rem]/delivery-main:max-h-[min(60vh,38rem)]"
+            className={
+              byStory
+                ? 'max-h-[22rem] space-y-1 overflow-auto overscroll-contain @min-[44rem]/delivery-main:max-h-[min(60vh,38rem)]'
+                : 'max-h-[22rem] space-y-0.5 overflow-auto overscroll-contain rounded-lg border border-border bg-surface p-2.5 @min-[44rem]/delivery-main:max-h-[min(60vh,38rem)]'
+            }
           >
-            <h3 className="px-3 py-2 font-semibold">
-              {modeLabels[mode]} · {visible.length}
+            <h3
+              className={
+                byStory ? 'sr-only' : 'px-2 pt-1 pb-1.5 text-sm font-semibold'
+              }
+            >
+              {routeMode
+                ? `${visible.length} 个接口`
+                : `${modeLabels[mode]} · ${visible.length}`}
             </h3>
             {mode === 'negative'
               ? [...negativeRoutes.entries()].map(([routeId, entries]) => (
@@ -489,12 +675,22 @@ export function StoryGapRadar({
                   <ContractListItem
                     key={JSON.stringify(row.target)}
                     row={row}
+                    showStory={!view.storyId}
+                    compact={
+                      routeMode &&
+                      (row.root ||
+                        (routesBySummary.get(row.route?.summary ?? '')
+                          ?.length ?? 0) === 1)
+                    }
                     pressed={current === row}
                     onSelect={() => select(row.target)}
                   />
                 ))}
           </div>
-          <details open className="border-t border-border p-3">
+          <details
+            open
+            className="rounded-lg border border-border bg-surface px-3 py-2"
+          >
             <summary className="cursor-pointer font-semibold">
               <span>缺口雷达</span> · {gaps.length + missing.length}
             </summary>
@@ -525,7 +721,10 @@ export function StoryGapRadar({
               </p>
             )}
           </details>
-          <details open className="border-t border-border p-3">
+          <details
+            open
+            className="rounded-lg border border-border bg-surface px-3 py-2"
+          >
             <summary className="cursor-pointer font-semibold">故事管理</summary>
             {groups.map(({ name, items }) => (
               <div key={name} className="mt-2">
@@ -566,7 +765,13 @@ export function StoryGapRadar({
             ))}
           </details>
         </aside>
-        <div className="min-w-0">
+        <div
+          className={
+            byStory
+              ? 'min-w-0 divide-y divide-border overflow-hidden border-border bg-surface @min-[44rem]/delivery-main:border-s'
+              : 'min-w-0 divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface'
+          }
+        >
           {(!current || selectedCallMissing) && (
             <div className="space-y-2 p-4 text-muted-foreground">
               <p role={invalid || selectedCallMissing ? 'status' : undefined}>
@@ -588,18 +793,103 @@ export function StoryGapRadar({
               </pre>
             </section>
           )}
+          {routeMode && route && (
+            <header className="space-y-2 px-3.5 pt-3.5 pb-2.5">
+              <p className="text-sm font-semibold wrap-anywhere">
+                <code>
+                  {route.method} {route.path}
+                </code>
+              </p>
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-muted-foreground">
+                {call && <span>{call.step.actorLabel} ·</span>}
+                <h2 className="font-medium text-foreground">{route.summary}</h2>
+                <span>· {routeCalls.length} 个调用实例</span>
+              </div>
+              {routeCalls.length > 0 && (
+                <section aria-label="调用实例">
+                  <ul className="flex flex-wrap gap-1">
+                    {routeCalls.map((item) => {
+                      const label = `${item.flow.title} · 第 ${item.step.sequence} 步`;
+                      return (
+                        <li
+                          key={`${item.flow.storyId}:${item.step.ref}`}
+                          className="min-w-0 max-w-full"
+                        >
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-auto min-h-control max-w-full justify-start text-left whitespace-normal wrap-anywhere aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-accent-foreground"
+                            aria-label={`${label} · ${item.step.ref}`}
+                            aria-pressed={item === call}
+                            title={item.step.ref}
+                            onClick={() =>
+                              select({
+                                routeId: item.step.routeId,
+                                storyId: item.flow.storyId,
+                                stepRef: item.step.ref,
+                              })
+                            }
+                          >
+                            {label}
+                          </Button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+            </header>
+          )}
           {current && (route || call || negative) && (
             <section
               aria-label="契约来源"
-              className="space-y-2 border-b border-border p-4"
+              className="space-y-2 px-3.5 py-2.5 wrap-anywhere"
             >
-              {call && (
-                <p>
-                  第 {call.step.sequence} 步 · {call.step.activity}《
-                  {call.step.workObjectLabel}》 · {call.step.actorLabel}
-                  {' · '}
-                  <code>{call.step.ref}</code>
-                </p>
+              {call && route && !negative ? (
+                <>
+                  {!routeMode && (
+                    <div className="space-y-3">
+                      {onLocateStory && (
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          className="float-end text-primary"
+                          onClick={() =>
+                            onLocateStory(call.flow.storyId, call.step.ref)
+                          }
+                        >
+                          定位故事步骤
+                        </Button>
+                      )}
+                      <h2 className="text-base font-semibold">
+                        {call.step.workObjectLabel}
+                      </h2>
+                      <code className="block text-sm">
+                        {route.method} {route.path}
+                      </code>
+                      <p className="text-muted-foreground">
+                        {call.flow.title} · 第 {call.step.sequence} 步 ·{' '}
+                        {call.step.actorLabel} · {call.step.activity}
+                      </p>
+                    </div>
+                  )}
+                  <CallFields
+                    call={call}
+                    route={route}
+                    document={document}
+                    compact={routeMode}
+                  />
+                </>
+              ) : (
+                call && (
+                  <p>
+                    第 {call.step.sequence} 步 · {call.step.activity}《
+                    {call.step.workObjectLabel}》 · {call.step.actorLabel}
+                    {' · '}
+                    <code>{call.step.ref}</code>
+                  </p>
+                )
               )}
               {source && (
                 <p className="text-muted-foreground">
@@ -607,43 +897,6 @@ export function StoryGapRadar({
                   {names.get(source.sourceFlowId) ?? source.sourceFlowId} ·{' '}
                   <code>{source.sourceStepRef}</code>
                 </p>
-              )}
-              {route && (
-                <>
-                  <p className="text-muted-foreground">
-                    允许角色 ·{' '}
-                    {analysis.candidateRoutes
-                      .find(({ id }) => id === route.id)
-                      ?.allowedRoleLabels.join(' / ') ||
-                      (route.method === 'GET' && route.requiresAuth === false
-                        ? '公开查阅'
-                        : '内部接口')}
-                  </p>
-                  {session && readStory && route.method === 'GET' && (
-                    <ReadStoryRoles
-                      key={`${readStory.id}:${route.id}`}
-                      session={session}
-                      story={readStory}
-                      routeId={route.id}
-                      bindings={analysis.readBindings ?? []}
-                      disabled={disabled}
-                    />
-                  )}
-                  <RouteLinks analysis={analysis} row={current} />
-                  {operation && (
-                    <details>
-                      <summary className="cursor-pointer py-1">
-                        OpenAPI 3.1 · {route.method}
-                        {route.domainWrite?.requiresIfMatch
-                          ? ' · If-Match 必填'
-                          : ''}
-                      </summary>
-                      <pre className="whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2">
-                        {JSON.stringify(operation, null, 2)}
-                      </pre>
-                    </details>
-                  )}
-                </>
               )}
               {call &&
                 (!route ||
@@ -685,7 +938,7 @@ export function StoryGapRadar({
                     查看 Bruno 验收步骤
                   </Button>
                 )}
-                {call && onLocateStory && (
+                {call && onLocateStory && (routeMode || !route || negative) && (
                   <Button
                     variant="outline"
                     size="xs"
@@ -707,55 +960,38 @@ export function StoryGapRadar({
                   </Button>
                 )}
               </div>
+              {route && (
+                <>
+                  <p className="text-muted-foreground">
+                    允许角色 · {allowedRoles}
+                  </p>
+                  {session && readStory && route.method === 'GET' && (
+                    <ReadStoryRoles
+                      key={`${readStory.id}:${route.id}`}
+                      session={session}
+                      story={readStory}
+                      routeId={route.id}
+                      bindings={analysis.readBindings ?? []}
+                      disabled={disabled}
+                    />
+                  )}
+                  <RouteLinks analysis={analysis} row={current} />
+                  {operation && (
+                    <details>
+                      <summary className="cursor-pointer py-1">
+                        OpenAPI 3.1 · {route.method}
+                        {route.domainWrite?.requiresIfMatch
+                          ? ' · If-Match 必填'
+                          : ''}
+                      </summary>
+                      <pre className="whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2">
+                        {JSON.stringify(operation, null, 2)}
+                      </pre>
+                    </details>
+                  )}
+                </>
+              )}
             </section>
-          )}
-          {routeCalls.length > 0 && mode === 'routes' && (
-            <section
-              aria-label="调用实例"
-              className="space-y-2 border-b border-border px-4 py-3"
-            >
-              <h3 className="font-semibold">调用实例 · {routeCalls.length}</h3>
-              <ul className="flex flex-wrap gap-1.5">
-                {routeCalls.map((item: ContractCall) => (
-                  <li key={`${item.flow.storyId}:${item.step.ref}`}>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      aria-pressed={item === chosenCall}
-                      onClick={() =>
-                        onView({
-                          ...view,
-                          selection: {
-                            routeId: item.step.routeId,
-                            storyId: item.flow.storyId,
-                            stepRef: item.step.ref,
-                          },
-                          requested: false,
-                          focus: false,
-                        })
-                      }
-                    >
-                      {item.flow.title} · 第 {item.step.sequence} 步 ·{' '}
-                      {item.step.ref}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {node && mode !== 'negative' && (
-            <RouteContractInspector
-              node={node}
-              step={call?.step}
-              tree={tree}
-              stale={stale}
-              onFocusEntity={onFocusEntity}
-              onSelect={(id) => onNavigate('routes', { routeId: id })}
-              onSelectStory={(storyId) => onNavigate('stories', { storyId })}
-              onSelectNegative={(caseId) =>
-                onNavigate('negative', { routeId: node.route.id, caseId })
-              }
-            />
           )}
           {node && !selectedCallMissing && (
             <RouteEvidencePane
@@ -772,6 +1008,21 @@ export function StoryGapRadar({
               onTabChange={(evidenceTab) => onView({ ...view, evidenceTab })}
               prerequisitesExpanded={prerequisitesExpanded}
               onPrerequisitesExpanded={onPrerequisitesExpanded}
+            />
+          )}
+          {node && mode !== 'negative' && (
+            <RouteContractInspector
+              node={node}
+              compact={routeMode}
+              step={call?.step}
+              tree={tree}
+              stale={stale}
+              onFocusEntity={onFocusEntity}
+              onSelect={(id) => onNavigate('routes', { routeId: id })}
+              onSelectStory={(storyId) => onNavigate('stories', { storyId })}
+              onSelectNegative={(caseId) =>
+                onNavigate('negative', { routeId: node.route.id, caseId })
+              }
             />
           )}
           {!node && negative && (

@@ -1,3 +1,4 @@
+import { contractExample } from '../../model/contractBrowser';
 import { useId, useState } from 'react';
 import {
   Tabs,
@@ -52,14 +53,7 @@ function RouteExamples({
 }) {
   const pickerId = useId();
   const [chosen, setChosen] = useState<string | null>(null);
-  const instance =
-    route.examples.find((e) => e.label === activeStepId) ??
-    route.examples.find(
-      (e) => canonicalStepRef(e.storyId, e.stepId) === activeStepId,
-    ) ??
-    route.examples.find(
-      (e) => canonicalStepRef(e.storyId, e.stepId) === authoredStepRef,
-    );
+  const instance = contractExample(route, activeStepId, authoredStepRef);
   const example = exactInstance
     ? instance
     : (route.examples.find((e) => e.label === chosen) ??

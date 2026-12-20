@@ -159,6 +159,7 @@ function EdgeLinks({
 
 export function RouteContractInspector({
   node,
+  compact = false,
   step,
   tree,
   stale,
@@ -171,6 +172,7 @@ export function RouteContractInspector({
   onSelectNegative,
 }: {
   node: FlowReviewNode;
+  compact?: boolean;
   step: DeliveryStoryStepBinding | undefined;
   tree: FlowReviewTree;
   stale: boolean;
@@ -213,9 +215,19 @@ export function RouteContractInspector({
   return (
     <section
       aria-label="契约边界审核"
-      className="flex min-w-0 flex-col gap-5 bg-surface p-4 text-xs [overflow-wrap:anywhere] @min-[60rem]/delivery-main:p-5"
+      className={
+        compact
+          ? 'flex min-w-0 flex-col gap-3 px-3.5 py-3 text-xs wrap-anywhere'
+          : 'flex min-w-0 flex-col gap-5 bg-surface p-4 text-xs [overflow-wrap:anywhere] @min-[60rem]/delivery-main:p-5'
+      }
     >
-      <header className="flex flex-col items-start gap-2 border-b border-border pb-4">
+      <header
+        className={
+          compact
+            ? 'flex flex-col items-start gap-1.5 border-b border-border pb-2.5'
+            : 'flex flex-col items-start gap-2 border-b border-border pb-4'
+        }
+      >
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant={resource ? 'participant' : 'outline'}>
@@ -253,12 +265,16 @@ export function RouteContractInspector({
             </Button>
           ) : null}
         </div>
-        <h2 className="text-base leading-snug font-semibold">
-          {route.summary}
-        </h2>
-        <code className="rounded bg-muted px-2 py-1 text-secondary-foreground">
-          {route.method} {route.path}
-        </code>
+        {!compact && (
+          <>
+            <h2 className="text-base leading-snug font-semibold">
+              {route.summary}
+            </h2>
+            <code className="rounded bg-muted px-2 py-1 text-secondary-foreground">
+              {route.method} {route.path}
+            </code>
+          </>
+        )}
         <p className="text-muted-foreground">
           {route.entityLabel} · {route.operationId}
         </p>

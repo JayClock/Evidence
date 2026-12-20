@@ -5,7 +5,7 @@ import type {
   LiveDeliveryPreview,
   RouteNegativeCase,
 } from '@evidence/desktop-contracts/delivery';
-import { groupDefinedBy } from '@evidence/schema';
+import { canonicalStepRef, groupDefinedBy } from '@evidence/schema';
 
 export type ContractBrowseMode = 'stories' | 'routes' | 'negative';
 
@@ -56,6 +56,22 @@ const callTarget = ({ flow, step }: ContractCall): DeliveryOpenTarget => ({
   stepRef: step.ref,
   routeId: step.routeId,
 });
+
+export function contractExample(
+  route: DeliveryReviewRoute,
+  activeStepId: string | null,
+  authoredStepRef?: string,
+) {
+  return (
+    route.examples.find((e) => e.label === activeStepId) ??
+    route.examples.find(
+      (e) => canonicalStepRef(e.storyId, e.stepId) === activeStepId,
+    ) ??
+    route.examples.find(
+      (e) => canonicalStepRef(e.storyId, e.stepId) === authoredStepRef,
+    )
+  );
+}
 
 export function contractRows(
   analysis: LiveDeliveryPreview,
