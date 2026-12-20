@@ -149,3 +149,35 @@ it('submits the imported draft once and preserves input typed during the request
   expect(input).toHaveValue('下一问');
   expect(start).toHaveBeenCalledTimes(1);
 });
+
+it('keeps identical handwritten text separate from a controlled selection', async () => {
+  const dispatchIntent = vi.fn(async () => true);
+  const onQuestion = vi.fn(async () => undefined);
+  render(
+    sketch(false, vi.fn(), {
+      initialPrompt: undefined,
+      threadOpen: true,
+      dispatchIntent,
+      onQuestion,
+      suggestions: [{ id: 'once', question: '核对合同？' }],
+    }),
+  );
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  fireEvent.compositionStart(input);
+  expect(screen.queryByRole('group', { name: '建议问题' })).toBeNull();
+  fireEvent.compositionEnd(input);
+  fireEvent.change(input, { target: { value: '核对合同？' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  await waitFor(() =>
+    expect(dispatchIntent).toHaveBeenCalledExactlyOnceWith({
+      focus: { kind: 'canvas' },
+      prompt: '核对合同？',
+    }),
+  );
+  expect(onQuestion).not.toHaveBeenCalled();
+  const button = await screen.findByRole('button', { name: '核对合同？' });
+  fireEvent.click(button);
+  fireEvent.click(button);
+  expect(onQuestion).toHaveBeenCalledExactlyOnceWith('once');
+  expect(dispatchIntent).toHaveBeenCalledTimes(1);
+});

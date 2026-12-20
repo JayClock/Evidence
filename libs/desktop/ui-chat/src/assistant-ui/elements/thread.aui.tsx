@@ -231,6 +231,8 @@ export type ThreadComposerProps = Pick<
   | 'aria-describedby'
   | 'onFocus'
   | 'onChange'
+  | 'onCompositionStart'
+  | 'onCompositionEnd'
   | 'autoFocus'
   | 'placeholder'
 > & {

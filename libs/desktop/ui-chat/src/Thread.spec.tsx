@@ -110,18 +110,25 @@ describe('Thread', () => {
     expect(action).toHaveBeenCalledExactlyOnceWith('edited');
   });
 
-  it('sends from suggestions and a separately mounted composer, preserving a draft on a suggestion click', async () => {
+  it('selects a question by id without automatic dispatch and hides it while typing', async () => {
     const onNew = vi.fn(async () => undefined);
+    const select = vi.fn();
     render(
       <ExternalThreadProvider
         adapter={{
           messages: [],
           convertMessage: (m) => m,
-          suggestions: [{ title: '核对期限', prompt: '请核对交付期限。' }],
+          suggestions: [
+            {
+              title: '如何核对期限？',
+              prompt: '如何核对期限？',
+              label: 'token',
+            },
+          ],
           onNew,
         }}
       >
-        <ThreadFollowupSuggestions />
+        <ThreadFollowupSuggestions onSelect={select} />
         <ThreadComposer
           ComposerExtra={() => <button type="button">切换引擎</button>}
           placeholder="继续提问"
@@ -132,29 +139,27 @@ describe('Thread', () => {
     );
     const suggestions = screen.getByRole('group', { name: '建议问题' });
     expect(suggestions).toHaveClass('flex-nowrap', 'overflow-x-auto');
-    const chip = within(suggestions).getByRole('button', { name: '核对期限' });
-    expect(chip.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    const chip = within(suggestions).getByRole('button', {
+      name: '如何核对期限？',
+    });
+    fireEvent.click(chip);
+    expect(select).toHaveBeenCalledExactlyOnceWith('token');
+    expect(onNew).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: '添加附件' })).toBeNull();
     const input = screen.getByPlaceholderText('继续提问');
     expect(input).toHaveAttribute('data-canvas-composer');
     expect(input).toHaveAttribute('rows', '3');
     expect(screen.getByRole('button', { name: '切换引擎' })).toBeVisible();
     fireEvent.change(input, { target: { value: '我自己的问题' } });
-    fireEvent.click(chip);
-    await waitFor(() => expect(onNew).toHaveBeenCalledTimes(1));
-    expect(onNew).toHaveBeenCalledWith(
-      expect.objectContaining({
-        content: [{ type: 'text', text: '请核对交付期限。' }],
-      }),
-    );
+    expect(screen.queryByRole('group', { name: '建议问题' })).toBeNull();
     expect(input).toHaveValue('我自己的问题');
     fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
     fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
     fireEvent.keyDown(input, { key: 'Enter', repeat: true });
-    expect(onNew).toHaveBeenCalledTimes(1);
+    expect(onNew).not.toHaveBeenCalled();
     fireEvent.keyDown(input, { key: 'Enter' });
-    await waitFor(() => expect(onNew).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(onNew).toHaveBeenCalledTimes(1));
     expect(input).toHaveValue('');
   });
 

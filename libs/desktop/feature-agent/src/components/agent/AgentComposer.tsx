@@ -99,6 +99,8 @@ interface AgentComposerProps
     composer: { drafts: ScopedComposerDrafts; clearDrafts: () => void },
   ) => ReactNode;
   settings?: ReactNode;
+  onQuestion?: (id: string) => Promise<void>;
+  renderModeling?: (hasDraft: boolean) => ReactNode;
   label: string;
   emptyModel: boolean;
   threadOpen: boolean;
@@ -230,6 +232,8 @@ function ScopedAgentComposer(
   // Restore the destination scope before appending an incoming tool draft.
   useComposerDraft(props.composerDraft);
   useComposerDraft(props.reviewDraft);
+  const [composing, setComposing] = useState(false);
+  const choosing = useRef(false);
   const panelId = useId();
   const hintId = useId();
   const text = drafts.get(scope)?.text ?? '';
@@ -385,8 +389,35 @@ function ScopedAgentComposer(
                     onDiscard={discardSaved}
                   />
                 )}
-                <ThreadFollowupSuggestions aria-label="AI 意图" />
+                {props.onQuestion &&
+                  threadOpen &&
+                  !text &&
+                  !composing &&
+                  !savedDraft &&
+                  !agent.running &&
+                  !modelActionsBlocked &&
+                  props.aiConfigured !== false && (
+                    <ThreadFollowupSuggestions
+                      onSelect={async (id) => {
+                        if (
+                          choosing.current ||
+                          currentScope.current !== scope ||
+                          aui.composer().getState().text ||
+                          composing
+                        )
+                          return;
+                        choosing.current = true;
+                        focusComposer();
+                        try {
+                          await props.onQuestion?.(id);
+                        } finally {
+                          choosing.current = false;
+                        }
+                      }}
+                    />
+                  )}
                 <div className="flex flex-wrap items-center gap-1 empty:hidden">
+                  {!composing && props.renderModeling?.(!!text || !!savedDraft)}
                   {settings}
                 </div>
                 <div
@@ -486,6 +517,8 @@ function ScopedAgentComposer(
             data-canvas-composer=""
             placeholder={placeholder}
             disabled={modelActionsBlocked && !agent.running}
+            onCompositionStart={() => setComposing(true)}
+            onCompositionEnd={() => setComposing(false)}
             onFocus={openCanvasAi}
             onChange={(event) => onReviewDraftEdit?.(event.currentTarget.value)}
             beforeSend={

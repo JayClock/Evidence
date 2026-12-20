@@ -1,7 +1,7 @@
 export { DomainFocusCanvas } from './DomainFocusCanvas.js';
 export {
   canvasFocusLabel,
-  canvasSuggestionsFor,
+  canvasActionsFor,
   gapSlotPrompt,
 } from './canvasSuggestions.js';
 export { focusOfSelection } from './focusOfSelection.js';

@@ -439,8 +439,13 @@ describe('EditorScreen', () => {
     const role = await screen.findByRole('button', { name: /^资金托管（/ });
     fireEvent.click(role);
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
-    const intents = within(screen.getByRole('group', { name: 'AI 意图' }));
-    fireEvent.click(intents.getByRole('button', { name: '展开合约上下文' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: '建模操作' }), {
+      key: 'Enter',
+    });
+    const intents = within(
+      await screen.findByRole('menu', { name: '建模操作' }),
+    );
+    fireEvent.click(intents.getByRole('menuitem', { name: '展开合约上下文' }));
     await waitFor(() =>
       expect(api.calls.prompt[0]).toMatchObject({
         focus: {

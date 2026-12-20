@@ -1,4 +1,12 @@
-import { Button, toast } from '@evidence/desktop-ui-kit';
+import {
+  Button,
+  toast,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+} from '@evidence/desktop-ui-kit';
 import { ChevronDown, FileText, History } from 'lucide-react';
 import type { TriageItem } from '@evidence/desktop-feature-story';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
@@ -13,7 +21,7 @@ import {
   CanvasConversationDock,
   canvasFocusLabel,
   focusOfSelection,
-  canvasSuggestionsFor,
+  canvasActionsFor,
 } from '@evidence/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -55,7 +63,14 @@ export const EditorAiComposer = ({
 }) => {
   const dockRef = useRef<HTMLElement>(null);
   const contextId = useId();
-  const [readOnlyScope, setReadOnlyScope] = useState<string>();
+  const [readOnlyScopes, setReadOnlyScopes] = useState(new Set<string>());
+  const setReadOnly = (scope: string, enabled: boolean) =>
+    setReadOnlyScopes((prev) => {
+      const next = new Set(prev);
+      if (enabled) next.add(scope);
+      else next.delete(scope);
+      return next;
+    });
   const { focusInquiry } = navigation;
   const { canvasLens } = surfaces;
   const {
@@ -122,9 +137,9 @@ export const EditorAiComposer = ({
         : canvasFocus),
     [explicitFocus, receiptId],
   );
-  const suggestions = useMemo(
+  const actions = useMemo(
     () =>
-      canvasSuggestionsFor(
+      canvasActionsFor(
         state.graph,
         explicitFocus ?? canvasFocus,
         canvasLens === 'engineering',
@@ -168,61 +183,76 @@ export const EditorAiComposer = ({
         explicitFocus.nodeIds[0] === receiptId),
   });
   const storyQuestion = storyConversation.question;
-  const readOnlyStory =
-    !!storyQuestion && readOnlyScope === storyConversation.currentScope;
-  const reviewTarget = review.subject?.target;
-  const discussionSuggestions = reviewTarget
-    ? [
-        {
-          title: '查看凭证依据',
-          prompt:
-            '请只读核对这项审阅的凭证及字段依据，说明已知事实和仍需核实的条件。',
-        },
-        reviewTarget.kind === 'assumption'
-          ? {
-              title: '为什么需要确认？',
-              prompt:
-                '为什么这条业务口径需要确认？当前采用什么条件，哪些条件仍待核实？',
-            }
-          : {
-              title: '核对举证',
-              prompt: '请只读说明当前举证能支持什么，以及还需要哪些凭证。',
-            },
-      ]
-    : storyQuestion
+  const scope = review.scope ?? storyConversation.currentScope;
+  const readOnlyStory = !!scope && !review.subject && readOnlyScopes.has(scope);
+  const blocked =
+    modelActionsBlocked ||
+    reviewBlocked ||
+    state.persistence.kind === 'conflict' ||
+    !!state.reloadError;
+  const revision = state.persistenceRevision;
+  const current = () =>
+    !blocked && state.session.revision() === revision && !agent.running;
+  const toolDraft = !!(composerDraft?.intent || variationDraft || whatIfFocus);
+  const target = review.subject?.target;
+  const hasStory = !!storyQuestion;
+  const questions = useMemo(() => {
+    if (
+      !scope ||
+      (!target && (!hasStory || toolDraft)) ||
+      agent.messages.some(
+        (m) => m.role === 'user' && m.metadata?.custom?.composerScope === scope,
+      )
+    )
+      return [];
+    const labels = target
       ? [
-          {
-            title: '解释这一步',
-            prompt: '请解释这一步的业务目的、经办角色与凭证。',
-          },
-          ...(storyConversation.hasFields
-            ? [
-                {
-                  title: '查看字段来源',
-                  prompt:
-                    '请说明本步凭证主要字段的值和来源，区分录入、引用与计算。',
-                },
-              ]
-            : []),
-          {
-            title: '核对业务规则',
-            prompt: '请核对这一步现行的业务规则及其凭证依据。',
-          },
-          {
-            title: '下一步',
-            prompt: '按当前故事，这一步之后由谁做什么？请引用下一步凭证。',
-          },
-          {
-            title: '查看接口',
-            prompt: '请说明本步的接口契约、请求和生成的凭证字段。',
-          },
-          {
-            title: '检查本流程',
-            prompt:
-              '请根据当前流程记录说明就绪情况与交付缺口，仅查看已有结果。',
-          },
-        ].map((suggestion) => ({ ...suggestion, readOnly: true as const }))
-      : [];
+          '这项审阅有哪些凭证依据？',
+          target.kind === 'assumption'
+            ? '为什么需要确认？'
+            : target.kind === 'dispute'
+              ? '还缺哪些证据？'
+              : '这个字段来自哪里？',
+        ]
+      : [
+          '这一步由谁办理，目的是什么？',
+          ...(storyConversation.hasFields ? ['这些字段来自哪里？'] : []),
+        ];
+    return labels.map((question) => ({ id: crypto.randomUUID(), question }));
+  }, [
+    scope,
+    target,
+    hasStory,
+    toolDraft,
+    agent.messages,
+    storyConversation.hasFields,
+  ]);
+  const selecting = useRef(false);
+  const onQuestion = async (id: string) => {
+    const item = questions.find((q) => q.id === id);
+    if (!item || !scope || selecting.current || !current()) return;
+    selecting.current = true;
+    try {
+      if (review.subject) {
+        await review.send(item.question);
+        return;
+      }
+      if (!storyQuestion || toolDraft) return;
+      setReadOnly(scope, true);
+      await dispatchIntent(
+        {
+          prompt: item.question,
+          focus: { kind: 'canvas', readOnly: true, storyQuestion },
+          readOnly: true,
+          sketch: false,
+        },
+        '',
+        scope,
+      );
+    } finally {
+      selecting.current = false;
+    }
+  };
   const focusForMessage = useCallback(
     (messageId: string): InquiryFocus | undefined => {
       const targets = changedTargetsByMessageId.get(messageId);
@@ -296,25 +326,63 @@ export const EditorAiComposer = ({
       activeFocus={review.subject ? canvasFocus : activeFocus}
       label={label}
       emptyModel={!state.document.entities.length}
-      suggestions={
-        reviewTarget || (storyQuestion && readOnlyStory)
-          ? discussionSuggestions
-          : [...discussionSuggestions, ...suggestions]
+      suggestions={current() ? questions : undefined}
+      onQuestion={onQuestion}
+      renderModeling={(hasDraft) =>
+        !review.subject &&
+        !composerDraft?.intent &&
+        !variationDraft &&
+        actions.length > 0 && (
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={blocked || ai?.aiConfigured === false}
+              >
+                建模操作
+                <ChevronDown aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent aria-label="建模操作" align="start">
+              {hasDraft && (
+                <DropdownMenuLabel>保留当前草稿并执行</DropdownMenuLabel>
+              )}
+              {actions.map((action) => (
+                <DropdownMenuItem
+                  key={action.title}
+                  onSelect={() => {
+                    if (!current() || selecting.current) return;
+                    selecting.current = true;
+                    void dispatchIntent({
+                      ...action,
+                      focus: action.focus ?? activeFocus,
+                    }).finally(() => {
+                      selecting.current = false;
+                    });
+                  }}
+                >
+                  {action.title}
+                </DropdownMenuItem>
+              ))}
+              {hasDraft && <DropdownMenuItem>取消</DropdownMenuItem>}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
       }
       dispatchIntent={(intent) => {
         const draft =
           composerDraft?.intent && activeFocus === composerDraft.focus
             ? composerDraft
             : undefined;
-        if (
-          storyQuestion &&
-          !draft &&
-          !intent.rehearsal &&
-          (readOnlyStory || intent.readOnly)
-        )
+        if (readOnlyStory && !draft && (!storyQuestion || !current()))
+          return Promise.resolve(false);
+        if (storyQuestion && readOnlyStory && !draft)
           return dispatchIntent(
             {
               ...intent,
+              sketch: false,
               focus: { kind: 'canvas', readOnly: true, storyQuestion },
               readOnly: true,
             },
@@ -472,11 +540,7 @@ export const EditorAiComposer = ({
               size="xs"
               variant="outline"
               aria-pressed={readOnlyStory}
-              onClick={() =>
-                setReadOnlyScope(
-                  readOnlyStory ? undefined : storyConversation.currentScope,
-                )
-              }
+              onClick={() => scope && setReadOnly(scope, !readOnlyStory)}
             >
               只读提问
             </Button>
@@ -531,7 +595,7 @@ export const EditorAiComposer = ({
             onClear: () => {
               clearDrafts();
               storyConversation.clear();
-              setReadOnlyScope(undefined);
+              setReadOnlyScopes(new Set());
               modeling.dismissComposerDraft();
               review.clear();
               agent.reset();

@@ -41,7 +41,7 @@ import {
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 import { CanvasViewport } from './CanvasViewport';
-import { canvasSuggestionsFor } from './canvasSuggestions';
+import { canvasActionsFor } from './canvasSuggestions';
 import { EDGE_STYLES } from './colors';
 import {
   cardinalityChipPositions,
@@ -421,9 +421,9 @@ describe('CanvasViewport', () => {
     const graph = createDomainGraph(document);
     const focus = { kind: 'entities', nodeIds: [id] } as const;
     expect(
-      canvasSuggestionsFor(graph, focus, false).map(({ title }) => title),
+      canvasActionsFor(graph, focus, false).map(({ title }) => title),
     ).toEqual(['探索违约与变化点']);
-    expect(canvasSuggestionsFor(graph, focus, true)).toEqual([
+    expect(canvasActionsFor(graph, focus, true)).toEqual([
       expect.objectContaining({ title: '探索违约与变化点' }),
       { title: '抽离领域计算器', prompt: expect.stringContaining('派生字段') },
     ]);
@@ -450,7 +450,7 @@ describe('CanvasViewport', () => {
       '6f95bdde-3c9e-530c-a110-0eb3b699638a',
     ];
     expect(
-      canvasSuggestionsFor(graph, { kind: 'entities', nodeIds }, true),
+      canvasActionsFor(graph, { kind: 'entities', nodeIds }, true),
     ).toContainEqual({
       title: '建立履约关系',
       prompt: expect.stringContaining('确认后再补齐履约关系'),
@@ -467,7 +467,7 @@ describe('CanvasViewport', () => {
     expect(hit).toHaveAttribute('stroke-width', '14');
     fireEvent.click(hit);
     expect(
-      canvasSuggestionsFor(graph, { kind: 'relationship', edgeId: id }, true),
+      canvasActionsFor(graph, { kind: 'relationship', edgeId: id }, true),
     ).toContainEqual(expect.objectContaining({ title: '澄清关系约束' }));
   });
   it('uses the same step gesture for both lenses and preserves spatial pointers', () => {

@@ -395,11 +395,14 @@ describe('Editor modeling and patch review', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
+    fireEvent.keyDown(screen.getByRole('button', { name: '建模操作' }), {
+      key: 'Enter',
+    });
     const suggestions = within(
-      await screen.findByRole('group', { name: 'AI 意图' }),
+      await screen.findByRole('menu', { name: '建模操作' }),
     );
     fireEvent.click(
-      await suggestions.findByRole('button', { name: '探索第二例子' }),
+      await suggestions.findByRole('menuitem', { name: '探索第二例子' }),
     );
     await waitFor(() =>
       expect(api.calls.prompt).toEqual([
@@ -416,13 +419,18 @@ describe('Editor modeling and patch review', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
+    fireEvent.keyDown(screen.getByRole('button', { name: '建模操作' }), {
+      key: 'Enter',
+    });
     const suggestions = within(
-      await screen.findByRole('group', { name: 'AI 意图' }),
+      await screen.findByRole('menu', { name: '建模操作' }),
     );
-    const flow = suggestions.getByRole('button', { name: '描述业务流程起草' });
-    expect(suggestions.getAllByRole('button')[0]).toBe(flow);
+    const flow = suggestions.getByRole('menuitem', {
+      name: '描述业务流程起草',
+    });
+    expect(suggestions.getAllByRole('menuitem')[0]).toBe(flow);
     expect(
-      suggestions.getByRole('button', { name: '导入业务文档自动成图与故事' }),
+      suggestions.getByRole('menuitem', { name: '导入业务文档自动成图与故事' }),
     ).toBeVisible();
     fireEvent.click(flow);
     await waitFor(() =>
@@ -456,7 +464,12 @@ describe('Editor modeling and patch review', () => {
       screen.getByRole('button', { name: '交付请求（履约请求）' }),
     );
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
-    fireEvent.click(screen.getByRole('button', { name: '澄清权责与时限' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: '建模操作' }), {
+      key: 'Enter',
+    });
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: '澄清权责与时限' }),
+    );
     await screen.findByRole('button', { name: '重新生成' });
     fireEvent.keyDown(window, { key: '1', metaKey: true });
     fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
@@ -2559,7 +2572,12 @@ describe('Editor modeling and patch review', () => {
 
     fireEvent.click(trace);
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
-    fireEvent.click(screen.getByRole('button', { name: '拆分为履约对' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: '建模操作' }), {
+      key: 'Enter',
+    });
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: '拆分为履约对' }),
+    );
     const sourcing = await screen.findByRole('region', {
       name: '画布 AI 对话',
     });

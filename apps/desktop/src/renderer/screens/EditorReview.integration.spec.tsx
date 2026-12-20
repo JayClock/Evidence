@@ -911,14 +911,19 @@ it('keeps the draft when sending a follow-up on the active review item', async (
   const input = await discuss();
   expect(screen.queryByText(/当前焦点 · 口径/)).toBeNull();
   fireEvent.change(input, { target: { value: '尚未发出的业务条件' } });
-  fireEvent.click(screen.getByRole('button', { name: '为什么需要确认？' }));
+  expect(screen.queryByRole('group', { name: '建议问题' })).toBeNull();
+  expect(input).toHaveValue('尚未发出的业务条件');
+  fireEvent.change(input, { target: { value: '' } });
+  fireEvent.click(
+    await screen.findByRole('button', { name: '为什么需要确认？' }),
+  );
   await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
   expect(api.calls.prompt[0]?.focus).toMatchObject({
     kind: 'canvas',
     readOnly: true,
     reviewDiscussion: { target: { kind: 'assumption', id: paymentDecisionId } },
   });
-  expect(input).toHaveValue('尚未发出的业务条件');
+  expect(api.calls.prompt[0]?.text).toBe('为什么需要确认？');
   expect(api.calls.persistence).toHaveLength(0);
 });
 

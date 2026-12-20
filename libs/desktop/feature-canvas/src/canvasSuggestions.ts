@@ -26,7 +26,7 @@ import {
   type EntityAST,
 } from '@evidence/schema';
 
-type IntentSuggestion = {
+type CanvasAction = {
   title: string;
   prompt: string;
   focus?: AgentTurnFocus;
@@ -41,7 +41,7 @@ const roleificationSuggestion = {
 function selectionSuggestion(
   command: SelectionOperator,
   graph: DomainGraph,
-): IntentSuggestion {
+): CanvasAction {
   if (command.operator === 'roleify_and_invert_dependency')
     return roleificationSuggestion;
   if (command.operator === 'upsert_entities') {
@@ -71,25 +71,25 @@ function selectionSuggestion(
     prompt: '请核对选中的报价或反要约回应了上一轮的哪些条款。',
   };
 }
-const multiSelectionSuggestion: IntentSuggestion = {
+const multiSelectionSuggestion: CanvasAction = {
   title: '检查关系一致性',
   prompt: '请核对所选对象之间的业务关系与约束，并指出需要澄清的地方。',
 };
-const entitySuggestion: IntentSuggestion = {
+const entitySuggestion: CanvasAction = {
   title: '澄清对象职责',
   prompt: '请读取所选对象，与我核对它在业务中的职责和关联。',
 };
-const fulfillmentPairSuggestion: IntentSuggestion = {
+const fulfillmentPairSuggestion: CanvasAction = {
   title: '建立履约关系',
   prompt:
     '请核对所选履约请求和确认的业务含义、合同归属与完成条件，确认后再补齐履约关系。',
 };
-const expandContextSuggestion: IntentSuggestion = {
+const expandContextSuggestion: CanvasAction = {
   title: '展开合约上下文',
   prompt:
     '请核对这个合约角色对应的外部协作约定，确认后再展开合约上下文并补齐核心合同与履约对。',
 };
-const whatIfSuggestions: readonly IntentSuggestion[] = [
+const whatIfSuggestions: readonly CanvasAction[] = [
   {
     title: '补齐违约补救分支',
     prompt:
@@ -116,7 +116,7 @@ const whatIfTriggerLabels = {
 function businessSuggestion(
   graph: DomainGraph,
   entity: EntityAST,
-): IntentSuggestion | undefined {
+): CanvasAction | undefined {
   if (!isEvidenceEntity(entity)) return undefined;
   if (entity.kind === 'fulfillment_confirmation')
     return {
@@ -152,7 +152,7 @@ function suggestionsFor(
   graph: DomainGraph,
   focus: InquiryFocus,
   engineeringLens: boolean,
-): readonly IntentSuggestion[] {
+): readonly CanvasAction[] {
   if (focus.kind === 'relationship') {
     const edge = graph.getRelationship(focus.edgeId);
     if (!edge) return [];
@@ -210,13 +210,13 @@ function suggestionsFor(
   return suggestions.length ? suggestions : [entitySuggestion];
 }
 
-function followupSuggestionsFor(
+function scopedActionsFor(
   graph: DomainGraph,
   focus: AgentTurnFocus,
   engineeringLens: boolean,
   story?: BusinessStoryProjection,
   scene?: StoryScene,
-): readonly IntentSuggestion[] {
+): readonly CanvasAction[] {
   if (focus.kind === 'what_if') return whatIfSuggestions;
   const progress = story?.prefixProgress;
   const rehearsal = rehearsalRangeOf(progress);
@@ -335,14 +335,14 @@ function followupSuggestionsFor(
       ];
 }
 
-export function canvasSuggestionsFor(
+export function canvasActionsFor(
   graph: DomainGraph,
   focus: AgentTurnFocus,
   engineeringLens: boolean,
   story?: BusinessStoryProjection,
   scene?: StoryScene,
-): readonly IntentSuggestion[] {
-  const suggestions = followupSuggestionsFor(
+): readonly CanvasAction[] {
+  const suggestions = scopedActionsFor(
     graph,
     focus,
     engineeringLens,

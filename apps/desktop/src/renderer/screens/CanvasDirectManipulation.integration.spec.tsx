@@ -25,7 +25,10 @@ import { EditorScreen } from './EditorScreen';
 const editor = <EditorScreen rootPath="/models/procurement" />;
 const intentBar = () => {
   fireEvent.keyDown(window, { key: 'l', metaKey: true });
-  return within(screen.getByRole('region', { name: 'AI 指令' }));
+  fireEvent.keyDown(screen.getByRole('button', { name: '建模操作' }), {
+    key: 'Enter',
+  });
+  return within(screen.getByRole('menu', { name: '建模操作' }));
 };
 const relationActions = () =>
   within(screen.getByRole('group', { name: '关系操作' }));
@@ -458,7 +461,7 @@ describe('direct manipulation in the desktop editor', () => {
     expect(screen.queryByRole('group', { name: '对象操作' })).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(
-      intentBar().getByRole('button', { name: '澄清本轮协商条款' }),
+      intentBar().getByRole('menuitem', { name: '澄清本轮协商条款' }),
     );
     const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
     const focusChip = within(dock).getByRole('button', {
@@ -476,7 +479,7 @@ describe('direct manipulation in the desktop editor', () => {
       primaryId: proposalRef,
       nodeIds: [proposalRef, rfpRef],
     });
-    expect(intentBar().queryByRole('button', { name: '批量删除' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '批量删除' })).toBeNull();
     expect(api.calls.persistence).toHaveLength(0);
     const linkProposal = commandPatch(document, {
       operator: 'upsert_relationships',
@@ -557,7 +560,9 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.click(
       screen.getByRole('button', { name: '选择关系：交付确认回应交付请求' }),
     );
-    fireEvent.click(intentBar().getByRole('button', { name: '澄清关系约束' }));
+    fireEvent.click(
+      intentBar().getByRole('menuitem', { name: '澄清关系约束' }),
+    );
     const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
     const focusChip = within(dock).getByRole('button', {
       name: '交付确认回应交付请求',

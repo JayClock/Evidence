@@ -143,11 +143,17 @@ describe('Editor playback', () => {
         drawer.queryByText(/尚未记录具体交易实例|业务事实待补齐/),
       ).toBeNull();
       fireEvent.keyDown(window, { key: 'l', metaKey: true });
-      const suggestion = screen.getByRole('button', {
-        name: /为前 \d 步拟定模拟演练数据/,
-      });
-      expect(suggestion).toBeVisible();
-      fireEvent.click(entry === 'drawer' ? action : suggestion);
+      if (entry === 'drawer') fireEvent.click(action);
+      else {
+        fireEvent.keyDown(screen.getByRole('button', { name: '建模操作' }), {
+          key: 'Enter',
+        });
+        fireEvent.click(
+          await screen.findByRole('menuitem', {
+            name: /为前 [0-9]+ 步拟定模拟演练数据/,
+          }),
+        );
+      }
       expect(
         await screen.findByRole('button', { name: '撤回本轮' }),
       ).toBeEnabled();
@@ -1282,7 +1288,12 @@ describe('Editor playback', () => {
       pane.getByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('交付确认');
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
-    fireEvent.click(screen.getByRole('button', { name: '质疑当前判定规则' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: '建模操作' }), {
+      key: 'Enter',
+    });
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: '质疑当前判定规则' }),
+    );
     const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
     await within(dock).findByText('双方同意的展期是多久？');
     const input = screen.getByRole('textbox', { name: '业务场景' });

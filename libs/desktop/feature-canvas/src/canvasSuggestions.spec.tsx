@@ -5,7 +5,7 @@ import {
   createDesktopStoryFixture,
   storyFlow,
 } from '@evidence/desktop-testing/story';
-import { canvasSuggestionsFor } from './canvasSuggestions';
+import { canvasActionsFor } from './canvasSuggestions';
 
 it('adds one canvas-scoped variation suggestion to business stories with steps', () => {
   const model = createDesktopStoryFixture();
@@ -15,9 +15,9 @@ it('adds one canvas-scoped variation suggestion to business stories with steps',
     kind: 'entities',
     nodeIds: [story.scenes[0]!.activity.workObject.entityId],
   } as const;
-  const suggestions = canvasSuggestionsFor(graph, focus, false, story);
+  const suggestions = canvasActionsFor(graph, focus, false, story);
   expect(suggestions).toEqual([
-    ...canvasSuggestionsFor(graph, focus, false),
+    ...canvasActionsFor(graph, focus, false),
     expect.objectContaining({
       title: '探索第二例子',
       focus: { kind: 'canvas' },
@@ -29,7 +29,7 @@ it('adds one canvas-scoped variation suggestion to business stories with steps',
     [false, { ...story, source: 'structural' }],
   ] as const) {
     expect(
-      canvasSuggestionsFor(graph, focus, engineering, projection),
+      canvasActionsFor(graph, focus, engineering, projection),
     ).not.toContainEqual(expect.objectContaining({ title: '探索第二例子' }));
   }
 });
@@ -67,7 +67,7 @@ it.each([
       contextRef: 'context',
     });
     if (!owner) Reflect.deleteProperty(document.entities.at(-1)!, 'contextRef');
-    const suggestions = canvasSuggestionsFor(
+    const suggestions = canvasActionsFor(
       createDomainGraph(document),
       { kind: 'entities', nodeIds: [id] },
       false,
@@ -81,11 +81,11 @@ it.each([
 it('keeps empty canvas tasks separate from focus-bound anomaly work', () => {
   const graph = createDomainGraph(createEmptyDomainModel());
   expect(
-    canvasSuggestionsFor(graph, { kind: 'canvas' }, false).map(
+    canvasActionsFor(graph, { kind: 'canvas' }, false).map(
       ({ title }) => title,
     ),
   ).toEqual(['描述业务流程起草', '导入业务文档自动成图与故事']);
-  const tasks = canvasSuggestionsFor(
+  const tasks = canvasActionsFor(
     graph,
     {
       kind: 'what_if',

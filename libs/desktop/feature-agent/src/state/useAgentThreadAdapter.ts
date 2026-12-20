@@ -17,10 +17,7 @@ export interface AgentThreadOptions {
   modelActionsBlocked: boolean;
   aiConfigured?: boolean;
   activeFocus: AgentTurnFocus;
-  suggestions: readonly (Partial<CanvasAiIntent> & {
-    title: string;
-    prompt: string;
-  })[];
+  suggestions?: readonly { id: string; question: string }[];
   dispatchIntent: (intent: CanvasAiIntent) => Promise<boolean>;
   sendReview?: (prompt: string) => Promise<boolean>;
   retryLastTurn: (parentId: string | null) => Promise<void>;
@@ -72,7 +69,13 @@ export function useAgentThreadAdapter({
       isRunning: agent.running,
       isDisabled: modelActionsBlocked && !agent.running,
       isSendDisabled: modelActionsBlocked || unconfigured,
-      suggestions,
+      // The installed primitives expose only title, prompt and label. The
+      // unused secondary label carries the selection ID, never an instruction.
+      suggestions: suggestions?.map(({ id, question }) => ({
+        title: question,
+        prompt: question,
+        label: id,
+      })),
       onNew: async (message) => {
         const prompt = message.content
           .filter((part) => part.type === 'text')
@@ -89,15 +92,11 @@ export function useAgentThreadAdapter({
             throw new MessageNotSentError();
           return;
         }
-        const suggestion = suggestions.find((item) => item.prompt === prompt);
         if (
-          prompt &&
-          !(await dispatchIntent({
-            focus: suggestion?.focus ?? activeFocus,
-            prompt,
-            readOnly: suggestion?.readOnly,
-            rehearsal: suggestion?.rehearsal,
-          }))
+          !prompt ||
+          modelActionsBlocked ||
+          unconfigured ||
+          !(await dispatchIntent({ focus: activeFocus, prompt }))
         )
           throw new MessageNotSentError();
       },
