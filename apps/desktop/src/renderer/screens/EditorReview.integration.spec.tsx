@@ -21,7 +21,7 @@ import {
 } from '../../../tests/editorScreenFixture';
 import { pendingAssumptionsOf } from '@evidence/model-core';
 import type { DomainModelDocument } from '@evidence/schema';
-import { loadStorySnapshot } from '@evidence/runtime';
+import { loadStorySnapshot, previewDelivery } from '@evidence/runtime';
 import {
   commodityRfpRoot,
   directOrderId,
@@ -30,6 +30,7 @@ import {
   loadStoryLensScenario,
   paymentDecisionId,
   paymentDisputeId,
+  storyLensPreviewDraft,
 } from '../../../tests/fixtures/storyLensCutover';
 
 const rootPath = '/models/procurement';
@@ -118,6 +119,7 @@ async function setup(
     configured?: boolean;
     prepare?: (document: DomainModelDocument) => void;
     readOnly?: boolean;
+    projectGap?: boolean;
     scenario?: Parameters<typeof loadStoryLensScenario>[0];
   } = {},
 ) {
@@ -135,6 +137,16 @@ async function setup(
     })),
     snapshotId: crypto.randomUUID(),
   });
+  if (options.projectGap) {
+    api.projects.deliveryLivePreview = async (input) => ({
+      success: true,
+      analysis: await previewDelivery({
+        ...input,
+        rootPath: commodityRfpRoot,
+        document: storyLensPreviewDraft('combined', input.document),
+      }),
+    });
+  }
   if (options.readOnly) {
     const request = api.projects.request;
     vi.spyOn(api.projects, 'request').mockImplementation(
@@ -735,6 +747,64 @@ it('I4 records a step question locally and verifies it without writing or sendin
   expect(list.getByText(/第 2 步 · 已核实/)).toBeVisible();
   expect(api.calls.prompt).toHaveLength(0);
   expect(api.calls.persistence).toHaveLength(0);
+});
+
+it('projects the combined invoice gap and only submits its scoped draft on user action', async () => {
+  const { api, document } = await setup({
+    scenario: 'combined',
+    projectGap: true,
+  });
+  const preview = vi.spyOn(api.projects, 'deliveryLivePreview');
+  fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
+  const delivery = () =>
+    within(screen.getByRole('dialog', { name: '交付中心' }));
+  await screen.findByRole('dialog', { name: '交付中心' });
+  fireEvent.click(
+    delivery().getByRole('button', { name: '交付前检查', exact: true }),
+  );
+  const gap = async () => {
+    const action = await delivery().findByRole('button', {
+      name: 'AI 补全示例单据',
+    });
+    const row = action.closest('li')!;
+    expect(row).toHaveTextContent('「直接签约」第 7 步的「电子发票号码」');
+    return within(row);
+  };
+  const row = await gap();
+  fireEvent.click(row.getByRole('button', { name: 'AI 补全示例单据' }));
+  const composer = screen.getByRole('textbox', { name: '业务场景' });
+  await waitFor(() =>
+    expect(composer).toHaveDisplayValue(/direct-order#issued/),
+  );
+  expect(api.calls.prompt).toHaveLength(0);
+  expect(api.agentMock.liveModel()?.document).toEqual(document);
+
+  fireEvent.keyDown(composer, { key: 'Enter' });
+  await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
+  expect(api.calls.prompt[0]).toMatchObject({
+    text: expect.stringContaining('电子发票号码'),
+    focus: { rehearsal: { flowId: directOrderId, fromStep: 7, toStep: 7 } },
+  });
+  expect(api.agentMock.liveModel()?.document).toEqual(document);
+  expect(api.calls.persistence).toHaveLength(0);
+
+  fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
+  const recheck = await screen.findByRole('button', { name: '重新检查' });
+  await waitFor(() => expect(recheck).toBeEnabled());
+  const checked = preview.mock.calls.length;
+  const sensorChecks = api.calls.triggerSensors.length;
+  const { revision } = api.agentMock.liveModel()!;
+  fireEvent.click(recheck);
+  expect(api.calls.triggerSensors.slice(sensorChecks)).toEqual([rootPath]);
+  await waitFor(() =>
+    expect(preview.mock.calls.length).toBeGreaterThan(checked),
+  );
+  expect(preview).toHaveBeenLastCalledWith(
+    expect.objectContaining({ rootPath, document, revision }),
+  );
+  expect(
+    (await gap()).getByRole('button', { name: 'AI 补全示例单据' }),
+  ).toBeVisible();
 });
 
 it('I4 binds a field question only when the user opens that explicit field', async () => {
