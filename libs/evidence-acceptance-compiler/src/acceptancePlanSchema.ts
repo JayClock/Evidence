@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AttributeSourceSchema, workspaceConfigSchema } from '@evidence/schema';
+import { contractDigestSchema as digest } from './contractJson.js';
 import {
   name,
   suiteFlowSchema,
@@ -12,7 +13,6 @@ export const acceptancePlanVersion = 1;
 export const acceptancePlanSchemaId =
   'https://jayclock.dev/evidence/acceptance-plan/v1.schema.json';
 
-const digest = z.string().regex(/^sha256:[0-9a-f]{64}$/);
 const sourceFields = {
   modelId: name,
   modelDigest: digest,

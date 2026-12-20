@@ -18,6 +18,7 @@ export { buildDeliveryRoutes } from './projection/routes.js';
 export { numericConstraints } from './openapi/numericConstraints.js';
 export { fieldFor } from '@evidence/fulfillment';
 export type { DeliveryField } from './projection/routes.js';
+export type { EvidenceApiSnapshot } from './types.js';
 
 export {
   buildDeliveryContract,
@@ -44,6 +45,11 @@ export {
   type DeliveryFuzzReadiness,
 } from './projection/deliveryMeta.js';
 export type { DeliveryContract } from './openapi/contractBuilder.js';
+export {
+  excerptOpenApiOperation,
+  openApiOperationPointer,
+} from './openapi/operationExcerpt.js';
+export { allowedCallerRoleRefs } from './projection/addressing.js';
 
 export {
   buildApiNetwork,

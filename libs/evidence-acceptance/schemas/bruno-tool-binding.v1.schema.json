@@ -1,0 +1,410 @@
+{
+  "$id": "https://jayclock.dev/evidence/bruno-tool-binding/v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "BrunoToolBinding"
+    },
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "workspace"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "live"
+            },
+            "generation": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "generation",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "published"
+            },
+            "artifactDigest": {
+              "$ref": "#/$defs/__schema1"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "artifactDigest"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "planDigest": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "cwd": {
+          "type": "string",
+          "const": ".evidence/acceptance"
+        },
+        "cwdBase": {
+          "type": "string",
+          "const": "project-root"
+        },
+        "requestFileBase": {
+          "type": "string",
+          "const": "collection-root"
+        },
+        "environment": {
+          "type": "string",
+          "const": "test"
+        },
+        "environmentFile": {
+          "type": "string",
+          "const": "environments/test.bru"
+        },
+        "environmentPlaceholders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema2"
+          }
+        },
+        "isolation": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema2"
+          }
+        },
+        "gates": {
+          "type": "object",
+          "properties": {
+            "smoke": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "happy": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "ruleCounterexamples": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "full": {
+              "$ref": "#/$defs/__schema3"
+            }
+          },
+          "required": [
+            "smoke",
+            "happy",
+            "ruleCounterexamples",
+            "full"
+          ],
+          "additionalProperties": false
+        },
+        "flows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "flowId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "smoke",
+                  "happy",
+                  "rule_counterexample",
+                  "derived_negative"
+                ]
+              },
+              "entry": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "const": "native-only"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "const": "available"
+                      },
+                      "folder": {
+                        "$ref": "#/$defs/__schema4"
+                      },
+                      "requestFiles": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/__schema5"
+                        },
+                        "description": "Ordered request filenames in the flow folder"
+                      },
+                      "configFiles": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/__schema4"
+                        }
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "folder",
+                      "requestFiles",
+                      "configFiles"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "steps": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema6"
+                }
+              }
+            },
+            "required": [
+              "flowId",
+              "tier",
+              "entry",
+              "steps"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "planDigest",
+        "cwd",
+        "cwdBase",
+        "requestFileBase",
+        "environment",
+        "environmentFile",
+        "environmentPlaceholders",
+        "isolation",
+        "limitations",
+        "gates",
+        "flows"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "schemaVersion",
+    "source",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "__schema2": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema3": {
+      "type": "object",
+      "properties": {
+        "flowCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "requestCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "command": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/__schema2"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "flowCount",
+        "requestCount",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "__schema4": {
+      "type": "string",
+      "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[a-zA-Z0-9_%-][a-zA-Z0-9_.%-]*(?:\\/[a-zA-Z0-9_%-][a-zA-Z0-9_.%-]*)*$"
+    },
+    "__schema5": {
+      "type": "string",
+      "pattern": "^\\d{3,}-[a-z0-9_-]+\\.bru$"
+    },
+    "__schema6": {
+      "type": "object",
+      "properties": {
+        "occurrenceId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "routeId": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "operationId": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "GET",
+            "POST",
+            "PATCH",
+            "PUT",
+            "DELETE"
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "negativeOf": {
+          "type": "object",
+          "properties": {
+            "flowId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "occurrenceId": {
+              "$ref": "#/$defs/__schema0"
+            }
+          },
+          "required": [
+            "flowId",
+            "occurrenceId"
+          ],
+          "additionalProperties": false
+        },
+        "obligations": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "unsupported": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "requestCount": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "occurrenceId",
+        "routeId",
+        "operationId",
+        "method",
+        "path",
+        "obligations",
+        "unsupported"
+      ],
+      "additionalProperties": false
+    },
+    "__schema7": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

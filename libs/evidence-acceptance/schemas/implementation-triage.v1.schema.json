@@ -1,0 +1,105 @@
+{
+  "$id": "https://jayclock.dev/evidence/implementation-triage/v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "ImplementationTriage"
+    },
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "publication"
+        },
+        "modelId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "modelDigest": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "policyDigest": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "planDigest": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "kind",
+        "modelId",
+        "modelDigest",
+        "policyDigest",
+        "planDigest"
+      ],
+      "additionalProperties": false
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "symptom": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "cause": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "fix": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "retest": {
+                "$ref": "#/$defs/__schema0"
+              }
+            },
+            "required": [
+              "id",
+              "symptom",
+              "cause",
+              "fix",
+              "retest"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "lookup": {
+          "$ref": "#/$defs/__schema0"
+        }
+      },
+      "required": [
+        "cases",
+        "lookup"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "schemaVersion",
+    "source",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

@@ -26,6 +26,9 @@ export type {
 export { projectCompiledExample } from './compiledExamples.js';
 export {
   AcceptancePlanError,
+  acceptanceObligationId,
+  acceptanceObligationOccurrence,
+  acceptanceObligationPrefix,
   acceptancePlanDigest,
   buildAcceptancePlan,
   compileAcceptancePlan,
@@ -40,6 +43,7 @@ export {
   acceptancePlanKind,
   acceptancePlanSchemaId,
   acceptancePlanVersion,
+  acceptancePlanSchema,
   generateAcceptancePlanSchema,
   type AcceptanceObligation,
   type AcceptancePlan,
@@ -74,3 +78,40 @@ export type {
   AcceptanceStep,
   DomainSeed,
 } from './types.js';
+export {
+  contractDigestSchema,
+  generateContractSchema,
+  readVersionedContract,
+} from './contractJson.js';
+export {
+  generateImplementationSliceSchema,
+  implementationOccurrenceKey,
+  implementationDerivedPrefixSchema,
+  implementationOccurrenceSchema,
+  implementationPrefixCheckSchema,
+  implementationPrefixObligations,
+  implementationSemanticDigest,
+  implementationSliceKey,
+  implementationSliceKeySchema,
+  implementationSliceSchema,
+  implementationSourceLocationSchema,
+  implementationSeedSchema,
+  validateImplementationSlice,
+  type ImplementationCase,
+  type ImplementationOccurrence,
+  type ImplementationOperation,
+  type ImplementationSeed,
+  type ImplementationSlice,
+} from './implementationSliceSchema.js';
+export {
+  implementationBatches,
+  type ImplementationBatch,
+} from './implementationDependencies.js';
+export {
+  buildImplementationContext,
+  readImplementationContext,
+  type ImplementationContext,
+  type ImplementationContextInput,
+  type ImplementationContextMatch,
+  type ImplementationTarget,
+} from './implementationSlices.js';

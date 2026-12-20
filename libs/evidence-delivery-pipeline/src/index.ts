@@ -11,6 +11,7 @@ export {
   compileWorkspaceStoryContext,
   renderDeliverables,
   projectDeliverables,
+  projectWorkspaceImplementation,
 } from './renderDeliverables.js';
 export {
   commitWorkspaceDeliverables,

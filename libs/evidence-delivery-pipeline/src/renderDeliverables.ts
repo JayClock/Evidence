@@ -27,11 +27,17 @@ import {
 } from '@evidence/api';
 import {
   compileAcceptancePlan,
+  buildImplementationContext,
   projectAcceptanceTests,
   projectCompiledExample,
+  readCompiledAcceptancePlan,
   type AcceptanceSnapshot,
 } from '@evidence/acceptance-compiler';
-import { indexPaths, renderCompiledAcceptancePlan } from '@evidence/acceptance';
+import {
+  indexPaths,
+  projectImplementationArtifacts,
+  renderCompiledAcceptancePlan,
+} from '@evidence/acceptance';
 import {
   renderAgentsEntryBlock,
   renderWorkspaceIndex,
@@ -134,6 +140,28 @@ export async function projectDeliverables(
         )
       : undefined;
   return { projection, compiledAcceptance, delivery, contract, split };
+}
+
+/** Explicit versioned contract projection for live queries and staged publication consumers. */
+export async function projectWorkspaceImplementation(
+  model: DomainModelDocument,
+  options: Pick<ProjectionOptions, 'effectiveConfig' | 'acceptanceSource'> & {
+    publication?: boolean;
+  } = {},
+) {
+  const { compiledAcceptance, delivery } = await projectDeliverables(model, {
+    ...options,
+    openapi: false,
+    tests: true,
+  });
+  const { plan } = readCompiledAcceptancePlan(compiledAcceptance!);
+  const input = { model, delivery, plan };
+  return options.publication
+    ? {
+        kind: 'publication' as const,
+        artifacts: projectImplementationArtifacts(input),
+      }
+    : { kind: 'live' as const, context: buildImplementationContext(input) };
 }
 
 /** Compile everything before the caller atomically publishes a single output tree. */

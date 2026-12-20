@@ -12,6 +12,7 @@ import { suiteManifest, validateSuiteManifest } from '../suite/schema.js';
 import { validatePlanOpenApi } from '../suite/planOpenApi.js';
 import { compactCanonicalJson } from '@evidence/schema';
 import { layoutBrunoFlows, renderBruno } from './bruno/brunoRenderer.js';
+import { brunoProjectionOf } from './bruno/brunoProjection.js';
 import {
   renderBrunoContractIndex,
   type BrunoIndexContext,
@@ -170,31 +171,7 @@ function renderSuiteFiles(
   indexContext: BrunoIndexContext | undefined,
   cacheProjection = projection,
 ): Record<string, string> {
-  // Replay and races still need the native runner. Bruno uses two ordered GETs.
-  const brunoProjection = {
-    ...projection,
-    flows: projection.flows
-      .filter(
-        ({ steps }) =>
-          !steps.some((step) => step.idempotencyMode || step.raceCount),
-      )
-      .map((flow) => ({
-        ...flow,
-        steps: flow.steps.flatMap((step) =>
-          step.conditionalGet
-            ? [
-                {
-                  ...step,
-                  ref: `${step.ref}#initial`,
-                  conditionalGet: undefined,
-                  status: 200,
-                },
-                step,
-              ]
-            : [step],
-        ),
-      })),
-  };
+  const brunoProjection = brunoProjectionOf(projection);
   const layout = layoutBrunoFlows(brunoProjection.flows);
   const brunoFiles = renderBruno(
     brunoProjection,

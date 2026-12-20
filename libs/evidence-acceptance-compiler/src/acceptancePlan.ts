@@ -5,7 +5,6 @@ import {
   DEFAULT_WORKSPACE_CONFIG,
   escapeJsonPointerSegment,
   equalJsonData,
-  isJsonValue,
   isRecord,
   problemTypeUri,
   workspaceConfigSchema,
@@ -27,6 +26,7 @@ import {
 import { validateSuiteReferences } from './suiteProtocol.js';
 import { matchesNegativeExecution } from './negativePlanBindings.js';
 import { openApiResponseDigests } from './openApiResponses.js';
+import { requireContractJson } from './contractJson.js';
 import type {
   AcceptanceProjection,
   SuiteProjection,
@@ -52,41 +52,12 @@ export class AcceptancePlanError extends Error {
 
 /** Only the internal compiler may use undefined for an absent object field. */
 function assertJson(value: unknown, allowAbsentFields = false): void {
-  const ancestors = new Set<object>();
-  const invalid = () =>
-    new AcceptancePlanError('SHAPE', 'Expected finite, acyclic JSON data');
-  function check(item: unknown): void {
-    if (item === null || typeof item !== 'object') {
-      if (!isJsonValue(item)) throw invalid();
-      return;
-    }
-    const array = Array.isArray(item);
-    const prototype = Object.getPrototypeOf(item);
-    const keys = Reflect.ownKeys(item);
-    if (
-      ancestors.has(item) ||
-      (array
-        ? prototype !== Array.prototype || keys.length !== item.length + 1
-        : prototype !== Object.prototype && prototype !== null)
-    )
-      throw invalid();
-    ancestors.add(item);
-    for (const key of keys) {
-      if (array && key === 'length') continue;
-      const property = Object.getOwnPropertyDescriptor(item, key)!;
-      if (
-        typeof key !== 'string' ||
-        !property.enumerable ||
-        !Object.hasOwn(property, 'value') ||
-        (array && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= item.length))
-      )
-        throw invalid();
-      if (!array && allowAbsentFields && property.value === undefined) continue;
-      check(property.value);
-    }
-    ancestors.delete(item);
-  }
-  check(value);
+  requireContractJson(
+    value,
+    () =>
+      new AcceptancePlanError('SHAPE', 'Expected finite, acyclic JSON data'),
+    allowAbsentFields,
+  );
 }
 
 function policyDigest(
@@ -137,6 +108,41 @@ function pointerOf(path: string): string {
     .join('');
 }
 
+export function acceptanceObligationPrefix(
+  flowId: string,
+  occurrenceId: string,
+): string {
+  return `${encodeURIComponent(flowId)}/${encodeURIComponent(occurrenceId)}/`;
+}
+
+export function acceptanceObligationId(
+  flowId: string,
+  occurrenceId: string,
+  { kind, target }: Pick<AcceptanceObligation['assertion'], 'kind' | 'target'>,
+): string {
+  return (
+    acceptanceObligationPrefix(flowId, occurrenceId) +
+    encodeURIComponent(kind) +
+    (target === undefined ? '' : `/${encodeURIComponent(target)}`)
+  );
+}
+
+export function acceptanceObligationOccurrence(id: string) {
+  const separator = id.indexOf('/');
+  const end = id.indexOf('/', separator + 1);
+  if (separator <= 0 || end <= separator + 1 || end === id.length - 1)
+    return undefined;
+  try {
+    const flowId = decodeURIComponent(id.slice(0, separator));
+    const occurrenceId = decodeURIComponent(id.slice(separator + 1, end));
+    if (!id.startsWith(acceptanceObligationPrefix(flowId, occurrenceId)))
+      return undefined;
+    return { flowId, occurrenceId, suffix: id.slice(end + 1) };
+  } catch {
+    return undefined;
+  }
+}
+
 function obligationsOf(
   flow: Pick<AcceptancePlanFlow, 'id' | 'derivation' | 'counterexample'>,
   step: AcceptancePlanStep,
@@ -160,16 +166,11 @@ function obligationsOf(
     target?: string,
     field?: AcceptanceObligation['origin']['field'],
   ) {
-    const obligationId = [
-      flow.id,
-      occurrenceId,
-      kind,
-      ...(target === undefined ? [] : [target]),
-    ]
-      .map(encodeURIComponent)
-      .join('/');
     rows.push({
-      obligationId,
+      obligationId: acceptanceObligationId(flow.id, occurrenceId, {
+        kind,
+        target,
+      }),
       flowId: flow.id,
       occurrenceId,
       operationId: route.operationId,

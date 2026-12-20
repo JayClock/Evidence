@@ -17,8 +17,12 @@ import {
   writeWorkspaceConfig,
 } from '@evidence/model-io';
 import { createEmptyDomainModel, type Assumption } from '@evidence/schema';
-import { parseSuite } from '@evidence/acceptance';
-import { projectDeliverables } from './renderDeliverables.js';
+import { parseSuite, readPublishedImplementation } from '@evidence/acceptance';
+import { readImplementationContext } from '@evidence/acceptance-compiler';
+import {
+  projectDeliverables,
+  projectWorkspaceImplementation,
+} from './renderDeliverables.js';
 import {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,
@@ -40,6 +44,56 @@ const readFixture = () =>
       '../../evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
     ),
   );
+
+it('exposes the versioned implementation projection to both readers without publishing workspace files', async () => {
+  const { document } = await readFixture();
+  const live = await projectWorkspaceImplementation(document, {
+    acceptanceSource: { kind: 'live', generation: 'test-session', revision: 7 },
+  });
+  const staged = await projectWorkspaceImplementation(document, {
+    publication: true,
+  });
+  if (live.kind !== 'live' || staged.kind !== 'publication')
+    throw new Error('expected distinct reader entry points');
+  expect(live.context.source).toMatchObject({
+    kind: 'live',
+    generation: 'test-session',
+    revision: 7,
+  });
+  const authored = live.context.slices.find(({ data }) => data.firstCase)!;
+  const target = authored.data.firstCase!;
+  const { slice } = readImplementationContext(live.context, target);
+  const { bindings, ...published } = readPublishedImplementation(
+    { readImplementation: (file) => staged.artifacts.files[file] },
+    target,
+  );
+  expect(published).toEqual(slice);
+  expect(bindings.bruno.cases).toContainEqual(
+    expect.objectContaining({ binding: expect.objectContaining(target) }),
+  );
+  expect(await readdir(workspace.root)).toEqual([]);
+});
+
+it('represents an empty selected implementation scope explicitly', async () => {
+  const staged = await projectWorkspaceImplementation(
+    createEmptyDomainModel(),
+    { publication: true },
+  );
+  if (staged.kind !== 'publication')
+    throw new Error('expected a staged manifest');
+  expect(staged.artifacts.manifest.data).toMatchObject({
+    slices: [],
+    emptyReason: expect.any(String),
+    bruno: {
+      gates: { full: { flowCount: 0, requestCount: 0, command: null } },
+    },
+  });
+  expect(
+    Object.keys(staged.artifacts.files).some((file) =>
+      file.startsWith('slices/'),
+    ),
+  ).toBe(false);
+});
 
 it('checks revision currency before writing any artifacts', async () => {
   const { document } = await readFixture();

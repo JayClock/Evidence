@@ -1,0 +1,2204 @@
+{
+  "$id": "https://jayclock.dev/evidence/published-implementation-slice/v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "ImplementationSlice"
+    },
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "model"
+        },
+        "modelId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "contentDigest": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "policyDigest": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "kind",
+        "modelId",
+        "contentDigest",
+        "policyDigest"
+      ],
+      "additionalProperties": false
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "sliceKey": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "identity": {
+          "type": "object",
+          "properties": {
+            "contextRef": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "capabilityRef": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write"
+              ]
+            }
+          },
+          "required": [
+            "contextRef",
+            "capabilityRef",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "summary": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "entityRefs": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema2"
+          }
+        },
+        "operations": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema4"
+          }
+        },
+        "supportingReads": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema4"
+          }
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "flowId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "occurrenceId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "smoke",
+                  "happy",
+                  "rule_counterexample",
+                  "derived_negative"
+                ]
+              },
+              "origin": {
+                "type": "string",
+                "enum": [
+                  "authored",
+                  "derived",
+                  "rule_counterexample"
+                ]
+              },
+              "parentFlowId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "initialCredentials": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "roleRef": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "actorSlot": {
+                      "type": "string",
+                      "enum": [
+                        "primary",
+                        "foreign"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "roleRef",
+                    "actorSlot"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "step": {
+                "type": "object",
+                "properties": {
+                  "stepKind": {
+                    "type": "string",
+                    "enum": [
+                      "domain_read",
+                      "aggregate_read",
+                      "domain_write"
+                    ]
+                  },
+                  "ifMatchFrom": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "staleIfMatch": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "singletonLocation": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "seedFallbackPath": {
+                    "$ref": "#/$defs/__schema6"
+                  },
+                  "expectedAllow": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "instanceLabel": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "contextRef": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "navigation": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "entry"
+                          },
+                          "path": {
+                            "type": "string",
+                            "pattern": "^\\/(?![/\\\\])[^\\\\#]*$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "path"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "follow-location"
+                          },
+                          "fromStepRef": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "fromStepRef"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "follow-hal"
+                          },
+                          "fromStepRef": {
+                            "$ref": "#/$defs/__schema0"
+                          },
+                          "rel": {
+                            "$ref": "#/$defs/__schema0"
+                          },
+                          "name": {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "fromStepRef",
+                          "rel"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "dependencies": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "route": {
+                    "type": "object",
+                    "properties": {
+                      "method": {
+                        "$ref": "#/$defs/__schema5"
+                      },
+                      "path": {
+                        "$ref": "#/$defs/__schema6"
+                      },
+                      "operationId": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "requiresAuth": {
+                        "type": "boolean"
+                      },
+                      "cacheContract": {
+                        "$ref": "#/$defs/__schema11"
+                      },
+                      "idempotencyHeader": {
+                        "$ref": "#/$defs/__schema12"
+                      },
+                      "id": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "itemPath": {
+                        "$ref": "#/$defs/__schema6"
+                      },
+                      "entityRef": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "parameterEntityRefs": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "$ref": "#/$defs/__schema0"
+                        }
+                      }
+                    },
+                    "required": [
+                      "method",
+                      "path",
+                      "operationId",
+                      "id",
+                      "itemPath",
+                      "parameterEntityRefs"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "asOf": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "actingRoleRef": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "actorSlot": {
+                    "type": "string",
+                    "enum": [
+                      "primary",
+                      "foreign"
+                    ]
+                  },
+                  "omitAuth": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "idempotencyMode": {
+                    "type": "string",
+                    "enum": [
+                      "replay",
+                      "conflict"
+                    ]
+                  },
+                  "idempotencyInitialStatus": {
+                    "type": "number",
+                    "enum": [
+                      201,
+                      202
+                    ]
+                  },
+                  "idempotencyConflictInputs": {
+                    "$ref": "#/$defs/__schema13"
+                  },
+                  "conditionalGet": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "raceCount": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 16
+                  },
+                  "status": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 599
+                  },
+                  "requiresLocation": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "generatedId": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "requiredLinkRels": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "forbiddenLinkRels": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "asyncPoll": {
+                    "type": "object",
+                    "properties": {
+                      "maxAttempts": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1000
+                      },
+                      "intervalMs": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                      },
+                      "requiredLinkRels": {
+                        "$ref": "#/$defs/__schema15"
+                      },
+                      "forbiddenLinkRels": {
+                        "$ref": "#/$defs/__schema16"
+                      },
+                      "results": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "$ref": "#/$defs/__schema0"
+                            },
+                            "afterStepRef": {
+                              "$ref": "#/$defs/__schema0"
+                            },
+                            "parameters": {
+                              "$ref": "#/$defs/__schema17"
+                            },
+                            "readerRoleRef": {
+                              "$ref": "#/$defs/__schema0"
+                            },
+                            "omitAuth": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "afterStepRef",
+                            "parameters",
+                            "readerRoleRef"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "omitAuth": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "maxAttempts",
+                      "intervalMs",
+                      "requiredLinkRels",
+                      "results"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "inputs": {
+                    "$ref": "#/$defs/__schema13"
+                  },
+                  "assertions": {
+                    "$ref": "#/$defs/__schema13"
+                  },
+                  "capabilityResults": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ok": {
+                              "type": "boolean",
+                              "const": true
+                            },
+                            "outputs": {
+                              "$ref": "#/$defs/__schema13"
+                            }
+                          },
+                          "required": [
+                            "ok",
+                            "outputs"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ok": {
+                              "type": "boolean",
+                              "const": false
+                            },
+                            "errorCode": {
+                              "$ref": "#/$defs/__schema0"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "ok",
+                            "errorCode"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "responseSchemaRef": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "parameters": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "captures": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "occurrenceId": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "provenance": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "$ref": "#/$defs/__schema18"
+                      },
+                      "storyId": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "stepRef": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "sourceKind": {
+                        "$ref": "#/$defs/__schema19"
+                      },
+                      "journeyId": {
+                        "$ref": "#/$defs/__schema20"
+                      },
+                      "prerequisiteAlias": {
+                        "$ref": "#/$defs/__schema21"
+                      },
+                      "callStack": {
+                        "$ref": "#/$defs/__schema22"
+                      },
+                      "purpose": {
+                        "$ref": "#/$defs/__schema23"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "storyId",
+                      "stepRef"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "fields": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema24"
+                    }
+                  }
+                },
+                "required": [
+                  "contextRef",
+                  "navigation",
+                  "dependencies",
+                  "route",
+                  "asOf",
+                  "actingRoleRef",
+                  "status",
+                  "requiredLinkRels",
+                  "inputs",
+                  "assertions",
+                  "parameters",
+                  "captures",
+                  "occurrenceId",
+                  "provenance"
+                ],
+                "additionalProperties": false
+              },
+              "obligations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "obligationId": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "flowId": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "occurrenceId": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "operationId": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "requires": {
+                      "$ref": "#/$defs/__schema27"
+                    },
+                    "assertion": {
+                      "$ref": "#/$defs/__schema29"
+                    },
+                    "origin": {
+                      "$ref": "#/$defs/__schema31"
+                    }
+                  },
+                  "required": [
+                    "obligationId",
+                    "flowId",
+                    "occurrenceId",
+                    "operationId",
+                    "requires",
+                    "assertion",
+                    "origin"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "calculations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ruleRef": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "field": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "display": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "ruleRef",
+                    "field",
+                    "display"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "dependsOn": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema2"
+                }
+              },
+              "seeds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "entityRef": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "path": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/__schema6"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "dependsOn": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    "values": {
+                      "$ref": "#/$defs/__schema13"
+                    },
+                    "captures": {
+                      "$ref": "#/$defs/__schema17"
+                    },
+                    "flowId": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "instanceId": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "entityRef",
+                    "path",
+                    "dependsOn",
+                    "values",
+                    "captures",
+                    "flowId",
+                    "instanceId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "negativeOf": {
+                "$ref": "#/$defs/__schema32"
+              },
+              "derivation": {
+                "type": "object",
+                "properties": {
+                  "rule": {
+                    "type": "string",
+                    "enum": [
+                      "domain.before_write",
+                      "domain.on_write",
+                      "request.preconditionFailed",
+                      "resource.missing",
+                      "method.notAllowed",
+                      "auth.forbidden_role",
+                      "auth.unauthenticated",
+                      "auth.foreign_instance",
+                      "idempotency.replay",
+                      "idempotency.conflict",
+                      "cache.conditional_get",
+                      "concurrency.singleton_race",
+                      "input.missing_required",
+                      "input.forbidden_field",
+                      "state.duplicate_singleton",
+                      "state.breach_not_open",
+                      "state.deadline_expired",
+                      "capability.error"
+                    ]
+                  },
+                  "sourceFlowId": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "sourceStepRef": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "distinguishingKey": {
+                    "$ref": "#/$defs/__schema0"
+                  }
+                },
+                "required": [
+                  "rule",
+                  "sourceFlowId",
+                  "sourceStepRef",
+                  "distinguishingKey"
+                ],
+                "additionalProperties": false
+              },
+              "counterexample": {
+                "type": "object",
+                "properties": {
+                  "ruleRef": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "counterexampleId": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "title": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "sourceFlowId": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "sourceStepRef": {
+                    "$ref": "#/$defs/__schema0"
+                  }
+                },
+                "required": [
+                  "ruleRef",
+                  "counterexampleId",
+                  "title",
+                  "sourceFlowId",
+                  "sourceStepRef"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "flowId",
+              "occurrenceId",
+              "tier",
+              "origin",
+              "initialCredentials",
+              "step",
+              "obligations",
+              "calculations",
+              "dependsOn",
+              "seeds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "derivedPrefixes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "flowId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "occurrenceId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "routeId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "failureOccurrenceId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "checkRefs": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema33"
+                }
+              }
+            },
+            "required": [
+              "flowId",
+              "occurrenceId",
+              "routeId",
+              "failureOccurrenceId",
+              "checkRefs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "prefixChecks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "assertion": {
+                "$ref": "#/$defs/__schema29"
+              },
+              "origin": {
+                "$ref": "#/$defs/__schema31"
+              },
+              "requires": {
+                "$ref": "#/$defs/__schema27"
+              }
+            },
+            "required": [
+              "assertion",
+              "origin",
+              "requires"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "firstCase": {
+          "$ref": "#/$defs/__schema32"
+        },
+        "coverage": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "const": "exercised"
+                },
+                "unexercisedRouteIds": {
+                  "$ref": "#/$defs/__schema3"
+                }
+              },
+              "required": [
+                "status",
+                "unexercisedRouteIds"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "const": "unexercised"
+                },
+                "unexercisedRouteIds": {
+                  "$ref": "#/$defs/__schema3"
+                },
+                "reason": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              },
+              "required": [
+                "status",
+                "unexercisedRouteIds",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "pattern": "^(?:[a-z0-9_-][a-z0-9_.-]*\\/)+[a-z0-9_-][a-z0-9_.-]*\\.json$"
+                  },
+                  "pointer": {
+                    "type": "string",
+                    "pattern": "^#(?:\\/(?:[^~#]|~[01])*)?$"
+                  }
+                },
+                "required": [
+                  "file",
+                  "pointer"
+                ],
+                "additionalProperties": false
+              },
+              "definition": {
+                "$ref": "#/$defs/__schema7"
+              },
+              "reads": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "entityRef": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "attribute": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "binding": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "entityRef",
+                    "attribute",
+                    "binding"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "unknownReads": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "alias": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "entityId": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "alias"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "source",
+              "definition",
+              "reads",
+              "unknownReads"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "navigation": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sourceRouteId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "rel": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "targetRouteId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "targetSliceKey": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "hrefTemplate": {
+                "$ref": "#/$defs/__schema0"
+              }
+            },
+            "required": [
+              "sourceRouteId",
+              "rel",
+              "targetRouteId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "asyncSeams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema7"
+          }
+        },
+        "variationPoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema7"
+          }
+        },
+        "skippedDerivations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rule": {
+                "type": "string",
+                "enum": [
+                  "domain.before_write",
+                  "domain.on_write",
+                  "request.preconditionFailed",
+                  "resource.missing",
+                  "method.notAllowed",
+                  "auth.forbidden_role",
+                  "auth.unauthenticated",
+                  "auth.foreign_instance",
+                  "idempotency.replay",
+                  "idempotency.conflict",
+                  "cache.conditional_get",
+                  "concurrency.singleton_race",
+                  "input.missing_required",
+                  "input.forbidden_field",
+                  "state.duplicate_singleton",
+                  "state.breach_not_open",
+                  "state.deadline_expired",
+                  "capability.error"
+                ]
+              },
+              "sourceFlowId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "sourceStepRef": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "reason": {
+                "$ref": "#/$defs/__schema0"
+              }
+            },
+            "required": [
+              "rule",
+              "sourceFlowId",
+              "sourceStepRef",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "sliceKey",
+        "identity",
+        "summary",
+        "entityRefs",
+        "dependsOn",
+        "operations",
+        "supportingReads",
+        "cases",
+        "derivedPrefixes",
+        "prefixChecks",
+        "coverage",
+        "rules",
+        "navigation",
+        "asyncSeams",
+        "variationPoints",
+        "skippedDerivations"
+      ],
+      "additionalProperties": false
+    },
+    "bindings": {
+      "type": "object",
+      "properties": {
+        "bruno": {
+          "type": "object",
+          "properties": {
+            "cwd": {
+              "type": "string",
+              "const": ".evidence/acceptance"
+            },
+            "cwdBase": {
+              "type": "string",
+              "const": "project-root"
+            },
+            "requestFileBase": {
+              "type": "string",
+              "const": "collection-root"
+            },
+            "environment": {
+              "type": "string",
+              "const": "test"
+            },
+            "flows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "flowId": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "tier": {
+                    "type": "string",
+                    "enum": [
+                      "smoke",
+                      "happy",
+                      "rule_counterexample",
+                      "derived_negative"
+                    ]
+                  },
+                  "entry": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": "string",
+                            "const": "native-only"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": "string",
+                            "const": "available"
+                          },
+                          "folder": {
+                            "$ref": "#/$defs/__schema34"
+                          },
+                          "requestFiles": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/$defs/__schema35"
+                            },
+                            "description": "Ordered request filenames in the flow folder"
+                          },
+                          "configFiles": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/$defs/__schema34"
+                            }
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "folder",
+                          "requestFiles",
+                          "configFiles"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "steps": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema36"
+                    }
+                  }
+                },
+                "required": [
+                  "flowId",
+                  "tier",
+                  "entry",
+                  "steps"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "cases": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "binding": {
+                    "$ref": "#/$defs/__schema39"
+                  },
+                  "detailReads": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema39"
+                    }
+                  }
+                },
+                "required": [
+                  "binding",
+                  "detailReads"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "negatives": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema39"
+              }
+            },
+            "prefixes": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema39"
+              }
+            },
+            "prefixCommands": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/__schema41"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/__schema41"
+              },
+              "description": "Copyable commands from the project root, keyed by the JSON-encoded [flowId, occurrenceId] pair"
+            },
+            "firstEntry": {
+              "$ref": "#/$defs/__schema32"
+            },
+            "noEntryReason": {
+              "$ref": "#/$defs/__schema41"
+            },
+            "formalAcceptance": {
+              "$ref": "#/$defs/__schema41"
+            }
+          },
+          "required": [
+            "cwd",
+            "cwdBase",
+            "requestFileBase",
+            "environment",
+            "flows",
+            "cases",
+            "negatives",
+            "prefixes",
+            "prefixCommands",
+            "formalAcceptance"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "bruno"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "schemaVersion",
+    "source",
+    "data",
+    "bindings"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "__schema2": {
+      "type": "string",
+      "pattern": "^cap-[a-z0-9-]{1,40}-[0-9a-f]{64}$"
+    },
+    "__schema3": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    },
+    "__schema4": {
+      "type": "object",
+      "properties": {
+        "routeId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "operationId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "method": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "path": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "itemPath": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "pointer": {
+          "type": "string",
+          "pattern": "^#\\/paths\\/"
+        },
+        "operation": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema9"
+          }
+        },
+        "references": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^#\\/"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema10"
+          }
+        },
+        "contextRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "entityRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "purpose": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "allowedRoles": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "contract": {
+          "type": "object",
+          "properties": {
+            "fields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema7"
+              }
+            },
+            "derived": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema7"
+              }
+            },
+            "stamped": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema7"
+              }
+            },
+            "serviceIds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema7"
+              }
+            },
+            "serviceValues": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema7"
+              }
+            },
+            "outputFields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema7"
+              }
+            },
+            "forbiddenFields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "caller",
+                      "derived",
+                      "service-time",
+                      "service-id",
+                      "service-value"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "domainWrite": {
+              "type": "object",
+              "properties": {
+                "rootRef": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "ownerRoleRefs": {
+                  "$ref": "#/$defs/__schema3"
+                },
+                "requiresIfMatch": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "rootRef",
+                "ownerRoleRefs",
+                "requiresIfMatch"
+              ],
+              "additionalProperties": false
+            },
+            "requiresAuth": {
+              "type": "boolean"
+            },
+            "cacheContract": {
+              "$ref": "#/$defs/__schema11"
+            },
+            "idempotencyHeader": {
+              "$ref": "#/$defs/__schema12"
+            },
+            "capabilities": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema7"
+              }
+            },
+            "contractRef": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema0"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "requestRef": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema0"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "confirmationRef": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema0"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "shape": {
+              "type": "string",
+              "enum": [
+                "singleton",
+                "collection"
+              ]
+            },
+            "uniquenessScope": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "parameterEntityRefs": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/__schema0"
+              }
+            },
+            "lineageRefs": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "causalPredecessors": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "channelBasisRef": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "subjectInputs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema7"
+              }
+            },
+            "exposure": {
+              "type": "string",
+              "enum": [
+                "external",
+                "internal"
+              ]
+            },
+            "breachBranch": {
+              "$ref": "#/$defs/__schema7"
+            }
+          },
+          "required": [
+            "fields",
+            "derived",
+            "stamped",
+            "serviceIds",
+            "serviceValues",
+            "outputFields",
+            "forbiddenFields",
+            "capabilities",
+            "contractRef",
+            "requestRef",
+            "confirmationRef",
+            "shape",
+            "parameterEntityRefs",
+            "lineageRefs",
+            "causalPredecessors",
+            "exposure"
+          ],
+          "additionalProperties": false
+        },
+        "canonicalReadRouteId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "activatedByStories": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "exercised",
+            "unexercised"
+          ]
+        }
+      },
+      "required": [
+        "routeId",
+        "operationId",
+        "method",
+        "path",
+        "itemPath",
+        "pointer",
+        "operation",
+        "references",
+        "contextRef",
+        "entityRef",
+        "purpose",
+        "allowedRoles",
+        "contract",
+        "activatedByStories",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "__schema5": {
+      "type": "string",
+      "enum": [
+        "GET",
+        "POST",
+        "PATCH",
+        "PUT",
+        "DELETE"
+      ]
+    },
+    "__schema6": {
+      "type": "string",
+      "pattern": "^\\/(?![/\\\\])[^\\\\?#]*$"
+    },
+    "__schema7": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/__schema8"
+      }
+    },
+    "__schema8": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema8"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema8"
+          }
+        }
+      ]
+    },
+    "__schema9": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema9"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema9"
+          }
+        }
+      ]
+    },
+    "__schema10": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema10"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema10"
+          }
+        }
+      ]
+    },
+    "__schema11": {
+      "type": "object",
+      "properties": {
+        "cacheControl": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "vary": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "supportsEtag": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "cacheControl",
+        "vary",
+        "supportsEtag"
+      ],
+      "additionalProperties": false
+    },
+    "__schema12": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "payloadMismatchStatus": {
+          "type": "number",
+          "enum": [
+            409,
+            422
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "required",
+        "payloadMismatchStatus"
+      ],
+      "additionalProperties": false
+    },
+    "__schema13": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/__schema14"
+      }
+    },
+    "__schema14": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema14"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema14"
+          }
+        }
+      ]
+    },
+    "__schema15": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    },
+    "__schema16": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    },
+    "__schema17": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "__schema18": {
+      "type": "string",
+      "enum": [
+        "story",
+        "aggregate",
+        "read",
+        "fixture"
+      ]
+    },
+    "__schema19": {
+      "type": "string",
+      "enum": [
+        "local",
+        "prerequisite",
+        "fork_prefix",
+        "delegated"
+      ]
+    },
+    "__schema20": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "__schema21": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "__schema22": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "parentStoryId": {
+            "$ref": "#/$defs/__schema0"
+          },
+          "slotStepId": {
+            "$ref": "#/$defs/__schema0"
+          },
+          "roleEntityRef": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "required": [
+          "parentStoryId",
+          "slotStepId",
+          "roleEntityRef"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema23": {
+      "type": "string",
+      "enum": [
+        "preflight",
+        "discovery",
+        "follow-up",
+        "negative"
+      ]
+    },
+    "__schema24": {
+      "type": "object",
+      "properties": {
+        "entityRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "name": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "caller",
+            "derived",
+            "service-time",
+            "service-id",
+            "service-value"
+          ]
+        },
+        "valueType": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "meaning": {
+          "type": "string"
+        },
+        "source": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "fact"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reference"
+                },
+                "entityRef": {
+                  "$ref": "#/$defs/__schema25"
+                },
+                "attribute": {
+                  "$ref": "#/$defs/__schema26"
+                }
+              },
+              "required": [
+                "kind",
+                "entityRef",
+                "attribute"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "capability-output"
+                },
+                "roleRef": {
+                  "$ref": "#/$defs/__schema25"
+                },
+                "operation": {
+                  "$ref": "#/$defs/__schema26"
+                },
+                "output": {
+                  "$ref": "#/$defs/__schema26"
+                }
+              },
+              "required": [
+                "kind",
+                "roleRef",
+                "operation",
+                "output"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "ruleRef": {
+          "$ref": "#/$defs/__schema0"
+        }
+      },
+      "required": [
+        "entityRef",
+        "name",
+        "reason",
+        "valueType",
+        "meaning"
+      ],
+      "additionalProperties": false
+    },
+    "__schema25": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "__schema26": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+    },
+    "__schema27": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema28"
+      }
+    },
+    "__schema28": {
+      "type": "string",
+      "enum": [
+        "response.status",
+        "response.json.equal",
+        "response.hypermedia",
+        "response.problem",
+        "response.schema",
+        "response.location",
+        "response.identity",
+        "response.allow",
+        "response.etag",
+        "request.if-match",
+        "request.conditional-get",
+        "request.idempotency",
+        "request.concurrent",
+        "response.poll"
+      ]
+    },
+    "__schema29": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "status",
+            "json-equal",
+            "link",
+            "problem",
+            "schema",
+            "location",
+            "identity",
+            "allow",
+            "etag",
+            "if-match",
+            "conditional-get",
+            "idempotency",
+            "concurrent",
+            "poll"
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "expected": {
+          "$ref": "#/$defs/__schema30"
+        }
+      },
+      "required": [
+        "kind",
+        "expected"
+      ],
+      "additionalProperties": false
+    },
+    "__schema30": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema30"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema30"
+          }
+        }
+      ]
+    },
+    "__schema31": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/__schema18"
+        },
+        "storyId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "stepRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "sourceKind": {
+          "$ref": "#/$defs/__schema19"
+        },
+        "journeyId": {
+          "$ref": "#/$defs/__schema20"
+        },
+        "prerequisiteAlias": {
+          "$ref": "#/$defs/__schema21"
+        },
+        "callStack": {
+          "$ref": "#/$defs/__schema22"
+        },
+        "purpose": {
+          "$ref": "#/$defs/__schema23"
+        },
+        "field": {
+          "$ref": "#/$defs/__schema24"
+        },
+        "ruleRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "caseId": {
+          "$ref": "#/$defs/__schema0"
+        }
+      },
+      "required": [
+        "kind",
+        "storyId",
+        "stepRef"
+      ],
+      "additionalProperties": false
+    },
+    "__schema32": {
+      "type": "object",
+      "properties": {
+        "flowId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "occurrenceId": {
+          "$ref": "#/$defs/__schema0"
+        }
+      },
+      "required": [
+        "flowId",
+        "occurrenceId"
+      ],
+      "additionalProperties": false
+    },
+    "__schema33": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema34": {
+      "type": "string",
+      "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[a-zA-Z0-9_%-][a-zA-Z0-9_.%-]*(?:\\/[a-zA-Z0-9_%-][a-zA-Z0-9_.%-]*)*$"
+    },
+    "__schema35": {
+      "type": "string",
+      "pattern": "^\\d{3,}-[a-z0-9_-]+\\.bru$"
+    },
+    "__schema36": {
+      "type": "object",
+      "properties": {
+        "occurrenceId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "routeId": {
+          "$ref": "#/$defs/__schema37"
+        },
+        "operationId": {
+          "$ref": "#/$defs/__schema37"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "GET",
+            "POST",
+            "PATCH",
+            "PUT",
+            "DELETE"
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/__schema37"
+        },
+        "negativeOf": {
+          "$ref": "#/$defs/__schema32"
+        },
+        "obligations": {
+          "$ref": "#/$defs/__schema38"
+        },
+        "unsupported": {
+          "$ref": "#/$defs/__schema38"
+        },
+        "requestCount": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "occurrenceId",
+        "routeId",
+        "operationId",
+        "method",
+        "path",
+        "obligations",
+        "unsupported"
+      ],
+      "additionalProperties": false
+    },
+    "__schema37": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema38": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "__schema39": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "description": "Index into flows",
+          "$ref": "#/$defs/__schema40"
+        },
+        {
+          "description": "Index into the selected flow’s steps",
+          "$ref": "#/$defs/__schema40"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "__schema40": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema41": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

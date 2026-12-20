@@ -1,0 +1,265 @@
+{
+  "$id": "https://jayclock.dev/evidence/implementation-protocol/v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "ImplementationProtocol"
+    },
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "publication"
+        },
+        "modelId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "modelDigest": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "policyDigest": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "planDigest": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "kind",
+        "modelId",
+        "modelDigest",
+        "policyDigest",
+        "planDigest"
+      ],
+      "additionalProperties": false
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "readOnlyPaths": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "avoidLoadingFullFiles": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "requestContextHeaders": {
+          "type": "object",
+          "properties": {
+            "scheme": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "auth": {
+              "$ref": "#/$defs/__schema2"
+            },
+            "asOf": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "scheme",
+            "auth",
+            "asOf"
+          ],
+          "additionalProperties": false
+        },
+        "nativeOnlyChecks": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "credentials": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "problemDetails": {
+          "type": "object",
+          "properties": {
+            "mediaType": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "fields": {
+              "$ref": "#/$defs/__schema2"
+            },
+            "fieldErrors": {
+              "$ref": "#/$defs/__schema0"
+            }
+          },
+          "required": [
+            "mediaType",
+            "fields",
+            "fieldErrors"
+          ],
+          "additionalProperties": false
+        },
+        "pipelineOrder": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "check": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  }
+                ]
+              },
+              "code": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "codes": {
+                "$ref": "#/$defs/__schema2"
+              }
+            },
+            "required": [
+              "step",
+              "check",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "hypermedia": {
+          "type": "object",
+          "properties": {
+            "mediaType": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "actionContainer": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "curie": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "href": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "href",
+                "templated"
+              ],
+              "additionalProperties": false
+            },
+            "invariants": {
+              "$ref": "#/$defs/__schema2"
+            }
+          },
+          "required": [
+            "mediaType",
+            "actionContainer",
+            "curie",
+            "invariants"
+          ],
+          "additionalProperties": false
+        },
+        "backend": {
+          "type": "object",
+          "properties": {
+            "immutability": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "instanceOwnership": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "exactArithmetic": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "monotonicClock": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "atomicity": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "contextBoundaries": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "httpCaching": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "flowIsolation": {
+              "$ref": "#/$defs/__schema0"
+            }
+          },
+          "required": [
+            "immutability",
+            "instanceOwnership",
+            "exactArithmetic",
+            "monotonicClock",
+            "atomicity",
+            "contextBoundaries",
+            "httpCaching",
+            "flowIsolation"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "readOnlyPaths",
+        "avoidLoadingFullFiles",
+        "requestContextHeaders",
+        "nativeOnlyChecks",
+        "credentials",
+        "problemDetails",
+        "pipelineOrder",
+        "hypermedia",
+        "backend"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "schemaVersion",
+    "source",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "__schema2": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    }
+  }
+}

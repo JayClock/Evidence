@@ -1,0 +1,278 @@
+{
+  "$id": "https://jayclock.dev/evidence/implementation-domain-resources/v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "ImplementationDomainResources"
+    },
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "publication"
+        },
+        "modelId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "modelDigest": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "policyDigest": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "planDigest": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "kind",
+        "modelId",
+        "modelDigest",
+        "policyDigest",
+        "planDigest"
+      ],
+      "additionalProperties": false
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "seeds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "entityRef": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "path": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\/(?![/\\\\])[^\\\\?#]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dependsOn": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema2"
+                }
+              },
+              "values": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/__schema3"
+                }
+              },
+              "captures": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "flowId": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "instanceId": {
+                "$ref": "#/$defs/__schema2"
+              }
+            },
+            "required": [
+              "ref",
+              "entityRef",
+              "path",
+              "dependsOn",
+              "values",
+              "captures",
+              "flowId",
+              "instanceId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "reset": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "bindingIndex": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "routeId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "operationId": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "pointer": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "allowedRoles": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              },
+              "sliceKey": {
+                "$ref": "#/$defs/__schema4"
+              },
+              "occurrences": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema5"
+                }
+              },
+              "derivedChecks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema5"
+                }
+              },
+              "navigation": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sourceRouteId": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "targetRouteId": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "rel": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "hrefTemplate": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "targetSliceKey": {
+                      "$ref": "#/$defs/__schema4"
+                    }
+                  },
+                  "required": [
+                    "sourceRouteId",
+                    "targetRouteId",
+                    "rel"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "routeId",
+              "operationId",
+              "pointer",
+              "allowedRoles",
+              "sliceKey",
+              "occurrences",
+              "derivedChecks",
+              "navigation"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "seeds",
+        "reset",
+        "bindingIndex",
+        "reads"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "schemaVersion",
+    "source",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "__schema2": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema3": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema3"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema3"
+          }
+        }
+      ]
+    },
+    "__schema4": {
+      "type": "string",
+      "pattern": "^cap-[a-z0-9-]{1,40}-[0-9a-f]{64}$"
+    },
+    "__schema5": {
+      "type": "object",
+      "properties": {
+        "flowId": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "occurrenceId": {
+          "$ref": "#/$defs/__schema2"
+        }
+      },
+      "required": [
+        "flowId",
+        "occurrenceId"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
