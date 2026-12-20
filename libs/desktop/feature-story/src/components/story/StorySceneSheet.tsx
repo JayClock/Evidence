@@ -34,7 +34,7 @@ function ReceiptFields({
   diff?: StoryStepDiff;
 }) {
   return (
-    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(112px,100%),1fr))] gap-1">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(104px,100%),1fr))] gap-1">
       {fields.map(
         ({ name, label, value, explanation, isReference, origin }) => {
           const change =
@@ -201,7 +201,7 @@ export const StorySceneSheet = ({
     <Card
       className={cn(
         'flex flex-col gap-4 p-3 text-[13px] shadow-story-card',
-        compact && !added && !diff && 'border-0 p-0 shadow-none',
+        compact && !added && !diff && 'gap-3.5 border-0 p-0 shadow-none',
         added
           ? 'border-s-4 border-s-success'
           : diff && 'border-s-4 border-s-warning',
@@ -246,7 +246,7 @@ export const StorySceneSheet = ({
         {prose.split(/\r?\n\s*\r?\n/u).map((paragraph, i) => (
           <p
             key={i}
-            className="whitespace-pre-wrap wrap-anywhere leading-[1.8] text-secondary-foreground"
+            className="whitespace-pre-wrap wrap-anywhere text-pretty leading-[1.7] tracking-[-0.015em] text-secondary-foreground"
           >
             {paragraph}
           </p>
@@ -263,7 +263,9 @@ export const StorySceneSheet = ({
           <header className="flex min-h-[43px] flex-wrap items-center gap-x-2 gap-y-1 border-b border-dashed border-border px-3.5 py-1.5 text-xs">
             <h4
               className="flex min-w-0 items-center gap-2 wrap-anywhere font-semibold"
-              title={documentCard.title}
+              title={[documentCard.title, documentCard.referenceCode]
+                .filter(Boolean)
+                .join(' · ')}
             >
               <FileText
                 aria-hidden="true"
@@ -279,7 +281,12 @@ export const StorySceneSheet = ({
                   `《${documentCard.title}》`
                 )}
                 {documentCard.referenceCode && (
-                  <span className="font-normal text-muted-foreground tabular-nums">
+                  <span
+                    className={cn(
+                      'font-normal text-muted-foreground tabular-nums',
+                      compact && 'sr-only',
+                    )}
+                  >
                     {' '}
                     · {documentCard.referenceCode}
                   </span>
@@ -359,7 +366,7 @@ export const StorySceneSheet = ({
             )}
           </header>
           {primaryFields.length > 0 && (
-            <div className="grid min-h-[103px] content-center px-1.5 py-3">
+            <div className="grid min-h-[104px] content-center px-1.5 py-3">
               <h5 className="sr-only">
                 本次提交内容{submittedBy && `（${submittedBy}）`}
               </h5>

@@ -115,6 +115,12 @@ export function ContractFieldList({
               <p className="text-muted-foreground">无字段</p>
             ) : (
               <Table aria-label={label} className="table-fixed">
+                <colgroup>
+                  <col className="w-1/5" />
+                  <col className="w-[32%]" />
+                  <col className="w-[16%]" />
+                  <col />
+                </colgroup>
                 <TableHeader className="sr-only">
                   <TableRow>
                     <TableHead scope="col">业务字段</TableHead>
@@ -123,7 +129,7 @@ export function ContractFieldList({
                     <TableHead scope="col">示例值</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody className="[&_tr:last-child]:border-b">
+                <TableBody className="[&_tr]:border-border/60 [&_tr:last-child]:border-b">
                   {fields.map((field) => {
                     const attribute = entity?.attributes?.find(
                       ({ name }) => name === field.name,
@@ -310,7 +316,7 @@ function FieldRows({
         data-state={selected ? 'selected' : undefined}
         aria-current={selected || undefined}
       >
-        <TableCell className="w-1/5 py-0 align-middle">
+        <TableCell className="py-0 align-middle">
           <Button
             variant="ghost"
             size="xs"
@@ -322,7 +328,7 @@ function FieldRows({
             {label}
           </Button>
         </TableCell>
-        <TableCell className="w-[32%] py-0 align-middle">
+        <TableCell className="py-0 align-middle">
           {onBackToReceipt ? (
             <Button
               variant="ghost"
@@ -337,7 +343,7 @@ function FieldRows({
             <code>{path}</code>
           )}
         </TableCell>
-        <TableCell className="w-[16%] align-middle text-muted-foreground">
+        <TableCell className="align-middle text-muted-foreground">
           {source}
           {!compact && fieldBadge}
         </TableCell>

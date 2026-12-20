@@ -47,7 +47,7 @@ export function PictogramSentenceRow({
         aria-expanded={open}
         aria-controls={contentId}
         onClick={onToggle}
-        className="absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-primary"
+        className="absolute inset-0 rounded-[inherit] focus-visible:outline-none"
       />
       <PictogramTerms
         scene={scene}

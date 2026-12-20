@@ -351,10 +351,21 @@ export const useEditorModeling = (
   );
 
   useEffect(() => {
-    void window.evidenceAPI.agent.publishCanvasContext({
-      rootPath: project.rootPath,
-      selection,
-    });
+    let active = true;
+    void window.evidenceAPI.agent
+      .publishCanvasContext({ rootPath: project.rootPath, selection })
+      .catch((error: unknown) => {
+        // Selection is advisory. A newer workspace revision supersedes its acknowledgement.
+        if (
+          !active ||
+          (error instanceof Error && error.message === 'STALE_RESPONSE')
+        )
+          return;
+        console.warn('Failed to publish canvas selection', error);
+      });
+    return () => {
+      active = false;
+    };
   }, [project.rootPath, selection]);
 
   return {

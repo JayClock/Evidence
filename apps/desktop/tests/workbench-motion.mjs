@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { resizeWorkbench } from './workbench-layout.mjs';
 
 // Arm before dispatch: the whole exit can fit between two CDP round trips.
 // Seek all related transitions on the same timeline, not successive frames.
@@ -231,14 +232,15 @@ export async function checkPaneMotion(page, stage, reduced) {
   await page.keyboard.press('ControlOrMeta+I');
   await settle(stage);
   const hidden = await measure(1);
-  await page.setViewportSize({ ...viewport, width: 1180 });
+  await resizeWorkbench(page, 1180, viewport.height);
   assert.equal((await measure(1)).content[3], hidden.content[3]);
   await page.keyboard.press('ControlOrMeta+I');
   await settle(stage);
   const limited = await measure(1);
-  assert.equal(limited.tracks[1], 1180 - defaults[0] - 360);
+  assert.equal(limited.tracks[0], 254);
+  assert.equal(limited.tracks[1], 1180 - limited.tracks[0] - 360);
   assert.equal(limited.content[3], limited.tracks[1] - 1);
-  await page.setViewportSize(viewport);
+  await resizeWorkbench(page, viewport.width, viewport.height);
   await settle(stage);
   assert.equal((await measure(1)).tracks[1], dragged);
   await right.dblclick();

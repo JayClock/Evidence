@@ -41,7 +41,7 @@ async function snapshot(page, name) {
   await page.screenshot({
     path: path.join(dir, `${name}.png`),
     animations: 'disabled',
-    mask: [page.locator('time:visible')],
+    mask: [page.locator('time:visible:not([data-story-field] time)')],
   });
 }
 
@@ -219,6 +219,17 @@ async function checkStoryLenses(page, review, width) {
   );
 }
 
+export async function resizeWorkbench(page, width, height) {
+  await page.setViewportSize({ width, height });
+  // Let ResizeObserver update both pane defaults before sampling the grid.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+}
+
 function referenceColumns(width) {
   switch (width) {
     case 1180:
@@ -289,6 +300,10 @@ export async function checkDirectOrder(editor, context, temp) {
     .click();
   const review = page.getByRole('region', { name: '业务故事', exact: true });
   await review.getByText('直接签约', { exact: true }).first().waitFor();
+  await rail
+    .getByRole('region', { name: '待确认收件箱' })
+    .getByText('暂无待确认项')
+    .waitFor();
   const delivery = page
     .getByRole('banner', { name: '工作台顶栏' })
     .getByRole('button', { name: /^交付就绪/ });
@@ -297,7 +312,7 @@ export async function checkDirectOrder(editor, context, temp) {
     [1180, 760],
     [1440, 900],
   ]) {
-    await page.setViewportSize({ width, height });
+    await resizeWorkbench(page, width, height);
     const bounds = () =>
       Promise.all(
         ['#flow-navigator', '#workbench-story', '#workbench-canvas'].map((id) =>
@@ -323,6 +338,16 @@ export async function checkDirectOrder(editor, context, temp) {
       }
     }
     await snapshot(page, `direct-${width}`);
+    const initial = await lensGeometry(review);
+    await page.getByRole('radio', { name: '工程视角' }).click();
+    await review
+      .locator('[data-story-lens="engineering"]:not([inert])')
+      .waitFor();
+    assert.deepEqual(await lensGeometry(review), initial);
+    await snapshot(page, `engineering-${width}`);
+    await page.getByRole('radio', { name: '业务视角' }).click();
+    await review.locator('[data-story-lens="business"]:not([inert])').waitFor();
+    assert.deepEqual(await lensGeometry(review), initial);
     await checkStoryLenses(page, review, width);
     assert.deepEqual(await bounds(), before);
   }
@@ -389,7 +414,7 @@ export async function checkBreakpoints(editor) {
     [1279, 760],
     [1280, 760],
   ]) {
-    await editor.setViewportSize({ width, height });
+    await resizeWorkbench(editor, width, height);
     const before = await bounds();
     assert.deepEqual(
       before.map((r) => r.width),
@@ -431,7 +456,7 @@ export async function checkBreakpoints(editor) {
   }
   const button = (name) => editor.getByRole('button', { name, exact: true });
   for (const width of [1179, 1121, 1024, 920, 820, 768, 390, 320]) {
-    await editor.setViewportSize({ width, height: 760 });
+    await resizeWorkbench(editor, width, 760);
     await button('展开伴随图').waitFor();
     if (width < 920) {
       await button('展开流程导航').click();
@@ -460,12 +485,12 @@ export async function checkBreakpoints(editor) {
     );
     await snapshot(editor, `compact-${width}`);
   }
-  await editor.setViewportSize({ width: 1360, height: 760 });
+  await resizeWorkbench(editor, 1360, 760);
   await editor.getByRole('button', { name: '收起流程导航' }).waitFor();
   await editor.keyboard.press('Shift+D');
   const chain = editor.locator('[data-workbench-chain-debug]');
   for (const width of [1360, 1359]) {
-    await editor.setViewportSize({ width, height: 760 });
+    await resizeWorkbench(editor, width, 760);
     await openChainCommand(editor);
     await chain.waitFor();
     const rect = await chain.boundingBox();

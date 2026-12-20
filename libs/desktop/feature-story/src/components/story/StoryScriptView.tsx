@@ -297,7 +297,7 @@ export function StoryScriptView({
               <Card
                 asChild
                 elevation="story"
-                className="scroll-mt-3 rounded-[10px] aria-[current=step]:border-primary/65 aria-[current=step]:ring-2 aria-[current=step]:ring-accent"
+                className="scroll-mt-3 overflow-clip rounded-[10px] has-[[data-story-step-toggle]:focus-visible]:outline-2 has-[[data-story-step-toggle]:focus-visible]:outline-primary aria-[current=step]:border-primary/65 aria-[current=step]:ring-2 aria-[current=step]:ring-accent"
               >
                 <section
                   data-story-step={scene.stepIndex}

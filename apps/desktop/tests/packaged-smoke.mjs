@@ -450,7 +450,9 @@ async function run() {
   context.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
   });
-  context.on('weberror', (event) => errors.push(event.error().message));
+  context.on('weberror', (event) =>
+    errors.push(event.error().stack ?? event.error().message),
+  );
   const dashboard = context.pages()[0] ?? (await context.waitForEvent('page'));
   await dashboard.waitForURL('evidence://app/index.html#/dashboard');
   const versionLabel = dashboard.getByText(`v${pkg.version} · 履约建模法`);
