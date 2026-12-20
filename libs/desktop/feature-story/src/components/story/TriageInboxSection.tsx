@@ -169,7 +169,11 @@ export function TriageInboxSection({
           </span>
         </button>
       </h3>
-      <DisclosureContent id={contentId} open={open}>
+      <DisclosureContent
+        id={contentId}
+        open={open}
+        className="pointer-coarse:grid-cols-1"
+      >
         {controls && !clear && (
           <div className="flex flex-wrap items-center gap-1 py-1">
             <ToggleGroup
