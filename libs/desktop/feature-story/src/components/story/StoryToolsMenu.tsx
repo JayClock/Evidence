@@ -84,7 +84,9 @@ export function StoryToolsMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="max-h-(--radix-dropdown-menu-content-available-height) w-64 max-w-(--radix-dropdown-menu-content-available-width) overflow-y-auto"
+        sideOffset={4}
+        collisionPadding={8}
+        className="max-h-(--radix-dropdown-menu-content-available-height) w-[312px] max-w-[min(calc(100dvw-16px),var(--radix-dropdown-menu-content-available-width))] overscroll-contain rounded-[10px]"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           if (
@@ -110,7 +112,7 @@ export function StoryToolsMenu({
           if (action && !action.unavailable) action.run();
         }}
       >
-        <DropdownMenuLabel className="whitespace-normal wrap-anywhere">
+        <DropdownMenuLabel className="flex min-w-0 gap-1 overflow-hidden whitespace-nowrap py-2 text-xs font-normal [&>span]:shrink-0">
           <span className="block text-foreground">{flowTitle}</span>
           <span>
             {stepLabel ?? '流程概览'}
@@ -145,7 +147,7 @@ export function StoryToolsMenu({
                       aria-labelledby={`${item}-label`}
                       aria-describedby={description || undefined}
                       aria-disabled={!!unavailable}
-                      className="items-start whitespace-normal"
+                      className="min-h-8 items-center gap-2 whitespace-nowrap px-2"
                       onSelect={(event) => {
                         if (unavailable) event.preventDefault();
                         else
@@ -157,14 +159,17 @@ export function StoryToolsMenu({
                       }}
                     >
                       <Icon aria-hidden="true" />
-                      <span className="min-w-0 flex-1">
-                        <span id={`${item}-label`} className="block">
+                      <span className="flex min-w-0 flex-1 items-center gap-2">
+                        <span
+                          id={`${item}-label`}
+                          className="min-w-0 flex-1 truncate"
+                        >
                           {label}
                         </span>
                         {hint && (
                           <span
                             id={`${item}-hint`}
-                            className="block text-xs text-muted-foreground"
+                            className="shrink-0 text-xs text-muted-foreground"
                           >
                             {hint}
                           </span>
@@ -172,7 +177,7 @@ export function StoryToolsMenu({
                         {unavailable && (
                           <span
                             id={`${item}-reason`}
-                            className="block text-xs text-warning"
+                            className="shrink-0 text-xs text-warning"
                           >
                             {unavailable}
                           </span>

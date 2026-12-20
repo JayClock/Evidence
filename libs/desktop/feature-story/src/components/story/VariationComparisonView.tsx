@@ -12,7 +12,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@evidence/desktop-ui-kit';
-import { ArrowLeft, Code } from 'lucide-react';
+import { Code, X } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type {
   VariationComparisonFilter,
@@ -219,28 +219,32 @@ export function VariationComparisonView({
     <section
       ref={viewport}
       aria-label="双例同屏对照"
-      className="@container h-full overflow-auto bg-surface"
+      className="@container h-full overflow-auto bg-background text-sm"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-4 text-sm">
-        <Button
-          ref={back}
-          size="xs"
-          variant="ghost"
-          className="self-start"
-          onClick={onBack}
-        >
-          <ArrowLeft aria-hidden="true" data-icon="inline-start" />
-          返回全景履约故事
-        </Button>
-        <h1 className="text-lg font-semibold">双例同屏对照</h1>
-        <div className="grid items-end gap-2 rounded border border-border p-2 @min-[480px]:grid-cols-2">
-          <div>
-            <p className="text-xs text-muted-foreground">主例</p>
-            <h2 className="font-semibold wrap-anywhere">{baseTitle}</h2>
+      <header className="sticky top-0 z-10 border-b border-border bg-surface px-5 py-3 max-[479px]:px-3 max-[479px]:py-2">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-base font-semibold">双例同屏对照</h1>
+          <Button
+            ref={back}
+            size="icon-xs"
+            variant="ghost"
+            aria-label="返回全景履约故事"
+            title="返回全景履约故事"
+            onClick={onBack}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+        <div className="mt-3 flex items-center gap-4 max-[479px]:mt-2 max-[479px]:gap-2">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span className="shrink-0 text-xs text-muted-foreground">主例</span>
+            <strong className="truncate">{baseTitle}</strong>
           </div>
           {examples.length > 0 && (
-            <div className="flex min-w-0 flex-col items-start gap-1">
-              <span className="text-xs text-muted-foreground">对照例</span>
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="shrink-0 text-xs text-muted-foreground">
+                对照例
+              </span>
               <Select
                 value={variantId ?? ''}
                 onValueChange={(id) => {
@@ -251,7 +255,7 @@ export function VariationComparisonView({
                 <SelectTrigger
                   ref={select}
                   aria-label="选择对照故事"
-                  className="min-w-0 max-w-full"
+                  className="min-w-0 max-w-full flex-1"
                 >
                   <SelectValue placeholder="请选择第二例" />
                 </SelectTrigger>
@@ -268,30 +272,8 @@ export function VariationComparisonView({
             </div>
           )}
         </div>
-        {invalidCandidate && (
-          <p role="status">
-            所选第二例已不可用。
-            {examples.length > 0 ? '请重新选择。' : '可以补写第二例。'}
-          </p>
-        )}
-        {examples.length === 0 && (
-          <Empty>
-            <EmptyTitle>暂无可对照的第二例</EmptyTitle>
-          </Empty>
-        )}
-        {loading && <p role="status">正在加载对照故事…</p>}
-        {error && (
-          <div className="flex items-center gap-2">
-            <p role="alert" className="text-destructive">
-              无法加载对照 · {error}
-            </p>
-            <Button ref={retry} size="xs" variant="outline" onClick={onRetry}>
-              重试
-            </Button>
-          </div>
-        )}
         {variantId && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             {ready && (
               <ToggleGroup
                 type="single"
@@ -328,12 +310,52 @@ export function VariationComparisonView({
             </Button>
           </div>
         )}
+        <p className="mt-2 text-xs text-muted-foreground max-[479px]:hidden">
+          签约前是否询价影响签约入口、订购数量与价格。共享履约按接口和规则判断，示例值可不同。
+        </p>
+        {invalidCandidate && (
+          <p role="status" className="mt-2 text-xs text-warning">
+            所选第二例已不可用。
+            {examples.length > 0 ? '请重新选择。' : '可以补写第二例。'}
+          </p>
+        )}
+        {(loading || error) && (
+          <div className="mt-2 flex items-center gap-2">
+            {loading && <p role="status">正在加载对照故事…</p>}
+            {error && (
+              <>
+                <p role="alert" className="text-destructive">
+                  无法加载对照 · {error}
+                </p>
+                <Button
+                  ref={retry}
+                  size="xs"
+                  variant="outline"
+                  onClick={onRetry}
+                >
+                  重试
+                </Button>
+              </>
+            )}
+          </div>
+        )}
         {ready && unverifiedCount > 0 && (
-          <p className="text-xs text-muted-foreground">
+          <p className="mt-2 text-xs text-muted-foreground">
             有 {unverifiedCount} 步待核对，在「全部」中查看。
           </p>
         )}
-        {restoreMessage && <p role="status">{restoreMessage}</p>}
+        {restoreMessage && (
+          <p role="status" className="mt-2 text-xs">
+            {restoreMessage}
+          </p>
+        )}
+      </header>
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 bg-background px-5 py-2 max-[479px]:px-3">
+        {examples.length === 0 && (
+          <Empty>
+            <EmptyTitle>暂无可对照的第二例</EmptyTitle>
+          </Empty>
+        )}
         {visible.map((row) => (
           <VariationComparisonRow
             key={row.key}
@@ -373,6 +395,8 @@ export function VariationComparisonView({
             )}
           </Empty>
         )}
+      </div>
+      <footer className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-5 py-3 max-[479px]:px-3 max-[479px]:py-2">
         <div className="flex flex-wrap gap-2">
           {(variantId || invalidCandidate) && (
             <>
@@ -422,7 +446,7 @@ export function VariationComparisonView({
             </Button>
           )}
         </div>
-      </div>
+      </footer>
     </section>
   );
 }

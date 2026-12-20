@@ -70,7 +70,14 @@ import {
   type HealthFinding,
   type DeliveryTab,
 } from '@evidence/desktop-feature-delivery';
-import { Button, Toaster, WorkbenchDialog } from '@evidence/desktop-ui-kit';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  Toaster,
+  WorkbenchDialog,
+} from '@evidence/desktop-ui-kit';
 import { useMcpBridge } from '../state/useMcpBridge';
 import { useAiConfiguration } from '../state/AiConfiguration';
 import { useEditorSession } from '../state/useEditorSession';
@@ -1976,79 +1983,99 @@ ${intent.prompt}`,
             />
           )}
           {comparison && (
-            <StoryVariationComparison
-              source={comparisonSource}
-              flows={playback.localFlows}
-              baseStoryId={comparison.baseStoryId}
-              variantStoryId={comparison.variantStoryId}
-              originStepRef={comparisonOrigin.current?.location.stepKey}
-              engineering={engineering}
-              analysis={currentAnalysis}
-              busy={modelActionsBlocked || externalConflict}
-              onBack={() => closeComparison()}
-              restoreState={comparisonState}
-              onSelect={(base, variant) => {
-                setComparisonState(undefined);
-                surfaces.openVariationComparison(base, variant);
+            <Dialog
+              open
+              onOpenChange={(open) => {
+                if (!open) closeComparison();
               }}
-              onVisit={({
-                flowId,
-                stepRef,
-                variantStoryId,
-                fieldName,
-                restoreState,
-              }) => {
-                const flow = playback.localFlows.find(
-                  ({ flowId: id }) => id === flowId,
-                );
-                const step = flow?.steps.find(({ ref }) => ref === stepRef);
-                if (!step || !flow) return false;
-                if (!flow.journey && step.origin !== 'local') {
-                  const owner = playback.localFlows.find(
-                    ({ flowId }) => flowId === step.storyId,
-                  );
-                  const source = owner?.steps.find(
-                    ({ origin, stepId }) =>
-                      origin === 'local' && stepId === step.stepId,
-                  );
-                  if (!owner || !source) return false;
-                  flowId = owner.flowId;
-                  stepRef = source.ref;
-                }
-                const request = tool.begin('comparison', {
-                  kind: 'story',
-                  flowId,
-                  stepRef,
-                  fieldName,
-                });
-                const located = playback.locate({
-                  flowId,
-                  stepKey: stepRef,
-                  fieldName,
-                  engineering,
-                  source: 'receipt',
-                  viaLabel: '双例同屏对照',
-                });
-                if (located) {
-                  setComparisonState(restoreState);
-                  stageToRestore.current = { ...comparison, variantStoryId };
-                  tool.publish(request);
-                }
-                return located;
-              }}
-              onDraft={(intent) => {
-                closeComparison(false);
-                review.exit(false);
-                modeling.stageComposerDraft(intent);
-              }}
-            />
+            >
+              <DialogContent
+                showClose={false}
+                aria-describedby={undefined}
+                className="flex h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[940px] flex-col overflow-hidden rounded-xl sm:h-[calc(100dvh-68px)]"
+                onCloseAutoFocus={(event) => event.preventDefault()}
+              >
+                <DialogTitle className="sr-only">双例同屏对照</DialogTitle>
+                <StoryVariationComparison
+                  source={comparisonSource}
+                  flows={playback.localFlows}
+                  baseStoryId={comparison.baseStoryId}
+                  variantStoryId={comparison.variantStoryId}
+                  originStepRef={comparisonOrigin.current?.location.stepKey}
+                  engineering={engineering}
+                  analysis={currentAnalysis}
+                  busy={modelActionsBlocked || externalConflict}
+                  onBack={() => closeComparison()}
+                  restoreState={comparisonState}
+                  onSelect={(base, variant) => {
+                    setComparisonState(undefined);
+                    surfaces.openVariationComparison(base, variant);
+                  }}
+                  onVisit={({
+                    flowId,
+                    stepRef,
+                    variantStoryId,
+                    fieldName,
+                    restoreState,
+                  }) => {
+                    const flow = playback.localFlows.find(
+                      ({ flowId: id }) => id === flowId,
+                    );
+                    const step = flow?.steps.find(({ ref }) => ref === stepRef);
+                    if (!step || !flow) return false;
+                    if (!flow.journey && step.origin !== 'local') {
+                      const owner = playback.localFlows.find(
+                        ({ flowId }) => flowId === step.storyId,
+                      );
+                      const source = owner?.steps.find(
+                        ({ origin, stepId }) =>
+                          origin === 'local' && stepId === step.stepId,
+                      );
+                      if (!owner || !source) return false;
+                      flowId = owner.flowId;
+                      stepRef = source.ref;
+                    }
+                    const request = tool.begin('comparison', {
+                      kind: 'story',
+                      flowId,
+                      stepRef,
+                      fieldName,
+                    });
+                    const located = playback.locate({
+                      flowId,
+                      stepKey: stepRef,
+                      fieldName,
+                      engineering,
+                      source: 'receipt',
+                      viaLabel: '双例同屏对照',
+                    });
+                    if (located) {
+                      setComparisonState(restoreState);
+                      stageToRestore.current = {
+                        ...comparison,
+                        variantStoryId,
+                      };
+                      tool.publish(request);
+                    }
+                    return located;
+                  }}
+                  onDraft={(intent) => {
+                    closeComparison(false);
+                    review.exit(false);
+                    modeling.stageComposerDraft(intent);
+                  }}
+                />
+              </DialogContent>
+            </Dialog>
           )}
           <div
             data-workbench-story-reading=""
             tabIndex={-1}
-            hidden={!!domain || !!comparison}
-            inert={ledgerOpen || isDeliveryOpen}
-            aria-hidden={ledgerOpen || isDeliveryOpen || undefined}
+            hidden={!!domain}
+            inert={!!comparison || ledgerOpen || isDeliveryOpen}
+            aria-hidden={
+              !!comparison || ledgerOpen || isDeliveryOpen || undefined
+            }
             className="h-full min-h-0"
           >
             <StoryReviewStage
