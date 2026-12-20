@@ -64,6 +64,13 @@ function stubChainStep(
   } satisfies ChainSnapshot['steps'][number];
 }
 
+function openDeliveryFromToolbar() {
+  const toolbar = within(screen.getByRole('banner', { name: '工作台顶栏' }));
+  fireEvent.click(
+    toolbar.getByRole('button', { name: /^交付(?:就绪| · \d+ 项阻断)?$/ }),
+  );
+}
+
 describe('EditorScreen', () => {
   it('shows an empty review inbox with a question action for an active story', async () => {
     readyProject(createDesktopStoryFixture());
@@ -569,7 +576,7 @@ describe('EditorScreen', () => {
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: /^交付(?:就绪|$)/ }));
+    openDeliveryFromToolbar();
     selectWorkbenchTab('Bruno 黑盒验收');
     const hub = within(screen.getByRole('dialog', { name: '交付中心' }));
     fireEvent.click(hub.getByRole('button', { name: 'AI 生成验收场景' }));
@@ -847,7 +854,7 @@ describe('EditorScreen', () => {
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: /^交付(?:就绪|$)/ }));
+    openDeliveryFromToolbar();
     const delivery = within(
       await screen.findByRole('dialog', { name: '交付中心' }),
     );
@@ -905,7 +912,7 @@ describe('EditorScreen', () => {
     const invoke = vi.spyOn(api.chainDebug, 'invoke');
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: /^交付(?:就绪|$)/ }));
+    openDeliveryFromToolbar();
     const delivery = within(
       await screen.findByRole('dialog', { name: '交付中心' }),
     );
@@ -2642,7 +2649,7 @@ describe('EditorScreen sensors', () => {
     await stageFromMcp('台账期间修改');
     expect(screen.getByLabelText('业务总台账')).toBeVisible();
     closeWorkbenchDialog('实体总台账');
-    fireEvent.click(screen.getByRole('button', { name: /^交付(?:就绪|$)/ }));
+    openDeliveryFromToolbar();
     const delivery = await screen.findByRole('dialog', { name: '交付中心' });
     await stageFromMcp('交付期间修改');
     expect(delivery).toBeVisible();
