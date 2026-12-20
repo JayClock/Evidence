@@ -664,6 +664,109 @@ describe('ACP editor runtime', () => {
     parts: [{ type: 'text', text }],
   });
 
+  it('binds same-turn read-only questions to verified receipts and current review evidence', async () => {
+    const { document } = await loadStoryLensScenario('decisions');
+    const { runtime, fake, emit, patches } = setup(
+      {},
+      { document, revision: 2 },
+    );
+    const origin = { storyId: directOrderId, stepId: 'bill', sequence: 2 };
+    const source = {
+      storyId: directOrderId,
+      stepId: 'pay',
+      sequence: 3,
+      fieldName: 'payment_proof_id',
+    };
+    const storyQuestion = { origin, revision: 2, flowId: directOrderId };
+    const focus = { kind: 'canvas', readOnly: true, storyQuestion } as const;
+    const id = crypto.randomUUID();
+    const item = { topic: 'source', question: '付款凭证来自哪里？' };
+    const reply = (followUps: unknown, extra = {}) =>
+      fake.prompt.mockImplementationOnce(async (prompt) => {
+        expect(prompt).toContain('followUps');
+        emit(
+          finishReview(
+            '根据下一步凭证。\n```evidence-story\n' +
+              JSON.stringify({ ...source, followUps, ...extra }) +
+              '\n```',
+          ),
+        );
+      });
+    try {
+      reply([
+        item,
+        { ...item, question: '付 款凭证来自哪里?' },
+        { ...item, question: '下一步!' },
+      ]);
+      const original = await runtime.prompt('下一步？', focus, 2, [], id);
+      expect(original).toEqual({
+        storyAnswerSource: { ...storyQuestion, source },
+        followUps: { requestId: id, revision: 2, items: [item] },
+      });
+      fake.prompt.mockImplementationOnce(async (prompt) => {
+        expect(prompt).toContain('"previous"');
+        expect(prompt).toContain('下一步？');
+        emit(finishReview('已经核实。'));
+      });
+      await runtime.prompt(
+        item.question,
+        { ...focus, previousStoryTurnId: id },
+        2,
+      );
+      fake.prompt.mockImplementationOnce(async (prompt) => {
+        expect(prompt).not.toContain('"previous"');
+        emit(finishReview('另一笔。'));
+      });
+      await runtime.prompt(
+        '这张呢？',
+        {
+          ...focus,
+          previousStoryTurnId: id,
+          storyQuestion: { ...storyQuestion, origin: source },
+        },
+        2,
+      );
+      for (const invalid of [
+        [],
+        [item, item, item, item],
+        [{ ...item, revision: 2 }],
+        [{ ...item, question: '[确认](https://example.com)' }],
+      ]) {
+        reply(invalid);
+        expect(await runtime.prompt('下一步？', focus, 2)).toEqual({
+          storyAnswerSource: { ...storyQuestion, source },
+        });
+      }
+      reply([item], { previewId: 'forged' });
+      expect(await runtime.prompt('下一步？', focus, 2)).toBeUndefined();
+      const clarify = {
+        kind: 'clarify',
+        known: [],
+        unresolved: ['单位'],
+        question: '36 的单位是什么？',
+        followUps: [item],
+      };
+      fake.prompt.mockImplementationOnce(async () =>
+        emit(finishReview(reviewBlock(clarify))),
+      );
+      expect(await runtime.prompt('改成 36', paymentReview, 2)).toMatchObject({
+        reviewProposal: { suggestion: { kind: 'clarify' } },
+        followUps: { items: [item] },
+      });
+      for (const followUps of [[item], [{ ...item, command: 'confirm' }]]) {
+        fake.prompt.mockImplementationOnce(async () =>
+          emit(finishReview(reviewBlock({ ...paymentProposal, followUps }))),
+        );
+        const result = await runtime.prompt('连续两天', paymentReview, 2);
+        expect(result?.reviewProposal?.preview).toBeDefined();
+        expect(result?.followUps).toBeUndefined();
+      }
+      expect(patches).toHaveLength(0);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
   it('returns only explicit story citations validated against the original flow and revision', async () => {
     const { document } = await loadStoryLensScenario('decisions');
     const revision = 2;

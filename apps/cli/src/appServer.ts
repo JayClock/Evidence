@@ -69,6 +69,7 @@ export async function serve(
   templates?: string,
 ) {
   let initialized = false;
+  let acceptsFollowUps = false;
   const writer = rpcOutput(output, () => input.destroy());
   const { send } = writer;
   const inFlight = new Map<string | number, Promise<void>>();
@@ -122,6 +123,7 @@ export async function serve(
     },
     {
       automated,
+      acceptsFollowUps: () => acceptsFollowUps,
       resolveProfiles: automated
         ? (origins, roles) =>
             privateRequest<string>({ origins, roles }, 'HTTP_AUTH_UNAVAILABLE')
@@ -210,6 +212,7 @@ export async function serve(
           capabilities: supported,
           maxFrameBytes: MAX_FRAME_BYTES,
         });
+        acceptsFollowUps = request.params.version.minor >= 2;
         initialized = true;
         continue;
       }

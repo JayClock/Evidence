@@ -129,6 +129,7 @@ const json = (value: unknown) => JSON.parse(JSON.stringify(value));
 export function createRuntimeHost(
   notify: (message: Notification) => void,
   options: {
+    acceptsFollowUps?: () => boolean;
     automated?: boolean;
     resolveProfiles?: Parameters<typeof startChainDebug>[2];
     agent?: AgentPorts;
@@ -444,7 +445,7 @@ export function createRuntimeHost(
               : request.params.message;
           start(entry, taskId, async (signal) => {
             try {
-              return await agent.run(
+              const result = await agent.run(
                 taskId,
                 prompt,
                 signal,
@@ -453,6 +454,13 @@ export function createRuntimeHost(
                   ? request.params.retryOfTurnId
                   : undefined,
               );
+              if (
+                result.followUps &&
+                (!options.acceptsFollowUps?.() ||
+                  result.revision !== expectedRevision)
+              )
+                delete result.followUps;
+              return result;
             } finally {
               entry.turn = undefined;
             }

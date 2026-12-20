@@ -23,6 +23,8 @@ import {
   type StoryReviewRequest,
 } from '@evidence/schema';
 
+import { separateQuestions } from './followUps.js';
+
 type Rewrite = {
   id: string;
   revision: number;
@@ -350,6 +352,7 @@ export function prepareReviewDiscussion(
       ];
       if (
         blocks.length !== 1 ||
+        messages.slice((blocks[0].index ?? 0) + blocks[0][0].length).trim() ||
         (messages.match(/```evidence-review/g)?.length ?? 0) !== 1 ||
         blocks[0][1].length > 32768
       )
@@ -360,7 +363,8 @@ export function prepareReviewDiscussion(
       } catch {
         return;
       }
-      const parsed = ReviewSuggestionSchema.safeParse(raw);
+      const { body, items } = separateQuestions(raw);
+      const parsed = ReviewSuggestionSchema.safeParse(body);
       if (!parsed.success) return;
       const suggestion = parsed.data;
       if (
@@ -401,7 +405,14 @@ export function prepareReviewDiscussion(
       };
       const verified = ReviewProposalSchema.safeParse(proposal);
       return verified.success
-        ? { proposal: verified.data, rewrite: prepared?.rewrite }
+        ? {
+            proposal: verified.data,
+            rewrite: prepared?.rewrite,
+            items:
+              suggestion.kind === 'explain' || suggestion.kind === 'clarify'
+                ? items
+                : undefined,
+          }
         : undefined;
     },
   };
