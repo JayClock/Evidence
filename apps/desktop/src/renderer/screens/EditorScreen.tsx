@@ -61,7 +61,6 @@ import {
 import {
   ChainDebugDrawer,
   ChainStepDrawer,
-  ChainStepSample,
   DeliverySheet,
   repairIntent,
   useDeliveryChain,
@@ -494,28 +493,6 @@ const EditorWorkspace = ({
     revision: state.persistenceRevision,
     document: state.document,
   };
-  const [chainOpening, setChainOpening] = useState<{
-    intent: ChainStepOpenIntent;
-    revision: number;
-    flowId?: string;
-    version: number;
-  }>();
-  const openChainDebug = () => {
-    setChainOpening(undefined);
-    modeling.closeCanvasAi(false);
-    surfaces.openChainDebug();
-  };
-  const openStepDebug = (intent: ChainStepOpenIntent, flowId?: string) => {
-    if (externalConflict || !currentAnalysis) return;
-    setChainOpening((previous) => ({
-      intent,
-      revision: currentAnalysis.revision,
-      flowId,
-      version: (previous?.version ?? 0) + 1,
-    }));
-    modeling.closeCanvasAi(false);
-    surfaces.openChainDebug(intent.mode === 'sample' ? 'sample' : 'execute');
-  };
   const domainStories = (state.document.domainStories ?? []).filter(
     (item) => item.contextRef === domain?.contextRef,
   );
@@ -534,19 +511,106 @@ const EditorWorkspace = ({
     surfaces.openDomain(domain.contextRef);
     setAnnouncement('原领域故事已删除，已返回所属边界。');
   }, [domain, domainStories, surfaces]);
+  const [chainMode, setChainMode] =
+    useState<ChainStepOpenIntent['mode']>('positive');
+  const [chainOpening, setChainOpening] = useState<{
+    intent: ChainStepOpenIntent;
+    revision: number;
+    flowId: string;
+    version: number;
+  }>();
+  const openChain = (
+    mode: ChainStepOpenIntent['mode'],
+    fallbackSelector?: string,
+  ) => {
+    if (externalConflict) return;
+    modeling.closeCanvasAi(false);
+    setChainMode(mode);
+    surfaces.openChainDebug(
+      mode === 'sample' ? 'sample' : 'execute',
+      fallbackSelector,
+    );
+  };
+  const openStepDebug = (
+    intent: ChainStepOpenIntent,
+    flowId: string,
+    fallbackSelector?: string,
+  ) => {
+    if (externalConflict || !currentAnalysis) return;
+    if (domainStories.some(({ id }) => id === flowId)) {
+      const domainStory = domainStories.find(({ id }) => id === flowId);
+      const step = domainStory?.steps[intent.sequence - 1];
+      if (!step || `${flowId}#${step.id}` !== intent.stepRef) return;
+      surfaces.selectDomainStep(flowId, step.entityRef, intent.stepRef);
+    } else {
+      const step = playback.localFlows
+        .find((flow) => flow.flowId === flowId)
+        ?.steps.find(
+          ({ ref, sequence }) =>
+            ref === intent.stepRef && sequence === intent.sequence,
+        );
+      if (!step) return;
+      if (domain || flowId !== selectedFlowId) {
+        if (
+          !playback.locate({
+            flowId,
+            stepKey: step.ref,
+            engineering: true,
+            source: 'receipt',
+          })
+        )
+          return;
+      } else {
+        surfaces.selectFlowStep(step.sequence);
+      }
+    }
+    setChainOpening((previous) => ({
+      intent,
+      flowId,
+      revision: currentAnalysis.revision,
+      version: (previous?.version ?? 0) + 1,
+    }));
+    openChain(intent.mode, fallbackSelector);
+  };
+  const openChainDebug = () => {
+    const fallback = '[data-workbench-trigger="commands"]';
+    const flow = currentAnalysis?.storyFlows.find(
+      ({ storyId }) => storyId === selectedFlowId,
+    );
+    const step = flow?.steps.find(
+      ({ sequence }) => sequence === surfaces.activeFlowStep,
+    );
+    if (!domain && flow && step?.routeId) {
+      openStepDebug(
+        {
+          mode: 'positive',
+          stepRef: step.ref,
+          sequence: step.sequence,
+          routeId: step.routeId,
+        },
+        flow.storyId,
+        fallback,
+      );
+      return;
+    }
+    setChainOpening(undefined);
+    openChain('positive', fallback);
+  };
   const chainOwner = JSON.stringify([
     selectedFlowId,
     lifecycle?.id,
     state.persistenceRevision,
   ]);
   const lastVisibleChainOwner = useRef<string>(undefined);
+  const lastExecutionChainOwner = useRef<string>(undefined);
   const chainAvailable =
     (!selectedFlowId || !!activeStory) &&
     (!domain?.domainStoryId || domain.domainStoryId === lifecycle?.id);
   useLayoutEffect(() => {
-    if (surfaces.chainDebugOpen && chainAvailable)
+    if (surfaces.chainDebugOpen && chainAvailable) {
       lastVisibleChainOwner.current = chainOwner;
-    else if (
+      if (chainMode !== 'sample') lastExecutionChainOwner.current = chainOwner;
+    } else if (
       surfaces.chainSessionOpen &&
       (!chainAvailable || lastVisibleChainOwner.current !== chainOwner)
     ) {
@@ -555,6 +619,7 @@ const EditorWorkspace = ({
   }, [
     chainAvailable,
     chainOwner,
+    chainMode,
     closeChainDebug,
     surfaces.chainDebugOpen,
     surfaces.chainSessionOpen,
@@ -562,6 +627,8 @@ const EditorWorkspace = ({
   const {
     chain,
     chainTarget,
+    chainTargets,
+    chainReport,
     activeWork,
     domainStepRef,
     flowId: chainFlowId,
@@ -573,9 +640,11 @@ const EditorWorkspace = ({
       surfaces.chainSessionOpen &&
       !externalConflict &&
       chainAvailable &&
+      (chainMode !== 'sample' ||
+        lastExecutionChainOwner.current === chainOwner) &&
       (surfaces.chainDebugOpen || lastVisibleChainOwner.current === chainOwner),
-    analysis: delivery.analysis,
-    stale: delivery.stale,
+    analysis: currentAnalysis,
+    stale: delivery.stale || pendingPersistence,
     flows: playback.localFlows,
     rootPath: project.rootPath,
     revision: state.persistenceRevision,
@@ -583,12 +652,31 @@ const EditorWorkspace = ({
     sequence: surfaces.activeFlowStep,
     domain: domain ? { story: lifecycle, stepRef: domain.stepRef } : undefined,
     navigationVersion: surfaces.stepFocusVersion,
-    focusEntity: (id) => {
+    visible: surfaces.chainDebugOpen && !isDeliveryOpen && !ledgerOpen,
+    mode: chainMode,
+    focusEntity: (id, ref) => {
       if (!surfaces.chainDebugOpen) return;
-      if (domain) state.session.select(id);
-      else focusNode(id);
+      if (domain && lifecycle) {
+        if (
+          lifecycle.steps.some((step) => `${lifecycle.id}#${step.id}` === ref)
+        )
+          surfaces.selectDomainStep(lifecycle.id, id, ref);
+      } else {
+        const step = activeStory?.steps.find((step) => step.ref === ref);
+        if (step) surfaces.selectFlowStep(step.sequence);
+        focusNode(id);
+      }
     },
   });
+  const selectChainStep = (target: NonNullable<typeof chainTarget>) => {
+    setChainOpening(undefined);
+    if (domain && lifecycle)
+      surfaces.selectDomainStep(lifecycle.id, target.entityId, target.ref);
+    else {
+      surfaces.selectFlowStep(target.sequence);
+      focusNode(target.entityId);
+    }
+  };
   const deliverySync = currentAnalysis?.savedDelivery ?? syncStatus;
   const generateScenario = (storyId: string | null) => {
     const story = state.document.stories.find(({ id }) => id === storyId);
@@ -890,14 +978,14 @@ const EditorWorkspace = ({
     ({ sequence }) => sequence === surfaces.activeFlowStep,
   );
   const graphDebugRoute = graphDebugStep?.routeId;
-  const openGraphDebug = (stepRef: string, routeId: string) => {
-    const target = graphFlow?.steps.find(
-      (step) => step.ref === stepRef && step.routeId === routeId,
-    );
-    if (graphFlow && target)
+  const openGraphDebug = (stepRef: string) => {
+    const target = graphFlow?.steps.find((step) => step.ref === stepRef);
+    const routeId = target?.routeId;
+    if (graphFlow && target && routeId)
       openStepDebug(
         { mode: 'positive', stepRef, routeId, sequence: target.sequence },
         graphFlow.storyId,
+        '[data-workbench-trigger="companion"]',
       );
   };
   const [diagnosticFocus, setDiagnosticFocus] = useState<{
@@ -999,7 +1087,7 @@ const EditorWorkspace = ({
     showDelivery();
   };
   const openCentralContract = () => {
-    surfaces.giveUpChainFocus();
+    surfaces.suspendChainDebug();
     if (domain) {
       if (!lifecycle || !chainTarget) return;
       surfaces.selectDomainStep(
@@ -1294,8 +1382,8 @@ const EditorWorkspace = ({
               onOpenChainDebug={
                 externalConflict
                   ? undefined
-                  : (intent) =>
-                      openStepDebug(intent, intent.stepRef.split('#')[0])
+                  : (intent, owningStoryId) =>
+                      openStepDebug(intent, owningStoryId)
               }
             />
           )}
@@ -1594,8 +1682,7 @@ const EditorWorkspace = ({
                 externalConflict
                   ? undefined
                   : (intent) => {
-                      surfaces.selectFlowStep(intent.sequence);
-                      openStepDebug(intent, selectedFlowId ?? undefined);
+                      if (selectedFlowId) openStepDebug(intent, selectedFlowId);
                     }
               }
               stageActions={
@@ -1712,13 +1799,6 @@ const EditorWorkspace = ({
                                 : undefined,
                           run: () => {
                             if (!story.step || !stepRouteId) return;
-                            openStep(
-                              activeStory.flowId,
-                              story.step.sequence,
-                              story.step.stepId,
-                              true,
-                              'receipt',
-                            );
                             openStepDebug(
                               {
                                 mode: 'positive',
@@ -1888,7 +1968,7 @@ const EditorWorkspace = ({
                 openStep:
                   externalConflict || !graphFlow
                     ? undefined
-                    : (step) => openGraphDebug(step.ref, step.routeId),
+                    : (step) => openGraphDebug(step.ref),
               }}
               domainFocus={
                 domain && (
@@ -1919,7 +1999,7 @@ const EditorWorkspace = ({
               onGraphStep={selectGraphStep}
               onOpenStepDebug={
                 !externalConflict && graphDebugStep && graphDebugRoute
-                  ? () => openGraphDebug(graphDebugStep.ref, graphDebugRoute)
+                  ? () => openGraphDebug(graphDebugStep.ref)
                   : undefined
               }
               onNavigateGraphStory={(flowId, sequence, label) => {
@@ -1958,98 +2038,103 @@ const EditorWorkspace = ({
           engineering &&
           surfaces.chainDebugOpen &&
           chainAvailable &&
+          !isDeliveryOpen &&
+          !ledgerOpen &&
           !externalConflict
         }
         onOpenChange={(open) => {
-          if (!open) {
-            setChainOpening(undefined);
-            closeChainDebug();
-          }
+          if (!open) surfaces.hideChainDebug();
         }}
         onCloseAutoFocus={(event) =>
           surfaces.restoreSurfaceFocus(event, 'chain')
         }
       >
-        {chainOpening?.intent.mode === 'sample' ? (
-          <ChainStepSample
-            target={chainOpening.intent}
-            revision={chainOpening.revision}
-            flowId={chainOpening.flowId}
-            analysis={
-              chainOpening.flowId === (domain ? lifecycle?.id : selectedFlowId)
-                ? currentAnalysis
-                : null
+        <ChainStepDrawer
+          opening={
+            chainOpening?.revision === currentAnalysis?.revision &&
+            chainOpening?.flowId === chainFlowId
+              ? chainOpening?.intent
+              : undefined
+          }
+          openingVersion={chainOpening?.version}
+          chain={chain}
+          report={chainReport}
+          canRetry={
+            !!currentAnalysis &&
+            !checking &&
+            !diagnosticsStale &&
+            !pendingPersistence &&
+            !externalConflict &&
+            !findings.some(({ blocking }) => blocking)
+          }
+          analysis={currentAnalysis}
+          flowId={chainFlowId}
+          target={chainTarget}
+          targets={chainTargets}
+          selectStep={selectChainStep}
+          mode={chainMode}
+          revision={state.persistenceRevision}
+          onModeChange={(mode) => {
+            if (
+              chainOpening?.intent.mode === 'negative' &&
+              mode !== 'negative'
+            ) {
+              const { stepRef, sequence, routeId } = chainOpening.intent;
+              setChainOpening({
+                ...chainOpening,
+                intent: { mode: 'positive', stepRef, sequence, routeId },
+              });
             }
-            onOpenPositive={() => {
-              const intent = chainOpening.intent;
-              if (domain) {
-                const step = lifecycle?.steps.find(
-                  ({ id }) => `${lifecycle.id}#${id}` === intent.stepRef,
-                );
-                if (!lifecycle || !step) return;
-                surfaces.selectDomainStep(
-                  lifecycle.id,
-                  step.entityRef,
-                  intent.stepRef,
-                );
-              } else {
-                const step = activeStory?.steps.find(
-                  ({ ref }) => ref === intent.stepRef,
-                );
-                if (!step) return;
-                surfaces.selectFlowStep(step.sequence);
-              }
-              openStepDebug(
-                { ...intent, mode: 'positive' },
-                chainOpening.flowId,
-              );
-            }}
-          />
-        ) : (
-          <ChainStepDrawer
-            opening={
-              chainOpening?.revision === currentAnalysis?.revision
-                ? chainOpening?.intent
-                : undefined
-            }
-            openingVersion={chainOpening?.version}
-            chain={chain}
-            analysis={currentAnalysis}
-            flowId={chainFlowId}
-            target={chainTarget}
-            domain={!!domain}
-            stale={story.stale}
-            projection={story.projection}
-            entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
-            chooseFlow={playback.selectFlow}
-            onJumpToStep={surfaces.selectFlowStep}
-            onOpenCentralContract={
-              chainTarget ? openCentralContract : undefined
-            }
-            onGenerateScenario={
-              modelActionsBlocked
-                ? undefined
-                : () => generateScenario(selectedFlowId)
-            }
-            onRehearsalPrefix={
-              modelActionsBlocked
-                ? undefined
-                : (scope: RehearsalScope) => {
-                    void modeling.dispatchIntent({
-                      focus: { kind: 'canvas' },
-                      prompt: rehearsalPrefixPrompt(
-                        scope.flowId,
-                        scope.fromStep,
-                        scope.toStep,
-                      ),
-                      rehearsal: scope,
-                      sketch: false,
-                    });
-                  }
-            }
-            deliveryError={delivery.error}
-          />
-        )}
+            openChain(mode);
+          }}
+          domain={!!domain}
+          stale={story.stale}
+          projection={story.projection}
+          entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
+          chooseFlow={(id) => {
+            setChainOpening(undefined);
+            playback.selectFlow(id);
+          }}
+          onJumpToStep={surfaces.selectFlowStep}
+          onOpenCentralContract={chainTarget ? openCentralContract : undefined}
+          onDiagnostics={(ref) => {
+            if (!chainFlowId) return;
+            const diagnosticStep = chainTargets.find(
+              (step) => step.ref === ref,
+            );
+            surfaces.suspendChainDebug();
+            setPreflightInitiallyExpanded(true);
+            setDeliveryReadTarget(undefined);
+            setDiagnosticFocus({
+              flowId: chainFlowId,
+              sequence: diagnosticStep?.sequence,
+            });
+            setDeliveryTab('openapi');
+            showDelivery();
+          }}
+          onGenerateScenario={
+            modelActionsBlocked
+              ? undefined
+              : () => generateScenario(selectedFlowId)
+          }
+          onRehearsalPrefix={
+            modelActionsBlocked
+              ? undefined
+              : (scope: RehearsalScope) => {
+                  void modeling.dispatchIntent({
+                    focus: { kind: 'canvas' },
+                    prompt: rehearsalPrefixPrompt(
+                      scope.flowId,
+                      scope.fromStep,
+                      scope.toStep,
+                    ),
+                    rehearsal: scope,
+                    sketch: false,
+                  });
+                }
+          }
+          deliveryError={delivery.error}
+        />
       </ChainDebugDrawer>
       <DeliverySheet
         open={isDeliveryOpen}
@@ -2144,11 +2229,9 @@ const EditorWorkspace = ({
             focusNode(entityRef);
           }
         }}
-        onDebugFlow={(id, entityRef, sequence) => {
-          closeDeliveryForAction();
-          playback.selectFlow(id, sequence);
-          openChainDebug();
-          focusNode(entityRef);
+        onDebugStep={(id, intent) => {
+          deliveryHandoff.current = true;
+          openStepDebug(intent, id, '[data-workbench-trigger="delivery"]');
         }}
         renderScenarioAction={(storyId) => (
           <Button
@@ -2180,17 +2263,55 @@ const EditorWorkspace = ({
         initiallyTechnical={engineering}
         flows={playback.localFlows}
         onRevealOnGraph={(id) => surfaces.handoffModal(() => revealOnGraph(id))}
-        renderStoryAction={(id) => (
-          <EntityStoryLocation
-            label="查看关联故事"
-            targets={entityStoryTargets.get(id)}
-            onLocate={(target) =>
-              surfaces.handoffModal(() =>
-                locateGraphStory(target, '实体总台账'),
-              )
-            }
-          />
-        )}
+        renderStoryAction={(id) => {
+          const locations = entityStoryTargets.get(id);
+          const bindings = locations?.flatMap((location) => {
+            const step = currentAnalysis?.storyFlows
+              .find(({ storyId }) => storyId === location.flowId)
+              ?.steps.find(
+                ({ ref, routeId }) => ref === location.stepKey && routeId,
+              );
+            return step?.routeId
+              ? [{ location, step, routeId: step.routeId }]
+              : [];
+          });
+          return (
+            <>
+              <EntityStoryLocation
+                label="查看关联故事"
+                targets={locations}
+                onLocate={(target) =>
+                  surfaces.handoffModal(() =>
+                    locateGraphStory(target, '实体总台账'),
+                  )
+                }
+              />
+              {!externalConflict && (
+                <EntityStoryLocation
+                  label="打开联调"
+                  targets={bindings?.map(({ location }) => location)}
+                  onLocate={(target) => {
+                    const binding = bindings?.find(
+                      ({ location }) => location === target,
+                    );
+                    if (!binding) return;
+                    surfaces.handoffModal(() =>
+                      openStepDebug(
+                        {
+                          mode: 'positive',
+                          stepRef: binding.step.ref,
+                          sequence: binding.step.sequence,
+                          routeId: binding.routeId,
+                        },
+                        target.flowId,
+                      ),
+                    );
+                  }}
+                />
+              )}
+            </>
+          );
+        }}
       />
       <CommandPalette
         open={paletteOpen}

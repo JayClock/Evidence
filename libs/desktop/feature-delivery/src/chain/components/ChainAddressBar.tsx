@@ -27,6 +27,7 @@ export function ChainAddressBar({
   const role = chain.roleOf(step);
   const roleLabel =
     step.allowedRoles.find(({ ref }) => ref === role)?.label ?? '无需角色';
+  const address = step.url ? new URL(step.url) : undefined;
   const relation = nav.kind === 'follow-hal' ? nav.rel : 'Location';
   return (
     <div className="flex min-w-0 shrink-0 flex-col gap-1.5">
@@ -35,7 +36,7 @@ export function ChainAddressBar({
         <code
           className="min-w-0 flex-1 overflow-x-auto py-1 whitespace-nowrap"
           aria-label="请求 URL"
-          title={step.url ?? step.path}
+          title={address ? address.origin + address.pathname : step.path}
           tabIndex={0}
         >
           {step.path.split(/(\{[^}]+\})/g).map((part, index) => {
@@ -53,6 +54,7 @@ export function ChainAddressBar({
               part
             );
           })}
+          {address?.search}
         </code>
         <Button
           type="button"
@@ -93,11 +95,14 @@ export function ChainAddressBar({
             {nav.kind === 'entry' ? '入口请求' : '等待上游链接'}
           </span>
         )}
+        <span role="status" className="ml-auto shrink-0 text-muted-foreground">
+          {chain.busy ? '运行中' : step.receipt ? '已执行' : '未执行'}
+        </span>
         <Button
           type="button"
           size="xs"
           variant="outline"
-          className="ml-auto min-w-0 max-w-[40%]"
+          className="min-w-0 max-w-[40%]"
           title={`当前身份：${roleLabel}`}
           onClick={onIdentity}
         >

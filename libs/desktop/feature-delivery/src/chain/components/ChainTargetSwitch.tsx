@@ -22,6 +22,7 @@ export function ChainTargetSwitch({
   chain: Pick<ChainSession, 'target' | 'setTarget'>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const title = useId();
   const [error, setError] = useState('');
@@ -67,6 +68,7 @@ export function ChainTargetSwitch({
   return (
     <>
       <Button
+        ref={trigger}
         type="button"
         size="xs"
         variant="outline"
@@ -88,6 +90,7 @@ export function ChainTargetSwitch({
       </Button>
       <dialog
         ref={dialog}
+        onClose={() => trigger.current?.focus({ preventScroll: true })}
         aria-labelledby={title}
         className="m-auto max-h-[90vh] w-[min(32rem,90vw)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-5 text-foreground shadow-lg backdrop:bg-black/30"
       >

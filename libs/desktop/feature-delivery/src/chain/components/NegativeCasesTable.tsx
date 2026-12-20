@@ -187,6 +187,14 @@ export function NegativeCasesTable({
                       {item.actingRoleLabel} · 预期 {item.status}{' '}
                       {item.responseBody.code}
                     </p>
+                    {!!item.reusedSteps.length && (
+                      <p className="px-2 pb-1 wrap-anywhere text-muted-foreground">
+                        前置范围{' '}
+                        {item.reusedSteps
+                          .map(({ method, path }) => `${method} ${path}`)
+                          .join(' → ')}
+                      </p>
+                    )}
                     {open && receipt && renderReceipt(receipt)}
                   </CollapsibleContent>
                 </li>

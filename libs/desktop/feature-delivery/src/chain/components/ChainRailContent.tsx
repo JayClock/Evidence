@@ -18,7 +18,15 @@ export function ChainJson({ value }: { value: unknown }) {
   );
 }
 
-export function ChainCopy({ label, value }: { label: string; value: unknown }) {
+export function ChainCopy({
+  label,
+  value,
+  raw = false,
+}: {
+  label: string;
+  value: unknown;
+  raw?: boolean;
+}) {
   return (
     <Button
       type="button"
@@ -27,13 +35,15 @@ export function ChainCopy({ label, value }: { label: string; value: unknown }) {
       className="shrink-0"
       aria-label={label}
       title={label}
-      disabled={value === undefined}
+      disabled={value === undefined || value === ''}
       onClick={async () => {
         try {
-          await navigator.clipboard.writeText(json(value));
+          await navigator.clipboard.writeText(
+            raw ? String(value) : json(value),
+          );
           toast.success('已复制到剪贴板');
         } catch {
-          toast.error('未能写入剪贴板');
+          toast.error('未能写入剪贴板，可选中文本手动复制。');
         }
       }}
     >

@@ -37,6 +37,9 @@ export function ChainRequestPane({
   const role = chain.roleOf(step);
   const roleLabel = step.allowedRoles.find(({ ref }) => ref === role)?.label;
   const variables = Object.entries(step.variables);
+  const pathOnly = step.method === 'GET' || step.method === 'DELETE';
+  const address = step.url ? new URL(step.url) : undefined;
+  const path = address ? address.pathname + address.search : step.path;
   const body =
     step.method !== 'GET' && step.method !== 'DELETE' ? step.inputs : undefined;
   return (
@@ -47,17 +50,32 @@ export function ChainRequestPane({
     >
       <div className="flex min-w-0 shrink-0 items-center justify-between gap-1 border-b border-border px-1">
         <TabsList variant="underline" aria-label="请求" className="border-b-0">
-          <TabsTrigger value="body">Body</TabsTrigger>
+          <TabsTrigger value="body">
+            {pathOnly ? '路径与参数' : '请求体'}
+          </TabsTrigger>
           <TabsTrigger value="variables">变量 ({variables.length})</TabsTrigger>
           <TabsTrigger value="identity">身份</TabsTrigger>
         </TabsList>
-        {tab === 'body' && <ChainCopy label="复制请求体" value={body} />}
+        {tab === 'body' && (
+          <ChainCopy
+            label={pathOnly ? '复制请求路径' : '复制请求体'}
+            value={pathOnly ? path : body}
+            raw={pathOnly}
+          />
+        )}
       </div>
       <TabsContent
         value="body"
         className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2"
       >
-        {body === undefined ? (
+        {pathOnly ? (
+          <div className="grid gap-1.5">
+            <code className="wrap-anywhere">{path}</code>
+            {!step.url && (
+              <p className="text-muted-foreground">等待上游链接或参数。</p>
+            )}
+          </div>
+        ) : body === undefined ? (
           <p className="text-muted-foreground">此请求没有请求体。</p>
         ) : (
           <ChainJson value={body} />
@@ -83,7 +101,13 @@ export function ChainRequestPane({
                 source: (
                   <div className="flex min-w-0 flex-col items-start gap-1">
                     <Badge variant={parent ? 'info' : 'outline'}>
-                      {parent ? '上游接口捕获' : '领域种子'}
+                      {variable.value === undefined
+                        ? '等待'
+                        : parent
+                          ? '上游接口捕获'
+                          : variable.ref
+                            ? '领域种子'
+                            : '示例参数'}
                     </Badge>
                     {parent && (
                       <button

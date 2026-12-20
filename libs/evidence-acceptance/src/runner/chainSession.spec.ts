@@ -582,6 +582,7 @@ it.each(['', '/gateway', '/services/contracts'])(
       );
       try {
         const [entry, discovery, next] = session.snapshot().steps;
+        expect(calls).toEqual([]);
         expect(entry?.url).toBe(`${backend}/agreements`);
         const { receipt, snapshot } = await session.invoke({
           stepRef: entry!.ref,
@@ -597,8 +598,8 @@ it.each(['', '/gateway', '/services/contracts'])(
         await expect(session.invoke({ stepRef: next!.ref })).rejects.toThrow(
           'navigation',
         );
-        expect(calls[0]).toBe(`POST ${prefix}/agreements`);
-        expect([...new Set(calls.slice(1))]).toEqual([
+        expect(calls).toEqual([
+          `POST ${prefix}/agreements`,
           `GET ${prefix}/agreements/agr-remote`,
         ]);
       } finally {

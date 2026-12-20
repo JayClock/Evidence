@@ -1,5 +1,15 @@
+import { useState } from 'react';
 import {
   Badge,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  ToggleGroup,
+  ToggleGroupItem,
   Tabs,
   TabsContent,
   TabsList,
@@ -14,17 +24,169 @@ import {
   displayValue,
 } from './ChainRailContent';
 
+import type { ChainRunReport, ChainRunRow } from '../state/useChainSession';
+
+const filters = [
+  ['all', '全部'],
+  ['blocked', '阻断'],
+  ['passed', '通过'],
+  ['pending', '未运行'],
+] as const;
+type Filter = (typeof filters)[number][0];
+
+function rowStatus(
+  row: ChainRunRow,
+  stop?: ChainRunReport['stop'],
+): Exclude<Filter, 'all'> {
+  if (stop?.stepRef === row.ref || row.receipt?.passed === false)
+    return 'blocked';
+  return row.receipt?.passed ? 'passed' : 'pending';
+}
+
+function RunReceipts({
+  report,
+  onLocate,
+  onRetry,
+  onDiagnostics,
+}: {
+  report: ChainRunReport;
+  onLocate?: (ref: string, entityId: string) => void;
+  onRetry?: () => void;
+  onDiagnostics?: (ref: string) => void;
+}) {
+  const [filter, setFilter] = useState<Filter>(report.stop ? 'blocked' : 'all');
+  const counts = { all: report.rows.length, blocked: 0, passed: 0, pending: 0 };
+  const visible = report.rows.filter((row) => {
+    const status = rowStatus(row, report.stop);
+    counts[status]++;
+    return filter === 'all' || filter === status;
+  });
+  const target = report.rows.find(({ ref }) => ref === report.targetRef);
+  const blocked = report.stop;
+  return (
+    <div className="grid gap-1.5">
+      <p className="wrap-anywhere text-muted-foreground">
+        原目标 {target ? `${target.method} ${target.path}` : report.targetRef} ·
+        投影版本 {report.revision}
+      </p>
+      {blocked && (
+        <div role="status" className="flex flex-wrap items-center gap-1.5">
+          <p className="wrap-anywhere text-destructive">
+            {blocked.kind === 'preflight'
+              ? '预检阻断'
+              : blocked.kind === 'error'
+                ? '调用失败'
+                : '验收阻断'}{' '}
+            · {blocked.message}
+          </p>
+          {onDiagnostics && (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => onDiagnostics(blocked.stepRef)}
+            >
+              定位诊断
+            </Button>
+          )}
+          {onRetry && (
+            <Button size="xs" onClick={onRetry}>
+              重跑原目标
+            </Button>
+          )}
+        </div>
+      )}
+      <ToggleGroup
+        type="single"
+        value={filter}
+        aria-label="筛选步骤回执"
+        className="flex-wrap"
+        onValueChange={(next) => {
+          if (next) setFilter(next as Filter);
+        }}
+      >
+        {filters.map(([value, label]) => (
+          <ToggleGroupItem key={value} value={value}>
+            {label} {counts[value]}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <Table aria-label="步骤回执">
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">步骤</TableHead>
+            <TableHead scope="col">结果</TableHead>
+            <TableHead scope="col">HTTP / 耗时</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {visible.map((row) => {
+            const status = rowStatus(row, blocked);
+            return (
+              <TableRow key={row.ref}>
+                <TableCell>
+                  <button
+                    type="button"
+                    className="text-left text-primary underline underline-offset-2"
+                    disabled={!onLocate}
+                    onClick={() => onLocate?.(row.ref, row.entityId)}
+                  >
+                    {row.method} {row.path}
+                  </button>
+                </TableCell>
+                <TableCell>
+                  {filters.find(([id]) => id === status)?.[1]}
+                  {row.reused && ' · 沿用回执'}
+                </TableCell>
+                <TableCell>
+                  {row.receipt &&
+                    `${row.receipt.status ?? '未收到响应'} · ${row.receipt.durationMs} ms`}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+      {!visible.length && (
+        <p className="text-muted-foreground">没有匹配的步骤。</p>
+      )}
+    </div>
+  );
+}
+
 const pane = 'min-h-0 min-w-0 flex-1 overflow-y-auto p-2';
 
 export function ChainResponseDock({
   receipt,
   busy = false,
   fill = true,
+  report,
+  onLocate,
+  onRetry,
+  onDiagnostics,
+  onCapture,
+  capturePaths,
 }: {
   receipt?: CallReceipt;
   busy?: boolean;
   fill?: boolean;
+  report?: ChainRunReport;
+  onLocate?: (ref: string, entityId: string) => void;
+  onRetry?: () => void;
+  onDiagnostics?: (ref: string) => void;
+  onCapture?: () => void;
+  capturePaths?: Readonly<Record<string, string>>;
 }) {
+  const stopId = report?.stop?.reveal ? report.id : undefined;
+  const [selection, setSelection] = useState({
+    stopId,
+    tab: stopId ? 'receipts' : 'body',
+  });
+  const tab =
+    selection.stopId === stopId
+      ? selection.tab
+      : stopId
+        ? 'receipts'
+        : selection.tab;
   const assertions = receipt?.assertions ?? [];
   const failures = assertions.filter(({ passed }) => !passed).length;
   const drift = receipt?.driftIssues ?? [];
@@ -33,7 +195,8 @@ export function ChainResponseDock({
   const captures = Object.entries(receipt?.captures ?? {});
   return (
     <Tabs
-      defaultValue="body"
+      value={!report && tab === 'receipts' ? 'body' : tab}
+      onValueChange={(tab) => setSelection({ stopId, tab })}
       className={cn('flex min-w-0 flex-col bg-surface', fill && 'h-full')}
     >
       <div className="flex min-w-0 shrink-0 items-center justify-between gap-1 border-b border-border px-2 py-1">
@@ -43,14 +206,15 @@ export function ChainResponseDock({
         >
           {receipt ? (
             <>
-              <Badge
-                variant={
-                  (receipt.status ?? 0) >= 400 || receipt.status === undefined
-                    ? 'destructive'
-                    : 'success'
-                }
-              >
+              <Badge variant="outline">
                 {receipt.status ?? '未收到响应'} · {receipt.durationMs} ms
+              </Badge>
+              <Badge variant={receipt.passed ? 'success' : 'destructive'}>
+                {receipt.passed
+                  ? '验收通过'
+                  : receipt.status === undefined
+                    ? '调用失败'
+                    : '断言未通过'}
               </Badge>
               <Badge
                 variant={
@@ -71,7 +235,9 @@ export function ChainResponseDock({
             </span>
           )}
         </div>
-        <ChainCopy label="复制响应体" value={receipt?.body} />
+        {tab === 'body' && (
+          <ChainCopy label="复制响应体" value={receipt?.body} />
+        )}
       </div>
       <TabsList variant="underline" aria-label="响应" className="px-1">
         <TabsTrigger value="body">响应体</TabsTrigger>
@@ -94,6 +260,7 @@ export function ChainResponseDock({
         <TabsTrigger value="captures">
           捕获变量{captures.length ? ` (${captures.length})` : ''}
         </TabsTrigger>
+        {report && <TabsTrigger value="receipts">步骤回执</TabsTrigger>}
       </TabsList>
       <TabsContent value="body" className={pane}>
         {receipt && receipt.body !== undefined ? (
@@ -148,12 +315,35 @@ export function ChainResponseDock({
         {captures.length ? (
           <ChainVariables
             label="已捕获变量"
-            rows={captures.map(([name, value]) => ({ name, value }))}
+            source={!!onCapture}
+            rows={captures.map(([name, value]) => ({
+              name,
+              value,
+              source: onCapture && (
+                <>
+                  {capturePaths?.[name] && <code>{capturePaths[name]}</code>}
+                  <Button size="xs" variant="ghost" onClick={onCapture}>
+                    定位捕获步骤
+                  </Button>
+                </>
+              ),
+            }))}
           />
         ) : (
           <p className="text-muted-foreground">暂无捕获变量。</p>
         )}
       </TabsContent>
+      {report && (
+        <TabsContent value="receipts" className={pane}>
+          <RunReceipts
+            key={`${report.id}:${report.stop?.stepRef ?? ''}`}
+            report={report}
+            onLocate={onLocate}
+            onRetry={onRetry}
+            onDiagnostics={onDiagnostics}
+          />
+        </TabsContent>
+      )}
     </Tabs>
   );
 }

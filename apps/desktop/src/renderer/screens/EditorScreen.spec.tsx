@@ -622,10 +622,12 @@ describe('EditorScreen', () => {
       await screen.findByRole('region', { name: '业务故事' }),
     ).toBeVisible();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.click(
-      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    const stage = screen.getByRole('region', { name: '业务故事' });
+    const stageStep = stage.querySelector<HTMLElement>(
+      '[data-story-step="2"] [data-story-step-toggle]',
     );
-    const story = within(screen.getByRole('region', { name: '业务故事' }));
+    if (stageStep) fireEvent.click(stageStep);
+    const story = within(stage);
     expect(await story.findByText(route.path)).toBeVisible();
     const contract = within(
       story
@@ -644,7 +646,7 @@ describe('EditorScreen', () => {
     await waitFor(() =>
       expect(api.calls.prompt[0]?.text).toContain('upsert_stories'),
     );
-    expect(screen.queryByRole('button', { name: '重置会话' })).toBeNull();
+    expect(drawer.getByRole('button', { name: '重置会话' })).toBeDisabled();
     expect(start).not.toHaveBeenCalled();
   });
 
@@ -687,8 +689,8 @@ describe('EditorScreen', () => {
       expect(drawer.getByRole('tabpanel', { name: '正向联调' })).toBeVisible();
       expect(drawer.getByRole('status')).toHaveTextContent('已就绪 0 / 3 步');
       expect(
-        drawer.queryByRole('button', { name: /配置联调环境/ }),
-      ).not.toBeInTheDocument();
+        drawer.getByRole('button', { name: /配置联调环境/ }),
+      ).toBeEnabled();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       if (category === 'modeling') {
         expect(
@@ -734,15 +736,11 @@ describe('EditorScreen', () => {
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     const drawer = await openChainWorkbench();
     expect(await drawer.findByLabelText('请求 URL')).toBeVisible();
-    fireEvent.click(
-      screen.getByRole('button', { name: '交付确认（履约确认）' }),
-    );
+    fireEvent.click(drawer.getByRole('button', { name: '下一步' }));
     expect(
       await drawer.findByText('已就绪 1 / 3 步，当前步骤位于验收前沿之后'),
     ).toBeVisible();
-    expect(
-      drawer.queryByRole('button', { name: /配置联调环境/ }),
-    ).not.toBeInTheDocument();
+    expect(drawer.getByRole('button', { name: '重置会话' })).toBeEnabled();
     fireEvent.keyDown(drawer.getByRole('tab', { name: '正向联调' }), {
       key: 'Enter',
     });
@@ -822,6 +820,7 @@ describe('EditorScreen', () => {
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     const drawer = await openChainWorkbench();
+    await drawer.findByLabelText('请求 URL');
     const openConfig = async (target: string) => {
       const environment = await drawer.findByRole('button', {
         name: `配置联调环境：${target}`,
@@ -1033,13 +1032,23 @@ describe('EditorScreen', () => {
     const canvas = within(
       container.querySelector<HTMLElement>('[data-region="canvas-viewport"]')!,
     );
-    fireEvent.click(canvas.getByRole('button', { name: '▶ 运行' }));
+    fireEvent.click(canvas.getByRole('button', { name: '查看联调' }));
+    expect(api.chainDebug.invoke).not.toHaveBeenCalled();
     expect(
       screen.getByRole('complementary', { name: '伴随四色图' }),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: /导出 \.bru/ })).toBeNull();
     const drawer = await openChainWorkbench();
+    fireEvent.click(await drawer.findByRole('button', { name: '▶ 运行' }));
     expect(await drawer.findByText('201 · 5 ms')).toBeVisible();
+    const divider = drawer.getByRole('separator', {
+      name: '调整请求和响应面板高度',
+    });
+    divider.focus();
+    fireEvent.keyDown(divider, { key: 'ArrowDown' });
+    expect(divider).not.toHaveAttribute('aria-valuetext', '请求 45%，响应 55%');
+    fireEvent.doubleClick(divider);
+    expect(divider).toHaveAttribute('aria-valuetext', '请求 45%，响应 55%');
     fireEvent.click(screen.getByRole('button', { name: '收起伴随图' }));
     expect(drawer.getByText('201 · 5 ms')).toBeVisible();
     expect(api.chainDebug.startSession).toHaveBeenCalledTimes(1);
@@ -1307,21 +1316,26 @@ describe('EditorScreen', () => {
         )!,
       );
       const drawer = await openChainWorkbench();
-      const lockedRun = await canvas.findByRole('button', {
-        name: '▶ 运行至此',
-      });
-      if (entry === 'drawer') {
+      await drawer.findByLabelText('请求 URL');
+      chooseOption(
+        drawer.getByRole('combobox', { name: '联调步骤' }),
+        /交付确认/,
+      );
+      if (entry === 'canvas') {
+        const node = canvas
+          .getByRole('button', { name: '交付确认（履约确认）' })
+          .closest<HTMLElement>('[data-node-id]')!;
         fireEvent.click(
-          canvas.getByRole('button', { name: '交付确认（履约确认）' }),
+          await within(node.parentElement!).findByRole('button', {
+            name: '查看联调',
+          }),
         );
-        expect(
-          drawer.getByRole('button', { name: /来源接口：POST 交付请求/ }),
-        ).toHaveAccessibleName(/等待上游链接/);
+        expect(invoke).not.toHaveBeenCalled();
       }
-      const run =
-        entry === 'canvas'
-          ? lockedRun
-          : drawer.getByRole('button', { name: '▶ 运行至此' });
+      expect(
+        drawer.getByRole('button', { name: /来源接口：POST 交付请求/ }),
+      ).toHaveAccessibleName(/等待上游链接/);
+      const run = drawer.getByRole('button', { name: '▶ 运行至此' });
       expect(run).toBeEnabled();
       fireEvent.click(run);
 
@@ -1382,8 +1396,9 @@ describe('EditorScreen', () => {
         expect(
           drawer.getByRole('tabpanel', { name: '响应体' }),
         ).toHaveTextContent('upstream-response');
-        fireEvent.click(
-          canvas.getByRole('button', { name: '交付确认（履约确认）' }),
+        chooseOption(
+          drawer.getByRole('combobox', { name: '联调步骤' }),
+          /交付确认/,
         );
         fireEvent.click(
           drawer.getByRole('button', { name: /来源接口：POST 交付请求/ }),
@@ -1391,8 +1406,9 @@ describe('EditorScreen', () => {
         expect(drawer.getByLabelText('请求 URL')).toHaveTextContent(
           '/requests',
         );
-        fireEvent.click(
-          canvas.getByRole('button', { name: '交付确认（履约确认）' }),
+        chooseOption(
+          drawer.getByRole('combobox', { name: '联调步骤' }),
+          /交付确认/,
         );
         fireEvent.click(drawer.getByRole('button', { name: '重置会话' }));
         await waitFor(() =>
@@ -1409,13 +1425,20 @@ describe('EditorScreen', () => {
         );
         fireEvent.click(drawer.getByRole('button', { name: '关闭' }));
         const reopened = await openChainWorkbench();
-        expect(await reopened.findByLabelText('请求 URL')).toHaveAttribute(
-          'title',
-          target.path,
+        expect(await reopened.findByLabelText('请求 URL')).toHaveTextContent(
+          '/requests',
         );
       } else {
         if (outcome === 'failed') {
-          expect(await drawer.findByText('500 · 5 ms')).toBeVisible();
+          const receipts = await drawer.findByRole('tabpanel', {
+            name: '步骤回执',
+          });
+          expect(within(receipts).getByRole('table')).toHaveTextContent(
+            '500 · 5 ms',
+          );
+          expect(
+            within(receipts).getByRole('radio', { name: '未运行 1' }),
+          ).toBeVisible();
           expect(drawer.getByText('OpenAPI 3.1 · 1 项漂移')).toBeVisible();
           fireEvent.keyDown(
             drawer.getByRole('tab', { name: /断言与漂移\s*0\/2/ }),
@@ -1431,9 +1454,9 @@ describe('EditorScreen', () => {
             '/requests',
           );
         } else {
-          expect(await drawer.findByRole('alert')).toHaveTextContent(
-            `${target.ref}：未发现可用的上游链接`,
-          );
+          expect(
+            await drawer.findByRole('tabpanel', { name: '步骤回执' }),
+          ).toHaveTextContent('预检阻断 · 未发现可用的上游链接');
         }
         expect(invokedRefs()).toEqual([audit.ref, upstream.ref]);
       }

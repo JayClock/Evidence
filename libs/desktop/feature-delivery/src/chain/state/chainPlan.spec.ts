@@ -72,13 +72,13 @@ it('allows a legacy preview to start a bound flow and requires a prefix when rep
   const { storyReadiness: _, ...legacy } = flowReviewPreview();
   const input = {
     rootPath: '/model',
-    revision: 4,
+    revision: 1,
     story: { flowId, steps: [] },
     sequence: null,
   };
   expect(chainPlanOf({ ...input, analysis: legacy }).request).toEqual({
     rootPath: '/model',
-    revision: 4,
+    revision: 1,
     flowId,
   });
   expect(
@@ -89,4 +89,16 @@ it('allows a legacy preview to start a bound flow and requires a prefix when rep
     chainPlanOf({ ...input, analysis: { ...legacy, storyReadiness: [report] } })
       .request,
   ).toBeDefined();
+});
+
+it('rejects an old preview even when it contains a runnable flow', () => {
+  expect(
+    chainPlanOf({
+      analysis: flowReviewPreview(),
+      rootPath: '/model',
+      revision: 2,
+      story: { flowId, steps: [] },
+      sequence: null,
+    }).request,
+  ).toBeUndefined();
 });

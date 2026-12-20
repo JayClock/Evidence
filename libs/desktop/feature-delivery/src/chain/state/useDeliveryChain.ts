@@ -1,12 +1,16 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import type { FlowScenarioTrace } from '@evidence/model-core';
 import { chainPlanOf, navigatorFlowProgress } from './chainPlan';
-import { useChainSession } from './useChainSession';
+import {
+  useChainSession,
+  type ChainRunReport,
+  type ChainSession,
+} from './useChainSession';
 
 type DeliveryChainOptions = Parameters<typeof chainPlanOf>[0] &
   Pick<
     Parameters<typeof useChainSession>[0],
-    'api' | 'enabled' | 'navigationVersion' | 'focusEntity'
+    'api' | 'enabled' | 'navigationVersion' | 'focusEntity' | 'visible' | 'mode'
   > & {
     flows: readonly FlowScenarioTrace[];
     stale: boolean;
@@ -16,6 +20,8 @@ export function useDeliveryChain({
   api,
   enabled,
   navigationVersion,
+  visible,
+  mode,
   focusEntity,
   flows,
   stale,
@@ -28,18 +34,71 @@ export function useDeliveryChain({
     api,
     enabled: enabled && !stale,
     navigationVersion,
+    visible,
+    mode,
     focusEntity,
     request: plan.request,
     activeTarget: plan.target,
   });
+  const flowOwner = selection.domain?.story?.id ?? selection.story?.flowId;
+  const [archive, setArchive] = useState<{
+    rootPath: string;
+    environment: ChainSession['target'];
+    resetVersion: number;
+    report: ChainRunReport;
+  }>();
+  const currentArchive =
+    archive?.rootPath === selection.rootPath &&
+    archive.environment === chain.target &&
+    archive.resetVersion === chain.resetVersion &&
+    archive.report.flowId === flowOwner
+      ? archive
+      : undefined;
+  useLayoutEffect(() => {
+    if (chain.report?.stop && chain.report !== currentArchive?.report) {
+      setArchive({
+        rootPath: selection.rootPath,
+        environment: chain.target,
+        resetVersion: chain.resetVersion,
+        report: chain.report,
+      });
+    } else if (
+      archive &&
+      (!currentArchive || (chain.report && !chain.report.stop))
+    ) {
+      setArchive(undefined);
+    }
+  }, [
+    archive,
+    chain.report,
+    chain.resetVersion,
+    chain.target,
+    currentArchive,
+    selection.rootPath,
+  ]);
   const reports = current?.storyReadiness;
   const flowProgress = useMemo(
     () => navigatorFlowProgress(flows, reports, stale),
     [flows, reports, stale],
   );
+  const focused = chain.snapshot?.steps.find(
+    ({ ref }) => ref === chain.focusedStep,
+  );
+  const chainTarget =
+    focused &&
+    plan.target &&
+    !plan.targets.some(({ ref }) => ref === focused.ref)
+      ? {
+          ref: focused.ref,
+          entityId: focused.entityId,
+          sequence: plan.target.sequence,
+        }
+      : plan.targetOfRef(chain.focusedStep);
   return {
     chain,
-    chainTarget: plan.targetOfRef(chain.focusedStep),
+    chainReport: chain.report ?? currentArchive?.report,
+    chainTarget,
+    chainTargets: plan.targets,
     activeWork: plan.activeWork,
     domainStepRef: plan.domainTarget?.ref,
     flowId: plan.flowId,

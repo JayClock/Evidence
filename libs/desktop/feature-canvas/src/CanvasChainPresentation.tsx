@@ -21,8 +21,6 @@ export interface CanvasChainPresentation {
   activeTarget?: { ref: string; entityId: string };
   focusStep: (ref: string, entityId: string) => void;
   openStep?: (step: ChainStep) => void;
-  runTo?: (ref: string) => void;
-  runLabel?: (step: ChainStep) => string;
 }
 
 interface CanvasChainView extends CanvasChainPresentation {
@@ -36,8 +34,6 @@ const inactive: CanvasChainView = {
   busy: false,
   focusedStep: null,
   focusStep: noop,
-  runTo: noop,
-  runLabel: () => '',
   stepOf: noop,
 };
 const CanvasChainContext = createContext(inactive);

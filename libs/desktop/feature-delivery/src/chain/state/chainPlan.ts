@@ -52,7 +52,12 @@ export function chainPlanOf({
     domainTargets?.find(({ ref }) => ref === domain?.stepRef) ??
     domainTargets?.[0];
   const target = domain ? domainTarget : activeWork;
-  const targets = domain ? domainTargets : story?.steps;
+  const targets =
+    (domain
+      ? domainTargets
+      : story?.steps.filter(
+          ({ origin }) => story.journey || origin === 'local',
+        )) ?? [];
   const reports = analysis?.storyReadiness;
   const readiness = reports?.find(({ storyId }) => storyId === flowId);
   // Legacy previews omit readiness. An explicit report set must confirm a prefix.
@@ -61,7 +66,7 @@ export function chainPlanOf({
     reports === undefined ||
     (readiness?.compiledPrefixLength ?? 0) > 0;
   const request: ChainRequest | undefined =
-    analysis && flowId && executable
+    analysis?.revision === revision && flowId && executable
       ? { rootPath, revision, flowId }
       : undefined;
 
@@ -71,8 +76,9 @@ export function chainPlanOf({
     activeWork,
     domainTarget,
     target,
+    targets,
     targetOfRef: (ref: string | null): ActiveChainTarget | undefined =>
-      targets?.find((step) => step.ref === ref) ?? target,
+      targets.find((step) => step.ref === ref) ?? target,
   };
 }
 

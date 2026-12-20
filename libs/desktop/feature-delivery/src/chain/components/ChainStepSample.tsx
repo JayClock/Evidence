@@ -1,6 +1,7 @@
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { Badge, Button, httpMethodStyle } from '@evidence/desktop-ui-kit';
+import { ChainCopy, ChainJson } from './ChainRailContent';
 
 export function ChainStepSample({
   target,
@@ -45,7 +46,7 @@ export function ChainStepSample({
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold">请求与响应示例</h2>
-        <Badge variant="outline">只读预览</Badge>
+        <Badge variant="outline">示例 · 未执行</Badge>
         {current && (
           <span className="tabular-nums text-muted-foreground">
             投影版本 {revision}
@@ -54,7 +55,7 @@ export function ChainStepSample({
         <Button
           className="ml-auto"
           size="xs"
-          disabled={!route}
+          disabled={!!current && !route}
           onClick={onOpenPositive}
         >
           正向联调
@@ -96,9 +97,9 @@ export function ChainStepSample({
             <p>无请求体</p>
           )}
           <SampleData
-            title={example ? '响应示例' : compiled ? '响应断言' : '响应示例'}
+            title="响应示例"
             status={compiled?.status ?? example?.expectedStatus}
-            value={example ? example.responseBody : compiled?.assertions}
+            value={example?.responseBody}
           />
         </div>
       )}
@@ -117,16 +118,17 @@ function SampleData({
 }) {
   return (
     <section className="grid gap-1">
-      <h3 className="font-medium tabular-nums">
-        {title}
-        {status === undefined ? '' : ` · HTTP ${status}`}
-      </h3>
+      <div className="flex items-center justify-between">
+        <h3 className="font-medium tabular-nums">
+          {title}
+          {status === undefined ? '' : ` · 预期 HTTP ${status}`}
+        </h3>
+        <ChainCopy label={`复制${title}`} value={value} />
+      </div>
       {value === undefined ? (
         <p className="text-muted-foreground">缺少示例</p>
       ) : (
-        <pre className="rounded-md bg-code-surface p-2 whitespace-pre-wrap text-code-foreground wrap-anywhere">
-          {JSON.stringify(value, null, 2)}
-        </pre>
+        <ChainJson value={value} />
       )}
     </section>
   );

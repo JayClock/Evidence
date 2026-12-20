@@ -19,6 +19,29 @@ interface PendingSession {
   busy: boolean;
   roles: Map<string, string>;
   snapshot?: ChainSnapshot;
+  report?: ChainRunReport;
+}
+
+export type ChainRunRow = Pick<
+  ChainStep,
+  'ref' | 'entityId' | 'method' | 'path'
+> & {
+  receipt?: CallReceipt;
+  reused?: boolean;
+};
+
+export interface ChainRunReport {
+  id: string;
+  flowId: string;
+  revision: number;
+  targetRef: string;
+  rows: readonly ChainRunRow[];
+  stop?: {
+    stepRef: string;
+    kind: 'preflight' | 'receipt' | 'error';
+    message: string;
+    reveal: boolean;
+  };
 }
 const stub = { mode: 'stub' } as const;
 
@@ -47,6 +70,8 @@ export function useChainSession({
   request,
   activeTarget,
   navigationVersion,
+  mode,
+  visible = true,
   focusEntity,
 }: {
   api: EvidenceChainDebugApi;
@@ -54,13 +79,20 @@ export function useChainSession({
   request?: Omit<ChainStartInput, 'id' | 'target'>;
   activeTarget?: ActiveChainTarget;
   navigationVersion?: number;
-  focusEntity: (entityId: string) => void;
+  mode?: 'sample' | 'positive' | 'negative';
+  visible?: boolean;
+  focusEntity: (entityId: string, stepRef: string) => void;
 }) {
-  const [target, setTarget] = useState<ChainTarget>(stub);
+  const [connection, configure] = useState<{ target: ChainTarget }>({
+    target: stub,
+  });
+  const { target } = connection;
+  const [resetVersion, setResetVersion] = useState(0);
   const { rootPath, revision, flowId } = request ?? {};
   const [view, setView] = useState<{
     input: PendingSession['input'];
     snapshot?: ChainSnapshot;
+    report?: ChainRunReport;
     roles?: ReadonlyMap<string, string>;
     busy: boolean;
     error?: string;
@@ -72,17 +104,24 @@ export function useChainSession({
       rootPath !== undefined &&
       revision !== undefined &&
       flowId !== undefined
-        ? { rootPath, revision, flowId, target }
+        ? { rootPath, revision, flowId, target: connection.target }
         : undefined,
-    [enabled, rootPath, revision, flowId, target],
+    [enabled, rootPath, revision, flowId, connection],
   );
 
   // A new session or playback position supersedes a manually focused chain step.
   const pinnedRef = activeTarget?.ref;
   const pinnedSequence = activeTarget?.sequence;
   const focusScope = useMemo(
-    () => ({ input, pinnedRef, pinnedSequence, navigationVersion }),
-    [input, pinnedRef, pinnedSequence, navigationVersion],
+    () => ({
+      input,
+      pinnedRef,
+      pinnedSequence,
+      navigationVersion,
+      visible,
+      mode,
+    }),
+    [input, pinnedRef, pinnedSequence, navigationVersion, visible, mode],
   );
   const focusDestination = useRef({ focusScope, focusEntity });
   useLayoutEffect(() => {
@@ -104,6 +143,7 @@ export function useChainSession({
       roles: new Map(),
     };
     current.current = session;
+    setView({ input, busy: true });
     let started = false;
     enqueue(api, async () => {
       if (!session.active) return;
@@ -115,6 +155,7 @@ export function useChainSession({
         session.busy = false;
         setView({ input, snapshot, busy: false });
       } catch (error) {
+        session.busy = false;
         if (session.active)
           setView({ input, busy: false, error: message(error) });
       }
@@ -131,10 +172,7 @@ export function useChainSession({
 
   const run = useCallback(
     (
-      action: (
-        session: PendingSession,
-        update: (snapshot: ChainSnapshot) => void,
-      ) => Promise<void>,
+      action: (session: PendingSession, publish: () => void) => Promise<void>,
     ) => {
       const session = current.current;
       if (!session?.snapshot || session.busy || !session.active) return;
@@ -144,16 +182,14 @@ export function useChainSession({
           setView({
             input: session.input,
             snapshot: session.snapshot,
+            report: session.report,
             roles: new Map(session.roles),
             busy: session.busy,
             error,
           });
       };
       publish();
-      void action(session, (snapshot) => {
-        session.snapshot = snapshot;
-        publish();
-      }).then(
+      void action(session, publish).then(
         () => {
           session.busy = false;
           publish();
@@ -168,10 +204,13 @@ export function useChainSession({
   );
   const reset = useCallback(
     () =>
-      run(async (session, update) => {
+      run(async (session) => {
         const snapshot = await api.resetSession(session.id);
+        if (!session.active) return;
         session.roles.clear();
-        update(snapshot);
+        session.report = undefined;
+        session.snapshot = snapshot;
+        setResetVersion((value) => value + 1);
       }),
     [api, run],
   );
@@ -179,28 +218,39 @@ export function useChainSession({
     (
       commands: readonly Invocation[],
       onResult?: (request: Invocation, receipt: CallReceipt) => void,
-    ) =>
-      run(async (session, update) => {
+    ) => {
+      if (!visible || (mode && mode !== 'negative')) return;
+      run(async (session, publish) => {
         for (const request of commands) {
-          if (!session.active) break;
-          const roleRef = request.caseId
-            ? undefined
-            : (request.roleRef ?? session.roles.get(request.stepRef));
+          if (
+            !session.active ||
+            focusDestination.current.focusScope !== focusScope
+          )
+            break;
+          const step = session.snapshot?.steps.find(
+            ({ ref }) => ref === request.stepRef,
+          );
+          if (!request.caseId || !step?.caseIds.includes(request.caseId))
+            return;
           const result = await api.invoke({
-            ...request,
-            ...(roleRef && { roleRef }),
+            stepRef: request.stepRef,
+            caseId: request.caseId,
             id: session.id,
           });
           if (!session.active) return;
-          update(result.snapshot);
-          onResult?.(request, result.receipt);
+          session.snapshot = result.snapshot;
+          publish();
+          if (focusDestination.current.focusScope === focusScope)
+            onResult?.(request, result.receipt);
         }
-      }),
-    [api, run],
+      });
+    },
+    [api, focusScope, mode, run, visible],
   );
   const setRole = useCallback((ref: string, roleRef: string) => {
     const session = current.current;
     if (
+      session?.busy ||
       !session?.snapshot?.steps
         .find((step) => step.ref === ref)
         ?.allowedRoles.some((role) => role.ref === roleRef)
@@ -214,45 +264,116 @@ export function useChainSession({
   }, []);
   const focusStep = useCallback(
     (ref: string, entityId: string) => {
-      if (focusDestination.current.focusScope !== focusScope) return;
+      if (!visible || focusDestination.current.focusScope !== focusScope)
+        return;
       setFocus({ ref, scope: focusScope });
-      focusDestination.current.focusEntity(entityId);
+      focusDestination.current.focusEntity(entityId, ref);
     },
-    [focusScope],
+    [focusScope, visible],
   );
 
   const runTo = useCallback(
-    (targetRef: string, targetRole?: string) =>
-      run(async (session, update) => {
-        for (const { ref } of stepsThrough(
-          session.snapshot?.steps ?? [],
+    (targetRef: string) => {
+      if (
+        !visible ||
+        (mode && mode !== 'positive') ||
+        focusDestination.current.focusScope !== focusScope ||
+        !current.current?.snapshot?.steps.some(({ ref }) => ref === targetRef)
+      )
+        return;
+      run(async (session, publish) => {
+        const prefix = stepsThrough(session.snapshot?.steps ?? [], targetRef);
+        const rows: ChainRunRow[] = prefix.map(
+          ({ ref, method, path, entityId }) => ({
+            ref,
+            method,
+            path,
+            entityId,
+          }),
+        );
+        const report: ChainRunReport = {
+          id: crypto.randomUUID(),
+          flowId: session.input.flowId,
+          revision: session.input.revision,
           targetRef,
-        )) {
-          if (!session.active) return;
+          rows,
+        };
+        const updateReport = (stop?: ChainRunReport['stop']) => {
+          session.report = { ...report, rows: [...rows], stop };
+          publish();
+        };
+        updateReport();
+        for (const [index, row] of rows.entries()) {
+          const { ref } = row;
+          if (
+            !session.active ||
+            focusDestination.current.focusScope !== focusScope
+          )
+            return;
           const step = session.snapshot?.steps.find((item) => item.ref === ref);
-          if (!step || (ref !== targetRef && step.receipt?.passed)) continue;
-          const roleRef =
-            (ref === targetRef ? targetRole : undefined) ??
-            session.roles.get(ref);
+          if (!step) return;
+          const roleRef = session.roles.get(ref);
+          if (
+            ref !== targetRef &&
+            step.receipt?.passed &&
+            (!roleRef || roleRef === step.roleRef)
+          ) {
+            rows[index] = {
+              ...row,
+              receipt: step.receipt,
+              reused: true,
+            };
+            updateReport();
+            continue;
+          }
+          const stop = (
+            kind: NonNullable<ChainRunReport['stop']>['kind'],
+            message: string,
+          ) => {
+            updateReport({
+              stepRef: ref,
+              kind,
+              message,
+              reveal: focusDestination.current.focusScope === focusScope,
+            });
+            focusStep(ref, step.entityId);
+          };
+          if (!step.url) {
+            stop('preflight', '未发现可用的上游链接。');
+            return;
+          }
+          if (
+            roleRef &&
+            !step.allowedRoles.some(({ ref }) => ref === roleRef)
+          ) {
+            stop('preflight', '所选调用身份已不可用。');
+            return;
+          }
           try {
-            if (!step.url) throw new Error(`${ref}：未发现可用的上游链接。`);
             const result = await api.invoke({
               id: session.id,
               stepRef: ref,
               ...(roleRef && { roleRef }),
             });
             if (!session.active) return;
-            update(result.snapshot);
-            if (result.receipt.passed) continue;
+            session.snapshot = result.snapshot;
+            rows[index] = { ...row, receipt: result.receipt };
+            if (!result.receipt.passed) {
+              stop(
+                'receipt',
+                result.receipt.failureDetails ?? '调用或验收断言失败。',
+              );
+              return;
+            }
+            updateReport();
           } catch (error) {
-            if (session.active) focusStep(ref, step.entityId);
-            throw error;
+            if (session.active) stop('error', message(error));
+            return;
           }
-          focusStep(ref, step.entityId);
-          return;
         }
-      }),
-    [api, focusStep, run],
+      });
+    },
+    [api, focusScope, focusStep, mode, run, visible],
   );
 
   const activeView = input && view?.input === input ? view : undefined;
@@ -268,8 +389,11 @@ export function useChainSession({
     enabled,
     busy,
     error,
+    report: activeView?.report,
+    resetVersion,
+    reconnect: () => configure((value) => ({ ...value })),
     target,
-    setTarget,
+    setTarget: (target: ChainTarget) => configure({ target }),
     snapshot,
     focusedStep,
     focusStep,

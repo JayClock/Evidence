@@ -1,3 +1,4 @@
+import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Popover,
@@ -69,7 +70,7 @@ export interface DeliverySheetProps<
   onRepairBlockers?: () => void;
   renderScenarioAction?: (storyId: string | null) => ReactNode;
   onFocusEntity?: (entityRef: string, lens?: 'engineering') => void;
-  onDebugFlow?: (storyId: string, entityRef: string, sequence?: number) => void;
+  onDebugStep?: (storyId: string, intent: ChainStepOpenIntent) => void;
   onJumpToFrontier?: (target: DeliveryFrontierTarget) => void;
 }
 
@@ -170,7 +171,7 @@ function DeliveryWorkspace<Finding extends PreflightFinding>({
   onRepairBlockers,
   renderScenarioAction,
   onFocusEntity,
-  onDebugFlow,
+  onDebugStep,
   onJumpToFrontier,
 }: Omit<
   DeliverySheetProps<Finding>,
@@ -436,6 +437,7 @@ function DeliveryWorkspace<Finding extends PreflightFinding>({
                 analysis={analysis}
                 storyId={activeStoryId}
                 standaloneTitle={standalone?.title}
+                onDebugStep={current ? onDebugStep : undefined}
               />
               {!standalone && (
                 <FlowReviewWorkspace
@@ -455,7 +457,7 @@ function DeliveryWorkspace<Finding extends PreflightFinding>({
                   }
                   stale={!current}
                   onFocusEntity={revealEntity}
-                  onDebugFlow={onDebugFlow}
+                  onDebugStep={onDebugStep}
                 />
               )}
             </>

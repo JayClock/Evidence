@@ -62,7 +62,7 @@ export function DomainBoundaryZoomView({
   engineering: boolean;
   graph: DomainGraph;
   routes?: LiveDeliveryPreview['candidateRoutes'];
-  onOpenChainDebug?: (intent: ChainStepOpenIntent) => void;
+  onOpenChainDebug?: (intent: ChainStepOpenIntent, storyId: string) => void;
   revision?: number;
   exportedRoutes?: LiveDeliveryPreview['reviewRoutes'];
   onOpenRelated: (contextRef: string) => void;
@@ -114,11 +114,7 @@ export function DomainBoundaryZoomView({
           }
         }
         onOpenDebug={
-          onOpenChainDebug &&
-          ((intent) => {
-            onSelectStep(story, step);
-            onOpenChainDebug(intent);
-          })
+          onOpenChainDebug && ((intent) => onOpenChainDebug(intent, story.id))
         }
       />
     );

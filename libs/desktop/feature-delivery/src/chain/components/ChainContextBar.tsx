@@ -7,7 +7,6 @@ import { ChainTargetSwitch } from './ChainTargetSwitch';
 export function ChainContextBar({
   flows,
   readiness,
-  executable,
   flowId,
   chooseFlow,
   chain,
@@ -18,59 +17,13 @@ export function ChainContextBar({
   >;
   flows?: LiveDeliveryPreview['storyFlows'];
   readiness?: LiveDeliveryPreview['storyReadiness'];
-  executable: boolean;
   flowId?: string;
   chooseFlow: (id: string) => void;
 }) {
-  const canManageSession = executable && chain.enabled;
   return (
-    <div className="flex shrink-0 min-w-0 items-center gap-1.5">
-      {canManageSession && <ChainTargetSwitch chain={chain} />}
-      {!!flows?.length && (
-        <SelectField
-          size="xs"
-          aria-label="联调业务流"
-          placeholder="选择验收故事"
-          value={flowId ?? ''}
-          className="min-w-0 flex-1"
-          onValueChange={chooseFlow}
-        >
-          {flows.map(({ storyId, title, kind, steps }) => {
-            const report = readiness?.find((item) => item.storyId === storyId);
-            const count = report?.compiledPrefixLength ?? 0;
-            const label =
-              readiness &&
-              `${count}/${report?.totalSteps ?? steps.length} ${report?.fullyReady ? '就绪' : count > 0 ? '部分' : '待补齐'}`;
-            return (
-              <SelectItem key={storyId} value={storyId}>
-                <span
-                  className="flex min-w-0 items-center gap-1.5"
-                  title={title}
-                >
-                  {kind === 'breach_branch' ? (
-                    <GitBranch
-                      aria-hidden="true"
-                      className="size-3 shrink-0 text-warning"
-                    />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="size-1.5 shrink-0 rounded-full bg-dev-accent"
-                    />
-                  )}
-                  <span className="truncate">{title}</span>
-                  {label && (
-                    <span className="shrink-0 text-muted-foreground">
-                      {label}
-                    </span>
-                  )}
-                </span>
-              </SelectItem>
-            );
-          })}
-        </SelectField>
-      )}
-      {canManageSession && (
+    <>
+      <div className="flex shrink-0 min-w-0 items-center gap-1.5">
+        <ChainTargetSwitch chain={chain} />
         <Button
           type="button"
           size="xs"
@@ -83,7 +36,55 @@ export function ChainContextBar({
         >
           <RotateCcw aria-hidden="true" className="size-3" />
         </Button>
+      </div>
+      {!!flows?.length && (
+        <div className="flex min-w-0">
+          <SelectField
+            size="xs"
+            aria-label="联调业务流"
+            placeholder="选择验收故事"
+            value={flowId ?? ''}
+            className="min-w-0 flex-1"
+            onValueChange={chooseFlow}
+          >
+            {flows.map(({ storyId, title, kind, steps }) => {
+              const report = readiness?.find(
+                (item) => item.storyId === storyId,
+              );
+              const count = report?.compiledPrefixLength ?? 0;
+              const label =
+                readiness &&
+                `${count}/${report?.totalSteps ?? steps.length} ${report?.fullyReady ? '就绪' : count > 0 ? '部分' : '待补齐'}`;
+              return (
+                <SelectItem key={storyId} value={storyId}>
+                  <span
+                    className="flex min-w-0 items-center gap-1.5"
+                    title={title}
+                  >
+                    {kind === 'breach_branch' ? (
+                      <GitBranch
+                        aria-hidden="true"
+                        className="size-3 shrink-0 text-warning"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="size-1.5 shrink-0 rounded-full bg-dev-accent"
+                      />
+                    )}
+                    <span className="truncate">{title}</span>
+                    {label && (
+                      <span className="shrink-0 text-muted-foreground">
+                        {label}
+                      </span>
+                    )}
+                  </span>
+                </SelectItem>
+              );
+            })}
+          </SelectField>
+        </div>
       )}
-    </div>
+    </>
   );
 }

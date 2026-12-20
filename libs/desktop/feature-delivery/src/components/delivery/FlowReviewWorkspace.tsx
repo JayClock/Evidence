@@ -1,3 +1,4 @@
+import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import { useMemo, useState } from 'react';
 import type {
   DeliveryStoryStepBinding,
@@ -135,7 +136,7 @@ export function FlowReviewWorkspace({
   initialNegativeId,
   stale,
   onFocusEntity,
-  onDebugFlow,
+  onDebugStep,
 }: {
   analysis: LiveDeliveryPreview;
   activeStoryId: string | null;
@@ -148,8 +149,8 @@ export function FlowReviewWorkspace({
   initialNegativeId?: string | undefined;
   stale: boolean;
   onFocusEntity?: ((ref: string) => void) | undefined;
-  onDebugFlow?:
-    | ((storyId: string, entityRef: string, sequence?: number) => void)
+  onDebugStep?:
+    | ((storyId: string, intent: ChainStepOpenIntent) => void)
     | undefined;
 }) {
   const [filter, setFilter] = useState<FlowFilter>('all');
@@ -406,15 +407,34 @@ export function FlowReviewWorkspace({
                 }
                 onFocusEntity={onFocusEntity}
                 onDebug={
-                  onDebugFlow &&
+                  onDebugStep &&
+                  !stale &&
                   result.story &&
                   selectedStep?.routeId === selectedId
-                    ? () =>
-                        onDebugFlow(
-                          result.story!.storyId,
-                          selected.route.entityRef,
-                          selectedStep?.sequence,
-                        )
+                    ? () => {
+                        const stepRef = selectedStep.ref;
+                        const routeId = selected.route.id;
+                        const sequence = selectedStep.sequence;
+                        const origin =
+                          negativeCase?.origin === 'derived'
+                            ? negativeCase.derivation
+                            : negativeCase?.counterexample;
+                        const flowId = result.story!.storyId;
+                        onDebugStep(
+                          flowId,
+                          negativeCase &&
+                            origin?.sourceFlowId === flowId &&
+                            origin.sourceStepRef === stepRef
+                            ? {
+                                mode: 'negative',
+                                caseId: negativeCase.id,
+                                stepRef,
+                                sequence,
+                                routeId,
+                              }
+                            : { mode: 'positive', stepRef, sequence, routeId },
+                        );
+                      }
                     : undefined
                 }
                 selectedNegativeId={negativeCase?.id}

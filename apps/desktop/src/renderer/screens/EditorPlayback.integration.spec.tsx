@@ -580,7 +580,8 @@ describe('Editor playback', () => {
     const sample = await screen.findByRole('region', {
       name: '请求与响应示例',
     });
-    expect(sample).toHaveTextContent('只读预览');
+    expect(sample).toHaveTextContent('示例 · 未执行');
+    fireEvent.keyDown(sample, { key: 'Enter', metaKey: true });
     await act(async () => undefined);
     expect(start).not.toHaveBeenCalled();
     expect(invoke).not.toHaveBeenCalled();

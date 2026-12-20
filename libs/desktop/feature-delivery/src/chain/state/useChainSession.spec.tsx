@@ -180,3 +180,85 @@ it('ignores receipts from the old target and clears role choices on reset', asyn
   await act(async () => hook.result.current.reset());
   expect(hook.result.current.roleOf(step)).toBe('default');
 });
+
+it('retains the instructed target and marks unattempted downstream steps after failure', async () => {
+  const { api, focusEntity, render } = setup();
+  const target = { ...stepOf('purchase#target'), dependencies: [step.ref] };
+  const initial = { ...empty, steps: [step, target] };
+  api.startSession.mockResolvedValue(initial);
+  api.invoke.mockResolvedValueOnce({ receipt: failed, snapshot: initial });
+  const hook = render();
+  await waitFor(() => expect(hook.result.current.snapshot).toBeDefined());
+  act(() => hook.result.current.runTo(target.ref));
+  await waitFor(() =>
+    expect(hook.result.current.report?.stop?.kind).toBe('receipt'),
+  );
+  expect(hook.result.current.report).toMatchObject({
+    revision: 1,
+    targetRef: target.ref,
+    stop: { stepRef: step.ref, reveal: true },
+    rows: [{ ref: step.ref, receipt: failed }, { ref: target.ref }],
+  });
+  expect(hook.result.current.report?.rows[1]?.receipt).toBeUndefined();
+  expect(api.invoke).toHaveBeenCalledOnce();
+  expect(focusEntity).toHaveBeenCalledExactlyOnceWith(step.entityId, step.ref);
+});
+
+it('does not continue a run after its drawer is hidden, or replay on reconnect', async () => {
+  const { api, focusEntity, initial } = setup();
+  const target = { ...stepOf('purchase#target'), dependencies: [step.ref] };
+  const snapshot = { ...empty, steps: [step, target] };
+  const response = deferred<Awaited<ReturnType<typeof api.invoke>>>();
+  api.startSession.mockResolvedValue(snapshot);
+  api.invoke.mockReturnValue(response.promise);
+  const hook = renderHook(
+    ({ visible }) =>
+      useChainSession({
+        api,
+        request: initial,
+        enabled: true,
+        visible,
+        focusEntity,
+      }),
+    { initialProps: { visible: true } },
+  );
+  await waitFor(() => expect(hook.result.current.snapshot).toBeDefined());
+  act(() => hook.result.current.runTo(target.ref));
+  hook.rerender({ visible: false });
+  await act(async () =>
+    response.resolve({ snapshot, receipt: { ...failed, passed: true } }),
+  );
+  expect(api.invoke).toHaveBeenCalledOnce();
+  expect(focusEntity).not.toHaveBeenCalled();
+  hook.rerender({ visible: true });
+  act(() => hook.result.current.reconnect());
+  expect(hook.result.current.snapshot).toBeUndefined();
+  await waitFor(() => expect(api.startSession).toHaveBeenCalledTimes(2));
+  expect(api.invoke).toHaveBeenCalledOnce();
+});
+
+it('shows an invocation error and waits for an explicit retry', async () => {
+  const { api, render } = setup();
+  api.invoke.mockRejectedValueOnce(new Error('Session expired'));
+  api.invoke.mockResolvedValueOnce({
+    snapshot: empty,
+    receipt: { ...failed, passed: true },
+  });
+  const hook = render();
+  await waitFor(() => expect(hook.result.current.snapshot).toBeDefined());
+  act(() => hook.result.current.runTo(step.ref));
+  await waitFor(() =>
+    expect(hook.result.current.report?.stop).toMatchObject({
+      kind: 'error',
+      message: 'Session expired',
+    }),
+  );
+  act(() => hook.result.current.reconnect());
+  await waitFor(() => expect(hook.result.current.snapshot).toBeDefined());
+  expect(api.invoke).toHaveBeenCalledOnce();
+  act(() => hook.result.current.runTo(step.ref));
+  await waitFor(() => expect(api.invoke).toHaveBeenCalledTimes(2));
+  expect(api.invoke.mock.calls[1]?.[0].id).not.toBe(
+    api.invoke.mock.calls[0]?.[0].id,
+  );
+});

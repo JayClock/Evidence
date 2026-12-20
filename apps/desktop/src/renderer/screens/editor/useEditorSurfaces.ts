@@ -61,6 +61,7 @@ export const useEditorSurfaces = (
     run: () => void;
   }>(undefined);
   const restoring = useRef(true);
+  const chainFallback = useRef<string>(undefined);
   const layout = useWorkspaceLayoutState(
     chainDebugOpen && lens.canvasLens === 'engineering',
   );
@@ -89,6 +90,9 @@ export const useEditorSurfaces = (
     if (successor?.surface === surface) modalSuccessor.current = undefined;
     const origin = origins.current[surface];
     delete origins.current[surface];
+    const fallbackSelector =
+      surface === 'chain' ? chainFallback.current : undefined;
+    if (surface === 'chain') chainFallback.current = undefined;
     if (surface === 'chain' && !restoring.current) return;
     const workspace = workspaceRef.current;
     if (
@@ -124,6 +128,9 @@ export const useEditorSurfaces = (
       '[data-workbench-story-reading]:not([hidden], [inert] *)',
     );
     const fallback =
+      (fallbackSelector
+        ? workspace.querySelector<HTMLElement>(fallbackSelector)
+        : undefined) ??
       reading?.querySelector<HTMLElement>('[aria-current="step"]') ??
       reading?.querySelector<HTMLElement>('h1[tabindex]') ??
       workspace.querySelector<HTMLElement>(
@@ -138,6 +145,7 @@ export const useEditorSurfaces = (
     setChainDebugOpen(false);
     setChainSessionOpen(false);
   }, []);
+  const hideChainDebug = useCallback(() => setChainDebugOpen(false), []);
   const suspendChainDebug = useCallback(() => {
     restoring.current = false;
     setChainDebugOpen(false);
@@ -150,8 +158,11 @@ export const useEditorSurfaces = (
     if (lens.canvasLens === 'business') closeChainDebug();
   }, [lens.canvasLens, closeChainDebug]);
   const openChainDebug = useCallback(
-    (mode: 'sample' | 'execute' = 'execute') => {
-      if (!chainDebugOpen) rememberFocus('chain');
+    (mode: 'sample' | 'execute' = 'execute', fallbackSelector?: string) => {
+      if (!chainDebugOpen) {
+        rememberFocus('chain');
+        chainFallback.current = fallbackSelector;
+      }
       restoring.current = true;
       closeDelivery();
       setLedgerOpen(false);
@@ -398,6 +409,7 @@ export const useEditorSurfaces = (
     closeChainDebug,
     giveUpChainFocus,
     suspendChainDebug,
+    hideChainDebug,
     openChainDebug,
     restoreSurfaceFocus,
     handoffModal,

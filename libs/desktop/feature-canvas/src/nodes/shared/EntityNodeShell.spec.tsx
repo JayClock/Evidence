@@ -97,7 +97,7 @@ it('composes primary selection, Flow decoration, separate badge controls and con
 it('renders the live step state and runs the selected step without selecting the card', () => {
   const onSelect = vi.fn(),
     focusStep = vi.fn(),
-    runTo = vi.fn();
+    openStep = vi.fn();
   const step: NonNullable<
     ReturnType<
       ReturnType<typeof liveChain.useCanvasChainPresentation>['stepOf']
@@ -124,9 +124,8 @@ it('renders the live step state and runs the selected step without selecting the
     busy: false,
     focusedStep: null,
     focusStep,
-    runTo,
+    openStep,
     stepOf: () => step,
-    runLabel: () => '▶ 运行',
     overlay: {
       nodes: new Map([[id, [{ ref: step.ref, status: 'ready' }]]]),
       edges: [],
@@ -162,11 +161,11 @@ it('renders the live step state and runs the selected step without selecting the
   expect(within(card).queryByRole('button')).toBeNull();
   expect(card).toHaveAttribute('data-chain-status', 'ready');
   expect(screen.getByText('可运行')).toBeVisible();
-  const run = screen.getByRole('button', { name: '▶ 运行' });
+  const run = screen.getByRole('button', { name: '查看联调' });
   expect(run).toHaveClass('h-control-xs', 'bg-primary');
   fireEvent.click(run);
-  expect(focusStep).toHaveBeenCalledExactlyOnceWith(step.ref, id);
-  expect(runTo).toHaveBeenCalledExactlyOnceWith(step.ref);
+  expect(focusStep).not.toHaveBeenCalled();
+  expect(openStep).toHaveBeenCalledExactlyOnceWith(step);
   expect(onSelect).not.toHaveBeenCalled();
   rerender(
     <TestLeafNode
@@ -180,6 +179,6 @@ it('renders the live step state and runs the selected step without selecting the
   expect(scopedCard).toHaveAttribute('aria-disabled', 'true');
   expect(scopedCard).not.toHaveAttribute('data-chain-status');
   expect(
-    screen.queryByRole('button', { name: '▶ 运行' }),
+    screen.queryByRole('button', { name: '查看联调' }),
   ).not.toBeInTheDocument();
 });

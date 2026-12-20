@@ -1,3 +1,5 @@
+import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
+import { Button } from '@evidence/desktop-ui-kit';
 import { useState } from 'react';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 
@@ -5,10 +7,12 @@ export function DeliveryAcceptancePreview({
   analysis,
   storyId,
   standaloneTitle,
+  onDebugStep,
 }: {
   analysis: LiveDeliveryPreview;
   storyId: string | null;
   standaloneTitle?: string;
+  onDebugStep?: (storyId: string, intent: ChainStepOpenIntent) => void;
 }) {
   const [expanded, setExpanded] = useState(!!standaloneTitle);
   const flows = analysis.acceptanceFlows;
@@ -35,26 +39,48 @@ export function DeliveryAcceptancePreview({
                     id}
                 </h3>
                 <ol className="mt-1 divide-y divide-border">
-                  {steps.map(({ ref, method, path, status, ...details }) => (
-                    <li key={ref} className="py-1">
-                      <details>
-                        <summary className="cursor-pointer wrap-anywhere">
-                          <code>
-                            {method} {path}
-                          </code>{' '}
-                          · HTTP {status}
-                        </summary>
-                        <pre
-                          tabIndex={0}
-                          className="mt-1 whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2"
-                        >
-                          <code>
-                            {JSON.stringify({ ref, ...details }, null, 2)}
-                          </code>
-                        </pre>
-                      </details>
-                    </li>
-                  ))}
+                  {steps.map(({ ref, method, path, status, ...details }) => {
+                    const target = analysis.storyFlows
+                      .find(({ storyId }) => storyId === id)
+                      ?.steps.find((step) => step.ref === ref);
+                    const routeId = target?.routeId;
+                    return (
+                      <li key={ref} className="py-1">
+                        <details>
+                          <summary className="cursor-pointer wrap-anywhere">
+                            <code>
+                              {method} {path}
+                            </code>{' '}
+                            · HTTP {status}
+                          </summary>
+                          {onDebugStep && target && routeId && (
+                            <Button
+                              size="xs"
+                              variant="outline"
+                              onClick={() =>
+                                onDebugStep(id, {
+                                  mode: 'positive',
+                                  stepRef: ref,
+                                  sequence: target.sequence,
+                                  routeId,
+                                })
+                              }
+                            >
+                              打开此步联调
+                            </Button>
+                          )}
+                          <pre
+                            tabIndex={0}
+                            className="mt-1 whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2"
+                          >
+                            <code>
+                              {JSON.stringify({ ref, ...details }, null, 2)}
+                            </code>
+                          </pre>
+                        </details>
+                      </li>
+                    );
+                  })}
                 </ol>
               </li>
             ))}
