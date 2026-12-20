@@ -2394,12 +2394,10 @@ ${intent.prompt}`,
           openingVersion={chainOpening?.version}
           chain={chain}
           report={chainReport}
-          canRetry={
-            !!currentAnalysis &&
+          canRetryAcrossRevisions={
+            !!deliveryDebugAnalysis &&
             !checking &&
-            !diagnosticsStale &&
-            !pendingPersistence &&
-            !externalConflict &&
+            checkCurrent &&
             !findings.some(({ blocking }) => blocking)
           }
           analysis={currentAnalysis}

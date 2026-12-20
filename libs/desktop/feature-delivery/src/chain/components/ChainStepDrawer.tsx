@@ -119,7 +119,7 @@ export function ChainStepDrawer({
   mode,
   onModeChange,
   revision,
-  canRetry,
+  canRetryAcrossRevisions,
   report,
 }: {
   chain: ChainSession;
@@ -148,7 +148,7 @@ export function ChainStepDrawer({
   mode: ChainStepOpenIntent['mode'];
   onModeChange: (mode: ChainStepOpenIntent['mode']) => void;
   revision: number;
-  canRetry: boolean;
+  canRetryAcrossRevisions: boolean;
   report?: ChainRunReport;
 }) {
   const {
@@ -205,12 +205,22 @@ export function ChainStepDrawer({
     ({ ref, sequence }) => ref === target?.ref && sequence === target.sequence,
   );
   const starting = chain.busy && !chain.snapshot;
+  const originalTarget = report?.rows.find(
+    ({ ref }) => ref === report.targetRef,
+  );
+  const currentTarget =
+    report && chain.snapshot?.flowId === report.flowId
+      ? chain.snapshot.steps.find(({ ref }) => ref === report.targetRef)
+      : undefined;
   const retry =
     report?.stop &&
     !chain.busy &&
-    (report.revision === revision || canRetry) &&
-    chain.snapshot?.steps.some(({ ref }) => ref === report.targetRef)
-      ? () => chain.runTo(report.targetRef)
+    (report.revision === revision || canRetryAcrossRevisions) &&
+    originalTarget &&
+    currentTarget?.entityId === originalTarget.entityId &&
+    currentTarget.method === originalTarget.method &&
+    currentTarget.path === originalTarget.path
+      ? () => chain.runTo(originalTarget.ref)
       : undefined;
   const guidance = {
     progress,
