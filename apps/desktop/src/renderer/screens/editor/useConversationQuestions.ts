@@ -2,6 +2,7 @@ import { useMemo, useLayoutEffect, useRef } from 'react';
 import {
   questionKey,
   type FollowUpQuestion,
+  type AgentTurnFocus,
 } from '@evidence/desktop-contracts/agentIpc';
 import type { EditorModeling } from './useEditorModeling';
 import { reviewScopeOf, type EditorReview } from './useEditorReview';
@@ -33,6 +34,21 @@ export function startingQuestions(c: Capabilities): string[] {
   if (c.next) questions.push('下一步由谁办理？');
   questions.push('这一步由谁办理，目的是什么？');
   return questions.slice(0, 3);
+}
+
+// Keep old turns readable, but let an updated receipt raise the same question again.
+export function askedAtRevision(
+  history: readonly { id?: string; content: unknown }[],
+  focuses: ReadonlyMap<string, AgentTurnFocus>,
+  revision: number,
+) {
+  return history.flatMap(({ id, content }) => {
+    const focus = id && focuses.get(id);
+    if (!focus || focus.kind !== 'canvas' || typeof content !== 'string')
+      return [];
+    const bound = focus.storyQuestion ?? focus.reviewDiscussion;
+    return bound?.revision === revision ? [content] : [];
+  });
 }
 
 export function availableQuestions(
@@ -123,9 +139,7 @@ export function useConversationQuestions({
       : group?.requestId === latest && group.revision === revision
         ? availableQuestions(
             group.items,
-            history.map((m) =>
-              typeof m.content === 'string' ? m.content : '',
-            ),
+            askedAtRevision(history, agent.focusByMessageId, revision),
             caps,
           )
         : [];
@@ -143,6 +157,7 @@ export function useConversationQuestions({
     group,
     revision,
     history,
+    agent.focusByMessageId,
   ]);
   const current = useRef(questions);
   useLayoutEffect(() => {

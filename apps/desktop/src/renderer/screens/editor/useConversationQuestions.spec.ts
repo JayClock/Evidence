@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   availableQuestions,
+  askedAtRevision,
   startingQuestions,
 } from './useConversationQuestions';
 const none = {
@@ -39,4 +40,24 @@ it('Q03 removes answered and unsupported questions without padding the group', (
       none,
     ),
   ).toEqual([]);
+});
+
+it('deduplicates only questions grounded in the current revision', () => {
+  const history = [{ id: 'order:user', content: '单价来自哪里？' }];
+  const focuses = new Map([
+    [
+      'order:user',
+      {
+        kind: 'canvas',
+        readOnly: true,
+        storyQuestion: {
+          flowId: 'purchase',
+          origin: { storyId: 'order', stepId: 'sign', sequence: 1 },
+          revision: 2,
+        },
+      } as const,
+    ],
+  ]);
+  expect(askedAtRevision(history, focuses, 2)).toEqual(['单价来自哪里？']);
+  expect(askedAtRevision(history, focuses, 3)).toEqual([]);
 });
