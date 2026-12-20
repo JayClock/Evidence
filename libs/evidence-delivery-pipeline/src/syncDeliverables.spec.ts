@@ -17,6 +17,8 @@ import {
   writeWorkspaceConfig,
 } from '@evidence/model-io';
 import { createEmptyDomainModel, type Assumption } from '@evidence/schema';
+import { parseSuite } from '@evidence/acceptance';
+import { projectDeliverables } from './renderDeliverables.js';
 import {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,
@@ -59,6 +61,43 @@ it('checks revision currency before writing any artifacts', async () => {
 
   expect(await commitWorkspaceDeliverables(workspace, plan)).toBe(true);
   expect(verifyWorkspaceDeliverables(workspace, plan)).toEqual([]);
+});
+
+it('retains the indexed suite when the first payment step and dependent read are unready', async () => {
+  const { document } = await readFixture();
+  const options = { openapi: true, tests: true };
+  const prior = await planWorkspaceDeliverables(workspace, document, options);
+  expect(await commitWorkspaceDeliverables(workspace, prior)).toBe(true);
+  const manifestPath = path.join(
+    workspace.acceptance,
+    'evidence-acceptance.json',
+  );
+  const manifest = await readFile(manifestPath, 'utf8');
+  expect(parseSuite(manifest).flows.map(({ id }) => id)).toEqual(
+    expect.arrayContaining(['payment', document.readStories[0]!.id]),
+  );
+
+  delete document.stories[0]!.steps[0]!.asOf;
+  const { compiledAcceptance } = await projectDeliverables(document, options);
+  expect(compiledAcceptance?.plan.data).toMatchObject({
+    flows: [],
+    storyReadiness: expect.arrayContaining([
+      expect.objectContaining({ storyId: 'payment', compiledPrefixLength: 0 }),
+    ]),
+  });
+  await expect(
+    planWorkspaceDeliverables(workspace, document, options),
+  ).rejects.toThrow('without executable flows');
+  expect(verifyWorkspaceDeliverables(workspace, prior)).toEqual([]);
+
+  const openapi = await planWorkspaceDeliverables(workspace, document, {
+    openapi: true,
+    tests: false,
+  });
+  expect(openapi.releaseFiles?.['openapi.json']).toBeDefined();
+  expect(openapi.acceptanceFiles).toBeUndefined();
+  expect(await commitWorkspaceDeliverables(workspace, openapi)).toBe(true);
+  expect(await readFile(manifestPath, 'utf8')).toBe(manifest);
 });
 
 // Regression for f883cd2d2.

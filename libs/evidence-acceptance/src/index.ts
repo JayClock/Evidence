@@ -5,6 +5,8 @@ export {
 export {
   nativeAcceptanceSuite,
   renderAcceptanceSuite,
+  renderAcceptancePlan,
+  renderCompiledAcceptancePlan,
 } from './renderers/suiteRenderer.js';
 export { indexPaths } from './renderers/bruno/contractIndexProtocol.js';
 export { readAcceptanceSuite } from './suite/io.js';
@@ -17,9 +19,11 @@ export type {
 export {
   runAcceptanceSuite,
   prepareAcceptanceSuite,
+  prepareAcceptancePlan,
   validateAsOf,
   type AcceptanceSide,
   type AcceptanceRunOptions,
+  type AcceptancePlanRunOptions,
   type AcceptanceRunReport,
   type PreparedAcceptance,
   type StubContract,

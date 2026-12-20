@@ -26,10 +26,12 @@ import {
   releaseFilesOf,
 } from '@evidence/api';
 import {
+  compileAcceptancePlan,
   projectAcceptanceTests,
   projectCompiledExample,
+  type AcceptanceSnapshot,
 } from '@evidence/acceptance-compiler';
-import { indexPaths, renderAcceptanceSuite } from '@evidence/acceptance';
+import { indexPaths, renderCompiledAcceptancePlan } from '@evidence/acceptance';
 import {
   renderAgentsEntryBlock,
   renderWorkspaceIndex,
@@ -43,30 +45,6 @@ function validatedDelivery(delivery: EvidenceApiSnapshot) {
         .join('\n'),
     );
   return delivery;
-}
-
-/** Compile a baseline through the same delivery validation as an export. */
-export async function compileWorkspaceAcceptanceBaseline(
-  effectiveConfig: ResolvedWorkspaceConfig,
-  model: DomainModelDocument,
-) {
-  const delivery = validatedDelivery(
-    buildDelivery(model, effectiveConfig.delivery, () => false),
-  );
-  await assertOpenApiContract(delivery.openapi);
-  return projectAcceptanceTests(
-    model,
-    delivery.routes,
-    undefined,
-    delivery.openapi,
-    {
-      delivery,
-      execution: {
-        auth: effectiveConfig.delivery.auth,
-        acceptance: effectiveConfig.acceptance,
-      },
-    },
-  );
 }
 
 export function compileWorkspaceStoryContext(
@@ -98,6 +76,7 @@ interface ProjectionOptions {
   isolatePrefixes?: boolean;
   published?: DeliveryContract;
   removal?: RemovalDecision;
+  acceptanceSource?: AcceptanceSnapshot;
 }
 
 /** Reproduce the executable inputs without rendering or reading any project files. */
@@ -145,7 +124,16 @@ export async function projectDeliverables(
       : delivery.openapi;
   const split = splitOpenApiContract(contract);
   if (!previewsOnly) await assertOpenApiContract(split.files);
-  return { projection, delivery, contract, split };
+  const compiledAcceptance =
+    options.tests && !previewsOnly
+      ? compileAcceptancePlan(
+          model,
+          projection,
+          options.acceptanceSource,
+          options.effectiveConfig?.delivery,
+        )
+      : undefined;
+  return { projection, compiledAcceptance, delivery, contract, split };
 }
 
 /** Compile everything before the caller atomically publishes a single output tree. */
@@ -153,10 +141,8 @@ export async function renderDeliverables(
   model: DomainModelDocument,
   options: ProjectionOptions & { rulePaths?: ReadonlyMap<string, string> },
 ) {
-  const { projection, delivery, contract, split } = await projectDeliverables(
-    model,
-    options,
-  );
+  const { projection, compiledAcceptance, delivery, contract, split } =
+    await projectDeliverables(model, options);
   const files: Record<string, string> = {};
   const pendingAssumptions = pendingAssumptionsOf(model);
   const releaseFiles = options.openapi
@@ -176,11 +162,14 @@ export async function renderDeliverables(
         ].map(({ path, content }) => [path, content]),
       )
     : {};
-  if (options.tests)
+  if (compiledAcceptance)
     Object.assign(
       files,
-      renderAcceptanceSuite(projection, {
-        indexContext: { delivery, model, split, rulePaths: options.rulePaths },
+      renderCompiledAcceptancePlan(compiledAcceptance, {
+        delivery,
+        model,
+        split,
+        rulePaths: options.rulePaths,
       }),
     );
   const warnings: Diagnostic[] = delivery.diagnostics.filter(

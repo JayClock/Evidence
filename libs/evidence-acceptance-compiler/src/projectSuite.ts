@@ -23,7 +23,7 @@ import {
   type DeliveryContract,
   type DeliveryRoute,
 } from '@evidence/api/delivery';
-import { createDomainGraph } from '@evidence/model-core';
+import { createDomainGraph, digestOf } from '@evidence/model-core';
 import {
   createFulfillmentRuntime,
   type FulfillmentRuntime,
@@ -472,6 +472,12 @@ export function projectAcceptanceTests(
       );
   }
   sortFlows();
+  const flowIds = new Set(flows.map(({ id }) => id));
+  for (const flow of flows) {
+    flow.dependsOnFlows = [...new Set(dependenciesOf(flow))].filter((id) =>
+      flowIds.has(id),
+    );
+  }
   const responseSchemas = Object.fromEntries(
     [...schemas].filter(
       (entry): entry is [string, Record<string, unknown>] =>
@@ -481,6 +487,8 @@ export function projectAcceptanceTests(
   return {
     ...(Object.keys(responseSchemas).length && { responseSchemas }),
     modelId: model.manifest.id,
+    openApi: contract,
+    ...(!readinessOnly && { modelDigest: digestOf(model) }),
     execution: {
       ...execution,
       curieHrefTemplate:

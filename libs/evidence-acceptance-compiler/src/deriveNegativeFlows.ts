@@ -337,6 +337,9 @@ export function deriveNegativeFlows(
           checked?.id ?? `${flow.id}__neg__${stepSlug}__${ruleSlug}${suffix}`;
         const negative: AcceptanceStep = {
           ref: `${id}#reject`,
+          ...(source.provenance && {
+            provenance: { ...source.provenance, purpose: 'negative' },
+          }),
           contextRef: step.route.contextRef,
           route: step.route,
           navigation: { kind: 'entry', path: step.route.path },

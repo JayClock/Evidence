@@ -168,6 +168,7 @@ export function compileReadStories(
       const path = route.path + (query ? `?${query}` : '');
       const get: AcceptanceStep = {
         ref,
+        provenance: { kind: 'read', storyId: story.id, stepRef: step.id },
         route,
         contextRef: route.contextRef,
         actingRoleRef: step.actorRef,
@@ -210,6 +211,7 @@ export function compileReadStories(
               {
                 ...get,
                 ref: `${id}#reject`,
+                provenance: { ...get.provenance!, purpose: 'negative' },
                 actingRoleRef: actor,
                 navigation: { kind: 'entry', path },
                 status: denied.status,

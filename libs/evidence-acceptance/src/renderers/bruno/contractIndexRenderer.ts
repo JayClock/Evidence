@@ -12,6 +12,7 @@ import { modelSourcePaths } from '@evidence/model-io';
 import {
   acceptanceTiers,
   domainSeedResourceId,
+  suiteStepSchema,
   type AcceptanceTier,
   type DomainSeed,
   type SuiteProjection,
@@ -571,7 +572,10 @@ function buildContractIndex(
           stepRef: step.ref,
           bruFile: requestPaths[index]!,
           expectedStatus: step.status,
-          asyncPoll: step.asyncPoll ?? null,
+          // Cards retain the suite schema's field order for typed poll records.
+          asyncPoll: step.asyncPoll
+            ? suiteStepSchema.shape.asyncPoll.parse(step.asyncPoll)
+            : null,
         },
         refs: {
           post: method === 'POST' ? (post?.refs ?? null) : null,

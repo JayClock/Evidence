@@ -5,6 +5,10 @@ import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
 import { workspaceConfigSchema } from '@evidence/schema';
 import { projectAcceptanceTests } from './projectSuite.js';
+import {
+  buildAcceptancePlan,
+  validateAcceptancePlan,
+} from './acceptancePlan.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
 import { deriveHttpFlows } from './deriveHttpFlows.js';
 import type { SkippedDerivation } from './types.js';
@@ -243,7 +247,8 @@ it('compiles a case for each declared capability error, including 502 and 503', 
     ({ code }) => code === 'CHANNEL_TIMEOUT',
   )!;
   operation.errors.push({ ...timeout, code: 'BAD_GATEWAY', httpStatus: 502 });
-  const flows = projectAcceptanceTests(document).flows.filter(
+  const plan = buildAcceptancePlan(document, projectAcceptanceTests(document));
+  const flows = plan.data.flows.filter(
     ({ derivation }) =>
       derivation?.rule === 'capability.error' &&
       derivation.distinguishingKey.startsWith(`${role.key}.${operation.name}.`),
@@ -265,6 +270,10 @@ it('compiles a case for each declared capability error, including 502 and 503', 
     ]),
   );
   expect(new Set(flows.map(({ id }) => id)).size).toBe(operation.errors.length);
+  flows[0]!.derivation!.distinguishingKey = `${role.key}.${operation.name}.WRONG_ERROR`;
+  expect(() => validateAcceptancePlan(plan)).toThrow(
+    'ACCEPTANCE_PLAN_PROVENANCE',
+  );
 });
 
 it('derives only one representative per route and rule across positive stories', () => {

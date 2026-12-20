@@ -24,6 +24,35 @@ export type {
   StepAcceptanceStatus,
 } from './storyReadiness.js';
 export { projectCompiledExample } from './compiledExamples.js';
+export {
+  AcceptancePlanError,
+  acceptancePlanDigest,
+  buildAcceptancePlan,
+  compileAcceptancePlan,
+  consumeAcceptancePlan,
+  readCompiledAcceptancePlan,
+  validateAcceptancePlan,
+  type CompiledAcceptancePlan,
+} from './acceptancePlan.js';
+export { openApiResponseDigests } from './openApiResponses.js';
+export {
+  acceptanceCapabilities,
+  acceptancePlanKind,
+  acceptancePlanSchemaId,
+  acceptancePlanVersion,
+  generateAcceptancePlanSchema,
+  type AcceptanceObligation,
+  type AcceptancePlan,
+  type AcceptancePlanFlow,
+  type AcceptancePlanStep,
+  type AcceptancePlanSource,
+  type AcceptanceSnapshot,
+} from './acceptancePlanSchema.js';
+export {
+  suiteProjectionSchema,
+  suiteStepSchema,
+  validateSuiteReferences,
+} from './suiteProtocol.js';
 export { domainSeedResourceId, expandPath } from './pathValues.js';
 export { acceptanceTiers, negativeDerivationRules } from './types.js';
 export type {

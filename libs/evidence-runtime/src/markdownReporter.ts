@@ -1,5 +1,6 @@
 import {
   acceptanceSource,
+  reportPlanDigest,
   summarizeTiers,
   type AcceptanceReport,
 } from './acceptanceReport.js';
@@ -28,11 +29,13 @@ const mdInline = (value: string): string =>
   md(value).replace(/[\\`*_[\]~]/g, '\\$&');
 
 export function markdownReport(report: AcceptanceReport): string {
+  const planDigest = reportPlanDigest(report);
   const steps = report.suites.flatMap((suite) => suite.steps);
   const passed = steps.filter((step) => step.passed).length;
   return [
     `## Evidence ${report.gate ?? 'acceptance'} gate`,
     `Input: ${md(acceptanceSource(report))}`,
+    ...(planDigest ? [`Plan: ${md(planDigest)}`] : []),
     `**${!steps.length ? 'NOT RUN' : report.passed ? 'PASSED' : report.pending ? 'PENDING — WIP, not release-ready' : 'FAILED'}** — ${passed}/${steps.length} steps passed`,
     '',
     '| Tier | Passed flows | Failed flows | Skipped flows | Total flows |',
@@ -70,12 +73,14 @@ const property = (name: string, value: string) =>
 
 /** JUnit retains failures even when an explicit WIP policy permits exit zero. */
 export function junitReport(report: AcceptanceReport): string {
+  const planDigest = reportPlanDigest(report);
   const steps = report.suites.flatMap((suite) => suite.steps);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<testsuites tests="${steps.length}" failures="${steps.filter((step) => !step.passed && !step.skipped).length}" skipped="${steps.filter((step) => step.skipped).length}" time="${report.totalDurationMs / 1000}">`,
     ...report.suites.map((suite) => {
       const properties = [property('input', acceptanceSource(report))];
+      if (planDigest) properties.push(property('planDigest', planDigest));
       if (!suite.steps.length) properties.push(property('status', 'NOT RUN'));
       if (suite.emptyReason)
         properties.push(property('emptyReason', suite.emptyReason));

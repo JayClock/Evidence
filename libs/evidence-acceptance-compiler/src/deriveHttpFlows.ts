@@ -120,6 +120,9 @@ export function deriveHttpFlows(
             {
               ...structuredClone(step),
               ref: `${id}#check`,
+              ...(source.provenance && {
+                provenance: { ...source.provenance, purpose: 'negative' },
+              }),
               captures: {},
               generatedId: undefined,
               asyncPoll: undefined,

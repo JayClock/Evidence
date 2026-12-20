@@ -818,6 +818,7 @@ export function createRuntimeHost(
             targetUrl: target,
             binding: {
               sourceDigest,
+              session: { generation: sessionId, revision },
               isCurrent,
               publication: entry.owner?.publication,
             },

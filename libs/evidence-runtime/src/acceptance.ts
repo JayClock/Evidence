@@ -7,7 +7,7 @@ import { checkWorkspacePath, writeWorkspaceFile } from '@evidence/model-io';
 import {
   authProfilesEnv,
   parseAuthProfiles,
-  prepareAcceptanceSuite,
+  prepareCompiledAcceptancePlan,
   validateTargetUrl,
   type AcceptanceRunOptions,
 } from '@evidence/acceptance/runner';
@@ -113,7 +113,7 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
   const allowPending =
     gate === 'dod' && (input.allowPending ?? acceptance.allowPending);
   const prepare = async () =>
-    prepareAcceptanceSuite({
+    prepareCompiledAcceptancePlan({
       asOf,
       gate,
       scope,

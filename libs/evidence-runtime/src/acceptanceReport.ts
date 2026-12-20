@@ -13,7 +13,17 @@ export interface AcceptanceReport {
   /** WIP is explicit and never changes passed:false into a green test. */
   readonly pending?: boolean;
 }
+export function reportPlanDigest({
+  suites,
+}: AcceptanceReport): string | undefined {
+  const digest = suites[0]?.planDigest;
+  if (suites.some(({ planDigest }) => planDigest !== digest))
+    throw new Error('Cannot combine acceptance evidence from different plans');
+  return digest;
+}
+
 export function summarizeTiers(report: AcceptanceReport) {
+  reportPlanDigest(report);
   return acceptanceTiers.map((tier) => {
     const totals = { tier, passed: 0, failed: 0, skipped: 0, total: 0 };
     for (const { tiers } of report.suites) {

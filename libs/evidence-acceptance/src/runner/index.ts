@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import {
   acceptanceTiers,
+  acceptancePlanDigest,
+  AcceptancePlanError,
+  consumeAcceptancePlan,
+  readCompiledAcceptancePlan,
+  type CompiledAcceptancePlan,
+  type AcceptanceObligation,
+  type AcceptancePlan,
+  type AcceptancePlanSource,
   type AcceptanceTier,
   type SuiteProjection,
 } from '@evidence/acceptance-compiler';
@@ -10,6 +18,8 @@ import {
 } from '../suite/selection.js';
 import type { DriftIssue } from './driftInspector.js';
 import { compactCanonicalJson, digestBytes } from '@evidence/schema';
+import { validatePlanOpenApi } from '../suite/planOpenApi.js';
+import { digestOf } from '@evidence/model-core';
 import { preparePlaywrightSuite } from './playwright/runSuite.js';
 import { sliceFlow } from './flowIsolation.js';
 import type { StubContract } from './stubs/stubContract.js';
@@ -48,6 +58,8 @@ export interface AcceptanceRunOptions extends Omit<SuiteSelection, 'baseline'> {
 }
 export interface AssertionResult {
   readonly path: string;
+  readonly obligationId?: string;
+  readonly initiatingOccurrenceId?: string;
   readonly expected: unknown;
   readonly actual: unknown;
   readonly passed: boolean;
@@ -57,6 +69,7 @@ export interface StepExecutionResult {
   readonly flow: string;
   readonly tier: AcceptanceTier;
   readonly name: string;
+  readonly occurrenceId?: string;
   readonly method: string;
   readonly url: string;
   readonly status?: number;
@@ -78,6 +91,7 @@ interface TierCounts {
 }
 export interface AcceptanceRunReport {
   readonly suitePath: string;
+  readonly planDigest?: string;
   readonly targetUrl: string;
   readonly passed: boolean;
   readonly totalDurationMs: number;
@@ -133,6 +147,179 @@ export interface PreparedAcceptance {
   readonly selectionDigest: string;
   execute(): Promise<AcceptanceRunReport>;
 }
+interface AcceptancePlanSide extends Omit<AcceptanceSide, 'suite'> {
+  readonly plan: AcceptancePlan;
+  readonly expectedSource?: AcceptancePlanSource;
+}
+
+function nativeAssertionPath({
+  kind,
+  target,
+  expected,
+}: AcceptanceObligation['assertion']): string | undefined {
+  switch (kind) {
+    case 'status':
+      return 'res.status';
+    case 'json-equal':
+      return `jsonpath.${target}`;
+    case 'link':
+      return `_links.${target}.${expected ? 'href' : 'absent'}`;
+    case 'problem':
+      return `problem.${target}`;
+    case 'schema':
+      return 'schema';
+    case 'location':
+      return 'Location';
+    case 'identity':
+      return 'identity matches Location and self';
+    case 'allow':
+      return `Allow.${target}`;
+    case 'etag':
+      return expected === 'strong'
+        ? 'strong aggregate ETag'
+        : 'aggregate version advanced';
+    case 'conditional-get':
+      if (target === 'initial-status') return 'initial.res.status';
+      return target === 'initial-etag'
+        ? 'initial.ETag present'
+        : 'conditional response has no body';
+    case 'idempotency':
+      if (target === 'initial-status') return 'initial.res.status';
+      return target === 'location' ? 'replay.Location' : 'replay.id';
+    case 'concurrent':
+      return `race.${target}`;
+    case 'poll':
+      return target === undefined
+        ? 'poll.res.status'
+        : `result.ev:result[${target}].res.status`;
+    case 'if-match':
+      return undefined;
+  }
+}
+
+export interface AcceptancePlanRunOptions
+  extends Omit<AcceptanceRunOptions, 'current' | 'baseline'> {
+  readonly current: AcceptancePlanSide;
+  readonly baseline?: AcceptancePlanSide;
+}
+
+/** Prepare native execution from the plan used by delivery, with the runtime
+ * transport and authentication supplied separately. */
+export async function prepareAcceptancePlan(
+  options: AcceptancePlanRunOptions,
+): Promise<PreparedAcceptance> {
+  options.signal?.throwIfAborted();
+  const adopt = ({
+    plan,
+    expectedSource,
+    openApi,
+    stubSource,
+  }: AcceptancePlanSide) => ({
+    ...consumeAcceptancePlan(plan, expectedSource),
+    openApi,
+    stubSource,
+  });
+  return preparePlan(
+    options,
+    adopt(options.current),
+    options.baseline && adopt(options.baseline),
+  );
+}
+
+type CompiledPlanSide = Omit<AcceptanceSide, 'suite'> & {
+  readonly compiled: CompiledAcceptancePlan;
+};
+
+export async function prepareCompiledAcceptancePlan(
+  options: Omit<AcceptancePlanRunOptions, 'current' | 'baseline'> & {
+    readonly current: CompiledPlanSide;
+    readonly baseline?: CompiledPlanSide;
+  },
+): Promise<PreparedAcceptance> {
+  options.signal?.throwIfAborted();
+  const adopt = ({ compiled, openApi, stubSource }: CompiledPlanSide) => ({
+    ...readCompiledAcceptancePlan(compiled),
+    openApi,
+    stubSource,
+  });
+  return preparePlan(
+    options,
+    adopt(options.current),
+    options.baseline && adopt(options.baseline),
+  );
+}
+
+async function preparePlan(
+  options: Omit<AcceptancePlanRunOptions, 'current' | 'baseline'>,
+  current: AcceptanceSide & { readonly plan: AcceptancePlan },
+  baseline?: AcceptanceSide & { readonly plan: AcceptancePlan },
+): Promise<PreparedAcceptance> {
+  function bindSide(
+    side: AcceptanceSide & { readonly plan: AcceptancePlan },
+  ): AcceptanceSide {
+    const { plan, openApi, stubSource } = side;
+    if (stubSource && digestOf(stubSource.model) !== plan.source.modelDigest)
+      throw new AcceptancePlanError(
+        'SNAPSHOT',
+        'Stub model does not match the plan',
+      );
+    // The caller can edit its document while asynchronous validators are prepared.
+    const document = openApi && structuredClone(openApi);
+    if (document) validatePlanOpenApi(plan, document);
+    return { suite: side.suite, stubSource, openApi: document };
+  }
+  const currentSide = bindSide(current);
+  const baselineSide = baseline && bindSide(baseline);
+  const { plan } =
+    options.gate === 'regression' && baseline ? baseline : current;
+  const planDigest = acceptancePlanDigest(plan);
+  const assertions = new Map<string, Map<string, string>>();
+  for (const { flowId, occurrenceId, obligationId, assertion } of plan.data
+    .obligations) {
+    const path = nativeAssertionPath(assertion);
+    if (!path) continue;
+    const key = JSON.stringify([flowId, occurrenceId]);
+    const checks = assertions.get(key) ?? new Map<string, string>();
+    checks.set(path, obligationId);
+    assertions.set(key, checks);
+  }
+  const prepared = await prepareAcceptanceSuite({
+    ...options,
+    current: currentSide,
+    baseline: baselineSide,
+  });
+  return {
+    selectionDigest: prepared.selectionDigest,
+    async execute() {
+      const report = await prepared.execute();
+      return {
+        ...report,
+        planDigest,
+        steps: report.steps.map((step) => {
+          const checks = assertions.get(JSON.stringify([step.flow, step.name]));
+          return {
+            ...step,
+            occurrenceId: step.name,
+            assertions: step.assertions.map((assertion) => {
+              const owner =
+                assertion.initiatingOccurrenceId === undefined
+                  ? checks
+                  : assertions.get(
+                      JSON.stringify([
+                        step.flow,
+                        assertion.initiatingOccurrenceId,
+                      ]),
+                    );
+              const obligationId = owner?.get(assertion.path);
+              return obligationId ? { ...assertion, obligationId } : assertion;
+            }),
+          };
+        }),
+      };
+    },
+  };
+}
+
 /** Resolve every executable input, including validators, before the caller's last revision check. */
 export async function prepareAcceptanceSuite(
   options: AcceptanceRunOptions,

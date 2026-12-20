@@ -93,10 +93,14 @@ it('exports an exact problem type assertion for a forbidden field', () => {
   const file = renderBruno(projection)[requestPath];
   assert(file);
   const request = bruToJsonV2(file);
-  expect(request.assertions).toContainEqual({
-    name: 'res.body?.type',
-    value: 'eq "https://evidence.local/problems/input.forbiddenField"',
-    enabled: true,
+  expect(request).toMatchObject({
+    assertions: expect.arrayContaining([
+      {
+        name: 'res.body?.type',
+        value: 'eq "https://evidence.local/problems/input.forbiddenField"',
+        enabled: true,
+      },
+    ]),
   });
 });
 

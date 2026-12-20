@@ -31,23 +31,25 @@ export async function loadExample(name: string) {
     readWorkspaceConfig(root),
   );
   // A delegated receipt only has a concrete value in the compiled journey.
-  const {
-    delivery: snapshot,
-    value: { flows },
-  } = buildDeliveryWithExamples(document, { policy: delivery }, (candidate) => {
-    const value = projectAcceptanceTests(
-      document,
-      candidate.routes,
-      undefined,
-      candidate.openapi,
-      { delivery: candidate, execution: { auth: delivery.auth, acceptance } },
-    );
-    return { value, includeExample: projectCompiledExample(value) };
-  });
+  const { delivery: snapshot, value: projection } = buildDeliveryWithExamples(
+    document,
+    { policy: delivery },
+    (candidate) => {
+      const value = projectAcceptanceTests(
+        document,
+        candidate.routes,
+        undefined,
+        candidate.openapi,
+        { delivery: candidate, execution: { auth: delivery.auth, acceptance } },
+      );
+      return { value, includeExample: projectCompiledExample(value) };
+    },
+  );
   expect(
     snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
   ).toEqual([]);
   expect(snapshot.openapi.openapi).toBe('3.1.0');
+  const { flows } = projection;
   const flow = (id: string) => flows.find((item) => item.id === id)!;
   const evaluate = (
     id: string,
@@ -59,7 +61,15 @@ export async function loadExample(name: string) {
       document.rules.find((rule) => rule.id === id)!,
       { bindings, asOf },
     );
-  return { document, snapshot, flows, flow, evaluate };
+  return {
+    document,
+    snapshot,
+    projection,
+    deliveryPolicy: delivery,
+    flows,
+    flow,
+    evaluate,
+  };
 }
 
 export const step = (flow: AcceptanceFlow, ref: string) =>

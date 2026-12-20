@@ -53,12 +53,14 @@ it('checks the actual executable suite and referenced OpenAPI units, never Bruno
   const indexed = JSON.parse(readFileSync(manifest, 'utf8'));
   const equivalent = JSON.stringify(indexed, null, 2);
   writeFileSync(manifest, equivalent);
-  expect((await acceptanceInputs(w.root)).current.identity).toEqual(
-    current.current.identity,
+  const reformatted = (await acceptanceInputs(w.root)).current;
+  expect(reformatted.identity).toEqual(current.current.identity);
+  expect(reformatted.compiled.plan.source).toEqual(
+    current.current.compiled.plan.source,
   );
   writeFileSync(
     manifest,
-    JSON.stringify({ projection: current.current.suite }),
+    JSON.stringify({ projection: current.current.compiled.plan.data }),
   );
   await expect(acceptanceInputs(w.root)).rejects.toThrow(
     /^ACCEPTANCE_INPUT_INVALID: .*Run evidence export --tests/,
@@ -118,10 +120,16 @@ it('checks generation under a second short read section before the first request
   let generation = 0;
   const inputs = await acceptanceInputs(w.root, undefined, {
     sourceDigest,
+    session: { generation: 'live-session', revision: 4 },
     isCurrent: () => true,
     publication: { read: (collect) => collect(++generation) },
   });
   expect(generation).toBe(1);
+  expect(inputs.current.compiled.plan.source).toMatchObject({
+    kind: 'live',
+    generation: 'live-session',
+    revision: 4,
+  });
   await expect(inputs.verify()).rejects.toThrow('ACCEPTANCE_INPUT_CHANGED');
   expect(generation).toBe(2);
 }, 20000);
@@ -223,6 +231,7 @@ it('never sends HEAD if the final check sees replaced files, an expired session,
     executedSide: 'baseline',
   });
   expect(report.suites[0]?.steps[0]?.status).toBe(503);
+  expect(report.suites[0]?.planDigest).toMatch(/^sha256:[a-f0-9]{64}$/);
   expect(report.passed).toBe(false);
   expect(JSON.stringify(report)).not.toContain(profileToken);
 }, 30000);

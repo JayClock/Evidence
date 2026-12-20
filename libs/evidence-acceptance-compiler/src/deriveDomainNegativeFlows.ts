@@ -177,6 +177,9 @@ export function deriveDomainNegativeFlows(
             {
               ...structuredClone(source),
               ref: `${id}#reject`,
+              ...(source.provenance && {
+                provenance: { ...source.provenance, purpose: 'negative' },
+              }),
               status: rejection.status,
               dependencies,
               ifMatchFrom,

@@ -1,10 +1,12 @@
 import type { CapabilityCallResult } from '@evidence/fulfillment';
 import type {
   StoryKind,
+  StoryCallFrame,
+  StoryFactOrigin,
   WorkspaceAcceptanceConfig,
   DeliveryProjectionPolicy,
 } from '@evidence/schema';
-import type { DeliveryRoute } from '@evidence/api/delivery';
+import type { DeliveryContract, DeliveryRoute } from '@evidence/api/delivery';
 
 export type StepNavigation =
   | { kind: 'entry'; path: string }
@@ -36,6 +38,17 @@ export interface AsyncPollSpec extends Readonly<HypermediaRequirements> {
   readonly omitAuth?: true;
 }
 
+export interface AcceptanceStepOrigin {
+  readonly kind: 'story' | 'aggregate' | 'read' | 'fixture';
+  readonly storyId: string;
+  readonly stepRef: string;
+  readonly sourceKind?: StoryFactOrigin;
+  readonly journeyId?: string;
+  readonly prerequisiteAlias?: string;
+  readonly callStack?: readonly StoryCallFrame[];
+  readonly purpose?: 'preflight' | 'discovery' | 'follow-up' | 'negative';
+}
+
 export interface AcceptanceStep extends HypermediaRequirements {
   expectedAllow?: string[];
   stepKind?: 'domain_read' | 'domain_write' | 'aggregate_read';
@@ -44,6 +57,7 @@ export interface AcceptanceStep extends HypermediaRequirements {
   singletonLocation?: true;
   seedFallbackPath?: string;
   instanceLabel?: string;
+  provenance?: AcceptanceStepOrigin;
   ref: string;
   contextRef: string;
 
@@ -146,6 +160,7 @@ export interface AcceptanceFlow {
   storyKind: StoryKind;
   tier: AcceptanceTier;
   parentFlowId?: string;
+  dependsOnFlows?: readonly string[];
   derivation?: DerivedFlowMeta;
   counterexample?: RuleCounterexampleMeta;
   tags?: string[];
@@ -195,20 +210,26 @@ export interface AcceptanceProjection {
   skippedDerivations?: readonly SkippedDerivation[];
   responseSchemas?: Record<string, Record<string, unknown>>;
   modelId: string;
+  /** Content identity of the model used for executable compilation. */
+  modelDigest?: string;
+  /** Source of the operation response contracts used by the compiled plan. */
+  openApi: DeliveryContract;
   stages: readonly SuiteStage[];
   flows: AcceptanceFlow[];
   networkCoverage: NetworkCoverage;
 }
 
 /** The persisted runner manifest only needs the HTTP method and path. */
-export type SuiteStep = Omit<AcceptanceStep, 'route'> & {
+export type SuiteStep = Omit<AcceptanceStep, 'route' | 'provenance'> & {
   route: Pick<DeliveryRoute, 'method' | 'path' | 'cacheContract'> &
     Partial<
       Pick<DeliveryRoute, 'operationId' | 'requiresAuth' | 'idempotencyHeader'>
     >;
 };
 
-export type SuiteFlow = Omit<AcceptanceFlow, 'steps'> & { steps: SuiteStep[] };
+export type SuiteFlow = Omit<AcceptanceFlow, 'steps' | 'dependsOnFlows'> & {
+  steps: SuiteStep[];
+};
 
 export type SuiteProjection = Omit<
   AcceptanceProjection,
@@ -218,6 +239,8 @@ export type SuiteProjection = Omit<
   | 'partialStories'
   | 'incompleteStories'
   | 'exampleValues'
+  | 'modelDigest'
+  | 'openApi'
 > & {
   networkCoverage?: NetworkCoverage;
   flows: SuiteFlow[];

@@ -1,5 +1,15 @@
-import type { SuiteProjection, SuiteStep } from '@evidence/acceptance-compiler';
+import {
+  AcceptancePlanError,
+  consumeAcceptancePlan,
+  readCompiledAcceptancePlan,
+  type AcceptancePlan,
+  type AcceptancePlanSource,
+  type CompiledAcceptancePlan,
+  type SuiteProjection,
+  type SuiteStep,
+} from '@evidence/acceptance-compiler';
 import { suiteManifest, validateSuiteManifest } from '../suite/schema.js';
+import { validatePlanOpenApi } from '../suite/planOpenApi.js';
 import { compactCanonicalJson } from '@evidence/schema';
 import { layoutBrunoFlows, renderBruno } from './bruno/brunoRenderer.js';
 import {
@@ -30,14 +40,19 @@ function manifestJson(value: object, indent = '', position = ''): string {
   return fields.length ? `{\n${fields.join(',\n')}\n${indent}}` : '{}';
 }
 
-/** The executable manifest omits UI-only route fields. Both export and verification use this projection. */
-export function nativeAcceptanceSuite(projection: SuiteProjection): {
-  canonical: object;
-  parsed: SuiteProjection;
-} {
+/** The executable manifest omits UI-only route fields. */
+function canonicalNativeSuite(projection: SuiteProjection): object {
+  if (!projection.flows.length)
+    throw new Error(
+      'Cannot render an indexed acceptance manifest without executable flows',
+    );
   const stepDefinitions: SuiteStep[] = [];
   const stepIndexes = new Map<string, number>();
-  function indexStep({ route, ...step }: SuiteStep) {
+  function indexStep({
+    route,
+    provenance: _origin,
+    ...step
+  }: SuiteStep & { provenance?: unknown }) {
     const {
       method,
       path,
@@ -77,17 +92,24 @@ export function nativeAcceptanceSuite(projection: SuiteProjection): {
       ...(projection.networkCoverage && {
         networkCoverage: projection.networkCoverage,
       }),
-      flows: projection.flows.map((flow) => ({
-        ...flow,
-        steps: flow.steps.map(indexStep),
-      })),
+      flows: projection.flows.map(({ steps, ...flow }) => {
+        const { dependsOnFlows: _dependencies, ...metadata } =
+          flow as typeof flow & { dependsOnFlows?: unknown };
+        return { ...metadata, steps: steps.map(indexStep) };
+      }),
     },
   };
   // Round-trip the canonical representation so native bytes and the metadata
   // always agree, including the order of keys in rendered request bodies.
-  const canonical: typeof snapshot = JSON.parse(compactCanonicalJson(snapshot));
-  const parsed = validateSuiteManifest(canonical);
-  return { canonical, parsed };
+  return JSON.parse(compactCanonicalJson(snapshot));
+}
+
+export function nativeAcceptanceSuite(projection: SuiteProjection): {
+  canonical: object;
+  parsed: SuiteProjection;
+} {
+  const canonical = canonicalNativeSuite(projection);
+  return { canonical, parsed: validateSuiteManifest(canonical) };
 }
 
 export function renderAcceptanceSuite(
@@ -99,10 +121,59 @@ export function renderAcceptanceSuite(
   } = {},
 ): Record<string, string> {
   const { canonical, parsed } = nativeAcceptanceSuite(projection);
+  return renderSuiteFiles(parsed, canonical, indexContext, projection);
+}
+
+/** Render both existing formats from the validated domain plan. Bruno consumes
+ * the executable view of that plan directly, before native disk indexing. */
+export function renderAcceptancePlan(
+  input: AcceptancePlan,
+  {
+    indexContext,
+    expectedSource,
+  }: {
+    readonly indexContext?: BrunoIndexContext;
+    readonly expectedSource?: AcceptancePlanSource;
+  } = {},
+): Record<string, string> {
+  return renderPlan(consumeAcceptancePlan(input, expectedSource), indexContext);
+}
+
+export function renderCompiledAcceptancePlan(
+  input: CompiledAcceptancePlan,
+  indexContext?: BrunoIndexContext,
+): Record<string, string> {
+  return renderPlan(readCompiledAcceptancePlan(input), indexContext);
+}
+
+function renderPlan(
+  {
+    plan,
+    suite,
+  }: { readonly plan: AcceptancePlan; readonly suite: SuiteProjection },
+  indexContext: BrunoIndexContext | undefined,
+): Record<string, string> {
+  const indexedModel = indexContext?.delivery?.digests?.model;
+  if (indexedModel && plan.source.modelDigest !== indexedModel)
+    throw new AcceptancePlanError(
+      'SNAPSHOT',
+      'Bruno index does not match the plan model',
+    );
+  if (indexContext?.delivery)
+    validatePlanOpenApi(plan, indexContext.delivery.openapi);
+  return renderSuiteFiles(suite, canonicalNativeSuite(suite), indexContext);
+}
+
+function renderSuiteFiles(
+  projection: SuiteProjection,
+  canonical: object,
+  indexContext: BrunoIndexContext | undefined,
+  cacheProjection = projection,
+): Record<string, string> {
   // Replay and races still need the native runner. Bruno uses two ordered GETs.
   const brunoProjection = {
-    ...parsed,
-    flows: parsed.flows
+    ...projection,
+    flows: projection.flows
       .filter(
         ({ steps }) =>
           !steps.some((step) => step.idempotencyMode || step.raceCount),
@@ -133,7 +204,7 @@ export function renderAcceptanceSuite(
       cacheByPath: new Map(
         (
           indexContext?.delivery?.routes ??
-          projection.flows.flatMap(({ steps }) =>
+          cacheProjection.flows.flatMap(({ steps }) =>
             steps.map(({ route }) => route),
           )
         )

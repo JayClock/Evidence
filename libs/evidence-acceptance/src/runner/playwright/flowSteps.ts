@@ -56,9 +56,20 @@ interface HttpResponse {
 }
 
 function expectations(assertions: AssertionResult[]) {
-  return (path: string, expected: unknown, actual: unknown) => {
+  return (
+    path: string,
+    expected: unknown,
+    actual: unknown,
+    initiatingOccurrenceId?: string,
+  ) => {
     const passed = isDeepStrictEqual(actual, expected);
-    assertions.push({ path, expected, actual, passed });
+    assertions.push({
+      path,
+      expected,
+      actual,
+      passed,
+      ...(initiatingOccurrenceId && { initiatingOccurrenceId }),
+    });
     return passed;
   };
 }
@@ -345,6 +356,7 @@ export function createFlowExecutor(
       read?: boolean;
       requiresLocation?: true;
       prefix?: string;
+      initiatingOccurrenceId?: string;
     },
   ): void {
     const { prefix = '' } = spec;
@@ -352,6 +364,7 @@ export function createFlowExecutor(
       `${prefix}res.status`,
       spec.status,
       response.status,
+      spec.initiatingOccurrenceId,
     );
     const contractIssues = options.inspectDrift?.(
       spec.step,
@@ -555,6 +568,7 @@ export function createFlowExecutor(
       step: confirmation,
       read: true,
       prefix: `result.ev:result[${resultName}].`,
+      initiatingOccurrenceId: request.ref,
     });
     for (const [path, expected] of Object.entries(
       bindEvidenceIds(confirmation.assertions, evidenceIds),

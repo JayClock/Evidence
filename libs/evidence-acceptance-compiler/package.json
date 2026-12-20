@@ -23,7 +23,12 @@
       "platform:node",
       "surface:browser-safe",
       "scope:acceptance"
-    ]
+    ],
+    "targets": {
+      "generate-schemas": {
+        "command": "node libs/evidence-acceptance-compiler/tools/generate-schemas.mjs"
+      }
+    }
   },
   "dependencies": {
     "@evidence/api": "workspace:*",
@@ -31,7 +36,8 @@
     "@evidence/model-core": "workspace:*",
     "@evidence/schema": "workspace:*",
     "tslib": "^2.3.0",
-    "url-template": "3.1.1"
+    "url-template": "3.1.1",
+    "zod": "4.6.7"
   },
   "description": "纯内存故事验收编译、网络覆盖率与负向防御投影",
   "devDependencies": {

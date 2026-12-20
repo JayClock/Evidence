@@ -3,6 +3,7 @@ import { executeOperator } from '@evidence/model-session';
 import { workspaceConfigSchema } from '@evidence/schema';
 import { buildDelivery } from '@evidence/api';
 import { projectAcceptanceTests } from './projectSuite.js';
+import { buildAcceptancePlan } from './acceptancePlan.js';
 import {
   synthesizeReadStories,
   buildDeliveryRoutes,
@@ -53,17 +54,20 @@ describe('native story acceptance projection', () => {
     });
     const model = createAcceptanceModel();
     const delivery = buildDelivery(model);
-    const { flows } = projectAcceptanceTests(
+    const plan = buildAcceptancePlan(
       model,
-      delivery.routes,
-      undefined,
-      delivery.openapi,
-      {
-        delivery,
-        execution: { auth, acceptance },
-      },
+      projectAcceptanceTests(
+        model,
+        delivery.routes,
+        undefined,
+        delivery.openapi,
+        {
+          delivery,
+          execution: { auth, acceptance },
+        },
+      ),
     );
-    const foreign = flows.filter(
+    const foreign = plan.data.flows.filter(
       ({ derivation }) => derivation?.rule === 'auth.foreign_instance',
     );
     expect(foreign.length).toBeGreaterThan(0);

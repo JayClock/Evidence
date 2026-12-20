@@ -51,6 +51,10 @@ interface Case {
     | 'actorRef'
     | 'instanceLabel'
     | 'storyId'
+    | 'id'
+    | 'origin'
+    | 'prerequisiteAlias'
+    | 'callStack'
   > & { asOf: string };
   status: number;
   route: DeliveryRoute;
@@ -216,6 +220,10 @@ function projectStoryInternal(
   const facts = new Map<string, CausalFact>();
   const steps = new Map<string, AcceptanceStep>();
   const seeds = new Map<string, DomainSeed>();
+  const fixtureOrigins = new Map<
+    string,
+    NonNullable<AcceptanceStep['provenance']>
+  >();
   const flow: AcceptanceFlow = {
     id: story.storyId,
     origin: 'authored',
@@ -309,6 +317,16 @@ function projectStoryInternal(
         order: facts.size,
       });
       seeds.set(ref, { ref, entityRef, path, dependsOn, values, captures: {} });
+      fixtureOrigins.set(ref, {
+        kind: 'fixture',
+        storyId: source.storyId,
+        stepRef: source.id,
+        sourceKind: source.origin,
+        journeyId: story.journey ? story.storyId : undefined,
+        prerequisiteAlias: source.prerequisiteAlias,
+        callStack: source.callStack,
+        purpose: 'preflight',
+      });
     } catch (error) {
       compilerFail(ref, error instanceof Error ? error.message : String(error));
     }
@@ -326,6 +344,7 @@ function projectStoryInternal(
     const step: AcceptanceStep = {
       stepKind: 'domain_read',
       ref: seed.ref,
+      provenance: fixtureOrigins.get(seed.ref)!,
       route,
       contextRef: route.contextRef,
       navigation: { kind: 'entry', path: seed.path },
@@ -387,6 +406,7 @@ function projectStoryInternal(
     asOf: string,
     ref: string,
     dependencies: readonly string[],
+    provenance: NonNullable<AcceptanceStep['provenance']>,
     assertions: Record<string, unknown> = {},
   ): AcceptanceStep => {
     const navigation = bind(instanceId, route, role, asOf);
@@ -395,6 +415,7 @@ function projectStoryInternal(
       ref,
       contextRef: route.contextRef,
       route,
+      provenance: { purpose: 'follow-up', ...provenance },
       navigation: { kind: 'follow-location', fromStepRef: producer.ref },
       dependencies: [...new Set([...dependencies, producer.ref])],
       actingRoleRef: role,
@@ -418,6 +439,15 @@ function projectStoryInternal(
   };
   for (const item of cases.values()) {
     const { ref, route, source: test, status, dependencies } = item;
+    const provenance = {
+      kind: 'story' as const,
+      storyId: test.storyId,
+      stepRef: test.id,
+      sourceKind: test.origin,
+      journeyId: story.journey ? story.storyId : undefined,
+      prerequisiteAlias: test.prerequisiteAlias,
+      callStack: test.callStack,
+    };
     if (!route.responses.some((response) => response.status === status))
       compilerFail(ref, `status ${status} is not declared by ${route.id}`);
     const issue = storyStepValueIssues(graph, route.entityRef, test.values)[0];
@@ -609,6 +639,7 @@ function projectStoryInternal(
             test.asOf,
             `${ref}#discover`,
             dependencies,
+            { ...provenance, purpose: 'discovery' },
             state ? { '$.requestState': state } : {},
           );
           discovered = {
@@ -675,6 +706,7 @@ function projectStoryInternal(
     const responseSchemaRef = responseSchemaOf(route.entityKey);
     const step: AcceptanceStep = {
       ref,
+      provenance,
       ...(test.instanceLabel && { instanceLabel: test.instanceLabel }),
       contextRef: route.contextRef,
 
@@ -856,6 +888,7 @@ function projectStoryInternal(
           test.asOf,
           `${ref}#remedies`,
           [ref],
+          provenance,
           { '$.requestState': 'breached' },
         );
     }
@@ -879,6 +912,7 @@ function projectStoryInternal(
         test.asOf,
         `${ref}#completed-${producer.ref}`,
         [ref],
+        provenance,
         { '$.requestState': 'completed' },
       );
     }

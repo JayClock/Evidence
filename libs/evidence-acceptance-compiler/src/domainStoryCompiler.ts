@@ -59,6 +59,7 @@ export function compileDomainStory(
       ].flatMap((id) => (id ? [ref(id)] : []));
       return {
         ref: ref(step.id),
+        provenance: { kind: 'aggregate', storyId: story.id, stepRef: step.id },
         stepKind: step.operation === 'read' ? 'aggregate_read' : 'domain_write',
         contextRef: story.contextRef,
         route,
@@ -280,6 +281,9 @@ export function followDomainActions(
     );
     output.push({
       ref,
+      ...(step.provenance && {
+        provenance: { ...step.provenance, purpose: 'discovery' },
+      }),
       route: discovery,
       contextRef: step.contextRef,
       navigation: { kind: 'entry', path: discovery.path },

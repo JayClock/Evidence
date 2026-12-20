@@ -6,13 +6,8 @@ import {
   type DeliveryContract,
   type DeliveryFile,
 } from '@evidence/api';
+import { parseSuite, suiteManifest } from '@evidence/acceptance';
 import {
-  nativeAcceptanceSuite,
-  parseSuite,
-  suiteManifest,
-} from '@evidence/acceptance';
-import {
-  compileWorkspaceAcceptanceBaseline,
   createWorkspaceRevisionGuard,
   projectDeliverables,
   resolveEffectiveWorkspaceConfig,
@@ -27,10 +22,12 @@ import {
 } from '@evidence/model-io';
 import { compactCanonicalJson, digestBytes } from '@evidence/schema';
 import type { StubContract } from '@evidence/acceptance/runner';
+import type { AcceptanceSnapshot } from '@evidence/acceptance-compiler';
 import { deliverySource } from './delivery.js';
 
 export interface AcceptanceBinding {
   sourceDigest: string;
+  session?: Omit<Extract<AcceptanceSnapshot, { kind: 'live' }>, 'kind'>;
   isCurrent(): boolean;
   publication?: {
     read<T>(collect: (generation: number) => Promise<T>): Promise<T>;
@@ -143,30 +140,48 @@ function parsePublishedSuite(manifest: string) {
   }
 }
 
-/** Compare the expanded suite semantically, then execute only private objects. */
-async function compile(source: Sample, baseline: boolean) {
+/** Compare the expanded disk suite, then execute the full compiled plan. */
+async function compile(
+  source: Sample,
+  baseline: boolean,
+  session?: AcceptanceBinding['session'],
+) {
   const { document, files, effectiveConfig, sourceDigest } = source;
   const published = files?.length ? bundleOpenApiContract(files) : undefined;
-  const { projection, delivery, split } = await projectDeliverables(document, {
-    effectiveConfig,
-    openapi: !!published,
-    tests: true,
-    published: published as unknown as DeliveryContract | undefined,
-  });
   const contractDigest = published
     ? inputDigest(canonicalFiles(files!))
     : undefined;
+  const publishedSuite = baseline
+    ? undefined
+    : parsePublishedSuite(source.manifest!);
+  const publishedSuiteDigest = publishedSuite && inputDigest(publishedSuite);
+  const artifactDigest =
+    publishedSuiteDigest || contractDigest
+      ? `sha256:${inputDigest({ suite: publishedSuiteDigest, contract: contractDigest })}`
+      : undefined;
+  const acceptanceSource: AcceptanceSnapshot = session
+    ? { kind: 'live', ...session }
+    : artifactDigest
+      ? { kind: 'published', artifactDigest }
+      : { kind: 'workspace' };
+  const { compiledAcceptance, delivery, split } = await projectDeliverables(
+    document,
+    {
+      effectiveConfig,
+      openapi: !!published,
+      tests: true,
+      published: published as unknown as DeliveryContract | undefined,
+      acceptanceSource,
+    },
+  );
   if (published && contractDigest !== inputDigest(canonicalFiles(split.files)))
     stale();
-  const suite = baseline
-    ? nativeAcceptanceSuite(
-        await compileWorkspaceAcceptanceBaseline(effectiveConfig, document),
-      ).parsed
-    : parsePublishedSuite(source.manifest!);
-  const suiteDigest = inputDigest(suite);
+  if (!compiledAcceptance)
+    throw new AcceptanceInputError('ACCEPTANCE_INPUT_INVALID');
+  const suiteDigest = inputDigest(compiledAcceptance.suite);
   if (
-    !baseline &&
-    suiteDigest !== inputDigest(nativeAcceptanceSuite(projection).parsed)
+    publishedSuiteDigest !== undefined &&
+    suiteDigest !== publishedSuiteDigest
   )
     stale();
   const identity = {
@@ -189,7 +204,12 @@ async function compile(source: Sample, baseline: boolean) {
           effectiveConfig.acceptance.ownership.rejectionStatus,
       }
     : undefined;
-  return { identity, suite, openApi: published, stubSource };
+  return {
+    identity,
+    compiled: compiledAcceptance,
+    openApi: published,
+    stubSource,
+  };
 }
 
 /** Hold the publication lock only during sampling and revalidation, never during compilation or HTTP. */
@@ -219,7 +239,7 @@ export async function acceptanceInputs(
       active();
       return { source, base, generation };
     });
-    const current = await compile(source, false);
+    const current = await compile(source, false, binding?.session);
     active();
     const baseline = base && (await compile(base, true));
     return {

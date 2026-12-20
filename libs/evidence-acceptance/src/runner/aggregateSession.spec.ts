@@ -1,9 +1,98 @@
 import { expect, it } from 'vitest';
 import { createCatalogModel, catalogIds } from '@evidence/model-core/testing';
 import { buildDelivery } from '@evidence/api';
-import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
+import {
+  compileAcceptancePlan,
+  projectAcceptanceTests,
+  validateAcceptancePlan,
+} from '@evidence/acceptance-compiler';
+import { workspaceConfigSchema } from '@evidence/schema';
 import { startChainSession } from './chainSession.js';
-import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
+import { parseSuite, suiteManifest } from '../suite/schema.js';
+import {
+  renderAcceptanceSuite,
+  renderCompiledAcceptancePlan,
+} from '../renderers/suiteRenderer.js';
+
+it('runs the authored foreign catalog actor and its forbidden-field check with authentication off', async () => {
+  const model = createCatalogModel();
+  const story = model.domainStories![0]!;
+  for (const step of story.steps) step.actorSlot = 'foreign';
+  const { delivery: policy, acceptance } = workspaceConfigSchema.parse({
+    delivery: { auth: { scheme: 'none' } },
+  });
+  const delivery = buildDelivery(model, policy);
+  const projection = projectAcceptanceTests(
+    model,
+    delivery.routes,
+    undefined,
+    delivery.openapi,
+    { delivery, execution: { auth: policy.auth, acceptance } },
+  );
+  const compiled = compileAcceptancePlan(model, projection, undefined, policy);
+  const files = renderCompiledAcceptancePlan(compiled, { delivery, model });
+  const authored = parseSuite(files[suiteManifest]!).flows.find(
+    ({ id }) => id === story.id,
+  )!;
+  expect(
+    authored.steps.filter(({ stepKind }) => stepKind === 'domain_write'),
+  ).toEqual(
+    story.steps.map(({ id }) =>
+      expect.objectContaining({
+        ref: `${story.id}#${id}`,
+        actorSlot: 'foreign',
+      }),
+    ),
+  );
+  const altered = structuredClone(compiled.plan);
+  const forbidden = altered.data.flows.find(
+    ({ derivation }) => derivation?.rule === 'input.forbidden_field',
+  )!;
+  const request = forbidden.steps.at(-1)!;
+  expect(request.actorSlot).toBe('foreign');
+  request.actorSlot = 'primary';
+  expect(() => validateAcceptancePlan(altered)).toThrow(
+    `Invalid negative source in ${forbidden.id}`,
+  );
+  request.actorSlot = 'foreign';
+  const mismatchedWrite = altered.data.flows
+    .find(({ id }) => id === story.id)!
+    .steps.find(({ occurrenceId }) => occurrenceId === 'publish#new')!;
+  mismatchedWrite.actorSlot = 'primary';
+  expect(() => validateAcceptancePlan(altered)).toThrow(
+    'Invalid HTTP check specification in publish#new-discover',
+  );
+
+  const session = await startChainSession(
+    projection,
+    {
+      ...delivery,
+      model,
+      document: delivery.openapi,
+      contextIds: [catalogIds.context],
+    },
+    story.id,
+    { mode: 'stub' },
+    new AbortController().signal,
+  );
+  try {
+    const steps = session.snapshot().steps;
+    expect(steps.map(({ ref }) => ref)).toEqual(
+      expect.arrayContaining(story.steps.map(({ id }) => `${story.id}#${id}`)),
+    );
+    for (const { ref } of steps) {
+      const { receipt } = await session.invoke({ stepRef: ref });
+      expect(receipt.passed, JSON.stringify(receipt)).toBe(true);
+    }
+    const { receipt } = await session.invoke({
+      stepRef: forbidden.derivation!.sourceStepRef,
+      caseId: forbidden.id,
+    });
+    expect(receipt.passed, JSON.stringify(receipt)).toBe(true);
+  } finally {
+    await session.close();
+  }
+});
 
 it.each(['singleton', 'collection'])(
   'runs the %s lifecycle and derived rejections through the HTTP stub, including PUT and DELETE',

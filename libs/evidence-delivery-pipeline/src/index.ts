@@ -8,7 +8,6 @@ export {
   type WorkspacePipelineTools,
 } from './syncWorkspacePipeline.js';
 export {
-  compileWorkspaceAcceptanceBaseline,
   compileWorkspaceStoryContext,
   renderDeliverables,
   projectDeliverables,
