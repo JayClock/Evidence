@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Button, Textarea, WorkbenchDialog } from '@evidence/desktop-ui-kit';
-import type { StoryReviewFocus } from '@evidence/desktop-contracts/agentIpc';
 import type {
   QueuedComment,
+  StageStoryComments,
+  StoryCommentListPosition,
+  ValidateComments,
   useStoryReviewComments,
 } from '../../state/useStoryReviewComments';
 
@@ -10,92 +12,122 @@ export function StoryCommentList({
   comments,
   flowLabels,
   flowId,
-  busy,
-  send,
+  queue,
   validate,
+  onStageComments,
   onLocate,
+  position,
   onClose,
 }: {
   comments: ReturnType<typeof useStoryReviewComments>;
-  flowId?: string;
+  flowId: string;
   flowLabels?: ReadonlyMap<string, string>;
-  busy: boolean;
-  send?: (focus: StoryReviewFocus) => Promise<boolean>;
-  validate?: Parameters<ReturnType<typeof useStoryReviewComments>['submit']>[1];
-  onLocate?: (item: QueuedComment) => boolean;
+  queue: readonly QueuedComment[];
+  validate?: ValidateComments;
+  onStageComments?: StageStoryComments;
+  onLocate?: (
+    item: QueuedComment,
+    position: StoryCommentListPosition,
+  ) => boolean;
+  position?: StoryCommentListPosition;
   onClose: () => void;
 }) {
   const [editing, setEditing] = useState<{ id: number; text: string }>();
-  const [location, setLocation] = useState<QueuedComment>();
-  const [sending, setSending] = useState(false);
+  const [exit, setExit] = useState<
+    | { kind: 'draft'; onListExited?: () => void }
+    | { kind: 'locate'; position: StoryCommentListPosition }
+  >();
   const [error, setError] = useState<string>();
-  const inFlight = useRef(false);
-  const [allFlows, setAllFlows] = useState(false);
-  const queue =
-    flowId && !allFlows
-      ? comments.queue.filter((item) => item.flowId === flowId)
-      : comments.queue;
-  const sendAll = async () => {
-    if (!send || !queue.length || inFlight.current || busy) return;
-    inFlight.current = true;
-    setSending(true);
-    setError(undefined);
-    try {
-      await comments.submit(
-        queue,
-        validate ?? ((focus) => ({ focus, invalid: [] })),
-        send,
-      );
-      onClose();
-    } catch (error) {
-      setError(error instanceof Error ? error.message : '未能提交修改意见。');
-    } finally {
-      inFlight.current = false;
-      setSending(false);
+  const [invalid, setInvalid] = useState<readonly QueuedComment[]>([]);
+  const [failedPosition, setFailedPosition] =
+    useState<StoryCommentListPosition>();
+  const listRef = useRef<HTMLUListElement>(null);
+  const restorePosition = failedPosition ?? position;
+  const positionMissing =
+    !!restorePosition &&
+    !queue.some(({ id }) => id === restorePosition.commentId);
+  const restoreList = useCallback(
+    (list: HTMLUListElement | null) => {
+      listRef.current = list;
+      if (!list || !restorePosition) return;
+      const frame = requestAnimationFrame(() => {
+        const row = list.querySelector<HTMLElement>(
+          `[data-story-comment-id="${restorePosition.commentId}"]`,
+        );
+        if (row)
+          list.scrollTop +=
+            row.getBoundingClientRect().top -
+            list.getBoundingClientRect().top -
+            restorePosition.offset;
+      });
+      return () => {
+        cancelAnimationFrame(frame);
+        listRef.current = null;
+      };
+    },
+    [restorePosition],
+  );
+
+  const stage = () => {
+    if (!validate || !onStageComments || editing || exit) return;
+    const { batch, invalid } = comments.prepare(flowId, validate);
+    setInvalid(invalid);
+    if (!batch) {
+      setError('请纠正或移除失效意见后再生成草稿。');
+      return;
     }
+    const result = onStageComments(batch);
+    if (result.accepted)
+      setExit({ kind: 'draft', onListExited: result.onListExited });
+    else setError(result.reason);
   };
   return (
     <WorkbenchDialog
       size="lg"
-      open={!location}
+      open={!exit}
       onExited={() => {
-        if (!location) return;
-        if (onLocate?.(location)) onClose();
+        if (!exit) return;
+        if (exit.kind === 'draft') {
+          onClose();
+          exit.onListExited?.();
+          return;
+        }
+        const current = queue.find(({ id }) => id === exit.position.commentId);
+        if (current && onLocate?.(current, exit.position)) onClose();
         else {
-          setLocation(undefined);
+          setFailedPosition(exit.position);
+          setExit(undefined);
           setError('意见目标已变化，请核对流程和步骤。');
         }
       }}
       title="修改意见"
-      description="核对原话、流程、步骤和字段。提交时逐流程发送给 AI。"
-      busy={sending}
+      description="核对原话、步骤和字段，生成当前故事的 AI 修订草稿。"
+      busy={false}
       onClose={onClose}
     >
-      {flowId && comments.queue.some((item) => item.flowId !== flowId) && (
-        <Button
-          size="xs"
-          variant="outline"
-          className="self-start"
-          aria-pressed={allFlows}
-          disabled={sending || !!editing}
-          onClick={() => setAllFlows(!allFlows)}
-        >
-          查看全部流程
-        </Button>
-      )}
-      <ul className="min-h-0 space-y-2 overflow-y-auto text-xs">
+      <ul
+        ref={restoreList}
+        data-dialog-autofocus={positionMissing ? '' : undefined}
+        tabIndex={-1}
+        aria-label="当前故事的修改意见"
+        className="min-h-0 space-y-2 overflow-y-auto text-xs"
+      >
         {queue.map((item) => {
           const { id, flowId, comment } = item;
           const draft = editing?.id === id ? editing : undefined;
           return (
             <li
               key={id}
+              data-story-comment-id={id}
               className="space-y-2 rounded-md border border-border p-2"
             >
               <p className="tabular-nums font-medium">
                 {flowLabels?.get(flowId) ?? flowId} · 第 {comment.stepSequence}{' '}
                 步{comment.fieldName && ` · ${comment.fieldName}`}
               </p>
+              {invalid.includes(item) && (
+                <p className="text-destructive">目标或意见内容已失效</p>
+              )}
               {draft ? (
                 <form
                   className="space-y-2"
@@ -143,8 +175,24 @@ export function StoryCommentList({
                       <Button
                         size="xs"
                         variant="ghost"
-                        disabled={sending}
-                        onClick={() => setLocation(item)}
+                        data-dialog-autofocus={
+                          restorePosition?.commentId === id ? '' : undefined
+                        }
+                        onClick={(event) => {
+                          const row = event.currentTarget.closest('li');
+                          const list = listRef.current;
+                          setExit({
+                            kind: 'locate',
+                            position: {
+                              commentId: id,
+                              offset:
+                                row && list
+                                  ? row.getBoundingClientRect().top -
+                                    list.getBoundingClientRect().top
+                                  : 0,
+                            },
+                          });
+                        }}
                       >
                         定位
                       </Button>
@@ -159,7 +207,6 @@ export function StoryCommentList({
                     <Button
                       size="xs"
                       variant="ghost"
-                      disabled={sending}
                       onClick={() => comments.remove(id)}
                     >
                       移除
@@ -174,6 +221,11 @@ export function StoryCommentList({
       {queue.length === 0 && (
         <p className="text-xs text-muted-foreground">暂无修改意见</p>
       )}
+      {positionMissing && (
+        <p role="status" className="text-xs text-muted-foreground">
+          原修改意见已移除。
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-xs text-destructive">
           {error}
@@ -182,11 +234,10 @@ export function StoryCommentList({
       <div className="flex justify-end">
         <Button
           size="xs"
-          className="tabular-nums"
-          disabled={!send || !queue.length || busy || sending || !!editing}
-          onClick={() => void sendAll()}
+          disabled={!onStageComments || !validate || !queue.length || !!editing}
+          onClick={stage}
         >
-          提交 {queue.length} 条修改意见
+          生成 AI 修订草稿
         </Button>
       </div>
     </WorkbenchDialog>

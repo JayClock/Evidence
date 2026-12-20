@@ -1,0 +1,145 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  projectStoryFacts,
+  storyProjectionStepKey,
+} from '@evidence/model-core';
+import {
+  createDesktopStoryFixture,
+  storyFlow,
+} from '@evidence/desktop-testing/story';
+import { expect, it, vi } from 'vitest';
+import { StoryScriptView } from './StoryScriptView';
+
+const projection = projectStoryFacts(storyFlow(), createDesktopStoryFixture());
+const scene = projection.scenes[0];
+const location = {
+  flowId: projection.flowId,
+  stepKey: storyProjectionStepKey(scene),
+  fieldName: 'asOf',
+  nonce: 1,
+  source: 'receipt',
+} as const;
+
+const view = (
+  overrides: Partial<React.ComponentProps<typeof StoryScriptView>> = {},
+) => (
+  <StoryScriptView
+    projection={projection}
+    activeStep={scene.stepIndex}
+    onQuestion={vi.fn()}
+    onSystemFieldsChange={vi.fn()}
+    {...overrides}
+  />
+);
+
+it('opens the existing field list on each new request and focuses a valid active field', async () => {
+  const onActiveFieldChange = vi.fn();
+  const onQuestion = vi.fn();
+  const { rerender } = render(
+    view({ location, onActiveFieldChange, onQuestion, fieldReviewRequest: 0 }),
+  );
+  expect(onActiveFieldChange).toHaveBeenLastCalledWith('asOf');
+  expect(screen.queryByRole('dialog', { name: '字段审阅' })).toBeNull();
+
+  rerender(
+    view({ location, onActiveFieldChange, onQuestion, fieldReviewRequest: 1 }),
+  );
+  const time = await screen.findByRole('button', { name: '审阅字段 演练时点' });
+  await waitFor(() => expect(time).toHaveFocus());
+  expect(onQuestion).not.toHaveBeenCalled();
+  fireEvent.keyDown(time, { key: 'ArrowDown' });
+  fireEvent.click(await screen.findByRole('menuitem', { name: '询问此字段' }));
+  await waitFor(() =>
+    expect(onQuestion).toHaveBeenCalledExactlyOnceWith(scene, 'asOf'),
+  );
+
+  rerender(
+    view({ location, onActiveFieldChange, onQuestion, fieldReviewRequest: 1 }),
+  );
+  expect(screen.queryByRole('dialog', { name: '字段审阅' })).toBeNull();
+  rerender(view({ onActiveFieldChange, onQuestion, fieldReviewRequest: 2 }));
+  await waitFor(() =>
+    expect(screen.getByText('请选择要审阅的字段。')).toHaveFocus(),
+  );
+  expect(onActiveFieldChange).toHaveBeenLastCalledWith(undefined);
+  expect(onQuestion).toHaveBeenCalledOnce();
+});
+
+it('returns focus to the step prompt when the requested field disappears', async () => {
+  const onActiveFieldChange = vi.fn();
+  const { rerender } = render(view({ location, onActiveFieldChange }));
+  rerender(view({ location, onActiveFieldChange, fieldReviewRequest: 1 }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole('button', { name: '审阅字段 演练时点' }),
+    ).toHaveFocus(),
+  );
+
+  const refreshed = {
+    ...projection,
+    scenes: projection.scenes.map((entry) =>
+      entry === scene
+        ? { ...entry, timing: { ...entry.timing, rawIso: undefined } }
+        : entry,
+    ),
+  };
+  rerender(
+    view({
+      projection: refreshed,
+      location,
+      onActiveFieldChange,
+      fieldReviewRequest: 1,
+    }),
+  );
+  await waitFor(() =>
+    expect(screen.getByText('当前步骤没有可审阅的字段。')).toHaveFocus(),
+  );
+  expect(onActiveFieldChange).toHaveBeenLastCalledWith(undefined);
+  expect(screen.queryByRole('menu')).toBeNull();
+});
+
+it('does not replay the previous request when a story view mounts', () => {
+  render(view({ location, fieldReviewRequest: 4 }));
+  expect(screen.queryByRole('dialog', { name: '字段审阅' })).toBeNull();
+});
+
+it('does not act on a field when the action becomes unavailable while closing', async () => {
+  const onQuestion = vi.fn();
+  const { rerender } = render(view({ location, onQuestion }));
+  const trigger = screen.getByRole('button', { name: '字段审阅' });
+  fireEvent.click(trigger);
+  fireEvent.keyDown(
+    await screen.findByRole('button', { name: '审阅字段 演练时点' }),
+    {
+      key: 'ArrowDown',
+    },
+  );
+  fireEvent.click(await screen.findByRole('menuitem', { name: '询问此字段' }));
+  rerender(view({ location, onQuestion: undefined }));
+
+  await waitFor(() =>
+    expect(screen.getByText('请选择要审阅的字段。')).toHaveFocus(),
+  );
+  expect(onQuestion).not.toHaveBeenCalled();
+});
+
+it('returns to the selected receipt field to read its source', async () => {
+  const onActiveFieldChange = vi.fn();
+  render(view({ onActiveFieldChange }));
+  fireEvent.click(screen.getByRole('button', { name: '字段审阅' }));
+  fireEvent.keyDown(
+    await screen.findByRole('button', { name: '审阅字段 演练时点' }),
+    {
+      key: 'ArrowDown',
+    },
+  );
+  fireEvent.click(
+    await screen.findByRole('menuitem', { name: '查看字段来源' }),
+  );
+
+  expect(
+    await screen.findByText(/演练时点 · 来源：本步样例记录/),
+  ).toBeVisible();
+  expect(onActiveFieldChange).toHaveBeenLastCalledWith('asOf');
+  expect(document.activeElement).toHaveAttribute('data-story-field', 'asOf');
+});

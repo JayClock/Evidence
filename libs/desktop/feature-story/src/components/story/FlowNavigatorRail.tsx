@@ -84,6 +84,7 @@ type FlowNavigatorRailProps = {
   onOpenWhatIf?: () => void;
   onAskStep?: () => void;
   onOpenReadStory?: (id: string) => void;
+  renderReadTools?: (id: string, title: string) => React.ReactNode;
   activeDomainRef?: string;
   activeDomainStoryId?: string;
   onOpenDomain?: (contextRef: string, domainStoryId?: string) => void;
@@ -479,6 +480,7 @@ export function FlowNavigatorRail({
   domainStories = [],
   readStories = [],
   onOpenReadStory,
+  renderReadTools,
   onOpenWhatIf,
   onAskStep,
   activeDomainRef,
@@ -1263,18 +1265,20 @@ export function FlowNavigatorRail({
             >
               <h3 className={headingClass}>查阅故事</h3>
               {visibleReads.map(({ id, title }) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={cn(rowClass, 'flex items-center gap-2')}
-                  onClick={() => onOpenReadStory?.(id)}
-                >
-                  <FileSearch
-                    aria-hidden="true"
-                    className="size-3.5 shrink-0 text-muted-foreground"
-                  />
-                  <span className="min-w-0 truncate">{title}</span>
-                </button>
+                <div key={id} className="flex min-w-0 items-center">
+                  <button
+                    type="button"
+                    className={cn(rowClass, 'flex items-center gap-2')}
+                    onClick={() => onOpenReadStory?.(id)}
+                  >
+                    <FileSearch
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                    />
+                    <span className="min-w-0 truncate">{title}</span>
+                  </button>
+                  {renderReadTools?.(id, title)}
+                </div>
               ))}
             </section>
           )}

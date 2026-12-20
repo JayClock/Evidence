@@ -7,20 +7,44 @@ import type {
 export interface QueuedComment {
   id: number;
   flowId: string;
+  stepKey?: string;
   comment: StoryReviewComment;
 }
 
-export type ValidateComments = (focus: StoryReviewFocus) => {
+export type ValidateComments = (
+  focus: StoryReviewFocus,
+  items?: readonly Pick<QueuedComment, 'stepKey'>[],
+) => {
   focus?: StoryReviewFocus;
   invalid: number[];
 };
 
+export interface StoryCommentBatch {
+  focus: StoryReviewFocus;
+  items: readonly QueuedComment[];
+}
+
+export interface StoryCommentListPosition {
+  commentId: number;
+  offset: number;
+}
+
+export type StageStoryComments = (
+  batch: StoryCommentBatch,
+) =>
+  | { accepted: true; onListExited?: () => void }
+  | { accepted: false; reason: string };
+
 export function useStoryReviewComments() {
   const [queue, setQueue] = useState<QueuedComment[]>([]);
   const nextId = useRef(0);
-  const add = (flowId: string, comment: StoryReviewComment) => {
+  const add = (
+    flowId: string,
+    comment: StoryReviewComment,
+    stepKey?: string,
+  ) => {
     const id = nextId.current++;
-    setQueue((previous) => [...previous, { id, flowId, comment }]);
+    setQueue((previous) => [...previous, { id, flowId, stepKey, comment }]);
   };
   const remove = (id: number) =>
     setQueue((previous) => previous.filter((item) => item.id !== id));
@@ -32,35 +56,31 @@ export function useStoryReviewComments() {
           : item,
       ),
     );
-  const submit = async (
-    batch: readonly QueuedComment[],
+  const forFlow = (flowId?: string | null) =>
+    queue.filter((item) => item.flowId === flowId);
+
+  const prepare = (
+    flowId: string,
     validate: ValidateComments,
-    send: (focus: StoryReviewFocus) => Promise<boolean>,
-  ) => {
-    const groups = new Map<string, QueuedComment[]>();
-    for (const item of batch) {
-      const group = groups.get(item.flowId) ?? [];
-      group.push(item);
-      groups.set(item.flowId, group);
-    }
-    const invalid: string[] = [];
-    for (const [flowId, items] of groups) {
-      const { focus, invalid: stale } = validate({
-        flowId,
-        comments: items.map(({ comment }) => comment),
-      });
-      invalid.push(...stale.map((index) => items[index].comment.comment));
-      if (!focus) continue;
-      if (!(await send(focus)))
-        throw Error('本轮修订未完成，余下修改意见已保留。');
-      const submitted = new Set(
-        items.filter((_, index) => !stale.includes(index)),
-      );
-      // Remove only the exact versions that were sent. New and edited rows survive.
-      setQueue((previous) => previous.filter((item) => !submitted.has(item)));
-    }
-    if (invalid.length)
-      throw Error(`意见目标已变化，已保留 · ${invalid.join('、')}`);
+  ): { batch?: StoryCommentBatch; invalid: readonly QueuedComment[] } => {
+    const items = forFlow(flowId);
+    if (!items.length) return { invalid: [] };
+    const { focus, invalid } = validate(
+      { flowId, comments: items.map(({ comment }) => comment) },
+      items,
+    );
+    const stale = items.filter((_, index) => invalid.includes(index));
+    if (stale.length) return { invalid: stale };
+    if (focus?.flowId !== flowId || focus.comments.length !== items.length)
+      return { invalid: items };
+    return { batch: { focus, items }, invalid: [] };
   };
-  return { queue, add, remove, update, submit };
+
+  const settle = ({ items }: StoryCommentBatch) => {
+    // Every edit creates a new object, even if the wording is restored later.
+    const submitted = new Set(items);
+    setQueue((previous) => previous.filter((item) => !submitted.has(item)));
+  };
+
+  return { queue, forFlow, add, remove, update, prepare, settle };
 }

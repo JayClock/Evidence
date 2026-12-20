@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { Fragment, useId, useLayoutEffect, useRef } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { ListFilter } from 'lucide-react';
 import {
@@ -10,29 +10,43 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  KbdChord,
 } from '@evidence/desktop-ui-kit';
 
 export interface StoryToolAction {
+  id: string;
   label: string;
   icon: LucideIcon;
+  hint?: string;
+  shortcut?: string;
   unavailable?: string;
   run: () => void;
 }
 
+export interface StoryToolGroup {
+  id: string;
+  label: string;
+  actions: readonly StoryToolAction[];
+}
+
 export function StoryToolsMenu({
   flowTitle,
+  compact,
   stepLabel,
   evidence,
-  actions,
+  groups,
+  ownerKey,
   open,
   disabled,
   onOpenChange,
   restoreFocus,
 }: {
   flowTitle: string;
+  compact?: boolean;
   stepLabel?: string;
   evidence?: string;
-  actions: readonly StoryToolAction[];
+  groups: readonly StoryToolGroup[];
+  ownerKey?: string;
   open: boolean;
   disabled: boolean;
   onOpenChange: (open: boolean) => void;
@@ -40,7 +54,19 @@ export function StoryToolsMenu({
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
-  const next = useRef<(() => void) | null>(null);
+  const selected = useRef<{ groupId: string; id: string; ownerKey?: string }>(
+    undefined,
+  );
+  const latest = useRef({ groups, ownerKey, disabled, restoreFocus });
+  useLayoutEffect(() => {
+    latest.current = { groups, ownerKey, disabled, restoreFocus };
+  }, [groups, ownerKey, disabled, restoreFocus]);
+  useLayoutEffect(
+    () => () => {
+      selected.current = undefined;
+    },
+    [],
+  );
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
@@ -49,10 +75,11 @@ export function StoryToolsMenu({
           size="xs"
           variant="ghost"
           disabled={disabled}
+          aria-label={compact ? flowTitle + ' · 故事工具' : undefined}
           data-story-tools=""
         >
           <ListFilter aria-hidden="true" data-icon="inline-start" />
-          故事工具
+          {!compact && '故事工具'}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -66,10 +93,21 @@ export function StoryToolsMenu({
             !trigger.current.closest('[hidden], [inert]')
           )
             trigger.current.focus({ preventScroll: true });
-          else if (document.activeElement === document.body) restoreFocus();
-          const action = next.current;
-          next.current = null;
-          action?.();
+          else if (document.activeElement === document.body)
+            latest.current.restoreFocus();
+          const choice = selected.current;
+          selected.current = undefined;
+          const current = latest.current;
+          if (
+            !choice ||
+            choice.ownerKey !== current.ownerKey ||
+            current.disabled
+          )
+            return;
+          const action = current.groups
+            .find(({ id }) => id === choice.groupId)
+            ?.actions.find(({ id }) => id === choice.id);
+          if (action && !action.unavailable) action.run();
         }}
       >
         <DropdownMenuLabel className="whitespace-normal wrap-anywhere">
@@ -79,40 +117,79 @@ export function StoryToolsMenu({
             {evidence && ` · 《${evidence}》`}
           </span>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          {actions.map(({ icon: Icon, label, unavailable, run }, index) => (
-            <DropdownMenuItem
-              key={label}
-              textValue={label}
-              aria-labelledby={`${id}-tool-${index}`}
-              aria-describedby={
-                unavailable ? `${id}-reason-${index}` : undefined
-              }
-              aria-disabled={!!unavailable}
-              className="items-start whitespace-normal"
-              onSelect={(event) => {
-                if (unavailable) event.preventDefault();
-                else next.current = run;
-              }}
-            >
-              <Icon aria-hidden="true" />
-              <span>
-                <span id={`${id}-tool-${index}`} className="block">
-                  {label}
-                </span>
-                {unavailable && (
-                  <span
-                    id={`${id}-reason-${index}`}
-                    className="block text-xs text-muted-foreground"
-                  >
-                    {unavailable}
-                  </span>
-                )}
-              </span>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
+        {groups.map((group) => (
+          <Fragment key={group.id}>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup aria-label={group.label}>
+              {group.actions.map(
+                ({
+                  id: actionId,
+                  icon: Icon,
+                  label,
+                  hint,
+                  shortcut,
+                  unavailable,
+                }) => {
+                  const item = `${id}-${group.id}-${actionId}`;
+                  const description = [
+                    hint && `${item}-hint`,
+                    unavailable && `${item}-reason`,
+                    shortcut && `${item}-shortcut`,
+                  ]
+                    .filter(Boolean)
+                    .join(' ');
+                  return (
+                    <DropdownMenuItem
+                      key={actionId}
+                      textValue={label}
+                      aria-labelledby={`${item}-label`}
+                      aria-describedby={description || undefined}
+                      aria-disabled={!!unavailable}
+                      className="items-start whitespace-normal"
+                      onSelect={(event) => {
+                        if (unavailable) event.preventDefault();
+                        else
+                          selected.current = {
+                            groupId: group.id,
+                            id: actionId,
+                            ownerKey,
+                          };
+                      }}
+                    >
+                      <Icon aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span id={`${item}-label`} className="block">
+                          {label}
+                        </span>
+                        {hint && (
+                          <span
+                            id={`${item}-hint`}
+                            className="block text-xs text-muted-foreground"
+                          >
+                            {hint}
+                          </span>
+                        )}
+                        {unavailable && (
+                          <span
+                            id={`${item}-reason`}
+                            className="block text-xs text-warning"
+                          >
+                            {unavailable}
+                          </span>
+                        )}
+                      </span>
+                      {shortcut && (
+                        <span id={`${item}-shortcut`}>
+                          <KbdChord chord={shortcut} />
+                        </span>
+                      )}
+                    </DropdownMenuItem>
+                  );
+                },
+              )}
+            </DropdownMenuGroup>
+          </Fragment>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

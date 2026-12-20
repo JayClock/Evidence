@@ -19,6 +19,7 @@ import type { StoryLocationRequest } from '../../model/storyLocation';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
 import type { RenameSemanticTerm } from './SemanticTermChip';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
+import type { ValidateComments } from '../../state/useStoryReviewComments';
 import type {
   EditorClient,
   TurnCheckpoint,
@@ -51,7 +52,11 @@ export const StoryReviewStage = ({
   onQuestion,
   reviewComments,
   commentFlowLabels,
+  onStageComments,
   onLocateComment,
+  fieldReviewRequest,
+  onActiveFieldChange,
+  onVisitField,
   onDiscussDispute,
   onReviewDispute,
   onSupplementDispute,
@@ -97,6 +102,7 @@ export const StoryReviewStage = ({
   stageActions,
   commentListOpen,
   onCommentListClose,
+  commentListPosition,
   onDiscussWhatIf,
   walkControls,
   walkNotice,
@@ -126,7 +132,11 @@ export const StoryReviewStage = ({
   commentFlowLabels: React.ComponentProps<
     typeof StoryDrawer
   >['commentFlowLabels'];
+  onStageComments?: React.ComponentProps<typeof StoryDrawer>['onStageComments'];
   onLocateComment: React.ComponentProps<typeof StoryDrawer>['onLocateComment'];
+  fieldReviewRequest?: number;
+  onActiveFieldChange?: (fieldName?: string) => void;
+  onVisitField?: (fieldName: string) => void;
   onQuestion: React.ComponentProps<typeof StoryDrawer>['onQuestion'];
   onDiscussReview?: (item: Assumption, scene?: StoryScene) => void;
   onDiscussDispute?: (
@@ -178,6 +188,9 @@ export const StoryReviewStage = ({
   analysis: LiveDeliveryPreview | null;
   stageActions?: ReactNode;
   commentListOpen?: boolean;
+  commentListPosition?: React.ComponentProps<
+    typeof StoryDrawer
+  >['commentListPosition'];
   onCommentListClose?: () => void;
   onDiscussWhatIf?: React.ComponentProps<typeof StoryDrawer>['onDiscussWhatIf'];
   walkControls?: ReactNode;
@@ -369,6 +382,46 @@ export const StoryReviewStage = ({
       return false;
     }
   };
+  const validateComments: ValidateComments = ({ flowId, comments }, items) => {
+    const live = edits.getDocument();
+    const { selected } = projectModelStories(live, {
+      targetFlowId: flowId,
+    });
+    const invalid: number[] = [];
+    const valid = comments.flatMap((comment, index) => {
+      const matches =
+        selected?.flow.source === 'authored'
+          ? selected.flow.steps.filter(
+              ({ storyId, stepId, entityId, origin }) =>
+                (selected.flow.journey || origin === 'local') &&
+                storyId === comment.storyId &&
+                stepId === comment.stepId &&
+                entityId === comment.workObjectRef,
+            )
+          : [];
+      const stepKey = items?.[index]?.stepKey;
+      const step = stepKey
+        ? matches.find(({ ref }) => ref === stepKey)
+        : (matches.find(({ sequence }) => sequence === comment.stepSequence) ??
+          (matches.length === 1 ? matches[0] : undefined));
+      if (
+        step &&
+        comment.comment.trim() &&
+        comment.comment.length <= 4000 &&
+        (!comment.fieldName ||
+          live.entities
+            .find(({ id }) => id === step.entityId)
+            ?.attributes?.some(({ name }) => name === comment.fieldName))
+      )
+        return [{ ...comment, stepSequence: step.sequence }];
+      invalid.push(index);
+      return [];
+    });
+    return {
+      invalid,
+      focus: valid.length ? { flowId, comments: valid } : undefined,
+    };
+  };
   return (
     <StoryDrawer
       engineering={engineering}
@@ -451,6 +504,10 @@ export const StoryReviewStage = ({
       stageActions={stageActions}
       commentListOpen={commentListOpen}
       onCommentListClose={onCommentListClose}
+      commentListPosition={commentListPosition}
+      fieldReviewRequest={fieldReviewRequest}
+      onActiveFieldChange={onActiveFieldChange}
+      onVisitField={onVisitField}
       walkControls={walkControls}
       walkNotice={walkNotice}
       structuralSources={structuralSources}
@@ -549,50 +606,37 @@ export const StoryReviewStage = ({
       disputeFeedback={disputeFeedback}
       reviewComments={reviewComments}
       commentFlowLabels={commentFlowLabels}
-      onLocateComment={onLocateComment}
-      validateComments={({ flowId, comments }) => {
-        const live = edits.getDocument();
-        const { selected } = projectModelStories(live, {
-          targetFlowId: flowId,
-        });
-        const invalid: number[] = [];
-        const valid = comments.flatMap((comment, index) => {
-          const matches =
-            selected?.flow.source === 'authored'
-              ? selected.flow.steps.filter(
-                  ({ storyId, stepId, entityId, origin }) =>
-                    (selected.flow.journey || origin === 'local') &&
-                    storyId === comment.storyId &&
-                    stepId === comment.stepId &&
-                    entityId === comment.workObjectRef,
-                )
-              : [];
-          const step =
-            matches.find(({ sequence }) => sequence === comment.stepSequence) ??
-            (matches.length === 1 ? matches[0] : undefined);
-          if (
-            step &&
-            (!comment.fieldName ||
-              live.entities
-                .find(({ id }) => id === step.entityId)
-                ?.attributes?.some(({ name }) => name === comment.fieldName))
-          )
-            return [{ ...comment, stepSequence: step.sequence }];
-          invalid.push(index);
-          return [];
-        });
-        return {
-          invalid,
-          focus: valid.length ? { flowId, comments: valid } : undefined,
-        };
-      }}
+      onStageComments={
+        onStageComments &&
+        ((batch) =>
+          story.loading || story.stale || batch.focus.flowId !== selectedFlowId
+            ? {
+                accepted: false,
+                reason: '故事投影已变化，请重新核对后生成草稿。',
+              }
+            : onStageComments(batch))
+      }
+      onLocateComment={
+        onLocateComment &&
+        ((item, position) => {
+          if (story.loading || story.stale || item.flowId !== selectedFlowId)
+            return false;
+          const { focus } = validateComments(
+            { flowId: item.flowId, comments: [item.comment] },
+            [item],
+          );
+          const comment = focus?.comments[0];
+          return !!comment && onLocateComment({ ...item, comment }, position);
+        })
+      }
+      validateComments={validateComments}
       onReview={
         aiConfigured === false
           ? undefined
           : (storyReviewFocus) => {
               return dispatchIntent({
                 focus: { kind: 'canvas', storyReviewFocus },
-                prompt: `请一次性修订故事审阅中的 ${storyReviewFocus.comments.length} 条修改意见。`,
+                prompt: '请根据这条修改意见修订所选字段。',
                 sketch: false,
               });
             }

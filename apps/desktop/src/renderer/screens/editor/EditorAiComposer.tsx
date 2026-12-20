@@ -93,6 +93,13 @@ export const EditorAiComposer = ({
   } = modeling;
   const { activeWhatIfFocus } = playback.story;
   const draftFocus = modeling.composerDraft?.focus;
+  const storyCommentDraft =
+    !review.subject &&
+    modeling.composerDraft?.storyComments &&
+    draftFocus?.kind === 'canvas' &&
+    draftFocus.storyReviewFocus?.flowId === surfaces.selectedFlowId
+      ? modeling.composerDraft
+      : undefined;
   const variationDraft =
     draftFocus?.kind === 'canvas' &&
     draftFocus.reviewRequest?.kind === 'variation'
@@ -108,9 +115,13 @@ export const EditorAiComposer = ({
     draftFocus.targetedRuleId === activeWhatIfFocus.targetedRuleId
       ? modeling.composerDraft
       : undefined;
-  const composerDraft =
-    draftFocus?.kind === 'what_if' ? whatIfDraft : modeling.composerDraft;
+  const composerDraft = modeling.composerDraft?.storyComments
+    ? storyCommentDraft
+    : draftFocus?.kind === 'what_if'
+      ? whatIfDraft
+      : modeling.composerDraft;
   const whatIfFocus =
+    !storyCommentDraft &&
     state.selection.kind === 'none' &&
     activeWhatIfFocus !== dismissedWhatIfFocus
       ? activeWhatIfFocus
@@ -164,9 +175,11 @@ export const EditorAiComposer = ({
   );
   const label = review.subject
     ? `${review.subject.label}${review.subject.sequence ? ` · 第 ${review.subject.sequence} 步` : ''}`
-    : variationDraft && activeFocus === variationDraft
-      ? '双例对照草稿'
-      : canvasFocusLabel(state.graph, activeFocus);
+    : storyCommentDraft
+      ? '故事修改意见草稿'
+      : variationDraft && activeFocus === variationDraft
+        ? '双例对照草稿'
+        : canvasFocusLabel(state.graph, activeFocus);
   const reviewBlocked =
     !!review.subject &&
     (state.persistence.kind === 'conflict' || !!state.reloadError);
@@ -389,19 +402,44 @@ export const EditorAiComposer = ({
           );
         if (!draft || review.subject)
           return dispatchIntent(intent, '', storyConversation.currentScope);
+        if (draft.storyComments && intent.prompt?.trim() !== draft.text) {
+          const focus =
+            focusOfSelection(state.selection) ??
+            (receiptId
+              ? { kind: 'entities' as const, nodeIds: [receiptId] }
+              : canvasFocus);
+          return dispatchIntent({ ...intent, focus }).then((sent) => {
+            if (sent) modeling.dismissComposerDraft(draft);
+            return sent;
+          });
+        }
         if (draft.revision !== state.session.revision()) {
-          modeling.dismissComposerDraft();
-          toast.info('模型已更新，请重新检查后准备修复草稿。');
+          modeling.dismissComposerDraft(draft);
+          toast.info(
+            draft.storyComments
+              ? '模型已更新，请重新核对修改意见后生成草稿。'
+              : '模型已更新，请重新检查后准备修复草稿。',
+          );
           return Promise.resolve(false);
         }
-        return dispatchIntent({ ...intent, ...draft.intent }).then((sent) => {
-          if (sent) modeling.dismissComposerDraft();
+        return dispatchIntent(
+          { ...intent, ...draft.intent },
+          '',
+          draft.storyComments?.scope,
+          draft.storyComments && {
+            revision: draft.revision,
+            onCommitted: draft.storyComments.settle,
+          },
+        ).then((sent) => {
+          if (sent) modeling.dismissComposerDraft(draft);
           return sent;
         });
       }}
       retryLastTurn={retryLastTurn}
       error={dock.error}
-      modelActionsBlocked={modelActionsBlocked || reviewBlocked}
+      modelActionsBlocked={
+        modelActionsBlocked || reviewBlocked || (!!storyCommentDraft && blocked)
+      }
       commandBarRef={surfaces.commandBarRef}
       threadOpen={threadOpen}
       openCanvasAi={openCanvasAi}
@@ -431,8 +469,10 @@ export const EditorAiComposer = ({
           ? undefined
           : composerDraft
       }
+      transientDraftScope={modeling.composerDraft?.storyComments?.scope}
       draftScope={
-        whatIfFocus
+        storyCommentDraft?.storyComments?.scope ??
+        (whatIfFocus
           ? JSON.stringify([
               'what_if',
               whatIfFocus.flowId,
@@ -443,7 +483,7 @@ export const EditorAiComposer = ({
             ])
           : variationDraft
             ? JSON.stringify(variationDraft.reviewRequest)
-            : storyConversation.currentScope
+            : storyConversation.currentScope)
       }
       reviewDraft={review.restoreDraft}
       reviewScope={review.scope}

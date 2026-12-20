@@ -215,7 +215,8 @@ export const useEditorSession = (
             : undefined;
         if (input.focus?.kind === 'canvas' && input.focus.reviewExecution)
           await projection.refresh();
-        if (review && review.revision !== session.revision())
+        const revision = review?.revision ?? input.revision;
+        if (revision !== undefined && revision !== session.revision())
           return { success: false, error: '审阅版本已变化，请重新核对。' };
         if (isCancelled?.()) return { success: false, error: '访谈已取消。' };
         if (!session.getDocument().entities.length)

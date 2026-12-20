@@ -93,7 +93,12 @@ export const useAgentConversation = (
       {
         retryOfTurnId,
         composerScope,
-      }: { retryOfTurnId?: string; composerScope?: string } = {},
+        revision,
+      }: {
+        retryOfTurnId?: string;
+        composerScope?: string;
+        revision?: number;
+      } = {},
     ): Promise<AgentPromptResult & { turnId?: string }> => {
       const trimmed = text.trim();
       if (!trimmed || active.current)
@@ -114,8 +119,8 @@ export const useAgentConversation = (
             role: 'user',
             content: trimmed,
             createdAt: new Date(),
-            ...((promptPrefix || composerScope) && {
-              metadata: { custom: { promptPrefix, composerScope } },
+            ...((promptPrefix || composerScope || revision !== undefined) && {
+              metadata: { custom: { promptPrefix, composerScope, revision } },
             }),
           },
           {
@@ -138,6 +143,7 @@ export const useAgentConversation = (
             text: promptPrefix + trimmed,
             focus,
             turnId: turn.id,
+            ...(revision !== undefined && { revision }),
             ...(retryOfTurnId && { retryOfTurnId }),
           },
           () => turn.interrupted,
@@ -237,6 +243,15 @@ export const useAgentConversation = (
         (focus.reviewDiscussion || focus.reviewExecution)
       )
         return;
+      if (
+        focus?.kind === 'canvas' &&
+        focus.storyReviewFocus &&
+        user.metadata?.custom?.revision !== undefined
+      )
+        return {
+          success: false as const,
+          error: '请在输入区重试，或从修改意见重新生成草稿。',
+        };
       const prefix = user.metadata?.custom?.promptPrefix;
       const composerScope = user.metadata?.custom?.composerScope;
       return submit(

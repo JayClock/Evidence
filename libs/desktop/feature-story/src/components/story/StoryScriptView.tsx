@@ -3,6 +3,7 @@ import type { StoryLocation } from '../../model/storyLocation';
 import type { RenameSemanticTerm } from './SemanticTermChip';
 import {
   Fragment,
+  useCallback,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -21,7 +22,7 @@ import {
 import { Button, Card, DisclosureContent, cn } from '@evidence/desktop-ui-kit';
 import type { Assumption } from '@evidence/schema';
 import { AssumptionCard } from './AssumptionCard';
-import { StoryFieldReview } from './StoryFieldReview';
+import { StoryFieldReview, storyReviewFieldName } from './StoryFieldReview';
 import { StorySceneSheet } from './StorySceneSheet';
 import { PictogramSentenceRow } from './PictogramSentenceRow';
 import { StoryLensSlot } from './StoryLensSlot';
@@ -49,6 +50,9 @@ export function StoryScriptView({
   onInteraction,
   disputeCounts,
   revealField,
+  fieldReviewRequest,
+  onActiveFieldChange,
+  onVisitField,
   onActiveStep,
   onComment,
   diff,
@@ -81,6 +85,9 @@ export function StoryScriptView({
   onInteraction?: () => void;
   disputeCounts?: ReadonlyMap<number, readonly unknown[]>;
   revealField?: string;
+  fieldReviewRequest?: number;
+  onActiveFieldChange?: (fieldName?: string) => void;
+  onVisitField?: (fieldName: string) => void;
   onActiveStep?: (sequence: number) => void;
   onComment?: (
     scene: StoryScene,
@@ -113,14 +120,25 @@ export function StoryScriptView({
   renderDiagnostics?: (scene: StoryScene, blocking: boolean) => ReactNode;
 }) {
   const contentId = useId();
+  const timeline = useRef<HTMLDivElement>(null);
   const activeSummary = useRef<HTMLButtonElement>(null);
   const [trace, setTrace] = useState<{ key: string; field?: string }>();
+  const [receiptFocus, setReceiptFocus] = useState<{
+    key: string;
+    field: string;
+  }>();
   const [selected, setSelected] = useState<{
     key: string;
     field?: string;
     nonce?: number;
   }>();
   const [collapsed, setCollapsed] = useState<number>();
+  const seenFieldReview = useRef(fieldReviewRequest);
+  const [requestedFieldStep, setRequestedFieldStep] = useState<string>();
+  const handleFieldReviewRequest = useCallback(
+    () => setRequestedFieldStep(undefined),
+    [],
+  );
   const { scenes, acts } = projection;
   const actByStep = new Map(
     acts?.flatMap((act) => act.stepIndexes.map((step) => [step, act] as const)),
@@ -151,6 +169,54 @@ export function StoryScriptView({
     jumpStep === undefined && collapsed === currentStep
       ? undefined
       : currentStep;
+  const currentScene = scenes.find(
+    ({ stepIndex }) => stepIndex === currentStep,
+  );
+  const currentKey = currentScene && storyProjectionStepKey(currentScene);
+  const fieldAt = (key: string) =>
+    selected?.key === key && selected.nonce === location?.nonce
+      ? selected.field
+      : location?.stepKey === key && location.flowId === projection.flowId
+        ? location.fieldName
+        : undefined;
+  const activeField =
+    currentScene && currentKey !== undefined
+      ? storyReviewFieldName(currentScene, fieldAt(currentKey))
+      : undefined;
+  const reportActiveField = useEffectEvent((field?: string) =>
+    onActiveFieldChange?.(field),
+  );
+  useEffect(() => {
+    reportActiveField(activeField);
+  }, [activeField, currentKey, projection.flowId]);
+  useLayoutEffect(() => {
+    if (!fieldReviewRequest || seenFieldReview.current === fieldReviewRequest) {
+      setRequestedFieldStep((key) => (key === currentKey ? key : undefined));
+      return;
+    }
+    seenFieldReview.current = fieldReviewRequest;
+    setRequestedFieldStep(currentKey);
+    if (currentKey !== undefined) setCollapsed(undefined);
+  }, [currentKey, fieldReviewRequest]);
+  useLayoutEffect(() => {
+    if (!receiptFocus || engineering) return;
+    const step = Array.from(
+      timeline.current?.querySelectorAll<HTMLElement>(
+        '[data-story-step-key]',
+      ) ?? [],
+    ).find((element) => element.dataset.storyStepKey === receiptFocus.key);
+    const field = Array.from(
+      step?.querySelectorAll<HTMLElement>(
+        '[data-story-lens="business"] [data-story-field]',
+      ) ?? [],
+    ).find(
+      (element) =>
+        element.dataset.storyField === receiptFocus.field ||
+        element.dataset.storyFieldAlias === receiptFocus.field,
+    );
+    (field ?? step)?.focus({ preventScroll: true });
+    setReceiptFocus(undefined);
+  }, [engineering, receiptFocus]);
   const scrollToActiveStep = useEffectEvent(() => {
     if (jumpStep === undefined && !location)
       activeSummary.current?.scrollIntoView?.({
@@ -185,7 +251,7 @@ export function StoryScriptView({
       />
     ));
   return (
-    <div className="grid gap-3" data-story-timeline="">
+    <div ref={timeline} className="grid gap-3" data-story-timeline="">
       {cards()}
       {scenes.map((scene, index) => {
         const key = storyProjectionStepKey(scene);
@@ -202,12 +268,15 @@ export function StoryScriptView({
           ) ?? [];
         const open = expandedStep === scene.stepIndex;
         const id = `${contentId}-${scene.stepIndex}`;
-        const selectedField =
-          selected?.key === key && selected.nonce === location?.nonce
-            ? selected.field
-            : location?.stepKey === key
-              ? location.fieldName
-              : undefined;
+        const selectedField = fieldAt(key);
+        const selectReceiptField = (field: string) => {
+          onInteraction?.();
+          setSelected({ key, field, nonce: location?.nonce });
+          if (
+            scene.documentCard.systemFields.some(({ name }) => name === field)
+          )
+            onSystemFieldsChange({ sceneKey, open: true });
+        };
         const engineeringTrace = open && trace?.key === key ? trace : undefined;
         const selectField = (field: string) => {
           onInteraction?.();
@@ -225,16 +294,8 @@ export function StoryScriptView({
           onBackToReceipt:
             onOpenBusiness &&
             ((field) => {
-              onInteraction?.();
-              if (field) {
-                setSelected({ key, field, nonce: location?.nonce });
-                if (
-                  scene.documentCard.systemFields.some(
-                    ({ name }) => name === field,
-                  )
-                )
-                  onSystemFieldsChange({ sceneKey, open: true });
-              }
+              if (field) selectReceiptField(field);
+              else onInteraction?.();
               onOpenBusiness();
             }),
           onComment: onComment && ((field) => onComment(scene, field)),
@@ -250,7 +311,29 @@ export function StoryScriptView({
           >
             <StoryFieldReview
               scene={scene}
-              selectedField={selectedField}
+              selectedField={activeField}
+              openRequested={requestedFieldStep === key}
+              onRequestHandled={handleFieldReviewRequest}
+              onViewSource={
+                !engineering || onOpenBusiness
+                  ? (field) => {
+                      onVisitField?.(field);
+                      selectReceiptField(field);
+                      setReceiptFocus({ key, field });
+                      if (engineering) onOpenBusiness?.();
+                    }
+                  : undefined
+              }
+              onTrace={
+                onOpenEngineering &&
+                ((field) => {
+                  onVisitField?.(field);
+                  onInteraction?.();
+                  setSelected({ key, field, nonce: location?.nonce });
+                  setTrace({ key, field });
+                  onOpenEngineering();
+                })
+              }
               onComment={
                 onComment &&
                 ((name, immediate) => onComment(scene, name, immediate))

@@ -25,6 +25,10 @@ import {
   type StoryPlaybackController,
 } from '../../state/useStoryPlayback';
 import { StoryDrawer } from './StoryDrawer';
+import type {
+  StageStoryComments,
+  ValidateComments,
+} from '../../state/useStoryReviewComments';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
 
 const setup = async ({
@@ -36,6 +40,14 @@ const setup = async ({
   onReview = undefined as
     | ((focus: StoryReviewFocus) => Promise<boolean>)
     | undefined,
+  onStageComments = undefined as StageStoryComments | undefined,
+  validateComments = undefined as ValidateComments | undefined,
+  onLocateComment = undefined as React.ComponentProps<
+    typeof StoryDrawer
+  >['onLocateComment'],
+  commentListPosition = undefined as React.ComponentProps<
+    typeof StoryDrawer
+  >['commentListPosition'],
   onReviewRequest = undefined as
     | ((request: StoryReviewRequest) => void)
     | undefined,
@@ -129,6 +141,10 @@ const setup = async ({
             />
           )}
           onReview={onReview}
+          onStageComments={onStageComments}
+          validateComments={validateComments}
+          onLocateComment={onLocateComment}
+          commentListPosition={commentListPosition}
           onReviewDispute={(id, status) =>
             setLiveDocument(
               (current) =>
@@ -572,7 +588,7 @@ describe('StoryDrawer', () => {
     const name = whatIfName;
     const next = screen.getByRole('button', { name: '下一步' });
     showWhatIf();
-    expect(screen.getByRole('heading', { name: '选择履约申请' })).toBeVisible();
+    expect(screen.getByRole('group', { name: '选择履约申请' })).toBeVisible();
     fireEvent.click(next);
     await act(async () => undefined);
     showWhatIf();
@@ -777,9 +793,17 @@ describe('StoryDrawer', () => {
     expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
   });
 
-  it('submits the visible script steps as one comment batch and clears it on success', async () => {
+  it('M04 stages the visible script steps and retains the comments when the list closes', async () => {
     const onReview = vi.fn(async () => true);
-    const { flow } = await setup({ engineering: false, onReview });
+    const onStageComments = vi.fn<StageStoryComments>(() => ({
+      accepted: true,
+    }));
+    const { flow } = await setup({
+      engineering: false,
+      onReview,
+      onStageComments,
+      validateComments: (focus) => ({ focus, invalid: [] }),
+    });
     const summaries = screen
       .getAllByRole('button', { expanded: false })
       .filter((button) => button.hasAttribute('data-story-step-toggle'));
@@ -788,7 +812,8 @@ describe('StoryDrawer', () => {
       1,
     );
     for (const [index, text] of ['核对签约时间', '延长交付期限'].entries()) {
-      if (index > 0) fireEvent.click(summaries[index - 1]);
+      if (index > 0)
+        await act(async () => fireEvent.click(summaries[index - 1]));
       expect(screen.getAllByRole('article', { name: '业务单据' })).toHaveLength(
         1,
       );
@@ -799,19 +824,99 @@ describe('StoryDrawer', () => {
       fireEvent.click(screen.getByRole('button', { name: '保存修改意见' }));
     }
     fireEvent.click(screen.getByRole('button', { name: '修改意见 2' }));
-    await act(async () =>
-      fireEvent.click(
-        screen.getByRole('button', { name: '提交 2 条修改意见' }),
-      ),
+    fireEvent.click(screen.getByRole('button', { name: '生成 AI 修订草稿' }));
+    expect(onStageComments).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        focus: {
+          flowId: flow.flowId,
+          comments: [
+            expect.objectContaining({
+              stepSequence: 1,
+              comment: '核对签约时间',
+            }),
+            expect.objectContaining({
+              stepSequence: 2,
+              comment: '延长交付期限',
+            }),
+          ],
+        },
+      }),
     );
-    expect(onReview).toHaveBeenCalledExactlyOnceWith({
-      flowId: flow.flowId,
-      comments: [
-        expect.objectContaining({ stepSequence: 1, comment: '核对签约时间' }),
-        expect.objectContaining({ stepSequence: 2, comment: '延长交付期限' }),
-      ],
+    expect(onReview).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog', { name: '修改意见' })).toBeNull();
+    expect(screen.getByRole('button', { name: '修改意见 2' })).toBeVisible();
+  });
+
+  it('M04 keeps the list open for invalid targets or a refused draft', async () => {
+    const onStageComments = vi.fn<StageStoryComments>(() => ({
+      accepted: false,
+      reason: '请等待本轮结束。',
+    }));
+    const { flow } = await setup({
+      onStageComments,
+      validateComments: (focus) => ({
+        focus,
+        invalid: focus.comments[0]?.comment === '过期目标' ? [0] : [],
+      }),
     });
-    expect(screen.queryByRole('button', { name: '修改意见 2' })).toBeNull();
+    for (const text of ['过期目标', '可用意见']) {
+      fireEvent.click(screen.getByRole('button', { name: '添加修改意见' }));
+      fireEvent.change(screen.getByRole('textbox'), {
+        target: { value: text },
+      });
+      fireEvent.click(screen.getByRole('button', { name: '保存修改意见' }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: '修改意见 2' }));
+    const list = within(screen.getByRole('dialog', { name: '修改意见' }));
+    const stage = list.getByRole('button', { name: '生成 AI 修订草稿' });
+    fireEvent.click(stage);
+    const stale = within(list.getByText('过期目标').closest('li')!);
+    expect(stale.getByText('目标或意见内容已失效')).toBeVisible();
+    expect(onStageComments).not.toHaveBeenCalled();
+    fireEvent.click(stale.getByRole('button', { name: '移除' }));
+    fireEvent.click(stage);
+    expect(onStageComments).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        focus: {
+          flowId: flow.flowId,
+          comments: [expect.objectContaining({ comment: '可用意见' })],
+        },
+      }),
+    );
+    expect(list.getByRole('alert')).toHaveTextContent('请等待本轮结束。');
+    expect(list.getByText('可用意见')).toBeVisible();
+  });
+
+  it('R02 restores the located comment row and keeps the list when the target is missing', async () => {
+    const onLocateComment = vi.fn(() => false);
+    const { flow } = await setup({
+      onLocateComment,
+      commentListPosition: { commentId: 1, offset: 24 },
+    });
+    for (const text of ['第一条意见', '返回定位的意见']) {
+      fireEvent.click(screen.getByRole('button', { name: '添加修改意见' }));
+      fireEvent.change(screen.getByRole('textbox'), {
+        target: { value: text },
+      });
+      fireEvent.click(screen.getByRole('button', { name: '保存修改意见' }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: '修改意见 2' }));
+    const list = within(screen.getByRole('dialog', { name: '修改意见' }));
+    const row = within(list.getByText('返回定位的意见').closest('li')!);
+    const locate = row.getByRole('button', { name: '定位' });
+    expect(locate).toHaveFocus();
+    fireEvent.click(locate);
+    await act(async () => vi.runOnlyPendingTimersAsync());
+    expect(onLocateComment).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        id: 1,
+        flowId: flow.flowId,
+        stepKey: flow.steps[0]!.ref,
+      }),
+      { commentId: 1, offset: expect.any(Number) },
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('意见目标已变化');
+    expect(screen.getByText('返回定位的意见')).toBeVisible();
   });
 
   it('N3 keeps one detail mounted, restores field focus and traces explicitly', async () => {

@@ -124,6 +124,7 @@ interface AgentComposerProps
   initialPrompt?: string;
   composerDraft?: { text: string };
   draftScope?: string;
+  transientDraftScope?: string;
   startAiDraft?: boolean;
   ready: boolean;
   startImportedSketch: (prompt: string) => Promise<boolean>;
@@ -133,6 +134,7 @@ export function AgentComposer(props: AgentComposerProps) {
   const scope = props.reviewScope ?? props.draftScope;
   const currentScope = useRef(scope);
   const cleared = useRef(0);
+  const transientScope = useRef(props.transientDraftScope);
   const drafts = useRef<ScopedComposerDrafts>(new Map());
   const [visibleDrafts, setDrafts] = useState(drafts.current);
   const updateDraft = useCallback((key: string | undefined, text: string) => {
@@ -143,6 +145,12 @@ export function AgentComposer(props: AgentComposerProps) {
     drafts.current = next;
     setDrafts(next);
   }, []);
+  useLayoutEffect(() => {
+    const previous = transientScope.current;
+    transientScope.current = props.transientDraftScope;
+    if (previous && previous !== props.transientDraftScope)
+      updateDraft(previous, '');
+  }, [props.transientDraftScope, updateDraft]);
   const adapter = useAgentThreadAdapter(props);
   return (
     <ExternalThreadProvider
@@ -155,6 +163,11 @@ export function AgentComposer(props: AgentComposerProps) {
           } catch (error) {
             if (!(error instanceof MessageNotSentError)) throw error;
             if (cleared.current !== generation) return;
+            if (
+              scope === props.transientDraftScope &&
+              scope !== transientScope.current
+            )
+              return;
             if (currentScope.current === scope) throw error;
             // A late failure belongs to the composer that sent the message.
             const text = message.content

@@ -128,6 +128,40 @@ describe('useAgentConversation', () => {
     expect(execute).toHaveBeenCalledTimes(3);
   });
 
+  it('reports the request ID for a revision-bound comment turn and does not replay it from the transcript', async () => {
+    const api = installDesktopApi();
+    const execute = vi.fn(async () => ({ success: true as const }));
+    const { result } = renderHook(() =>
+      useAgentConversation(api.agent, root, execute),
+    );
+    const focus: AgentTurnFocus = {
+      kind: 'canvas',
+      storyReviewFocus: {
+        flowId: 'procurement',
+        comments: [
+          {
+            storyId: 'procurement',
+            stepId: 'sign',
+            stepSequence: 1,
+            workObjectRef: 'b3fddea5-e2d7-5daf-a560-1fd47ec02a27',
+            comment: '核对签约日期',
+          },
+        ],
+      },
+    };
+    const receipt = await act(() =>
+      result.current.submit('核对签约日期', focus, '', { revision: 7 }),
+    );
+    expect(receipt.success && receipt.turnId).toBeTruthy();
+    expect(execute).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ focus, revision: 7, turnId: receipt.turnId }),
+      expect.any(Function),
+    );
+    const replay = await act(() => result.current.reload(null));
+    expect(replay).toMatchObject({ success: false });
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
   it('publishes one snapshot per frame and flushes the last event before settlement', async () => {
     vi.useFakeTimers({
       toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],

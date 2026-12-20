@@ -54,6 +54,9 @@ import { useStoryRehearsal } from '../../state/useStoryRehearsal';
 import {
   useStoryReviewComments,
   type QueuedComment,
+  type StageStoryComments,
+  type StoryCommentListPosition,
+  type ValidateComments,
 } from '../../state/useStoryReviewComments';
 
 /** Presentation state can outlive the drawer without keeping its DOM mounted. */
@@ -140,10 +143,15 @@ interface StoryDrawerProps {
   onReview?: (focus: StoryReviewFocus) => Promise<boolean>;
   reviewComments?: ReturnType<typeof useStoryReviewComments>;
   commentFlowLabels?: ReadonlyMap<string, string>;
-  onLocateComment?: (item: QueuedComment) => boolean;
-  validateComments?: Parameters<
-    ReturnType<typeof useStoryReviewComments>['submit']
-  >[1];
+  onStageComments?: StageStoryComments;
+  onLocateComment?: (
+    item: QueuedComment,
+    position: StoryCommentListPosition,
+  ) => boolean;
+  validateComments?: ValidateComments;
+  fieldReviewRequest?: number;
+  onActiveFieldChange?: (fieldName?: string) => void;
+  onVisitField?: (fieldName: string) => void;
   busy?: boolean;
   engineering?: boolean;
   renderEngineering?: (
@@ -158,6 +166,7 @@ interface StoryDrawerProps {
   stageActions?: ReactNode;
   commentListOpen?: boolean;
   onCommentListClose?: () => void;
+  commentListPosition?: StoryCommentListPosition;
   walkControls?: ReactNode;
   walkNotice?: ReactNode;
   structuralSources?: ReactNode;
@@ -211,8 +220,12 @@ export const StoryDrawer = ({
   onReview,
   reviewComments,
   commentFlowLabels,
+  onStageComments,
   onLocateComment,
   validateComments,
+  fieldReviewRequest,
+  onActiveFieldChange,
+  onVisitField,
   busy = false,
   engineering = false,
   renderEngineering,
@@ -223,6 +236,7 @@ export const StoryDrawer = ({
   stageActions,
   commentListOpen: controlledCommentList,
   onCommentListClose,
+  commentListPosition,
   walkControls,
   walkNotice,
   structuralSources,
@@ -248,7 +262,7 @@ export const StoryDrawer = ({
     setSystemFields,
   } = viewState ?? localView;
   const comments = reviewComments ?? localComments;
-  const [localCommentListOpen, setCommentListOpen] = useState(false);
+  const [localCommentListFlow, setCommentListFlow] = useState<string>();
   const [stepJump, setStepJump] = useState<{
     flowId?: string;
     sequence: number;
@@ -266,8 +280,7 @@ export const StoryDrawer = ({
     const key = value
       ? JSON.stringify([
           value.flowId,
-          value.scene.storyId,
-          value.scene.stepId,
+          storyProjectionStepKey(value.scene),
           value.fieldName,
         ])
       : draftTarget[flowId ?? ''];
@@ -613,7 +626,7 @@ export const StoryDrawer = ({
     scrollKey,
     scrollPositions,
   ]);
-  const queued = comments.queue.filter((item) => item.flowId === flowId);
+  const queued = comments.forFlow(flowId);
   const currentDraft = drafts[draftTarget[flowId ?? ''] ?? ''];
   const canComment = projection?.source === 'authored' && !!flowId;
   const openComment = canComment
@@ -621,8 +634,7 @@ export const StoryDrawer = ({
         setCommentError(false);
         const key = JSON.stringify([
           flowId,
-          scene.storyId,
-          scene.stepId,
+          storyProjectionStepKey(scene),
           fieldName,
         ]);
         setDraft({
@@ -752,7 +764,9 @@ export const StoryDrawer = ({
     if (immediate && onReview) {
       const focus = { flowId, comments: [comment] };
       void submitReview(() => {
-        const validated = validateComments?.(focus);
+        const validated = validateComments?.(focus, [
+          { stepKey: storyProjectionStepKey(scene) },
+        ]);
         if (validated && !validated.focus) return Promise.resolve(false);
         return onReview(validated?.focus ?? focus);
       }).then((success) => {
@@ -760,8 +774,7 @@ export const StoryDrawer = ({
           setDrafts((previous) => {
             const key = JSON.stringify([
               flowId,
-              scene.storyId,
-              scene.stepId,
+              storyProjectionStepKey(scene),
               fieldName,
             ]);
             if (previous[key] !== currentDraft) return previous;
@@ -771,7 +784,7 @@ export const StoryDrawer = ({
           });
       });
     } else if (queued.length < 50) {
-      comments.add(flowId, comment);
+      comments.add(flowId, comment, storyProjectionStepKey(scene));
       setDraft(undefined);
     }
   };
@@ -933,17 +946,16 @@ export const StoryDrawer = ({
               <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span className="tabular-nums">共 {playback.stepCount} 步</span>
                 {reviewStrip}
-                {controlledCommentList === undefined &&
-                  comments.queue.length > 0 && (
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      className="tabular-nums"
-                      onClick={() => setCommentListOpen(true)}
-                    >
-                      修改意见 {comments.queue.length}
-                    </Button>
-                  )}
+                {controlledCommentList === undefined && queued.length > 0 && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="tabular-nums"
+                    onClick={() => setCommentListFlow(flowId)}
+                  >
+                    修改意见 {queued.length}
+                  </Button>
+                )}
               </div>
               <div className="ms-auto flex flex-wrap items-center justify-end gap-1">
                 {stageActions}
@@ -1103,6 +1115,9 @@ export const StoryDrawer = ({
               location={request}
               revealField={pendingReview?.fieldName}
               onActiveStep={selectStep}
+              fieldReviewRequest={fieldReviewRequest}
+              onActiveFieldChange={onActiveFieldChange}
+              onVisitField={onVisitField}
               onComment={openComment}
               diff={diff}
               assumptions={assumptions}
@@ -1221,16 +1236,18 @@ export const StoryDrawer = ({
           )}
         </footer>
       )}
-      {(controlledCommentList ?? localCommentListOpen) && (
+      {flowId && (controlledCommentList ?? localCommentListFlow === flowId) && (
         <StoryCommentList
+          key={flowId}
           comments={comments}
           flowLabels={commentFlowLabels}
-          flowId={controlledCommentList === undefined ? undefined : flowId}
-          busy={busy}
-          send={onReview}
+          flowId={flowId}
+          queue={queued}
+          onStageComments={onStageComments}
+          position={commentListPosition}
           validate={validateComments}
           onLocate={onLocateComment}
-          onClose={onCommentListClose ?? (() => setCommentListOpen(false))}
+          onClose={onCommentListClose ?? (() => setCommentListFlow(undefined))}
         />
       )}
     </section>
