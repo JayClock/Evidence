@@ -2934,6 +2934,367 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "lX0dV",
+              "type": "ref",
+              "ref": "ui:Card",
+              "name": "故事对话 · 同一会话展开阅读",
+              "width": "fill_container",
+              "descendants": {
+                "ui:CardBody": {
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "nxlAS",
+                      "name": "标题操作",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "s4aL6",
+                          "name": "AI 对话",
+                          "fill": "$ui:foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "500",
+                          "content": "AI 对话"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "U0GjxM",
+                          "name": "弹性留白",
+                          "width": "fill_container",
+                          "height": 1
+                        },
+                        {
+                          "id": "lQ228",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "最近对话",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "最近对话"
+                            }
+                          }
+                        },
+                        {
+                          "id": "O9Sy0",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "展开阅读",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "展开阅读"
+                            }
+                          }
+                        },
+                        {
+                          "id": "J1OLY",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "收起",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "收起"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "IMXTX",
+                      "name": "选择讨论对象",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "id": "v8uMI",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "直接签约 / 第 1 步 · 商品订单合同    订单总价  ⌄",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "直接签约 / 第 1 步 · 商品订单合同    订单总价  ⌄"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "FUoiP",
+                          "name": "弹性留白",
+                          "width": "fill_container",
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "leE7h",
+                          "name": "本步凭证、待确认、争议与字段",
+                          "fill": "$ui:muted-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "content": "本步凭证、待确认、争议与字段"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "tuhEb",
+                      "name": "提问",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "zraHc",
+                          "name": "弹性留白",
+                          "width": "fill_container",
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "JvsyX",
+                          "name": "订单总价是怎么得到的？",
+                          "fill": "$ui:foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "500",
+                          "content": "订单总价是怎么得到的？"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "fndS8",
+                      "name": "3 件 × ¥15.00 = ¥45.00。总价由规则推导，提交订单时无需填写。",
+                      "fill": "$ui:foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 13,
+                      "fontWeight": "500",
+                      "content": "3 件 × ¥15.00 = ¥45.00。总价由规则推导，提交订单时无需填写。"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "K5M1FB",
+                      "name": "消息操作",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "id": "nPno5",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "第 1 步 · 订单总价 ↗",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "第 1 步 · 订单总价 ↗"
+                            }
+                          }
+                        },
+                        {
+                          "id": "AfOzL",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "查看契约",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "查看契约"
+                            }
+                          }
+                        },
+                        {
+                          "id": "cdUPv",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "交付检查",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "交付检查"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Ybxle",
+                          "name": "弹性留白",
+                          "width": "fill_container",
+                          "height": 1
+                        },
+                        {
+                          "id": "fKPyQ",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "编辑问题",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "编辑问题"
+                            }
+                          }
+                        },
+                        {
+                          "id": "o2tXlB",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "复制",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "复制"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "l301G",
+                      "name": "阅读位置",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "sbWKC",
+                          "name": "查看历史时保留阅读位置，切换对象保留各自草稿。",
+                          "fill": "$ui:muted-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "content": "查看历史时保留阅读位置，切换对象保留各自草稿。"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "IrGys",
+                          "name": "弹性留白",
+                          "width": "fill_container",
+                          "height": 1
+                        },
+                        {
+                          "id": "tsSAt",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "回到最新 ↓",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "回到最新 ↓"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "v7HxZ",
+                      "name": "建议",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "id": "RiqWE",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "解释选中字段",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "解释选中字段"
+                            }
+                          }
+                        },
+                        {
+                          "id": "KvKtp",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "核对业务规则",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "核对业务规则"
+                            }
+                          }
+                        },
+                        {
+                          "id": "ZuZCX",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "检查本流程",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "检查本流程"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "dxPdE",
+                      "name": "输入提示",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "bbNrz",
+                          "name": "Enter 发送    Shift + Enter 换行",
+                          "fill": "$ui:muted-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "content": "Enter 发送    Shift + Enter 换行"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "IyDS8",
+                          "name": "弹性留白",
+                          "width": "fill_container",
+                          "height": 1
+                        },
+                        {
+                          "id": "bbU3a",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "恢复原草稿",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "恢复原草稿"
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "HBQU9",
+                          "name": "11 / 600",
+                          "fill": "$ui:muted-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "content": "11 / 600"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "wf8KA",
+                      "type": "ref",
+                      "ref": "ui:Dock",
+                      "name": "编辑问题 · 等待手动发送",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:DockLabel": {
+                          "content": "订单总价是怎么得到的？"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
             }
           ]
         },
