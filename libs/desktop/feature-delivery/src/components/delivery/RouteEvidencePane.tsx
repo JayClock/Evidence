@@ -43,59 +43,78 @@ function RouteExamples({
   activeStoryId,
   activeStepId,
   authoredStepRef,
+  exactInstance,
 }: ExampleFocus & {
   route: DeliveryReviewRoute;
   stale: boolean;
   authoredStepRef?: string;
+  exactInstance?: boolean;
 }) {
   const pickerId = useId();
   const [chosen, setChosen] = useState<string | null>(null);
-  const example =
-    route.examples.find((e) => e.label === chosen) ??
+  const instance =
     route.examples.find((e) => e.label === activeStepId) ??
     route.examples.find(
       (e) => canonicalStepRef(e.storyId, e.stepId) === activeStepId,
     ) ??
     route.examples.find(
       (e) => canonicalStepRef(e.storyId, e.stepId) === authoredStepRef,
-    ) ??
-    route.examples.find((e) => e.storyId === activeStoryId) ??
-    route.examples[0];
+    );
+  const example = exactInstance
+    ? instance
+    : (route.examples.find((e) => e.label === chosen) ??
+      instance ??
+      route.examples.find((e) => e.storyId === activeStoryId) ??
+      route.examples[0]);
   if (!example)
-    return <p className="text-muted-foreground">该接口尚无命名场景示例。</p>;
+    return (
+      <p className="text-muted-foreground">
+        {exactInstance
+          ? '此调用实例尚无命名场景示例。'
+          : '该接口尚无命名场景示例。'}
+      </p>
+    );
   return (
     <div className="flex flex-col gap-3">
       <div className="flex min-w-0 flex-col gap-1 font-medium">
-        <label htmlFor={pickerId}>命名示例</label>
-        <div className="flex min-w-0 items-center gap-1.5">
-          <SelectField
-            size="xs"
-            id={pickerId}
-            name="scenario-example"
-            title={example.label}
-            value={example.label}
-            onValueChange={setChosen}
-            className="min-w-0 flex-1"
-          >
-            {route.examples.map((option) => {
-              const role = exampleRole(option);
-              return (
-                <SelectItem key={option.label} value={option.label}>
-                  <span className="inline-flex max-w-full items-center gap-1.5">
-                    <FlowDot role={role} />
-                    <span className="truncate">
-                      {
-                        STORY_ROLE_BADGES[FLOW_KIND_TO_ROLE[option.storyKind]]
-                          .label
-                      }{' '}
-                      · {option.expectedStatus} · {option.label}
+        {exactInstance ? (
+          <p>
+            命名示例 · <code>{example.label}</code>
+          </p>
+        ) : (
+          <label htmlFor={pickerId}>命名示例</label>
+        )}
+        {!exactInstance && (
+          <div className="flex min-w-0 items-center gap-1.5">
+            <SelectField
+              size="xs"
+              id={pickerId}
+              name="scenario-example"
+              title={example.label}
+              value={example.label}
+              onValueChange={setChosen}
+              className="min-w-0 flex-1"
+            >
+              {route.examples.map((option) => {
+                const role = exampleRole(option);
+                return (
+                  <SelectItem key={option.label} value={option.label}>
+                    <span className="inline-flex max-w-full items-center gap-1.5">
+                      <FlowDot role={role} />
+                      <span className="truncate">
+                        {
+                          STORY_ROLE_BADGES[FLOW_KIND_TO_ROLE[option.storyKind]]
+                            .label
+                        }{' '}
+                        · {option.expectedStatus} · {option.label}
+                      </span>
                     </span>
-                  </span>
-                </SelectItem>
-              );
-            })}
-          </SelectField>
-        </div>
+                  </SelectItem>
+                );
+              })}
+            </SelectField>
+          </div>
+        )}
       </div>
       {example.description ? (
         <p className="text-secondary-foreground">{example.description}</p>
@@ -135,6 +154,11 @@ export function RouteEvidencePane({
   journeyStep,
   acceptanceStatus,
   negativeCase,
+  exactInstance,
+  tab,
+  onTabChange,
+  prerequisitesExpanded,
+  onPrerequisitesExpanded,
 }: ExampleFocus & {
   negativeCase: RouteNegativeCase | undefined;
   node: FlowReviewNode;
@@ -142,6 +166,11 @@ export function RouteEvidencePane({
   comparable: boolean;
   journeyStep?: DeliveryStoryStepBinding;
   acceptanceStatus?: keyof typeof ACCEPTANCE_STATUS_LABELS;
+  exactInstance?: boolean;
+  tab?: string;
+  onTabChange?: (tab: string) => void;
+  prerequisitesExpanded?: boolean;
+  onPrerequisitesExpanded?: (expanded: boolean) => void;
 }) {
   const badge = acceptanceStatus && ACCEPTANCE_STATUS_LABELS[acceptanceStatus];
   return (
@@ -173,6 +202,8 @@ export function RouteEvidencePane({
       <Tabs
         key={`${activeStoryId}:${activeStepId}:${negativeCase?.id}`}
         defaultValue="examples"
+        value={tab}
+        onValueChange={onTabChange}
       >
         <TabsList
           variant="underline"
@@ -191,7 +222,12 @@ export function RouteEvidencePane({
         </TabsList>
         <TabsContent value="examples">
           {negativeCase ? (
-            <NegativeCaseEvidence item={negativeCase} stale={stale} />
+            <NegativeCaseEvidence
+              item={negativeCase}
+              stale={stale}
+              prerequisitesExpanded={prerequisitesExpanded}
+              onPrerequisitesExpanded={onPrerequisitesExpanded}
+            />
           ) : (
             <RouteExamples
               key={node.route.id}
@@ -203,6 +239,7 @@ export function RouteEvidencePane({
                 journeyStep &&
                 canonicalStepRef(journeyStep.storyId, journeyStep.stepId)
               }
+              exactInstance={exactInstance}
             />
           )}
         </TabsContent>

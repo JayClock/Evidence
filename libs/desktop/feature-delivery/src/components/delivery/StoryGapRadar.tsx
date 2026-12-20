@@ -2,33 +2,64 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { rootEntries } from '@evidence/api/delivery';
 import { auditUnpairedRequests } from '@evidence/model-core';
 import { type EditorClient } from '@evidence/model-session/view';
-import type { DomainModelDocument } from '@evidence/schema';
+import { groupDefinedBy, type DomainModelDocument } from '@evidence/schema';
+import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
+import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import {
   Badge,
   Button,
   SelectField,
   SelectItem,
-  cn,
 } from '@evidence/desktop-ui-kit';
-import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { buildFlowReviewTree } from '../../model/buildFlowReviewTree';
+import {
+  caseSource,
+  contractCalls,
+  contractRows,
+  matchesContractTarget,
+  visibleContractRows,
+  type ContractBrowseMode,
+  type ContractBrowseView,
+  type ContractCall,
+  type ContractRow,
+  type DeliveryOpenTarget,
+} from '../../model/contractBrowser';
+import { resolveAcceptanceTarget } from '../../model/acceptanceCases';
+import type { AcceptanceReceipts } from '../../model/acceptanceReceipts';
 import { StoryDeleteDialog } from './StoryDeleteDialog';
 import { ReadStoryRoles } from './ReadStoryRoles';
 import { RouteContractInspector } from './RouteContractInspector';
+import { RouteEvidencePane } from './RouteEvidencePane';
+import {
+  NegativeCaseEvidence,
+  RouteNegativeChecks,
+} from './RouteNegativeChecks';
+
+const modeLabels = {
+  stories: '按故事',
+  routes: '按接口',
+  negative: '异常校验',
+} satisfies Record<ContractBrowseMode, string>;
 
 type Props = {
   analysis: LiveDeliveryPreview;
   session?: EditorClient;
-  filter: string | undefined;
-  onFilter: (id: string | undefined) => void;
+  mode: ContractBrowseMode;
+  onMode: (mode: ContractBrowseMode) => void;
+  view: ContractBrowseView;
+  onView: (view: ContractBrowseView) => void;
+  onNavigate: (mode: ContractBrowseMode, target: DeliveryOpenTarget) => void;
+  listPositions: Partial<Record<ContractBrowseMode, number>>;
+  stale: boolean;
   disabled: boolean;
-  selectedId: string | null;
-  context?: string;
-  onContext: (id: string | undefined) => void;
-  focusSelection?: boolean;
-  onInspect: (id: string) => void;
-  onSelectStory: (id: string) => void;
-  onOpenReview: (routeId?: string, negativeId?: string) => void;
+  onOpenAcceptance: (storyId: string, target?: DeliveryOpenTarget) => void;
+  onDebugStep?: (flowId: string, intent: ChainStepOpenIntent) => void;
+  acceptanceReceipts?: AcceptanceReceipts | null;
+  onLocateStory?: (
+    flowId: string,
+    stepRef?: string,
+    fieldName?: string,
+  ) => void;
   onFocusEntity?: (ref: string) => void;
   onGenerate?: (ref: string, capability: string) => void;
 };
@@ -47,19 +78,102 @@ function storyGroups(document?: DomainModelDocument) {
     { name: '查阅故事', items: document?.readStories ?? [] },
   ];
 }
-export function StoryGapRadar({
-  session,
-  filter,
-  onFilter: setFilter,
+
+function ContractListItem({
+  row,
+  pressed,
+  onSelect,
+}: {
+  row: ContractRow;
+  pressed: boolean;
+  onSelect: () => void;
+}) {
+  const { call, root, route } = row;
+  const method = root ? 'GET' : route?.method;
+  const path = root ? '/' : route?.path;
+  const title = root ? '发现服务与可用操作' : route?.summary;
+  return (
+    <button
+      type="button"
+      aria-label={call ? undefined : `${method} ${path}`}
+      aria-pressed={pressed}
+      className="block w-full border-t border-border px-3 py-2.5 text-left hover:bg-muted aria-pressed:bg-accent"
+      onClick={onSelect}
+    >
+      {call && (
+        <span className="mb-1 block">
+          {call.flow.title} · 第 {call.step.sequence} 步 ·{' '}
+          {call.step.workObjectLabel}
+          <code className="block text-muted-foreground">{call.step.ref}</code>
+        </span>
+      )}
+      {method ? (
+        <span className="flex items-baseline gap-2">
+          <Badge variant={method === 'GET' ? 'secondary' : 'info'}>
+            {method}
+          </Badge>
+          <code className="min-w-0 [overflow-wrap:anywhere]">{path}</code>
+        </span>
+      ) : (
+        <span className="text-muted-foreground">未绑定接口</span>
+      )}
+      {title && (
+        <span className="mt-1 block text-muted-foreground">{title}</span>
+      )}
+    </button>
+  );
+}
+
+function RouteLinks({
   analysis,
+  row,
+}: {
+  analysis: LiveDeliveryPreview;
+  row: ContractRow;
+}) {
+  const route = row.route;
+  if (!route) return null;
+  const links = analysis.preview.network.edges
+    .filter((edge) => edge.targetId === route.id && edge.rel.startsWith('ev:'))
+    .map(
+      (edge) =>
+        [
+          edge.rel,
+          { href: route.path, title: edge.affordance?.title ?? route.summary },
+        ] as const,
+    );
+  const root =
+    analysis.openapi.paths['/']?.get &&
+    rootEntries(analysis.reviewRoutes).find(
+      (entry) => entry.route.id === route.id,
+    );
+  if (root) links.push([root.rel, { href: route.path, title: route.summary }]);
+  if (!links.length) return null;
+  return (
+    <details>
+      <summary className="cursor-pointer py-1">HAL · 发现链接</summary>
+      <pre className="whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2">
+        {JSON.stringify({ _links: Object.fromEntries(links) }, null, 2)}
+      </pre>
+    </details>
+  );
+}
+
+export function StoryGapRadar({
+  analysis,
+  session,
+  mode,
+  onMode,
+  view,
+  onView,
+  onNavigate,
+  listPositions,
+  stale,
   disabled,
-  selectedId,
-  context,
-  onContext: setContext,
-  focusSelection,
-  onInspect,
-  onSelectStory,
-  onOpenReview,
+  onOpenAcceptance,
+  onDebugStep,
+  acceptanceReceipts,
+  onLocateStory,
   onFocusEntity,
   onGenerate,
 }: Props) {
@@ -68,332 +182,589 @@ export function StoryGapRadar({
     id: string;
     document: DomainModelDocument;
   }>();
-
-  const contexts = analysis.preview.contexts;
-  const activeContext = contexts.some(({ id }) => id === context)
-    ? context
-    : undefined;
-  const inContext = ({ contextRef }: { contextRef: string }) =>
-    !activeContext || activeContext === contextRef;
-  const groups = storyGroups(document);
-  const names = new Map<string, string>();
-  for (const group of groups)
-    for (const item of group.items) names.set(item.id, item.title);
   const tree = useMemo(() => buildFlowReviewTree(analysis), [analysis]);
-  const routes = analysis.reviewRoutes;
-  const gaps = analysis.uncoveredCapabilities.filter(inContext);
+  const calls = useMemo(() => contractCalls(analysis), [analysis]);
+  const rows = useMemo(
+    () => contractRows(analysis, mode, calls),
+    [analysis, mode, calls],
+  );
+  const visible = visibleContractRows(analysis, rows, view, calls);
+  const groups = storyGroups(document);
+  const names = new Map(
+    analysis.storyFlows.map(({ storyId, title }) => [storyId, title]),
+  );
+  for (const { items } of groups)
+    for (const item of items) names.set(item.id, item.title);
+  for (const route of analysis.reviewRoutes)
+    for (const id of route.activatedByStories ?? [])
+      if (!names.has(id)) names.set(id, id);
+
+  const selected = view.selection;
+  const listTarget =
+    selected &&
+    (mode === 'routes' && selected.routeId !== undefined
+      ? { routeId: selected.routeId }
+      : selected);
+  const requestedRow =
+    listTarget && rows.find((row) => matchesContractTarget(row, listTarget));
+  const hasSpecificSelection =
+    selected &&
+    (selected.routeId !== undefined ||
+      selected.stepRef !== undefined ||
+      selected.caseId !== undefined);
+  const ambiguous =
+    view.requested &&
+    selected?.stepRef !== undefined &&
+    rows.filter((row) => matchesContractTarget(row, selected)).length > 1;
+  const invalid = Boolean(
+    ambiguous ||
+      (selected &&
+        (hasSpecificSelection
+          ? !requestedRow || (view.requested && !visible.includes(requestedRow))
+          : view.requested &&
+            !!selected.storyId &&
+            !names.has(selected.storyId))),
+  );
+  const current = invalid
+    ? undefined
+    : requestedRow && visible.includes(requestedRow)
+      ? requestedRow
+      : visible[0];
+  const route = current?.route;
+  const node = route && tree.byRouteId.get(route.id);
+  const routeCalls = route
+    ? calls.filter(({ step }) => step.routeId === route.id)
+    : [];
+  const chosenCall =
+    mode === 'routes' && selected?.routeId === route?.id
+      ? routeCalls.find(
+          ({ flow, step }) =>
+            flow.storyId === selected?.storyId &&
+            step.ref === selected?.stepRef,
+        )
+      : undefined;
+  const selectedCallMissing =
+    mode === 'routes' &&
+    requestedRow === current &&
+    !!selected?.stepRef &&
+    !chosenCall;
+  const call = current?.call ?? chosenCall;
+  const negative = current?.negative;
+  const negativeKey =
+    negative && JSON.stringify([current?.target.routeId, negative.id]);
+  const prerequisitesExpanded =
+    !!negativeKey && view.prerequisitesCase === negativeKey;
+  const onPrerequisitesExpanded = (open: boolean) =>
+    onView({ ...view, prerequisitesCase: open ? negativeKey : undefined });
+  const source = negative && caseSource(negative);
+  const activeStory =
+    call?.flow.storyId ?? source?.sourceFlowId ?? view.storyId;
+  const compiled = analysis.acceptanceFlows?.find(
+    ({ id }) => id === activeStory,
+  );
+  const canViewAcceptance =
+    !!activeStory && (negative ? !!call : !!compiled || !!call) && !invalid;
+  const readiness =
+    call &&
+    analysis.storyReadiness
+      ?.find(({ storyId }) => storyId === call.flow.storyId)
+      ?.steps.find(({ stepSequence }) => stepSequence === call.step.sequence);
+  const readStory = document?.readStories.find(({ id }) => id === view.storyId);
+  const routeAvailability =
+    current &&
+    route &&
+    (call || negative) &&
+    resolveAcceptanceTarget(
+      analysis,
+      {
+        routeId: route.id,
+        ...(call && { storyId: call.flow.storyId, stepRef: call.step.ref }),
+        ...(negative && { caseId: negative.id }),
+      },
+      acceptanceReceipts,
+    );
+  const debug = routeAvailability ? routeAvailability.target : undefined;
+  const readOnlyReason = routeAvailability
+    ? routeAvailability.unavailableReason
+    : undefined;
+
+  const list = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (list.current) list.current.scrollTop = listPositions[mode] ?? 0;
+  }, [mode, listPositions]);
+  useLayoutEffect(() => {
+    if (!view.focus || !current || !selected) return;
+    const button = list.current?.querySelector<HTMLButtonElement>(
+      'button[aria-pressed=true]',
+    );
+    button?.scrollIntoView?.({ block: 'nearest' });
+    button?.focus({ preventScroll: true });
+    onView({ ...view, focus: false });
+  }, [current, selected, onView, view]);
+
+  const gaps = analysis.uncoveredCapabilities.filter(
+    (gap) => !view.context || gap.contextRef === view.context,
+  );
   const missing = useMemo(
     () =>
       document
-        ? auditUnpairedRequests(document).filter((i) =>
-            routes.some((r) => r.entityRef === i.entityId),
+        ? auditUnpairedRequests(document).filter(({ entityId }) =>
+            analysis.reviewRoutes.some(
+              (item) =>
+                item.entityRef === entityId &&
+                (!view.context || view.context === item.contextRef),
+            ),
           )
         : [],
-    [document, routes],
+    [analysis.reviewRoutes, document, view.context],
   );
-  const active = filter && names.has(filter) ? filter : undefined;
-  const readStory = document?.readStories.find((s) => s.id === active);
-  const scoped = routes.filter(inContext);
-  const visible = active
-    ? scoped.filter((r) => r.activatedByStories?.includes(active))
-    : scoped;
-  const scopedMissing = activeContext
-    ? missing.filter(({ entityId }) =>
-        scoped.some(({ entityRef }) => entityRef === entityId),
-      )
-    : missing;
-  const current = visible.find((r) => r.id === selectedId) ?? visible[0];
-  const inspected = current && tree.byRouteId.get(current.id);
-  const routeButton = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    if (!focusSelection || !selectedId || selectedId !== current?.id) return;
-    routeButton.current?.scrollIntoView?.({ block: 'nearest' });
-    routeButton.current?.focus({ preventScroll: true });
-  }, [focusSelection, selectedId, current?.id]);
-
-  const action = (entity: string, text: string) => (
+  const generate = (entity: string, capability: string) => (
     <Button
       variant="outline"
       size="xs"
       disabled={disabled || !onGenerate}
-      onClick={() => onGenerate?.(entity, text)}
+      onClick={() => onGenerate?.(entity, capability)}
     >
       AI 生成故事
     </Button>
   );
-  const links = useMemo(() => {
-    if (!current) return {};
-    const entries = analysis.preview.network.edges
-      .filter((e) => e.targetId === current.id && e.rel.startsWith('ev:'))
-      .map((e) => [
-        e.rel,
-        { href: current.path, title: e.affordance?.title ?? current.summary },
-      ]);
-    const root =
-      analysis.openapi.paths['/']?.get &&
-      rootEntries(routes).find((e) => e.route.id === current.id);
-    if (root)
-      entries.push([root.rel, { href: current.path, title: current.summary }]);
-    return Object.fromEntries(entries);
-  }, [analysis, current, routes]);
+  const filter = (patch: Partial<ContractBrowseView>) => {
+    const next = { ...view, ...patch, requested: false, focus: false };
+    const retained =
+      listTarget &&
+      visibleContractRows(analysis, rows, next, calls).some((row) =>
+        matchesContractTarget(row, listTarget),
+      );
+    onView({ ...next, selection: retained ? selected : undefined });
+  };
+  const select = (target: DeliveryOpenTarget) =>
+    onView({ ...view, selection: target, requested: false, focus: false });
   const operation =
-    current &&
-    analysis.openapi.paths[current.path]?.[
-      current.method.toLowerCase() as
-        | 'get'
-        | 'post'
-        | 'put'
-        | 'patch'
-        | 'delete'
+    route &&
+    analysis.openapi.paths[route.path]?.[
+      route.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete'
     ];
+  const negativeRoutes = groupDefinedBy(
+    mode === 'negative' ? visible : [],
+    (row) => row.target.routeId ?? undefined,
+  );
   return (
-    <section
-      aria-label="故事与接口"
-      className="grid min-h-0 grid-cols-[minmax(120px,22%)_minmax(0,1fr)] border-t border-border text-xs @min-[56rem]/delivery-main:grid-cols-[20%_31%_minmax(0,1fr)]"
-    >
-      {contexts.length > 0 && (
-        <div className="col-span-full flex items-center gap-2 border-b border-border px-[18px] py-2">
-          <span aria-hidden="true">上下文边界</span>
+    <section aria-label="故事与接口" className="border-t border-border text-xs">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+        <fieldset
+          className="flex flex-wrap items-center gap-2"
+          aria-label="契约浏览方式"
+        >
+          {Object.entries(modeLabels).map(([key, label]) => (
+            <label
+              key={key}
+              className="flex cursor-pointer items-center gap-1.5 rounded px-2 py-1.5 has-checked:bg-accent"
+            >
+              <input
+                type="radio"
+                name="delivery-contract-mode"
+                value={key}
+                checked={key === mode}
+                onChange={() => onMode(key as ContractBrowseMode)}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        {analysis.preview.contexts.length > 0 && (
           <SelectField
             aria-label="上下文边界"
             size="sm"
-            value={activeContext ? `context:${activeContext}` : 'all'}
+            value={view.context ? `context:${view.context}` : 'all'}
             onValueChange={(key) =>
-              setContext(
-                key === 'all' ? undefined : key.slice('context:'.length),
-              )
+              filter({
+                context:
+                  key === 'all' ? undefined : key.slice('context:'.length),
+              })
             }
           >
             <SelectItem value="all">全部上下文</SelectItem>
-            {contexts.map(({ id, name }) => (
+            {analysis.preview.contexts.map(({ id, name }) => (
               <SelectItem key={id} value={`context:${id}`}>
                 {name}
               </SelectItem>
             ))}
           </SelectField>
-        </div>
-      )}
-      <aside className="border-r border-border bg-muted/30 p-2">
-        <button
-          type="button"
-          aria-pressed={!active}
-          onClick={() => setFilter(undefined)}
-          className="w-full rounded px-2 py-2 text-left font-semibold hover:bg-muted aria-pressed:bg-accent"
-        >
-          全部接口 · {scoped.length}
-        </button>
-        {groups.map((group) => (
-          <details open key={group.name} className="mt-2">
-            <summary className="cursor-pointer px-1 py-2 font-medium text-muted-foreground">
-              {group.name}
-              <span className="float-right">{group.items.length}</span>
+        )}
+        {names.size > 0 && (
+          <SelectField
+            aria-label="筛选故事"
+            size="sm"
+            value={
+              view.storyId && names.has(view.storyId)
+                ? `story:${view.storyId}`
+                : 'all'
+            }
+            onValueChange={(key) =>
+              filter({
+                storyId: key === 'all' ? undefined : key.slice('story:'.length),
+              })
+            }
+          >
+            <SelectItem value="all">全部故事</SelectItem>
+            {[...names].map(([id, title]) => (
+              <SelectItem key={id} value={`story:${id}`}>
+                {title}
+              </SelectItem>
+            ))}
+          </SelectField>
+        )}
+        <input
+          type="search"
+          aria-label="搜索契约"
+          placeholder="搜索凭证、角色、路径或字段"
+          value={view.query ?? ''}
+          onChange={(event) => filter({ query: event.currentTarget.value })}
+          className="h-8 min-w-32 flex-1 rounded-md border border-border bg-background px-2"
+        />
+      </div>
+      <div className="grid min-w-0 @min-[44rem]/delivery-main:grid-cols-[minmax(13rem,27%)_minmax(0,1fr)]">
+        <aside className="min-w-0 border-r border-border">
+          <div
+            ref={list}
+            onScroll={(event) => {
+              listPositions[mode] = event.currentTarget.scrollTop;
+            }}
+            aria-label="契约列表"
+            className="max-h-[22rem] overflow-auto overscroll-contain @min-[44rem]/delivery-main:max-h-[min(60vh,38rem)]"
+          >
+            <h3 className="px-3 py-2 font-semibold">
+              {modeLabels[mode]} · {visible.length}
+            </h3>
+            {mode === 'negative'
+              ? [...negativeRoutes.entries()].map(([routeId, entries]) => (
+                  <div
+                    key={routeId}
+                    className="space-y-2 border-t border-border p-2"
+                  >
+                    <h4 className="min-w-0 font-medium [overflow-wrap:anywhere]">
+                      {entries[0]?.route
+                        ? `${entries[0].route.method} ${entries[0].route.path}`
+                        : routeId}
+                    </h4>
+                    <RouteNegativeChecks
+                      cases={entries.flatMap((row) =>
+                        row.negative ? [row.negative] : [],
+                      )}
+                      selectedId={
+                        current?.target.routeId === routeId
+                          ? negative?.id
+                          : undefined
+                      }
+                      onSelect={(id) => {
+                        const row = entries.find(
+                          ({ target }) => target.caseId === id,
+                        );
+                        if (row) select(row.target);
+                      }}
+                    />
+                  </div>
+                ))
+              : visible.map((row) => (
+                  <ContractListItem
+                    key={JSON.stringify(row.target)}
+                    row={row}
+                    pressed={current === row}
+                    onSelect={() => select(row.target)}
+                  />
+                ))}
+          </div>
+          <details open className="border-t border-border p-3">
+            <summary className="cursor-pointer font-semibold">
+              <span>缺口雷达</span> · {gaps.length + missing.length}
             </summary>
-            {group.items.map((s) => (
+            {missing.map((item) => (
+              <div key={item.entityId} className="space-y-2 py-2">
+                <p>{item.message}</p>
+                {generate(item.entityId, item.message)}
+              </div>
+            ))}
+            {gaps.map((gap) => (
               <div
-                key={s.id}
-                className={cn(
-                  'group flex items-center rounded hover:bg-muted',
-                  active === s.id && 'bg-accent',
-                )}
+                key={gap.id}
+                className="space-y-2 border-b border-border py-2"
               >
-                <button
-                  type="button"
-                  className="min-w-0 flex-1 px-2 py-2 text-left [overflow-wrap:anywhere]"
-                  aria-pressed={active === s.id}
-                  onClick={() => setFilter(s.id)}
-                >
-                  {s.title}
-                  {s.type === 'read_story' && s.origin === 'ai_derived' && (
-                    <span
-                      aria-hidden="true"
-                      className="ml-1 text-[10px] font-medium text-muted-foreground"
+                <p>{gap.summary}</p>
+                <code className="block text-muted-foreground [overflow-wrap:anywhere]">
+                  {gap.method} {gap.path}
+                </code>
+                {generate(
+                  gap.entityRef,
+                  `${gap.method} ${gap.path} ${gap.summary}`,
+                )}
+              </div>
+            ))}
+            {!gaps.length && !missing.length && (
+              <p className="mt-2 text-muted-foreground">
+                当前活跃节点没有未覆盖能力。
+              </p>
+            )}
+          </details>
+          <details open className="border-t border-border p-3">
+            <summary className="cursor-pointer font-semibold">故事管理</summary>
+            {groups.map(({ name, items }) => (
+              <div key={name} className="mt-2">
+                <h4 className="font-medium text-muted-foreground">{name}</h4>
+                {items.map((story) => (
+                  <div key={story.id} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-pressed={story.id === view.storyId}
+                      className="min-w-0 flex-1 py-1.5 text-left [overflow-wrap:anywhere] hover:underline"
+                      onClick={() =>
+                        onNavigate(
+                          analysis.storyFlows.some(
+                            ({ storyId }) => storyId === story.id,
+                          )
+                            ? 'stories'
+                            : 'routes',
+                          { storyId: story.id },
+                        )
+                      }
                     >
-                      AI
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  aria-label={`删除故事 ${s.title}`}
-                  onClick={() =>
-                    document && setDeleting({ id: s.id, document })
-                  }
-                  className="shrink-0 rounded p-1.5 text-muted-foreground hover:text-destructive focus-visible:text-destructive"
-                >
-                  删除
-                </button>
+                      {story.title}
+                    </button>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      disabled={disabled}
+                      aria-label={`删除故事 ${story.title}`}
+                      onClick={() =>
+                        document && setDeleting({ id: story.id, document })
+                      }
+                    >
+                      删除
+                    </Button>
+                  </div>
+                ))}
               </div>
             ))}
           </details>
-        ))}
-      </aside>
-      <div className="min-w-0 border-r border-border">
-        <h3 className="px-3 py-2 font-semibold">
-          已生长接口 · {visible.length}
-        </h3>
-        {active && analysis.acceptanceFlows?.some((f) => f.id === active) && (
-          <Button
-            variant="outline"
-            className="mx-3 mb-2"
-            size="xs"
-            onClick={() => onSelectStory(active)}
-          >
-            查看 Bruno 验收步骤
-          </Button>
-        )}
-        {visible.map((route) => (
-          <button
-            key={route.id}
-            type="button"
-            aria-label={`${route.method} ${route.path}`}
-            aria-pressed={current === route}
-            className="block w-full border-t border-border px-3 py-2.5 text-left hover:bg-muted aria-pressed:bg-accent"
-            ref={current === route ? routeButton : undefined}
-            onClick={() => onInspect(route.id)}
-          >
-            <span className="flex items-baseline gap-2">
-              <Badge variant={route.method === 'GET' ? 'secondary' : 'info'}>
-                {route.method}
-              </Badge>
-              <code className="min-w-0 [overflow-wrap:anywhere]">
-                {route.path}
-              </code>
-            </span>
-            <span className="mt-1 block text-muted-foreground">
-              {route.summary} · {route.activatedByStories?.length ?? 0} 个故事
-            </span>
-          </button>
-        ))}
-        {!visible.length && (
-          <p className="p-3 text-muted-foreground">暂无可发布的故事步骤。</p>
-        )}
-        <div className="mt-2 border-t border-border p-3">
-          <h3 className="mb-2 font-semibold">
-            缺口雷达
-            <span className="float-right">
-              {gaps.length + scopedMissing.length}
-            </span>
-          </h3>
-          {scopedMissing.map((i) => (
-            <div key={i.entityId} className="space-y-2 py-2">
-              <p>{i.message}</p>
-              {action(i.entityId, i.message)}
-            </div>
-          ))}
-          {gaps.map((r) => (
-            <div key={r.id} className="space-y-2 border-b border-border py-2">
-              <p>{r.summary}</p>
-              <code className="block text-muted-foreground [overflow-wrap:anywhere]">
-                {r.method} {r.path}
-              </code>
-              {action(r.entityRef, `${r.method} ${r.path} ${r.summary}`)}
-            </div>
-          ))}
-          {!scopedMissing.length && !gaps.length && (
-            <p className="text-muted-foreground">
-              当前活跃节点没有未覆盖能力。
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="col-span-2 min-w-0 @min-[56rem]/delivery-main:col-span-1">
-        {current && (
-          <div className="space-y-2 border-b border-border p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold">接口溯源</h3>
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() => onOpenReview(current.id)}
-              >
-                审核接口
+        </aside>
+        <div className="min-w-0">
+          {(!current || selectedCallMissing) && (
+            <div className="space-y-2 p-4 text-muted-foreground">
+              <p role={invalid || selectedCallMissing ? 'status' : undefined}>
+                {invalid || selectedCallMissing
+                  ? '指定的契约目标已失效。'
+                  : '没有符合条件的契约条目。'}
+              </p>
+              <Button variant="outline" size="xs" onClick={() => onView({})}>
+                清除筛选
               </Button>
             </div>
-            {current.activatedByStories?.map((id) => (
-              <button
-                type="button"
-                key={id}
-                onClick={() => setFilter(id)}
-                className="mr-2 rounded bg-accent px-2 py-1 text-left hover:underline"
-              >
-                {names.get(id) ?? id}
-              </button>
-            ))}
-            {analysis.storyFlows.flatMap((f) =>
-              f.steps
-                .filter((s) => s.routeId === current.id)
-                .map((s) => (
-                  <button
-                    type="button"
-                    className="block text-primary hover:underline"
-                    key={`${f.storyId}:${s.ref}`}
-                    onClick={() => onSelectStory(f.storyId)}
+          )}
+          {current?.root && (
+            <section className="space-y-2 p-4">
+              <h2 className="font-semibold">发现服务与可用操作</h2>
+              <p>GET / · 只读根节点</p>
+              <pre className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                {JSON.stringify(analysis.openapi.paths['/']?.get, null, 2)}
+              </pre>
+            </section>
+          )}
+          {current && (route || call || negative) && (
+            <section
+              aria-label="契约来源"
+              className="space-y-2 border-b border-border p-4"
+            >
+              {call && (
+                <p>
+                  第 {call.step.sequence} 步 · {call.step.activity}《
+                  {call.step.workObjectLabel}》 · {call.step.actorLabel}
+                  {' · '}
+                  <code>{call.step.ref}</code>
+                </p>
+              )}
+              {source && (
+                <p className="text-muted-foreground">
+                  反例来源 ·{' '}
+                  {names.get(source.sourceFlowId) ?? source.sourceFlowId} ·{' '}
+                  <code>{source.sourceStepRef}</code>
+                </p>
+              )}
+              {route && (
+                <>
+                  <p className="text-muted-foreground">
+                    允许角色 ·{' '}
+                    {analysis.candidateRoutes
+                      .find(({ id }) => id === route.id)
+                      ?.allowedRoleLabels.join(' / ') ||
+                      (route.method === 'GET' && route.requiresAuth === false
+                        ? '公开查阅'
+                        : '内部接口')}
+                  </p>
+                  {session && readStory && route.method === 'GET' && (
+                    <ReadStoryRoles
+                      key={`${readStory.id}:${route.id}`}
+                      session={session}
+                      story={readStory}
+                      routeId={route.id}
+                      bindings={analysis.readBindings ?? []}
+                      disabled={disabled}
+                    />
+                  )}
+                  <RouteLinks analysis={analysis} row={current} />
+                  {operation && (
+                    <details>
+                      <summary className="cursor-pointer py-1">
+                        OpenAPI 3.1 · {route.method}
+                        {route.domainWrite?.requiresIfMatch
+                          ? ' · If-Match 必填'
+                          : ''}
+                      </summary>
+                      <pre className="whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2">
+                        {JSON.stringify(operation, null, 2)}
+                      </pre>
+                    </details>
+                  )}
+                </>
+              )}
+              {call &&
+                (!route ||
+                  !compiled?.steps.some(
+                    ({ ref }) => ref === call.step.ref,
+                  )) && (
+                  <p className="text-muted-foreground">
+                    {call.step.bindingError ??
+                      readOnlyReason ??
+                      '此步骤未编译为可执行用例。'}
+                  </p>
+                )}
+              {negative && !debug && (
+                <p className="text-muted-foreground">
+                  {readOnlyReason ?? '此反例缺少可执行绑定。'}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {canViewAcceptance && (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    disabled={stale}
+                    onClick={() =>
+                      onOpenAcceptance(
+                        activeStory,
+                        call || negative
+                          ? {
+                              ...current.target,
+                              ...(call && {
+                                storyId: call.flow.storyId,
+                                stepRef: call.step.ref,
+                              }),
+                            }
+                          : undefined,
+                      )
+                    }
                   >
-                    {s.ref}
-                  </button>
-                )),
-            )}
-            <p className="text-muted-foreground">
-              允许角色 ·{' '}
-              {analysis.candidateRoutes
-                .find((r) => r.id === current.id)
-                ?.allowedRoleLabels.join(' / ') ||
-                (current.method === 'GET' && current.requiresAuth === false
-                  ? '公开查阅'
-                  : '内部接口')}
-            </p>
-            {session && readStory && current.method === 'GET' && (
-              <ReadStoryRoles
-                key={`${readStory.id}:${current.id}`}
-                session={session}
-                story={readStory}
-                routeId={current.id}
-                bindings={analysis.readBindings ?? []}
-                disabled={disabled}
+                    查看 Bruno 验收步骤
+                  </Button>
+                )}
+                {call && onLocateStory && (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={() =>
+                      onLocateStory(call.flow.storyId, call.step.ref)
+                    }
+                  >
+                    定位故事步骤
+                  </Button>
+                )}
+                {debug && onDebugStep && (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    disabled={disabled}
+                    onClick={() => onDebugStep(debug.storyId, debug.intent)}
+                  >
+                    打开联调
+                  </Button>
+                )}
+              </div>
+            </section>
+          )}
+          {routeCalls.length > 0 && mode === 'routes' && (
+            <section
+              aria-label="调用实例"
+              className="space-y-2 border-b border-border px-4 py-3"
+            >
+              <h3 className="font-semibold">调用实例 · {routeCalls.length}</h3>
+              <ul className="flex flex-wrap gap-1.5">
+                {routeCalls.map((item: ContractCall) => (
+                  <li key={`${item.flow.storyId}:${item.step.ref}`}>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      aria-pressed={item === chosenCall}
+                      onClick={() =>
+                        onView({
+                          ...view,
+                          selection: {
+                            routeId: item.step.routeId,
+                            storyId: item.flow.storyId,
+                            stepRef: item.step.ref,
+                          },
+                          requested: false,
+                          focus: false,
+                        })
+                      }
+                    >
+                      {item.flow.title} · 第 {item.step.sequence} 步 ·{' '}
+                      {item.step.ref}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {node && mode !== 'negative' && (
+            <RouteContractInspector
+              node={node}
+              step={call?.step}
+              tree={tree}
+              stale={stale}
+              onFocusEntity={onFocusEntity}
+              onSelect={(id) => onNavigate('routes', { routeId: id })}
+              onSelectStory={(storyId) => onNavigate('stories', { storyId })}
+              onSelectNegative={(caseId) =>
+                onNavigate('negative', { routeId: node.route.id, caseId })
+              }
+            />
+          )}
+          {node && !selectedCallMissing && (
+            <RouteEvidencePane
+              node={node}
+              stale={stale}
+              comparable={!!analysis.diff}
+              activeStoryId={call?.flow.storyId ?? null}
+              activeStepId={call?.step.ref ?? null}
+              journeyStep={call?.step}
+              acceptanceStatus={readiness?.status}
+              negativeCase={negative}
+              exactInstance={!!call}
+              tab={view.evidenceTab ?? 'examples'}
+              onTabChange={(evidenceTab) => onView({ ...view, evidenceTab })}
+              prerequisitesExpanded={prerequisitesExpanded}
+              onPrerequisitesExpanded={onPrerequisitesExpanded}
+            />
+          )}
+          {!node && negative && (
+            <div className="p-4">
+              <NegativeCaseEvidence
+                item={negative}
+                stale={stale}
+                prerequisitesExpanded={prerequisitesExpanded}
+                onPrerequisitesExpanded={onPrerequisitesExpanded}
               />
-            )}
-            {Object.keys(links).length > 0 && (
-              <details>
-                <summary className="cursor-pointer py-1">
-                  HAL · 发现链接
-                </summary>
-                <pre className="whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2">
-                  {JSON.stringify({ _links: links }, null, 2)}
-                </pre>
-              </details>
-            )}
-            {operation && (
-              <details>
-                <summary className="cursor-pointer py-1">
-                  OpenAPI 3.1 · {current.method}{' '}
-                  {current.domainWrite?.requiresIfMatch
-                    ? ' · If-Match 必填'
-                    : ''}
-                </summary>
-                <pre className="whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2">
-                  {JSON.stringify(operation, null, 2)}
-                </pre>
-              </details>
-            )}
-          </div>
-        )}
-        {inspected && (
-          <RouteContractInspector
-            key={inspected.route.id}
-            node={inspected}
-            tree={tree}
-            stale={disabled}
-            step={undefined}
-            onSelect={(id) => {
-              setFilter(undefined);
-              onInspect(id);
-            }}
-            onSelectStory={onSelectStory}
-            onSelectNegative={(id) => onOpenReview(inspected.route.id, id)}
-            onFocusEntity={onFocusEntity}
-          />
-        )}
+            </div>
+          )}
+        </div>
       </div>
       {deleting && session && (
         <StoryDeleteDialog

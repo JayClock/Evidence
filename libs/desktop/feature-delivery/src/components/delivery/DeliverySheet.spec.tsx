@@ -16,7 +16,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 import type {
   AcceptanceSyncStatus,
   DeliverySyncStatus,
@@ -58,6 +58,8 @@ const openDiff = () =>
   });
 const openStatus = () =>
   fireEvent.click(screen.getByRole('button', { name: /^交付状态，/ }));
+const switchContractMode = (name: string) =>
+  fireEvent.click(screen.getByRole('radio', { name }));
 
 const base = liveDeliveryPreview();
 const contextRef = '5dd237a9-522f-5abd-aa26-5faf5610fba9';
@@ -114,7 +116,7 @@ const controller = (
   ...overrides,
 });
 
-it('opens the route review from the story browser and copies the ready contract command', async () => {
+it('browses exception evidence in OpenAPI and copies the ready contract command', async () => {
   const writeText = vi.fn(async () => undefined);
   vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
   const command =
@@ -144,21 +146,21 @@ it('opens the route review from the story browser and copies the ready contract 
   expect(status.getByText('模糊测试就绪')).toBeVisible();
   fireEvent.click(status.getByRole('button', { name: '复制模糊测试命令' }));
   await waitFor(() => expect(writeText).toHaveBeenCalledWith(command));
-  fireEvent.click(screen.getByRole('button', { name: '审核接口' }));
+  fireEvent.keyDown(screen.getByRole('dialog', { name: '交付状态' }), {
+    key: 'Escape',
+  });
+  switchContractMode('异常校验');
+  const browser = within(screen.getByRole('region', { name: '故事与接口' }));
   expect(
-    screen.getByRole('tab', { name: '按接口浏览', selected: true }),
+    browser.getByRole('button', {
+      name: new RegExp(forbiddenRoleDefense.title),
+      pressed: true,
+    }),
   ).toBeVisible();
-  fireEvent.mouseDown(
-    screen.getByRole('tab', { name: '异常校验 · 自动派生 1 · 规则反例 0' }),
-    {
-      button: 0,
-    },
-  );
+  expect(browser.getByText(/缺少|仅供查看/)).toBeVisible();
   expect(
-    screen.getByRole('region', { name: '自动派生校验清单' }),
-  ).toHaveTextContent(forbiddenRoleDefense.title);
-  fireEvent.click(screen.getByRole('button', { name: '返回故事与接口' }));
-  expect(screen.getByRole('region', { name: '故事与接口' })).toBeVisible();
+    screen.getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true }),
+  ).toBeVisible();
 });
 const show = (
   hub = controller(),
@@ -420,7 +422,7 @@ describe('DeliverySheet', () => {
       kind: 'blocked',
       error: '规则未闭环',
     });
-    expect(screen.getByText('模型尚未写入磁盘')).toBeVisible();
+    expect(screen.getByText('模型尚未写入磁盘 · 内存预览')).toBeVisible();
     openStatus();
     expect(screen.getByText('API 草稿自动同步受阻')).toBeVisible();
     expect(screen.queryByRole('button', { name: '导出当前草稿' })).toBeNull();
@@ -435,6 +437,71 @@ describe('DeliverySheet', () => {
       screen.getByRole('button', { name: '复制 Markdown 变更日志' }),
     ).toBeDisabled();
     expect(screen.queryByText('无 API 阻断')).not.toBeInTheDocument();
+  });
+
+  it('keeps independent contract searches and clears details when the result is empty', () => {
+    show(controller({ analysis: flowReviewPreview() }));
+    const search = () => screen.getByRole('searchbox', { name: '搜索契约' });
+    switchContractMode('按故事');
+    fireEvent.change(search(), { target: { value: '不存在的字段' } });
+    expect(screen.queryByRole('region', { name: '契约边界审核' })).toBeNull();
+    expect(screen.getByRole('button', { name: '清除筛选' })).toBeVisible();
+    switchContractMode('按接口');
+    expect(search()).toHaveValue('');
+    expect(screen.getByRole('region', { name: '契约边界审核' })).toBeVisible();
+    switchContractMode('按故事');
+    expect(search()).toHaveValue('不存在的字段');
+    fireEvent.click(screen.getByRole('button', { name: '清除筛选' }));
+    expect(search()).toHaveValue('');
+    expect(
+      screen.getByRole('tab', { name: 'OpenAPI 3.1 契约' }),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps a missing requested instance from falling back to a different call', () => {
+    const preview = flowReviewPreview();
+    render(
+      <DeliveryHarness
+        hub={controller({ analysis: preview })}
+        pendingPersistence={false}
+        externalChange={false}
+        openTarget={{
+          storyId: 'late',
+          routeId: 'refund',
+          stepRef: 'late#removed',
+        }}
+      />,
+    );
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText('指定的契约目标已失效。')).toBeVisible();
+    expect(dialog.queryByRole('region', { name: '契约边界审核' })).toBeNull();
+  });
+
+  it('marks an in-flight previous projection stale and reports clipboard failure', async () => {
+    const writeText = vi.fn(async () => {
+      throw new Error('permission denied');
+    });
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    const harness = (hub: DeliveryHubController) => (
+      <DeliveryHarness
+        hub={hub}
+        pendingPersistence={false}
+        externalChange={false}
+      />
+    );
+    const { rerender } = render(harness(controller({ loading: true })));
+    expect(screen.getByText(/上一次投影/)).toBeVisible();
+    expect(screen.getByRole('button', { name: '复制 OpenAPI' })).toBeDisabled();
+    expect(screen.getByRole('heading', { name: '签署采购协议' })).toBeVisible();
+    rerender(harness(controller()));
+    fireEvent.click(screen.getByRole('button', { name: '复制 OpenAPI' }));
+    expect(
+      await screen.findByText('复制失败：permission denied'),
+    ).toBeVisible();
+    expect(screen.queryByText('已复制 OpenAPI')).toBeNull();
+    openDiff();
+    expect(screen.queryByRole('button', { name: '查看 JSON' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '复制 OpenAPI' })).toBeNull();
   });
 
   it('shows live API blockers and breaking changes without treating them as production drift', () => {
@@ -572,7 +639,10 @@ it('opens a read story, previews its removal and commits only on confirmation', 
   fireEvent.click(screen.getByRole('button', { name: '取消' }));
   expect(session.getDocument().readStories).toHaveLength(1);
   remove();
-  fireEvent.click(await screen.findByRole('button', { name: '确认删除' }));
+  const confirm = await screen.findByRole('button', { name: '确认删除' });
+  await act(async () => {
+    fireEvent.click(confirm);
+  });
   expect(session.getDocument().readStories).toEqual([]);
   expect(session.getDocument().stories).toEqual([source]);
   expect(session.undo()).toBe(true);
@@ -737,8 +807,102 @@ it('opens a requested route while the contract is already open', () => {
   expect(screen.getByRole('heading', { name: '发起发货' })).toBeVisible();
 });
 
+function previewWithRefundAcceptance() {
+  const preview = flowReviewPreview();
+  const refund = preview.reviewRoutes.find(({ id }) => id === 'refund');
+  assert(refund, 'Expected a projected refund route');
+  return {
+    ...preview,
+    acceptanceFlows: [
+      {
+        id: 'late',
+        steps: [
+          {
+            ref: 'late#1',
+            method: refund.method,
+            path: refund.path,
+            status: 202,
+            navigation: { kind: 'entry', path: refund.path },
+            inputs: {},
+            assertions: {},
+            captures: {},
+          },
+        ],
+      },
+    ],
+  } satisfies LiveDeliveryPreview;
+}
+
+it('returns to the selected OpenAPI case and closes the execution path when loading, dirty or conflicted', () => {
+  const preview = previewWithRefundAcceptance();
+  const debug = vi.fn();
+  const onTabChange = vi.fn();
+  const entry = preview.preview.negativeDefenses.refund?.[0];
+  assert(entry, 'Expected a refund counterexample');
+  const openTarget = {
+    routeId: 'refund',
+    caseId: entry.id,
+  };
+  const harness = (
+    open: boolean,
+    loading = false,
+    dirty = false,
+    conflict = false,
+  ) => (
+    <DeliverySheet
+      open={open}
+      tab="openapi"
+      onTabChange={onTabChange}
+      onOpenChange={vi.fn()}
+      hub={controller({ analysis: preview, loading })}
+      pendingPersistence={dirty}
+      externalChange={conflict}
+      onDebugStep={debug}
+      openTarget={openTarget}
+    />
+  );
+  const { rerender } = render(harness(true));
+  expect(screen.getByRole('radio', { name: '异常校验' })).toBeChecked();
+  fireEvent.change(screen.getByRole('searchbox', { name: '搜索契约' }), {
+    target: { value: 'REFUND_CLOSED' },
+  });
+  expect(debug).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '打开联调' }));
+  expect(debug).toHaveBeenCalledExactlyOnceWith(
+    'late',
+    {
+      mode: 'negative',
+      stepRef: 'late#1',
+      sequence: 3,
+      routeId: 'refund',
+      caseId: openTarget.caseId,
+    },
+    'openapi',
+  );
+  rerender(harness(false));
+  rerender(harness(true, true));
+  expect(screen.getByRole('searchbox', { name: '搜索契约' })).toHaveValue(
+    'REFUND_CLOSED',
+  );
+  expect(
+    screen.getByRole('button', {
+      name: /规则反例.*退款时效已过/,
+      pressed: true,
+    }),
+  ).toBeVisible();
+  expect(screen.getByRole('button', { name: '复制请求体' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '打开联调' })).toBeDisabled();
+  rerender(harness(true, false, true));
+  expect(screen.getByRole('button', { name: '打开联调' })).toBeDisabled();
+  rerender(harness(true, false, false, true));
+  expect(screen.getByRole('button', { name: '打开联调' })).toBeDisabled();
+  expect(onTabChange).not.toHaveBeenCalled();
+  expect(debug).toHaveBeenCalledOnce();
+});
+
 it('returns to the same Bruno filter and exact negative case after handoff', () => {
-  const hub = controller({ analysis: flowReviewPreview() });
+  const analysis = previewWithRefundAcceptance();
+  const hub = controller({ analysis });
   const debug = vi.fn();
   const show = (open: boolean) => (
     <DeliverySheet
@@ -754,25 +918,44 @@ it('returns to the same Bruno filter and exact negative case after handoff', () 
   );
   const { rerender } = render(show(true));
   fireEvent.click(screen.getByRole('radio', { name: '异常分支' }));
-  const inspector = () =>
-    within(screen.getByRole('region', { name: '契约边界审核' }));
-  fireEvent.click(screen.getByRole('button', { name: /发起退款/ }));
-  const negative = { name: /规则反例 退款时效已过 REFUND_CLOSED/ };
-  fireEvent.click(inspector().getByRole('button', negative));
-  fireEvent.click(inspector().getByRole('button', { name: /复测反例/ }));
-  const entry = hub.analysis!.preview.negativeDefenses.refund![0]!;
-  expect(debug).toHaveBeenCalledWith('late', {
-    mode: 'negative',
-    stepRef: 'late#1',
-    sequence: 3,
-    routeId: 'refund',
-    caseId: entry.id,
-  });
+  fireEvent.click(screen.getByRole('radio', { name: '反例 · 1' }));
+  const negative = { name: /规则反例.*退款时效已过/ };
+  const cases = () => within(screen.getByRole('list', { name: '验收用例' }));
+  fireEvent.click(cases().getByRole('button', negative));
+  fireEvent.click(screen.getByRole('button', { name: '查看详情' }));
+  expect(debug).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '打开联调' }));
+  const entry = analysis.preview.negativeDefenses.refund?.[0];
+  assert(entry, 'Expected a refund counterexample');
+  expect(debug).toHaveBeenCalledWith(
+    'late',
+    {
+      mode: 'negative',
+      stepRef: 'late#1',
+      sequence: 3,
+      routeId: 'refund',
+      caseId: entry.id,
+    },
+    'bruno',
+  );
+  const scroll = () => {
+    const root = screen
+      .getByRole('dialog')
+      .querySelector<HTMLDivElement>('[data-delivery-scroll]');
+    assert(root, 'Expected the delivery scroll container');
+    return root;
+  };
+  scroll().scrollTop = 125;
+  fireEvent.scroll(scroll());
   rerender(show(false));
   rerender(show(true));
   expect(screen.getByRole('radio', { name: '异常分支' })).toBeChecked();
-  expect(inspector().getByRole('button', negative)).toHaveAttribute(
+  expect(screen.getByRole('radio', { name: '反例 · 1' })).toBeChecked();
+  expect(screen.getByRole('button', { name: '收起详情' })).toBeVisible();
+  expect(cases().getByRole('button', negative)).toHaveAttribute(
     'aria-pressed',
     'true',
   );
+  expect(scroll().scrollTop).toBe(125);
+  expect(debug).toHaveBeenCalledOnce();
 });

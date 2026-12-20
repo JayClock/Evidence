@@ -1,5 +1,12 @@
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { canonicalStepRef } from '@evidence/schema';
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Popover,
   PopoverContent,
@@ -25,6 +32,13 @@ import type {
   DeliverySyncStatus,
 } from '@evidence/desktop-contracts/delivery';
 import type { FlowFilter } from '../../model/filterFlowSpine';
+import type { AcceptanceReceipts } from '../../model/acceptanceReceipts';
+import {
+  caseSource,
+  type ContractBrowseMode,
+  type ContractBrowseView,
+  type DeliveryOpenTarget,
+} from '../../model/contractBrowser';
 import type { HealthAction } from '../../model/modelHealthFindings';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
@@ -41,7 +55,12 @@ import {
   type DeliveryFrontierTarget,
 } from './AcceptanceFrontierBanner';
 import { IncrementalDiffPanel } from './IncrementalDiffPanel';
-import { DeliveryAcceptancePreview } from './DeliveryAcceptancePreview';
+import {
+  DeliveryAcceptancePreview,
+  type DeliveryAcceptanceCaseState,
+} from './DeliveryAcceptancePreview';
+
+export type { DeliveryOpenTarget } from '../../model/contractBrowser';
 
 export type DeliveryTab = 'openapi' | 'diff' | 'bruno';
 
@@ -57,7 +76,7 @@ export interface DeliverySheetProps<
   onGenerateStory?: (entityId: string, capability: string) => void;
   initialStoryId?: string | null;
   initialRouteId?: string;
-  openTarget?: { storyId?: string; routeId?: string };
+  openTarget?: DeliveryOpenTarget;
   checkRequest?: number;
   stories?: readonly PreflightStoryProgress[];
   checkError?: string | null;
@@ -79,7 +98,18 @@ export interface DeliverySheetProps<
   onRepairBlockers?: () => void;
   renderScenarioAction?: (storyId: string | null) => ReactNode;
   onFocusEntity?: (entityRef: string, lens?: 'engineering') => void;
-  onDebugStep?: (storyId: string, intent: ChainStepOpenIntent) => void;
+  onLocateEntity?: (id: string) => void;
+  onLocateStory?: (
+    flowId: string,
+    stepRef?: string,
+    fieldName?: string,
+  ) => void;
+  onDebugStep?: (
+    flowId: string,
+    intent: ChainStepOpenIntent,
+    source: 'openapi' | 'bruno',
+  ) => void;
+  acceptanceReceipts?: AcceptanceReceipts | null;
   onJumpToFrontier?: (target: DeliveryFrontierTarget) => void;
 }
 
@@ -198,16 +228,34 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   onRepairBlockers,
   renderScenarioAction,
   onFocusEntity,
+  onLocateEntity,
+  onLocateStory,
   onDebugStep,
+  acceptanceReceipts,
   onJumpToFrontier,
 }: DeliverySheetProps<Finding>) {
   const [activeStoryId, setActiveStoryId] = useState<string | null>(
     initialStoryId ?? null,
   );
   const model = hub.session?.getDocument();
-  const [storyFilter, setStoryFilter] = useState(
-    () => model?.readStories.find((s) => s.id === initialStoryId)?.id,
+  const initialReadId = model?.readStories.find(
+    (s) => s.id === initialStoryId,
+  )?.id;
+  const [contractMode, setContractMode] =
+    useState<ContractBrowseMode>('routes');
+  const [contractViews, setContractViews] = useState<
+    Partial<Record<ContractBrowseMode, ContractBrowseView>>
+  >(() => ({
+    routes: {
+      storyId: initialReadId,
+      selection: initialRouteId ? { routeId: initialRouteId } : undefined,
+    },
+  }));
+  const contractPositions = useRef<Partial<Record<ContractBrowseMode, number>>>(
+    {},
   );
+  const setContractView = (value: ContractBrowseView) =>
+    setContractViews((previous) => ({ ...previous, [contractMode]: value }));
   const standalone =
     model?.readStories.find((s) => s.id === activeStoryId) ??
     model?.domainStories?.find((s) => s.id === activeStoryId);
@@ -224,20 +272,57 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   const checkButton = useRef<HTMLButtonElement>(null);
   const checkHandled = useRef<number>(undefined);
   const targetHandled = useRef<typeof openTarget>(undefined);
-  const [contextFilter, setContextFilter] = useState<string>();
   const [flowFilter, setFlowFilter] = useState<FlowFilter>('all');
   const [flowMode, setFlowMode] = useState('routes');
   const [showReads, setShowReads] = useState<boolean>();
   const [compiledExpanded, setCompiledExpanded] = useState<boolean>();
+  const [caseState, setCaseState] = useState<DeliveryAcceptanceCaseState>({
+    filter: 'all',
+  });
+  const [diffExpanded, setDiffExpanded] = useState<string[]>([]);
+  const previousSession = useRef(hub.session);
   const scrollRoot = useRef<HTMLDivElement>(null);
   const scrollPositions = useRef<
     Partial<Record<DeliveryTab | 'check', number>>
   >({});
   const view = checkingView ? 'check' : tab;
+  const attachScrollRoot = useCallback(
+    (node: HTMLDivElement | null) => {
+      scrollRoot.current = node;
+      if (node && open) node.scrollTop = scrollPositions.current[view] ?? 0;
+    },
+    [open, view],
+  );
   useLayoutEffect(() => {
-    if (open && scrollRoot.current)
-      scrollRoot.current.scrollTop = scrollPositions.current[view] ?? 0;
-  }, [open, view]);
+    if (previousSession.current === hub.session) return;
+    previousSession.current = hub.session;
+    setActiveStoryId(initialStoryId ?? null);
+    setSelection({ routeId: initialRouteId ?? null });
+    setContractMode('routes');
+    setContractViews({
+      routes: {
+        storyId: initialReadId,
+        selection: initialRouteId ? { routeId: initialRouteId } : undefined,
+      },
+    });
+    contractPositions.current = {};
+    scrollPositions.current = {};
+    if (scrollRoot.current) scrollRoot.current.scrollTop = 0;
+    setCheckingView(preflightInitiallyExpanded ?? false);
+    setFlowFilter('all');
+    setFlowMode('routes');
+    setShowReads(undefined);
+    setSelectedNegativeId(undefined);
+    setCompiledExpanded(undefined);
+    setCaseState({ filter: 'all' });
+    setDiffExpanded([]);
+  }, [
+    hub.session,
+    initialStoryId,
+    initialRouteId,
+    initialReadId,
+    preflightInitiallyExpanded,
+  ]);
   useLayoutEffect(() => {
     if (
       !open ||
@@ -250,36 +335,66 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     checkButton.current?.focus({ preventScroll: true });
   }, [open, checkRequest]);
   useLayoutEffect(() => {
-    if (!open || !openTarget || targetHandled.current === openTarget) return;
+    if (
+      !open ||
+      !openTarget ||
+      targetHandled.current === openTarget ||
+      (openTarget.requestId !== undefined &&
+        targetHandled.current?.requestId === openTarget.requestId)
+    )
+      return;
     targetHandled.current = openTarget;
     setCheckingView(false);
-    if (openTarget.routeId || openTarget.storyId) {
-      setContextFilter(undefined);
-      setStoryFilter(openTarget.storyId);
-      setSelection({
-        routeId: openTarget.routeId ?? null,
-        focus: !!openTarget.routeId,
-      });
+    if (
+      openTarget.routeId !== undefined ||
+      openTarget.storyId ||
+      openTarget.stepRef ||
+      openTarget.caseId
+    ) {
+      const mode = openTarget.caseId
+        ? 'negative'
+        : openTarget.stepRef ||
+            (openTarget.storyId &&
+              !openTarget.routeId &&
+              !model?.readStories.some(({ id }) => id === openTarget.storyId) &&
+              !model?.domainStories?.some(
+                ({ id }) => id === openTarget.storyId,
+              ))
+          ? 'stories'
+          : 'routes';
+      setContractMode(mode);
+      setContractViews((previous) => ({
+        ...previous,
+        [mode]: {
+          storyId: openTarget.storyId,
+          selection: openTarget,
+          requested: true,
+          focus:
+            !!openTarget.routeId || !!openTarget.stepRef || !!openTarget.caseId,
+        },
+      }));
+      contractPositions.current[mode] = 0;
       scrollPositions.current.openapi = 0;
-      if (scrollRoot.current) scrollRoot.current.scrollTop = 0;
+      if (tab === 'openapi' && scrollRoot.current)
+        scrollRoot.current.scrollTop = 0;
     }
-  }, [open, openTarget]);
+  }, [open, openTarget, tab, model]);
   const { analysis } = hub;
   const current = analysis !== null && !hub.loading && !hub.stale && !hub.error;
   const allowDebug = current && !pendingPersistence && !externalChange;
+  const allowLocation = current && !externalChange;
+  const receipts = allowDebug ? acceptanceReceipts : null;
   const status = hub.error
-    ? analysis
-      ? '保存失败'
-      : '投影失败'
+    ? '投影失败'
     : !current
       ? '正在投影当前模型…'
       : externalChange
         ? '检测到磁盘变更'
         : pendingPersistence
-          ? '模型尚未写入磁盘'
+          ? '模型尚未写入磁盘 · 内存预览'
           : `${analysis.reviewRoutes.length} 条接口 · ${analysis.uncoveredCapabilities.length} 项缺口`;
   const fallbackFindings: PreflightFinding[] =
-    !hub.stale && !findings
+    current && !findings
       ? (analysis?.issues ?? [])
           .filter(({ severity }) => severity === 'block')
           .map(({ issueId }) => ({
@@ -304,7 +419,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     checking: checking ?? hub.loading,
     ready:
       current &&
-      (checkCurrent ?? true) &&
+      (checkCurrent ?? !checking) &&
       !externalChange &&
       !pendingPersistence,
     initiallyExpanded: preflightInitiallyExpanded,
@@ -316,14 +431,33 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     stories: checkingView ? stories : undefined,
     error: checkError,
     context: checkingView ? checkContext : undefined,
-    busy,
+    busy: busy || !allowDebug,
     onCheck: onCheck ?? (() => hub.refresh?.()),
-    onRepairBlockers,
+    onRepairBlockers: allowDebug ? onRepairBlockers : undefined,
   };
-  const revealEntity = current && !externalChange ? onFocusEntity : undefined;
+  const revealEntity =
+    current && !externalChange ? (onFocusEntity ?? onLocateEntity) : undefined;
+  const locateEntity = onLocateEntity ?? onFocusEntity;
   const openArtifact = (key: DeliveryTab) => {
     setCheckingView(false);
     onTabChange(key);
+  };
+  const browse = (mode: ContractBrowseMode, target: DeliveryOpenTarget) => {
+    setContractMode(mode);
+    setContractViews((previous) => ({
+      ...previous,
+      [mode]: {
+        storyId: target.storyId,
+        selection:
+          target.caseId || target.routeId !== undefined ? target : undefined,
+      },
+    }));
+    contractPositions.current[mode] = 0;
+  };
+  const selectAcceptanceFlow = (id: string | null) => {
+    setActiveStoryId(id);
+    setSelection({ routeId: null });
+    setSelectedNegativeId(undefined);
   };
   return (
     <DeliverySurface
@@ -380,9 +514,9 @@ export function DeliverySheet<Finding extends PreflightFinding>({
         </header>
         {!checkingView && (
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-[22px] py-2">
-            {tab === 'bruno' ? (
-              renderScenarioAction?.(activeStoryId)
-            ) : (
+            {tab === 'bruno' &&
+              (allowDebug ? renderScenarioAction?.(activeStoryId) : null)}
+            {tab === 'openapi' && (
               <>
                 <Dialog>
                   <DialogTrigger asChild>
@@ -409,7 +543,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                   label="复制 OpenAPI"
                   success="已复制 OpenAPI"
                   getText={
-                    current
+                    current && !externalChange
                       ? () => JSON.stringify(analysis.openapi, null, 2)
                       : undefined
                   }
@@ -424,7 +558,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                   aria-label={`交付状态，${status}`}
                   className={cn(
                     'rounded-full px-2.5 tabular-nums',
-                    current &&
+                    allowDebug &&
                       sync?.kind === 'synced' &&
                       'border-success-border bg-success-subtle text-success',
                     !current &&
@@ -433,7 +567,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                 >
                   <span role="status">
                     {status}
-                    {current && sync?.kind === 'synced' ? ' · 已同步' : ''}
+                    {allowDebug && sync?.kind === 'synced' ? ' · 已同步' : ''}
                   </span>
                 </Button>
               </PopoverTrigger>
@@ -454,7 +588,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
           </div>
         )}
         <div
-          ref={scrollRoot}
+          ref={attachScrollRoot}
           onScroll={(event) =>
             (scrollPositions.current[view] = event.currentTarget.scrollTop)
           }
@@ -467,10 +601,17 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                 <DeliveryPreflightBar
                   {...preflight}
                   findings={findings}
-                  onAction={onHealthAction}
-                  canLocate={canLocate}
+                  onAction={
+                    allowLocation && onHealthAction
+                      ? (action, finding) => {
+                          if (action === 'locate' || allowDebug)
+                            onHealthAction(action, finding);
+                        }
+                      : undefined
+                  }
+                  canLocate={allowLocation ? canLocate : undefined}
                   canDebug={allowDebug ? canDebug : undefined}
-                  canRestore={canRestore}
+                  canRestore={allowDebug && canRestore}
                 />
               ) : (
                 <DeliveryPreflightBar
@@ -481,16 +622,20 @@ export function DeliverySheet<Finding extends PreflightFinding>({
             </div>
           )}
           {hub.error && (
-            <p
-              role="alert"
-              className="bg-destructive-subtle px-4 py-2 text-xs whitespace-pre-wrap text-destructive"
-            >
-              {hub.error}
-            </p>
+            <div className="flex items-start gap-3 bg-destructive-subtle px-4 py-2 text-xs text-destructive">
+              <p role="alert" className="whitespace-pre-wrap">
+                {hub.error}
+              </p>
+              {!checkingView && checkRequest !== undefined && (
+                <Button size="xs" variant="outline" onClick={preflight.onCheck}>
+                  重新检查
+                </Button>
+              )}
+            </div>
           )}
-          {hub.stale && analysis && (
+          {!current && analysis && (
             <p className="bg-warning-subtle px-4 py-1 text-xs text-warning">
-              当前显示上一次投影，暂不可复制或定位画布。
+              当前显示上一次投影。当前投影完成后可复制、定位或联调。
             </p>
           )}
           {!analysis && !hub.error && (
@@ -504,36 +649,48 @@ export function DeliverySheet<Finding extends PreflightFinding>({
           >
             {analysis && (
               <StoryGapRadar
-                context={contextFilter}
-                onContext={setContextFilter}
-                focusSelection={selection.focus}
-                filter={storyFilter}
-                onFilter={setStoryFilter}
+                mode={contractMode}
+                onMode={setContractMode}
+                view={contractViews[contractMode] ?? {}}
+                onView={setContractView}
+                onNavigate={browse}
+                listPositions={contractPositions.current}
                 session={hub.session}
                 onGenerate={onGenerateStory}
                 analysis={analysis}
-                disabled={!current || externalChange || pendingPersistence}
-                selectedId={
-                  selection.routeId ??
-                  analysis.storyFlows.find(
-                    ({ storyId }) => storyId === initialStoryId,
-                  )?.steps[0]?.routeId ??
-                  null
-                }
-                onInspect={(routeId) => setSelection({ routeId })}
-                onSelectStory={(id) => {
-                  setActiveStoryId(id);
-                  setSelectedNegativeId(undefined);
-                  setCompiledExpanded(undefined);
+                stale={!current}
+                disabled={!allowDebug}
+                onOpenAcceptance={(id, target) => {
+                  selectAcceptanceFlow(id);
+                  setCompiledExpanded(true);
+                  setSelection({
+                    routeId: target?.routeId ?? null,
+                    stepRef: target?.stepRef,
+                  });
+                  setSelectedNegativeId(target?.caseId);
+                  setCaseState((previous) => ({
+                    filter: target?.caseId
+                      ? 'negative'
+                      : target?.stepRef
+                        ? 'positive'
+                        : previous.filter,
+                    ...(target?.stepRef && {
+                      selection: {
+                        storyId: id,
+                        stepRef: target.stepRef,
+                        ...(target.caseId && { caseId: target.caseId }),
+                      },
+                    }),
+                  }));
                   openArtifact('bruno');
                 }}
-                onOpenReview={(routeId, negativeId) => {
-                  setSelection({ routeId: routeId ?? null, focus: true });
-                  setActiveStoryId(null);
-                  setSelectedNegativeId(negativeId);
-                  openArtifact('bruno');
-                }}
+                onLocateStory={allowLocation ? onLocateStory : undefined}
                 onFocusEntity={revealEntity}
+                onDebugStep={
+                  onDebugStep &&
+                  ((id, intent) => onDebugStep(id, intent, 'openapi'))
+                }
+                acceptanceReceipts={receipts}
               />
             )}
           </TabsContent>
@@ -542,7 +699,11 @@ export function DeliverySheet<Finding extends PreflightFinding>({
               <IncrementalDiffPanel
                 analysis={analysis}
                 stale={!current}
-                onFocusEntity={revealEntity}
+                disabled={!allowLocation}
+                onFocusEntity={locateEntity}
+                onLocateStory={onLocateStory}
+                expanded={diffExpanded}
+                onExpandedChange={setDiffExpanded}
                 modelDiff={hub.modelDiff}
                 heading={<h2 className="font-semibold">会话增量变更</h2>}
               />
@@ -553,7 +714,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
               <>
                 <AcceptanceFrontierBanner
                   analysis={analysis}
-                  current={current}
+                  current={allowLocation}
                   onJumpToFrontier={onJumpToFrontier}
                 />
                 {standalone && (
@@ -561,10 +722,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                     variant="outline"
                     size="xs"
                     className="mx-2 mt-2 self-start"
-                    onClick={() => {
-                      setStoryFilter(standalone.id);
-                      openArtifact('openapi');
-                    }}
+                    onClick={() => openArtifact('openapi')}
                   >
                     返回故事与接口
                   </Button>
@@ -574,19 +732,56 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                   analysis={analysis}
                   storyId={activeStoryId}
                   standaloneTitle={standalone?.title}
-                  expanded={compiledExpanded}
+                  domainSteps={
+                    standalone?.type === 'domain_story'
+                      ? standalone.steps.map((step, index) => ({
+                          ref: canonicalStepRef(standalone.id, step.id),
+                          sequence: index + 1,
+                          routeId: `route.${step.operation}.${step.entityRef}`,
+                        }))
+                      : undefined
+                  }
+                  expanded={compiledExpanded ?? true}
                   onExpanded={setCompiledExpanded}
-                  onDebugStep={allowDebug ? onDebugStep : undefined}
+                  onSelectStory={selectAcceptanceFlow}
+                  caseState={caseState}
+                  onCaseStateChange={setCaseState}
+                  acceptanceReceipts={receipts}
+                  stale={!current}
+                  onDebugStep={
+                    allowDebug && onDebugStep
+                      ? (id, intent) => onDebugStep(id, intent, 'bruno')
+                      : undefined
+                  }
                 />
                 {!standalone && (
                   <FlowReviewWorkspace
                     analysis={analysis}
                     activeStoryId={activeStoryId}
-                    onSelectStory={setActiveStoryId}
+                    onSelectStory={selectAcceptanceFlow}
                     selectedRouteId={selection.routeId}
                     selectedStepRef={selection.stepRef}
                     selectedNegativeId={selectedNegativeId}
-                    onSelectNegative={setSelectedNegativeId}
+                    onSelectNegative={(id) => {
+                      setSelectedNegativeId(id);
+                      const item =
+                        selection.routeId &&
+                        analysis.preview.negativeDefenses[
+                          selection.routeId
+                        ]?.find(({ id: itemId }) => itemId === id);
+                      const source = item && caseSource(item);
+                      if (!id || !source) return;
+                      setCaseState({
+                        filter: 'negative',
+                        selection: {
+                          storyId: source.sourceFlowId,
+                          stepRef: source.sourceStepRef,
+                          caseId: id,
+                        },
+                      });
+                      setActiveStoryId(source.sourceFlowId);
+                      setCompiledExpanded(true);
+                    }}
                     filter={flowFilter}
                     onFilter={setFlowFilter}
                     mode={flowMode}
@@ -603,7 +798,6 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                     }
                     stale={!current}
                     onFocusEntity={revealEntity}
-                    onDebugStep={allowDebug ? onDebugStep : undefined}
                   />
                 )}
               </>
