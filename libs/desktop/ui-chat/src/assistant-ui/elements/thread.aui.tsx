@@ -9,6 +9,7 @@ import {
 import { File, getFileHref } from './file';
 import { Image } from './image';
 import { MarkdownText } from './markdown-text';
+import { useCopyToClipboard } from '../hooks/use-copy-to-clipboard';
 import {
   Reasoning,
   ReasoningContent,
@@ -39,6 +40,7 @@ import {
   type ToolCallMessagePart,
   type ToolCallMessagePartComponent,
   type ToolCallMessagePartProps,
+  useAui,
   useAuiState,
 } from '@assistant-ui/react';
 import {
@@ -667,7 +669,11 @@ const AssistantMessage: FC = () => {
                 );
               }
               case 'text':
-                return <MarkdownText />;
+                return (
+                  <div data-slot="answer-text">
+                    <MarkdownText />
+                  </div>
+                );
               case 'reasoning':
                 return <Reasoning {...part} />;
               case 'tool-call':
@@ -716,6 +722,57 @@ const AssistantMessage: FC = () => {
   );
 };
 
+const CopyAnswer: FC = () => {
+  const aui = useAui();
+  const { copyToClipboard, isCopied } = useCopyToClipboard();
+  const [manual, setManual] = useState('');
+  const available = useAuiState((s) =>
+    s.message.parts.some(
+      (part) => part.type === 'text' && part.text.length > 0,
+    ),
+  );
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        disabled={!available}
+        onClick={(event) => {
+          const root = event.currentTarget.closest('[data-role="assistant"]');
+          setManual('');
+          void copyToClipboard(aui.message.getCopyText(), () => {
+            const parts = root?.querySelectorAll('[data-slot="answer-text"]');
+            const selection = window.getSelection();
+            if (!selection || !parts?.length) {
+              setManual('复制失败，请手动选择回复。');
+              return;
+            }
+            const range = document.createRange();
+            range.setStartBefore(parts[0]!);
+            range.setEndAfter(parts[parts.length - 1]!);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            setManual('已选中回复，请手动复制。');
+          });
+        }}
+      >
+        {isCopied ? (
+          <CheckIcon aria-hidden className="size-3.5" />
+        ) : (
+          <CopyIcon aria-hidden className="size-3.5" />
+        )}
+        {isCopied ? '已复制' : '复制'}
+      </Button>
+      {manual && (
+        <span role="status" className="self-center text-xs">
+          {manual}
+        </span>
+      )}
+    </>
+  );
+};
+
 const AssistantActionBar: FC = () => {
   const { renderAssistantActionBarExtra, canReloadMessage } = useContext(
     ThreadComponentsContext,
@@ -728,17 +785,7 @@ const AssistantActionBar: FC = () => {
       autohide={extra ? 'never' : 'not-last'}
       className="aui-assistant-action-bar-root text-muted-foreground col-start-3 row-start-2 -ms-1 flex flex-wrap gap-1"
     >
-      <ActionBarPrimitive.Copy asChild>
-        <Button type="button" variant="ghost" size="xs">
-          <AuiIf condition={(s) => s.message.isCopied}>
-            <CheckIcon aria-hidden className="size-3.5" />
-          </AuiIf>
-          <AuiIf condition={(s) => !s.message.isCopied}>
-            <CopyIcon aria-hidden className="size-3.5" />
-          </AuiIf>
-          复制
-        </Button>
-      </ActionBarPrimitive.Copy>
+      <CopyAnswer />
       <AuiIf condition={(s) => s.thread.capabilities.feedback}>
         <ActionBarPrimitive.FeedbackPositive asChild>
           <Button

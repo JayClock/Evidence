@@ -29,6 +29,32 @@ const mount = (messages: ThreadMessageLike[]) =>
   );
 
 describe('Thread', () => {
+  it('copies only the answer and selects its rendered text if the clipboard refuses', async () => {
+    const writeText = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('denied'))
+      .mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    try {
+      mount([
+        { id: 'ask', role: 'user', content: '问题' },
+        { id: 'reply', role: 'assistant', content: '**答案**' },
+      ]);
+      const copy = screen.getByRole('button', { name: '复制' });
+      fireEvent.click(copy);
+      expect(await screen.findByText('已选中回复，请手动复制。')).toBeVisible();
+      expect(window.getSelection()?.toString()).toBe('答案');
+      expect(writeText).toHaveBeenCalledExactlyOnceWith('**答案**');
+      fireEvent.click(copy);
+      expect(
+        await screen.findByRole('button', { name: '已复制' }),
+      ).toBeVisible();
+      expect(screen.queryByText(/请手动复制/)).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('discloses tool details independently of their semantic status', () => {
     render(
       <ToolCardShell title="业务一致性检查 · 1 项阻塞" status="error">
