@@ -206,3 +206,38 @@ describe('useAgentConversation', () => {
     expect(result.current.running).toBe(false);
   });
 });
+
+it('retries the original receipt under a fresh turn id and keeps its composer scope', async () => {
+  const api = installDesktopApi();
+  const run = vi.fn(async () => ({ success: true as const }));
+  const { result } = renderHook(() =>
+    useAgentConversation(api.agent, root, run),
+  );
+  const focus = {
+    kind: 'canvas',
+    readOnly: true,
+    storyQuestion: {
+      origin: { sequence: 2, storyId: 'order', stepId: 'bill' },
+      flowId: 'journey',
+      revision: 4,
+    },
+  } as const;
+  await act(() =>
+    result.current.submit('付款依据？', focus, '', {
+      composerScope: 'journey/order/bill/2',
+    }),
+  );
+  const first = result.current.messages[0]!.id!;
+  await act(() => result.current.reload(first));
+  const retry = result.current.messages[2]!;
+  expect(retry.id).not.toEqual(first);
+  expect(retry.metadata?.custom?.composerScope).toBe('journey/order/bill/2');
+  expect(run).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      focus,
+      text: '付款依据？',
+      retryOfTurnId: first.slice(0, -5),
+    }),
+    expect.any(Function),
+  );
+});

@@ -77,3 +77,33 @@ it.each([
     ]);
   },
 );
+
+it('keeps empty canvas tasks separate from focus-bound anomaly work', () => {
+  const graph = createDomainGraph(createEmptyDomainModel());
+  expect(
+    canvasSuggestionsFor(graph, { kind: 'canvas' }, false).map(
+      ({ title }) => title,
+    ),
+  ).toEqual(['描述业务流程起草', '导入业务文档自动成图与故事']);
+  const tasks = canvasSuggestionsFor(
+    graph,
+    {
+      kind: 'what_if',
+      flowId: 'direct',
+      storyId: 'order',
+      stepId: 'pay',
+      entityId: 'receipt',
+      triggerKind: 'missing_proof',
+    },
+    false,
+  );
+  expect(tasks.map(({ title }) => title)).toEqual([
+    '补齐违约补救分支',
+    '质疑当前判定规则',
+    '探索违约与变化点',
+  ]);
+  for (const task of tasks) {
+    expect(task.focus).toBeUndefined();
+    expect(task.rehearsal).toBeUndefined();
+  }
+});
