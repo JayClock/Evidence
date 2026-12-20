@@ -26,7 +26,8 @@ function setup() {
       data: object = {},
       sessionId = 'window',
       taskId = 'one',
-    ) => send({ sessionId, type, taskId, data, revision: 1 }),
+      revision = 1,
+    ) => send({ sessionId, type, taskId, data, revision }),
   };
 }
 it('scopes events to the bound project and turn, keeps usage even without a live subscriber', async () => {
@@ -105,7 +106,7 @@ it('returns a discussion result only with its completed task and matching worksp
   const discussion = start();
   send('progress', { reviewProposal: proposal }, 'window', turnId);
   send('completed', { reviewProposal: proposal }, 'window', 'other-turn');
-  send('completed', { reviewProposal: proposal }, 'window', turnId);
+  send('completed', { reviewProposal: proposal }, 'window', turnId, 0);
   await expect(discussion).resolves.toEqual({
     success: true,
     reviewProposal: proposal,
@@ -113,7 +114,7 @@ it('returns a discussion result only with its completed task and matching worksp
 
   const stale = start();
   send('applied');
-  send('completed', { reviewProposal: proposal }, 'window', turnId);
+  send('completed', { reviewProposal: proposal }, 'window', turnId, 0);
   await expect(stale).resolves.toEqual({ success: true });
 
   const previewId = crypto.randomUUID();
@@ -124,4 +125,41 @@ it('returns a discussion result only with its completed task and matching worksp
     'agent.reviewDiscard',
     { previewId },
   );
+});
+
+it('only forwards questions for the accepted story source and active request', async () => {
+  const { client, send } = setup();
+  const origin = { storyId: 'order', stepId: 'bill', sequence: 2 };
+  const storyQuestion = { flowId: 'order', revision: 1, origin };
+  const source = { ...storyQuestion, source: origin };
+  const group = {
+    requestId: 'one',
+    revision: 1,
+    items: [{ topic: 'next', question: '下一步由谁付款？' }],
+  };
+  const run = () =>
+    client.api.prompt({
+      rootPath: '/test',
+      revision: 1,
+      turnId: 'one',
+      text: '下一步？',
+      focus: { kind: 'canvas', readOnly: true, storyQuestion },
+    });
+  const done = run();
+  send('completed', { storyAnswerSource: source, followUps: group });
+  await expect(done).resolves.toEqual({
+    success: true,
+    storyAnswerSource: source,
+    followUps: group,
+  });
+  for (const record of [
+    { followUps: group },
+    { storyAnswerSource: { ...source, flowId: 'other' }, followUps: group },
+    { storyAnswerSource: source, followUps: { ...group, requestId: 'other' } },
+    { storyAnswerSource: source, followUps: { ...group, revision: 0 } },
+  ]) {
+    const pending = run();
+    send('completed', record);
+    expect((await pending).followUps).toBeUndefined();
+  }
 });

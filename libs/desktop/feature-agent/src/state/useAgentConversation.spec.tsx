@@ -241,3 +241,37 @@ it('retries the original receipt under a fresh turn id and keeps its composer sc
     expect.any(Function),
   );
 });
+
+it('keeps verified questions on their assistant turn only and rejects reused request ids', async () => {
+  const api = installDesktopApi();
+  const { promise, resolve } = holdPrompt();
+  const { result } = renderHook(() =>
+    useAgentConversation(api.agent, root, () => promise),
+  );
+  const origin = { storyId: 'order', stepId: 'bill', sequence: 2 };
+  const storyQuestion = { flowId: 'order', revision: 1, origin };
+  const focus = { kind: 'canvas', readOnly: true, storyQuestion } as const;
+  let pending!: Promise<AgentPromptResult>;
+  act(() => {
+    pending = result.current.submit('谁付款？', focus);
+  });
+  const requestId = result.current.messages[1]!.id!;
+  const group = {
+    requestId,
+    revision: 1,
+    items: [{ topic: 'next' as const, question: '谁确认付款？' }],
+  };
+  await act(async () => {
+    resolve({
+      success: true,
+      storyAnswerSource: { ...storyQuestion, source: origin },
+      followUps: group,
+    });
+    await pending;
+  });
+  expect(result.current.followUps.get(requestId)).toEqual(group);
+  await act(() => result.current.submit('再次核对', focus));
+  expect(result.current.followUps.size).toBe(1);
+  act(() => result.current.reset());
+  expect(result.current.followUps.size).toBe(0);
+});

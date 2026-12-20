@@ -5,6 +5,7 @@ import type {
   AgentTurnFocus,
   EvidenceAgentApi,
   StoryAnswerSource,
+  FollowUps,
 } from '@evidence/desktop-contracts/agentIpc';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AgentTurnMessages } from './agentTurnMessages';
@@ -18,6 +19,7 @@ type Status = NonNullable<ThreadMessageLike['status']>;
 interface Transcript {
   messages: readonly ThreadMessageLike[];
   focusByMessageId: ReadonlyMap<string, AgentTurnFocus>;
+  followUps: ReadonlyMap<string, FollowUps>;
   storyAnswerSources: ReadonlyMap<string, StoryAnswerSource>;
 }
 
@@ -25,6 +27,7 @@ const emptyTranscript: Transcript = {
   messages: [],
   focusByMessageId: new Map(),
   storyAnswerSources: new Map(),
+  followUps: new Map(),
 };
 
 /** One in-flight IPC turn per editor, with its original canvas focus. */
@@ -179,6 +182,25 @@ export const useAgentConversation = (
         discardPreview();
       if (settled.interrupted) return { success: false, error: '本轮已取消。' };
       if (!result.success) return result;
+      const group = result.followUps;
+      if (
+        error === null &&
+        group?.requestId === turn.id &&
+        focus?.kind === 'canvas' &&
+        focus.readOnly &&
+        ((focus.storyQuestion &&
+          result.storyAnswerSource?.revision === group.revision &&
+          focus.storyQuestion.revision === group.revision) ||
+          (focus.reviewDiscussion &&
+            result.reviewProposal?.requestId === turn.id &&
+            result.reviewProposal.revision === group.revision &&
+            focus.reviewDiscussion.revision === group.revision))
+      ) {
+        setTranscript((current) => ({
+          ...current,
+          followUps: new Map(current.followUps).set(turn.id, group),
+        }));
+      }
       if (error === null && result.storyAnswerSource) {
         const source = result.storyAnswerSource;
         setTranscript((current) => ({

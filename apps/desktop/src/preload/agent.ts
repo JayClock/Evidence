@@ -95,6 +95,7 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
         candidate.sequence === turn.discussion.sequence &&
         candidate.requestId === turn.id &&
         candidate.rootPath === rootPath &&
+        candidate.revision === message.revision &&
         candidate.revision === turn.revision &&
         current.revision <= candidate.revision
           ? candidate
@@ -116,8 +117,21 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
         source.origin.fieldName === question.origin.fieldName
           ? source
           : undefined;
+      const group = data.followUps as AgentPromptResult['followUps'];
+      const followUps =
+        group &&
+        group.requestId === turn.id &&
+        group.revision === message.revision &&
+        (storyAnswerSource ||
+          (proposal &&
+            !proposal.preview &&
+            (proposal.suggestion.kind === 'explain' ||
+              proposal.suggestion.kind === 'clarify')))
+          ? group
+          : undefined;
       settle({
         success: true,
+        ...(followUps && { followUps }),
         ...(storyAnswerSource && { storyAnswerSource }),
         ...(proposal && { reviewProposal: proposal }),
         ...((proofOutcome === 'unchanged' ||

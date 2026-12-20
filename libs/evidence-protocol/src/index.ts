@@ -1,12 +1,13 @@
 import {
   AgentTurnFocusSchema,
   CanvasSelectionSchema,
+  FollowUpsSchema,
   ReviewProposalSchema,
   StoryAnswerSourceSchema,
 } from './agent.js';
 import { z } from 'zod';
 
-export const VERSION = { major: 1, minor: 1 } as const;
+export const VERSION = { major: 1, minor: 2 } as const;
 export const MAX_FRAME_BYTES = 4 * 1024 * 1024;
 const id = z
   .string()
@@ -304,6 +305,19 @@ export const event = z
     }),
   })
   .refine(({ params: { type, data, taskId, revision } }) => {
+    if ('followUps' in data) {
+      const group = FollowUpsSchema.safeParse(data.followUps);
+      if (
+        type !== 'completed' ||
+        !group.success ||
+        group.data.requestId !== taskId ||
+        group.data.revision !== revision ||
+        'storyAnswerSource' in data === 'reviewProposal' in data ||
+        'proofOutcome' in data ||
+        'checkpointId' in data
+      )
+        return false;
+    }
     if ('storyAnswerSource' in data) {
       const source = StoryAnswerSourceSchema.safeParse(data.storyAnswerSource);
       if (
@@ -319,6 +333,9 @@ export const event = z
       if (
         type !== 'completed' ||
         !proposal.success ||
+        ('followUps' in data &&
+          (proposal.data.preview ||
+            !['clarify', 'explain'].includes(proposal.data.suggestion.kind))) ||
         proposal.data.requestId !== taskId ||
         proposal.data.revision !== revision
       )

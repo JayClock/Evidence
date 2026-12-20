@@ -99,6 +99,44 @@ const storyReceiptRef = z.strictObject({
   stepId: StoryStepIdSchema,
   fieldName: z.string().min(1).max(256).optional(),
 });
+// Model output is display text only. Turn identity is attached by the host.
+export const FollowUpQuestionSchema = z.strictObject({
+  topic: z.enum([
+    'source',
+    'rule',
+    'next',
+    'what_if',
+    'contract',
+    'evidence',
+    'clarify',
+  ]),
+  question: z
+    .string()
+    .refine((value) => !/[\p{C}\p{Zl}\p{Zp}]/u.test(value))
+    .trim()
+    .refine(
+      (value) =>
+        value.length > 0 &&
+        Array.from(value).length <= 64 &&
+        !/[<>[\]{}*_~#|\x60\\]|(?:[a-z][a-z\d+.-]*:\/\/|www\.|(?:mailto|data|javascript):|[\p{L}\d-]+\.[a-z]{2,}\b)/iu.test(
+          value.normalize('NFKC'),
+        ),
+    ),
+});
+export type FollowUpQuestion = z.infer<typeof FollowUpQuestionSchema>;
+export const FollowUpsSchema = z.strictObject({
+  requestId: z.string().min(1).max(512),
+  revision: z.int().nonnegative(),
+  items: z.array(FollowUpQuestionSchema).min(1).max(3),
+});
+export type FollowUps = z.infer<typeof FollowUpsSchema>;
+export const questionKey = (value: string) =>
+  value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\s+/gu, '')
+    .replace(/[\p{P}]+$/u, '');
+
 const storyQuestion = z.strictObject({
   flowId: DomainIdSchema,
   origin: storyReceiptRef,
@@ -115,6 +153,7 @@ export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
     .object({
       kind: z.literal('canvas'),
       storyQuestion: storyQuestion.optional(),
+      previousStoryTurnId: z.uuid().optional(),
       storyReviewFocus: storyReviewFocus.optional(),
       reviewRequest: StoryReviewRequestSchema.optional(),
       reviewDiscussion: ReviewDiscussionSchema.optional(),
@@ -125,6 +164,7 @@ export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
     .strict()
     .refine(
       (focus) =>
+        (!focus.previousStoryTurnId || !!focus.storyQuestion) &&
         (!focus.storyQuestion ||
           (focus.readOnly === true &&
             !focus.reviewDiscussion &&

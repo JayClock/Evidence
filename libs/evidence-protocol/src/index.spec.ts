@@ -219,3 +219,84 @@ it('binds a validated review proposal to the completed task and revision', () =>
   expect(accepts({ ...proposal, requestId: 'previous' })).toBe(false);
   expect(accepts({ ...proposal, suggestion: {} })).toBe(false);
 });
+
+it('accepts questions only on one verified completion of the same task and revision', () => {
+  const origin = { storyId: 'order', stepId: 'pay', sequence: 2 };
+  const storyAnswerSource = {
+    flowId: 'order',
+    revision: 1,
+    origin,
+    source: origin,
+  };
+  const reviewProposal = {
+    rootPath: '/test',
+    requestId: 'turn',
+    revision: 1,
+    target: { kind: 'step', storyId: 'order', stepId: 'pay' },
+    original: '36',
+    suggestion: {
+      kind: 'clarify',
+      known: [],
+      unresolved: ['单位'],
+      question: '单位是什么？',
+    },
+    sources: [],
+  };
+  const item = { topic: 'source', question: '付款依据是什么？' };
+  const followUps = { requestId: 'turn', revision: 1, items: [item] };
+  const accepts = (data: unknown, type = 'completed') =>
+    event.safeParse({
+      jsonrpc: '2.0',
+      method: 'event',
+      params: {
+        sessionId: 's',
+        taskId: 'turn',
+        revision: 1,
+        seq: 1,
+        type,
+        data,
+      },
+    }).success;
+  expect(accepts({ storyAnswerSource, followUps })).toBe(true);
+  expect(accepts({ reviewProposal, followUps })).toBe(true);
+  expect(accepts({ storyAnswerSource })).toBe(true);
+  for (const type of ['progress', 'failed', 'cancelled', 'approval'])
+    expect(accepts({ storyAnswerSource, followUps }, type)).toBe(false);
+  for (const invalid of [
+    { followUps },
+    { reviewProposal, storyAnswerSource, followUps },
+    { storyAnswerSource, followUps, checkpointId: 'write' },
+    {
+      reviewProposal: { ...reviewProposal, suggestion: { kind: 'note' } },
+      followUps,
+    },
+  ])
+    expect(accepts(invalid)).toBe(false);
+  for (const patch of [
+    { requestId: 'other' },
+    { revision: 0 },
+    { items: [] },
+    { items: Array(4).fill(item) },
+    { items: [{ ...item, command: 'approve' }] },
+    { items: [{ ...item, topic: 'approve' }] },
+    ...[
+      'a\nb',
+      'https://example.org',
+      '<button>',
+      '**bold**',
+      '甲'.repeat(65),
+    ].map((question) => ({ items: [{ ...item, question }] })),
+  ])
+    expect(
+      accepts({ storyAnswerSource, followUps: { ...followUps, ...patch } }),
+    ).toBe(false);
+  expect(
+    accepts({
+      storyAnswerSource,
+      followUps: {
+        ...followUps,
+        items: [{ ...item, question: '𠮷'.repeat(64) }],
+      },
+    }),
+  ).toBe(true);
+});
