@@ -162,6 +162,8 @@ export const StorySceneSheet = ({
       ? matchingTime
       : undefined;
   const timeFieldName = timingField?.name ?? 'asOf';
+  const timeSelected =
+    selectedField === timeFieldName || selectedField === 'asOf';
   const timeText = [timing.displayDate, timing.relativeTime]
     .filter(Boolean)
     .join(' · ');
@@ -330,11 +332,7 @@ export const StorySceneSheet = ({
                 data-story-field={timeFieldName}
                 data-story-field-alias={timingField ? 'asOf' : undefined}
                 tabIndex={-1}
-                aria-current={
-                  selectedField === timeFieldName || selectedField === 'asOf'
-                    ? 'true'
-                    : undefined
-                }
+                aria-current={timeSelected || undefined}
                 className="ms-auto text-muted-foreground tabular-nums"
               >
                 {onSelectField ? (
@@ -348,7 +346,7 @@ export const StorySceneSheet = ({
                         ? `${timingField.label} ${timeText}`
                         : undefined
                     }
-                    aria-pressed={selectedField === timeFieldName}
+                    aria-pressed={timeSelected}
                     onClick={() => onSelectField(timeFieldName)}
                   >
                     <time dateTime={timing.rawIso}>{timeText}</time>

@@ -411,7 +411,7 @@ export const EditorAiComposer = ({
                 size="xs"
                 variant="outline"
                 title={source.label}
-                className="min-w-0"
+                className="min-w-0 max-w-full"
                 onClick={() => go('receipt')}
               >
                 <FileText aria-hidden />{' '}
