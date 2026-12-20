@@ -89,7 +89,7 @@ export const useEditorSurfaces = (
     const successor = modalSuccessor.current;
     if (successor?.surface === surface) modalSuccessor.current = undefined;
     const origin = origins.current[surface];
-    delete origins.current[surface];
+    if (successor?.surface !== surface) delete origins.current[surface];
     const fallbackSelector =
       surface === 'chain' ? chainFallback.current : undefined;
     if (surface === 'chain') chainFallback.current = undefined;
@@ -172,18 +172,24 @@ export const useEditorSurfaces = (
     },
     [chainDebugOpen, closeDelivery, rememberFocus, showEngineering],
   );
-  const openLedger = useCallback(() => {
-    rememberFocus('ledger');
+  const restoreLedger = useCallback(() => {
     closeDelivery();
     setLedgerOpen(true);
-  }, [closeDelivery, rememberFocus]);
+  }, [closeDelivery]);
+  const openLedger = useCallback(() => {
+    rememberFocus('ledger');
+    restoreLedger();
+  }, [restoreLedger, rememberFocus]);
   const { showDelivery: showDeliverySheet } = lens;
   const [deliveryCheckRequest, requestDeliveryCheck] = useState(0);
-  const showDeliveryWorkspace = useCallback(() => {
-    rememberFocus('delivery');
+  const restoreDelivery = useCallback(() => {
     setLedgerOpen(false);
     showDeliverySheet();
-  }, [rememberFocus, showDeliverySheet]);
+  }, [showDeliverySheet]);
+  const showDeliveryWorkspace = useCallback(() => {
+    rememberFocus('delivery');
+    restoreDelivery();
+  }, [rememberFocus, restoreDelivery]);
   const showDelivery = useCallback(() => {
     requestDeliveryCheck((request) => request + 1);
     showDeliveryWorkspace();
@@ -409,6 +415,8 @@ export const useEditorSurfaces = (
     ...lens,
     showDelivery,
     showDeliveryWorkspace,
+    restoreDelivery,
+    restoreLedger,
     deliveryCheckRequest,
     toggleDelivery,
     chainDebugOpen,
@@ -433,6 +441,15 @@ export const useEditorSurfaces = (
     canMoveDomainForward: domainHistory.current.future.length > 0,
     selectDomainStep,
     openDomain,
+    restoreStage: (stage: Exclude<StoryStageView, { kind: 'story' }>) => {
+      setStageView(stage);
+      if (stage.kind === 'domain_zoom') session.select(stage.contextRef);
+    },
+    selectDomainStory: (domainStoryId?: string) => {
+      if (!domainFocus) return;
+      setStageView({ ...domainFocus, domainStoryId, stepRef: undefined });
+      session.select(domainFocus.contextRef);
+    },
     exitDomain,
     selectedScope,
     setSelectedScope,

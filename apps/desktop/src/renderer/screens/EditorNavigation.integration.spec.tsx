@@ -40,6 +40,76 @@ describe('EditorScreen stage navigation', () => {
     Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
   });
 
+  it('opens permissions only for the chosen read story without changing roles', async () => {
+    const model = createReadyChainStoryFixture();
+    const api = readyProject(model);
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    const reads = within(
+      await screen.findByRole('region', { name: '查阅故事' }),
+    );
+    const title = model.readStories[0]!.title;
+    fireEvent.keyDown(
+      reads.getByRole('button', { name: title + ' · 故事工具' }),
+      { key: 'Enter' },
+    );
+    const menu = within(await screen.findByRole('menu'));
+    expect(menu.getAllByRole('menuitem')).toHaveLength(1);
+    fireEvent.click(menu.getByRole('menuitem', { name: '查阅权限' }));
+    const panel = within(
+      await screen.findByRole('dialog', { name: '查阅权限' }),
+    );
+    expect(panel.getByRole('heading', { name: title })).toBeVisible();
+    expect(panel.queryByRole('checkbox')).toBeNull();
+    const edit = await panel.findAllByRole('button', {
+      name: '在交付中心编辑权限',
+    });
+    fireEvent.click(edit[0]!);
+    const delivery = within(
+      await screen.findByRole('dialog', { name: '交付中心' }),
+    );
+    expect(
+      await delivery.findByRole('group', { name: /查阅权限 ·/ }),
+    ).toBeVisible();
+    expect(delivery.queryByText('指定的契约目标已失效。')).toBeNull();
+    expect(api.calls.persistence).toHaveLength(0);
+    expect(api.calls.prompt).toHaveLength(0);
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('returns from a receipt source to the same field without writing or invoking HTTP', async () => {
+    const api = readyProject(createReadyChainStoryFixture());
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    await screen.findByRole('region', { name: '业务故事' });
+    await selectStoryTool('字段审阅');
+    const fields = within(
+      await screen.findByRole('dialog', { name: '字段审阅' }),
+    );
+    const field = fields.getAllByRole('button', { name: /^审阅字段 / })[0]!;
+    const name = field.getAttribute('aria-label')!;
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: '查看字段来源' }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: '返回字段审阅' }),
+    );
+    const restored = await screen.findByRole('button', { name });
+    await waitFor(() => expect(restored).toHaveFocus());
+    expect(restored).toHaveAttribute('aria-current', 'true');
+    expect(api.calls.persistence).toHaveLength(0);
+    expect(api.calls.prompt).toHaveLength(0);
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
   it('T1 opens the story tools from one contextual menu and restores focus', async () => {
     const model = createReadyChainStoryFixture();
     const api = readyProject(model);
@@ -57,7 +127,24 @@ describe('EditorScreen stage navigation', () => {
     const menu = await screen.findByRole('menu');
     expect(menu).toHaveTextContent(model.stories[0]!.title);
     expect(menu).toHaveTextContent('第 1 步');
-    expect(within(menu).getAllByRole('menuitem')).toHaveLength(9);
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.querySelector('[id$="-label"]')?.textContent),
+    ).toEqual([
+      '核对本步',
+      '审阅记录',
+      '修改意见',
+      '字段审阅',
+      '双例同屏对照',
+      '聚合生命周期',
+      '假设违约或超时',
+      '交付诊断',
+      '链式联调',
+      '交付中心',
+      '实体总台账',
+      '快速命令',
+    ]);
     fireEvent.keyDown(menu, { key: 'Escape' });
     await waitFor(() => expect(trigger).toHaveFocus());
 
@@ -251,20 +338,36 @@ describe('EditorScreen stage navigation', () => {
     const comparison = within(
       await screen.findByRole('region', { name: '双例同屏对照' }),
     );
-    const direct = (await comparison.findAllByText(/15\.00/)).find(
-      (node) =>
-        node.closest('div')?.querySelector('h3')?.textContent === '直接签约',
+    const field = (title: string, name: string) =>
+      comparison.findByRole('button', {
+        name: title + ' · ' + name + ' · 查看字段',
+      });
+    expect(await field('直接签约', '订购数量')).toHaveTextContent('3');
+    const quotedRow = await comparison.findByRole('button', {
+      name: /单侧步骤.*商品订单合同.*经询价报价签约/,
+    });
+    if (quotedRow.getAttribute('aria-expanded') === 'false')
+      fireEvent.click(quotedRow);
+    expect(await field('经询价报价签约', '订购数量')).toHaveTextContent('12');
+    expect(await field('直接签约', '每件单价')).toHaveTextContent('15.00');
+    const price = await field('经询价报价签约', '每件单价');
+    expect(price).toHaveTextContent('12.50');
+    fireEvent.click(price);
+    expect(
+      await screen.findByRole('heading', { name: '经询价报价签约' }),
+    ).toBeVisible();
+    fireEvent.click(
+      await screen.findByRole('button', { name: '返回双例同屏对照' }),
     );
-    expect(direct?.parentElement).toHaveTextContent(/数量.*3/);
-    const quoted = comparison
-      .getAllByText(/12\.50/)
-      .find(
-        (node) =>
-          node.closest('div')?.querySelector('h3')?.textContent ===
-          '经询价报价签约',
-      );
-    expect(quoted?.parentElement).toHaveTextContent(/数量.*12/);
-    fireEvent.click(comparison.getByRole('button', { name: '复用履约' }));
+    const returned = within(
+      await screen.findByRole('region', { name: '双例同屏对照' }),
+    );
+    expect(
+      await returned.findByRole('button', {
+        name: '经询价报价签约 · 每件单价 · 查看字段',
+      }),
+    ).toBeVisible();
+    fireEvent.click(returned.getByRole('button', { name: '复用履约' }));
     const input = screen.getByRole('textbox', { name: '业务场景' });
     expect((input as HTMLTextAreaElement).value).toContain(
       '对照例：经询价报价签约',
@@ -944,7 +1047,9 @@ describe('EditorScreen stage navigation', () => {
     await waitFor(() =>
       expect(readingStep()).toHaveAttribute('data-story-step', '2'),
     );
-    fireEvent.keyDown(window, { key: '1', metaKey: true });
+    fireEvent.click(
+      await screen.findByRole('button', { name: '返回实体总台账' }),
+    );
     expect(
       await screen.findByRole('searchbox', { name: '筛选业务对象' }),
     ).toHaveValue(party.label);
@@ -972,5 +1077,11 @@ describe('EditorScreen stage navigation', () => {
       expect(agreement).toHaveAttribute('aria-pressed', 'true');
       expect(agreement).toHaveFocus();
     });
+    fireEvent.click(
+      await screen.findByRole('button', { name: '返回实体总台账' }),
+    );
+    expect(
+      await screen.findByRole('dialog', { name: '实体总台账' }),
+    ).toBeVisible();
   });
 });

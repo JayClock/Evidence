@@ -39,6 +39,7 @@ import {
   readyProject,
   selectCanvasFlow,
   selectStoryTool,
+  selectWorkbenchTab,
 } from '../../../tests/editorScreenFixture';
 
 async function showEntireStory() {
@@ -641,7 +642,18 @@ describe('Editor playback', () => {
       'aria-current',
       'step',
     );
-    fireEvent.click(chain.getByRole('button', { name: '关闭' }));
+    fireEvent.click(chain.getByRole('button', { name: '返回交付诊断' }));
+    const restored = await screen.findByRole('region', {
+      name: '当前流程交付诊断',
+    });
+    expect(restored).toHaveTextContent('第 2 步');
+    expect(invoke).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: '交付中心' })).getByRole(
+        'button',
+        { name: '关闭' },
+      ),
+    );
     await waitFor(() => expect(tools).toHaveFocus());
   });
 
@@ -1402,6 +1414,53 @@ describe('Editor playback', () => {
     );
   });
 
+  it('opens the selected domain acceptance step and returns without running a request', async () => {
+    const model = createCatalogModel();
+    const api = readyProject(model);
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/catalog" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: 'e', metaKey: true });
+    const delivery = within(
+      await screen.findByRole('dialog', { name: '交付中心' }),
+    );
+    selectWorkbenchTab('Bruno 黑盒验收');
+    const section = await delivery.findByText(/^Bruno 验收用例 ·/);
+    if (!section.closest('details')?.open) fireEvent.click(section);
+    chooseOption(
+      await delivery.findByRole('combobox', { name: '验收流程' }),
+      'publish',
+    );
+    const cases = within(
+      await delivery.findByRole('list', { name: '验收用例' }),
+    );
+    fireEvent.click(
+      cases.getByRole('button', { name: /第 2 步 · publish#add/ }),
+    );
+    fireEvent.click(delivery.getByRole('button', { name: '打开联调' }));
+    const drawer = within(
+      await screen.findByRole('dialog', { name: '链式联调' }),
+    );
+    expect(
+      drawer.getByRole('combobox', { name: '联调步骤' }),
+    ).toHaveTextContent(/^02 ·/);
+    fireEvent.click(drawer.getByRole('button', { name: '返回 Bruno 验收' }));
+    expect(
+      await screen.findByRole('button', {
+        name: /第 2 步 · publish#add/,
+        pressed: true,
+      }),
+    ).toBeVisible();
+    expect(invoke).not.toHaveBeenCalled();
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
   it('zooms from a fulfillment step to the supporting aggregate and restores the story cursor', async () => {
     const model = createDesktopStoryFixture();
     const support = createCatalogModel();
@@ -1489,18 +1548,26 @@ describe('Editor playback', () => {
     expect(comparison.getByRole('combobox')).toHaveTextContent(
       alternative.title,
     );
-    expect((await comparison.findAllByText('共享履约'))[0]).toBeVisible();
-    expect(comparison.getByText('变化点')).toBeVisible();
+    expect(
+      await comparison.findByRole('radio', { name: '单侧步骤 1' }),
+    ).toBeVisible();
+    const rows = comparison.getAllByRole('article');
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      const toggle = row.querySelector<HTMLElement>(
+        '[data-variation-row-toggle]',
+      )!;
+      if (toggle.getAttribute('aria-expanded') === 'false')
+        fireEvent.click(toggle);
+    }
     const unmatched = comparison.getByText('无对应步骤').parentElement!;
     expect(
-      within(unmatched).queryByRole('button', { name: '查看这一步' }),
+      within(unmatched).queryByRole('button', { name: /查看这一步/ }),
     ).toBeNull();
-    const exampleSteps = comparison.getAllByRole('heading', {
-      name: alternative.title,
-    });
-    const secondExample = exampleSteps[1]!.parentElement!;
     fireEvent.click(
-      within(secondExample).getByRole('button', { name: '查看这一步' }),
+      within(rows[1]!).getByRole('button', {
+        name: alternative.title + ' · 查看这一步',
+      }),
     );
     expect(
       await screen.findByRole('heading', { name: alternative.title }),
@@ -1509,7 +1576,7 @@ describe('Editor playback', () => {
       '02 / 02',
     );
     fireEvent.click(
-      await screen.findByRole('button', { name: '返回双例对照' }),
+      await screen.findByRole('button', { name: '返回双例同屏对照' }),
     );
     expect(
       await screen.findByRole('region', { name: '双例同屏对照' }),

@@ -77,6 +77,7 @@ describe('EditorScreen', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
 
+    await screen.findAllByRole('article', { name: '业务单据' });
     const pending = { name: /待确认/ };
     expect(
       within(screen.getByRole('banner', { name: '工作台顶栏' })).queryByRole(
@@ -574,12 +575,20 @@ describe('EditorScreen', () => {
 
   it('returns from delivery and dispatches a global acceptance intent', async () => {
     const api = readyProject();
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     openDeliveryFromToolbar();
     selectWorkbenchTab('Bruno 黑盒验收');
     const hub = within(screen.getByRole('dialog', { name: '交付中心' }));
-    fireEvent.click(hub.getByRole('button', { name: 'AI 生成验收场景' }));
+    fireEvent.click(
+      await hub.findByRole('button', { name: 'AI 生成验收场景' }),
+    );
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(
       screen.getByRole('radio', { name: '业务视角', checked: true }),
@@ -1092,6 +1101,7 @@ describe('EditorScreen', () => {
       },
     };
     const caseId = defense.id;
+    let compiledRequest: { method: string; path: string } | undefined;
     const receipt: CallReceipt = {
       id: 'demo/1',
       flow: story.id,
@@ -1135,39 +1145,40 @@ describe('EditorScreen', () => {
       ],
       caseReceipts: {},
     };
-    api.chainDebug.startSession = vi.fn(async () => snapshot);
+    const currentSnapshot = () => ({
+      ...snapshot,
+      steps: snapshot.steps.map((step) => ({
+        ...step,
+        path: compiledRequest?.path ?? step.path,
+      })),
+    });
+    api.chainDebug.startSession = vi.fn(async () => currentSnapshot());
     api.chainDebug.stopSession = vi.fn(async () => undefined);
-    api.chainDebug.resetSession = vi.fn(async () => snapshot);
+    api.chainDebug.resetSession = vi.fn(async () => currentSnapshot());
+    const negativeReceipt = {
+      ...receipt,
+      flow: caseId,
+      status: 500,
+      expectedStatus: 403,
+      passed: false,
+    };
     api.chainDebug.invoke = vi.fn(async (input) =>
       input.caseId
         ? {
-            receipt: {
-              ...receipt,
-              status: 500,
-              expectedStatus: 403,
-              passed: false,
-            },
+            receipt: negativeReceipt,
             snapshot: {
-              ...snapshot,
-              caseReceipts: {
-                [caseId]: {
-                  ...receipt,
-                  status: 500,
-                  expectedStatus: 403,
-                  passed: false,
-                },
-              },
+              ...currentSnapshot(),
+              caseReceipts: { [caseId]: negativeReceipt },
             },
           }
         : {
             receipt,
             snapshot: {
-              ...snapshot,
-              steps: [{ ...snapshot.steps[0]!, receipt }],
+              ...currentSnapshot(),
+              steps: [{ ...currentSnapshot().steps[0]!, receipt }],
             },
           },
     );
-    let compiledRequest: { method: string; path: string } | undefined;
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => {
         const analysis = await livePreviewOf(input);
@@ -1181,7 +1192,7 @@ describe('EditorScreen', () => {
             reviewRoutes: [
               ...analysis.reviewRoutes.filter(({ id }) => id !== routeId),
               reviewRoute(routeId, 'request', {
-                path: '/requests',
+                path: compiledRequest?.path ?? '/requests',
                 summary: '提交交付请求',
                 allowedPartyRoleRefs: [request.actorRef],
                 allowedCallbackRoleRefs: [story.steps[2]!.actorRef],
@@ -1336,19 +1347,17 @@ describe('EditorScreen', () => {
     selectWorkbenchTab('Bruno 黑盒验收');
     const pane = within(delivery);
     expect(compiledRequest).toBeDefined();
-    fireEvent.click(pane.getByText(/^Bruno 已编译验收步骤/));
-    const compiledStory = await pane.findByRole('heading', {
-      name: story.title,
-    });
-    const requestRow = within(compiledStory.closest('li')!).getByText(
+    const acceptanceList = () =>
+      within(screen.getByRole('list', { name: '验收用例' }));
+    const section = pane.getByText(/^Bruno 验收用例 ·/);
+    if (!section.closest('details')?.open) fireEvent.click(section);
+    fireEvent.click(await pane.findByRole('radio', { name: /^正向 ·/ }));
+    chooseOption(pane.getByRole('combobox', { name: '验收流程' }), story.title);
+    const requestRow = acceptanceList().getByText(
       `${compiledRequest!.method} ${compiledRequest!.path}`,
-      { selector: 'summary > code' },
     );
-    const requestDetails = requestRow.closest('details')!;
     fireEvent.click(requestRow);
-    fireEvent.click(
-      within(requestDetails).getByRole('button', { name: '打开此步联调' }),
-    );
+    fireEvent.click(pane.getByRole('button', { name: '打开联调' }));
     const positive = within(
       await screen.findByRole('dialog', { name: '链式联调' }),
     );
@@ -1360,15 +1369,11 @@ describe('EditorScreen', () => {
     const restored = within(
       await screen.findByRole('dialog', { name: '交付中心' }),
     );
-    fireEvent.click(
-      await restored.findByRole('button', { name: /提交交付请求.*POST/ }),
-    );
-    const inspector = within(
-      restored.getByRole('region', { name: '契约边界审核' }),
-    );
+    fireEvent.click(restored.getByRole('radio', { name: /^反例 ·/ }));
     const negative = { name: /无权角色尝试调用/ };
-    fireEvent.click(inspector.getByRole('button', negative));
-    fireEvent.click(inspector.getByRole('button', { name: /复测反例/ }));
+    fireEvent.click(acceptanceList().getByRole('button', negative));
+    fireEvent.click(restored.getByRole('button', { name: '查看详情' }));
+    fireEvent.click(restored.getByRole('button', { name: '打开联调' }));
     const reopened = within(
       await screen.findByRole('dialog', { name: '链式联调' }),
     );
@@ -1392,10 +1397,16 @@ describe('EditorScreen', () => {
     expect(
       returned.getByRole('tab', { name: 'Bruno 黑盒验收', selected: true }),
     ).toBeVisible();
-    expect(returned.getByRole('button', negative)).toHaveAttribute(
+    expect(acceptanceList().getByRole('button', negative)).toHaveAttribute(
       'aria-pressed',
       'true',
     );
+    expect(returned.getByRole('radio', { name: /^反例 ·/ })).toBeChecked();
+    expect(returned.getByLabelText('预期 ProblemDetails')).toBeVisible();
+    expect(
+      returned.getByRole('region', { name: '本次联调' }),
+    ).toHaveTextContent('失败 · HTTP 500');
+    expect(api.chainDebug.invoke).toHaveBeenCalledTimes(runCount + 1);
   });
 
   it.each([
@@ -2359,7 +2370,11 @@ describe('EditorScreen', () => {
     expect(
       within(hub).getByRole('combobox', { name: '上下文边界' }),
     ).toBeVisible();
-    expect(within(hub).getAllByRole('tab')).toHaveLength(3);
+    expect(
+      within(
+        within(hub).getByRole('tablist', { name: '交付视图' }),
+      ).getAllByRole('tab'),
+    ).toHaveLength(3);
     expect(
       within(hub).getByRole('button', { name: '复制 OpenAPI' }),
     ).toBeEnabled();
@@ -2482,6 +2497,12 @@ describe('EditorScreen sensors', () => {
 
   it('shows the persisted verdict, opens the drawer and jumps to the finding', async () => {
     const api = readyProject();
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
     const report = healthyReport({
       passed: false,
       blockCount: 1,
@@ -2524,7 +2545,7 @@ describe('EditorScreen sensors', () => {
     ).toHaveTextContent('采购协议缺少确认端');
 
     fireEvent.click(
-      within(screen.getByRole('region', { name: '阻断交付' })).getByRole(
+      await within(screen.getByRole('region', { name: '阻断交付' })).findByRole(
         'button',
         { name: '在工程视角定位' },
       ),

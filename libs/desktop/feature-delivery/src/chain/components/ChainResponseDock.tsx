@@ -250,7 +250,7 @@ export function ChainResponseDock({
         <TabsList
           variant="underline"
           aria-label="响应"
-          className="min-w-0 gap-2 overflow-x-auto border-0 [&>[role=tab]]:h-[35px] [&>[role=tab]]:shrink-0 [&>[role=tab]]:px-1 [&>[role=tab]]:text-xs [&>[data-state=active]]:font-semibold"
+          className="min-w-0 shrink gap-2 overflow-x-auto border-0 [&>[role=tab]]:h-[35px] [&>[role=tab]]:shrink-0 [&>[role=tab]]:px-1 [&>[role=tab]]:text-xs [&>[data-state=active]]:font-semibold"
         >
           <TabsTrigger value="body">响应体</TabsTrigger>
           <TabsTrigger value="assertions">

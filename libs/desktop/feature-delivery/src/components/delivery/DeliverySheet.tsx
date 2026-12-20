@@ -351,15 +351,13 @@ export function DeliverySheet<Finding extends PreflightFinding>({
       openTarget.stepRef ||
       openTarget.caseId
     ) {
+      const standaloneStory =
+        model?.readStories.some(({ id }) => id === openTarget.storyId) ||
+        model?.domainStories?.some(({ id }) => id === openTarget.storyId);
       const mode = openTarget.caseId
         ? 'negative'
-        : openTarget.stepRef ||
-            (openTarget.storyId &&
-              !openTarget.routeId &&
-              !model?.readStories.some(({ id }) => id === openTarget.storyId) &&
-              !model?.domainStories?.some(
-                ({ id }) => id === openTarget.storyId,
-              ))
+        : !standaloneStory &&
+            (openTarget.stepRef || (openTarget.storyId && !openTarget.routeId))
           ? 'stories'
           : 'routes';
       setContractMode(mode);

@@ -112,7 +112,7 @@ export function ChainStepDrawer({
   onRehearsalPrefix,
   onOpenCentralContract,
   onDiagnostics,
-  onReturnToBruno,
+  returnAction,
   deliveryError,
   opening,
   openingVersion,
@@ -141,7 +141,7 @@ export function ChainStepDrawer({
   onRehearsalPrefix?: ChainGuidance['onRehearsalPrefix'];
   onOpenCentralContract?: () => void;
   onDiagnostics?: (ref: string) => void;
-  onReturnToBruno?: () => void;
+  returnAction?: { label: string; run: () => void };
   deliveryError?: string | null;
   opening?: ChainStepOpenIntent;
   openingVersion?: number;
@@ -261,19 +261,19 @@ export function ChainStepDrawer({
       onKeyDown={onKeyDown}
       className="flex min-h-0 min-w-0 flex-1 flex-col text-xs"
     >
-      <header className="flex min-h-[46px] shrink-0 items-center gap-2 border-b border-border px-4 pr-12">
+      <header className="flex min-h-[46px] shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2 pr-12">
         <SheetTitle className="shrink-0 text-sm font-semibold">
           链式联调
         </SheetTitle>
         <ChainTargetSwitch chain={chain} />
-        {onReturnToBruno && (
+        {returnAction && (
           <Button
             type="button"
             size="xs"
             variant="ghost"
-            onClick={onReturnToBruno}
+            onClick={returnAction.run}
           >
-            返回 Bruno 验收
+            {returnAction.label}
           </Button>
         )}
         <Button

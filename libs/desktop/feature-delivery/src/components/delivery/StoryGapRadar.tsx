@@ -216,8 +216,15 @@ export function StoryGapRadar({
     view.requested &&
     selected?.stepRef !== undefined &&
     rows.filter((row) => matchesContractTarget(row, selected)).length > 1;
+  const readStory = document?.readStories.find(({ id }) => id === view.storyId);
+  const requestedRead = mode === 'routes' && readStory && selected?.stepRef;
   const invalid = Boolean(
     ambiguous ||
+      (requestedRead &&
+        !analysis.readBindings?.some(
+          ({ ref, routeId }) =>
+            ref === requestedRead && routeId === selected.routeId,
+        )) ||
       (selected &&
         (hasSpecificSelection
           ? !requestedRow || (view.requested && !visible.includes(requestedRow))
@@ -247,6 +254,7 @@ export function StoryGapRadar({
     mode === 'routes' &&
     requestedRow === current &&
     !!selected?.stepRef &&
+    !requestedRead &&
     !chosenCall;
   const call = current?.call ?? chosenCall;
   const negative = current?.negative;
@@ -269,7 +277,6 @@ export function StoryGapRadar({
     analysis.storyReadiness
       ?.find(({ storyId }) => storyId === call.flow.storyId)
       ?.steps.find(({ stepSequence }) => stepSequence === call.step.sequence);
-  const readStory = document?.readStories.find(({ id }) => id === view.storyId);
   const routeAvailability =
     current &&
     route &&
