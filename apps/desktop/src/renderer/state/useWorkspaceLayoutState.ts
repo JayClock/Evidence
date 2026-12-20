@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
-export const DEFAULT_NAVIGATOR_WIDTH = 264;
-export const DEFAULT_COMPANION_WIDTH = 460;
+export const DEFAULT_NAVIGATOR_WIDTH = 274;
+export const DEFAULT_COMPANION_WIDTH = 389;
 
 const COMPANION_BREAKPOINT = 1180;
 const NAVIGATOR_BREAKPOINT = 920;

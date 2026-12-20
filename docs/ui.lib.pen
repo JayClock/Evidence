@@ -3741,7 +3741,7 @@
                     "height": "spacing-topbar-height"
                   },
                   "width": 1180,
-                  "height": 44,
+                  "height": 56,
                   "stroke": "$border",
                   "strokeWidth": {
                     "bottom": 1
@@ -3782,8 +3782,9 @@
                       "id": "Lens",
                       "name": "视角",
                       "fill": "$muted",
-                      "cornerRadius": 6,
-                      "padding": 2,
+                      "cornerRadius": 10,
+                      "gap": 4,
+                      "padding": 4,
                       "alignItems": "center",
                       "slot": [],
                       "children": [
@@ -3866,7 +3867,7 @@
                         "height": "spacing-topbar-height"
                       },
                       "width": "fill_container",
-                      "height": 44,
+                      "height": 56,
                       "layout": "vertical",
                       "slot": [],
                       "children": [
@@ -3899,7 +3900,7 @@
                             "type": "studioSize",
                             "width": "spacing-flow-rail-width"
                           },
-                          "width": 264,
+                          "width": 274,
                           "height": "fill_container",
                           "fill": "$surface",
                           "layout": "vertical",
@@ -3951,7 +3952,7 @@
                             "type": "studioSize",
                             "width": "spacing-companion-width"
                           },
-                          "width": 460,
+                          "width": 389,
                           "height": "fill_container",
                           "layout": "vertical",
                           "clip": true,
@@ -4337,14 +4338,19 @@
               "type": "frame",
               "id": "l7wGHP",
               "name": "FlowFilterBar",
-              "width": 264,
+              "width": 274,
+              "stroke": "$border",
+              "strokeWidth": {
+                "bottom": 1
+              },
               "reusable": true,
-              "gap": 4,
+              "layout": "vertical",
+              "gap": 10,
               "padding": [
                 0,
-                8,
-                4,
-                8
+                16,
+                16,
+                16
               ],
               "alignItems": "center",
               "children": [
@@ -4356,35 +4362,46 @@
                   "width": "fill_container",
                   "descendants": {
                     "InputLabel": {
-                      "content": "搜索流程…"
+                      "content": "搜索流程、步骤或字段"
                     }
                   }
                 },
                 {
-                  "id": "G7iho",
-                  "type": "ref",
-                  "ref": "ButtonXs",
-                  "name": "仅未就绪",
-                  "descendants": {
-                    "DDIkd": {
-                      "enabled": true
+                  "type": "frame",
+                  "id": "MKnoC",
+                  "name": "类型与就绪筛选",
+                  "width": "fill_container",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "id": "qB1Wr",
+                      "type": "ref",
+                      "ref": "Select",
+                      "name": "流程类型",
+                      "width": "fill_container",
+                      "descendants": {
+                        "SelectLabel": {
+                          "content": "全部类型"
+                        }
+                      }
                     },
-                    "ButtonXsLabel": {
-                      "content": "仅未就绪"
+                    {
+                      "id": "G7iho",
+                      "type": "ref",
+                      "ref": "ButtonXs",
+                      "name": "仅未就绪",
+                      "width": 114,
+                      "descendants": {
+                        "DDIkd": {
+                          "enabled": true
+                        },
+                        "ButtonXsLabel": {
+                          "content": "仅未就绪"
+                        }
+                      }
                     }
-                  }
-                },
-                {
-                  "id": "qB1Wr",
-                  "type": "ref",
-                  "ref": "Select",
-                  "name": "流程类型",
-                  "width": 62,
-                  "descendants": {
-                    "SelectLabel": {
-                      "content": "全部"
-                    }
-                  }
+                  ]
                 }
               ]
             },
@@ -4392,7 +4409,7 @@
               "type": "frame",
               "id": "j05HeD",
               "name": "FlowNavigatorRail",
-              "width": 264,
+              "width": 274,
               "stroke": "$border",
               "strokeWidth": {
                 "right": 1
@@ -4406,10 +4423,10 @@
                   "id": "ETIN4",
                   "name": "流程导航标题",
                   "width": "fill_container",
-                  "height": 38,
+                  "height": 52,
                   "padding": [
                     0,
-                    12
+                    16
                   ],
                   "justifyContent": "space_between",
                   "alignItems": "center",
@@ -4418,9 +4435,9 @@
                       "type": "text",
                       "id": "mBpjD",
                       "name": "流程导航",
-                      "fill": "$muted-foreground",
+                      "fill": "$foreground",
                       "fontFamily": "Inter",
-                      "fontSize": "$text-control",
+                      "fontSize": 14,
                       "fontWeight": "600",
                       "content": "流程导航"
                     },
@@ -4450,12 +4467,10 @@
                   "name": "分组与空态",
                   "width": "fill_container",
                   "layout": "vertical",
-                  "gap": 8,
+                  "gap": 6,
                   "padding": [
-                    4,
-                    8,
-                    8,
-                    8
+                    12,
+                    14
                   ],
                   "slot": [],
                   "children": [
@@ -4925,7 +4940,7 @@
     },
     "spacing-topbar-height": {
       "type": "number",
-      "value": 44
+      "value": 56
     },
     "spacing-dashboard-navbar-height": {
       "type": "number",
@@ -4937,11 +4952,11 @@
     },
     "spacing-flow-rail-width": {
       "type": "number",
-      "value": 264
+      "value": 274
     },
     "spacing-companion-width": {
       "type": "number",
-      "value": 460
+      "value": 389
     },
     "spacing-settings-modal-height": {
       "type": "number",

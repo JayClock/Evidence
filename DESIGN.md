@@ -147,11 +147,11 @@ radii:
   lg: 12
   pill: 9999
 layout:
-  topbar_height: 44
+  topbar_height: 56
   dashboard_navbar_height: 56
   dashboard_footer_height: 32
-  flow_rail_width: 264
-  companion_width: 460
+  flow_rail_width: 274
+  companion_width: 389
   settings_modal_height: 680
   delivery_sheet_max_width: 1180
   chain_debug_sheet_width: 760
@@ -281,27 +281,27 @@ These 4 colors encode Peter Coad's 4-color archetype model across both the **Com
 
 - **Base Grid**: `4px` micro-unit, `8px` standard rhythm (`gap: 4 / 6 / 8 / 12 / 16 / 20 / 24`).
 - **Dashboard**: `1024 × 680` default, `900 × 600` minimum. Header 56, footer 32. Scroll the template list; do not scale the page to fit.
-- **Workbench Shell (`1440 × 900` reference viewport)**: `264 / 716 / 460` (`264 / 456 / 460` at `1180 × 760`). Splitters overlay the column boundaries. Changing lenses moves no boundary.
-  - **TopBar (`WorkbenchTopBar`)**: Fixed `44px` height (`h-11`), `bg-surface`, `1px` bottom `$border`, macOS traffic-light safe inset (`86px` left). Three-column grid:
-    1. Left: `[◧ SidebarToggle]` + `ProjectName` + `SaveStatus` (+ optional `保存到本地项目…` for drafts)
+- **Workbench Shell (`1440 × 900` reference viewport)**: `274 / 777 / 389` (`254 / 596 / 330` at `1180 × 760`). Splitters overlay the column boundaries. Changing lenses moves no boundary.
+  - **TopBar (`WorkbenchTopBar`)**: Fixed `56px` height (`h-topbar-height`), `bg-surface`, `1px` bottom `$border`, macOS traffic-light safe inset (`86px` left). Three-column grid:
+    1. Left: Evidence mark + `ProjectName` + `[◧ SidebarToggle]` + `SaveStatus` (+ optional `保存到本地项目…` for drafts)
     2. Center: Segmented `ToggleGroup` (`业务视角` | `工程视角 ⇧D`)
-    3. Right: `[● 交付 / 交付就绪 N/M 步 ↗]` → `[◨ CompanionGraphToggle]` → `[🔍 ⌘K]` → `[⚙ Settings]`
-  - **Left Rail (`FlowNavigatorRail`)**: Default `264px` width (resizable), `bg-surface`, `1px` right `$border`.
-    - Header (`38px`): `流程导航` + `折叠全部` / `展开全部` (ghost/icon-xs). Search and quick commands share destinations for flows, step instances, review items and fields. Clearing filters restores the tree.
-    - `Workbench.Rail` → `FlowNavigatorRail` → inline `FlowFilterBar`: `[搜索流程…]` (Input/sm), `[仅未就绪]` (outline/xs, accent when pressed) and `[全部 ⌄]` (SelectField/sm). Never move these into a popover.
+    3. Right: pending assumptions, search, shortcut help, graph visibility, settings, then the dark delivery action.
+  - **Left Rail (`FlowNavigatorRail`)**: Default `clamp(254px, 19vw, 300px)` width (resizable), `bg-surface`, `1px` right `$border`.
+    - Header (`52px`): `流程导航` + `折叠全部` / `展开全部` (ghost/icon-xs). Search and quick commands share destinations for flows, step instances, review items and fields. Clearing filters restores the tree.
+    - `Workbench.Rail` → `FlowNavigatorRail` → two-row `FlowFilterBar`. Full-width search sits above the type selector and readiness filter. Never move these into a popover.
     - Show applicable sections in order: `待确认收件箱` (assumptions and disputes) → `收藏` (workspace session shortcuts) → `端到端旅程` (acts / 幕) → `业务故事` (by context, with 主线 / 片段 / 违约 roles) → `自动推导流程` → `支撑域` → `查阅故事`. In `commodity-rfp`, `主线 · 直接签约` belongs to 商品销售订单. A favorite restores the last valid step using the same tree selection.
-    - Distinguish `暂无业务流` from a filtered `没有匹配的业务流`. The initial empty inbox is absent; after the last item show `暂无待确认项`. Only pending assumptions produce the independent top-bar `待确认 N` (outline/xs), alongside the dark delivery action.
+    - Distinguish `暂无业务流` from a filtered `没有匹配的业务流`. For an active story, show an empty inbox with a question action when the last item clears. Nest numbered steps inside the selected flow. Only pending assumptions produce the independent top-bar `待确认 N` (outline/xs), alongside the dark delivery action.
   - **Center Main Stage (`StoryFirstStage`)**: Flex-1 fluid width, `bg-surface` / `bg-background`.
-    - Top: Flow context and rehearsal controls above the story name, favorite, example count and story tools. Keep the title height stable across lenses.
-    - Body: Expandable Story Step Cards with a shared `PictogramSentenceRow`. The active card places the receipt and `StepEngineeringXRay` in the same slot. The receipt determines its height. Engineering details scroll within that height. Only the visible lens accepts focus. Preserve all step heading positions, selected field, reading offset and camera on each switch.
+    - Top: Flow context and rehearsal controls, then story name, favorite and example count, then review progress and story tools. Keep the title height stable across lenses.
+    - Body: The reference timeline has a numbered gutter, a 380px expanded card and 60px collapsed cards with 12px gaps. Let longer content grow naturally. At 1440 × 900 the first four headings should be visible in both lenses. Place the timestamp in the receipt header, business values in a responsive grid, source in the receipt footer and review actions in one row. Expandable Story Step Cards with a shared `PictogramSentenceRow`. The active card places the receipt and `StepEngineeringXRay` in the same slot. The receipt determines its height. Engineering details scroll within that height. Only the visible lens accepts focus. Preserve all step heading positions, selected field, reading offset and camera on each switch.
     - Bottom Dock: Pinned 1-line `EditorAiComposer` (`bg-surface`, `1px` top `$border`, expands upward into `CanvasConversationDock`).
-  - **Right Pane (`CompanionGraphPane`)**: Collapsible/resizable, `bg-background`, `1px` left `$border`.
-    - Header (`32px`): `伴随四色图` + `[⊞ 台账 ⌘1]` button. The graph scope switches between `当前步` and `全故事`. Rehearsal belongs to the story title.
-    - Overlays: Top-left `CanvasScopeLegendPill` (`[全部 ⌄] [?]`), floating `FlowActiveBanner`, bottom-center `FloatingCanvasDock` (`- 100% + ⛶ 🗺`).
+  - **Right Pane (`CompanionGraphPane`)**: Default `clamp(330px, 27vw, 480px)` width, collapsible/resizable, `bg-background`, `1px` left `$border`.
+    - Header (`54px`): `伴随四色图` + `[⊞ 台账 ⌘1]` button. The graph scope switches between `当前步` and `全故事`. Rehearsal belongs to the story title.
+    - Overlays: Scope and current step at the top, four-color legend at the bottom, compact party, role and receipt nodes with directed relationships above the bottom-center `FloatingCanvasDock` (`- 100% + ⛶ 🗺`).
 - **Constrained containers**: Below 1180 CSS px the graph becomes a temporary pane. Below 920 the navigator does too. Open one temporary pane at a time and return focus to its trigger on dismissal. Below 390 shorten lens labels to 业务 and 工程 while keeping the full accessible names.
 - **Sheets & Modals**:
-  - **Delivery Sheet (`DeliverySheet`)**: Slides from right below TopBar (`top-11`), width `min(94vw, 1180px)` below `xl`, then `min(84vw, 1180px)` (1279 → 1280 jumps from 1180 to 1075.2), 3 tabs (`OpenAPI 3.1 契约` | `会话变更 (Diff)` | `Bruno 黑盒验收`) + collapsible `DeliveryPreflightBar` at top of scroll area.
-  - **Chain Debug Drawer (`ChainDebugDrawer`)**: Non-modal sheet from right (`top-11`), width `min(94vw, 760px)`, tabs `正向联调` | `负向用例`. Opening below 1360 collapses the rail; closing leaves it collapsed until manually reopened.
+  - **Delivery Sheet (`DeliverySheet`)**: Slides from right below TopBar (`top-topbar-height`), width `min(94vw, 1180px)` below `xl`, then `min(84vw, 1180px)` (1279 → 1280 jumps from 1180 to 1075.2), 3 tabs (`OpenAPI 3.1 契约` | `会话变更 (Diff)` | `Bruno 黑盒验收`) + collapsible `DeliveryPreflightBar` at top of scroll area.
+  - **Chain Debug Drawer (`ChainDebugDrawer`)**: Non-modal sheet from right (`top-topbar-height`), width `min(94vw, 760px)`, tabs `正向联调` | `负向用例`. Opening below 1360 collapses the rail; closing leaves it collapsed until manually reopened.
   - **Unified Settings (`SettingsModal`)**: Centered modal (`960 × 680` maximum with 16px viewport gutters; `960 × 648` / `868 × 568` on Dashboard), left sidebar grouped into `项目与交付 · 当前工作区` (`交付与契约`, `验收与门禁`) and `本机与应用 · 仅本机生效` (`AI 模型服务`, `本地 CLI 助手`, `工作台与通用`), scrollable content, fixed footer with independent actions (`预览 config.json` whenever a workspace draft exists, **plus** `刷新配置` on AI/CLI). Open on delivery in a workspace; on Dashboard show only the three local tabs, starting on AI. Keep `取消` / `保存并应用`.
   - **Entity Ledger (`DomainLedgerTable` Dialog)**: Centered modal (`max-w-[1120px]`, `h-[min(80vh,720px)]`), title `实体总台账` + `导出 CSV`, filter tabs (`全部对象` | `业务凭证` | `已绑定接口`), `显示技术列` checkbox, search input, 5-column table with `在画布定位`.
 
@@ -411,7 +411,7 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 2. **Design Canvas (`docs/workbench.pen`)**: Use `ui` → `ui.lib.pen` beside the canvas. Keep shared styles on masters. Instances may set copy, icon, state, position, dimensions or slot content, not style. Shared `colors` map underscores to hyphens (`--color-*`, `$ui:*`); `domain_*_business` / `*_border_muted`, edges, flows and HTTP method roles follow the respective TypeScript sources above (PATCH uses PUT). `css_aliases` and `cel_overrides` are code-only; `design_*` is illustration-only. `metrics` map directly, `radii.sm/md` to `radius-control/card`, `layout` to `spacing-*` except the two JS pane defaults. `motion-duration-*-ms` uses numeric milliseconds; `motion-ease-*` stores the exact timing function.
    - Row 0: `00 · Evidence Studio / Design System & Tokens`
    - Row 1 (`01a`–`01e`): Dashboard states & Create Project / Drop Overlay
-   - Row 2 (`02a`–`02f`): Core Workbench Views (Business Lens, Engineering Lens, Delivery Sheet, Overlays, Domain Zoom, Variation Comparison)
+   - Row 2 (`02a`–`02g`): Core Workbench Views (Business Lens, Engineering Lens, Delivery Sheet, Overlays, Domain Zoom, Variation Comparison, Chain Debug)
    - Row 3 (`03a`–`03e`): Unified Settings (5 Tabs)
    - Row 4 (`04a`–`04f`): Local draft & save, conversation, confirmation, provenance, chain debug and Bruno review. `04c` uses the procurement assumption fixture, not the `02a` story. Example counts are not product constants.
 3. **Verification**: `workspace:docs-check` checks references, overrides and literal paints, and compares the token contract in this file, renderer CSS and Pencil. `workspace:desktop-motion-check` rejects legacy motion classes. Packaged Chromium smoke tests run both motion preferences.

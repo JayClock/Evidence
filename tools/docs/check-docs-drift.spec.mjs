@@ -401,7 +401,7 @@ test('rejects lost draft content, duplicate actions and a disconnected stage', (
   assert.match(errors, /02a.*Workbench\/Stage.*slot content/);
 });
 
-test('reskins control fallbacks on the library alone, including nested slots on all 23 boards', () => {
+test('reskins control fallbacks on the library alone, including nested slots on all 24 boards', () => {
   const canvas = JSON.parse(read('docs/workbench.pen'));
   const library = JSON.parse(read('docs/ui.lib.pen'));
   const original = JSON.stringify(canvas);
@@ -431,7 +431,7 @@ test('reskins control fallbacks on the library alone, including nested slots on 
     assert.deepEqual(checkPencil(canvas, theme).errors, []);
     assert.deepEqual(checkWorkbench(canvas, theme), []);
     const boards = resolveBoards(canvas, theme);
-    assert.equal(boards.length, 23);
+    assert.equal(boards.length, 24);
     const medium = new Map();
     for (const board of boards) {
       for (const node of nodes(board)) {

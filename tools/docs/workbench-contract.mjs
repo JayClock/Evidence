@@ -113,7 +113,7 @@ export function checkWorkbench(canvas, library) {
       return actual;
     }
     if (!board) fail('root', 'missing', 'artboard');
-    return { board, part, instance, row, fail };
+    return { board, part, instance, row, one, fail };
   }
 
   let draftSource;
@@ -196,6 +196,7 @@ export function checkWorkbench(canvas, library) {
     'FCNn1',
     'l31VsX',
     'DLhc4',
+    'gsmUC',
     'storyFirst331',
     'storyFirst417',
     'localDraft',
@@ -204,7 +205,24 @@ export function checkWorkbench(canvas, library) {
     const { board, part, row, instance, fail } = area;
     const shell = instance(board, 'Workbench', 'Workbench');
     const [toolbar] = row(part(shell, 'Bar'), 'Workbench/Bar', 'Toolbar');
-    checkActions(area, toolbar);
+    const prototype = ['FCNn1', 'l31VsX', 'DLhc4', 'gsmUC'].includes(id);
+    if (prototype) {
+      const actions = row(
+        part(toolbar, 'Actions'),
+        'Toolbar/Actions',
+        ...Array(4).fill(controls.ghostIcon),
+        'Delivery',
+      );
+      for (const [index, icon] of [
+        'search',
+        'circle-help',
+        'panel-right',
+        'settings',
+      ].entries()) {
+        const actual = children(actions[index])[0]?.icon;
+        if (actual !== icon) fail('Toolbar/Actions', actual, icon);
+      }
+    } else checkActions(area, toolbar);
     for (const slot of ['Stage', 'Graph']) {
       const content = part(shell, slot);
       if (!content?.replaced || !children(content).length)
@@ -222,13 +240,8 @@ export function checkWorkbench(canvas, library) {
       null,
     );
     row(heading, 'Rail/header', null, controls.ghostIconXs);
-    row(
-      filters,
-      'Rail/filters/search-unready-type',
-      'Input',
-      'ButtonXs',
-      'Select',
-    );
+    const [, options] = row(filters, 'Rail/filters/search', 'Input', null);
+    row(options, 'Rail/filters/type-unready', 'Select', 'ButtonXs');
     if (id === 'localDraft') {
       const draft = instance(part(shell, 'Stage'), 'Stage/source', 'Textarea');
       const text = part(draft, 'TextareaLabel')?.content;
@@ -239,19 +252,26 @@ export function checkWorkbench(canvas, library) {
     } else {
       const active = instance(list, 'Rail/selected', 'NavActive');
       const title = children(active)[0]?.content;
-      if (!id.startsWith('storyFirst')) {
-        const [favorites, shortcut, stories] = children(list);
+      if (prototype) {
+        const entries = [...walk(list)];
+        const steps = entries.filter((n) => /^0[1-7] +/.test(n.content));
         if (
-          favorites?.content !== '收藏' ||
-          shortcut?.ref !== 'Nav' ||
-          !children(shortcut)[0]?.content?.includes('直接签约')
+          !title?.includes('直接签约') ||
+          steps.length !== 7 ||
+          entries.indexOf(active) > entries.indexOf(steps[0])
         )
-          fail('Rail/favorites', describe(shortcut), '收藏 / 直接签约');
-        if (
-          stories?.content !== '业务故事' ||
-          !title?.startsWith('主线 · 直接签约')
-        )
-          fail('Rail/selected', title, '业务故事 / 主线 · 直接签约');
+          fail('Rail/selected', title, '直接签约 / 7 nested steps');
+        const stage = part(shell, 'Stage');
+        area.one(stage, 'Stage/favorite', (n) => n.icon === 'star', 'favorite');
+        const cards = [...walk(stage)].filter((n) =>
+          /^第 \d 步 ·/.test(n.name),
+        );
+        if (cards.map((n) => n.y).join() !== '22,414,486,558')
+          fail(
+            'Stage/timeline',
+            cards.map((n) => n.y),
+            '22,414,486,558',
+          );
       }
     }
   }
