@@ -100,7 +100,7 @@ function RunReceipts({
         type="single"
         value={filter}
         aria-label="筛选步骤回执"
-        className="flex-wrap"
+        className="flex-wrap pointer-coarse:max-w-full *:touch-target"
         onValueChange={(next) => {
           if (next) setFilter(next as Filter);
         }}

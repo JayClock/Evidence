@@ -17,6 +17,16 @@
 @source '../../../../libs/desktop/feature-story/src';
 @source '../../../../libs/desktop/feature-delivery/src';
 
+@utility touch-target {
+  @media (pointer: coarse) {
+    height: auto;
+    min-height: calc(var(--spacing-control) + var(--spacing-control-gap));
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 @theme static {
   /* Motion: DESIGN.md §7. Use semantic durations even for color-only feedback. */
   --duration-state: 100ms;

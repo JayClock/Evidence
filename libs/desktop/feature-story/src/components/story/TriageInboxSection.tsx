@@ -176,6 +176,7 @@ export function TriageInboxSection({
               type="single"
               aria-label="审阅筛选"
               value={filter}
+              className="pointer-coarse:max-w-full pointer-coarse:flex-wrap *:touch-target"
               onValueChange={(value) => {
                 if (value) controls.onFilter(value as TriageFilter);
               }}
@@ -197,6 +198,7 @@ export function TriageInboxSection({
             <Button
               size="xs"
               variant="ghost"
+              className="touch-target"
               onClick={() => controls.onFilter('all')}
             >
               恢复全部
