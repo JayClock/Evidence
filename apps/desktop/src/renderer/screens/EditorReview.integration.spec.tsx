@@ -14,7 +14,10 @@ import {
 } from '@evidence/desktop-contracts/agentIpc';
 import { EditorScreen } from './EditorScreen';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
-import { aiConfigStatus } from '@evidence/desktop-testing/desktopApi';
+import {
+  aiConfigStatus,
+  healthyReport,
+} from '@evidence/desktop-testing/desktopApi';
 import {
   readyProject,
   selectStoryTool,
@@ -147,7 +150,7 @@ async function setup(
       analysis: await previewDelivery({
         ...input,
         rootPath: commodityRfpRoot,
-        document: storyLensPreviewDraft('combined', input.document),
+        document: storyLensPreviewDraft(scenario.scenario, input.document),
       }),
     });
   }
@@ -752,6 +755,39 @@ it('I4 records a step question locally and verifies it without writing or sendin
   expect(api.calls.prompt).toHaveLength(0);
   expect(api.calls.persistence).toHaveLength(0);
 });
+
+it.each([
+  ['missing', '示例 6/7', '流程验收前沿在第 7 步', '本步没有局部校验阻断。'],
+  ['rule', '示例 7/7', '流程验收前沿在第 1 步', '本步未通过规则校验。'],
+] as const)(
+  'D02 distinguishes the %s blocker from example completeness in the direct order',
+  async (scenario, count, frontier, status) => {
+    const { api } = await setup({
+      scenario: scenario === 'rule' ? 'normal' : scenario,
+      projectGap: true,
+      prepare(document) {
+        if (scenario === 'rule') {
+          const sign = directOrderStep(document, 'sign');
+          sign.expect = { ...sign.expect, '$["total_amount_minor"]': 4400 };
+        }
+      },
+    });
+    act(() => api.agentMock.emitReport(healthyReport({ documentRevision: 0 })));
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    await screen.findByRole('region', { name: '业务故事' });
+    await selectStoryTool('交付诊断');
+    const context = within(
+      await screen.findByRole('region', { name: '当前流程交付诊断' }),
+    );
+    expect(await context.findByText(count)).toBeVisible();
+    expect(context.getByText(frontier)).toBeVisible();
+    expect(await context.findByText(status)).toBeVisible();
+    expect(context.getByText(/本步示例完整/)).toBeVisible();
+    expect(api.calls.prompt).toHaveLength(0);
+    expect(api.calls.persistence).toHaveLength(0);
+    expect(invoke).not.toHaveBeenCalled();
+  },
+);
 
 it('projects the combined invoice gap and only submits its scoped draft on user action', async () => {
   const { api, document } = await setup({

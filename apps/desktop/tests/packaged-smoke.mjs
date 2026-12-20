@@ -383,7 +383,15 @@ async function checkAssumptionMotion(editor, context) {
     await card.getByText(/已拍板.*不计折扣/).waitFor();
     await card.getByRole('button', { name: '重新审阅' }).click();
     await pending.waitFor();
+    await page
+      .getByRole('banner', { name: '工作台顶栏' })
+      .getByRole('button', { name: /^交付 · [1-9]\d* 项阻断$/ })
+      .waitFor();
   }
+  await Promise.all([
+    page.waitForEvent('close'),
+    page.close({ runBeforeUnload: true }),
+  ]);
 }
 
 let lastCompleted;

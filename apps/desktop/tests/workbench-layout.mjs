@@ -350,6 +350,45 @@ export async function checkDirectOrder(editor, context, temp) {
   await review
     .getByText('订单总价 = 3 件 × ¥15.00 = ¥45.00', { exact: true })
     .waitFor();
+  for (const [width, height] of [
+    [1440, 900],
+    [1180, 760],
+    [390, 760],
+  ]) {
+    await resizeWorkbench(page, width, height);
+    const trigger = review.getByRole('button', { name: '故事工具' });
+    await trigger.click();
+    const menu = page.getByRole('menu');
+    await menu.getByRole('menuitem', { name: '双例同屏对照' }).waitFor();
+    assert.equal(await menu.getByRole('group').count(), 4);
+    const bounds = await menu.boundingBox();
+    assert(
+      bounds.x >= 0 &&
+        bounds.x + bounds.width <= width + 1 &&
+        bounds.y + bounds.height <= height + 1,
+      JSON.stringify(bounds),
+    );
+    await snapshot(page, 'tools-' + width);
+    await menu.getByRole('menuitem', { name: '双例同屏对照' }).click();
+    const comparison = page.getByRole('region', { name: '双例同屏对照' });
+    await comparison
+      .getByRole('button', { name: '直接签约 · 每件单价 · 查看字段' })
+      .waitFor();
+    await comparison
+      .getByRole('button', { name: /单侧步骤.*商品订单合同.*经询价报价签约/ })
+      .click();
+    const price = comparison.getByRole('button', {
+      name: '经询价报价签约 · 每件单价 · 查看字段',
+    });
+    assert.match(await price.innerText(), /12\.50/);
+    assert(
+      await comparison.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    await price.scrollIntoViewIfNeeded();
+    await snapshot(page, 'comparison-' + width);
+    await comparison.getByRole('button', { name: '返回全景履约故事' }).click();
+    await trigger.waitFor();
+  }
   for (const width of [1279, 1280, 1359, 1360, 1121, 920, 820, 768, 390, 320]) {
     await resizeWorkbench(page, width, 760);
     await checkStoryLenses(page, review, width);
@@ -467,6 +506,35 @@ export async function checkDirectOrder(editor, context, temp) {
   await chain.waitFor({ state: 'detached' });
   await page.getByRole('radio', { name: '业务视角' }).click();
   await checkEngineeringJourney(page, review, rail, delivery);
+  await page.keyboard.press('ControlOrMeta+1');
+  const viewport = ledger.getByRole('tabpanel');
+  await viewport.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  const lastIndex = await ledger
+    .getByRole('table')
+    .getAttribute('aria-rowcount');
+  const lastRow = ledger.locator(
+    `[data-ledger-row][aria-rowindex="${lastIndex}"]`,
+  );
+  const rowId = await lastRow.getAttribute('data-ledger-row');
+  assert(await viewport.evaluate((el) => el.scrollTop > 0));
+  await lastRow.getByRole('button', { name: /^在画布定位 / }).click();
+  await page.getByRole('button', { name: '返回实体总台账' }).click();
+  await lastRow.and(ledger.locator(':focus')).waitFor();
+  assert.equal(await lastRow.getAttribute('data-ledger-row'), rowId);
+  assert(
+    await lastRow.evaluate((row) => {
+      const bounds = row.getBoundingClientRect();
+      const container = row.closest('[role=tabpanel]').getBoundingClientRect();
+      return (
+        bounds.top >= container.top && bounds.bottom <= container.bottom + 1
+      );
+    }),
+  );
+  await snapshot(page, 'ledger-restored');
+  await page.keyboard.press('Escape');
+  await ledger.waitFor({ state: 'detached' });
   await page.close();
 }
 
@@ -606,20 +674,18 @@ async function checkEngineeringJourney(page, review, rail, delivery) {
   const hub = page.getByRole('dialog', { name: '交付' });
   await hub.getByRole('region', { name: '交付前检查' }).waitFor();
   await hub.getByRole('tab', { name: 'Bruno 黑盒验收' }).click();
-  const summary = hub
-    .locator('summary')
-    .filter({ hasText: /Bruno 已编译验收步骤/ });
-  await summary.click();
-
+  const summary = hub.locator('summary').filter({ hasText: /Bruno 验收用例/ });
+  if (!(await summary.evaluate((el) => el.closest('details').open)))
+    await summary.click();
+  await hub.getByRole('radio', { name: /^正向 ·/ }).click();
+  await hub.getByRole('combobox', { name: '验收流程' }).click();
+  await page.getByRole('option', { name: '直接签约', exact: true }).click();
   const order = hub
-    .getByRole('listitem')
-    .filter({
-      has: page.getByRole('heading', { name: '直接签约', exact: true }),
-    })
-    .locator('summary')
-    .filter({ hasText: 'POST /commodity-orders · HTTP 201' });
+    .getByRole('list', { name: '验收用例' })
+    .getByRole('button', { name: /商品订单合同/ })
+    .first();
   await order.click();
-  await hub.getByRole('button', { name: '打开此步联调' }).click();
+  await hub.getByRole('button', { name: '打开联调', exact: true }).click();
   await chain.getByRole('tab', { name: '正向联调', selected: true }).waitFor();
   assert.match(
     await chain.getByRole('combobox', { name: '联调业务流' }).innerText(),
@@ -629,6 +695,33 @@ async function checkEngineeringJourney(page, review, rail, delivery) {
     await chain.getByRole('combobox', { name: '联调步骤' }).innerText(),
     /商品订单合同/,
   );
+  for (const [width, height] of [
+    [1180, 760],
+    [390, 760],
+    [1440, 900],
+  ]) {
+    await resizeWorkbench(page, width, height);
+    const bounds = await chain.boundingBox();
+    assert(
+      Math.abs(bounds.width - Math.min(width * 0.94, 760)) < 2,
+      JSON.stringify(bounds),
+    );
+    for (const name of ['返回 Bruno 验收', '重置会话', '复制响应体']) {
+      const action = chain.getByRole('button', { name, exact: true });
+      await action.click({ trial: true });
+      const button = await action.boundingBox();
+      assert(
+        button.x >= bounds.x && button.x + button.width <= width + 1,
+        JSON.stringify({ name, button, width }),
+      );
+    }
+    assert(
+      await chain.evaluate(
+        (drawer) => drawer.scrollWidth <= drawer.clientWidth + 1,
+      ),
+    );
+    await snapshot(page, 'chain-return-' + width);
+  }
   await chain.getByRole('button', { name: '返回 Bruno 验收' }).click();
   await hub
     .getByRole('tab', { name: 'Bruno 黑盒验收', selected: true })

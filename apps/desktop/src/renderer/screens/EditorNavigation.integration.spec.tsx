@@ -19,6 +19,7 @@ import {
   readyCanvas,
   readyProject,
   selectStoryTool,
+  selectWorkbenchTab,
 } from '../../../tests/editorScreenFixture';
 
 describe('EditorScreen stage navigation', () => {
@@ -1015,6 +1016,61 @@ describe('EditorScreen stage navigation', () => {
     fireEvent.click(await graph.findByRole('button', { name: '重新跟随' }));
     expect(viewport).toHaveAttribute('data-camera-mode', 'auto');
   });
+
+  it.each(['OpenAPI 契约', '实体总台账'])(
+    'R03 restores the chosen step and search after debugging from %s',
+    async (source) => {
+      const model = createReadyChainStoryFixture();
+      const api = readyProject(model);
+      vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+        async (input) => ({
+          success: true,
+          analysis: await livePreviewOf(input),
+        }),
+      );
+      const invoke = vi.spyOn(api.chainDebug, 'invoke');
+      render(<EditorScreen rootPath="/models/procurement" />);
+      await readyCanvas();
+      const contract = source === 'OpenAPI 契约';
+      fireEvent.keyDown(window, { key: contract ? 'e' : '1', metaKey: true });
+      const dialog = within(
+        await screen.findByRole('dialog', {
+          name: contract ? '交付中心' : '实体总台账',
+        }),
+      );
+      if (contract) {
+        selectWorkbenchTab('OpenAPI 3.1 契约');
+        fireEvent.click(await dialog.findByRole('radio', { name: '按故事' }));
+      }
+      const name = contract ? '搜索契约' : '筛选业务对象';
+      fireEvent.change(dialog.getByRole('searchbox', { name }), {
+        target: { value: '交付请求' },
+      });
+      const action = await dialog.findByRole('button', { name: '打开联调' });
+      if (action.hasAttribute('aria-haspopup')) {
+        fireEvent.keyDown(action, { key: 'Enter' });
+        fireEvent.click(
+          await screen.findByRole('menuitem', { name: /第 2 步 交付请求/ }),
+        );
+      } else fireEvent.click(action);
+      const drawer = within(
+        await screen.findByRole('dialog', { name: '链式联调' }),
+      );
+      expect(
+        drawer.getByRole('combobox', { name: '联调步骤' }),
+      ).toHaveTextContent('02 · 交付请求');
+      fireEvent.click(
+        drawer.getByRole('button', {
+          name: contract ? '返回 OpenAPI 契约' : '返回实体总台账',
+        }),
+      );
+      expect(await screen.findByRole('searchbox', { name })).toHaveValue(
+        '交付请求',
+      );
+      expect(invoke).not.toHaveBeenCalled();
+      expect(api.calls.persistence).toHaveLength(0);
+    },
+  );
 
   it('G4 searches the other party, follows a ledger step and keeps the filter on reopening', async () => {
     const model = createDesktopStoryFixture();
