@@ -23,26 +23,47 @@ export interface AgentThreadOptions {
   retryLastTurn: (parentId: string | null) => Promise<void>;
 }
 
-const stripProtocol = (text: string) =>
-  stripStorySuggestions(text).replace(
-    /^\s*```evidence-(?:review|story)[^\n]*(?:\n[\s\S]*?(?:^\s*```\s*$|$(?![\s\S])))?/gm,
-    '',
+// A structured trailer is never visible Markdown. Search the combined text so
+// a delimiter split between streaming parts cannot reach copy or live regions.
+const visibleLength = (text: string) => {
+  const markers = [
+    '```evidence-story',
+    '```evidence-review',
+    '```story-suggestions',
+  ];
+  const start = text.search(
+    /```(?:evidence-(?:story|review)|story-suggestions)/u,
   );
-
-const convertMessage = (
-  message: ThreadMessageLike,
-  review: boolean,
-): ThreadMessageLike => {
-  const strip = review ? stripProtocol : stripStorySuggestions;
-  if (message.role !== 'assistant') return message;
-  const content =
-    typeof message.content === 'string'
-      ? strip(message.content)
-      : message.content.map((part) =>
-          part.type === 'text' ? { ...part, text: strip(part.text) } : part,
-        );
-  return { ...message, content };
+  if (start >= 0) return start;
+  const suffix = text.slice(text.lastIndexOf('\n') + 1).trimStart();
+  return suffix && markers.some((marker) => marker.startsWith(suffix))
+    ? text.length - suffix.length
+    : text.length;
 };
+export function convertMessage(
+  message: ThreadMessageLike,
+  controlled: boolean,
+): ThreadMessageLike {
+  if (message.role !== 'assistant') return message;
+  if (typeof message.content === 'string')
+    return {
+      ...message,
+      content: controlled
+        ? message.content.slice(0, visibleLength(message.content)).trimEnd()
+        : stripStorySuggestions(message.content),
+    };
+  const text = message.content
+    .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+    .join('');
+  let remaining = controlled ? visibleLength(text) : text.length;
+  const content = message.content.map((part) => {
+    if (part.type !== 'text') return part;
+    const visible = part.text.slice(0, remaining);
+    remaining = Math.max(0, remaining - part.text.length);
+    return { ...part, text: stripStorySuggestions(visible) };
+  });
+  return { ...message, content };
+}
 
 export function useAgentThreadAdapter({
   agent,

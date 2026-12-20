@@ -161,7 +161,22 @@ describe('useAgentConversation', () => {
       ]);
       await act(async () => {
         emit('甲乙丙');
-        resolve({ success: true });
+        resolve({
+          success: true,
+          events: [
+            {
+              type: 'turn-usage',
+              usage: {
+                llmTurns: 1,
+                inputTokens: 1,
+                outputTokens: 2,
+                cacheReadTokens: 0,
+                cacheWriteTokens: 0,
+                costUsd: null,
+              },
+            },
+          ],
+        });
         await turn;
       });
       expect(result.current.messages.at(-1)).toMatchObject({
@@ -275,3 +290,40 @@ it('keeps verified questions on their assistant turn only and rejects reused req
   act(() => result.current.reset());
   expect(result.current.followUps.size).toBe(0);
 });
+
+it.each(['incomplete', 'aborted'] as const)(
+  'Q08 discards %s suggestions even when the final envelope says success',
+  async (reason) => {
+    const api = installDesktopApi();
+    const origin = { storyId: 'order', stepId: 'bill', sequence: 2 };
+    const storyQuestion = { flowId: 'order', revision: 1, origin };
+    const { result } = renderHook(() =>
+      useAgentConversation(api.agent, root, async ({ turnId }) => ({
+        success: true,
+        events: [
+          {
+            type: 'agent-settled',
+            aborted: reason === 'aborted',
+            ...(reason === 'incomplete' && { incomplete: true as const }),
+          },
+        ],
+        storyAnswerSource: { ...storyQuestion, source: origin },
+        followUps: {
+          requestId: turnId!,
+          revision: 1,
+          items: [{ topic: 'source', question: '依据？' }],
+        },
+      })),
+    );
+    await act(() =>
+      result.current.submit('付款依据？', {
+        kind: 'canvas',
+        readOnly: true,
+        storyQuestion,
+      }),
+    );
+    expect(result.current.followUps.size).toBe(0);
+    expect(result.current.storyAnswerSources.size).toBe(0);
+    expect(result.current.messages.at(-1)?.status?.type).toBe('incomplete');
+  },
+);

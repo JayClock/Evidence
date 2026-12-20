@@ -90,6 +90,7 @@ export class AgentTurnMessages {
         break;
       case 'agent-settled':
         this.interrupted ||= event.aborted;
+        if (event.incomplete) this.failure = '回答未完整结束，请重试。';
         break;
     }
   }

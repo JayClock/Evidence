@@ -160,14 +160,18 @@ export const useAgentConversation = (
         return { success: false, error: '项目已切换。' };
       }
       cancelFrame();
-      const settled = result.events
+      const settled = result.events?.some(
+        (event) => event.type !== 'turn-usage',
+      )
         ? Object.assign(new AgentTurnMessages(), {
             id: turn.id,
             interrupted: turn.interrupted,
           })
         : turn;
       for (const event of result.events ?? []) settled.receive(event);
-      const error = result.success ? settled.failure : result.error;
+      const error = result.success
+        ? (turn.failure ?? settled.failure)
+        : result.error;
       update(
         settled,
         settled.interrupted
