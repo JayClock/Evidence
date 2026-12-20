@@ -106,3 +106,85 @@ it('reports clipboard failure instead of claiming success', async () => {
     expect(screen.getByRole('status')).toHaveTextContent('复制失败：denied'),
   );
 });
+
+it('distinguishes a missing baseline from a failed comparison', () => {
+  const value = analysis();
+  value.diff = null;
+  value.baseModelDigest = null;
+  render(<IncrementalDiffPanel analysis={value} stale={false} />);
+  expect(screen.getByText(/尚无会话基线/)).toBeVisible();
+  expect(screen.queryByText('无契约兼容性变更')).toBeNull();
+});
+
+it('expands provider decisions independently of contract changes', () => {
+  const value = analysis();
+  const onExpandedChange = vi.fn();
+  const modelDiff = {
+    baseModelId: 'before',
+    targetModelId: 'after',
+    summary: {
+      addedCount: 0,
+      removedCount: 0,
+      modifiedCount: 1,
+      keyDataChangedCount: 1,
+      hasKeyDataDrift: true,
+      decisionOwedBase: 1,
+      decisionOwedTarget: 0,
+    },
+    stories: [],
+    entities: [],
+    contexts: [],
+    relationships: [],
+    rules: [
+      {
+        id: 'total',
+        label: '总价规则',
+        kind: 'rule',
+        changeType: 'modified',
+        baseExpression: 'price',
+        targetExpression: 'price * quantity',
+      },
+    ],
+    keyData: [
+      {
+        entityRef: 'order',
+        attribute: 'total',
+        label: '订单总价',
+        changeType: 'modified',
+        baseSource: 'needs-decision',
+        targetSource: 'derived',
+        baseDecisionOwed: true,
+        targetDecisionOwed: false,
+      },
+    ],
+  } as const;
+  const { rerender } = render(
+    <IncrementalDiffPanel
+      analysis={value}
+      stale={false}
+      modelDiff={modelDiff}
+      onExpandedChange={onExpandedChange}
+    />,
+  );
+  fireEvent.click(screen.getByText('订单总价'));
+  expect(onExpandedChange).toHaveBeenCalledOnce();
+  rerender(
+    <IncrementalDiffPanel
+      analysis={value}
+      stale={false}
+      modelDiff={modelDiff}
+      expanded={onExpandedChange.mock.calls[0]![0]}
+    />,
+  );
+  expect(screen.getByText(/待决（Decision Owed）/)).toBeVisible();
+  expect(screen.getByText(/派生规则（Derived）/)).toBeVisible();
+  rerender(
+    <IncrementalDiffPanel
+      analysis={value}
+      stale={false}
+      modelDiff={modelDiff}
+    />,
+  );
+  fireEvent.click(screen.getByText('总价规则'));
+  expect(screen.getByText('price * quantity')).toBeVisible();
+});
