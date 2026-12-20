@@ -1359,7 +1359,15 @@ const EditorWorkspace = ({
           : []),
       ]
     : [];
+  const selectedProgress = selectedFlowId
+    ? storyProgress.get(selectedFlowId)
+    : undefined;
+  const deliveryProgress =
+    selectedProgress?.exampleReady !== undefined
+      ? selectedProgress.exampleReady + '/' + selectedProgress.total
+      : undefined;
   const storyToolGroups = buildStoryToolGroups({
+    deliveryProgress,
     source: activeStory?.source,
     hasStep: !!story.scene,
     pendingReviewCount:
@@ -1762,12 +1770,7 @@ ${intent.prompt}`,
             onRetryPersistence={() => void flush()}
           />
         }
-        deliveryProgress={
-          selectedFlowId &&
-          storyProgress.get(selectedFlowId)?.exampleReady !== undefined
-            ? `${storyProgress.get(selectedFlowId)?.exampleReady}/${storyProgress.get(selectedFlowId)?.total}`
-            : undefined
-        }
+        deliveryProgress={deliveryProgress}
         checking={checking}
         modelActionsBlocked={modelActionsBlocked}
         openCommands={() => setPaletteOpen(true)}
@@ -2983,6 +2986,7 @@ ${intent.prompt}`,
           <Button
             type="button"
             variant="outline"
+            size="xs"
             disabled={modelActionsBlocked}
             onClick={() => generateScenario(storyId)}
           >

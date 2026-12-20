@@ -147,7 +147,7 @@ export function StoryToolsMenu({
                       aria-labelledby={`${item}-label`}
                       aria-describedby={description || undefined}
                       aria-disabled={!!unavailable}
-                      className="min-h-8 items-center gap-2 whitespace-nowrap px-2"
+                      className="min-h-[34px] items-center gap-2 whitespace-nowrap px-2 text-[13px]"
                       onSelect={(event) => {
                         if (unavailable) event.preventDefault();
                         else
@@ -158,7 +158,10 @@ export function StoryToolsMenu({
                           };
                       }}
                     >
-                      <Icon aria-hidden="true" />
+                      <Icon
+                        aria-hidden="true"
+                        className="size-3.5 text-muted-foreground"
+                      />
                       <span className="flex min-w-0 flex-1 items-center gap-2">
                         <span
                           id={`${item}-label`}
@@ -169,7 +172,7 @@ export function StoryToolsMenu({
                         {hint && (
                           <span
                             id={`${item}-hint`}
-                            className="shrink-0 text-xs text-muted-foreground"
+                            className="max-w-[45%] truncate text-xs text-muted-foreground"
                           >
                             {hint}
                           </span>
@@ -177,7 +180,7 @@ export function StoryToolsMenu({
                         {unavailable && (
                           <span
                             id={`${item}-reason`}
-                            className="shrink-0 text-xs text-warning"
+                            className="max-w-[58%] text-right text-xs whitespace-normal text-warning"
                           >
                             {unavailable}
                           </span>

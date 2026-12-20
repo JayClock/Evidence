@@ -22,6 +22,7 @@ const authored = {
   source: 'authored',
   hasStep: true,
   pendingReviewCount: 2,
+  deliveryProgress: '6/7',
   commentCount: 1,
   hasReviewableFields: true,
   chainState: 'ready',
@@ -55,6 +56,8 @@ describe('buildStoryToolGroups', () => {
       hint: '1 条',
     });
     expect(action('fieldReview')?.hint).toBe('选择字段');
+    expect(action('diagnostics')?.hint).toBe('示例 6/7');
+    expect(action('comparison')?.hint).toBe('按凭证对齐');
     expect(action('commands')?.shortcut).toBe(CHORDS.palette);
     expect(action('ledger')?.shortcut).toBe(CHORDS.ledger);
     expect(action('delivery')?.shortcut).toBe(CHORDS.delivery);

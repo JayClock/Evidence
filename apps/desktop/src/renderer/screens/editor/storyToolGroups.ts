@@ -61,6 +61,7 @@ export function buildStoryToolGroups({
   commentCount,
   hasReviewableFields,
   activeFieldLabel,
+  deliveryProgress,
   chainState,
   actions,
 }: {
@@ -70,6 +71,7 @@ export function buildStoryToolGroups({
   commentCount: number;
   hasReviewableFields: boolean;
   activeFieldLabel?: string;
+  deliveryProgress?: string;
   chainState: keyof typeof debugReasons;
   actions: Partial<Record<StoryToolId, () => void>>;
 }): StoryToolGroups {
@@ -91,7 +93,7 @@ export function buildStoryToolGroups({
     return {
       ...tools[id],
       id,
-      hint,
+      hint: disabled ? undefined : hint,
       unavailable: disabled,
       run: () => {
         if (!disabled) action?.();
@@ -104,7 +106,9 @@ export function buildStoryToolGroups({
       id: 'review',
       label: '核对',
       actions: [
-        ...(hasStep && source === 'authored' ? [tool('reviewStep')] : []),
+        ...(hasStep && source === 'authored'
+          ? [tool('reviewStep', { hint: '当前步骤' })]
+          : []),
         tool('reviewHistory', { hint: `${pendingReviewCount} 项待确认` }),
         tool('comments', {
           hint: `${commentCount} 条`,
@@ -128,21 +132,30 @@ export function buildStoryToolGroups({
       label: '理解故事',
       actions: [
         tool('comparison', {
+          hint: '按凭证对齐',
           reason:
             source === 'authored'
               ? '当前故事暂时无法对照。'
               : '仅作者故事可对照。',
         }),
         tool('lifecycle', { reason: '当前故事没有可追溯的领域关联。' }),
-        tool('whatIf', { reason: '当前步骤无法推演违约或超时。' }),
+        tool('whatIf', {
+          hint: '推演影响',
+          reason: '当前步骤无法推演违约或超时。',
+        }),
       ],
     },
     {
       id: 'delivery',
       label: '交付',
       actions: [
-        tool('diagnostics'),
-        tool('debug', { unavailable: debugReasons[chainState] }),
+        tool('diagnostics', {
+          hint: deliveryProgress && '示例 ' + deliveryProgress,
+        }),
+        tool('debug', {
+          hint: '工程视角',
+          unavailable: debugReasons[chainState],
+        }),
         tool('delivery'),
       ],
     },
