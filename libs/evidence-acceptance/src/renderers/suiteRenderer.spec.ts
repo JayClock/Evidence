@@ -8,12 +8,14 @@ import { fingerprintFlow, selectAcceptanceFlows } from '../suite/selection.js';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import {
   projectAcceptanceTests,
+  compileAcceptancePlan,
   type SuiteFlow,
 } from '@evidence/acceptance-compiler';
 import { parseSuite, suiteManifest } from '../suite/schema.js';
 import {
   nativeAcceptanceSuite,
-  renderAcceptanceSuite,
+  renderAcceptanceManifest,
+  renderCompiledAcceptancePlan,
 } from './suiteRenderer.js';
 import { renderBruno } from './bruno/brunoRenderer.js';
 
@@ -34,10 +36,9 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
     projectAcceptanceTests(model, undefined, undefined, undefined, {
       includeDerivedNegative: false,
     });
-  const files = renderAcceptanceSuite(project());
+  const text = renderAcceptanceManifest(project());
   model.stories.reverse();
-  expect(renderAcceptanceSuite(project())).toEqual(files);
-  const text = files[suiteManifest]!;
+  expect(renderAcceptanceManifest(project())).toEqual(text);
   const manifest = JSON.parse(text);
   const parse = (flows: unknown[]) =>
     parseSuite(
@@ -84,9 +85,7 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
 
 it('rejects retired protocol fields and navigation in acceptance manifests', () => {
   const projection = projectAcceptanceTests(createAcceptanceModel());
-  const manifest = JSON.parse(
-    renderAcceptanceSuite(projection)[suiteManifest]!,
-  );
+  const manifest = JSON.parse(renderAcceptanceManifest(projection));
   expect(() =>
     parseSuite(JSON.stringify({ ...manifest, version: 18 })),
   ).toThrow();
@@ -147,7 +146,7 @@ it.each([
       };
     // A different value for the same ref must produce its own table entry.
     projection.flows.at(-1)!.steps[0]!.inputs.amount = String(amount) + '0';
-    const text = renderAcceptanceSuite(projection)[suiteManifest]!;
+    const text = renderAcceptanceManifest(projection);
     const packed = JSON.parse(text);
     expect(packed.stepDefinitions).toHaveLength(first.steps.length + 1);
     expect(
@@ -186,7 +185,7 @@ it.each([
 
 it('rejects invalid indexes and a valid step used outside its causal prefix', () => {
   const projection = projectAcceptanceTests(createAcceptanceModel());
-  const packed = JSON.parse(renderAcceptanceSuite(projection)[suiteManifest]!);
+  const packed = JSON.parse(renderAcceptanceManifest(projection));
   for (const index of [
     -1,
     1.5,
@@ -224,13 +223,20 @@ async function projectColumnSubscription(clockHeader?: null) {
   const { delivery, acceptance } = workspaceConfigSchema.parse({
     acceptance: { clockHeader },
   });
-  return projectAcceptanceTests(document, routes, undefined, openapi, {
-    execution: { auth: delivery.auth, acceptance },
-  });
+  const projection = projectAcceptanceTests(
+    document,
+    routes,
+    undefined,
+    openapi,
+    {
+      execution: { auth: delivery.auth, acceptance },
+    },
+  );
+  return { projection, document, delivery };
 }
 
 it('validates and round-trips skipped derivation sources in manifest and report JSON', async () => {
-  const projection = await projectColumnSubscription(null);
+  const { projection } = await projectColumnSubscription(null);
   const { canonical, parsed } = nativeAcceptanceSuite(projection);
   const skips = projection.skippedDerivations!;
   const deadline = skips.find(({ rule }) => rule === 'state.deadline_expired')!;
@@ -281,8 +287,10 @@ it('validates and round-trips skipped derivation sources in manifest and report 
 }, 15_000);
 
 it('round-trips derived rejections and selects them without running their parent flow', async () => {
-  const projection = await projectColumnSubscription();
-  const files = renderAcceptanceSuite(projection);
+  const { projection, document, delivery } = await projectColumnSubscription();
+  const files = renderCompiledAcceptancePlan(
+    compileAcceptancePlan(document, projection, undefined, delivery),
+  );
   const parsed = parseSuite(files[suiteManifest]!);
   const flows = selectAcceptanceFlows(parsed, {
     tiers: ['derived_negative'],
@@ -318,7 +326,7 @@ it('round-trips derived rejections and selects them without running their parent
 
 it('validates negative provenance within the named authored flow', async () => {
   const { canonical, parsed } = nativeAcceptanceSuite(
-    await projectColumnSubscription(),
+    (await projectColumnSubscription()).projection,
   );
   const read = parsed.flows.find(
     ({ id }) => id === 'read.context-content-subscription-7a9541634335',
@@ -418,9 +426,10 @@ it('checks embedded summaries at the collection URL resolved by the authored wri
     undefined,
     delivery.openapi,
   );
-  const files = renderAcceptanceSuite(projection, {
-    indexContext: { delivery, model },
-  });
+  const files = renderCompiledAcceptancePlan(
+    compileAcceptancePlan(model, projection),
+    { delivery, model },
+  );
   const read = Object.values(files).find((text) =>
     text.includes('evidenceChecks.summary('),
   );

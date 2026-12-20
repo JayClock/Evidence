@@ -1,5 +1,6 @@
 import {
   acceptanceObligationPrefix,
+  acceptancePlanDigest,
   buildImplementationContext,
   buildValidationReport,
   buildVerificationPlan,
@@ -9,10 +10,16 @@ import {
   readVersionedContract,
   validateAcceptancePlan,
   type AcceptancePlan,
+  type ImplementationContext,
   type ImplementationContextInput,
   type ImplementationOccurrence,
   type ImplementationSlice,
   type ImplementationTarget,
+  type ExtensionRegistry,
+  type ExtensionValidationRun,
+  type ExtensionProjection,
+  type Projector,
+  type Validator,
 } from '@evidence/acceptance-compiler';
 import {
   compactCanonicalJson,
@@ -27,6 +34,8 @@ import {
 } from './implementationOccurrenceIndex.js';
 import {
   implementationManifestTarget,
+  checkImplementationManifest,
+  implementationManifestSchema,
   implementationVerificationDigest,
   validateImplementationManifest,
   validatePublishedImplementationSlice,
@@ -35,7 +44,7 @@ import {
   type PublishedImplementationSlice,
 } from './implementationManifest.js';
 import {
-  projectBrunoImplementation,
+  brunoLedgerIsolation,
   validateBrunoToolBinding,
 } from './renderers/bruno/brunoToolBinding.js';
 import {
@@ -73,7 +82,97 @@ export interface ImplementationArtifactReader {
   readBruno(file: string): string | Uint8Array | undefined;
   readOpenApi(file: string): string | Uint8Array | undefined;
   listImplementation?(): readonly string[];
+  /** Lists Bruno collection assets relative to the collection root. */
+  listBruno?(): readonly string[];
 }
+
+type ImplementationValidationInput = {
+  readonly input: ImplementationContextInput;
+  readonly plan: AcceptancePlan;
+  readonly context: ImplementationContext;
+  readonly reader: ImplementationArtifactReader;
+  readonly registry: ExtensionRegistry;
+};
+
+type SliceProjectionInput = {
+  readonly input: ImplementationContextInput;
+  readonly plan: AcceptancePlan;
+};
+
+export const implementationSliceProjector: Projector<
+  SliceProjectionInput,
+  ImplementationContext
+> = {
+  descriptor: {
+    kind: 'projector',
+    id: 'implementation-slices',
+    implementationVersion: '1',
+    input: { kind: 'ImplementationContext', versions: ['1'] },
+    output: { kind: 'ImplementationContext', version: '1' },
+    capabilities: ['implementation.slice'],
+    capabilityEvidence: [
+      {
+        capability: 'implementation.slice',
+        fixtureId: 'implementation-slices-v1',
+        fixtureVersion: '1',
+      },
+    ],
+    dependencies: [],
+    outputPaths: [
+      'implementation/slices',
+      'implementation/manifest.json',
+      'implementation/protocol.json',
+      'implementation/domain-resources.json',
+      'implementation/triage.json',
+    ],
+    stateGroups: ['implementation-slice-publication'],
+    environments: [],
+    requiresAuthorization: true,
+  },
+  project(input, context): ExtensionProjection<ImplementationContext> {
+    context.signal.throwIfAborted();
+    return {
+      kind: 'ExtensionProjection',
+      schemaVersion: 1,
+      descriptor: {
+        id: 'implementation-slices',
+        implementationVersion: '1',
+        output: { kind: 'ImplementationContext', version: '1' },
+      },
+      input: context.input,
+      provenance: context.provenance,
+      output: buildImplementationContext({ ...input.input, plan: input.plan }),
+      diagnostics: [],
+    };
+  },
+};
+
+export const implementationAssetsValidator: Validator<ImplementationValidationInput> =
+  {
+    descriptor: {
+      kind: 'validator',
+      id: 'implementation-assets',
+      implementationVersion: '1',
+      input: { kind: 'ImplementationPublication', versions: ['1'] },
+      output: { kind: 'ValidationReport', version: '1' },
+      capabilities: ['publication.integrity'],
+      capabilityEvidence: [
+        {
+          capability: 'publication.integrity',
+          fixtureId: 'implementation-assets-integrity-v1',
+          fixtureVersion: '1',
+        },
+      ],
+      dependencies: ['bruno', 'implementation-slices'],
+      outputPaths: [],
+      stateGroups: ['implementation-publication'],
+      environments: [],
+      requiresAuthorization: false,
+    },
+    validate(input, _context, run) {
+      return verifyImplementationArtifactsCore(input, run);
+    },
+  };
 
 export const implementationByteDigest = (value: string | Uint8Array) =>
   `sha256:${digestBytes(value)}`;
@@ -144,16 +243,188 @@ function brunoPrefixCommand(
   return `(cd ${cwd} && p=${entry.folder} && npx @usebruno/cli run ${targets} --env ${environment} --bail)`;
 }
 
+function projectImplementationBruno(
+  registry: ExtensionRegistry,
+  plan: AcceptancePlan,
+  planDigest: string,
+  delivery: ImplementationContextInput['delivery'],
+): ProjectionResult {
+  return registry.projectSync<ProjectionResult>(
+    'bruno',
+    { plan, delivery },
+    {
+      input: {
+        kind: 'AcceptancePlan',
+        version: String(plan.schemaVersion),
+        digest: planDigest,
+      },
+      provenance: {
+        sourceDigest: plan.source.modelDigest,
+        modelId: plan.source.modelId,
+        planDigest,
+        sourceKind: plan.source.kind,
+      },
+      requiredCapabilities: ['bruno.collection', 'bruno.occurrence-binding'],
+      authorization: { allowed: true, scope: 'publication' },
+    },
+  ).output;
+}
+
+function brunoByteDigests(files: ProjectionResult['data']['files']) {
+  return Object.fromEntries(
+    Object.entries(files).map(([file, bytes]) => [
+      file,
+      implementationByteDigest(bytes),
+    ]),
+  );
+}
+
+function implementationLookups(context: ImplementationContext) {
+  const storySlices = new Map<string, Set<string>>();
+  const entitySlices = new Map<string, Set<string>>();
+  const fieldSlices = new Map<string, Set<string>>();
+  const ruleSlices = new Map<string, Set<string>>();
+  const contextSlices = new Map<string, Set<string>>();
+  function add(index: Map<string, Set<string>>, id: string, key: string) {
+    const keys = index.get(id) ?? new Set<string>();
+    keys.add(key);
+    index.set(id, keys);
+  }
+  for (const { data } of context.slices) {
+    const key = data.sliceKey;
+    add(contextSlices, data.identity.contextRef, key);
+    for (const id of data.entityRefs) add(entitySlices, id, key);
+    for (const { id, reads } of data.rules) {
+      add(ruleSlices, id, key);
+      for (const { entityRef, attribute } of reads) {
+        add(entitySlices, entityRef, key);
+        add(fieldSlices, JSON.stringify([entityRef, attribute]), key);
+      }
+    }
+    for (const {
+      activatedByStories,
+      contract,
+      contextRef,
+      entityRef,
+    } of data.operations) {
+      add(contextSlices, contextRef, key);
+      for (const id of activatedByStories) add(storySlices, id, key);
+      for (const field of Array.isArray(contract.outputFields)
+        ? contract.outputFields
+        : []) {
+        if (
+          field &&
+          typeof field === 'object' &&
+          'name' in field &&
+          typeof field.name === 'string'
+        )
+          add(fieldSlices, JSON.stringify([entityRef, field.name]), key);
+      }
+    }
+    for (const {
+      flowId,
+      step: { provenance },
+    } of data.cases) {
+      add(storySlices, flowId, key);
+      add(storySlices, provenance.storyId, key);
+      if (provenance.journeyId) add(storySlices, provenance.journeyId, key);
+    }
+  }
+  return {
+    contexts: context.contexts.map((value) => ({
+      ...value,
+      sliceKeys: [...(contextSlices.get(value.id) ?? [])],
+    })),
+    stories: context.stories.map((value) => ({
+      ...value,
+      sliceKeys: [...(storySlices.get(value.id) ?? [])],
+    })),
+    entities: context.entities.map(({ fields, ...value }) => ({
+      ...value,
+      sliceKeys: [...(entitySlices.get(value.id) ?? [])],
+      fields: fields.map(({ name: id, source }) => ({
+        id,
+        source,
+        sliceKeys: [...(fieldSlices.get(JSON.stringify([value.id, id])) ?? [])],
+      })),
+    })),
+    rules: context.rules.map((value) => ({
+      ...value,
+      sliceKeys: [...(ruleSlices.get(value.id) ?? [])],
+    })),
+  };
+}
+
+function implementationSliceInventory({ data, source }: ImplementationSlice) {
+  return {
+    sliceKey: data.sliceKey,
+    contextRef: data.identity.contextRef,
+    semanticDigest: source.contentDigest,
+    dependsOn: data.dependsOn,
+    coverage: data.coverage.status,
+    operations: data.operations.map(
+      ({ routeId, operationId, method, path, pointer, status }) => ({
+        routeId,
+        operationId,
+        method,
+        path,
+        pointer,
+        status,
+      }),
+    ),
+  };
+}
+
+function matchesSliceInventory(
+  entry: ImplementationManifest['data']['slices'][number],
+  slice: ImplementationSlice,
+) {
+  const expected = implementationSliceInventory(slice);
+  return (Object.keys(expected) as (keyof typeof expected)[]).every((key) =>
+    equalJsonData(entry[key], expected[key]),
+  );
+}
+
+const emptyImplementationReason =
+  'No domain implementation routes in this snapshot.';
+const noBrunoEntryReason =
+  'No authored Bruno entry is available for this capability.';
+const formalAcceptanceInstruction =
+  'Run evidence test for formal plan obligations, including capabilities that Bruno cannot exercise.';
+
 /** Assemble in-memory artifacts for an explicit consumer. The default publisher keeps its existing layout. */
-export function projectImplementationArtifacts(
+export function assembleImplementationArtifacts(
+  registry: ExtensionRegistry,
   input: ImplementationContextInput,
   tool?: ProjectionResult,
 ): ImplementationArtifacts {
   const plan = validateAcceptancePlan(input.plan, input.expectedSource);
-  const context = buildImplementationContext({ ...input, plan });
-  const { data: bruno } = tool
-    ? readProjectionResult(tool, plan)
-    : projectBrunoImplementation(plan, input.delivery);
+  const planDigest = acceptancePlanDigest(plan);
+  const provenance = {
+    sourceDigest: plan.source.modelDigest,
+    modelId: plan.source.modelId,
+    planDigest,
+    sourceKind: plan.source.kind,
+  };
+  const authorization = { allowed: true, scope: 'publication' };
+  const context = registry.projectSync<ImplementationContext>(
+    'implementation-slices',
+    { input, plan },
+    {
+      input: {
+        kind: 'ImplementationContext',
+        version: '1',
+        digest: planDigest,
+      },
+      provenance,
+      requiredCapabilities: ['implementation.slice'],
+      authorization,
+    },
+  ).output;
+  const projected =
+    tool ??
+    projectImplementationBruno(registry, plan, planDigest, input.delivery);
+  const { data: bruno } = readProjectionResult(projected, plan);
   const binding = tool
     ? validateBrunoToolBinding(bruno.binding, plan, input.delivery)
     : bruno.binding;
@@ -176,12 +447,7 @@ export function projectImplementationArtifacts(
       caseBindings.set(key, item);
       if (step.negativeOf) negativeBindings.push(item);
     }
-  const byteDigests = Object.fromEntries(
-    Object.entries(bruno.files).map(([file, bytes]) => [
-      file,
-      implementationByteDigest(bytes),
-    ]),
-  );
+  const byteDigests = brunoByteDigests(bruno.files);
   const { cwd, cwdBase, requestFileBase, environment } = brunoMetadata;
   const files: Record<string, string> = {};
   const openApi = prettyCanonicalJson(input.delivery.openapi);
@@ -211,7 +477,7 @@ export function projectImplementationArtifacts(
     return binding;
   };
   const slices = context.slices.map((slice) => {
-    const { data, source } = slice;
+    const { data } = slice;
     const targets = new Set(data.operations.map(({ routeId }) => routeId));
     const relatedNegatives = negativeBindings.filter(
       ({ step: { negativeOf } }) =>
@@ -321,8 +587,7 @@ export function projectImplementationArtifacts(
       negatives: relatedNegatives.map((negative) => refs.get(negative)!),
       prefixes: prefixCases.map((prefix) => refs.get(prefix)!),
       prefixCommands,
-      formalAcceptance:
-        'Run evidence test for formal plan obligations, including capabilities that Bruno cannot exercise.',
+      formalAcceptance: formalAcceptanceInstruction,
       ...(first
         ? {
             firstEntry: {
@@ -331,8 +596,7 @@ export function projectImplementationArtifacts(
             },
           }
         : {
-            noEntryReason:
-              'No authored Bruno entry is available for this capability.',
+            noEntryReason: noBrunoEntryReason,
           }),
     };
     const published = validatePublishedImplementationSlice({
@@ -340,179 +604,22 @@ export function projectImplementationArtifacts(
       bindings: { bruno: card },
     });
     return {
-      sliceKey: data.sliceKey,
-      contextRef: data.identity.contextRef,
-      semanticDigest: source.contentDigest,
+      ...implementationSliceInventory(slice),
       bindingDigest: digestOf(card),
       verificationDigest: implementationVerificationDigest({
         card,
         bytes: byteDigests,
       }),
-      dependsOn: data.dependsOn,
-      coverage: data.coverage.status,
       ...asset(`slices/${data.sliceKey}.json`, published, true),
-      operations: data.operations.map(
-        ({ routeId, operationId, method, path, pointer, status }) => ({
-          routeId,
-          operationId,
-          method,
-          path,
-          pointer,
-          status,
-        }),
-      ),
     };
   });
-  const storySlices = new Map<string, Set<string>>();
-  const entitySlices = new Map<string, Set<string>>();
-  const fieldSlices = new Map<string, Set<string>>();
-  const ruleSlices = new Map<string, Set<string>>();
-  const contextSlices = new Map<string, Set<string>>();
-  function add(index: Map<string, Set<string>>, id: string, key: string) {
-    const keys = index.get(id) ?? new Set<string>();
-    keys.add(key);
-    index.set(id, keys);
-  }
-  for (const { data } of context.slices) {
-    const key = data.sliceKey;
-    add(contextSlices, data.identity.contextRef, key);
-    for (const id of data.entityRefs) add(entitySlices, id, key);
-    for (const { id, reads } of data.rules) {
-      add(ruleSlices, id, key);
-      for (const { entityRef, attribute } of reads) {
-        add(entitySlices, entityRef, key);
-        add(fieldSlices, JSON.stringify([entityRef, attribute]), key);
-      }
-    }
-    for (const {
-      activatedByStories,
-      contract,
-      contextRef,
-      entityRef,
-    } of data.operations) {
-      add(contextSlices, contextRef, key);
-      for (const id of activatedByStories) add(storySlices, id, key);
-      for (const field of Array.isArray(contract.outputFields)
-        ? contract.outputFields
-        : []) {
-        if (
-          field &&
-          typeof field === 'object' &&
-          'name' in field &&
-          typeof field.name === 'string'
-        )
-          add(fieldSlices, JSON.stringify([entityRef, field.name]), key);
-      }
-    }
-    for (const {
-      flowId,
-      step: { provenance },
-    } of data.cases) {
-      add(storySlices, flowId, key);
-      add(storySlices, provenance.storyId, key);
-      if (provenance.journeyId) add(storySlices, provenance.journeyId, key);
-    }
-  }
-  const { modelId, modelDigest, policyDigest } = plan.source;
-  const source = {
-    kind: 'publication',
-    modelId,
-    modelDigest,
-    policyDigest,
-    planDigest: context.planDigest,
-  };
-  const protocol = protocolContract(
-    plan.data.execution.auth,
-    plan.data.execution.acceptance,
-    plan.data.execution.curieHrefTemplate,
-  );
-  const { backend } = protocol;
-  const protocolFile = asset(
-    'protocol.json',
-    readVersionedContract(
-      protocolSchema,
-      {
-        kind: 'ImplementationProtocol',
-        schemaVersion: 1,
-        source,
-        data: {
-          ...protocol,
-          backend: {
-            ...backend,
-            contextBoundaries:
-              'Business flows only read domain resources. Domain stories use selected aggregate writes with the latest strong ETag in If-Match after root creation. Signing does not write back to the channel. See the manifest for Context ownership.',
-          },
-        },
-      },
-      'IMPLEMENTATION_PROTOCOL_SHAPE',
-    ),
-  );
+  const shared = sharedImplementationEvidence(plan, context, cards);
+  const protocolFile = asset('protocol.json', shared.protocol);
   const domainResources = asset(
     'domain-resources.json',
-    readVersionedContract(
-      domainResourcesSchema,
-      {
-        kind: 'ImplementationDomainResources',
-        schemaVersion: 1,
-        source,
-        data: {
-          seeds: context.domainResources.seeds,
-          reset: brunoMetadata.isolation,
-          bindingIndex: 'bruno-tool-binding.json',
-          reads: context.domainResources.reads.map((read) => {
-            const { data } = cards.get(read.sliceKey)!;
-            const checks = data.cases.filter(
-              ({ step }) => step.route.id === read.routeId,
-            );
-            return {
-              ...read,
-              navigation: data.navigation.filter(
-                ({ sourceRouteId }) => sourceRouteId === read.routeId,
-              ),
-              occurrences: checks
-                .filter(({ origin }) => origin === 'authored')
-                .map(({ flowId, occurrenceId }) => ({ flowId, occurrenceId })),
-              derivedChecks: checks
-                .filter(({ origin }) => origin !== 'authored')
-                .map(({ flowId, occurrenceId }) => ({ flowId, occurrenceId })),
-            };
-          }),
-        },
-      },
-      'IMPLEMENTATION_DOMAIN_RESOURCES_SHAPE',
-    ),
+    shared.domainResources,
   );
-  const triage = asset(
-    'triage.json',
-    readVersionedContract(
-      triageSchema,
-      {
-        kind: 'ImplementationTriage',
-        schemaVersion: 1,
-        source,
-        data: {
-          cases: triageCatalog.cases.map((item) => ({
-            ...item,
-            fix:
-              {
-                'pre-request-missing-target':
-                  'Check the source operation’s navigation and response identity, then run the full ordered prefix from the card.',
-                'auth-after-validation':
-                  'Follow the protocol’s pipeline order. Authorize the caller role before schema validation.',
-                'forbidden-field-accepted':
-                  'Reject the operation’s forbiddenFields with HTTP 422, code input.forbiddenField and a JSON Pointer in errors[0].pointer.',
-                'zero-requests-executed':
-                  'Run the gate command from the manifest or an available prefix from the affected slice, from the project root.',
-              }[item.id as string] ?? item.fix,
-            retest:
-              'Resolve the obligation ID in the manifest and use its occurrence on the card. Select the matching Bruno prefix or formal acceptance.',
-          })),
-          lookup: 'manifest.json',
-        },
-      },
-      'IMPLEMENTATION_TRIAGE_SHAPE',
-    ),
-  );
+  const triage = asset('triage.json', shared.triage);
   const occurrenceIndex = indexImplementationOccurrences(context.slices);
   const manifest = validateImplementationManifest({
     kind: 'ImplementationManifest',
@@ -527,32 +634,8 @@ export function projectImplementationArtifacts(
         file: 'openapi.json',
         byteDigest: implementationByteDigest(openApi),
       },
-      ...(!slices.length && {
-        emptyReason: 'No domain implementation routes in this snapshot.',
-      }),
-      contexts: context.contexts.map((value) => ({
-        ...value,
-        sliceKeys: [...(contextSlices.get(value.id) ?? [])],
-      })),
-      stories: context.stories.map((value) => ({
-        ...value,
-        sliceKeys: [...(storySlices.get(value.id) ?? [])],
-      })),
-      entities: context.entities.map(({ fields, ...value }) => ({
-        ...value,
-        sliceKeys: [...(entitySlices.get(value.id) ?? [])],
-        fields: fields.map(({ name: id, source }) => ({
-          id,
-          source,
-          sliceKeys: [
-            ...(fieldSlices.get(JSON.stringify([value.id, id])) ?? []),
-          ],
-        })),
-      })),
-      rules: context.rules.map((value) => ({
-        ...value,
-        sliceKeys: [...(ruleSlices.get(value.id) ?? [])],
-      })),
+      ...(!slices.length && { emptyReason: emptyImplementationReason }),
+      ...implementationLookups(context),
       excludedOperations: context.excludedOperations,
       slices,
       occurrenceIndex,
@@ -733,24 +816,9 @@ export function readPublishedImplementation(
   if (digestOf(bindings.bruno) !== entry.bindingDigest)
     throw new Error(`IMPLEMENTATION_ASSET_INVENTORY: ${entry.file}`);
   validateBrunoCardLayout(bindings.bruno, manifest.data);
-  const operations = data.operations.map(
-    ({ operationId, routeId, method, path, pointer, status }) => ({
-      operationId,
-      routeId,
-      method,
-      path,
-      pointer,
-      status,
-    }),
-  );
   if (
-    data.sliceKey !== entry.sliceKey ||
     source.modelId !== manifest.source.modelId ||
-    source.contentDigest !== entry.semanticDigest ||
-    data.identity.contextRef !== entry.contextRef ||
-    data.coverage.status !== entry.coverage ||
-    !equalJsonData(entry.dependsOn, data.dependsOn) ||
-    !equalJsonData(entry.operations, operations) ||
+    !matchesSliceInventory(entry, card) ||
     !matchesIndexedImplementationOccurrences(
       manifest.data.occurrenceIndex,
       index,
@@ -765,114 +833,559 @@ export function readPublishedImplementation(
   return { ...card, bindings: { bruno: resolveBrunoCard(bindings.bruno) } };
 }
 
-/** Rebuild the expected inventory from the selected source. Never trust the published inventory to enumerate required assets. */
-export function verifyImplementationArtifacts(
-  input: ImplementationContextInput,
-  reader: ImplementationArtifactReader,
+function sharedImplementationEvidence(
+  plan: AcceptancePlan,
+  context: ImplementationContext,
+  slices: ReadonlyMap<string, ImplementationSlice>,
+) {
+  const { modelId, modelDigest, policyDigest } = plan.source;
+  const source = {
+    kind: 'publication',
+    modelId,
+    modelDigest,
+    policyDigest,
+    planDigest: context.planDigest,
+  };
+  const protocol = protocolContract(
+    plan.data.execution.auth,
+    plan.data.execution.acceptance,
+    plan.data.execution.curieHrefTemplate,
+  );
+  return {
+    protocol: readVersionedContract(
+      protocolSchema,
+      {
+        kind: 'ImplementationProtocol',
+        schemaVersion: 1,
+        source,
+        data: {
+          ...protocol,
+          backend: {
+            ...protocol.backend,
+            contextBoundaries:
+              'Business flows only read domain resources. Domain stories use selected aggregate writes with the latest strong ETag in If-Match after root creation. Signing does not write back to the channel. See the manifest for Context ownership.',
+          },
+        },
+      },
+      'IMPLEMENTATION_PROTOCOL_SHAPE',
+    ),
+    domainResources: readVersionedContract(
+      domainResourcesSchema,
+      {
+        kind: 'ImplementationDomainResources',
+        schemaVersion: 1,
+        source,
+        data: {
+          seeds: context.domainResources.seeds,
+          reset: brunoLedgerIsolation,
+          bindingIndex: 'bruno-tool-binding.json',
+          reads: context.domainResources.reads.map((read) => {
+            const { data } = slices.get(read.sliceKey)!;
+            const checks = data.cases.filter(
+              ({ step }) => step.route.id === read.routeId,
+            );
+            return {
+              ...read,
+              navigation: data.navigation.filter(
+                ({ sourceRouteId }) => sourceRouteId === read.routeId,
+              ),
+              occurrences: checks
+                .filter(({ origin }) => origin === 'authored')
+                .map(({ flowId, occurrenceId }) => ({ flowId, occurrenceId })),
+              derivedChecks: checks
+                .filter(({ origin }) => origin !== 'authored')
+                .map(({ flowId, occurrenceId }) => ({ flowId, occurrenceId })),
+            };
+          }),
+        },
+      },
+      'IMPLEMENTATION_DOMAIN_RESOURCES_SHAPE',
+    ),
+    triage: readVersionedContract(
+      triageSchema,
+      {
+        kind: 'ImplementationTriage',
+        schemaVersion: 1,
+        source,
+        data: {
+          cases: triageCatalog.cases.map((item) => ({
+            ...item,
+            fix:
+              {
+                'pre-request-missing-target':
+                  'Check the source operation’s navigation and response identity, then run the full ordered prefix from the card.',
+                'auth-after-validation':
+                  'Follow the protocol’s pipeline order. Authorize the caller role before schema validation.',
+                'forbidden-field-accepted':
+                  'Reject the operation’s forbiddenFields with HTTP 422, code input.forbiddenField and a JSON Pointer in errors[0].pointer.',
+                'zero-requests-executed':
+                  'Run the gate command from the manifest or an available prefix from the affected slice, from the project root.',
+              }[item.id as string] ?? item.fix,
+            retest:
+              'Resolve the obligation ID in the manifest and use its occurrence on the card. Select the matching Bruno prefix or formal acceptance.',
+          })),
+          lookup: 'manifest.json',
+        },
+      },
+      'IMPLEMENTATION_TRIAGE_SHAPE',
+    ),
+  };
+}
+
+type BrunoEvidenceIndex = {
+  byFlow: Map<
+    string,
+    {
+      flow: PackedBrunoFlow;
+      order: number;
+      steps: Map<
+        string,
+        { step: PackedBrunoFlow['steps'][number]; index: number }
+      >;
+      planSteps: AcceptancePlan['data']['flows'][number]['steps'];
+    }
+  >;
+  caseOwners: Map<string, string>;
+  negatives: Map<string, string[]>;
+};
+
+function indexBrunoEvidence(
+  plan: AcceptancePlan,
+  context: ImplementationContext,
+  flows: readonly PackedBrunoFlow[],
+): BrunoEvidenceIndex {
+  const caseOwners = new Map<string, string>();
+  for (const { data } of context.slices)
+    for (const item of data.cases)
+      caseOwners.set(implementationOccurrenceKey(item), data.sliceKey);
+
+  const negatives = new Map<string, string[]>();
+  const byFlow: BrunoEvidenceIndex['byFlow'] = new Map();
+  for (const [order, flow] of flows.entries()) {
+    const steps = new Map(
+      flow.steps.map((step, index) => [step.occurrenceId, { step, index }]),
+    );
+    byFlow.set(flow.flowId, {
+      flow,
+      order,
+      steps,
+      planSteps: plan.data.flows[order]!.steps,
+    });
+    for (const { negativeOf, occurrenceId } of flow.steps) {
+      if (!negativeOf) continue;
+      const sliceKey = caseOwners.get(implementationOccurrenceKey(negativeOf));
+      if (sliceKey === undefined) continue;
+      const keys = negatives.get(sliceKey) ?? [];
+      keys.push(
+        implementationOccurrenceKey({ flowId: flow.flowId, occurrenceId }),
+      );
+      negatives.set(sliceKey, keys);
+    }
+  }
+  return { byFlow, caseOwners, negatives };
+}
+
+/** Check each published binding against source occurrences and the registered Bruno mapping. */
+function checkBrunoCardEvidence(
+  card: ImplementationBrunoCard,
+  { data }: ImplementationSlice,
+  metadata: Omit<ProjectionResult['data']['binding']['data'], 'flows'>,
+  { byFlow, caseOwners, negatives }: BrunoEvidenceIndex,
+) {
+  const { cwd, cwdBase, requestFileBase, environment } = metadata;
+  const invalid = (reason: string) =>
+    new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${reason}`);
+  if (
+    card.cwd !== cwd ||
+    card.cwdBase !== cwdBase ||
+    card.requestFileBase !== requestFileBase ||
+    card.environment !== environment ||
+    card.formalAcceptance !== formalAcceptanceInstruction ||
+    card.noEntryReason !== (card.firstEntry ? undefined : noBrunoEntryReason)
+  )
+    throw invalid('Bruno card metadata differs');
+
+  let previousFlow = -1;
+  for (const { flowId, tier, entry, steps } of card.flows) {
+    const canonical = byFlow.get(flowId);
+    if (
+      !canonical ||
+      tier !== canonical.flow.tier ||
+      canonical.order <= previousFlow
+    )
+      throw invalid(`unexpected Bruno flow ${flowId}`);
+    previousFlow = canonical.order;
+    const expected = canonical.flow.entry;
+    if (entry.status === 'available' && expected.status === 'available') {
+      if (
+        entry.folder !== expected.folder ||
+        !equalJsonData(entry.configFiles, expected.configFiles) ||
+        entry.requestFiles.some(
+          (file, index) => file !== expected.requestFiles[index],
+        )
+      )
+        throw invalid(`Bruno files differ for ${flowId}`);
+    } else if (!equalJsonData(entry, expected)) {
+      throw invalid(`Bruno entry differs for ${flowId}`);
+    }
+    let previousStep = -1;
+    for (const step of steps) {
+      const key = implementationOccurrenceKey({
+        flowId,
+        occurrenceId: step.occurrenceId,
+      });
+      const bound = canonical.steps.get(step.occurrenceId);
+      if (
+        !bound ||
+        bound.index <= previousStep ||
+        !equalJsonData(step, bound.step)
+      )
+        throw invalid(`Bruno occurrence differs for ${key}`);
+      previousStep = bound.index;
+      if (
+        entry.status === 'available' &&
+        card.prefixCommands[key] !==
+          brunoPrefixCommand(metadata, entry, bound.step.requestCount!)
+      )
+        throw invalid(`Bruno command differs for ${key}`);
+    }
+  }
+
+  const keyOf = (ref: PackedBrunoRef) => {
+    const { flow, step } = packedBrunoStep(card.flows, ref);
+    return implementationOccurrenceKey({
+      flowId: flow.flowId,
+      occurrenceId: step.occurrenceId,
+    });
+  };
+  if (
+    !equalJsonData(
+      card.negatives.map(keyOf),
+      negatives.get(data.sliceKey) ?? [],
+    )
+  )
+    throw invalid('Bruno negative inventory differs');
+
+  for (const [index, { flowId, occurrenceId, step }] of data.cases.entries()) {
+    const { detailReads } = card.cases[index]!;
+    const operation = data.operations.find(
+      ({ routeId }) => routeId === step.route.id,
+    );
+    const detailRoute = operation?.canonicalReadRouteId;
+    const expectedReads: string[] = [];
+    if (detailRoute) {
+      const { planSteps, steps } = byFlow.get(flowId)!;
+      const start = steps.get(occurrenceId)!.index + 1;
+      const parameters = Object.entries(
+        operation.contract.parameterEntityRefs ?? {},
+      )
+        .filter(([, entityRef]) => entityRef === step.route.entityRef)
+        .map(([parameter]) => parameter);
+      for (let position = start; position < planSteps.length; position++) {
+        const candidate = planSteps[position]!;
+        if (candidate.route.id !== detailRoute) continue;
+        const key = implementationOccurrenceKey({
+          flowId,
+          occurrenceId: candidate.occurrenceId,
+        });
+        if (!caseOwners.has(key)) continue;
+        if (
+          parameters.every((name) => {
+            const value = candidate.parameters[name];
+            return (
+              (value !== undefined && Object.hasOwn(step.captures, value)) ||
+              value === step.parameters[name]
+            );
+          })
+        )
+          expectedReads.push(key);
+      }
+    }
+    if (!equalJsonData(detailReads.map(keyOf), expectedReads))
+      throw invalid(
+        `Bruno detail reads differ for ${implementationOccurrenceKey({ flowId, occurrenceId })}`,
+      );
+  }
+}
+
+const implementationAssetsTaskId = 'implementation-assets';
+
+/** Derive the expected inventory from the selected source before reading publication bytes. */
+function verifyImplementationArtifactsCore(
+  { input, plan, context, reader, registry }: ImplementationValidationInput,
+  { plan: verification, runId }: ExtensionValidationRun,
 ): ValidationReport {
   const startedAt = new Date().toISOString();
-  const expected = projectImplementationArtifacts(input);
-  const taskId = 'implementation-assets';
+  const taskId = implementationAssetsTaskId;
   const findings: ValidationReport['data']['findings'] = [];
-  const candidate = {
-    source: expected.manifest.source,
-    inputDigest: expected.manifest.data.planDigest,
-  };
-  const verification = buildVerificationPlan(
-    {
-      stage: 'implementation-assets',
-      candidate,
-      baselineRequired: false,
-      scope: { selectionDigest: digestOf(expected.manifest) },
-      policy: { allowPending: false, strictDrift: true, concurrency: 1 },
-    },
-    { candidate, authorizedTargets: new Set() },
-  );
-  function check(
+  function finding(file: string, error: unknown) {
+    const reason = String(error instanceof Error ? error.message : error);
+    findings.push({
+      code: reason.split(':')[0]!,
+      file,
+      taskId,
+      reason,
+    });
+  }
+  function readChecked<T>(
     file: string,
-    expectedBytes: string,
     read: () => string | Uint8Array | undefined,
-    validate?: (value: unknown) => unknown,
-  ) {
+    validate: (value: unknown, bytes: string | Uint8Array) => T,
+  ): T | undefined {
     try {
       const bytes = read();
       if (bytes === undefined)
         throw new Error(`IMPLEMENTATION_ASSET_MISSING: ${file}`);
-      if (
-        implementationByteDigest(bytes) ===
-        implementationByteDigest(expectedBytes)
-      )
-        return;
-      if (validate) {
-        const value = validate(jsonFrom(bytes, file));
-        if (
-          compactCanonicalJson(value) !==
-          compactCanonicalJson(JSON.parse(expectedBytes))
-        )
-          throw new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${file}`);
-      }
-      throw new Error(`IMPLEMENTATION_ASSET_BYTES: ${file}`);
+      return validate(jsonFrom(bytes, file), bytes);
     } catch (error) {
-      const message = String(error instanceof Error ? error.message : error);
-      findings.push({
-        code: message.split(':')[0]!,
-        file,
-        taskId,
-        reason: message,
-      });
+      finding(file, error);
+      return undefined;
     }
   }
-  for (const [file, bytes] of Object.entries(expected.files)) {
-    const validator =
-      file === 'manifest.json'
-        ? validateImplementationManifest
-        : file === 'bruno-tool-binding.json'
-          ? (value: unknown) =>
-              validateBrunoToolBinding(
-                value,
-                validateAcceptancePlan(input.plan, input.expectedSource),
-                input.delivery,
-              )
-          : file === 'protocol.json'
-            ? (value: unknown) =>
-                readVersionedContract(
-                  protocolSchema,
-                  value,
-                  'IMPLEMENTATION_PROTOCOL_SHAPE',
-                )
-            : file === 'domain-resources.json'
-              ? (value: unknown) =>
-                  readVersionedContract(
-                    domainResourcesSchema,
-                    value,
-                    'IMPLEMENTATION_DOMAIN_RESOURCES_SHAPE',
-                  )
-              : file === 'triage.json'
-                ? (value: unknown) =>
-                    readVersionedContract(
-                      triageSchema,
-                      value,
-                      'IMPLEMENTATION_TRIAGE_SHAPE',
-                    )
-                : validatePublishedImplementationSlice;
-    check(file, bytes, () => reader.readImplementation(file), validator);
-  }
-  for (const file of reader.listImplementation?.() ?? []) {
-    if (Object.hasOwn(expected.files, file)) continue;
-    findings.push({
-      code: 'IMPLEMENTATION_ASSET_UNEXPECTED',
-      file,
-      taskId,
-      reason: `Unexpected implementation asset ${file}`,
-    });
-  }
-  for (const [file, bytes] of Object.entries(expected.brunoFiles))
-    check(file, bytes, () => reader.readBruno(file));
-  check('openapi.json', expected.openApi, () =>
-    reader.readOpenApi('openapi.json'),
+  const inventory = readChecked(
+    'manifest.json',
+    () => reader.readImplementation('manifest.json'),
+    (value) =>
+      readVersionedContract(
+        implementationManifestSchema,
+        value,
+        'IMPLEMENTATION_MANIFEST_SHAPE',
+      ),
   );
-  const obligationId = 'implementation-assets-current';
-  const runId = crypto.randomUUID();
+  let manifest: ImplementationManifest | undefined;
+  if (inventory) {
+    try {
+      checkImplementationManifest(inventory);
+      manifest = inventory;
+    } catch (error) {
+      finding('manifest.json', error);
+    }
+  }
+  const expectedSlices = new Map(
+    context.slices.map((slice) => [slice.data.sliceKey, slice]),
+  );
+  const publishedSlices = new Map(
+    inventory?.data.slices.map((slice) => [slice.sliceKey, slice]) ?? [],
+  );
+  const occurrenceIndex = indexImplementationOccurrences(context.slices);
+  if (inventory) {
+    if (
+      !equalJsonData(inventory.source, plan.source) ||
+      inventory.data.planDigest !== context.planDigest
+    )
+      finding(
+        'manifest.json',
+        new Error(
+          'IMPLEMENTATION_ASSET_IDENTITY: manifest source or plan differs',
+        ),
+      );
+    const sourceInventory = {
+      ...implementationLookups(context),
+      excludedOperations: context.excludedOperations,
+      batches: context.batches,
+      occurrenceIndex,
+      emptyReason: context.slices.length
+        ? undefined
+        : emptyImplementationReason,
+    };
+    for (const field of Object.keys(
+      sourceInventory,
+    ) as (keyof typeof sourceInventory)[]) {
+      if (!equalJsonData(inventory.data[field], sourceInventory[field]))
+        finding(
+          'manifest.json',
+          new Error(`IMPLEMENTATION_ASSET_INVENTORY: ${field} differs`),
+        );
+    }
+    if (
+      !equalJsonData(
+        inventory.data.slices.map(({ sliceKey }) => sliceKey),
+        [...expectedSlices.keys()],
+      )
+    )
+      finding(
+        'manifest.json',
+        new Error('IMPLEMENTATION_ASSET_INVENTORY: slice inventory differs'),
+      );
+    for (const entry of inventory.data.slices) {
+      const expected = expectedSlices.get(entry.sliceKey);
+      if (expected && !matchesSliceInventory(entry, expected))
+        finding(
+          'manifest.json',
+          new Error(
+            `IMPLEMENTATION_ASSET_INVENTORY: ${entry.sliceKey} differs`,
+          ),
+        );
+    }
+    for (const key of expectedSlices.keys())
+      if (!publishedSlices.has(key)) {
+        const cardFile = `slices/${key}.json`;
+        finding(
+          'manifest.json',
+          new Error(`IMPLEMENTATION_ASSET_MISSING: ${cardFile}`),
+        );
+        if (reader.readImplementation(cardFile) === undefined)
+          finding(
+            cardFile,
+            new Error(`IMPLEMENTATION_ASSET_MISSING: ${cardFile}`),
+          );
+      }
+    for (const key of publishedSlices.keys())
+      if (!expectedSlices.has(key))
+        finding(
+          'manifest.json',
+          new Error(`IMPLEMENTATION_ASSET_UNEXPECTED: slices/${key}.json`),
+        );
+  }
+  if (manifest) {
+    const { binding, files } = projectImplementationBruno(
+      registry,
+      plan,
+      context.planDigest,
+      input.delivery,
+    ).data;
+    const { flows, ...metadata } = binding.data;
+    const expectedBrunoDigests = brunoByteDigests(files);
+    const { layout, byteDigests, ...publishedMetadata } = manifest.data.bruno;
+    if (!equalJsonData(publishedMetadata, metadata))
+      finding(
+        'manifest.json',
+        new Error('IMPLEMENTATION_ASSET_INVENTORY: Bruno metadata differs'),
+      );
+    if (!equalJsonData(layout, brunoLayoutIndex(plan, flows, occurrenceIndex)))
+      finding(
+        'manifest.json',
+        new Error('IMPLEMENTATION_ASSET_INVENTORY: Bruno layout differs'),
+      );
+    const evidence = indexBrunoEvidence(plan, context, flows);
+    for (const [key, expected] of expectedSlices) {
+      const entry = publishedSlices.get(key);
+      if (!entry) continue;
+      const { file } = entry;
+      readChecked(
+        file,
+        () => reader.readImplementation(file),
+        (value, bytes) => {
+          if (implementationByteDigest(bytes) !== entry.byteDigest)
+            finding(file, new Error(`IMPLEMENTATION_ASSET_BYTES: ${file}`));
+          const { data, source, bindings } =
+            validatePublishedImplementationSlice(value);
+          if (
+            !equalJsonData(data, expected.data) ||
+            !equalJsonData(source, expected.source)
+          )
+            throw new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${file}`);
+          const card = bindings.bruno;
+          checkBrunoCardEvidence(card, expected, metadata, evidence);
+          if (digestOf(card) !== entry.bindingDigest)
+            finding(
+              file,
+              new Error(
+                `IMPLEMENTATION_ASSET_IDENTITY: ${file}: binding digest differs`,
+              ),
+            );
+          if (
+            implementationVerificationDigest({
+              card,
+              bytes: expectedBrunoDigests,
+            }) !== entry.verificationDigest
+          )
+            finding(
+              file,
+              new Error(
+                `IMPLEMENTATION_ASSET_IDENTITY: ${file}: verification digest differs`,
+              ),
+            );
+        },
+      );
+    }
+    const shared = manifest.data.shared;
+    const expectedShared = sharedImplementationEvidence(
+      plan,
+      context,
+      expectedSlices,
+    );
+    for (const key of [
+      'protocol',
+      'domainResources',
+      'triage',
+      'toolBinding',
+    ] as const) {
+      const { file, byteDigest } = shared[key];
+      readChecked(
+        file,
+        () => reader.readImplementation(file),
+        (_value, bytes) => {
+          const actualDigest = implementationByteDigest(bytes);
+          if (actualDigest !== byteDigest)
+            finding(file, new Error(`IMPLEMENTATION_ASSET_BYTES: ${file}`));
+          const expectedBytes =
+            key === 'toolBinding'
+              ? `${compactCanonicalJson(binding)}\n`
+              : prettyCanonicalJson(expectedShared[key]);
+          if (actualDigest !== implementationByteDigest(expectedBytes))
+            throw new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${file}`);
+        },
+      );
+    }
+    const openApiFile = 'openapi.json';
+    const openApi = reader.readOpenApi(openApiFile);
+    if (openApi === undefined) {
+      finding(
+        openApiFile,
+        new Error(`IMPLEMENTATION_ASSET_MISSING: ${openApiFile}`),
+      );
+    } else {
+      const digest = implementationByteDigest(openApi);
+      if (digest !== manifest.data.openApi.byteDigest)
+        finding(
+          openApiFile,
+          new Error(`IMPLEMENTATION_ASSET_BYTES: ${openApiFile}`),
+        );
+      if (
+        digest !==
+        implementationByteDigest(prettyCanonicalJson(input.delivery.openapi))
+      )
+        finding(
+          openApiFile,
+          new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${openApiFile}`),
+        );
+    }
+    const expectedImplementationFiles = new Set([
+      'manifest.json',
+      ...[...expectedSlices.keys()].map((key) => `slices/${key}.json`),
+      ...Object.values(shared).map(({ file }) => file),
+    ]);
+    for (const file of reader.listImplementation?.() ?? [])
+      if (!expectedImplementationFiles.has(file))
+        finding(file, new Error(`IMPLEMENTATION_ASSET_UNEXPECTED: ${file}`));
+    for (const [file, expectedDigest] of Object.entries(expectedBrunoDigests)) {
+      if (byteDigests[file] !== expectedDigest)
+        finding(
+          file,
+          new Error(
+            `IMPLEMENTATION_ASSET_INVENTORY: Bruno digest differs for ${file}`,
+          ),
+        );
+      const bytes = reader.readBruno(file);
+      if (bytes === undefined) {
+        finding(file, new Error(`IMPLEMENTATION_ASSET_MISSING: ${file}`));
+        continue;
+      }
+      const actualDigest = implementationByteDigest(bytes);
+      if (actualDigest !== byteDigests[file])
+        finding(file, new Error(`IMPLEMENTATION_ASSET_BYTES: ${file}`));
+      if (actualDigest !== expectedDigest)
+        finding(file, new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${file}`));
+    }
+    for (const file of new Set([
+      ...Object.keys(byteDigests),
+      ...(reader.listBruno?.() ?? []),
+    ]))
+      if (!Object.hasOwn(expectedBrunoDigests, file))
+        finding(file, new Error(`IMPLEMENTATION_ASSET_UNEXPECTED: ${file}`));
+  }
+  const obligationId = verification.data.tasks[0]!.obligations[0]!;
   const observation = findings.length
     ? ('failed' as const)
     : ('passed' as const);
@@ -911,4 +1424,53 @@ export function verifyImplementationArtifacts(
     ],
     disposition: { allowContinue: !findings.length, reason },
   });
+}
+
+export function validateImplementationArtifacts(
+  registry: ExtensionRegistry,
+  input: ImplementationContextInput,
+  reader: ImplementationArtifactReader,
+): ValidationReport {
+  const plan = validateAcceptancePlan(input.plan, input.expectedSource);
+  const context = buildImplementationContext({ ...input, plan });
+  const candidate = { source: plan.source, inputDigest: context.planDigest };
+  const verification = buildVerificationPlan(
+    {
+      stage: implementationAssetsTaskId,
+      candidate,
+      baselineRequired: false,
+      scope: {
+        selectionDigest: digestOf({
+          planDigest: context.planDigest,
+          sliceKeys: context.slices.map(({ data }) => data.sliceKey),
+        }),
+      },
+      policy: { allowPending: false, strictDrift: true, concurrency: 1 },
+    },
+    { candidate, authorizedTargets: new Set() },
+  );
+  const digest = verificationPlanDigest(verification);
+  return registry.validateSync(
+    implementationAssetsTaskId,
+    { input, plan, context, reader, registry },
+    {
+      input: { kind: 'ImplementationPublication', version: '1', digest },
+      provenance: {
+        sourceDigest: plan.source.modelDigest,
+        modelId: plan.source.modelId,
+        planDigest: digest,
+        sourceKind: plan.source.kind,
+      },
+      verification: {
+        plan: verification,
+        runId: crypto.randomUUID(),
+        obligations: verification.data.tasks[0]!.obligations.map((id) => ({
+          id,
+          ownerId: implementationAssetsTaskId,
+          stateGroup: 'implementation-publication',
+          requires: ['publication.integrity'],
+        })),
+      },
+    },
+  );
 }

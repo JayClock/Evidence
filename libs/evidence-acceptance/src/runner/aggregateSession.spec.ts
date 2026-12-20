@@ -9,10 +9,7 @@ import {
 import { workspaceConfigSchema } from '@evidence/schema';
 import { startChainSession } from './chainSession.js';
 import { parseSuite, suiteManifest } from '../suite/schema.js';
-import {
-  renderAcceptanceSuite,
-  renderCompiledAcceptancePlan,
-} from '../renderers/suiteRenderer.js';
+import { renderCompiledAcceptancePlan } from '../renderers/suiteRenderer.js';
 
 it('runs the authored foreign catalog actor and its forbidden-field check with authentication off', async () => {
   const model = createCatalogModel();
@@ -127,9 +124,10 @@ it.each(['singleton', 'collection'])(
       delivery.openapi,
       { delivery },
     );
-    const files = renderAcceptanceSuite(suite, {
-      indexContext: { delivery, model },
-    });
+    const files = renderCompiledAcceptancePlan(
+      compileAcceptancePlan(model, suite),
+      { delivery, model },
+    );
     const requests = Object.entries(files)
       .filter(([path]) => path.endsWith('.bru'))
       .map(([, value]) => value)

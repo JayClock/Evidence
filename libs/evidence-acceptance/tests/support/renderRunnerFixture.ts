@@ -3,12 +3,15 @@ import {
   releaseFilesOf,
   splitOpenApiContract,
 } from '@evidence/api';
-import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
+import {
+  compileAcceptancePlan,
+  projectAcceptanceTests,
+} from '@evidence/acceptance-compiler';
 import {
   workspaceConfigSchema,
   type DomainModelDocument,
 } from '@evidence/schema';
-import { renderAcceptanceSuite } from '../../src/renderers/suiteRenderer.js';
+import { renderCompiledAcceptancePlan } from '../../src/renderers/suiteRenderer.js';
 
 /** Build local suite and contract inputs for runner tests, without workspace delivery orchestration. */
 export const fixtureConfig = workspaceConfigSchema.parse({
@@ -36,8 +39,14 @@ export function renderRunnerFixture(document: DomainModelDocument) {
         content,
       ]),
     ),
-    files: renderAcceptanceSuite(projection, {
-      indexContext: { delivery, model: document, split },
-    }),
+    files: renderCompiledAcceptancePlan(
+      compileAcceptancePlan(
+        document,
+        projection,
+        undefined,
+        fixtureConfig.delivery,
+      ),
+      { delivery, model: document, split },
+    ),
   };
 }

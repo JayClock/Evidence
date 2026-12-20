@@ -35,8 +35,11 @@ import {
   readPublishedContract,
   assertOpenApiContract,
 } from '@evidence/api';
-import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
-import { renderAcceptanceSuite } from '../../src/renderers/suiteRenderer.js';
+import {
+  compileAcceptancePlan,
+  projectAcceptanceTests,
+} from '@evidence/acceptance-compiler';
+import { renderCompiledAcceptancePlan } from '../../src/renderers/suiteRenderer.js';
 import {
   fixtureConfig,
   fixtureExecution,
@@ -60,7 +63,17 @@ async function writeSuite(modelDirectory: string, out: string) {
     delivery.openapi,
     { delivery, execution: fixtureExecution },
   );
-  writeDirectoryAtomically(out, renderAcceptanceSuite(projection));
+  writeDirectoryAtomically(
+    out,
+    renderCompiledAcceptancePlan(
+      compileAcceptancePlan(
+        document,
+        projection,
+        undefined,
+        fixtureConfig.delivery,
+      ),
+    ),
+  );
 }
 
 vi.setConfig({ testTimeout: 60_000 });

@@ -4,7 +4,6 @@ export {
 } from '@evidence/acceptance-compiler';
 export {
   nativeAcceptanceSuite,
-  renderAcceptanceSuite,
   renderAcceptancePlan,
   renderCompiledAcceptancePlan,
 } from './renderers/suiteRenderer.js';
@@ -12,13 +11,18 @@ export { indexPaths } from './renderers/bruno/contractIndexProtocol.js';
 export * from './implementationContracts.js';
 export {
   projectBrunoImplementation,
+  projectImplementationArtifacts,
+  registeredExtensions,
+  renderBrunoPlan,
+  verifyImplementationArtifacts,
+} from './extensions.js';
+export {
   validateBrunoToolBinding,
+  type BrunoPlanOutput,
 } from './renderers/bruno/brunoToolBinding.js';
 export {
   implementationByteDigest,
-  projectImplementationArtifacts,
   readPublishedImplementation,
-  verifyImplementationArtifacts,
   type ImplementationArtifactReader,
   type ImplementationArtifacts,
   type ResolvedImplementationSlice,

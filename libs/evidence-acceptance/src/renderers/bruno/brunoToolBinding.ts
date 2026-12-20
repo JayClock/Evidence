@@ -1,13 +1,19 @@
 import type { DeliveryBundle } from '@evidence/api';
 import {
+  AcceptancePlanError,
   acceptancePlanDigest,
   acceptanceTiers,
   consumeAcceptancePlan,
   implementationOccurrenceKey,
+  readCompiledAcceptancePlan,
   readVersionedContract,
   type AcceptancePlan,
   type AcceptancePlanSource,
+  type CompiledAcceptancePlan,
+  type ExtensionProjection,
+  type Projector,
   type AcceptanceTier,
+  type SuiteFlow,
   type SuiteProjection,
 } from '@evidence/acceptance-compiler';
 import { equalJsonData } from '@evidence/schema';
@@ -34,10 +40,12 @@ import {
   type ProjectionResult,
 } from './projectionResult.js';
 
-type BrunoDelivery = Pick<
+export type BrunoDelivery = Pick<
   DeliveryBundle,
   'modelId' | 'digests' | 'routes' | 'openapi'
 >;
+export type BrunoRenderDelivery = Pick<BrunoDelivery, 'routes' | 'openapi'> &
+  Partial<Pick<BrunoDelivery, 'digests'>>;
 
 function assertBrunoDelivery(plan: AcceptancePlan, delivery: BrunoDelivery) {
   if (
@@ -47,6 +55,9 @@ function assertBrunoDelivery(plan: AcceptancePlan, delivery: BrunoDelivery) {
     throw new Error('BRUNO_BINDING_SOURCE: delivery does not match the plan');
   validatePlanOpenApi(plan, delivery.openapi);
 }
+
+export const brunoLedgerIsolation =
+  'Reset the test ledger and reload seeds before each independent flow, including derived flows and retries. When isolation is manual, run one folder at a time.';
 
 function buildBrunoProjection(plan: AcceptancePlan, suite: SuiteProjection) {
   const projection = brunoProjectionOf(suite);
@@ -146,8 +157,7 @@ function buildBrunoProjection(plan: AcceptancePlan, suite: SuiteProjection) {
         'auth_*',
         ...(plan.data.execution.acceptance.clockHeader ? ['asOf*'] : []),
       ],
-      isolation:
-        'Reset the test ledger and reload seeds before each independent flow, including derived flows and retries. When isolation is manual, run one folder at a time.',
+      isolation: brunoLedgerIsolation,
       limitations: [
         'Use formal acceptance for idempotency, true concurrency, async polling, and full response-schema obligations. Prefixes stop after a failing request.',
         'Request counts cover plan-mapped requests. The collection can also contain auxiliary summary checks.',
@@ -164,22 +174,73 @@ function buildBrunoProjection(plan: AcceptancePlan, suite: SuiteProjection) {
   return { binding, projection, layout };
 }
 
-export function projectBrunoImplementation(
-  plan: unknown,
-  delivery: BrunoDelivery,
-  expectedSource?: AcceptancePlanSource,
-): ProjectionResult {
-  const consumed = consumeAcceptancePlan(plan, expectedSource);
-  assertBrunoDelivery(consumed.plan, delivery);
-  return renderBrunoPlan(consumed.plan, consumed.suite, delivery).result;
+export const brunoProjector: Projector<
+  {
+    readonly plan: AcceptancePlan;
+    readonly delivery: BrunoDelivery;
+  },
+  ProjectionResult
+> = {
+  descriptor: {
+    kind: 'projector',
+    id: 'bruno',
+    implementationVersion: '1',
+    input: { kind: 'AcceptancePlan', versions: ['1'] },
+    output: { kind: 'ProjectionResult', version: '1' },
+    capabilities: ['bruno.collection', 'bruno.occurrence-binding'],
+    capabilityEvidence: [
+      {
+        capability: 'bruno.collection',
+        fixtureId: 'bruno-collection-v1',
+        fixtureVersion: '1',
+      },
+      {
+        capability: 'bruno.occurrence-binding',
+        fixtureId: 'bruno-occurrence-binding-v1',
+        fixtureVersion: '1',
+      },
+    ],
+    dependencies: [],
+    outputPaths: ['implementation/bruno-tool-binding.json'],
+    stateGroups: ['bruno-acceptance-publication'],
+    environments: [],
+    requiresAuthorization: true,
+  },
+  project({ plan, delivery }, context) {
+    const { id, implementationVersion, output } = this.descriptor;
+    const consumed = consumeAcceptancePlan(plan);
+    assertBrunoDelivery(consumed.plan, delivery);
+    return {
+      kind: 'ExtensionProjection',
+      schemaVersion: 1,
+      descriptor: { id, implementationVersion, output },
+      input: context.input,
+      provenance: context.provenance,
+      output: renderBrunoPlanCore(consumed.plan, consumed.suite, delivery)
+        .result,
+      diagnostics: [],
+    };
+  },
+};
+
+export interface BrunoPlanOutput {
+  readonly suite: SuiteProjection;
+  readonly result: ProjectionResult;
+  readonly projection: SuiteProjection;
+  readonly layout: {
+    readonly flow: SuiteFlow;
+    readonly folder: string;
+    readonly seq: number;
+    readonly requestPaths: string[];
+  }[];
 }
 
 /** Both publication consumers use the same renderer and binding inventory. */
-export function renderBrunoPlan(
+function renderBrunoPlanCore(
   plan: AcceptancePlan,
   suite: SuiteProjection,
-  delivery?: Pick<BrunoDelivery, 'routes' | 'openapi'>,
-) {
+  delivery?: BrunoRenderDelivery,
+): BrunoPlanOutput {
   const { binding, projection, layout } = buildBrunoProjection(plan, suite);
   const files = renderBruno(
     projection,
@@ -211,8 +272,81 @@ export function renderBrunoPlan(
     },
     plan,
   );
-  return { result, projection, layout };
+  return { suite, result, projection, layout };
 }
+
+type BrunoPlanInput = {
+  readonly input: AcceptancePlan | CompiledAcceptancePlan;
+  readonly expectedSource?: AcceptancePlanSource;
+  readonly delivery?: BrunoRenderDelivery;
+};
+
+export const brunoPlanProjector: Projector<BrunoPlanInput, BrunoPlanOutput> = {
+  descriptor: {
+    kind: 'projector',
+    id: 'bruno.plan',
+    implementationVersion: '1',
+    input: { kind: 'AcceptancePlan', versions: ['1'] },
+    output: { kind: 'BrunoPlan', version: '1' },
+    capabilities: ['bruno.collection'],
+    capabilityEvidence: [
+      {
+        capability: 'bruno.collection',
+        fixtureId: 'bruno-collection-v1',
+        fixtureVersion: '1',
+      },
+    ],
+    dependencies: [],
+    outputPaths: ['acceptance'],
+    stateGroups: ['bruno-acceptance-rendering'],
+    environments: [],
+    requiresAuthorization: true,
+  },
+  project(
+    { input, delivery, expectedSource },
+    context,
+  ): ExtensionProjection<BrunoPlanOutput> {
+    context.signal.throwIfAborted();
+    const { plan, suite } =
+      'plan' in input
+        ? readCompiledAcceptancePlan(input)
+        : consumeAcceptancePlan(input, expectedSource);
+    if (
+      (expectedSource && !equalJsonData(expectedSource, plan.source)) ||
+      (delivery?.digests && delivery.digests.model !== plan.source.modelDigest)
+    )
+      throw new AcceptancePlanError(
+        'SNAPSHOT',
+        'Bruno input does not match the plan model',
+      );
+    if (delivery) {
+      if (!delivery.openapi)
+        throw new AcceptancePlanError(
+          'BINDING',
+          'Bruno rendering requires the delivery OpenAPI',
+        );
+      validatePlanOpenApi(plan, delivery.openapi);
+    }
+    const output = renderBrunoPlanCore(plan, suite, delivery);
+    if (output.result.data.binding.data.planDigest !== context.input.digest)
+      throw new Error(
+        'BRUNO_BINDING_SOURCE: projection input does not match the plan',
+      );
+    return {
+      kind: 'ExtensionProjection',
+      schemaVersion: 1,
+      descriptor: {
+        id: 'bruno.plan',
+        implementationVersion: '1',
+        output: { kind: 'BrunoPlan', version: '1' },
+      },
+      input: context.input,
+      provenance: context.provenance,
+      output,
+      diagnostics: [],
+    };
+  },
+};
 
 export function validateBrunoToolBinding(
   input: unknown,

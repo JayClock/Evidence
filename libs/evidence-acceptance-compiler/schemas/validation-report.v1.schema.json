@@ -12,93 +12,122 @@
       "const": 1
     },
     "source": {
-      "oneOf": [
+      "anyOf": [
         {
-          "type": "object",
-          "properties": {
-            "modelId": {
-              "$ref": "#/$defs/__schema0"
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "modelId": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "modelDigest": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "policyDigest": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "workspace"
+                }
+              },
+              "required": [
+                "modelId",
+                "modelDigest",
+                "policyDigest",
+                "kind"
+              ],
+              "additionalProperties": false
             },
-            "modelDigest": {
-              "$ref": "#/$defs/__schema1"
+            {
+              "type": "object",
+              "properties": {
+                "modelId": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "modelDigest": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "policyDigest": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "live"
+                },
+                "generation": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "modelId",
+                "modelDigest",
+                "policyDigest",
+                "kind",
+                "generation",
+                "revision"
+              ],
+              "additionalProperties": false
             },
-            "policyDigest": {
-              "$ref": "#/$defs/__schema1"
-            },
-            "kind": {
-              "type": "string",
-              "const": "workspace"
+            {
+              "type": "object",
+              "properties": {
+                "modelId": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "modelDigest": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "policyDigest": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "published"
+                },
+                "artifactDigest": {
+                  "$ref": "#/$defs/__schema1"
+                }
+              },
+              "required": [
+                "modelId",
+                "modelDigest",
+                "policyDigest",
+                "kind",
+                "artifactDigest"
+              ],
+              "additionalProperties": false
             }
-          },
-          "required": [
-            "modelId",
-            "modelDigest",
-            "policyDigest",
-            "kind"
-          ],
-          "additionalProperties": false
+          ]
         },
         {
           "type": "object",
           "properties": {
-            "modelId": {
-              "$ref": "#/$defs/__schema0"
-            },
-            "modelDigest": {
-              "$ref": "#/$defs/__schema1"
-            },
-            "policyDigest": {
-              "$ref": "#/$defs/__schema1"
-            },
             "kind": {
               "type": "string",
-              "const": "live"
+              "const": "acceptance-suite"
             },
-            "generation": {
-              "$ref": "#/$defs/__schema0"
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "modelId",
-            "modelDigest",
-            "policyDigest",
-            "kind",
-            "generation",
-            "revision"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
             "modelId": {
-              "$ref": "#/$defs/__schema0"
-            },
-            "modelDigest": {
-              "$ref": "#/$defs/__schema1"
-            },
-            "policyDigest": {
-              "$ref": "#/$defs/__schema1"
-            },
-            "kind": {
-              "type": "string",
-              "const": "published"
+              "$ref": "#/$defs/__schema2"
             },
             "artifactDigest": {
               "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
             }
           },
           "required": [
-            "modelId",
-            "modelDigest",
-            "policyDigest",
             "kind",
-            "artifactDigest"
+            "modelId",
+            "artifactDigest",
+            "policyDigest"
           ],
           "additionalProperties": false
         }
@@ -108,19 +137,19 @@
       "type": "object",
       "properties": {
         "validatorId": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "implementationVersion": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "runId": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "planDigest": {
           "$ref": "#/$defs/__schema1"
         },
         "executedSide": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         },
         "target": {
           "type": "string",
@@ -130,7 +159,7 @@
           "type": "object",
           "properties": {
             "contextRef": {
-              "$ref": "#/$defs/__schema4"
+              "$ref": "#/$defs/__schema2"
             },
             "tiers": {
               "type": "array",
@@ -145,22 +174,22 @@
               }
             },
             "filter": {
-              "$ref": "#/$defs/__schema4"
+              "$ref": "#/$defs/__schema2"
             },
             "tags": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema4"
+                "$ref": "#/$defs/__schema2"
               }
             },
             "rules": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema4"
+                "$ref": "#/$defs/__schema2"
               }
             },
             "exactFlowId": {
-              "$ref": "#/$defs/__schema4"
+              "$ref": "#/$defs/__schema2"
             },
             "selectionDigest": {
               "$ref": "#/$defs/__schema1"
@@ -207,7 +236,7 @@
                 "$ref": "#/$defs/__schema5"
               },
               "obligationId": {
-                "$ref": "#/$defs/__schema2"
+                "$ref": "#/$defs/__schema3"
               },
               "observation": {
                 "type": "string",
@@ -223,13 +252,13 @@
                 "$ref": "#/$defs/__schema6"
               },
               "code": {
-                "$ref": "#/$defs/__schema2"
+                "$ref": "#/$defs/__schema3"
               },
               "evidenceId": {
-                "$ref": "#/$defs/__schema2"
+                "$ref": "#/$defs/__schema3"
               },
               "reason": {
-                "$ref": "#/$defs/__schema2"
+                "$ref": "#/$defs/__schema3"
               }
             },
             "required": [
@@ -273,16 +302,16 @@
             "type": "object",
             "properties": {
               "code": {
-                "$ref": "#/$defs/__schema2"
+                "$ref": "#/$defs/__schema3"
               },
               "taskId": {
                 "$ref": "#/$defs/__schema5"
               },
               "reason": {
-                "$ref": "#/$defs/__schema2"
+                "$ref": "#/$defs/__schema3"
               },
               "file": {
-                "$ref": "#/$defs/__schema2"
+                "$ref": "#/$defs/__schema3"
               }
             },
             "required": [
@@ -298,22 +327,22 @@
             "type": "object",
             "properties": {
               "evidenceId": {
-                "$ref": "#/$defs/__schema2"
+                "$ref": "#/$defs/__schema3"
               },
               "planDigest": {
                 "$ref": "#/$defs/__schema1"
               },
               "runId": {
-                "$ref": "#/$defs/__schema2"
+                "$ref": "#/$defs/__schema3"
               },
               "executedSide": {
-                "$ref": "#/$defs/__schema3"
+                "$ref": "#/$defs/__schema4"
               },
               "taskId": {
                 "$ref": "#/$defs/__schema5"
               },
               "obligationId": {
-                "$ref": "#/$defs/__schema2"
+                "$ref": "#/$defs/__schema3"
               },
               "observation": {
                 "type": "string",
@@ -346,7 +375,7 @@
               "type": "boolean"
             },
             "reason": {
-              "$ref": "#/$defs/__schema2"
+              "$ref": "#/$defs/__schema3"
             }
           },
           "required": [
@@ -398,14 +427,14 @@
     },
     "__schema3": {
       "type": "string",
+      "minLength": 1
+    },
+    "__schema4": {
+      "type": "string",
       "enum": [
         "candidate",
         "baseline"
       ]
-    },
-    "__schema4": {
-      "type": "string",
-      "minLength": 1
     },
     "__schema5": {
       "type": "string",
@@ -423,10 +452,10 @@
       "type": "object",
       "properties": {
         "flowId": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         },
         "occurrenceId": {
-          "$ref": "#/$defs/__schema2"
+          "$ref": "#/$defs/__schema3"
         }
       },
       "required": [

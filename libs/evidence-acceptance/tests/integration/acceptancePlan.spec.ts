@@ -13,6 +13,7 @@ import {
   acceptancePlanSchemaId,
   buildAcceptancePlan,
   compileAcceptancePlan,
+  consumeAcceptancePlan,
   generateAcceptancePlanSchema,
   projectAcceptanceTests,
   validateAcceptancePlan,
@@ -34,11 +35,11 @@ import {
 } from '../support/commodityReferenceServer.js';
 import {
   renderAcceptancePlan,
-  renderAcceptanceSuite,
   renderCompiledAcceptancePlan,
 } from '../../src/renderers/suiteRenderer.js';
 import { parseSuite, suiteManifest } from '../../src/suite/schema.js';
-import { loadExample } from '../support/fulfillmentExamples.js';
+import * as acceptance from '../../src/index.js';
+import { exampleRoot, loadExample } from '../support/fulfillmentExamples.js';
 
 const clock = {
   kind: 'live',
@@ -697,11 +698,38 @@ it('reuses compiler-owned input while public readers reject later mutations to w
   );
 });
 
-it('renders the same indexed suite and Bruno expectations, then runs the plan against the procurement reference server', async () => {
+it('rejects a separate Bruno suite and derives the collection target from the verified plan', () => {
+  const { suite } = consumeAcceptancePlan(plan);
+  const host = new URL(suite.execution.acceptance.targetHost).origin;
+  const mismatched = structuredClone(suite);
+  const differentHost = 'https://different-target.example';
+  mismatched.execution.acceptance.targetHost = differentHost;
+  expect(() =>
+    Reflect.apply(acceptance.renderBrunoPlan, undefined, [plan, mismatched]),
+  ).toThrow('ACCEPTANCE_PLAN_BINDING');
+  expect(acceptance).not.toHaveProperty('renderAcceptanceSuite');
+
+  const bruno = acceptance.renderBrunoPlan(plan, fixture.snapshot);
+  expect(bruno.result.data.binding.data.planDigest).toBe(
+    acceptancePlanDigest(plan),
+  );
+  const environment =
+    bruno.result.data.files[bruno.result.data.binding.data.environmentFile];
+  expect(environment).toContain(host);
+  expect(environment).not.toContain(differentHost);
+});
+
+it('preserves the published indexed suite and Bruno requests, then runs the plan against the procurement reference server', async () => {
   const indexContext = { delivery: fixture.snapshot, model: fixture.document };
   const files = renderAcceptancePlan(plan, { indexContext });
-  const original = renderAcceptanceSuite(fixture.projection, { indexContext });
-  expect(files).toEqual(original);
+  const published = join(
+    exampleRoot('commodity-rfp'),
+    '.evidence',
+    'acceptance',
+  );
+  for (const [file, bytes] of Object.entries(files))
+    if (!file.startsWith('index/'))
+      expect(bytes, file).toBe(await readFile(join(published, file), 'utf8'));
   expect(parseSuite(files[suiteManifest]!).flows).toHaveLength(
     plan.data.flows.length,
   );

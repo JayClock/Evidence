@@ -176,6 +176,21 @@ export const suiteFlowSchema = z.strictObject({
   ),
   steps: z.array(z.int().nonnegative()).nonempty(),
 });
+const suiteStagePoliciesSchema = z
+  .array(
+    z.strictObject({
+      tier: z.enum(acceptanceTiers),
+      bailOnFailure: z.boolean(),
+      maxConcurrency: z.number().int().positive().safe().optional(),
+    }),
+  )
+  .length(acceptanceTiers.length)
+  .refine(
+    (stages) =>
+      stages.every(({ tier }, index) => tier === acceptanceTiers[index]),
+    'Expected one stage policy per acceptance tier in canonical order',
+  );
+
 export const suiteProjectionSchema = z.strictObject({
   modelId: z.string().min(1),
   execution: z.strictObject({
@@ -202,23 +217,11 @@ export const suiteProjectionSchema = z.strictObject({
       breach: networkLayerCoverage,
     })
     .optional(),
-  stages: z
-    .array(
-      z.strictObject({
-        tier: z.enum(acceptanceTiers),
-        bailOnFailure: z.boolean(),
-        maxConcurrency: z.number().int().positive().safe().optional(),
-      }),
-    )
-    .length(acceptanceTiers.length)
-    .refine(
-      (stages) =>
-        stages.every(({ tier }, index) => tier === acceptanceTiers[index]),
-      'Expected one stage policy per acceptance tier in canonical order',
-    ),
+  stages: suiteStagePoliciesSchema,
   flows: z.array(suiteFlowSchema).nonempty(),
 });
 export function validateSuiteReferences(projection: SuiteProjection): void {
+  suiteStagePoliciesSchema.parse(projection.stages);
   // Keep step indexes only for validated authored flows, which can be sources.
   const seenFlows = new Map<string, ReadonlyMap<string, number> | undefined>();
   function validateSource(

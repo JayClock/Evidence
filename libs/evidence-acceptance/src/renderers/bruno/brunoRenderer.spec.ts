@@ -12,7 +12,6 @@ import { readModelDirectory } from '@evidence/model-io';
 import { workspaceConfigSchema } from '@evidence/schema';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { layoutBrunoFlows, renderBruno } from './brunoRenderer.js';
-import { renderAcceptanceSuite } from '../suiteRenderer.js';
 
 function runBrunoRequest(
   files: Record<string, string>,
@@ -237,7 +236,9 @@ it('uses the projected GET cache contract in the generated Bruno tests', () => {
       requiredLinkRels: [],
     },
   ];
-  const files = renderAcceptanceSuite(projection);
+  const files = renderBruno(projection, {
+    cacheByPath: new Map([[route.path, route.cacheContract!]]),
+  });
   const file = files['00-smoke/flow-001/001-read.bru']!;
   const run = (
     cacheControl: string,

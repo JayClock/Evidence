@@ -1,12 +1,109 @@
 import {
   buildValidationReport,
   verificationPlanDigest,
-  type AcceptanceObligation,
+  type AcceptanceExecutionObligation,
+  type ExtensionCapabilityError,
+  type Validator,
   type ValidationEvidence,
   type ValidationItem,
   type VerificationPlan,
 } from '@evidence/acceptance-compiler';
 import type { AcceptanceRunReport } from './index.js';
+
+export const playwrightValidatorId = 'acceptance.playwright';
+export const playwrightStateGroup = 'acceptance-runtime';
+
+// This adapter depends on the host's observation callback, with no eager HTTP imports.
+interface NativeAcceptanceValidationInput {
+  readonly obligations: readonly AcceptanceExecutionObligation[];
+  readonly startedAt: string;
+  observe(): Promise<AcceptanceRunReport>;
+}
+
+const exercisedCapabilities = [
+  'response.status',
+  'response.json.equal',
+  'response.hypermedia',
+  'response.problem',
+  'response.schema',
+  'response.location',
+  'response.identity',
+  'response.allow',
+  'response.etag',
+  'request.if-match',
+  'request.conditional-get',
+  'request.idempotency',
+  'request.concurrent',
+  'response.poll',
+];
+
+export const nativeAcceptanceValidator: Validator<NativeAcceptanceValidationInput> =
+  {
+    descriptor: {
+      kind: 'validator',
+      id: playwrightValidatorId,
+      implementationVersion: '1',
+      input: { kind: 'NativeAcceptanceObservation', versions: ['1'] },
+      output: { kind: 'ValidationReport', version: '1' },
+      capabilities: exercisedCapabilities,
+      capabilityEvidence: exercisedCapabilities.map((capability) => ({
+        capability,
+        fixtureId: 'native-playwright-acceptance-v1',
+        fixtureVersion: '1',
+      })),
+      dependencies: [],
+      outputPaths: [],
+      stateGroups: [playwrightStateGroup],
+      environments: [
+        { kind: 'node', versions: ['runtime'], capabilities: ['playwright'] },
+      ],
+      requiresAuthorization: true,
+    },
+    async validate(input, context, { plan, runId }) {
+      context.signal.throwIfAborted();
+      const report = await input.observe();
+      return acceptanceValidationReport(plan, input.obligations, {
+        verificationDigest: context.input.digest,
+        runId,
+        startedAt: input.startedAt,
+        report,
+      });
+    },
+  };
+
+export function missingAcceptanceCapabilities(
+  plan: VerificationPlan,
+  obligations: readonly AcceptanceExecutionObligation[],
+  runId: string,
+  startedAt: string,
+  error: ExtensionCapabilityError,
+) {
+  const affected = new Set(error.affectedObligationIds);
+  const reason = `Missing required capabilities: ${error.missingCapabilities.join(', ')}`;
+  return buildValidationReport(plan, {
+    validatorId: playwrightValidatorId,
+    implementationVersion: '1',
+    runId,
+    startedAt,
+    endedAt: new Date().toISOString(),
+    completion: 'complete',
+    items: obligations.map(({ obligationId, flowId, occurrenceId }) => ({
+      taskId: 'acceptance',
+      obligationId,
+      occurrence: { flowId, occurrenceId },
+      observation: 'missing',
+      code: affected.has(obligationId)
+        ? 'EXTENSION_CAPABILITY'
+        : 'ACCEPTANCE_PREFLIGHT_BLOCKED',
+      reason: affected.has(obligationId)
+        ? reason
+        : 'The acceptance run was blocked during capability preflight',
+    })),
+    evidence: [],
+    findings: [{ code: 'EXTENSION_CAPABILITY', reason, taskId: 'acceptance' }],
+    disposition: { allowContinue: false, reason },
+  });
+}
 
 interface AcceptanceObservationRun {
   readonly verificationDigest: string;
@@ -18,7 +115,7 @@ interface AcceptanceObservationRun {
 /** Freeze only observations attributed to an actual obligation. */
 export function acceptanceValidationReport(
   plan: VerificationPlan,
-  obligations: readonly AcceptanceObligation[],
+  obligations: readonly AcceptanceExecutionObligation[],
   { verificationDigest, runId, startedAt, report }: AcceptanceObservationRun,
 ) {
   const baseline =
@@ -129,7 +226,7 @@ export function acceptanceValidationReport(
       (plan.data.policy.allowPending &&
         items.some(({ observation }) => observation === 'failed')));
   return buildValidationReport(plan, {
-    validatorId: 'acceptance.playwright',
+    validatorId: playwrightValidatorId,
     implementationVersion: '1',
     runId,
     startedAt,

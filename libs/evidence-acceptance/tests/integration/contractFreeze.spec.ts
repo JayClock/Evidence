@@ -42,7 +42,7 @@ import {
   generateProjectionResultSchema,
   readProjectionResult,
 } from '../../src/implementationContracts.js';
-import { projectBrunoImplementation } from '../../src/renderers/bruno/brunoToolBinding.js';
+import { projectBrunoImplementation } from '../../src/extensions.js';
 import { prepareAcceptancePlan } from '../../src/runner/index.js';
 import { acceptanceValidationReport } from '../../src/runner/acceptanceValidationReport.js';
 import { loadExample } from '../support/fulfillmentExamples.js';

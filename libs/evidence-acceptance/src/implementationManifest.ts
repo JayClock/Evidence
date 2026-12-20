@@ -176,6 +176,13 @@ export function validateImplementationManifest(
     input,
     'IMPLEMENTATION_MANIFEST_SHAPE',
   );
+  checkImplementationManifest(manifest);
+  return manifest;
+}
+
+export function checkImplementationManifest(
+  manifest: ImplementationManifest,
+): void {
   const { data } = manifest;
   const sliceKeys = new Set<string>();
   const routes = new Set<string>();
@@ -259,7 +266,6 @@ export function validateImplementationManifest(
     throw new Error(
       'IMPLEMENTATION_MANIFEST_SOURCE: invalid API file or acceptance plan digest',
     );
-  return manifest;
 }
 
 export function validatePublishedImplementationSlice(

@@ -10,26 +10,38 @@ import {
   consumeAcceptancePlan,
   readCompiledAcceptancePlan,
   type CompiledAcceptancePlan,
-  type AcceptanceObligation,
+  suiteAcceptanceObligations,
+  validateSuiteReferences,
+  type AcceptanceExecutionObligation,
   type AcceptancePlan,
   type AcceptancePlanSource,
   type AcceptanceTier,
   type SuiteProjection,
+  ExtensionCapabilityError,
+  type ExtensionValidationOptions,
 } from '@evidence/acceptance-compiler';
 import {
   selectAcceptanceFlows,
   type SuiteSelection,
 } from '../suite/selection.js';
 import type { DriftIssue } from './driftInspector.js';
-import { compactCanonicalJson, digestBytes } from '@evidence/schema';
+import {
+  compactCanonicalJson,
+  digestBytes,
+  freezeContractData,
+} from '@evidence/schema';
 import { validatePlanOpenApi } from '../suite/planOpenApi.js';
 import { digestOf } from '@evidence/model-core';
-import { preparePlaywrightSuite } from './playwright/runSuite.js';
+import { acceptanceExtensionRegistry } from '../extensions.js';
 import { sliceFlow } from './flowIsolation.js';
 import type { StubContract } from './stubs/stubContract.js';
 import { webUrl } from './webUrl.js';
 import { authHeaders, type AuthProfiles } from './authProfiles.js';
-import { acceptanceValidationReport } from './acceptanceValidationReport.js';
+import {
+  missingAcceptanceCapabilities,
+  playwrightStateGroup,
+  playwrightValidatorId,
+} from './acceptanceValidationReport.js';
 export {
   authProfilesEnv,
   parseAuthProfiles,
@@ -140,7 +152,7 @@ export function validateAsOf(value: string): string {
 
 export async function runAcceptanceSuite(
   options: AcceptanceRunOptions,
-): Promise<AcceptanceRunReport> {
+): Promise<ValidatedAcceptanceRun> {
   return (await prepareAcceptanceSuite(options)).execute();
 }
 
@@ -154,14 +166,16 @@ export interface PreparedAcceptance {
   execute(): Promise<AcceptanceRunReport>;
 }
 
+type ValidatedAcceptanceRun = AcceptanceRunReport & {
+  readonly validation: ValidationReport;
+};
+
 export interface PreparedPlanAcceptance extends PreparedAcceptance {
   readonly verificationPlan: VerificationPlan;
-  execute(): Promise<
-    AcceptanceRunReport & { readonly validation: ValidationReport }
-  >;
+  execute(): Promise<ValidatedAcceptanceRun>;
 }
 
-interface PreparedSuite extends PreparedAcceptance {
+interface PreparedSuite extends PreparedPlanAcceptance {
   readonly flows: SuiteProjection['flows'];
   readonly targetUrl: string;
   readonly delegatedTargets: ReadonlyMap<string, string>;
@@ -177,7 +191,7 @@ function nativeAssertionPath({
   kind,
   target,
   expected,
-}: AcceptanceObligation['assertion']): string {
+}: AcceptanceExecutionObligation['assertion']): string {
   switch (kind) {
     case 'status':
       return 'res.status';
@@ -297,140 +311,32 @@ async function preparePlan(
     if (document) validatePlanOpenApi(plan, document);
     return { suite: side.suite, stubSource, openApi: document };
   }
-  const currentSide = bindSide(current);
-  const baselineSide = baseline && bindSide(baseline);
-  const { plan } =
-    options.gate === 'regression' && baseline ? baseline : current;
-  const planDigest = acceptancePlanDigest(plan);
-  const assertions = new Map<string, Map<string, string>>();
-  for (const { flowId, occurrenceId, obligationId, assertion } of plan.data
-    .obligations) {
-    const path = nativeAssertionPath(assertion);
-    const key = JSON.stringify([flowId, occurrenceId]);
-    const checks = assertions.get(key) ?? new Map<string, string>();
-    checks.set(path, obligationId);
-    assertions.set(key, checks);
-  }
-  const { scope, filter, exactFlowId, gate, bail, allowPending } = options;
-  const tiers = options.tiers?.slice();
-  const rules = options.rules?.slice();
-  const tags = options.tags?.slice();
-  const prepared = await prepareAcceptanceSuite({
-    ...options,
-    tiers,
-    rules,
-    tags,
-    current: currentSide,
-    baseline: baselineSide,
-  });
-  const selected = new Map(
-    prepared.flows.map(({ id, steps }) => [
-      id,
-      new Set(steps.map(({ ref }) => ref)),
-    ]),
-  );
-  const obligations = plan.data.obligations.filter(({ flowId, occurrenceId }) =>
-    selected.get(flowId)?.has(occurrenceId),
-  );
-  const candidate = {
-    source: current.plan.source,
-    inputDigest: acceptancePlanDigest(current.plan),
-  };
-  const previous = baseline && {
-    source: baseline.plan.source,
-    inputDigest: acceptancePlanDigest(baseline.plan),
-  };
-  const verificationPlan = buildVerificationPlan(
+  return prepareVerification(
     {
-      stage: gate ?? 'acceptance',
-      candidate,
-      ...(previous && { baseline: previous }),
-      baselineRequired: false,
-      target: prepared.targetUrl,
-      ...(prepared.delegatedTargets.size && {
-        delegatedTargets: Object.fromEntries(prepared.delegatedTargets),
-      }),
-      scope: {
-        selectionDigest: `sha256:${prepared.selectionDigest}`,
-        ...(scope && { contextRef: scope }),
-        ...(tiers && { tiers }),
-        ...(rules && { rules }),
-        ...(filter && { filter }),
-        ...(tags && { tags }),
-        ...(exactFlowId && { exactFlowId }),
-      },
-      policy: {
-        allowPending:
-          gate === 'dod' &&
-          (allowPending ?? current.suite.execution.acceptance.allowPending),
-        strictDrift: prepared.strictDrift,
-        concurrency: prepared.concurrency,
-        ...(bail !== undefined && { bail }),
-      },
+      ...options,
+      current: bindSide(current),
+      baseline: baseline && bindSide(baseline),
     },
-    {
-      candidate,
-      baseline: previous,
-      authorizedTargets: new Set([
-        prepared.targetUrl,
-        ...prepared.delegatedTargets.values(),
-      ]),
-      acceptanceObligations: obligations.map(
-        ({ obligationId }) => obligationId,
-      ),
-    },
+    current.plan,
+    baseline?.plan,
   );
-  const verificationDigest = verificationPlanDigest(verificationPlan);
+}
+
+function suiteRevision({
+  suite,
+  openApi,
+}: AcceptanceSide): VerificationPlan['data']['candidate'] {
+  const artifactDigest = digestOf(suite);
   return {
-    selectionDigest: prepared.selectionDigest,
-    verificationPlan,
-    async execute() {
-      const runId = crypto.randomUUID();
-      const startedAt = new Date().toISOString();
-      const report = await prepared.execute();
-      const bound = {
-        ...report,
-        planDigest,
-        steps: report.steps.map((step) => {
-          const checks = assertions.get(JSON.stringify([step.flow, step.name]));
-          return {
-            ...step,
-            occurrenceId: step.name,
-            assertions: step.assertions.map((assertion) => {
-              const owner =
-                assertion.initiatingOccurrenceId === undefined
-                  ? checks
-                  : assertions.get(
-                      JSON.stringify([
-                        step.flow,
-                        assertion.initiatingOccurrenceId,
-                      ]),
-                    );
-              const missingResult =
-                !assertion.passed &&
-                /^poll\._links\.ev:result\[(.+)\]\.href$/.exec(assertion.path);
-              const obligationId =
-                owner?.get(assertion.path) ??
-                (missingResult
-                  ? owner?.get(
-                      `result.ev:result[${missingResult[1]}].res.status`,
-                    )
-                  : undefined);
-              return obligationId ? { ...assertion, obligationId } : assertion;
-            }),
-          };
-        }),
-      };
-      return {
-        ...bound,
-        validation: acceptanceValidationReport(verificationPlan, obligations, {
-          verificationDigest,
-          runId,
-          startedAt,
-          report: bound,
-        }),
-      };
+    source: {
+      kind: 'acceptance-suite',
+      modelId: suite.modelId,
+      artifactDigest,
+      policyDigest: digestOf(suite.execution),
     },
+    inputDigest: openApi
+      ? digestOf({ artifactDigest, openApi })
+      : artifactDigest,
   };
 }
 
@@ -438,6 +344,266 @@ async function preparePlan(
 export async function prepareAcceptanceSuite(
   options: AcceptanceRunOptions,
 ): Promise<PreparedSuite> {
+  options.signal?.throwIfAborted();
+  function snapshot({
+    suite,
+    openApi,
+    stubSource,
+  }: AcceptanceSide): AcceptanceSide {
+    const snapshot = structuredClone(suite);
+    validateSuiteReferences(snapshot);
+    return {
+      suite: snapshot,
+      openApi: openApi && structuredClone(openApi),
+      stubSource,
+    };
+  }
+  return prepareVerification({
+    ...options,
+    current: snapshot(options.current),
+    baseline: options.baseline && snapshot(options.baseline),
+  });
+}
+
+function bindObservations(
+  report: AcceptanceRunReport,
+  assertions: ReadonlyMap<string, ReadonlyMap<string, string>>,
+): AcceptanceRunReport {
+  return {
+    ...report,
+    steps: report.steps.map((step) => {
+      const checks = assertions.get(JSON.stringify([step.flow, step.name]));
+      return {
+        ...step,
+        occurrenceId: step.name,
+        assertions: step.assertions.map((assertion) => {
+          const owner =
+            assertion.initiatingOccurrenceId === undefined
+              ? checks
+              : assertions.get(
+                  JSON.stringify([step.flow, assertion.initiatingOccurrenceId]),
+                );
+          const missingResult =
+            !assertion.passed &&
+            /^poll\._links\.ev:result\[(.+)\]\.href$/.exec(assertion.path);
+          const obligationId =
+            owner?.get(assertion.path) ??
+            (missingResult
+              ? owner?.get(`result.ev:result[${missingResult[1]}].res.status`)
+              : undefined);
+          return obligationId ? { ...assertion, obligationId } : assertion;
+        }),
+      };
+    }),
+  };
+}
+
+function selectedObligations(
+  flows: SuiteProjection['flows'],
+  plan?: AcceptancePlan,
+) {
+  if (!plan) return suiteAcceptanceObligations(flows);
+  const occurrences = new Map(
+    flows.map(({ id, steps }) => [id, new Set(steps.map(({ ref }) => ref))]),
+  );
+  return plan.data.obligations.filter(({ flowId, occurrenceId }) =>
+    occurrences.get(flowId)?.has(occurrenceId),
+  );
+}
+
+async function prepareVerification(
+  options: AcceptanceRunOptions,
+  currentPlan?: AcceptancePlan,
+  baselinePlan?: AcceptancePlan,
+): Promise<PreparedSuite> {
+  const selected = prepareSuiteSelection(options);
+  const {
+    scope,
+    filter,
+    exactFlowId,
+    gate,
+    bail,
+    allowPending,
+    signal,
+    tiers,
+    rules,
+    tags,
+  } = options;
+  const plan =
+    gate === 'regression' && baselinePlan ? baselinePlan : currentPlan;
+  const candidate = currentPlan
+    ? {
+        source: currentPlan.source,
+        inputDigest: acceptancePlanDigest(currentPlan),
+      }
+    : suiteRevision(options.current);
+  const baseline = baselinePlan
+    ? {
+        source: baselinePlan.source,
+        inputDigest: acceptancePlanDigest(baselinePlan),
+      }
+    : gate && options.baseline
+      ? suiteRevision(options.baseline)
+      : undefined;
+  const planDigest =
+    gate === 'regression' && baseline
+      ? baseline.inputDigest
+      : candidate.inputDigest;
+  const obligations = selectedObligations(selected.flows, plan);
+  const {
+    targetUrl,
+    delegatedTargets,
+    selectionDigest,
+    strictDrift,
+    concurrency,
+  } = selected;
+  const verificationPlan = buildVerificationPlan(
+    {
+      stage: gate ?? 'acceptance',
+      candidate,
+      ...(baseline && { baseline }),
+      baselineRequired: false,
+      target: targetUrl,
+      ...(delegatedTargets.size && {
+        delegatedTargets: Object.fromEntries(delegatedTargets),
+      }),
+      scope: {
+        selectionDigest: `sha256:${selectionDigest}`,
+        ...(scope && { contextRef: scope }),
+        ...(tiers && { tiers: [...tiers] }),
+        ...(rules && { rules: [...rules] }),
+        ...(filter && { filter }),
+        ...(tags && { tags: [...tags] }),
+        ...(exactFlowId && { exactFlowId }),
+      },
+      policy: {
+        allowPending:
+          gate === 'dod' &&
+          (allowPending ??
+            options.current.suite.execution.acceptance.allowPending),
+        strictDrift,
+        concurrency,
+        ...(bail !== undefined && { bail }),
+      },
+    },
+    {
+      candidate,
+      baseline,
+      authorizedTargets: new Set([targetUrl, ...delegatedTargets.values()]),
+      acceptanceObligations: obligations.map(
+        ({ obligationId }) => obligationId,
+      ),
+    },
+  );
+  const digest = verificationPlanDigest(verificationPlan);
+  const source = verificationPlan.source;
+  const runId = crypto.randomUUID();
+  const validationOptions: ExtensionValidationOptions = {
+    input: { kind: 'NativeAcceptanceObservation', version: '1', digest },
+    provenance: {
+      sourceDigest:
+        source.kind === 'acceptance-suite'
+          ? source.artifactDigest
+          : source.modelDigest,
+      modelId: source.modelId,
+      planDigest: digest,
+      sourceKind: source.kind,
+    },
+    authorization: { allowed: true, scope: targetUrl },
+    environment: {
+      kind: 'node',
+      version: 'runtime',
+      capabilities: ['playwright'],
+    },
+    signal,
+    verification: {
+      plan: verificationPlan,
+      runId,
+      obligations: obligations.map(({ obligationId, requires }) => ({
+        id: obligationId,
+        ownerId: playwrightValidatorId,
+        stateGroup: playwrightStateGroup,
+        requires,
+      })),
+    },
+  };
+  let blocked: ExtensionCapabilityError | undefined;
+  try {
+    acceptanceExtensionRegistry.preflight(
+      playwrightValidatorId,
+      validationOptions,
+    );
+  } catch (error) {
+    if (!(error instanceof ExtensionCapabilityError)) throw error;
+    blocked = error;
+  }
+  const { prepare, emptyReport, ...prepared } = selected;
+  const run = blocked ? undefined : await prepare();
+  const assertions = new Map<string, Map<string, string>>();
+  if (run) {
+    for (const {
+      flowId,
+      occurrenceId,
+      obligationId,
+      assertion,
+    } of obligations) {
+      const key = JSON.stringify([flowId, occurrenceId]);
+      const checks = assertions.get(key) ?? new Map<string, string>();
+      checks.set(nativeAssertionPath(assertion), obligationId);
+      assertions.set(key, checks);
+    }
+  }
+  let started = false;
+  return {
+    ...prepared,
+    verificationPlan,
+    async execute() {
+      signal?.throwIfAborted();
+      if (started) throw Error('Acceptance execution already started');
+      started = true;
+      const startedAt = new Date().toISOString();
+      if (blocked) {
+        return {
+          ...emptyReport,
+          planDigest,
+          passed: false,
+          validation: missingAcceptanceCapabilities(
+            verificationPlan,
+            obligations,
+            runId,
+            startedAt,
+            blocked,
+          ),
+        };
+      }
+      let report: AcceptanceRunReport | undefined;
+      let observing = false;
+      const validation = await acceptanceExtensionRegistry.validate(
+        playwrightValidatorId,
+        {
+          obligations,
+          startedAt,
+          async observe() {
+            if (observing) throw Error('Acceptance execution already started');
+            observing = true;
+            const observed = { ...(await run!()), planDigest };
+            const bound = bindObservations(observed, assertions);
+            report = plan ? bound : observed;
+            return bound;
+          },
+        },
+        validationOptions,
+      );
+      if (!report)
+        throw Error(
+          'Acceptance validator returned without observing the execution',
+        );
+      return { ...report, validation };
+    },
+  };
+}
+
+function prepareSuiteSelection(options: AcceptanceRunOptions) {
   options.signal?.throwIfAborted();
   const { suitePath, signal, preflight } = options;
   const current = options.current.suite;
@@ -500,6 +666,7 @@ export async function prepareAcceptanceSuite(
     },
     parents,
   );
+  freezeContractData(projection.flows);
   const selectedFlowCount = projection.flows.length;
   const summary = {
     suitePath,
@@ -550,135 +717,140 @@ export async function prepareAcceptanceSuite(
     selectionDigest,
     flows: projection.flows,
     targetUrl,
-    delegatedTargets: stubMap,
+    delegatedTargets: new Map(stubMap),
     strictDrift,
     concurrency,
   };
-  if (!selectedFlowCount) {
-    const emptyReason = options.tiers?.length
-      ? 'No acceptance flows in the selected tiers.'
-      : 'No incremental flows; baseline and current acceptance requirements are identical.';
-    return {
-      ...prepared,
-      execute: async () => ({
-        ...summary,
-        passed: true,
-        totalDurationMs: 0,
-        steps: [],
-        tiers,
-        origins,
-        emptyReason,
-      }),
-    };
-  }
-  if (
-    asOf !== undefined &&
-    projection.execution.acceptance.clockHeader === null
-  )
-    throw new Error('--as-of requires acceptance.clockHeader.');
-  const profiles =
-    options.authProfiles && structuredClone(options.authProfiles);
-  for (const flow of projection.flows) {
-    for (const step of flow.steps) {
-      if (scope && step.contextRef !== scope && !stubMap.has(step.contextRef))
-        continue;
-      authHeaders(step, projection.execution, profiles);
-      for (const result of step.asyncPoll?.results ?? []) {
-        const confirmation = flow.steps.find(
-          ({ ref }) => ref === result.afterStepRef,
-        )!;
-        if (
-          !scope ||
-          confirmation.contextRef === scope ||
-          stubMap.has(confirmation.contextRef)
-        )
-          authHeaders(
-            {
-              ...confirmation,
-              actingRoleRef: result.readerRoleRef,
-              omitAuth: result.omitAuth,
-            },
-            projection.execution,
-            profiles,
-          );
-      }
-    }
-  }
-  const external = new Set<string>();
-  if (scope) {
-    for (const flow of projection.flows) {
-      for (const step of flow.steps) {
-        const id = step.contextRef;
-        if (id !== scope && !stubMap.has(id)) external.add(id);
-      }
-    }
-  }
-  const { stubSource, openApi } = side;
-  if (
-    external.size &&
-    (!stubSource ||
-      !openApi ||
-      stubSource.model.manifest.id !== projection.modelId ||
-      [...external].some(
-        (id) => !stubSource.routes.some((route) => route.contextRef === id),
-      ))
-  )
-    throw Error(
-      'Cannot load the stub contract. Run evidence export --openapi or supply --stub-map.',
-    );
-  const stubContract =
-    external.size && stubSource
-      ? { ...stubSource, contextIds: [...external] }
-      : undefined;
-  options.signal?.throwIfAborted();
-  const run = await preparePlaywrightSuite(projection, {
-    signal: options.signal,
-    authProfiles: profiles,
-    openApi,
-    targetUrl,
-    timeoutMs,
-    concurrency,
-    bail: options.bail,
-    parents,
-    strictDrift,
-    stubMap,
-    stubContract,
-    ...(asOf && { asOf }),
-    ...(scope && { scope }),
-  });
-  let startedOnce = false;
+  const emptyReport = {
+    ...summary,
+    passed: true,
+    totalDurationMs: 0,
+    steps: [],
+    tiers,
+    origins,
+  } satisfies AcceptanceRunReport;
   return {
     ...prepared,
-    async execute() {
-      if (startedOnce) throw Error('Acceptance execution already started');
-      startedOnce = true;
-      signal?.throwIfAborted();
-      await preflight?.();
-      signal?.throwIfAborted();
-      const started = performance.now();
-      const steps = await run();
-      signal?.throwIfAborted();
-      const outcomes = new Map<string, 'passed' | 'failed' | 'skipped'>();
-      for (const step of steps) {
-        if (outcomes.get(step.flow) === 'failed') continue;
-        if (!step.skipped)
-          outcomes.set(step.flow, step.passed ? 'passed' : 'failed');
-        else if (!outcomes.has(step.flow)) outcomes.set(step.flow, 'skipped');
+    emptyReport,
+    async prepare(): Promise<() => Promise<AcceptanceRunReport>> {
+      if (!selectedFlowCount) {
+        const emptyReason = options.tiers?.length
+          ? 'No acceptance flows in the selected tiers.'
+          : 'No incremental flows; baseline and current acceptance requirements are identical.';
+        return async () => ({ ...emptyReport, emptyReason });
       }
+      if (
+        asOf !== undefined &&
+        projection.execution.acceptance.clockHeader === null
+      )
+        throw new Error('--as-of requires acceptance.clockHeader.');
+      const profiles =
+        options.authProfiles && structuredClone(options.authProfiles);
       for (const flow of projection.flows) {
-        const outcome = outcomes.get(flow.id)!;
-        tiers[flow.tier].total++;
-        tiers[flow.tier][outcome]++;
-        origins[flow.origin].total++;
-        if (outcome === 'passed') origins[flow.origin].passed++;
+        for (const step of flow.steps) {
+          if (
+            scope &&
+            step.contextRef !== scope &&
+            !stubMap.has(step.contextRef)
+          )
+            continue;
+          authHeaders(step, projection.execution, profiles);
+          for (const result of step.asyncPoll?.results ?? []) {
+            const confirmation = flow.steps.find(
+              ({ ref }) => ref === result.afterStepRef,
+            )!;
+            if (
+              !scope ||
+              confirmation.contextRef === scope ||
+              stubMap.has(confirmation.contextRef)
+            )
+              authHeaders(
+                {
+                  ...confirmation,
+                  actingRoleRef: result.readerRoleRef,
+                  omitAuth: result.omitAuth,
+                },
+                projection.execution,
+                profiles,
+              );
+          }
+        }
       }
-      return {
-        ...summary,
-        tiers,
-        origins,
-        steps,
-        passed: steps.every((step) => step.passed || step.skipped),
-        totalDurationMs: Math.round(performance.now() - started),
+      const external = new Set<string>();
+      if (scope) {
+        for (const flow of projection.flows) {
+          for (const step of flow.steps) {
+            const id = step.contextRef;
+            if (id !== scope && !stubMap.has(id)) external.add(id);
+          }
+        }
+      }
+      const { stubSource, openApi } = side;
+      if (
+        external.size &&
+        (!stubSource ||
+          !openApi ||
+          stubSource.model.manifest.id !== projection.modelId ||
+          [...external].some(
+            (id) => !stubSource.routes.some((route) => route.contextRef === id),
+          ))
+      )
+        throw Error(
+          'Cannot load the stub contract. Run evidence export --openapi or supply --stub-map.',
+        );
+      const stubContract =
+        external.size && stubSource
+          ? { ...stubSource, contextIds: [...external] }
+          : undefined;
+      options.signal?.throwIfAborted();
+      // The Node-only transport is loaded on execution paths, away from renderer imports.
+      const { preparePlaywrightSuite } = await import(
+        './playwright/runSuite.js'
+      );
+      const run = await preparePlaywrightSuite(projection, {
+        signal: options.signal,
+        authProfiles: profiles,
+        openApi,
+        targetUrl,
+        timeoutMs,
+        concurrency,
+        bail: options.bail,
+        parents,
+        strictDrift,
+        stubMap,
+        stubContract,
+        ...(asOf && { asOf }),
+        ...(scope && { scope }),
+      });
+      return async () => {
+        signal?.throwIfAborted();
+        await preflight?.();
+        signal?.throwIfAborted();
+        const started = performance.now();
+        const steps = await run();
+        signal?.throwIfAborted();
+        const outcomes = new Map<string, 'passed' | 'failed' | 'skipped'>();
+        for (const step of steps) {
+          if (outcomes.get(step.flow) === 'failed') continue;
+          if (!step.skipped)
+            outcomes.set(step.flow, step.passed ? 'passed' : 'failed');
+          else if (!outcomes.has(step.flow)) outcomes.set(step.flow, 'skipped');
+        }
+        for (const flow of projection.flows) {
+          const outcome = outcomes.get(flow.id)!;
+          tiers[flow.tier].total++;
+          tiers[flow.tier][outcome]++;
+          origins[flow.origin].total++;
+          if (outcome === 'passed') origins[flow.origin].passed++;
+        }
+        return {
+          ...summary,
+          tiers,
+          origins,
+          steps,
+          passed: steps.every((step) => step.passed || step.skipped),
+          totalDurationMs: Math.round(performance.now() - started),
+        };
       };
     },
   };

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import {
   contractDigestSchema as digest,
-  contractSourceSchema,
   equalJsonData,
   freezeContractData,
   generateContractSchema,
@@ -10,6 +9,7 @@ import {
 import {
   verificationPlanDigest,
   verificationPlanSchema,
+  verificationSourceSchema,
   type VerificationPlan,
 } from './verificationPlan.js';
 import { acceptanceObligationOccurrence } from './acceptancePlan.js';
@@ -47,7 +47,7 @@ const item = z.strictObject({
 export const validationReportSchema = z.strictObject({
   kind: z.literal('ValidationReport'),
   schemaVersion: z.literal(1),
-  source: contractSourceSchema,
+  source: verificationSourceSchema,
   data: z.strictObject({
     validatorId: id,
     implementationVersion: id,

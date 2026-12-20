@@ -1,7 +1,4 @@
 import {
-  AcceptancePlanError,
-  consumeAcceptancePlan,
-  readCompiledAcceptancePlan,
   type AcceptancePlan,
   type AcceptancePlanSource,
   type CompiledAcceptancePlan,
@@ -9,11 +6,8 @@ import {
   type SuiteStep,
 } from '@evidence/acceptance-compiler';
 import { suiteManifest, validateSuiteManifest } from '../suite/schema.js';
-import { validatePlanOpenApi } from '../suite/planOpenApi.js';
 import { compactCanonicalJson } from '@evidence/schema';
-import { layoutBrunoFlows, renderBruno } from './bruno/brunoRenderer.js';
-import { brunoProjectionOf } from './bruno/brunoProjection.js';
-import { renderBrunoPlan } from './bruno/brunoToolBinding.js';
+import { renderBrunoPlan } from '../extensions.js';
 import {
   renderBrunoContractIndex,
   type BrunoIndexContext,
@@ -114,16 +108,9 @@ export function nativeAcceptanceSuite(projection: SuiteProjection): {
   return { canonical, parsed: validateSuiteManifest(canonical) };
 }
 
-export function renderAcceptanceSuite(
-  projection: SuiteProjection,
-  {
-    indexContext,
-  }: {
-    readonly indexContext?: BrunoIndexContext;
-  } = {},
-): Record<string, string> {
-  const { canonical, parsed } = nativeAcceptanceSuite(projection);
-  return renderSuiteFiles(parsed, canonical, indexContext, projection);
+export function renderAcceptanceManifest(projection: SuiteProjection): string {
+  const { canonical } = nativeAcceptanceSuite(projection);
+  return `${manifestJson(canonical)}\n`;
 }
 
 /** Render both existing formats from the validated domain plan. Bruno consumes
@@ -138,97 +125,30 @@ export function renderAcceptancePlan(
     readonly expectedSource?: AcceptancePlanSource;
   } = {},
 ): Record<string, string> {
-  return renderPlan(consumeAcceptancePlan(input, expectedSource), indexContext);
+  return renderPlan(input, indexContext, expectedSource);
 }
 
 export function renderCompiledAcceptancePlan(
   input: CompiledAcceptancePlan,
   indexContext?: BrunoIndexContext,
 ): Record<string, string> {
-  return renderPlan(readCompiledAcceptancePlan(input), indexContext);
+  return renderPlan(input, indexContext);
 }
 
 function renderPlan(
-  {
-    plan,
-    suite,
-  }: { readonly plan: AcceptancePlan; readonly suite: SuiteProjection },
+  input: AcceptancePlan | CompiledAcceptancePlan,
   indexContext: BrunoIndexContext | undefined,
+  expectedSource?: AcceptancePlanSource,
 ): Record<string, string> {
-  const indexedModel = indexContext?.delivery?.digests?.model;
-  if (indexedModel && plan.source.modelDigest !== indexedModel)
-    throw new AcceptancePlanError(
-      'SNAPSHOT',
-      'Bruno index does not match the plan model',
-    );
-  if (indexContext?.delivery)
-    validatePlanOpenApi(plan, indexContext.delivery.openapi);
-  const { result, projection, layout } = renderBrunoPlan(
-    plan,
-    suite,
+  const { suite, projection, result, layout } = renderBrunoPlan(
+    input,
     indexContext?.delivery,
+    expectedSource,
   );
-  return suiteFiles(
-    canonicalNativeSuite(suite),
-    indexContext,
-    projection,
-    result.data.files,
-    layout,
-  );
-}
-
-function renderSuiteFiles(
-  projection: SuiteProjection,
-  canonical: object,
-  indexContext: BrunoIndexContext | undefined,
-  cacheProjection = projection,
-): Record<string, string> {
-  const brunoProjection = brunoProjectionOf(projection);
-  const layout = layoutBrunoFlows(brunoProjection.flows);
-  const brunoFiles = renderBruno(
-    brunoProjection,
-    {
-      delivery: indexContext?.delivery,
-      // Project the final cache contract without repeating it in the execution manifest.
-      cacheByPath: new Map(
-        (
-          indexContext?.delivery?.routes ??
-          cacheProjection.flows.flatMap(({ steps }) =>
-            steps.map(({ route }) => route),
-          )
-        )
-          .filter(
-            ({ method, cacheContract }) => method === 'GET' && cacheContract,
-          )
-          .map(({ path, cacheContract }) => [path, cacheContract]),
-      ),
-    },
-    layout,
-  );
-  return suiteFiles(
-    canonical,
-    indexContext,
-    brunoProjection,
-    brunoFiles,
-    layout,
-  );
-}
-
-function suiteFiles(
-  canonical: object,
-  indexContext: BrunoIndexContext | undefined,
-  brunoProjection: SuiteProjection,
-  brunoFiles: Readonly<Record<string, string>>,
-  layout: Parameters<typeof renderBrunoContractIndex>[3],
-): Record<string, string> {
+  const brunoFiles = result.data.files;
   return {
     ...brunoFiles,
-    ...renderBrunoContractIndex(
-      brunoProjection,
-      indexContext,
-      brunoFiles,
-      layout,
-    ),
-    [suiteManifest]: `${manifestJson(canonical)}\n`,
+    ...renderBrunoContractIndex(projection, indexContext, brunoFiles, layout),
+    [suiteManifest]: `${manifestJson(canonicalNativeSuite(suite))}\n`,
   };
 }

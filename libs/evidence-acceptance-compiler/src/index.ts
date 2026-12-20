@@ -34,12 +34,43 @@ export {
   buildAcceptancePlan,
   compileAcceptancePlan,
   consumeAcceptancePlan,
+  suiteAcceptanceObligations,
+  type AcceptanceExecutionObligation,
   readCompiledAcceptancePlan,
   validateAcceptancePlan,
   type CompiledAcceptancePlan,
 } from './acceptancePlan.js';
 export { openApiResponseDigests } from './openApiResponses.js';
 export * from './verificationPlan.js';
+export {
+  checkExtensionCapabilities,
+  createExtensionRegistry,
+  createExtensionStage,
+  ExtensionCapabilityError,
+  extensionInputIdentitySchema,
+  extensionProvenanceSchema,
+  extensionDescriptorSchema,
+  freezeCoverage,
+  generateExtensionDescriptorSchema,
+  type CoverageRequirement,
+  type CoverageResult,
+  type ExtensionAuthorization,
+  type ExtensionConformance,
+  type ExtensionDescriptor,
+  type ExtensionEnvironment,
+  type ExtensionInputIdentity,
+  type ExtensionKind,
+  type ExtensionProjection,
+  type ExtensionProvenance,
+  type ExtensionRegistry,
+  type ExtensionRunContext,
+  type ExtensionRunOptions,
+  type ExtensionStage,
+  type ExtensionValidationOptions,
+  type ExtensionValidationRun,
+  type Projector,
+  type Validator,
+} from './extensionRegistry.js';
 export * from './validationReport.js';
 export {
   acceptanceCapabilities,

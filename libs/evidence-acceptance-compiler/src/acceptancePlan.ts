@@ -32,6 +32,7 @@ import { requireContractJson } from '@evidence/schema';
 import type {
   AcceptanceProjection,
   AcceptanceStep,
+  SuiteFlow,
   SuiteProjection,
   SuiteStep,
 } from './types.js';
@@ -164,6 +165,45 @@ export function acceptanceObligationOccurrence(id: string) {
   }
 }
 
+export type AcceptanceExecutionObligation = Pick<
+  AcceptanceObligation,
+  'obligationId' | 'flowId' | 'occurrenceId' | 'requires' | 'assertion'
+>;
+
+type AddAcceptanceCheck = (
+  capability: AcceptanceObligation['requires'][number],
+  kind: AcceptanceObligation['assertion']['kind'],
+  expected: AcceptanceObligation['assertion']['expected'],
+  target?: string,
+  field?: AcceptanceObligation['origin']['field'],
+) => void;
+
+export function suiteAcceptanceObligations(
+  flows: readonly SuiteFlow[],
+): AcceptanceExecutionObligation[] {
+  const obligations: AcceptanceExecutionObligation[] = [];
+  for (const { id: flowId, steps } of flows) {
+    for (const step of steps) {
+      const occurrenceId = step.ref;
+      acceptanceChecksOf(step, (capability, kind, expected, target) => {
+        const assertion = {
+          kind,
+          expected,
+          ...(target !== undefined && { target }),
+        };
+        obligations.push({
+          obligationId: acceptanceObligationId(flowId, occurrenceId, assertion),
+          flowId,
+          occurrenceId,
+          requires: [capability],
+          assertion,
+        });
+      });
+    }
+  }
+  return obligations;
+}
+
 function obligationsOf(
   flow: Pick<AcceptancePlanFlow, 'id' | 'derivation' | 'counterexample'>,
   step: AcceptancePlanStep,
@@ -180,42 +220,50 @@ function obligationsOf(
     ? (flow.counterexample?.counterexampleId ?? flow.id)
     : undefined;
   const rows: AcceptanceObligation[] = [];
-  function add(
-    capability: AcceptanceObligation['requires'][number],
-    kind: AcceptanceObligation['assertion']['kind'],
-    expected: AcceptanceObligation['assertion']['expected'],
-    target?: string,
-    field?: AcceptanceObligation['origin']['field'],
-  ) {
-    rows.push({
-      obligationId: acceptanceObligationId(flow.id, occurrenceId, {
-        kind,
-        target,
-      }),
-      flowId: flow.id,
-      occurrenceId,
-      operationId: route.operationId,
-      requires: [capability],
-      assertion: { kind, expected, ...(target !== undefined && { target }) },
-      origin: {
-        ...provenance,
-        ...(field && { field }),
-        ...((field?.ruleRef ?? ruleRef) && {
-          ruleRef: field?.ruleRef ?? ruleRef,
+  acceptanceChecksOf(
+    step,
+    (capability, kind, expected, target, field) => {
+      rows.push({
+        obligationId: acceptanceObligationId(flow.id, occurrenceId, {
+          kind,
+          target,
         }),
-        ...(caseId && { caseId }),
-      },
-    });
-  }
+        flowId: flow.id,
+        occurrenceId,
+        operationId: route.operationId,
+        requires: [capability],
+        assertion: { kind, expected, ...(target !== undefined && { target }) },
+        origin: {
+          ...provenance,
+          ...(field && { field }),
+          ...((field?.ruleRef ?? ruleRef) && {
+            ruleRef: field?.ruleRef ?? ruleRef,
+          }),
+          ...(caseId && { caseId }),
+        },
+      });
+    },
+    step.fields,
+  );
+  return rows;
+}
+
+function acceptanceChecksOf(
+  step: Omit<SuiteStep, 'ref' | 'route'> & {
+    route: Pick<SuiteStep['route'], 'method'>;
+  },
+  add: AddAcceptanceCheck,
+  fields?: AcceptancePlanStep['fields'],
+) {
   add('response.status', 'status', step.status);
   for (const [path, expected] of Object.entries(step.assertions)) {
     const key = parseResponsePath(path)[0];
     add(
       'response.json.equal',
       'json-equal',
-      expected,
+      expected as AcceptanceObligation['assertion']['expected'],
       path,
-      typeof key === 'string' ? step.fields?.[key] : undefined,
+      typeof key === 'string' ? fields?.[key] : undefined,
     );
   }
   for (const rel of step.requiredLinkRels)
@@ -234,7 +282,8 @@ function obligationsOf(
   if (step.generatedId) add('response.identity', 'identity', step.generatedId);
   for (const method of step.expectedAllow ?? [])
     add('response.allow', 'allow', true, method);
-  if (step.expectedAllow) add('response.allow', 'allow', false, route.method);
+  if (step.expectedAllow)
+    add('response.allow', 'allow', false, step.route.method);
   if (
     (step.stepKind === 'aggregate_read' || step.stepKind === 'domain_write') &&
     step.status < 300
@@ -281,7 +330,6 @@ function obligationsOf(
     for (const result of step.asyncPoll.results)
       add('response.poll', 'poll', 200, result.name);
   }
-  return rows;
 }
 
 export function buildAcceptancePlan(

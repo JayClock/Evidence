@@ -29,31 +29,31 @@
           ]
         },
         "candidate": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         },
         "baseline": {
-          "$ref": "#/$defs/__schema3"
+          "$ref": "#/$defs/__schema4"
         },
         "baselineRequired": {
           "type": "boolean"
         },
         "target": {
-          "$ref": "#/$defs/__schema4"
+          "$ref": "#/$defs/__schema5"
         },
         "delegatedTargets": {
           "type": "object",
           "propertyNames": {
-            "$ref": "#/$defs/__schema5"
+            "$ref": "#/$defs/__schema3"
           },
           "additionalProperties": {
-            "$ref": "#/$defs/__schema4"
+            "$ref": "#/$defs/__schema5"
           }
         },
         "scope": {
           "type": "object",
           "properties": {
             "contextRef": {
-              "$ref": "#/$defs/__schema5"
+              "$ref": "#/$defs/__schema3"
             },
             "tiers": {
               "type": "array",
@@ -68,22 +68,22 @@
               }
             },
             "filter": {
-              "$ref": "#/$defs/__schema5"
+              "$ref": "#/$defs/__schema3"
             },
             "tags": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema5"
+                "$ref": "#/$defs/__schema3"
               }
             },
             "rules": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema5"
+                "$ref": "#/$defs/__schema3"
               }
             },
             "exactFlowId": {
-              "$ref": "#/$defs/__schema5"
+              "$ref": "#/$defs/__schema3"
             },
             "selectionDigest": {
               "$ref": "#/$defs/__schema2"
@@ -152,93 +152,122 @@
   "additionalProperties": false,
   "$defs": {
     "__schema0": {
-      "oneOf": [
+      "anyOf": [
         {
-          "type": "object",
-          "properties": {
-            "modelId": {
-              "$ref": "#/$defs/__schema1"
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "modelId": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "modelDigest": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "policyDigest": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "workspace"
+                }
+              },
+              "required": [
+                "modelId",
+                "modelDigest",
+                "policyDigest",
+                "kind"
+              ],
+              "additionalProperties": false
             },
-            "modelDigest": {
-              "$ref": "#/$defs/__schema2"
+            {
+              "type": "object",
+              "properties": {
+                "modelId": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "modelDigest": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "policyDigest": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "live"
+                },
+                "generation": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "modelId",
+                "modelDigest",
+                "policyDigest",
+                "kind",
+                "generation",
+                "revision"
+              ],
+              "additionalProperties": false
             },
-            "policyDigest": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "kind": {
-              "type": "string",
-              "const": "workspace"
+            {
+              "type": "object",
+              "properties": {
+                "modelId": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "modelDigest": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "policyDigest": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "published"
+                },
+                "artifactDigest": {
+                  "$ref": "#/$defs/__schema2"
+                }
+              },
+              "required": [
+                "modelId",
+                "modelDigest",
+                "policyDigest",
+                "kind",
+                "artifactDigest"
+              ],
+              "additionalProperties": false
             }
-          },
-          "required": [
-            "modelId",
-            "modelDigest",
-            "policyDigest",
-            "kind"
-          ],
-          "additionalProperties": false
+          ]
         },
         {
           "type": "object",
           "properties": {
-            "modelId": {
-              "$ref": "#/$defs/__schema1"
-            },
-            "modelDigest": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "policyDigest": {
-              "$ref": "#/$defs/__schema2"
-            },
             "kind": {
               "type": "string",
-              "const": "live"
+              "const": "acceptance-suite"
             },
-            "generation": {
-              "$ref": "#/$defs/__schema1"
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "modelId",
-            "modelDigest",
-            "policyDigest",
-            "kind",
-            "generation",
-            "revision"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
             "modelId": {
-              "$ref": "#/$defs/__schema1"
-            },
-            "modelDigest": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "policyDigest": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "kind": {
-              "type": "string",
-              "const": "published"
+              "$ref": "#/$defs/__schema3"
             },
             "artifactDigest": {
               "$ref": "#/$defs/__schema2"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema2"
             }
           },
           "required": [
-            "modelId",
-            "modelDigest",
-            "policyDigest",
             "kind",
-            "artifactDigest"
+            "modelId",
+            "artifactDigest",
+            "policyDigest"
           ],
           "additionalProperties": false
         }
@@ -253,6 +282,10 @@
       "pattern": "^sha256:[0-9a-f]{64}$"
     },
     "__schema3": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema4": {
       "type": "object",
       "properties": {
         "source": {
@@ -268,13 +301,9 @@
       ],
       "additionalProperties": false
     },
-    "__schema4": {
-      "type": "string",
-      "format": "uri"
-    },
     "__schema5": {
       "type": "string",
-      "minLength": 1
+      "format": "uri"
     },
     "__schema6": {
       "type": "object",
@@ -326,7 +355,7 @@
           ]
         },
         "reason": {
-          "$ref": "#/$defs/__schema5"
+          "$ref": "#/$defs/__schema3"
         },
         "required": {
           "type": "boolean"
@@ -334,7 +363,7 @@
         "obligations": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema5"
+            "$ref": "#/$defs/__schema3"
           }
         }
       },

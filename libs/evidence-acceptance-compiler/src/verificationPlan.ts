@@ -30,8 +30,17 @@ const stage = z.enum([
   'implementation-assets',
 ]);
 type Stage = z.infer<typeof stage>;
+export const verificationSourceSchema = z.union([
+  contractSourceSchema,
+  z.strictObject({
+    kind: z.literal('acceptance-suite'),
+    modelId: id,
+    artifactDigest: digest,
+    policyDigest: digest,
+  }),
+]);
 const revision = z.strictObject({
-  source: contractSourceSchema,
+  source: verificationSourceSchema,
   inputDigest: digest,
 });
 const scope = z.strictObject({
@@ -63,7 +72,7 @@ const registry = {
 export const verificationPlanSchema = z.strictObject({
   kind: z.literal('VerificationPlan'),
   schemaVersion: z.literal(1),
-  source: contractSourceSchema,
+  source: verificationSourceSchema,
   data: z.strictObject({
     stage,
     candidate: revision,
@@ -86,8 +95,21 @@ export type VerificationPlan = z.infer<typeof verificationPlanSchema>;
 export type VerificationScope = z.infer<typeof scope>;
 export type VerificationTask = z.infer<typeof task>;
 
+const checkedPlans = new WeakMap<VerificationPlan, string | undefined>();
+
+export function requireVerifiedPlan(plan: VerificationPlan): void {
+  if (!checkedPlans.has(plan))
+    throw new Error(
+      'VERIFICATION_PLAN_UNCHECKED: read the plan against its execution authority first',
+    );
+}
+
 export function verificationPlanDigest(plan: VerificationPlan): string {
-  return digestOf(plan);
+  const checked = checkedPlans.get(plan);
+  if (checked !== undefined) return checked;
+  const digest = digestOf(plan);
+  if (checkedPlans.has(plan)) checkedPlans.set(plan, digest);
+  return digest;
 }
 
 export interface VerificationAuthority {
@@ -195,7 +217,9 @@ export function readVerificationPlan(
       'TASK',
       'task catalogue, inputs or applicability differs from the selected gate',
     );
-  return freezeContractData(plan);
+  freezeContractData(plan);
+  checkedPlans.set(plan, undefined);
+  return plan;
 }
 
 function tasksOf(

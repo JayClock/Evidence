@@ -31,7 +31,7 @@ import {
 } from '@evidence/acceptance-compiler';
 import { readAcceptanceSuite } from '../suite/io.js';
 import { suiteManifest } from '../suite/schema.js';
-import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
+import { renderAcceptanceManifest } from '../renderers/suiteRenderer.js';
 import { renderRunnerFixture } from '../../tests/support/renderRunnerFixture.js';
 import {
   runAcceptanceSuite,
@@ -219,7 +219,9 @@ async function fixture(
     : steps;
   const server = createServer(handler);
   try {
-    writeDirectoryAtomically(suitePath, renderAcceptanceSuite(projection));
+    writeDirectoryAtomically(suitePath, {
+      [suiteManifest]: renderAcceptanceManifest(projection),
+    });
     await new Promise<void>((resolve) =>
       server.listen(0, '127.0.0.1', resolve),
     );
@@ -237,6 +239,72 @@ async function fixture(
     await rm(root, { recursive: true, force: true });
   }
 }
+
+it('rejects duplicate stages and invalid suite references before preflight or any POST', async () => {
+  const requests = vi.fn<RequestListener>((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/hal+json' });
+    res.end(JSON.stringify({ _links: { self: { href: req.url } } }));
+  });
+  const preflight = vi.fn().mockResolvedValue(undefined);
+  await fixture(
+    [
+      request({
+        ref: 'write',
+        route: { method: 'POST', path: '/writes' },
+        status: 200,
+      }),
+    ],
+    requests,
+    async (options, suite) => {
+      const duplicateStage = {
+        ...suite,
+        stages: suite.stages.map((stage) =>
+          stage.tier === 'smoke' ? { ...stage, tier: 'happy' as const } : stage,
+        ),
+      };
+      const invalidReference = structuredClone(suite);
+      invalidReference.flows[0]!.steps[0]!.dependencies = ['missing'];
+      for (const [bad, error] of [
+        [duplicateStage, 'Expected one stage policy per acceptance tier'],
+        [invalidReference, 'Invalid step reference in write'],
+      ] as const) {
+        await expect(
+          runAcceptanceSuite({
+            ...options,
+            preflight,
+            current: { suite: bad },
+          }),
+        ).rejects.toThrow(error);
+        await expect(
+          prepareAcceptanceSuite({
+            ...options,
+            preflight,
+            baseline: { suite: bad },
+            gate: 'dod',
+          }),
+        ).rejects.toThrow(error);
+      }
+      expect(preflight).not.toHaveBeenCalled();
+      expect(requests).not.toHaveBeenCalled();
+
+      const prepared = await prepareAcceptanceSuite({
+        ...options,
+        current: { suite },
+        preflight,
+      });
+      suite.flows[0]!.steps[0]!.dependencies = ['too late'];
+      expect((await prepared.execute()).validation.data.conclusion).toBe(
+        'passed',
+      );
+      expect(preflight).toHaveBeenCalledTimes(1);
+      expect(requests).toHaveBeenCalledTimes(1);
+      expect(requests.mock.calls[0]![0]).toMatchObject({
+        method: 'POST',
+        url: '/writes',
+      });
+    },
+  );
+});
 
 it.each([403, 404] as const)(
   'gets %i for distinct Bearer subjects without sending cookies or test-clock headers',
@@ -706,6 +774,14 @@ it('runs baseline flows, skips an unchanged DoD, ignores Bruno files and rejects
         selectedFlowCount: 0,
         steps: [],
         emptyReason: expect.any(String),
+        validation: {
+          data: {
+            validatorId: 'acceptance.playwright',
+            conclusion: 'incomplete',
+            coverage: { required: 0, executed: 0, passed: 0 },
+            disposition: { allowContinue: true },
+          },
+        },
       });
       expect(preflight).not.toHaveBeenCalled();
       const digest = async (allowPending: boolean, token: string) =>
@@ -901,15 +977,14 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
       ).toEqual(projection.flows.map(({ id }) => id));
       peak = 0;
       firstWave = wave(2);
-      writeDirectoryAtomically(
-        options.suitePath,
-        renderAcceptanceSuite({
+      writeDirectoryAtomically(options.suitePath, {
+        [suiteManifest]: renderAcceptanceManifest({
           ...projection,
           stages: stages.map((stage) =>
             stage.tier === 'happy' ? { ...stage, maxConcurrency: 2 } : stage,
           ),
         }),
-      );
+      });
       const second = await runAcceptanceSuite({
         ...options,
         current: { suite: await readAcceptanceSuite(options.suitePath) },
@@ -1269,6 +1344,20 @@ it('prepares independent response validators with the same schema ID and execute
       expect(calls).toEqual([]);
       const result = await prepared.execute();
       expect(calls).toEqual(endpoints);
+      expect(result.validation).toMatchObject({
+        source: { kind: 'acceptance-suite' },
+        data: {
+          validatorId: 'acceptance.playwright',
+          target: options.targetUrl,
+          conclusion: 'passed',
+          executedSide: 'candidate',
+          coverage: {
+            required: expect.any(Number),
+            executed: expect.any(Number),
+          },
+        },
+      });
+      expect(result.validation.data.coverage.passed).toBeGreaterThan(0);
       for (const step of result.steps)
         expect(step.driftIssues).toContainEqual(
           expect.objectContaining({ keyword: 'not' }),
@@ -1294,6 +1383,7 @@ it('prepares independent response validators with the same schema ID and execute
         strictDrift: false,
       });
       expect(regression.steps).toHaveLength(2);
+      expect(regression.validation.data.executedSide).toBe('baseline');
       for (const step of regression.steps)
         expect(step.driftIssues).toContainEqual(
           expect.objectContaining({ keyword: 'not' }),

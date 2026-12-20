@@ -5,11 +5,12 @@ import { createAcceptanceModel } from '@evidence/api/testing';
 import { readModelDirectory } from '@evidence/model-io';
 import {
   projectAcceptanceTests,
+  compileAcceptancePlan,
   type SuiteProjection,
   type SuiteStep,
 } from '@evidence/acceptance-compiler';
 import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
-import { renderAcceptanceSuite } from '../suiteRenderer.js';
+import { renderCompiledAcceptancePlan } from '../suiteRenderer.js';
 import { layoutBrunoFlows, renderBruno } from './brunoRenderer.js';
 import { renderBrunoContractIndex as renderIndex } from './contractIndexRenderer.js';
 
@@ -70,19 +71,23 @@ function project(model = createAcceptanceModel()) {
     delivery.openapi,
     { delivery },
   );
-  return { projection, context: { delivery, model } };
+  return {
+    projection,
+    compiled: compileAcceptancePlan(model, projection),
+    context: { delivery, model },
+  };
 }
 
 it('emits only byte-stable contract cards, a manifest and separate triage with Bruno', () => {
-  const { projection, context } = project();
-  const rendered = renderAcceptanceSuite(projection, { indexContext: context });
+  const { projection, compiled, context } = project();
+  const rendered = renderCompiledAcceptancePlan(compiled, context);
   const indexFiles = (result: Record<string, string>) =>
     Object.fromEntries(
       Object.entries(result).filter(([key]) => key.startsWith('index/')),
     );
   const files = indexFiles(rendered);
   expect(files).toEqual(
-    indexFiles(renderAcceptanceSuite(projection, { indexContext: context })),
+    indexFiles(renderCompiledAcceptancePlan(compiled, context)),
   );
   expect(Object.keys(files).sort()).toEqual([
     'index/manifest.json',
@@ -219,7 +224,10 @@ it('changes the slice digest for a referenced schema, rule or Bruno edit without
       { ...bruno, [request]: bruno[request] + '\n' },
     ),
   );
-  const rendered = renderAcceptanceSuite(projection, { indexContext: context });
+  const rendered = renderCompiledAcceptancePlan(
+    compileAcceptancePlan(context.model, projection),
+    context,
+  );
   expect(indexOf(rendered).model.id).toBe(projection.modelId);
 });
 
@@ -340,8 +348,8 @@ it.each([false, true])(
     });
     if (reversed) model.stories.reverse();
 
-    const { projection, context } = project(model);
-    const files = renderAcceptanceSuite(projection, { indexContext: context });
+    const { projection, compiled, context } = project(model);
+    const files = renderCompiledAcceptancePlan(compiled, context);
     expect(
       projection.flows
         .filter(

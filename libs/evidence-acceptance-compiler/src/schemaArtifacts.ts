@@ -3,6 +3,7 @@ import { generateAcceptancePlanSchema } from './acceptancePlanSchema.js';
 import { generateImplementationSliceSchema } from './implementationSliceSchema.js';
 import { generateVerificationPlanSchema } from './verificationPlan.js';
 import { generateValidationReportSchema } from './validationReport.js';
+import { generateExtensionDescriptorSchema } from './extensionRegistry.js';
 
 export const generateSchemaArtifacts = () =>
   versionedSchemaArtifacts(
@@ -10,4 +11,5 @@ export const generateSchemaArtifacts = () =>
     generateImplementationSliceSchema(),
     generateVerificationPlanSchema(),
     generateValidationReportSchema(),
+    generateExtensionDescriptorSchema(),
   );
