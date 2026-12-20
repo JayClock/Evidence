@@ -24,7 +24,7 @@ import {
   EditorReviewProposal,
   type ReviewSource,
 } from './EditorReviewProposal';
-import type { EditorReview } from './useEditorReview';
+import { reviewCharacterLimit, type EditorReview } from './useEditorReview';
 import type { EditorPlayback } from './useEditorPlayback';
 import { StoryConversationMenu } from './StoryConversationMenu';
 import { useStoryConversation } from './useStoryConversation';
@@ -286,6 +286,7 @@ export const EditorAiComposer = ({
       }
       reviewDraft={review.restoreDraft}
       reviewScope={review.scope}
+      reviewCharacterLimit={reviewCharacterLimit}
       sendReview={review.subject ? review.send : undefined}
       onReviewDraftEdit={review.subject ? review.editDraft : undefined}
       renderAssistantMessageFooter={(messageId) => {

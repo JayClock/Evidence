@@ -727,7 +727,7 @@ describe('Editor modeling and patch review', () => {
       fireEvent.click(canvasNode);
       expect(dock).toBeVisible();
       fireEvent.click(screen.getByRole('button', { name: '收起对话' }));
-      expect(dock).not.toBeVisible();
+      expect(screen.queryByRole('region', { name: '画布 AI 对话' })).toBeNull();
       const patch = within(
         screen.getByRole('region', { name: '本轮模型修改' }),
       );
@@ -1712,7 +1712,7 @@ describe('Editor modeling and patch review', () => {
     await act(async () => finish());
   });
 
-  it('retains one thread across an interrupted exit and unmounts it on final close', async () => {
+  it('retains one thread across repeated collapses', async () => {
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -1724,30 +1724,17 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(toggle);
     const body = screen.getByRole('region', { name: '画布 AI 对话' });
     expect(body).toHaveFocus();
-    let finish!: () => void;
-    const finished = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
-    const exit = {
-      transitionProperty: 'opacity',
-      effect: { getComputedTiming: () => ({ endTime: 160 }) },
-      finished,
-    };
-    let pending = true;
-    Object.defineProperty(panel, 'getAnimations', {
-      value: () => (pending ? [exit] : []),
-    });
     fireEvent.keyDown(body, { key: 'Escape' });
     expect(toggle).toHaveFocus();
     expect(panel).toHaveAttribute('inert');
+    expect(panel).toHaveAttribute('aria-hidden', 'true');
     expect(panel).toContainElement(body);
     fireEvent.click(toggle);
-    pending = false;
-    await act(async () => finish());
     expect(screen.getByRole('region', { name: '画布 AI 对话' })).toBe(body);
     expect(body).toHaveFocus();
     fireEvent.click(toggle);
-    expect(panel).toBeEmptyDOMElement();
+    expect(panel).toHaveAttribute('inert');
+    expect(panel).toContainElement(body);
     expect(api.calls.abort).toEqual([]);
   });
 
@@ -1851,7 +1838,7 @@ describe('Editor modeling and patch review', () => {
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(input).not.toHaveFocus();
     expect(input).toHaveValue('还有哪些约定？');
-    expect(dock).not.toBeVisible();
+    expect(screen.queryByRole('region', { name: '画布 AI 对话' })).toBeNull();
     expect(request).toHaveAttribute('aria-pressed', 'true');
     fireEvent.keyDown(request, { key: 'Escape' });
     expect(request).toHaveAttribute('aria-pressed', 'false');
@@ -1917,7 +1904,7 @@ describe('Editor modeling and patch review', () => {
     ]);
 
     fireEvent.click(screen.getByRole('button', { name: '收起对话' }));
-    expect(dock).not.toBeVisible();
+    expect(screen.queryByRole('region', { name: '画布 AI 对话' })).toBeNull();
     expect(request).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
     fireEvent.keyDown(window, { key: '1', metaKey: true });

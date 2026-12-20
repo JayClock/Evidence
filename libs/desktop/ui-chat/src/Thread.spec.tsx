@@ -76,7 +76,7 @@ describe('Thread', () => {
     expect(message).toHaveTextContent('已更新交付请求');
     expect(within(message).getByRole('button', { name: '复制' })).toBeVisible();
     expect(
-      screen.getByRole('button', { name: '回到底部' }),
+      screen.getByRole('button', { name: '回到最新' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '重新生成' })).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -125,10 +125,33 @@ describe('Thread', () => {
     fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
     fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
+    fireEvent.keyDown(input, { key: 'Enter', repeat: true });
     expect(onNew).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(input, { key: 'Enter' });
     await waitFor(() => expect(onNew).toHaveBeenCalledTimes(2));
     expect(input).toHaveValue('');
+  });
+
+  it('keeps an over-limit draft editable and blocks sending until it fits', async () => {
+    const onNew = vi.fn(async () => undefined);
+    render(
+      <ExternalThreadProvider
+        adapter={{ messages: [], convertMessage: (message) => message, onNew }}
+      >
+        <ThreadComposer characterLimit={4} />
+      </ExternalThreadProvider>,
+    );
+    const input = screen.getByRole('textbox');
+    const send = screen.getByRole('button', { name: '发送' });
+    fireEvent.change(input, { target: { value: '中文审阅稿' } });
+    expect(input).toHaveValue('中文审阅稿');
+    expect(send).toBeDisabled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onNew).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '中文审阅' } });
+    expect(send).toBeEnabled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(onNew).toHaveBeenCalledOnce());
   });
 
   it('regenerates the selected reply and downloads its Markdown', async () => {

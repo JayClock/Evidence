@@ -5,11 +5,15 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { createRef, StrictMode } from 'react';
+import { createRef, StrictMode, type ComponentProps } from 'react';
 import { expect, it, vi } from 'vitest';
 import { AgentComposer } from './AgentComposer';
 
-function sketch(ready: boolean, start: (text: string) => Promise<boolean>) {
+function sketch(
+  ready: boolean,
+  start: (text: string) => Promise<boolean>,
+  overrides?: Partial<ComponentProps<typeof AgentComposer>>,
+) {
   return (
     <StrictMode>
       <AgentComposer
@@ -46,10 +50,33 @@ function sketch(ready: boolean, start: (text: string) => Promise<boolean>) {
         initialPrompt="导入材料"
         ready={ready}
         startImportedSketch={start}
+        {...overrides}
       />
     </StrictMode>
   );
 }
+
+it('preserves the reading viewport and counts uncapped modeling text across collapse', () => {
+  const start = vi.fn();
+  const view = (threadOpen: boolean) => sketch(false, start, { threadOpen });
+  const { container, rerender } = render(view(true));
+  const viewport = container.querySelector<HTMLElement>(
+    '[data-slot="aui_thread-viewport"]',
+  )!;
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  fireEvent.change(input, { target: { value: '稿'.repeat(701) } });
+  expect(screen.getByText('701 字')).toBeVisible();
+  expect(screen.getByRole('button', { name: '发送' })).toBeEnabled();
+  viewport.scrollTop = 40;
+  fireEvent.scroll(viewport);
+  rerender(view(false));
+  rerender(view(true));
+  expect(container.querySelector('[data-slot="aui_thread-viewport"]')).toBe(
+    viewport,
+  );
+  expect(viewport.scrollTop).toBe(40);
+  expect(input).toHaveValue('稿'.repeat(701));
+});
 
 it('does not overwrite a draft edited before the model becomes ready', async () => {
   const start = vi.fn(async () => true);

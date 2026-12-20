@@ -27,6 +27,8 @@ const proofResultText = {
   ready: '凭证已可核对。请查看实际来源后确认举证。',
 };
 
+export const reviewCharacterLimit = 4000;
+
 export const reviewScopeOf = ({
   target,
   flowId,
@@ -298,8 +300,8 @@ export function useEditorReview(
       !aiAvailable
     )
       return false;
-    if (original.length > 4000) {
-      setNotice('审阅问题最多可输入 4000 个字符。');
+    if (original.length > reviewCharacterLimit) {
+      setNotice('审阅问题最多可输入 ' + reviewCharacterLimit + ' 个字符。');
       return false;
     }
     invalidate();

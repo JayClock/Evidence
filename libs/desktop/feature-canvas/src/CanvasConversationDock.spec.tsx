@@ -46,6 +46,7 @@ describe('CanvasConversationDock', () => {
     render(
       <CanvasConversationDock
         id="ai"
+        inline
         ref={createRef()}
         session={{
           hasMessages: true,
@@ -62,7 +63,7 @@ describe('CanvasConversationDock', () => {
       controls.getByRole('button', { name: '展开阅读', pressed: false }),
     );
     fireEvent.click(
-      controls.getByRole('button', { name: '标准高度', pressed: true }),
+      controls.getByRole('button', { name: '恢复大小', pressed: true }),
     );
     expect(
       controls.getByRole('button', { name: '展开阅读', pressed: false }),
@@ -80,6 +81,8 @@ describe('CanvasConversationDock', () => {
     fireEvent.pointerMove(handle, { pointerId: 1, clientY: 2000 });
     expect(dock.style.height).toBe('220px');
     fireEvent.lostPointerCapture(handle, { pointerId: 1 });
+    fireEvent.click(controls.getByRole('button', { name: '展开阅读' }));
+    fireEvent.click(controls.getByRole('button', { name: '恢复大小' }));
     fireEvent.pointerMove(handle, { pointerId: 1, clientY: 60 });
     expect(dock.style.height).toBe('220px');
     fireEvent.keyDown(handle, { key: 'ArrowUp' });

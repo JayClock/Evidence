@@ -226,6 +226,7 @@ export type ThreadComposerProps = Pick<
   ComposerPrimitive.Input.Props,
   | 'aria-label'
   | 'aria-keyshortcuts'
+  | 'aria-describedby'
   | 'onFocus'
   | 'onChange'
   | 'autoFocus'
@@ -239,6 +240,7 @@ export type ThreadComposerProps = Pick<
   disabled?: boolean;
   error?: string | null;
   hint?: string;
+  characterLimit?: number;
   'data-canvas-composer'?: string;
 };
 
@@ -289,8 +291,9 @@ export const Thread: FC<{ components?: ThreadComponents }> = ({
       <ThreadPrimitive.Root className="aui-root aui-thread-root @container flex min-h-0 flex-1 flex-col bg-surface [--composer-radius:1rem]">
         <ThreadPrimitive.Viewport
           turnAnchor="bottom"
+          scrollToBottomOnRunStart={false}
           data-slot="aui_thread-viewport"
-          className="relative flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain motion-safe:scroll-smooth"
+          className="relative flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain"
         >
           <div className="mx-auto flex w-full max-w-[44rem] flex-1 flex-col px-4 pt-3">
             <AuiIf condition={isNewChatView}>
@@ -400,13 +403,15 @@ const ThreadLoadEarlier: FC = () => {
 const ThreadScrollToBottom: FC = () => {
   return (
     <ThreadPrimitive.ScrollToBottom asChild>
-      <TooltipIconButton
-        tooltip="回到底部"
+      <Button
+        type="button"
+        size="xs"
         variant="outline"
-        className="aui-thread-scroll-to-bottom dark:border-border dark:bg-background dark:hover:bg-accent absolute -top-12 z-10 self-center rounded-full p-4 disabled:invisible"
+        className="aui-thread-scroll-to-bottom absolute inset-e-0 bottom-2 self-end bg-surface disabled:invisible"
       >
-        <ArrowDownIcon />
-      </TooltipIconButton>
+        <ArrowDownIcon aria-hidden />
+        回到最新
+      </Button>
     </ThreadPrimitive.ScrollToBottom>
   );
 };
@@ -431,16 +436,22 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
   disabled = false,
   error,
   hint,
+  characterLimit,
   'aria-label': label = '消息内容',
+  'aria-describedby': describedBy,
   ...inputProps
 }) => {
   const hintId = useId();
+  const text = useAuiState((s) => s.composer.text);
+  const overLimit =
+    characterLimit !== undefined && text.trim().length > characterLimit;
+  const sendDisabled = disabled || overLimit;
   return (
     <ComposerPrimitive.Root
       aria-label={formLabel}
       className="aui-composer-root relative flex w-full min-w-0 flex-col gap-1"
       onSubmit={(event) => {
-        if (disabled) event.preventDefault();
+        if (sendDisabled) event.preventDefault();
       }}
     >
       <ComposerPrimitive.AttachmentDropzone asChild>
@@ -469,6 +480,15 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
             cancelOnEscape={false}
             onKeyDown={(event) => {
               if (
+                event.key === 'Enter' &&
+                !event.shiftKey &&
+                (event.repeat || overLimit) &&
+                !event.nativeEvent.isComposing &&
+                event.nativeEvent.keyCode !== 229
+              ) {
+                event.preventDefault();
+              }
+              if (
                 !compact &&
                 event.key === 'Escape' &&
                 event.currentTarget.value &&
@@ -480,12 +500,12 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
               }
             }}
             aria-label={label}
-            aria-describedby={error || hint ? hintId : undefined}
+            aria-describedby={error || hint ? hintId : describedBy}
           />
           <ComposerAction
             ComposerExtra={ComposerExtra}
             beforeSend={beforeSend}
-            disabled={disabled}
+            disabled={sendDisabled}
           />
         </div>
       </ComposerPrimitive.AttachmentDropzone>

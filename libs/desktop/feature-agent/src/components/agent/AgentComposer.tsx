@@ -107,6 +107,7 @@ interface AgentComposerProps
   focusComposer: () => void;
   onDismissFocus?: () => void;
   reviewScope?: string;
+  reviewCharacterLimit?: number;
   reviewDraft?: { text: string };
   onReviewDraftEdit?: (text: string) => void;
   error: string | null;
@@ -226,32 +227,16 @@ function ScopedAgentComposer(
     [aui, currentScope, updateDraft],
   );
   const panelId = useId();
-  const panel = useRef<HTMLDivElement>(null);
-  const [retained, setRetained] = useState(threadOpen);
-  if (threadOpen && !retained) setRetained(true);
-  useLayoutEffect(() => {
-    if (threadOpen || !retained) return;
-    // Only the shell owns the exit. Streaming indicators inside may never end.
-    const exits = panel.current
-      ?.getAnimations?.()
-      .filter(
-        (animation) =>
-          'transitionProperty' in animation &&
-          Number.isFinite(animation.effect?.getComputedTiming().endTime),
-      );
-    if (!exits?.length) {
-      setRetained(false);
-      return;
-    }
-    let current = true;
-    void Promise.allSettled(exits.map((exit) => exit.finished)).then(() => {
-      if (current && panel.current?.dataset.state === 'closed')
-        setRetained(false);
-    });
-    return () => {
-      current = false;
-    };
-  }, [threadOpen, retained]);
+  const hintId = useId();
+  const text = drafts.get(scope)?.text ?? '';
+  const characterLimit = reviewScope ? props.reviewCharacterLimit : undefined;
+  const characterCount =
+    characterLimit === undefined ? text.length : text.trim().length;
+  const overLimit =
+    characterLimit !== undefined && characterCount > characterLimit;
+  // Keep the viewport mounted so collapse preserves scroll and follow state.
+  const [opened, setOpened] = useState(threadOpen);
+  if (threadOpen && !opened) setOpened(true);
   const empty = emptyModel && !agent.messages.length;
   const placeholder = reviewScope
     ? '补充业务条件或询问依据…'
@@ -294,16 +279,15 @@ function ScopedAgentComposer(
         className="relative mx-auto flex w-full flex-col items-center"
       >
         <div
-          ref={panel}
           id={panelId}
           data-surface-motion="dock"
           data-persistent-surface=""
           data-state={threadOpen ? 'open' : 'closed'}
           inert={!threadOpen}
           aria-hidden={!threadOpen || undefined}
-          className="pointer-events-auto absolute inset-x-0 bottom-full mb-2 flex max-h-[min(54vh,520px)] origin-bottom flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-overlay"
+          className="pointer-events-auto absolute inset-x-0 bottom-full mb-2 flex max-h-[max(220px,calc(100dvh-220px))] origin-bottom flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-overlay"
         >
-          {retained && (
+          {opened && (
             <>
               {renderDock(
                 `${panelId}-body`,
@@ -333,6 +317,23 @@ function ScopedAgentComposer(
                 <ThreadFollowupSuggestions aria-label="AI 意图" />
                 <div className="flex flex-wrap items-center gap-1 empty:hidden">
                   {settings}
+                </div>
+                <div
+                  id={hintId}
+                  className="flex justify-between gap-2 text-control-xs text-muted-foreground"
+                >
+                  <span>Enter 发送 · Shift + Enter 换行</span>
+                  <span
+                    className={cn(
+                      'shrink-0 tabular-nums',
+                      overLimit && 'text-destructive',
+                    )}
+                  >
+                    {characterCount}
+                    {characterLimit === undefined
+                      ? ' 字'
+                      : ' / ' + characterLimit}
+                  </span>
                 </div>
                 {submissionError && (
                   <p role="alert" className="text-xs text-destructive">
@@ -403,6 +404,8 @@ function ScopedAgentComposer(
             compact
             formLabel="AI 指令"
             aria-label="业务场景"
+            aria-describedby={threadOpen ? hintId : undefined}
+            characterLimit={characterLimit}
             aria-keyshortcuts="/ Meta+L Control+L"
             data-canvas-composer=""
             placeholder={placeholder}
