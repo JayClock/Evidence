@@ -293,15 +293,18 @@ export function EntityNodeShell({
           !reading && standard && !frozen ? token.stroke : borderColor,
         ...(reading && {
           borderWidth: readingReceipt ? 1.5 : 1,
-          borderRadius: readingReceipt ? 4 : 12,
           color: token.text,
         }),
         backgroundColor: standard ? 'var(--color-surface)' : token.businessFill,
-        borderRadius: compact
-          ? standard
-            ? 10
-            : box.height / 2
-          : (presentation.radius ?? token.radius),
+        borderRadius: reading
+          ? readingReceipt
+            ? 4
+            : 12
+          : compact
+            ? standard
+              ? 10
+              : box.height / 2
+            : (presentation.radius ?? token.radius),
       }}
       onClick={(event) => interactive && activate(event)}
       onKeyDown={(event) => {

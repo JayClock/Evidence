@@ -89,26 +89,43 @@ export const EditorAiComposer = ({
     activeWhatIfFocus !== dismissedWhatIfFocus
       ? activeWhatIfFocus
       : null;
+  const flow = state.flows.find(
+    ({ flowId }) => flowId === surfaces.selectedFlowId,
+  );
+  const step =
+    flow?.source === 'authored'
+      ? flow.steps.find(({ sequence }) => sequence === surfaces.activeFlowStep)
+      : undefined;
+  const receiptId = step?.entityId;
+  const explicitFocus = useMemo(
+    () => whatIfFocus ?? variationDraft ?? focusOfSelection(state.selection),
+    [state.selection, variationDraft, whatIfFocus],
+  );
   const activeFocus = useMemo(
     () =>
-      whatIfFocus ??
-      variationDraft ??
-      focusOfSelection(state.selection) ??
-      canvasFocus,
-    [state.selection, variationDraft, whatIfFocus],
+      explicitFocus ??
+      (receiptId
+        ? { kind: 'entities' as const, nodeIds: [receiptId] }
+        : canvasFocus),
+    [explicitFocus, receiptId],
   );
   const suggestions = useMemo(
     () =>
       canvasSuggestionsFor(
         state.graph,
-        activeFocus,
+        explicitFocus ?? canvasFocus,
         canvasLens === 'engineering',
         playback.story.projection,
         playback.story.scene,
+      ).map((suggestion) =>
+        explicitFocus || !receiptId || suggestion.focus
+          ? suggestion
+          : { ...suggestion, focus: canvasFocus },
       ),
     [
       state.graph,
-      activeFocus,
+      explicitFocus,
+      receiptId,
       canvasLens,
       playback.story.projection,
       playback.story.scene,
@@ -220,7 +237,9 @@ export const EditorAiComposer = ({
             ])
           : variationDraft
             ? JSON.stringify(variationDraft.reviewRequest)
-            : undefined
+            : receiptId && step
+              ? JSON.stringify(['story', flow?.flowId, step.ref])
+              : undefined
       }
       reviewDraft={review.restoreDraft}
       reviewScope={review.scope}

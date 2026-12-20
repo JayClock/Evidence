@@ -324,7 +324,34 @@ export async function checkDirectOrder(editor, context, temp) {
       before.map((r) => r.width),
       referenceColumns(width),
     );
-    await lensGeometry(review);
+    const graph = page.locator('#workbench-canvas');
+    await graph
+      .getByRole('combobox', { name: '伴随图范围' })
+      .getByText('当前步骤')
+      .waitFor();
+    const neighbor = graph.getByRole('button', { name: /^定位第 3 步/ });
+    await neighbor.waitFor();
+    const initial = await lensGeometry(review);
+    const canvas = graph.locator('[data-region="canvas-viewport"]');
+    const area = await canvas.boundingBox();
+    const receipt = graph
+      .locator('[data-node-id]')
+      .filter({ hasText: '¥45.00' });
+    for (const node of [receipt, neighbor]) {
+      const rect = await node.boundingBox();
+      assert(
+        rect.x >= area.x &&
+          rect.y >= area.y &&
+          rect.x + rect.width <= area.x + area.width &&
+          rect.y + rect.height <= area.y + area.height,
+        JSON.stringify({ width, area, rect }),
+      );
+    }
+    const camera = () =>
+      canvas
+        .locator('.react-flow__viewport')
+        .evaluate((el) => el.style.transform);
+    const initialCamera = await camera();
     if (width === 1440) {
       const scroller = review.locator('[data-story-scroll]');
       const port = await scroller.boundingBox();
@@ -338,21 +365,30 @@ export async function checkDirectOrder(editor, context, temp) {
       }
     }
     await snapshot(page, `direct-${width}`);
-    const initial = await lensGeometry(review);
     await page.getByRole('radio', { name: '工程视角' }).click();
     await review
       .locator('[data-story-lens="engineering"]:not([inert])')
       .waitFor();
     assert.deepEqual(await lensGeometry(review), initial);
+    assert.equal(await camera(), initialCamera);
     await snapshot(page, `engineering-${width}`);
     await page.getByRole('radio', { name: '业务视角' }).click();
     await review.locator('[data-story-lens="business"]:not([inert])').waitFor();
     assert.deepEqual(await lensGeometry(review), initial);
+    assert.equal(await camera(), initialCamera);
     await checkStoryLenses(page, review, width);
     assert.deepEqual(await bounds(), before);
   }
+  await page.keyboard.press('ControlOrMeta+1');
+  const ledger = page.locator('[data-workbench-ledger]');
+  await ledger.waitFor();
+  await snapshot(page, 'ledger-1440');
+  await page.keyboard.press('Escape');
+  await ledger.waitFor({ state: 'detached' });
   await delivery.click();
   const sheet = page.getByRole('dialog', { name: '交付' });
+  await sheet.waitFor();
+  await snapshot(page, 'delivery-1440');
   await sheet.getByRole('tab', { name: 'Bruno 黑盒验收' }).click();
   const routes = sheet.getByRole('tab', { name: '按接口浏览' });
   const focus = sheet.getByRole('button', { name: '定位到画布实体' });
@@ -380,6 +416,7 @@ export async function checkDirectOrder(editor, context, temp) {
   await chain
     .getByRole('button', { name: '配置联调环境：内置 Stub' })
     .waitFor();
+  await snapshot(page, 'debug-1440');
   await chain.getByTitle('运行当前步骤', { exact: false }).click();
   await chain.getByText(/^201 · /).waitFor();
   await chain.getByText('OpenAPI 3.1 · 通过', { exact: true }).waitFor();

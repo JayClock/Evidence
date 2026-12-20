@@ -292,6 +292,14 @@ it('I5 I6 W3 keeps IME, ordinary and target drafts isolated and treats late repl
     });
   };
   const input = screen.getByRole('textbox', { name: '业务场景' });
+  const reading = within(
+    screen.getByRole('region', { name: '业务故事', exact: true }),
+  );
+  const originalStep = await reading.findByRole('button', {
+    name: /采购方.*《商品订单合同》/,
+  });
+  if (originalStep.getAttribute('aria-expanded') !== 'true')
+    fireEvent.click(originalStep);
   fireEvent.change(input, { target: { value: '普通未发草稿' } });
   await discuss();
   expect(input).toHaveValue('');
@@ -318,7 +326,9 @@ it('I5 I6 W3 keeps IME, ordinary and target drafts isolated and treats late repl
   await discuss(delivery);
   expect(input).toHaveValue('交付草稿');
   fireEvent.click(screen.getByRole('button', { name: '退出审阅讨论' }));
-  expect(input).toHaveValue('普通未发草稿');
+  expect(input).toHaveValue('');
+  fireEvent.click(originalStep);
+  await waitFor(() => expect(input).toHaveValue('普通未发草稿'));
   expect(api.calls.prompt).toHaveLength(1);
   expect(api.calls.persistence).toHaveLength(0);
 });
