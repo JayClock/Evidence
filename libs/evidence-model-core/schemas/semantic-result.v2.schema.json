@@ -1,5 +1,5 @@
 {
-  "$id": "https://jayclock.dev/evidence/semantic-result/v1.schema.json",
+  "$id": "https://jayclock.dev/evidence/semantic-result/v2.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -9,7 +9,7 @@
     },
     "schemaVersion": {
       "type": "number",
-      "const": 1
+      "const": 2
     },
     "source": {
       "oneOf": [
@@ -130,6 +130,145 @@
                 "not-analyzed"
               ]
             },
+            "fieldSource": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "fact"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "reference"
+                    },
+                    "direction": {
+                      "type": "string",
+                      "const": "reference"
+                    },
+                    "declaration": {
+                      "$ref": "#/$defs/__schema7"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "direction",
+                    "declaration"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "derived"
+                    },
+                    "direction": {
+                      "type": "string",
+                      "const": "write"
+                    },
+                    "ruleId": {
+                      "$ref": "#/$defs/__schema4"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "direction",
+                    "ruleId"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "capability_output"
+                    },
+                    "direction": {
+                      "type": "string",
+                      "const": "capability-output"
+                    },
+                    "declaration": {
+                      "$ref": "#/$defs/__schema10"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "direction",
+                    "declaration"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "unresolved"
+                    },
+                    "reason": {
+                      "$ref": "#/$defs/__schema4"
+                    },
+                    "declaration": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "fact"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "$ref": "#/$defs/__schema7"
+                        },
+                        {
+                          "$ref": "#/$defs/__schema10"
+                        }
+                      ]
+                    },
+                    "ruleId": {
+                      "$ref": "#/$defs/__schema4"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "undeclared"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
             "reads": {
               "type": "array",
               "items": {
@@ -143,12 +282,16 @@
                   },
                   "binding": {
                     "$ref": "#/$defs/__schema4"
+                  },
+                  "evidence": {
+                    "$ref": "#/$defs/__schema6"
                   }
                 },
                 "required": [
                   "entityRef",
                   "attribute",
-                  "binding"
+                  "binding",
+                  "evidence"
                 ],
                 "additionalProperties": false
               }
@@ -174,7 +317,28 @@
             "writes": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema5"
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "$ref": "#/$defs/__schema5"
+                  },
+                  "entityId": {
+                    "$ref": "#/$defs/__schema4"
+                  },
+                  "attribute": {
+                    "$ref": "#/$defs/__schema4"
+                  },
+                  "evidence": {
+                    "$ref": "#/$defs/__schema6"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "entityId",
+                  "attribute",
+                  "evidence"
+                ],
+                "additionalProperties": false
               }
             },
             "relationships": {
@@ -297,7 +461,24 @@
           "$ref": "#/$defs/__schema3"
         },
         {
-          "$ref": "#/$defs/__schema5"
+          "type": "object",
+          "properties": {
+            "kind": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "entityId": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "attribute": {
+              "$ref": "#/$defs/__schema4"
+            }
+          },
+          "required": [
+            "kind",
+            "entityId",
+            "attribute"
+          ],
+          "additionalProperties": false
         },
         {
           "type": "object",
@@ -340,25 +521,8 @@
       "minLength": 1
     },
     "__schema5": {
-      "type": "object",
-      "properties": {
-        "kind": {
-          "type": "string",
-          "const": "field"
-        },
-        "entityId": {
-          "$ref": "#/$defs/__schema4"
-        },
-        "attribute": {
-          "$ref": "#/$defs/__schema4"
-        }
-      },
-      "required": [
-        "kind",
-        "entityId",
-        "attribute"
-      ],
-      "additionalProperties": false
+      "type": "string",
+      "const": "field"
     },
     "__schema6": {
       "type": "object",
@@ -375,6 +539,62 @@
       "required": [
         "file",
         "pointer"
+      ],
+      "additionalProperties": false
+    },
+    "__schema7": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "reference"
+        },
+        "entityRef": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "attribute": {
+          "$ref": "#/$defs/__schema9"
+        }
+      },
+      "required": [
+        "kind",
+        "entityRef",
+        "attribute"
+      ],
+      "additionalProperties": false
+    },
+    "__schema8": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "__schema9": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+    },
+    "__schema10": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "capability-output"
+        },
+        "roleRef": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "operation": {
+          "$ref": "#/$defs/__schema9"
+        },
+        "output": {
+          "$ref": "#/$defs/__schema9"
+        }
+      },
+      "required": [
+        "kind",
+        "roleRef",
+        "operation",
+        "output"
       ],
       "additionalProperties": false
     }

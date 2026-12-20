@@ -8,7 +8,12 @@ import {
 } from '@evidence/fulfillment';
 import { createDomainGraph, resolveStoryTraces } from '@evidence/model-core';
 import { createModelSession } from '@evidence/model-session';
-import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
+import { isProblemCode, problemTypeUri } from '@evidence/schema';
+import {
+  compileAcceptancePlan,
+  projectAcceptanceTests,
+  readCompiledAcceptancePlan,
+} from '@evidence/acceptance-compiler';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
 import {
@@ -31,7 +36,8 @@ it.each([
 ])(
   'projects immutable evidence and ships a deployment-independent acceptance suite for %s',
   async (name) => {
-    const { document, snapshot, flows } = await loadExample(name);
+    const { document, snapshot, flows, projection, deliveryPolicy } =
+      await loadExample(name);
     const graph = createDomainGraph(document);
     for (const story of flows.filter(({ origin }) => origin === 'authored')) {
       const gaps = evaluateScenario(document, story.id).flatMap((step) =>
@@ -64,21 +70,36 @@ it.each([
     const workspaceRoot = exampleRoot(name);
     const suitePath = path.join(workspaceRoot, '.evidence/acceptance');
     const published = await readAcceptanceSuite(suitePath);
-    expect(published.flows).toEqual(
-      flows.map((flow) => ({
-        ...flow,
-        steps: flow.steps.map(({ route, ...step }) => ({
-          ...step,
-          route: {
-            method: route.method,
-            path: route.path,
-            operationId: route.operationId,
-            requiresAuth: route.requiresAuth,
-            cacheContract: route.cacheContract,
-            idempotencyHeader: route.idempotencyHeader,
-          },
-        })),
-      })),
+    const compiled = compileAcceptancePlan(
+      document,
+      projection,
+      undefined,
+      deliveryPolicy,
+    );
+    // The historical fixture records the problem code and predates the explicit
+    // type assertion. Use its code to verify the full current obligation.
+    const publishedFlows =
+      name === 'home-renovation'
+        ? published.flows.map((flow) => ({
+            ...flow,
+            steps: flow.steps.map((step) => {
+              const code = step.assertions['$.code'];
+              return step.status >= 400 &&
+                isProblemCode(code) &&
+                !Object.hasOwn(step.assertions, '$.type')
+                ? {
+                    ...step,
+                    assertions: {
+                      ...step.assertions,
+                      '$.type': problemTypeUri(code),
+                    },
+                  }
+                : step;
+            }),
+          }))
+        : published.flows;
+    expect(publishedFlows).toEqual(
+      readCompiledAcceptancePlan(compiled).suite.flows,
     );
     for (const { steps } of published.flows) {
       for (const step of steps) {

@@ -323,20 +323,35 @@ function GlossaryDialogSession({
   const compareTerm =
     reading.compareTerm && projection?.byKey.get(termKey(reading.compareTerm));
   const savedOccurrence = reading.occurrence;
-  const currentOccurrence =
+  const matchingOccurrences =
     exactTerm && savedOccurrence
       ? stories?.byTerm
           .get(termKey(exactTerm.ref))
-          ?.find(
+          ?.filter(
             (entry) =>
               entry.flowId === savedOccurrence.flowId &&
               entry.stepKey === savedOccurrence.stepKey &&
               entry.entityId === savedOccurrence.entityId &&
               entry.attribute === savedOccurrence.attribute &&
+              (!savedOccurrence.snapshot ||
+                (entry.snapshot?.modelDigest ===
+                  savedOccurrence.snapshot.modelDigest &&
+                  entry.snapshot?.modelId ===
+                    savedOccurrence.snapshot.modelId)) &&
+              (!savedOccurrence.authorStepRef ||
+                entry.authorStepRef === savedOccurrence.authorStepRef) &&
+              (!savedOccurrence.storyId ||
+                entry.storyId === savedOccurrence.storyId) &&
+              (!savedOccurrence.journeyId ||
+                entry.journeyId === savedOccurrence.journeyId) &&
+              (!savedOccurrence.sourceKind ||
+                entry.sourceKind === savedOccurrence.sourceKind) &&
               (savedOccurrence.reason === undefined ||
                 entry.reason === savedOccurrence.reason),
           )
       : undefined;
+  const currentOccurrence =
+    matchingOccurrences?.length === 1 ? matchingOccurrences[0] : undefined;
   const termNotice =
     requested && projection && !exactTerm
       ? fallback

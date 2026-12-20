@@ -108,6 +108,7 @@ export interface DomainGraph {
   readonly document: DomainModelDocument;
   getEntity(entityId: string): EntityAST | undefined;
   getRule(ruleId: string): RuleAST | undefined;
+  hasDuplicateRule(ruleId: string): boolean;
   getRelationship(relationshipId: string): RelationshipAST | undefined;
   entities(): readonly EntityAST[];
   rules(): readonly RuleAST[];
@@ -208,7 +209,8 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
   const entityById = new Map(
     document.entities.map((entity) => [entity.id, entity]),
   );
-  const ruleById = new Map(document.rules.map((rule) => [rule.id, rule]));
+  const ruleById = new Map<string, RuleAST>();
+  let duplicateRuleIds: Set<string> | undefined;
   const referencing = new Map<string, RuleAST[]>();
   const affecting = new Map<string, Set<RuleAST>>();
   const addAffected = (id: string, rule: RuleAST) => {
@@ -217,6 +219,8 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
     affecting.set(id, rules);
   };
   for (const rule of document.rules) {
+    if (ruleById.has(rule.id)) (duplicateRuleIds ??= new Set()).add(rule.id);
+    ruleById.set(rule.id, rule);
     const bindRefs = new Set(
       Object.values(rule.bindings).flatMap((binding) =>
         'ref' in binding ? [binding.ref] : [],
@@ -546,6 +550,7 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
     document,
     ...adjacency,
     getRule: (ruleId) => ruleById.get(ruleId),
+    hasDuplicateRule: (ruleId) => duplicateRuleIds?.has(ruleId) ?? false,
     getRelationship: (relationshipId) => relationshipById.get(relationshipId),
     entities: () => document.entities,
     rules: () => document.rules,

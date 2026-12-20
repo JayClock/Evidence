@@ -182,6 +182,74 @@ it('persists a canonical plan and validates the generated versioned JSON Schema 
   }
 });
 
+it('checks compiled readiness against the expanded occurrence and authored step', () => {
+  const validate = new Ajv2020({
+    strict: false,
+    validateFormats: false,
+  }).compile(generateAcceptancePlanSchema());
+  const firstStep = (wire: AcceptancePlan) =>
+    wire.data.storyReadiness.find(({ storyId }) => storyId === 'direct-order')!
+      .steps[0]!;
+  expect(firstStep(plan)).toMatchObject({
+    stepKey: 'direct-order#sign',
+    status: 'compiled',
+    stepSequence: 1,
+  });
+
+  const missing = structuredClone(plan);
+  Reflect.deleteProperty(firstStep(missing), 'stepKey');
+  expect(validate(missing)).toBe(false);
+  expect(() => validateAcceptancePlan(missing)).toThrow(
+    'ACCEPTANCE_PLAN_SHAPE',
+  );
+
+  for (const changes of [
+    { stepKey: 'order-from-quotation#sign' },
+    { stepId: 'another-author-step' },
+    { stepSequence: 2 },
+    { status: 'frontier' },
+  ]) {
+    const invalid = structuredClone(plan);
+    Object.assign(firstStep(invalid), changes);
+    expect(validate(invalid), JSON.stringify(changes)).toBe(true);
+    expect(
+      () => validateAcceptancePlan(invalid),
+      JSON.stringify(changes),
+    ).toThrow('ACCEPTANCE_PLAN_PROVENANCE');
+  }
+
+  const exceeded = structuredClone(plan);
+  const report = exceeded.data.storyReadiness.find(
+    ({ storyId }) => storyId === 'direct-order',
+  )!;
+  Object.assign(report, {
+    steps: [],
+    totalSteps: 0,
+    modelingReadyPrefixLength: 0,
+    fullyReady: false,
+  });
+  expect(() => validateAcceptancePlan(exceeded)).toThrow(
+    'ACCEPTANCE_PLAN_PROVENANCE',
+  );
+});
+
+it('validates a read-scoped plan without readiness for omitted business flows', () => {
+  const { document, snapshot, deliveryPolicy, projection } = fixture;
+  const storyId = document.readStories[0]!.id;
+  const scoped = projectAcceptanceTests(
+    document,
+    snapshot.routes,
+    storyId,
+    snapshot.openapi,
+    { delivery: snapshot, execution: projection.execution },
+  );
+  const wire = buildAcceptancePlan(document, scoped, undefined, deliveryPolicy);
+  expect(validateAcceptancePlan(wire).data.flows.map(({ id }) => id)).toEqual([
+    storyId,
+  ]);
+  expect(wire.data.storyReadiness).toEqual([]);
+});
+
 it('rejects missing resolved policy fields and out-of-range values at both wire boundaries', () => {
   const validate = new Ajv2020({
     strict: false,

@@ -18,6 +18,7 @@ import {
   acceptancePlanSchema,
   acceptancePlanVersion,
   type AcceptanceObligation,
+  type AcceptanceOccurrence,
   type AcceptancePlan,
   type AcceptancePlanFlow,
   type AcceptancePlanSource,
@@ -30,6 +31,7 @@ import { openApiResponseDigests } from './openApiResponses.js';
 import { requireContractJson } from '@evidence/schema';
 import type {
   AcceptanceProjection,
+  AcceptanceStep,
   SuiteProjection,
   SuiteStep,
 } from './types.js';
@@ -107,6 +109,24 @@ function pointerOf(path: string): string {
   return parseResponsePath(path)
     .map((segment) => '/' + escapeJsonPointerSegment(String(segment)))
     .join('');
+}
+
+export function acceptanceOccurrenceOf(
+  flowId: string,
+  step:
+    | Pick<AcceptanceStep, 'ref' | 'route'>
+    | Pick<AcceptancePlanStep, 'occurrenceId' | 'route'>,
+  caseId?: string,
+): AcceptanceOccurrence {
+  const { id: routeId, method, path } = step.route;
+  return {
+    flowId,
+    occurrenceId: 'ref' in step ? step.ref : step.occurrenceId,
+    routeId,
+    method,
+    path,
+    ...(caseId !== undefined && { caseId }),
+  };
 }
 
 export function acceptanceObligationPrefix(
@@ -885,11 +905,32 @@ function validatePlanBindings(
     );
   const readinessIds = new Set<string>();
   for (const report of data.storyReadiness) {
+    const stepKeys = report.steps.flatMap(({ stepKey }) =>
+      stepKey === undefined ? [] : [stepKey],
+    );
+    const flow = flows.get(report.storyId)?.flow;
+    const compiled = (flow?.origin === 'authored' ? flow.steps : []).filter(
+      ({ provenance }) =>
+        provenance.kind === 'story' && provenance.purpose === undefined,
+    );
     if (
       readinessIds.has(report.storyId) ||
+      new Set(stepKeys).size !== stepKeys.length ||
       report.steps.length !== report.totalSteps ||
+      report.compiledPrefixLength !== compiled.length ||
       report.compiledPrefixLength > report.totalSteps ||
       report.modelingReadyPrefixLength > report.totalSteps ||
+      report.steps.some((row, index) => {
+        const step = compiled[index];
+        if (!step) return row.status === 'compiled';
+        return (
+          row.status !== 'compiled' ||
+          row.stepSequence !== index + 1 ||
+          row.stepKey !== step.occurrenceId ||
+          row.stepId !== step.provenance.stepRef ||
+          !equalJsonData(row.callStack, step.provenance.callStack)
+        );
+      }) ||
       (!report.template &&
         report.fullyReady !==
           (report.compiledPrefixLength === report.totalSteps))

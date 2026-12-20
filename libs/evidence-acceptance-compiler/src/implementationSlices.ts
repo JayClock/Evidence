@@ -678,7 +678,11 @@ export function buildImplementationContext({
         id,
         source: data.location,
         definition,
-        reads: data.reads,
+        reads: data.reads.map(({ entityRef, attribute, binding }) => ({
+          entityRef,
+          attribute,
+          binding,
+        })),
         unknownReads: data.unknownReads,
       };
     });

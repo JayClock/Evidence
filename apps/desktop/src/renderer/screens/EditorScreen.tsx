@@ -624,16 +624,21 @@ const EditorWorkspace = ({
         return;
     }
     if (intent.mode === 'negative') {
-      const defense = currentAnalysis.preview.negativeDefenses[
-        intent.routeId
-      ]?.find((item) => item.id === intent.caseId);
+      const defenses = Object.values(
+        currentAnalysis.preview.negativeDefenses,
+      ).flatMap(
+        (items) => items?.filter(({ id }) => id === intent.caseId) ?? [],
+      );
+      const defense = defenses.length === 1 ? defenses[0] : undefined;
       const origin =
         defense?.origin === 'derived'
           ? defense.derivation
           : defense?.counterexample;
       if (
         origin?.sourceFlowId !== flowId ||
-        origin.sourceStepRef !== intent.stepRef
+        origin.sourceStepRef !== intent.stepRef ||
+        defense?.sourceOccurrence?.routeId !== intent.routeId ||
+        defense.occurrence?.flowId !== intent.caseId
       )
         return;
     }
@@ -1052,9 +1057,21 @@ const EditorWorkspace = ({
   });
   const glossaryRoute = (item: GlossaryOccurrence) =>
     item.read
-      ? deliveryDebugAnalysis?.readBindings?.find(
-          (entry) => entry.ref === item.stepKey,
-        )?.routeId
+      ? (() => {
+          if (
+            !deliveryDebugAnalysis ||
+            (item.snapshot &&
+              item.snapshot.modelDigest !== deliveryDebugAnalysis.modelDigest)
+          )
+            return undefined;
+          const matches = deliveryDebugAnalysis.readBindings?.filter(
+            ({ ref, storyId, stepId }) =>
+              storyId === item.flowId &&
+              ref === item.stepKey &&
+              ref === canonicalStepRef(storyId, stepId),
+          );
+          return matches?.length === 1 ? matches[0]?.routeId : undefined;
+        })()
       : glossary.binding(item)?.routeId;
   const openGlossaryContract = (
     routeId: string,
@@ -3147,7 +3164,9 @@ ${intent.prompt}`,
           })
         }
         acceptanceReceipts={
-          deliveryDebugAnalysis && chain.snapshot?.flowId === chainFlowId
+          deliveryDebugAnalysis &&
+          chain.revision === state.persistenceRevision &&
+          chain.snapshot?.flowId === chainFlowId
             ? acceptanceReceipts(chain.snapshot)
             : null
         }

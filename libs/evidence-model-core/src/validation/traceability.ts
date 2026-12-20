@@ -258,6 +258,7 @@ export function resolveRuleFieldReads(
     if ('ref' in binding && !knownAliases.has(alias)) unresolved.add(alias);
   }
   return {
+    status: result ? ('analyzed' as const) : ('not-analyzed' as const),
     reads,
     unknownReads: [...unresolved].map((alias) => {
       const binding = Object.hasOwn(rule.bindings, alias)

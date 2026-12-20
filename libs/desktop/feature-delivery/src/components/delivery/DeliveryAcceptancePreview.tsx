@@ -296,24 +296,27 @@ export function DeliveryAcceptancePreview({
                                 {state.expanded ? '收起详情' : '查看详情'}
                               </Button>
                             )}
-                          {!stale && target && onDebugStep && (
-                            <Button
-                              size="xs"
-                              variant="ghost"
-                              className="text-primary"
-                              aria-label={
-                                selected
-                                  ? '打开联调'
-                                  : '打开联调 · 用例 ' + (index + 1)
-                              }
-                              onClick={() => {
-                                select();
-                                onDebugStep(target.storyId, target.intent);
-                              }}
-                            >
-                              打开联调 <ArrowUpRight aria-hidden="true" />
-                            </Button>
-                          )}
+                          {!stale &&
+                            target &&
+                            onDebugStep &&
+                            (item.type === 'negative' || item.compiled) && (
+                              <Button
+                                size="xs"
+                                variant="ghost"
+                                className="text-primary"
+                                aria-label={
+                                  selected
+                                    ? '打开联调'
+                                    : '打开联调 · 用例 ' + (index + 1)
+                                }
+                                onClick={() => {
+                                  select();
+                                  onDebugStep(target.storyId, target.intent);
+                                }}
+                              >
+                                打开联调 <ArrowUpRight aria-hidden="true" />
+                              </Button>
+                            )}
                         </div>
                       </div>
                       {selected && (

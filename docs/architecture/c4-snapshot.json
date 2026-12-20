@@ -190,7 +190,8 @@
     "evidence-acceptance-compiler": {
       "dependencies": {
         "tslib": "^2.3.0",
-        "url-template": "3.1.1"
+        "url-template": "3.1.1",
+        "zod": "4.6.7"
       }
     },
     "evidence-agent": {
@@ -277,7 +278,8 @@
     },
     "evidence-model-core": {
       "dependencies": {
-        "tslib": "^2.3.0"
+        "tslib": "^2.3.0",
+        "zod": "4.6.7"
       }
     },
     "evidence-model-io": {

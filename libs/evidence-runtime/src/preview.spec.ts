@@ -81,11 +81,31 @@ describe('runtime delivery preview', () => {
     const input = await exampleInput('column-subscription');
     const result = await analyze(input);
     const flows = result.acceptanceFlows ?? [];
+    const defenses = Object.values(result.preview.negativeDefenses).flatMap(
+      (cases) => cases ?? [],
+    );
+    expect(defenses.length).toBeGreaterThan(0);
+    for (const defense of defenses) {
+      const execution = flows.find(({ id }) => id === defense.id);
+      expect(execution?.steps).toEqual([
+        expect.objectContaining({
+          ref: defense.occurrence?.occurrenceId,
+          occurrence: defense.occurrence,
+          provenance: expect.objectContaining({ purpose: 'negative' }),
+        }),
+      ]);
+    }
     for (const story of input.document.readStories) {
       const flow = flows.find((f) => f.id === story.id);
       expect(flow?.steps.at(-1), story.id).toMatchObject({
         method: 'GET',
         status: 200,
+        occurrence: {
+          flowId: story.id,
+          occurrenceId: flow?.steps.at(-1)?.ref,
+          method: 'GET',
+          routeId: expect.any(String),
+        },
       });
     }
     expect(result).toMatchObject({

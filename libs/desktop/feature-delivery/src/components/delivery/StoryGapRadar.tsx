@@ -37,6 +37,7 @@ import {
   contractExample,
   contractRows,
   matchesContractTarget,
+  resolveContractTarget,
   visibleContractRows,
   type ContractBrowseMode,
   type ContractBrowseView,
@@ -394,22 +395,21 @@ export function StoryGapRadar({
 
   const selected = view.selection;
   const concept = view.requested ? selected?.concept : undefined;
-  const listTarget =
-    selected &&
-    (mode === 'routes' && selected.routeId !== undefined
-      ? { routeId: selected.routeId }
-      : selected);
-  const requestedRow =
-    listTarget && rows.find((row) => matchesContractTarget(row, listTarget));
   const hasSpecificSelection =
     selected &&
     (selected.routeId !== undefined ||
       selected.stepRef !== undefined ||
+      selected.sequence !== undefined ||
       selected.caseId !== undefined);
-  const ambiguous =
-    view.requested &&
-    selected?.stepRef !== undefined &&
-    rows.filter((row) => matchesContractTarget(row, selected)).length > 1;
+  const listTarget = hasSpecificSelection
+    ? mode === 'routes' && selected.routeId !== undefined
+      ? { routeId: selected.routeId }
+      : selected
+    : undefined;
+  const requested = listTarget && resolveContractTarget(rows, listTarget);
+  const requestedRow =
+    requested?.status === 'found' ? requested.row : undefined;
+  const ambiguous = requested?.status === 'ambiguous';
   const readStory = document?.readStories.find(({ id }) => id === view.storyId);
   const requestedRead = mode === 'routes' && readStory && selected?.stepRef;
   const invalid = Boolean(
@@ -419,10 +419,13 @@ export function StoryGapRadar({
         !stale &&
         concept.revision !== analysis.revision) ||
       (requestedRead &&
-        !analysis.readBindings?.some(
-          ({ ref, routeId }) =>
-            ref === requestedRead && routeId === selected.routeId,
-        )) ||
+        analysis.readBindings?.filter(
+          ({ ref, storyId, stepId, routeId }) =>
+            storyId === readStory.id &&
+            ref === requestedRead &&
+            ref === canonicalStepRef(storyId, stepId) &&
+            routeId === selected.routeId,
+        ).length !== 1) ||
       (selected &&
         (hasSpecificSelection
           ? !requestedRow || (view.requested && !visible.includes(requestedRow))
@@ -446,12 +449,15 @@ export function StoryGapRadar({
       ? routeCalls.filter(
           ({ flow, step }) =>
             flow.storyId === selected?.storyId &&
-            step.ref === selected?.stepRef &&
-            (selected.sequence === undefined ||
-              step.sequence === selected.sequence),
+            step.ref === selected?.stepRef,
         )
       : [];
-  const chosenCall = chosenCalls.length === 1 ? chosenCalls[0] : undefined;
+  const chosenCall =
+    chosenCalls.length === 1 &&
+    (selected?.sequence === undefined ||
+      selected.sequence === chosenCalls[0]?.step.sequence)
+      ? chosenCalls[0]
+      : undefined;
   const domainCall =
     routeMode &&
     selected?.storyId &&
@@ -484,7 +490,7 @@ export function StoryGapRadar({
         step.ref === selectedExample.label,
     );
   const sourceLocation = call
-    ? { flowId: call.flow.storyId, stepKey: call.step.ref }
+    ? call.location
     : current?.target.storyId && current.target.stepRef
       ? { flowId: current.target.storyId, stepKey: current.target.stepRef }
       : (domainCall || requestedRead) && selected?.storyId && selected.stepRef
@@ -493,10 +499,7 @@ export function StoryGapRadar({
   const lookupLocation =
     sourceLocation ??
     (exampleCalls && exampleCalls.length === 1
-      ? {
-          flowId: exampleCalls[0]!.flow.storyId,
-          stepKey: exampleCalls[0]!.step.ref,
-        }
+      ? exampleCalls[0]!.location
       : undefined);
   const routeEntity =
     route && document?.entities.find(({ id }) => id === route.entityRef);
@@ -539,7 +542,11 @@ export function StoryGapRadar({
     call &&
     analysis.storyReadiness
       ?.find(({ storyId }) => storyId === call.flow.storyId)
-      ?.steps.find(({ stepSequence }) => stepSequence === call.step.sequence);
+      ?.steps.find(
+        ({ stepKey, stepSequence }) =>
+          stepKey === call.location.stepKey &&
+          stepSequence === call.step.sequence,
+      );
   const routeAvailability =
     current &&
     route &&
@@ -910,9 +917,11 @@ export function StoryGapRadar({
           {(!current || selectedCallMissing) && (
             <div className="space-y-2 p-4 text-muted-foreground">
               <p role={invalid || selectedCallMissing ? 'status' : undefined}>
-                {invalid || selectedCallMissing
-                  ? '指定的契约目标已失效。'
-                  : '没有符合条件的契约条目。'}
+                {ambiguous
+                  ? '指定的契约目标有多个匹配项，请重新选择。'
+                  : invalid || selectedCallMissing
+                    ? '指定的契约目标已失效。'
+                    : '没有符合条件的契约条目。'}
               </p>
               <Button variant="outline" size="xs" onClick={() => onView({})}>
                 清除筛选

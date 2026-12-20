@@ -1,6 +1,7 @@
 import type { ContractComparison } from '@evidence/acceptance';
 import type {
   AcceptanceStep,
+  AcceptanceOccurrence,
   RouteNegativeCase,
   StoryReadinessReport,
 } from '@evidence/acceptance-compiler';
@@ -44,8 +45,15 @@ export interface DeliveryAcceptanceFlow {
   readonly id: string;
   readonly steps: readonly (Pick<
     AcceptanceStep,
-    'ref' | 'status' | 'navigation' | 'inputs' | 'assertions' | 'captures'
+    | 'ref'
+    | 'status'
+    | 'navigation'
+    | 'inputs'
+    | 'assertions'
+    | 'captures'
+    | 'provenance'
   > & {
+    readonly occurrence?: AcceptanceOccurrence;
     readonly method: AcceptanceStep['route']['method'];
     readonly parameters?: AcceptanceStep['parameters'];
     readonly path: string;
@@ -54,6 +62,8 @@ export interface DeliveryAcceptanceFlow {
 
 export interface ReadRouteBinding {
   ref: string;
+  storyId: string;
+  stepId: string;
   routeId: string;
   contextRef: string;
   allowedPartyRoleRefs: readonly string[];
@@ -82,6 +92,7 @@ export interface LiveDeliveryPreview {
   /** Only flows authored in the model's business stories. */
   storyFlows: readonly DeliveryStoryFlow[];
   storyReadiness?: readonly StoryReadinessReport[];
+  acceptanceCompilation?: 'empty' | 'compiled' | 'compilation-gap';
   acceptanceFlows?: readonly DeliveryAcceptanceFlow[];
   uncoveredCapabilities: readonly DeliveryCandidateRoute[];
   candidateRoutes: readonly DeliveryCandidateRoute[];

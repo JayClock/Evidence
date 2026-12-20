@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type {
   StoryForkAnchor,
   StoryFactOrigin,
@@ -12,6 +13,26 @@ import type {
   FlowPrefixProgress,
   FlowStepStatus,
 } from '../story/flowProgress.js';
+
+const locationId = z.string().min(1);
+
+export const storyStepLocationSchema = z.strictObject({
+  snapshot: z.strictObject({ modelId: locationId, modelDigest: locationId }),
+  flowId: locationId,
+  stepKey: locationId,
+  storyId: locationId,
+  authorStepRef: locationId,
+  journeyId: locationId.optional(),
+  sourceKind: z.enum([
+    'local',
+    'prerequisite',
+    'fork_prefix',
+    'delegated',
+    'structural',
+    'read',
+  ]),
+});
+export type StoryStepLocation = z.infer<typeof storyStepLocationSchema>;
 
 export interface StepFingerprintInput {
   readonly entityId: string;

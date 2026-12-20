@@ -1,5 +1,5 @@
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
-import { groupDefinedBy } from '@evidence/schema';
+import { canonicalStepRef, groupDefinedBy } from '@evidence/schema';
 import type {
   DeliveryAcceptanceFlow,
   DeliveryStoryStepBinding,
@@ -56,6 +56,11 @@ type AcceptanceCase = TargetResult & {
 const mismatch = '验收步骤与当前接口绑定不一致。';
 const noSource = '反例缺少可验证的来源步骤。';
 const noCompilation = '尚未生成此步骤的验收请求。';
+const ambiguous = '验收目标存在多个匹配项，请重新选择。';
+
+function unique<T>(items: readonly T[] | undefined): T | undefined {
+  return items?.length === 1 ? items[0] : undefined;
+}
 
 const negativeSource = (item: RouteNegativeCase) =>
   item.origin === 'derived' ? item.derivation : item.counterexample;
@@ -80,13 +85,9 @@ function acceptanceIndex(analysis: LiveDeliveryPreview) {
   );
   return {
     routes,
-    flows: new Map(analysis.storyFlows.map((flow) => [flow.storyId, flow])),
-    compiled: new Map(
-      analysis.acceptanceFlows?.map(({ id, steps }) => [
-        id,
-        new Map(steps.map((step) => [step.ref, step])),
-      ]),
-    ),
+    flows: groupDefinedBy(analysis.storyFlows, ({ storyId }) => storyId),
+    compiled: groupDefinedBy(analysis.acceptanceFlows ?? [], ({ id }) => id),
+    compilation: analysis.acceptanceCompilation,
     readiness: new Map(
       analysis.storyReadiness?.map((report) => [report.storyId, report]),
     ),
@@ -106,13 +107,19 @@ function compilationGap(
   const readiness = index.readiness
     .get(storyId)
     ?.steps.find(
-      ({ stepId, stepSequence }) =>
-        stepId === step.stepId && stepSequence === step.sequence,
+      ({ stepKey, stepId, stepSequence }) =>
+        stepKey === step.ref &&
+        stepId === step.stepId &&
+        stepSequence === step.sequence,
     );
   if (readiness?.ownGaps.length) return readiness.ownGaps[0]!.message;
   if (readiness?.status === 'fragment') return '该步骤目前仅编译为可复用片段。';
   if (readiness?.status === 'waiting_upstream')
     return '该步骤在验收前沿之后，等待前序补齐。';
+  if (index.compilation === undefined) return '尚未分析验收请求。';
+  if (index.compilation === 'empty') return '当前验收计划为空。';
+  if (index.compilation === 'compilation-gap')
+    return '当前模型存在验收编译缺口。';
   return noCompilation;
 }
 
@@ -120,14 +127,60 @@ function resolveTarget(
   index: AcceptanceIndex,
   selection: TargetSelection,
   receipts?: AcceptanceReceipts | null,
-  domainSteps?: ReadonlyMap<string, DomainAcceptanceStep>,
+  domainSteps?: ReadonlyMap<string, readonly DomainAcceptanceStep[]>,
 ): TargetResult {
   const { routeId, caseId } = selection;
   let { storyId, stepRef } = selection;
+  let sourceRouteId = routeId;
+  let sourceOccurrence: RouteNegativeCase['sourceOccurrence'];
   if (caseId !== undefined) {
-    const item = index.defenses[routeId]?.find(({ id }) => id === caseId);
+    const matches = index.defenses[routeId]?.filter(({ id }) => id === caseId);
+    if (matches && matches.length > 1) return { unavailableReason: ambiguous };
+    const item = unique(matches);
     if (!item) return { unavailableReason: '反例已失效，请重新选择。' };
+    const route = index.routes.get(routeId);
     const source = negativeSource(item);
+    const executed = item.occurrence;
+    sourceOccurrence = item.sourceOccurrence;
+    if (
+      !executed ||
+      !sourceOccurrence ||
+      !route ||
+      executed.flowId !== caseId ||
+      executed.caseId !== caseId ||
+      sourceOccurrence.caseId !== undefined ||
+      executed.routeId !== routeId ||
+      executed.flowId === sourceOccurrence.flowId ||
+      executed.path !== route.path ||
+      (executed.method !== route.method &&
+        (item.origin !== 'derived' ||
+          item.derivation.rule !== 'method.notAllowed')) ||
+      sourceOccurrence.flowId !== source?.sourceFlowId ||
+      sourceOccurrence.occurrenceId !== source.sourceStepRef
+    )
+      return { unavailableReason: noSource };
+    const executionFlows = index.compiled.get(executed.flowId);
+    const executionSteps = unique(executionFlows)?.steps.filter(
+      ({ provenance }) => provenance?.purpose === 'negative',
+    );
+    if ((executionFlows?.length ?? 0) > 1 || (executionSteps?.length ?? 0) > 1)
+      return { unavailableReason: ambiguous };
+    const executionStep = unique(executionSteps);
+    const occurrence = executionStep?.occurrence;
+    if (
+      !executed.occurrenceId ||
+      !executionStep ||
+      !occurrence ||
+      executionStep.ref !== executed.occurrenceId ||
+      occurrence.occurrenceId !== executed.occurrenceId ||
+      occurrence.flowId !== executed.flowId ||
+      occurrence.caseId !== executed.caseId ||
+      occurrence.routeId !== executed.routeId ||
+      !sameOperation(occurrence, executed) ||
+      !sameOperation(executionStep, executed)
+    )
+      return { unavailableReason: '反例缺少可验证的执行步骤。' };
+    sourceRouteId = sourceOccurrence.routeId;
     if (
       !source?.sourceFlowId ||
       !source.sourceStepRef ||
@@ -139,30 +192,74 @@ function resolveTarget(
   }
   if (!storyId || !stepRef) return { unavailableReason: mismatch };
 
-  const flow = index.flows.get(storyId);
-  const step = flow?.steps.find(({ ref }) => ref === stepRef);
-  const binding = flow ? step : domainSteps?.get(stepRef);
+  const flows = index.flows.get(storyId);
+  const flow = unique(flows);
+  const bindings = flow?.steps.filter(({ ref }) => ref === stepRef);
+  const compiledFlows = index.compiled.get(storyId);
+  const compiledSteps = unique(compiledFlows)?.steps.filter(
+    ({ ref }) => ref === stepRef,
+  );
+  if (
+    (flows?.length ?? 0) > 1 ||
+    (bindings?.length ?? 0) > 1 ||
+    (compiledFlows?.length ?? 0) > 1 ||
+    (compiledSteps?.length ?? 0) > 1
+  )
+    return { unavailableReason: ambiguous };
+  const step = unique(bindings);
+  const domainMatches = domainSteps?.get(stepRef);
+  if (!flow && (domainMatches?.length ?? 0) > 1)
+    return { unavailableReason: ambiguous };
+  const binding = flow ? step : unique(domainMatches);
   if (!binding)
     return { unavailableReason: caseId === undefined ? mismatch : noSource };
-  if (routeId !== binding.routeId) return { unavailableReason: mismatch };
-  const route = index.routes.get(routeId);
-  const compiled = index.compiled.get(storyId)?.get(stepRef);
+  if (sourceRouteId !== binding.routeId) return { unavailableReason: mismatch };
+  const route = index.routes.get(sourceRouteId);
+  const compiled = unique(compiledSteps);
   if (!compiled)
     return {
       unavailableReason: step
         ? compilationGap(index, storyId, step)
         : noCompilation,
     };
-  if (!route || !sameOperation(route, compiled))
+  const { occurrence, provenance } = compiled;
+  if (provenance?.kind === 'read')
+    return { unavailableReason: '此验收请求仅供查阅。' };
+  if (
+    !route ||
+    !occurrence ||
+    occurrence.flowId !== storyId ||
+    occurrence.occurrenceId !== stepRef ||
+    occurrence.caseId !== undefined ||
+    occurrence.routeId !== sourceRouteId ||
+    !sameOperation(route, occurrence) ||
+    !sameOperation(route, compiled) ||
+    (sourceOccurrence && !sameOperation(sourceOccurrence, occurrence)) ||
+    !provenance ||
+    provenance.purpose !== undefined ||
+    (step
+      ? flow?.template ||
+        step.slot ||
+        provenance.kind !== 'story' ||
+        provenance.storyId !== step.storyId ||
+        provenance.stepRef !== step.stepId ||
+        provenance.sourceKind !== step.origin ||
+        provenance.journeyId !== (flow?.journey ? storyId : undefined)
+      : provenance.kind !== 'aggregate' ||
+        provenance.storyId !== storyId ||
+        canonicalStepRef(storyId, provenance.stepRef) !== stepRef)
+  )
     return { unavailableReason: mismatch };
 
   const inSession = receipts?.flowId === storyId;
   const runtimeStep = inSession
-    ? receipts.steps.find(
-        (item) =>
-          item.ref === stepRef &&
-          item.routeId === routeId &&
-          sameOperation(item, route),
+    ? unique(
+        receipts.steps.filter(
+          (item) =>
+            item.ref === stepRef &&
+            item.routeId === sourceRouteId &&
+            sameOperation(item, route),
+        ),
       )
     : undefined;
   if (
@@ -179,7 +276,11 @@ function resolveTarget(
       ? runtimeStep.receipt
       : receipts?.caseReceipts.get(caseId)
     : undefined;
-  const intentBinding = { stepRef, sequence: binding.sequence, routeId };
+  const intentBinding = {
+    stepRef,
+    sequence: binding.sequence,
+    routeId: sourceRouteId,
+  };
   return {
     inSession,
     target: {
@@ -218,12 +319,31 @@ export function acceptanceCasesOf(
   const index = acceptanceIndex(analysis);
   const flowIds = new Set([...index.flows.keys(), ...index.compiled.keys()]);
   if (storyId) flowIds.add(storyId);
-  const visibleFlows = storyId ? [storyId] : [...flowIds];
-  const domainBindings = new Map(domainSteps?.map((step) => [step.ref, step]));
+  const negativeFlowIds = new Set(
+    [...index.compiled.entries()]
+      .filter(([, flows]) =>
+        flows.some(({ steps }) =>
+          steps.some(({ provenance }) => provenance?.purpose === 'negative'),
+        ),
+      )
+      .map(([id]) => id),
+  );
+  const positiveFlowIds = new Set(
+    [...flowIds].filter((id) => !negativeFlowIds.has(id)),
+  );
+  const visibleFlows = storyId
+    ? positiveFlowIds.has(storyId)
+      ? [storyId]
+      : []
+    : [...positiveFlowIds];
+  const domainBindings = groupDefinedBy(domainSteps ?? [], ({ ref }) => ref);
   const positives: AcceptanceCase[] = [];
   for (const id of visibleFlows) {
-    const flow = index.flows.get(id);
-    const compiledSteps = index.compiled.get(id);
+    const flow = unique(index.flows.get(id));
+    const compiledSteps = groupDefinedBy(
+      unique(index.compiled.get(id))?.steps ?? [],
+      ({ ref }) => ref,
+    );
     const domain = id === storyId && !flow ? domainBindings : undefined;
     const bound = new Map(flow?.steps.map((step) => [step.ref, step]));
     for (const stepRef of new Set([
@@ -232,8 +352,8 @@ export function acceptanceCasesOf(
       ...(compiledSteps?.keys() ?? []),
     ])) {
       const step = bound.get(stepRef);
-      const compiled = compiledSteps?.get(stepRef);
-      const domainStep = domain?.get(stepRef);
+      const compiled = unique(compiledSteps.get(stepRef));
+      const domainStep = domain?.get(stepRef)?.[0];
       const routeId = step?.routeId ?? domainStep?.routeId;
       const selection = { storyId: id, stepRef };
       const result = routeId
@@ -266,19 +386,19 @@ export function acceptanceCasesOf(
       const source = negativeSource(item);
       if (!source || !visibleIds.has(source.sourceFlowId)) continue;
       const { sourceFlowId, sourceStepRef } = source;
-      const flow = index.flows.get(sourceFlowId);
+      const flow = unique(index.flows.get(sourceFlowId));
       const domain =
         sourceFlowId === storyId && !flow ? domainBindings : undefined;
       const binding = flow
-        ? flow.steps.find(({ ref }) => ref === sourceStepRef)
-        : domain?.get(sourceStepRef);
-      if (!binding || binding.routeId !== routeId) continue;
+        ? unique(flow.steps.filter(({ ref }) => ref === sourceStepRef))
+        : unique(domain?.get(sourceStepRef));
+      if (!binding) continue;
       const selection = {
         storyId: sourceFlowId,
         stepRef: sourceStepRef,
         caseId: item.id,
       };
-      const route = index.routes.get(routeId);
+      const route = item.occurrence ?? index.routes.get(routeId);
       negatives.push({
         type: 'negative',
         title: item.title,
@@ -298,9 +418,9 @@ export function acceptanceCasesOf(
     }),
   );
   return {
-    flows: [...flowIds].map((id) => ({
+    flows: [...positiveFlowIds].map((id) => ({
       id,
-      title: index.flows.get(id)?.title ?? id,
+      title: unique(index.flows.get(id))?.title ?? id,
     })),
     counts: {
       all: positives.length + negatives.length,

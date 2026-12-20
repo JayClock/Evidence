@@ -160,6 +160,7 @@ describe('native CEL attribute lineage', () => {
     );
     expect(reads.unknownReads).toHaveLength(3);
     expect(reads).toEqual({
+      status: 'analyzed',
       reads: [
         access('quote-id', 'amount', 'quotes'),
         access('request-id', 'amount', 'request'),
@@ -196,6 +197,7 @@ describe('native CEL attribute lineage', () => {
           bindings,
         }),
       ).toEqual({
+        status: expression === 'quotes.all(' ? 'not-analyzed' : 'analyzed',
         reads: [],
         unknownReads: [{ alias: 'quotes', entityId: 'quote-id' }],
       });

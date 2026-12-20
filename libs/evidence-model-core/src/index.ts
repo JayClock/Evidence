@@ -78,6 +78,7 @@ export {
 export type {
   FlowFixtureTrace,
   FlowScenarioTrace,
+  StoryStepLocation,
   EntityStoryRef,
   FlowStepTrace,
 } from './trace/types.js';
@@ -176,14 +177,18 @@ export {
 export {
   generateSemanticResultSchema,
   readSemanticResult,
+  readSemanticTermKey,
+  semanticFieldSourceOf,
   semanticQueryOf,
   semanticResultSchema,
   semanticTermKey,
   semanticTermSchema,
   type SemanticResult,
   type SemanticMatch,
+  type SemanticFieldSource,
   type SemanticTerm,
 } from './model/semanticResult.js';
+export { storyStepLocationSchema } from './trace/types.js';
 export { storyIssueLocation } from './validation/storyIssueLocation.js';
 export { digestOf } from './validation/modelDigest.js';
 

@@ -6,6 +6,7 @@ import type {
   RouteNegativeCase,
 } from '@evidence/desktop-contracts/delivery';
 import { canonicalStepRef, groupDefinedBy } from '@evidence/schema';
+import type { StoryStepLocation } from '@evidence/model-core';
 
 export type ContractBrowseMode = 'stories' | 'routes' | 'negative';
 
@@ -34,6 +35,7 @@ export interface ContractBrowseView {
 export interface ContractCall {
   flow: DeliveryStoryFlow;
   step: DeliveryStoryStepBinding;
+  location: StoryStepLocation;
 }
 
 export interface ContractRow {
@@ -45,8 +47,24 @@ export interface ContractRow {
 }
 
 export function contractCalls(analysis: LiveDeliveryPreview): ContractCall[] {
+  const snapshot = {
+    modelId: analysis.preview.modelId,
+    modelDigest: analysis.modelDigest,
+  };
   return analysis.storyFlows.flatMap((flow) =>
-    flow.steps.map((step) => ({ flow, step })),
+    flow.steps.map((step) => ({
+      flow,
+      step,
+      location: {
+        snapshot,
+        flowId: flow.storyId,
+        stepKey: step.ref,
+        storyId: step.storyId,
+        authorStepRef: canonicalStepRef(step.storyId, step.stepId),
+        ...(flow.journey && { journeyId: flow.storyId }),
+        sourceKind: step.origin,
+      },
+    })),
   );
 }
 
@@ -54,9 +72,26 @@ export function caseSource(item: RouteNegativeCase) {
   return item.origin === 'derived' ? item.derivation : item.counterexample;
 }
 
-const callTarget = ({ flow, step }: ContractCall): DeliveryOpenTarget => ({
-  storyId: flow.storyId,
-  stepRef: step.ref,
+/** Match within the current expanded table, preserving missing and duplicate rows. */
+export function resolveContractTarget(
+  rows: readonly ContractRow[],
+  target: DeliveryOpenTarget,
+) {
+  const { sequence, ...identity } = target;
+  let found: ContractRow | undefined;
+  for (const row of rows) {
+    if (!matchesContractTarget(row, identity)) continue;
+    if (found) return { status: 'ambiguous' as const };
+    found = row;
+  }
+  return found && (sequence === undefined || sequence === found.target.sequence)
+    ? { status: 'found' as const, row: found }
+    : { status: 'missing' as const };
+}
+
+const callTarget = ({ location, step }: ContractCall): DeliveryOpenTarget => ({
+  storyId: location.flowId,
+  stepRef: location.stepKey,
   sequence: step.sequence,
   routeId: step.routeId,
 });
@@ -66,15 +101,19 @@ export function contractExample(
   activeStepId: string | null,
   authoredStepRef?: string,
 ) {
-  return (
-    route.examples.find((e) => e.label === activeStepId) ??
-    route.examples.find(
-      (e) => canonicalStepRef(e.storyId, e.stepId) === activeStepId,
-    ) ??
-    route.examples.find(
-      (e) => canonicalStepRef(e.storyId, e.stepId) === authoredStepRef,
-    )
+  const exact = route.examples.filter(
+    (example) => example.label === activeStepId,
   );
+  if (exact.length) return exact.length === 1 ? exact[0] : undefined;
+  const authored =
+    authoredStepRef === undefined
+      ? []
+      : route.examples.filter(
+          (example) =>
+            canonicalStepRef(example.storyId, example.stepId) ===
+            authoredStepRef,
+        );
+  return authored.length === 1 ? authored[0] : undefined;
 }
 
 export function contractRows(
@@ -98,9 +137,8 @@ export function contractRows(
         call,
       })),
       ...(analysis.readBindings ?? []).flatMap((binding) => {
-        const separator = binding.ref.indexOf('#');
-        if (separator <= 0) return [];
-        const storyId = binding.ref.slice(0, separator);
+        const { storyId, stepId } = binding;
+        if (canonicalStepRef(storyId, stepId) !== binding.ref) return [];
         const route =
           byRoute.get(binding.routeId) ?? routes.get(binding.routeId);
         return route
@@ -122,12 +160,13 @@ export function contractRows(
       ([routeId, cases]) =>
         (cases ?? []).map((negative) => {
           const source = caseSource(negative);
-          const call = calls.find(
-            ({ flow, step }) =>
-              flow.storyId === source?.sourceFlowId &&
-              step.ref === source?.sourceStepRef &&
-              step.routeId === routeId,
+          const matches = calls.filter(
+            ({ location, step }) =>
+              location.flowId === source?.sourceFlowId &&
+              location.stepKey === source?.sourceStepRef &&
+              step.routeId === (negative.sourceOccurrence?.routeId ?? routeId),
           );
+          const call = matches.length === 1 ? matches[0] : undefined;
           return {
             target: {
               ...(call && callTarget(call)),

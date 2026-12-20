@@ -157,8 +157,91 @@ export function candidateRoute(
   };
 }
 
+export function reviewAcceptanceStep(
+  analysis: LiveDeliveryPreview,
+  flowId: string,
+  ref: string,
+  routeId: string,
+  status: number,
+) {
+  const route = analysis.candidateRoutes.find(({ id }) => id === routeId);
+  if (!route) throw new Error(`No fixture route ${routeId}`);
+  const flow = analysis.storyFlows.find(({ storyId }) => storyId === flowId);
+  const step = flow?.steps.find((step) => step.ref === ref);
+  const { method, path } = route;
+  return {
+    ref,
+    method,
+    path,
+    status,
+    occurrence: { flowId, occurrenceId: ref, routeId, method, path },
+    ...(step && {
+      provenance: {
+        kind: 'story' as const,
+        storyId: step.storyId,
+        stepRef: step.stepId,
+        sourceKind: step.origin,
+        ...(flow?.journey && { journeyId: flowId }),
+      },
+    }),
+    navigation: { kind: 'entry' as const, path },
+    inputs: {},
+    assertions: {},
+    captures: {},
+  };
+}
+
+export function reviewNegativeAcceptanceFlow(
+  analysis: LiveDeliveryPreview,
+  defense: RouteNegativeCase,
+) {
+  const { id, occurrence, sourceOccurrence, status } = defense;
+  if (!occurrence || !sourceOccurrence)
+    throw new Error(`Missing fixture occurrence for ${id}`);
+  const source = reviewAcceptanceStep(
+    analysis,
+    sourceOccurrence.flowId,
+    sourceOccurrence.occurrenceId,
+    sourceOccurrence.routeId,
+    200,
+  );
+  if (!source.provenance) throw new Error(`Missing fixture source for ${id}`);
+  return {
+    id,
+    steps: [
+      {
+        ...reviewAcceptanceStep(
+          analysis,
+          id,
+          occurrence.occurrenceId,
+          occurrence.routeId,
+          status,
+        ),
+        method: occurrence.method,
+        occurrence: { ...occurrence },
+        provenance: { ...source.provenance, purpose: 'negative' as const },
+      },
+    ],
+  };
+}
+
 export const forbiddenRoleDefense = {
   id: 'refund-permission',
+  occurrence: {
+    caseId: 'refund-permission',
+    flowId: 'refund-permission',
+    occurrenceId: 'refund-permission#check',
+    routeId: 'ship',
+    method: 'POST',
+    path: '/ship',
+  },
+  sourceOccurrence: {
+    flowId: 'purchase',
+    occurrenceId: 'purchase#ship',
+    routeId: 'ship',
+    method: 'POST',
+    path: '/ship',
+  },
   origin: 'derived',
   derivation: {
     rule: 'auth.forbidden_role',
@@ -366,6 +449,21 @@ export function flowReviewPreview(): LiveDeliveryPreview {
         refund: [
           {
             id: 'rule.refund-window/closed',
+            occurrence: {
+              caseId: 'rule.refund-window/closed',
+              flowId: 'rule.refund-window/closed',
+              occurrenceId: 'reject',
+              routeId: 'refund',
+              method: 'POST',
+              path: '/refund',
+            },
+            sourceOccurrence: {
+              flowId: 'late',
+              occurrenceId: 'late#1',
+              routeId: 'refund',
+              method: 'POST',
+              path: '/refund',
+            },
             origin: 'rule_counterexample',
             status: 409,
             title: '退款时效已过',

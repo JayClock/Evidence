@@ -2,6 +2,11 @@ import {
   buildKeyDataLedger,
   semanticQueryOf,
   semanticTermKey as termKey,
+  semanticFieldSourceOf,
+  digestOf,
+  type SemanticFieldSource,
+  type SemanticMatch,
+  type StoryStepLocation,
   type SemanticTerm as TermRef,
   type DiagnosticIndex,
   type DomainGraph,
@@ -44,7 +49,6 @@ export type GlossaryOccurrence = {
   flowTitle?: string;
   flowLabel?: string;
   stepLabel?: string;
-  storyId?: string;
   storyKind?: FlowScenarioTrace['kind'];
   journey?: boolean;
   preview?: boolean;
@@ -52,8 +56,13 @@ export type GlossaryOccurrence = {
   instanceLabel?: string;
   prerequisiteAlias?: string;
   actTitle?: string;
+  evidenceKind?:
+    | 'authored-example'
+    | 'assertion'
+    | 'structural-preview'
+    | 'read-only';
   sample?: { value: unknown; source: 'authored' | 'assertion' | 'preview' };
-};
+} & Partial<Omit<StoryStepLocation, 'flowId' | 'stepKey'>>;
 
 interface TermBase<Kind extends TermRef['kind']> {
   kind: Kind;
@@ -72,13 +81,8 @@ type CapabilityOperation = NonNullable<RoleEntityAST['capabilities']>[number];
 export interface GlossaryField extends TermBase<'field'> {
   entity: EntityAST;
   attribute: AttributeAST;
-  fieldSource:
-    | 'fact'
-    | 'reference'
-    | 'derived'
-    | 'capability_output'
-    | 'unresolved'
-    | 'undeclared';
+  fieldSource: SemanticFieldSource['kind'];
+  sourceEvidence: SemanticFieldSource;
   keyData?: KeyDataEntry;
   sourceEntity?: EntityAST;
   sourceIssue?: string;
@@ -92,7 +96,8 @@ export interface GlossaryField extends TermBase<'field'> {
 export interface GlossaryRule extends TermBase<'rule'> {
   rule: RuleAST;
   reads: readonly FieldRef[];
-  unknownReads: readonly { alias: string; entityId?: string }[];
+  unknownReads: readonly SemanticMatch['unknownReads'][number][];
+  readCoverage: SemanticMatch['coverage'];
   writes: readonly FieldRef[];
 }
 
@@ -228,16 +233,13 @@ function projectFields(
       const rule = attribute.derivedByRuleRef
         ? graph.getRule(attribute.derivedByRuleRef)
         : undefined;
-      const fieldSource: GlossaryField['fieldSource'] = sourceIssue
-        ? 'unresolved'
-        : attribute.derivedByRuleRef
-          ? derivationMatches(graph, entity.id, attribute)
-            ? 'derived'
-            : 'unresolved'
-          : source?.kind === 'capability-output'
-            ? 'capability_output'
-            : (source?.kind ??
-              (keyEntry?.decisionOwed ? 'unresolved' : 'undeclared'));
+      const sourceEvidence = semanticFieldSourceOf(
+        graph,
+        entity.id,
+        attribute,
+        sourceIssue?.message,
+        keyEntry?.decisionOwed,
+      );
       append(byEntity, entity.id, {
         kind: 'field',
         ref,
@@ -249,7 +251,8 @@ function projectFields(
         meaningSource:
           attribute.meaning || attribute.notes ? 'model' : undefined,
         context: isContextEntity(context) ? context : undefined,
-        fieldSource,
+        fieldSource: sourceEvidence.kind,
+        sourceEvidence,
         keyData: keyEntry,
         sourceEntity,
         sourceIssue: sourceIssue?.message,
@@ -285,7 +288,7 @@ function projectRules(graph: DomainGraph) {
   for (const rule of graph.rules()) {
     const { data } = query(ruleRef(rule.id));
     if (data.status !== 'found') continue;
-    const { reads, unknownReads, writes } = data;
+    const { reads, writes, unknownReads, coverage } = data;
     const fields = new Map<string, FieldRef>();
     for (const input of reads) {
       const ref = fieldRef(input.entityRef, input.attribute);
@@ -303,7 +306,10 @@ function projectRules(graph: DomainGraph) {
       context: isContextEntity(context) ? context : undefined,
       reads: [...fields.values()],
       unknownReads,
-      writes,
+      readCoverage: coverage,
+      writes: writes.map(({ entityId, attribute }) =>
+        fieldRef(entityId, attribute),
+      ),
       exactTerms: lowerTerms([rule.label, rule.id]),
       searchTerms: lowerTerms([
         rule.label,
@@ -590,6 +596,10 @@ export function indexGlossaryOccurrences(
   const searchable = new Map<string, Set<string>>();
   const receiptSearchTerms = new Map<string, Set<string>>();
   const definitions = new Map<string, Set<string>>();
+  const snapshot = {
+    modelId: graph.document.manifest.id,
+    modelDigest: digestOf(graph.document),
+  };
   const titles = new Map(
     graph.document.stories.map((story) => [story.id, story.title]),
   );
@@ -642,12 +652,19 @@ export function indexGlossaryOccurrences(
       const story = {
         flowId: flow.flowId,
         stepKey: step.ref,
+        authorStepRef: canonicalStepRef(step.storyId, step.stepId),
+        ...(flow.journey && { journeyId: flow.flowId }),
+        snapshot,
+        sourceKind: preview ? ('structural' as const) : step.origin,
         storyId: step.storyId,
         storyKind: flow.kind,
         flowTitle: flow.flowTitle,
         flowLabel: flow.flowTitle,
         preview,
         journey: !!flow.journey,
+        evidenceKind: preview
+          ? ('structural-preview' as const)
+          : ('authored-example' as const),
         stepLabel: `第 ${index + 1} 步 ${step.entityLabel}`,
         instanceLabel: step.instanceLabel ?? step.prerequisiteAlias,
         prerequisiteAlias: step.prerequisiteAlias,
@@ -729,6 +746,12 @@ export function indexGlossaryOccurrences(
           entityId: step.entityId,
           reason: 'receipt' as const,
           attribute: name,
+          evidenceKind:
+            sample.source === 'assertion'
+              ? ('assertion' as const)
+              : sample.source === 'authored'
+                ? ('authored-example' as const)
+                : ('structural-preview' as const),
           sample,
         };
         add(
@@ -768,8 +791,13 @@ export function indexGlossaryOccurrences(
       const occurrence: GlossaryOccurrence = {
         flowId: readStory.id,
         stepKey: canonicalStepRef(readStory.id, step.id),
+        authorStepRef: canonicalStepRef(readStory.id, step.id),
+        storyId: readStory.id,
+        snapshot,
+        sourceKind: 'read',
         entityId: entity.id,
         read: true,
+        evidenceKind: 'read-only',
         flowTitle: readStory.title,
         flowLabel: readStory.title,
         stepLabel: `第 ${step.sequence} 步 ${entity.label}`,

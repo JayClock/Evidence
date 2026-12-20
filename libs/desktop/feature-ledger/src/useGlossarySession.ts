@@ -28,7 +28,16 @@ interface ReadingPosition {
   term?: TermRef;
   occurrence?: Pick<
     GlossaryOccurrence,
-    'flowId' | 'stepKey' | 'entityId' | 'attribute' | 'reason'
+    | 'flowId'
+    | 'stepKey'
+    | 'entityId'
+    | 'attribute'
+    | 'reason'
+    | 'snapshot'
+    | 'storyId'
+    | 'authorStepRef'
+    | 'journeyId'
+    | 'sourceKind'
   >;
   frame: number;
   compareTerm?: TermRef;
@@ -92,6 +101,11 @@ function newReading(
     entityId: occurrence.entityId,
     attribute: occurrence.attribute,
     reason: occurrence.reason,
+    snapshot: occurrence.snapshot,
+    storyId: occurrence.storyId,
+    authorStepRef: occurrence.authorStepRef,
+    journeyId: occurrence.journeyId,
+    sourceKind: occurrence.sourceKind,
   };
   return { term, occurrence: location, frame, compareOpen: false };
 }
@@ -210,6 +224,12 @@ export function useGlossarySession({
           page.reading.occurrence?.stepKey === source?.stepKey &&
           page.reading.occurrence?.entityId === source?.entityId &&
           page.reading.occurrence?.attribute === source?.attribute &&
+          page.reading.occurrence?.snapshot?.modelDigest ===
+            source?.snapshot?.modelDigest &&
+          page.reading.occurrence?.snapshot?.modelId ===
+            source?.snapshot?.modelId &&
+          page.reading.occurrence?.authorStepRef === source?.authorStepRef &&
+          page.reading.occurrence?.sourceKind === source?.sourceKind &&
           page.reading.occurrence?.reason === source?.reason;
         const fromList = page.view === 'list';
         const rowId =

@@ -3,8 +3,13 @@ import { expect, it } from 'vitest';
 import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
 import { fuzzReadinessOf } from '@evidence/api/delivery';
-import { negativeDefensesOf } from './negativeDefenses.js';
+import { acceptanceReviewOf, negativeDefensesOf } from './negativeDefenses.js';
 import { projectAcceptanceTests } from './projectSuite.js';
+import {
+  acceptanceOccurrenceOf,
+  buildAcceptancePlan,
+  validateAcceptancePlan,
+} from './acceptancePlan.js';
 
 const example = () =>
   readModelDirectory(
@@ -65,11 +70,76 @@ it('compiles two payment implementations at the same slot without exporting the 
   }
 });
 
+it('preserves distinct occurrences for two calls to one route and the same author step in two journeys', async () => {
+  const { document } = await example();
+  const delivery = buildDelivery(document);
+  const projection = projectAcceptanceTests(
+    document,
+    delivery.routes,
+    undefined,
+    delivery.openapi,
+  );
+  const plan = validateAcceptancePlan(
+    JSON.parse(
+      JSON.stringify(
+        buildAcceptancePlan(document, projection, { kind: 'workspace' }),
+      ),
+    ),
+  );
+  const locate = (flowId: string, ref: string) => {
+    const step = plan.data.flows
+      .find(({ id }) => id === flowId)
+      ?.steps.find(({ occurrenceId }) => occurrenceId === ref);
+    if (!step)
+      throw new Error(`Fixture occurrence is missing: ${flowId}/${ref}`);
+    return acceptanceOccurrenceOf(flowId, step);
+  };
+  const flowId = 'editor-goal-and-weekly-review';
+  const first = locate(flowId, `${flowId}#goal-1`);
+  const second = locate(flowId, `${flowId}#goal-2`);
+  expect(first.routeId).toBe(second.routeId);
+  expect(first.occurrenceId).not.toBe(second.occurrenceId);
+  const prepaid = locate('journey-subscribe-prepaid', 'subscribe-core#paid-1');
+  const thirdParty = locate(
+    'journey-subscribe-third-party',
+    'subscribe-core#paid-1',
+  );
+  expect(prepaid.routeId).toBe(thirdParty.routeId);
+  expect(prepaid.flowId).not.toBe(thirdParty.flowId);
+});
+
 it('groups compiled rejections by their effective HTTP route', async () => {
   const { document } = await example();
   const { routes, openapi } = buildDelivery(document);
-  const negativeDefenses = negativeDefensesOf(document, routes, openapi);
-  const entries = Object.entries(negativeDefenses);
+  const review = acceptanceReviewOf(document, routes, openapi);
+  const entries = Object.entries(review.negativeDefenses);
+  expect(review.state).toBe('compiled');
+  const cases = entries.flatMap(([, cases]) => cases ?? []);
+  expect(
+    cases.some(
+      ({ occurrence, sourceOccurrence }) =>
+        occurrence?.routeId !== sourceOccurrence?.routeId,
+    ),
+  ).toBe(true);
+  for (const item of cases) {
+    const origin =
+      item.origin === 'derived' ? item.derivation : item.counterexample;
+    const checks = review.flows
+      .find(({ id }) => id === item.id)
+      ?.steps.filter(({ provenance }) => provenance?.purpose === 'negative');
+    expect(checks).toHaveLength(1);
+    expect(item.occurrence).toEqual(
+      acceptanceOccurrenceOf(item.id, checks![0]!, item.id),
+    );
+    expect(item.sourceOccurrence).toMatchObject({
+      flowId: origin.sourceFlowId,
+      occurrenceId: origin.sourceStepRef,
+    });
+    const actual = review.flows
+      .find(({ id }) => id === origin.sourceFlowId)
+      ?.steps.find(({ ref }) => ref === origin.sourceStepRef);
+    expect(item.sourceOccurrence?.routeId).toBe(actual?.route.id);
+  }
   expect(entries.length).toBeGreaterThan(0);
   expect(
     new Set(

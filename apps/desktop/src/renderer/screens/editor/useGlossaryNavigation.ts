@@ -15,6 +15,7 @@ import type {
   TermRef,
 } from '@evidence/desktop-feature-ledger';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import { canonicalStepRef, groupDefinedBy } from '@evidence/schema';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorPlayback } from './useEditorPlayback';
@@ -24,7 +25,16 @@ import type {
   ToolReturn,
 } from './useToolReturn';
 
-type Location = Pick<GlossaryOccurrence, 'flowId' | 'stepKey'>;
+type Location = Pick<
+  GlossaryOccurrence,
+  | 'flowId'
+  | 'stepKey'
+  | 'snapshot'
+  | 'storyId'
+  | 'authorStepRef'
+  | 'journeyId'
+  | 'sourceKind'
+>;
 type Comparison = Extract<GlossaryOrigin, { kind: 'comparison' }>;
 type Capture = Exclude<GlossaryOrigin, Comparison>;
 
@@ -226,19 +236,39 @@ export function useGlossaryNavigation({
   // Scope a route to the visible instance. A shared path is never a step identity.
   const bindings = useMemo(() => {
     if (!glossaryOpen || !analysis) return;
-    return new Map(
-      analysis.storyFlows.map((flow) => [
-        flow.storyId,
-        new Map(
-          flow.steps
-            .filter((step) => step.routeId && !step.bindingError)
-            .map((step) => [step.ref, step]),
-        ),
-      ]),
-    );
+    return groupDefinedBy(analysis.storyFlows, ({ storyId }) => storyId);
   }, [glossaryOpen, analysis]);
-  const binding = ({ flowId, stepKey }: Location) =>
-    bindings?.get(flowId)?.get(stepKey);
+  const binding = ({
+    flowId,
+    stepKey,
+    snapshot,
+    storyId,
+    authorStepRef,
+    journeyId,
+    sourceKind,
+  }: Location) => {
+    if (
+      snapshot &&
+      (snapshot.modelId !== state.document.manifest.id ||
+        snapshot.modelDigest !== analysis?.modelDigest)
+    )
+      return undefined;
+    const flows = bindings?.get(flowId);
+    const flow = flows?.length === 1 ? flows[0] : undefined;
+    const steps = flow?.steps.filter((step) => step.ref === stepKey);
+    const step = steps?.length === 1 ? steps[0] : undefined;
+    if (
+      !step?.routeId ||
+      step.bindingError ||
+      (storyId && storyId !== step.storyId) ||
+      (authorStepRef &&
+        authorStepRef !== canonicalStepRef(step.storyId, step.stepId)) ||
+      (journeyId && (!flow?.journey || journeyId !== flowId)) ||
+      (sourceKind && sourceKind !== step.origin)
+    )
+      return undefined;
+    return step;
+  };
   const hasAttribute = (entityId: string, attribute: string) =>
     !!state.graph.attribute(entityId, attribute);
   const openCitation = (term: TermRef, contextId: string) => {

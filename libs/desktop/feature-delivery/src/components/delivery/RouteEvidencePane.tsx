@@ -63,8 +63,10 @@ function RouteExamples({
     ? instance
     : (route.examples.find((e) => e.label === chosen) ??
       instance ??
-      route.examples.find((e) => e.storyId === activeStoryId) ??
-      route.examples[0]);
+      (activeStepId === null
+        ? (route.examples.find((e) => e.storyId === activeStoryId) ??
+          route.examples[0])
+        : undefined));
   if (!example)
     return (
       <p className="text-muted-foreground">

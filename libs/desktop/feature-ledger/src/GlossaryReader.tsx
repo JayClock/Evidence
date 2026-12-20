@@ -360,7 +360,7 @@ function RuleReading({
   engineering,
   onOpenTerm,
 }: ReadingProps & { term: GlossaryRule }) {
-  const { rule, reads, unknownReads, writes } = term;
+  const { rule, reads, unknownReads, writes, readCoverage } = term;
   const trigger = rule.trigger;
   return (
     <>
@@ -421,7 +421,9 @@ function RuleReading({
             })}
           </ul>
         ) : null}
-        {reads.length === 0 && unknownReads.length === 0 ? (
+        {readCoverage === 'not-analyzed' ? (
+          <p className="text-muted-foreground">尚未分析字段读取</p>
+        ) : reads.length === 0 && unknownReads.length === 0 ? (
           <p className="text-muted-foreground">暂无可核实的对象或字段读取</p>
         ) : null}
       </ReaderSection>

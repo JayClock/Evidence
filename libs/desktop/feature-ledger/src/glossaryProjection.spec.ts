@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   createDomainGraph,
   parseModelSourceFiles,
+  readSemanticTermKey,
+  storyStepLocationSchema,
   resolveStoryTraces,
   type DomainGraph,
 } from '@evidence/model-core';
@@ -154,6 +156,13 @@ describe('procurement business glossary', () => {
     expect(
       termKey({ kind: 'field', entityId: 'a#b', attribute: 'c' }),
     ).not.toBe(termKey({ kind: 'field', entityId: 'a', attribute: 'b#c' }));
+    const term = field(order, 'quantity');
+    expect(readSemanticTermKey(termKey(term))).toEqual(term);
+    const renamed = { ...term, attribute: 'quantity_renamed' };
+    expect(lookup(renamed)).toBeUndefined();
+    expect(() => readSemanticTermKey('["field","quantity"]')).toThrow(
+      'SEMANTIC_TERM_KEY',
+    );
     const expired = searchGlossary(glossary, 'expired_at');
     const firstRelated = expired.findIndex(
       (term) => term.kind !== 'field' || term.attribute.name !== 'expired_at',
@@ -491,6 +500,53 @@ describe('procurement business glossary', () => {
     );
     const quantity = termKey(field(order, 'quantity'));
     expect(index.definitionCounts.get(quantity)).toBe(2);
+    const replayLocations = index.byTerm
+      .get(quantity)!
+      .filter(({ flowId }) => flowId === replay.flowId);
+    expect(
+      replayLocations.map(
+        ({
+          snapshot,
+          flowId,
+          stepKey,
+          storyId,
+          authorStepRef,
+          journeyId,
+          sourceKind,
+        }) =>
+          storyStepLocationSchema.parse(
+            JSON.parse(
+              JSON.stringify({
+                snapshot,
+                flowId,
+                stepKey,
+                storyId,
+                authorStepRef,
+                journeyId,
+                sourceKind,
+              }),
+            ),
+          ),
+      ),
+    ).toEqual(
+      ['replay-one#sign', 'replay-two#sign'].map((stepKey) => ({
+        snapshot: expect.objectContaining({
+          modelId: graph.document.manifest.id,
+        }),
+        flowId: replay.flowId,
+        journeyId: replay.flowId,
+        stepKey,
+        storyId: direct.flowId,
+        authorStepRef: sign.ref,
+        sourceKind: 'prerequisite',
+      })),
+    );
+    expect(
+      storyStepLocationSchema.safeParse({
+        flowId: replay.flowId,
+        stepKey: sign.ref,
+      }).success,
+    ).toBe(false);
     expect(
       index.byTerm
         .get(quantity)

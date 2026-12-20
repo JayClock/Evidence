@@ -63,8 +63,18 @@ const field = z.strictObject({
   ruleRef: name.optional(),
 });
 
-const step = suiteStepSchema.omit({ ref: true }).extend({
+export const acceptanceOccurrenceSchema = z.strictObject({
+  flowId: name,
   occurrenceId: name,
+  routeId: name,
+  method: suiteStepSchema.shape.route.shape.method,
+  path: suiteStepSchema.shape.route.shape.path,
+  caseId: name.optional(),
+});
+export type AcceptanceOccurrence = z.infer<typeof acceptanceOccurrenceSchema>;
+
+const step = suiteStepSchema.omit({ ref: true }).extend({
+  occurrenceId: acceptanceOccurrenceSchema.shape.occurrenceId,
   provenance,
   route: suiteStepSchema.shape.route.extend({
     id: name,
@@ -105,8 +115,8 @@ export const acceptanceCapabilities = [
 
 const obligation = z.strictObject({
   obligationId: name,
-  flowId: name,
-  occurrenceId: name,
+  flowId: acceptanceOccurrenceSchema.shape.flowId,
+  occurrenceId: acceptanceOccurrenceSchema.shape.occurrenceId,
   operationId: name,
   requires: z.array(z.enum(acceptanceCapabilities)).nonempty(),
   assertion: z.strictObject({
@@ -168,6 +178,13 @@ const gap = z.strictObject({
     })
     .optional(),
 });
+const readinessStep = z.strictObject({
+  stepKey: name.optional(),
+  stepId: name,
+  stepSequence: sequence,
+  callStack: z.array(callFrame).optional(),
+  ownGaps: z.array(gap),
+});
 const readiness = z.strictObject({
   storyId: name,
   totalSteps: count,
@@ -179,13 +196,12 @@ const readiness = z.strictObject({
   frontierCategory: gapCategory.optional(),
   modelingReadyPrefixLength: count,
   steps: z.array(
-    z.strictObject({
-      stepId: name,
-      stepSequence: sequence,
-      status: z.enum(['compiled', 'fragment', 'frontier', 'waiting_upstream']),
-      callStack: z.array(callFrame).optional(),
-      ownGaps: z.array(gap),
-    }),
+    z.discriminatedUnion('status', [
+      readinessStep.extend({ stepKey: name, status: z.literal('compiled') }),
+      readinessStep.extend({
+        status: z.enum(['fragment', 'frontier', 'waiting_upstream']),
+      }),
+    ]),
   ),
 });
 

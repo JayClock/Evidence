@@ -1,9 +1,11 @@
 import type { DeliveryReviewRoute } from '@evidence/desktop-contracts/delivery';
+import type { StoryStepLocation } from '@evidence/model-core';
 
 export type DeliveryConceptLookup = (
   entityId: string,
   attribute?: string,
-  location?: { flowId: string; stepKey: string },
+  location?: Pick<StoryStepLocation, 'flowId' | 'stepKey'> &
+    Partial<Omit<StoryStepLocation, 'flowId' | 'stepKey'>>,
 ) => void;
 
 export interface ConceptSurfacePosition {

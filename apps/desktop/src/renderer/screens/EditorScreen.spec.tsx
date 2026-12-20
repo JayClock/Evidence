@@ -16,6 +16,7 @@ import { resolveStoryTraces } from '@evidence/model-core';
 import {
   candidateRoute,
   forbiddenRoleDefense,
+  reviewNegativeAcceptanceFlow,
   reviewRoute,
 } from '@evidence/desktop-testing/liveDelivery';
 import type {
@@ -1095,6 +1096,18 @@ describe('EditorScreen', () => {
     const routeId = `route.request.${request.workObjectRef}`;
     const defense = {
       ...forbiddenRoleDefense,
+      occurrence: {
+        ...forbiddenRoleDefense.occurrence,
+        routeId,
+        path: '/requests',
+      },
+      sourceOccurrence: {
+        ...forbiddenRoleDefense.sourceOccurrence,
+        flowId: story.id,
+        occurrenceId: stepRef,
+        routeId,
+        path: '/requests',
+      },
       derivation: {
         ...forbiddenRoleDefense.derivation,
         sourceFlowId: story.id,
@@ -1186,14 +1199,24 @@ describe('EditorScreen', () => {
         compiledRequest = analysis.acceptanceFlows
           .find(({ id }) => id === story.id)
           ?.steps.find(({ ref }) => ref === stepRef);
+        const path = compiledRequest?.path ?? '/requests';
+        const previewDefense = {
+          ...defense,
+          occurrence: { ...defense.occurrence, path },
+          sourceOccurrence: { ...defense.sourceOccurrence, path },
+        };
         return {
           success: true,
           analysis: {
             ...analysis,
+            acceptanceFlows: [
+              ...analysis.acceptanceFlows,
+              reviewNegativeAcceptanceFlow(analysis, previewDefense),
+            ],
             reviewRoutes: [
               ...analysis.reviewRoutes.filter(({ id }) => id !== routeId),
               reviewRoute(routeId, 'request', {
-                path: compiledRequest?.path ?? '/requests',
+                path,
                 summary: '提交交付请求',
                 allowedPartyRoleRefs: [request.actorRef],
                 allowedCallbackRoleRefs: [story.steps[2]!.actorRef],
@@ -1222,7 +1245,7 @@ describe('EditorScreen', () => {
             ],
             preview: {
               ...analysis.preview,
-              negativeDefenses: { [routeId]: [defense] },
+              negativeDefenses: { [routeId]: [previewDefense] },
             },
           },
         };

@@ -31,6 +31,8 @@ import {
   reviewRoute,
   candidateRoute,
   forbiddenRoleDefense,
+  reviewAcceptanceStep,
+  reviewNegativeAcceptanceFlow,
 } from '@evidence/desktop-testing/liveDelivery';
 import {
   DeliverySheet,
@@ -655,7 +657,7 @@ it('opens a read story, previews its removal and commits only on confirmation', 
   expect(session.getDocument()).toEqual(model);
 });
 
-it('promotes a generated read when restricting a role and generates a 403 check', () => {
+it('opens a story-scoped read with multiple locations and promotes it when restricting a role', () => {
   const document = createProcurementModel();
   const source = createPaymentStory();
   document.stories.push(source);
@@ -681,42 +683,49 @@ it('promotes a generated read when restricting a role and generates a 403 check'
   const route = reviewRoute(`route.read.${detail.targetEntityRef}`, 'read', {
     activatedByStories: [read.id],
   });
-  show(
-    controller({
-      session: editorClientForTest(session),
-      analysis: {
-        ...analysis,
-        readBindings: checks.map((step) => ({
-          ref: read.id + '#' + step.id,
-          routeId: route.id,
-          contextRef: source.primaryContextRef,
-          allowedPartyRoleRefs: checks.map((c) => c.actorRef),
-        })),
-        reviewRoutes: [route],
-        acceptanceFlows: [
+  const readBindings = checks.map((step) => ({
+    ref: read.id + '#' + step.id,
+    storyId: read.id,
+    stepId: step.id,
+    routeId: route.id,
+    contextRef: source.primaryContextRef,
+    allowedPartyRoleRefs: checks.map((c) => c.actorRef),
+  }));
+  const preview: LiveDeliveryPreview = {
+    ...analysis,
+    readBindings,
+    reviewRoutes: [route],
+    acceptanceFlows: [
+      {
+        id: read.id,
+        steps: [
           {
-            id: read.id,
-            steps: [
-              {
-                ref: read.id + '#check',
-                method: 'GET',
-                path: route.path,
-                status: 200,
-                navigation: { kind: 'entry', path: route.path },
-                inputs: {},
-                assertions: {},
-                captures: {},
-              },
-            ],
+            ref: readBindings[0]!.ref,
+            method: 'GET',
+            path: route.path,
+            status: 200,
+            navigation: { kind: 'entry', path: route.path },
+            inputs: {},
+            assertions: {},
+            captures: {},
           },
         ],
       },
-    }),
-    false,
-    false,
-    null,
-    read.id,
+    ],
+  };
+  const showRead = (target: DeliverySheetProps['openTarget'] = {}) => (
+    <DeliveryHarness
+      hub={controller({
+        session: editorClientForTest(session),
+        analysis: preview,
+      })}
+      initialStoryId={read.id}
+      openTarget={{ storyId: read.id, ...target }}
+      pendingPersistence={false}
+      externalChange={false}
+    />
   );
+  const { rerender } = render(showRead());
   fireEvent.click(screen.getByRole('button', { name: '查看 Bruno 验收步骤' }));
   expect(screen.getByText(`GET ${route.path}`)).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '返回故事与接口' }));
@@ -741,6 +750,18 @@ it('promotes a generated read when restricting a role and generates a 403 check'
   ).toBe(true);
   expect(session.undo()).toBe(true);
   expect(session.getDocument()).toEqual(document);
+
+  rerender(showRead({ routeId: route.id, stepRef: readBindings[1]!.ref }));
+  expect(
+    screen.getByRole('button', { name: '查看 Bruno 验收步骤' }),
+  ).toBeVisible();
+  rerender(showRead({ routeId: route.id }));
+  expect(
+    screen.getByText('指定的契约目标有多个匹配项，请重新选择。'),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: '查看 Bruno 验收步骤' }),
+  ).toBeNull();
 });
 
 it('opens and refocuses preflight without losing the previous artifact', () => {
@@ -912,7 +933,17 @@ it('opens the exact contract field and restores the originating call, filters an
   expect(props.onViewConcept).toHaveBeenCalledExactlyOnceWith(
     entityId,
     'quantity',
-    { flowId: 'late', stepKey: 'purchase#sign' },
+    {
+      flowId: 'late',
+      stepKey: 'purchase#sign',
+      storyId: 'purchase',
+      authorStepRef: 'purchase#sign',
+      sourceKind: 'fork_prefix',
+      snapshot: {
+        modelId: preview.preview.modelId,
+        modelDigest: preview.modelDigest,
+      },
+    },
   );
   const state = props.onCaptureConceptState.mock.calls[0]![0];
   rerender(<div />);
@@ -970,24 +1001,18 @@ function previewWithRefundAcceptance() {
   const preview = flowReviewPreview();
   const refund = preview.reviewRoutes.find(({ id }) => id === 'refund');
   assert(refund, 'Expected a projected refund route');
+  const counterexample = preview.preview.negativeDefenses.refund?.[0];
+  assert(counterexample, 'Expected a refund counterexample');
   return {
     ...preview,
     acceptanceFlows: [
       {
         id: 'late',
         steps: [
-          {
-            ref: 'late#1',
-            method: refund.method,
-            path: refund.path,
-            status: 202,
-            navigation: { kind: 'entry', path: refund.path },
-            inputs: {},
-            assertions: {},
-            captures: {},
-          },
+          reviewAcceptanceStep(preview, 'late', 'late#1', refund.id, 202),
         ],
       },
+      reviewNegativeAcceptanceFlow(preview, counterexample),
     ],
   } satisfies LiveDeliveryPreview;
 }

@@ -395,6 +395,7 @@ export function useChainSession({
     target,
     setTarget: (target: ChainTarget) => configure({ target }),
     snapshot,
+    revision: activeView?.input.revision,
     focusedStep,
     focusStep,
     invoke,

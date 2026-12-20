@@ -191,13 +191,14 @@ export function projectAcceptanceTests(
   if (bound.some((flow) => flow.steps.some((step) => !step.route))) {
     const full = bindStoryFlowsToRoutes(model, candidates);
     const reasons = new Map(
-      full.flatMap((flow) =>
-        flow.steps.map((step) => [step.ref, step.bindingError] as const),
-      ),
+      full.map((flow) => [
+        flow.storyId,
+        new Map(flow.steps.map((step) => [step.ref, step.bindingError])),
+      ]),
     );
     for (const flow of bound)
       for (const step of flow.steps) {
-        const reason = reasons.get(step.ref);
+        const reason = reasons.get(flow.storyId)?.get(step.ref);
         if (!step.route && reason) step.bindingError = reason;
       }
   }
@@ -455,6 +456,7 @@ export function projectAcceptanceTests(
     if (reading) {
       flows.length = 0;
       skippedDerivations.length = 0;
+      storyReadiness.length = 0;
     }
     flows.push(...reads);
     if (includeDerivedNegative)

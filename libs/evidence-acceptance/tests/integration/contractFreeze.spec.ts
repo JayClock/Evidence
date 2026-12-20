@@ -33,7 +33,9 @@ import {
   readModelCheck,
   readModelCheckEvaluation,
   readSemanticResult,
+  readSemanticTermKey,
   semanticQueryOf,
+  semanticTermKey,
 } from '@evidence/model-core';
 import { prettyCanonicalJson } from '@evidence/schema';
 import {
@@ -54,9 +56,10 @@ function roundTrip<T>(
   name: string,
   sample: T,
   generated?: object,
+  version = 1,
 ): T {
   const file = new URL(
-    `../../../${owner}/schemas/${name}.v1.schema.json`,
+    `../../../${owner}/schemas/${name}.v${version}.schema.json`,
     import.meta.url,
   );
   const bytes = readFileSync(file, 'utf8');
@@ -66,7 +69,7 @@ function roundTrip<T>(
   const json = ajv.compile(JSON.parse(bytes));
   const restored = JSON.parse(prettyCanonicalJson(sample)) as T;
   expect(json(restored), JSON.stringify(json.errors)).toBe(true);
-  expect(json({ ...restored, schemaVersion: 2 })).toBe(false);
+  expect(json({ ...restored, schemaVersion: version + 1 })).toBe(false);
   expect(json({ ...restored, data: null })).toBe(false);
   expect(restored).toEqual(sample);
   return restored;
@@ -123,13 +126,85 @@ it('round-trips the real FM check, evaluation, semantic query, API and Bruno res
     'semantic-result',
     query({ kind: 'object', entityId: entity.id }, 0),
     generateSemanticResultSchema(),
+    2,
   );
   expect(readSemanticResult(semantic)).toEqual(semantic);
+  const ruleEvidence = query({ kind: 'rule', ruleId: 'rule.order-total' });
+  expect(ruleEvidence.data).toMatchObject({
+    coverage: 'complete',
+    reads: expect.arrayContaining([
+      expect.objectContaining({
+        attribute: 'quantity',
+        evidence: { file: expect.any(String), pointer: '#/expression' },
+      }),
+    ]),
+    writes: [
+      expect.objectContaining({
+        attribute: 'total_amount_minor',
+        evidence: { file: expect.any(String), pointer: '#/target' },
+      }),
+    ],
+  });
+  if (ruleEvidence.data.status !== 'found')
+    throw new Error('Missing order total rule');
+  const invalidEvidence = structuredClone(ruleEvidence);
+  if (invalidEvidence.data.status !== 'found')
+    throw new Error('Missing cloned rule');
+  invalidEvidence.data.reads[0]!.evidence.pointer = '#/trigger';
+  expect(() => readSemanticResult(invalidEvidence)).toThrow(
+    'SEMANTIC_RESULT_FIELD_EVIDENCE',
+  );
+  const total = {
+    kind: 'field',
+    entityId: '58bdffd7-04fb-5037-9f60-d1ae62f1a4d5',
+    attribute: 'total_amount_minor',
+  } as const;
+  expect(query(total).data).toMatchObject({
+    fieldSource: {
+      kind: 'derived',
+      direction: 'write',
+      ruleId: 'rule.order-total',
+    },
+  });
+  const orderTotal = document.rules.find(
+    ({ id }) => id === 'rule.order-total',
+  )!;
+  const duplicateRuleQuery = semanticQueryOf(
+    createDomainGraph({
+      ...document,
+      rules: [...document.rules, { ...orderTotal, expression: '0' }],
+    }),
+  );
+  expect(
+    duplicateRuleQuery({ kind: 'rule', ruleId: orderTotal.id }).data,
+  ).toMatchObject({ status: 'ambiguous', code: 'SEMANTIC_TARGET_AMBIGUOUS' });
+  expect(duplicateRuleQuery(total).data).toMatchObject({
+    status: 'found',
+    fieldSource: {
+      kind: 'unresolved',
+      reason: 'Derivation rule identity is ambiguous',
+      ruleId: orderTotal.id,
+    },
+  });
   expect(semantic.data).toMatchObject({
     target: { entityId: entity.id },
     omittedRelationships: expect.any(Number),
   });
   expect(query({ kind: 'object', entityId: entity.label }).data).toMatchObject({
+    code: 'SEMANTIC_TARGET_MISSING',
+  });
+  const field = {
+    kind: 'field',
+    entityId: entity.id,
+    attribute: entity.attributes![0]!.name,
+  } as const;
+  expect(readSemanticTermKey(semanticTermKey(field))).toEqual(field);
+  expect(() => readSemanticTermKey('["field","id","name","extra"]')).toThrow(
+    'SEMANTIC_TERM_KEY',
+  );
+  expect(
+    query({ ...field, attribute: `${field.attribute}_renamed` }).data,
+  ).toMatchObject({
     code: 'SEMANTIC_TARGET_MISSING',
   });
   const duplicate = { ...document, entities: [...document.entities, entity] };
@@ -139,7 +214,7 @@ it('round-trips the real FM check, evaluation, semantic query, API and Bruno res
       entityId: entity.id,
     }).data,
   ).toMatchObject({ code: 'SEMANTIC_TARGET_AMBIGUOUS' });
-  expect(() => readSemanticResult({ ...semantic, schemaVersion: 2 })).toThrow(
+  expect(() => readSemanticResult({ ...semantic, schemaVersion: 3 })).toThrow(
     'SEMANTIC_RESULT_SHAPE',
   );
   const api = roundTrip(

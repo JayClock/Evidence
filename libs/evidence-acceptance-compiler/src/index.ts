@@ -29,6 +29,7 @@ export {
   acceptanceObligationId,
   acceptanceObligationOccurrence,
   acceptanceObligationPrefix,
+  acceptanceOccurrenceOf,
   acceptancePlanDigest,
   buildAcceptancePlan,
   compileAcceptancePlan,
@@ -42,12 +43,14 @@ export * from './verificationPlan.js';
 export * from './validationReport.js';
 export {
   acceptanceCapabilities,
+  acceptanceOccurrenceSchema,
   acceptancePlanKind,
   acceptancePlanSchemaId,
   acceptancePlanVersion,
   acceptancePlanSchema,
   generateAcceptancePlanSchema,
   type AcceptanceObligation,
+  type AcceptanceOccurrence,
   type AcceptancePlan,
   type AcceptancePlanFlow,
   type AcceptancePlanStep,
@@ -78,6 +81,7 @@ export type {
   DerivedFlowMeta,
   RuleCounterexampleMeta,
   AcceptanceStep,
+  AcceptanceStepOrigin,
   DomainSeed,
 } from './types.js';
 export {

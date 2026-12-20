@@ -188,16 +188,22 @@ export function FlowReviewWorkspace({
     () => filterFlowSpine(tree, filter, activeStoryId),
     [tree, filter, activeStoryId],
   );
+  const matchingSteps = result.steps.filter(
+    ({ ref, routeId }) =>
+      routeId === selectedRouteId &&
+      (selectedStepRef === undefined || ref === selectedStepRef),
+  );
   const selectedStep =
-    result.steps.find(
-      (s) => s.ref === selectedStepRef && s.routeId === selectedRouteId,
-    ) ??
-    (selectedRouteId === null
-      ? undefined
-      : result.steps.find((s) => s.routeId === selectedRouteId)) ??
-    result.steps[0];
+    selectedRouteId === null && selectedStepRef === undefined
+      ? result.steps[0]
+      : matchingSteps.length === 1
+        ? matchingSteps[0]
+        : undefined;
   const selectedId = result.story
-    ? (selectedStep?.routeId ?? undefined)
+    ? (selectedStep?.routeId ??
+      (selectedRouteId && result.matches.has(selectedRouteId)
+        ? selectedRouteId
+        : undefined))
     : selectedRouteId && result.matches.has(selectedRouteId)
       ? selectedRouteId
       : result.firstId;
@@ -221,7 +227,12 @@ export function FlowReviewWorkspace({
       ? resolveAcceptanceTarget(
           analysis,
           selectedNegativeId !== undefined
-            ? { routeId: selectedId, caseId: selectedNegativeId }
+            ? {
+                routeId: selectedId,
+                caseId: selectedNegativeId,
+                storyId: result.story?.storyId,
+                stepRef: selectedStep?.ref,
+              }
             : {
                 routeId: selectedId,
                 storyId: result.story?.storyId,
@@ -268,8 +279,10 @@ export function FlowReviewWorkspace({
     journeyStep &&
     readinessByFlow
       .get(selectedJourney.storyId)
-      ?.steps.find(({ stepSequence }) => stepSequence === journeyStep.sequence)
-      ?.status;
+      ?.steps.find(
+        ({ stepKey, stepSequence }) =>
+          stepKey === journeyStep.ref && stepSequence === journeyStep.sequence,
+      )?.status;
   return (
     <Tabs
       value={mode}

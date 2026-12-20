@@ -56,6 +56,7 @@ export interface StoryReadinessGap {
 }
 
 export interface StoryStepReadiness {
+  readonly stepKey?: string;
   readonly stepId: string;
   readonly stepSequence: number;
   readonly status: StepAcceptanceStatus;
@@ -295,6 +296,7 @@ export function compileStoryPrefix(
   }
   const steps = story.steps.map(
     (step, index): StoryStepReadiness => ({
+      stepKey: step.ref,
       stepId: step.stepId,
       stepSequence: step.sequence,
       ...(step.source.callStack && { callStack: step.source.callStack }),

@@ -11,6 +11,8 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import { projectAcceptanceTests } from './projectSuite.js';
+import { acceptanceOccurrenceOf } from './acceptancePlan.js';
+import type { AcceptanceOccurrence } from './acceptancePlanSchema.js';
 import { fieldProblem, problemBody } from '@evidence/api/delivery';
 import type {
   AcceptanceExecutionPolicy,
@@ -21,6 +23,9 @@ import type {
 
 interface NegativeDefenseEvidence {
   readonly id: string;
+  /** The check and its source can have different routes. */
+  readonly occurrence?: AcceptanceOccurrence;
+  readonly sourceOccurrence?: AcceptanceOccurrence;
   readonly status: number;
   readonly title: string;
   readonly actingRoleLabel: string;
@@ -137,6 +142,7 @@ export function acceptanceReviewOf(
   execution?: AcceptanceExecutionPolicy,
 ): {
   flows: readonly AcceptanceFlow[];
+  state: 'empty' | 'compiled' | 'compilation-gap';
   negativeDefenses: Readonly<
     Partial<Record<string, readonly RouteNegativeCase[]>>
   >;
@@ -146,13 +152,11 @@ export function acceptanceReviewOf(
     !document.domainStories?.length &&
     !document.readStories.length
   )
-    return { flows: [], negativeDefenses: {} };
-  let authored: AcceptanceFlow[] = [];
-
+    return { state: 'empty', flows: [], negativeDefenses: {} };
   const labels = new Map(document.entities.map(({ id, label }) => [id, label]));
   const byRoute = new Map<string, RouteNegativeCase[]>();
   try {
-    const { flows } = projectAcceptanceTests(
+    const { flows, storyReadiness } = projectAcceptanceTests(
       document,
       routes,
       undefined,
@@ -163,7 +167,13 @@ export function acceptanceReviewOf(
         execution,
       },
     );
-    authored = flows.filter((flow) => flow.origin === 'authored');
+    const authored = flows.filter((flow) => flow.origin === 'authored');
+    const sources = new Map(
+      authored.map(({ id, steps }) => [
+        id,
+        new Map(steps.map((step) => [step.ref, step])),
+      ]),
+    );
     for (const { id, origin, derivation, counterexample, steps } of flows) {
       if (origin === 'authored') continue;
       const meta = derivation
@@ -178,18 +188,29 @@ export function acceptanceReviewOf(
             title: counterexample.title,
           };
       if (!meta) continue;
-      const step = steps.at(-1);
-      if (!step) continue;
+      const source = derivation ?? counterexample;
+      const sourceStep =
+        source && sources.get(source.sourceFlowId)?.get(source.sourceStepRef);
+      const check = steps.findIndex(
+        ({ provenance }) => provenance?.purpose === 'negative',
+      );
+      const step = steps[check];
+      if (!source || !sourceStep || !step) continue;
       const { status, route, assertions, inputs, actingRoleRef } = step;
       const code = assertions['$.code'];
       const items = byRoute.get(route.id) ?? [];
       items.push({
         id,
+        occurrence: acceptanceOccurrenceOf(id, step, id),
+        sourceOccurrence: acceptanceOccurrenceOf(
+          source.sourceFlowId,
+          sourceStep,
+        ),
         ...meta,
         status,
         actingRoleLabel: labels.get(actingRoleRef) ?? '未授权角色',
         reusedSteps: steps
-          .slice(0, -1)
+          .slice(0, check)
           .map(({ ref, route: { summary, method, path } }) => ({
             ref,
             summary,
@@ -217,6 +238,17 @@ export function acceptanceReviewOf(
       });
       byRoute.set(route.id, items);
     }
+    return {
+      state: storyReadiness.some(
+        ({ template, fullyReady }) => !template && !fullyReady,
+      )
+        ? 'compilation-gap'
+        : flows.length
+          ? 'compiled'
+          : 'empty',
+      flows,
+      negativeDefenses: Object.fromEntries(byRoute),
+    };
   } catch (error) {
     // The live contract can still be reviewed while a draft fails acceptance compilation.
     if (
@@ -228,5 +260,5 @@ export function acceptanceReviewOf(
     )
       throw error;
   }
-  return { flows: authored, negativeDefenses: Object.fromEntries(byRoute) };
+  return { state: 'compilation-gap', flows: [], negativeDefenses: {} };
 }

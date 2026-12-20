@@ -3,6 +3,8 @@ import { chooseOption } from '@evidence/desktop-testing/select';
 import {
   flowReviewPreview,
   forbiddenRoleDefense,
+  reviewAcceptanceStep,
+  reviewNegativeAcceptanceFlow,
 } from '@evidence/desktop-testing/liveDelivery';
 import type {
   CallReceipt,
@@ -13,6 +15,15 @@ import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import { acceptanceReceipts } from '../../model/acceptanceReceipts';
 import {
+  acceptanceCasesOf,
+  resolveAcceptanceTarget,
+} from '../../model/acceptanceCases';
+import {
+  contractCalls,
+  contractRows,
+  resolveContractTarget,
+} from '../../model/contractBrowser';
+import {
   DeliveryAcceptancePreview,
   type DeliveryAcceptanceCaseState,
 } from './DeliveryAcceptancePreview';
@@ -20,6 +31,18 @@ import {
 const authorCase = flowReviewPreview().preview.negativeDefenses.refund![0]!;
 const derivedCase = {
   ...forbiddenRoleDefense,
+  occurrence: {
+    ...forbiddenRoleDefense.occurrence,
+    routeId: 'refund',
+    path: '/refund',
+  },
+  sourceOccurrence: {
+    flowId: 'late',
+    occurrenceId: 'late#3',
+    routeId: 'refund',
+    method: 'POST' as const,
+    path: '/refund',
+  },
   derivation: {
     ...forbiddenRoleDefense.derivation,
     sourceFlowId: 'late',
@@ -58,15 +81,34 @@ function acceptanceFixture(): LiveDeliveryPreview {
       refund!,
     ],
     acceptanceFlows: [
-      { id: 'purchase', steps: [compiled('purchase#ship', '/ship', 201)] },
+      {
+        id: 'purchase',
+        steps: [
+          reviewAcceptanceStep(
+            analysis,
+            'purchase',
+            'purchase#ship',
+            'ship',
+            201,
+          ),
+        ],
+      },
       {
         id: 'late',
         steps: [
-          compiled('purchase#ship', '/ship', 201),
-          compiled('late#1', '/refund', 202),
-          compiled('late#3', '/refund', 202),
+          reviewAcceptanceStep(analysis, 'late', 'purchase#ship', 'ship', 201),
+          {
+            ...reviewAcceptanceStep(analysis, 'late', 'late#1', 'refund', 202),
+            inputs: { days: 1 },
+          },
+          {
+            ...reviewAcceptanceStep(analysis, 'late', 'late#3', 'refund', 202),
+            inputs: { days: 3 },
+          },
         ],
       },
+      reviewNegativeAcceptanceFlow(analysis, authorCase),
+      reviewNegativeAcceptanceFlow(analysis, derivedCase),
     ],
     preview: {
       ...analysis.preview,
@@ -142,6 +184,41 @@ it('filters by flow and case type, counts repeated invocations, and exposes comp
   expect(screen.getByText('没有符合筛选条件的验收用例。')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '重置用例筛选' }));
   expect(screen.getByRole('radio', { name: '全部 · 3' })).toBeChecked();
+});
+
+it('keeps negative execution flows out of positive enumeration', () => {
+  const analysis = acceptanceFixture();
+  const positive = acceptanceCasesOf(analysis, {
+    storyId: null,
+    filter: 'positive',
+  });
+  const negative = acceptanceCasesOf(analysis, {
+    storyId: null,
+    filter: 'negative',
+  });
+
+  expect(positive.flows.map(({ id }) => id)).not.toEqual(
+    expect.arrayContaining([authorCase.id, derivedCase.id]),
+  );
+  expect(positive.cases.every(({ type }) => type === 'positive')).toBe(true);
+  expect(
+    acceptanceCasesOf(analysis, {
+      storyId: authorCase.id,
+      filter: 'positive',
+    }).cases,
+  ).toEqual([]);
+  expect(negative.cases.map(({ selection }) => selection.caseId)).toEqual(
+    expect.arrayContaining([authorCase.id, derivedCase.id]),
+  );
+  expect(
+    resolveAcceptanceTarget(
+      analysis,
+      { routeId: 'refund', caseId: derivedCase.id },
+      acceptanceReceipts(snapshot([derivedCase.id])),
+    ),
+  ).toMatchObject({
+    target: { intent: { mode: 'negative', stepRef: 'late#3' } },
+  });
 });
 
 it('opens a counterexample next to its own step without first selecting the row', () => {
@@ -272,12 +349,161 @@ it('uses assertion outcomes for the current negative receipt and checks runtime 
   expect(onDebugStep).toHaveBeenCalledTimes(1);
 });
 
+it('resolves expanded rows and compiled occurrences without choosing by route, author ref, or sequence', () => {
+  const analysis = JSON.parse(
+    JSON.stringify(acceptanceFixture()),
+  ) as LiveDeliveryPreview;
+  const rows = contractRows(analysis, 'stories', contractCalls(analysis));
+  expect(resolveContractTarget(rows, { routeId: 'refund' })).toEqual({
+    status: 'ambiguous',
+  });
+  expect(resolveContractTarget(rows, { stepRef: 'purchase#ship' })).toEqual({
+    status: 'ambiguous',
+  });
+  expect(
+    resolveContractTarget(rows, {
+      storyId: 'late',
+      stepRef: 'late#renamed',
+      sequence: 3,
+    }),
+  ).toEqual({ status: 'missing' });
+  for (const [stepRef, sequence] of [
+    ['late#1', 3],
+    ['late#3', 4],
+  ] as const) {
+    const target = { routeId: 'refund', storyId: 'late', stepRef };
+    expect(resolveContractTarget(rows, { ...target, sequence })).toMatchObject({
+      status: 'found',
+      row: { target },
+    });
+    expect(resolveAcceptanceTarget(analysis, target)).toMatchObject({
+      target: { intent: { stepRef, sequence } },
+    });
+  }
+  const target = { routeId: 'refund', storyId: 'late', stepRef: 'late#1' };
+  const row = rows.find(
+    ({ target: row }) =>
+      row.storyId === target.storyId && row.stepRef === target.stepRef,
+  )!;
+  expect(
+    resolveContractTarget(
+      [...rows, { ...row, target: { ...row.target, sequence: 99 } }],
+      { ...target, sequence: 3 },
+    ).status,
+  ).toBe('ambiguous');
+  const late = analysis.acceptanceFlows!.find(({ id }) => id === 'late')!;
+  const step = late.steps.find(({ ref }) => ref === target.stepRef)!;
+  const withSteps = (steps: typeof late.steps) => ({
+    ...analysis,
+    acceptanceFlows: [{ ...late, steps }],
+  });
+  expect(
+    resolveAcceptanceTarget(withSteps([step, step]), target).unavailableReason,
+  ).toMatch(/多个/);
+  expect(
+    resolveAcceptanceTarget(
+      withSteps([
+        { ...step, occurrence: { ...step.occurrence!, routeId: 'wrong' } },
+      ]),
+      target,
+    ).target,
+  ).toBeUndefined();
+  expect(
+    resolveAcceptanceTarget(analysis, { ...target, caseId: derivedCase.id })
+      .target,
+  ).toBeUndefined();
+  expect(
+    resolveAcceptanceTarget(analysis, { ...target, caseId: authorCase.id })
+      .target?.intent,
+  ).toMatchObject({
+    mode: 'negative',
+    stepRef: target.stepRef,
+    caseId: authorCase.id,
+  });
+  expect(
+    resolveAcceptanceTarget(
+      {
+        ...analysis,
+        storyFlows: analysis.storyFlows.map((flow) => ({
+          ...flow,
+          template: true,
+        })),
+      },
+      target,
+    ).target,
+  ).toBeUndefined();
+});
+
+it('checks the independent negative execution occurrence before resolving an intent or receipt', () => {
+  const analysis = acceptanceFixture();
+  const selection = { routeId: 'refund', caseId: derivedCase.id };
+  const receipts = acceptanceReceipts(snapshot([derivedCase.id]));
+  const resolve = (current: LiveDeliveryPreview) =>
+    resolveAcceptanceTarget(current, selection, receipts);
+  expect(resolve(analysis)).toMatchObject({
+    target: { intent: { mode: 'negative', stepRef: 'late#3' } },
+    receipt: { status: 403 },
+  });
+
+  for (const occurrenceId of ['late#1', '']) {
+    expect(
+      resolve({
+        ...analysis,
+        preview: {
+          ...analysis.preview,
+          negativeDefenses: {
+            refund: [
+              {
+                ...derivedCase,
+                occurrence: { ...derivedCase.occurrence, occurrenceId },
+              },
+            ],
+          },
+        },
+      }),
+    ).toEqual({ unavailableReason: '反例缺少可验证的执行步骤。' });
+  }
+
+  expect(
+    resolve({
+      ...analysis,
+      acceptanceFlows: analysis.acceptanceFlows!.filter(
+        ({ id }) => id !== derivedCase.id,
+      ),
+    }),
+  ).toEqual({ unavailableReason: '反例缺少可验证的执行步骤。' });
+  expect(
+    resolve({
+      ...analysis,
+      acceptanceFlows: analysis.acceptanceFlows!.map((flow) =>
+        flow.id === derivedCase.id
+          ? { ...flow, steps: [...flow.steps, ...flow.steps] }
+          : flow,
+      ),
+    }),
+  ).toEqual({ unavailableReason: '验收目标存在多个匹配项，请重新选择。' });
+});
+
 it('keeps a standalone compiled request read-only until an exact domain binding is available', () => {
   const preview = acceptanceFixture();
   const ref = 'domain#refund';
   const analysis: LiveDeliveryPreview = {
     ...preview,
-    acceptanceFlows: [{ id: 'domain', steps: [compiled(ref, '/refund', 202)] }],
+    acceptanceFlows: [
+      {
+        id: 'domain',
+        steps: [
+          {
+            ...reviewAcceptanceStep(preview, 'domain', ref, 'refund', 202),
+            provenance: {
+              kind: 'aggregate',
+              storyId: 'domain',
+              stepRef: 'refund',
+            },
+          },
+        ],
+      },
+    ],
   };
   const debug = vi.fn();
   const show = (
@@ -297,6 +523,13 @@ it('keeps a standalone compiled request read-only until an exact domain binding 
   expect(screen.queryByRole('button', { name: '打开联调' })).toBeNull();
   rerender(show([{ ref, routeId: 'ship', sequence: 1 }]));
   expect(screen.queryByRole('button', { name: '打开联调' })).toBeNull();
+  rerender(
+    show([
+      { ref, routeId: 'refund', sequence: 1 },
+      { ref, routeId: 'refund', sequence: 2 },
+    ]),
+  );
+  expect(screen.queryByRole('button', { name: '打开联调' })).toBeNull();
   rerender(show([{ ref, routeId: 'refund', sequence: 1 }]));
   fireEvent.click(screen.getByRole('button', { name: '打开联调' }));
   expect(debug).toHaveBeenCalledExactlyOnceWith('domain', {
@@ -305,6 +538,39 @@ it('keeps a standalone compiled request read-only until an exact domain binding 
     sequence: 1,
     routeId: 'refund',
   });
+});
+
+it('keeps a compiled read-only snippet out of debug even with a matching route binding', () => {
+  const preview = acceptanceFixture();
+  const ref = 'readonly#inspect';
+  const analysis: LiveDeliveryPreview = {
+    ...preview,
+    acceptanceFlows: [
+      {
+        id: 'readonly',
+        steps: [
+          {
+            ...reviewAcceptanceStep(preview, 'readonly', ref, 'read-ship', 200),
+            provenance: {
+              kind: 'read',
+              storyId: 'readonly',
+              stepRef: 'inspect',
+            },
+          },
+        ],
+      },
+    ],
+  };
+  const { cases } = acceptanceCasesOf(analysis, {
+    storyId: 'readonly',
+    filter: 'all',
+    domainSteps: [{ ref, routeId: 'read-ship', sequence: 1 }],
+  });
+  expect(cases[0]).toMatchObject({
+    expectedStatus: 200,
+    unavailableReason: '此验收请求仅供查阅。',
+  });
+  expect(cases[0]?.target).toBeUndefined();
 });
 
 it('extracts only bound receipt outcomes and routing information from the current session', () => {

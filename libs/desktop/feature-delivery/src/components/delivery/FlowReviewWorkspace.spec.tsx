@@ -9,6 +9,7 @@ import {
   homeRenovationReviewPreview,
   multiContractReviewPreview,
   reviewRoute,
+  reviewAcceptanceStep,
 } from '@evidence/desktop-testing/liveDelivery';
 import type { FlowFilter } from '../../model/filterFlowSpine';
 import { FlowReviewWorkspace } from './FlowReviewWorkspace';
@@ -72,16 +73,7 @@ afterEach(() => vi.unstubAllGlobals());
 it('does not substitute another occurrence or a positive intent for an invalid explicit selection', () => {
   const analysis = flowReviewPreview();
   const onDebugStep = vi.fn();
-  const step = {
-    ref: 'late#1',
-    method: 'POST' as const,
-    path: '/refund',
-    status: 202,
-    navigation: { kind: 'entry' as const, path: '/refund' },
-    inputs: {},
-    assertions: {},
-    captures: {},
-  };
+  const step = reviewAcceptanceStep(analysis, 'late', 'late#1', 'refund', 202);
   const projected = {
     ...analysis,
     acceptanceFlows: [{ id: 'late', steps: [step] }],

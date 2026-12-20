@@ -1,12 +1,14 @@
 import { bindReadStories } from '@evidence/api/delivery';
 import { checkNativeApiSensor } from '@evidence/sensors';
 import {
+  acceptanceOccurrenceOf,
   acceptanceReviewOf,
   projectAcceptanceTests,
   projectCompiledExample,
+  type AcceptanceStepOrigin,
 } from '@evidence/acceptance-compiler';
 import { fuzzReadinessOf } from '@evidence/api/delivery';
-import type { DomainModelDocument } from '@evidence/schema';
+import { canonicalStepRef, type DomainModelDocument } from '@evidence/schema';
 import {
   readWorkspaceConfig,
   resolveWorkspaceConfig,
@@ -69,12 +71,25 @@ export async function previewDelivery(input: {
   );
 
   const { bindings } = bindReadStories(input.document, candidate.routes);
-  const readBindings = Array.from(bindings, ([ref, route]) => ({
-    ref,
-    routeId: route.id,
-    contextRef: route.contextRef,
-    allowedPartyRoleRefs: route.allowedPartyRoleRefs,
-  }));
+  const readBindings = input.document.readStories.flatMap(
+    ({ id: storyId, steps }) =>
+      steps.flatMap(({ id: stepId }) => {
+        const ref = canonicalStepRef(storyId, stepId);
+        const route = bindings.get(ref);
+        return route
+          ? [
+              {
+                ref,
+                storyId,
+                stepId,
+                routeId: route.id,
+                contextRef: route.contextRef,
+                allowedPartyRoleRefs: route.allowedPartyRoleRefs,
+              },
+            ]
+          : [];
+      }),
+  );
   return {
     readBindings,
     revision: input.revision,
@@ -93,11 +108,15 @@ export async function previewDelivery(input: {
     apiSummary: outcome.summary,
     domainContexts: projectDomainContexts(graph),
     contractFlows: projectContractFlows(graph),
-    storyReadiness: compiled?.storyReadiness ?? [],
-    acceptanceFlows: previews.map(({ id, steps }) => ({
+    storyReadiness: compiled.storyReadiness,
+    acceptanceCompilation: review.state,
+    acceptanceFlows: previews.map(({ id, origin, steps }) => ({
       id,
-      steps: steps.map(
-        ({
+      steps: (origin === 'authored'
+        ? steps
+        : steps.filter(({ provenance }) => provenance?.purpose === 'negative')
+      ).map((step) => {
+        const {
           ref,
           route,
           status,
@@ -106,8 +125,15 @@ export async function previewDelivery(input: {
           assertions,
           captures,
           parameters,
-        }) => ({
+        } = step;
+        const provenance: AcceptanceStepOrigin | undefined = step.provenance;
+        return {
           ref,
+          occurrence: acceptanceOccurrenceOf(
+            id,
+            step,
+            origin === 'authored' ? undefined : id,
+          ),
           method: route.method,
           path: route.path,
           status,
@@ -116,8 +142,9 @@ export async function previewDelivery(input: {
           assertions,
           captures,
           parameters,
-        }),
-      ),
+          ...(provenance && { provenance }),
+        };
+      }),
     })),
     storyFlows: bindStoryFlowsToRoutes(input.document, candidateRoutes).map(
       ({ fixtures, steps, inputEntities: _inputEntities, ...flow }) => ({
