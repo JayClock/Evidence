@@ -538,12 +538,16 @@ describe('direct manipulation in the desktop editor', () => {
       nodeIds: [proposalRef, rfpRef],
     });
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(dock).not.toBeVisible();
+    expect(dock.closest('[data-surface-motion="dock"]')).toHaveAttribute(
+      'inert',
+    );
+    expect(screen.queryByRole('region', { name: '画布 AI 对话' })).toBeNull();
     expect(proposal).toHaveAttribute('aria-pressed', 'true');
     fireEvent.keyDown(proposal, { key: 'Escape' });
-    expect(
-      screen.getByRole('region', { name: 'AI 指令' }),
-    ).not.toHaveTextContent('已选 2 个对象');
+    expect(proposal).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: '移除对话对象' })).toBeNull();
+    expect(dock).toHaveTextContent('当前焦点 · 全局画布');
+    expect(dock).toHaveTextContent('已选 2 个对象');
   });
 
   it('publishes the selected edge and sends the same edge on subsequent inquiry turns', async () => {

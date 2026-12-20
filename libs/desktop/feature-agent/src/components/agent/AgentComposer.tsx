@@ -68,7 +68,7 @@ function ImportedSketch({
   return null;
 }
 
-function ComposerDraft({ draft }: { draft?: { text: string } }) {
+function useComposerDraft(draft?: { text: string }) {
   const aui = useAui();
   const applied = useRef<typeof draft>(undefined);
   useLayoutEffect(() => {
@@ -82,7 +82,6 @@ function ComposerDraft({ draft }: { draft?: { text: string } }) {
       previous.trim() ? `${previous}\n\n${draft.text}` : draft.text,
     );
   }, [aui, draft]);
-  return null;
 }
 
 export type ScopedComposerDrafts = ReadonlyMap<
@@ -228,6 +227,9 @@ function ScopedAgentComposer(
       }),
     [aui, currentScope, updateDraft],
   );
+  // Restore the destination scope before appending an incoming tool draft.
+  useComposerDraft(props.composerDraft);
+  useComposerDraft(props.reviewDraft);
   const panelId = useId();
   const hintId = useId();
   const text = drafts.get(scope)?.text ?? '';
@@ -294,8 +296,6 @@ function ScopedAgentComposer(
       : error;
   return (
     <>
-      <ComposerDraft draft={props.composerDraft} />
-      <ComposerDraft draft={props.reviewDraft} />
       {initialPrompt && (
         <ImportedSketch
           key={initialPrompt}

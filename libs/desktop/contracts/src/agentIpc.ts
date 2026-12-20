@@ -9,7 +9,6 @@ export {
   AgentTurnFocusSchema,
   WhatIfFocusSchema,
   ReviewProposalSchema,
-  StoryAnswerSourceSchema,
   type StoryAnswerSource,
   type StoryQuestion,
   type ReviewProposal,

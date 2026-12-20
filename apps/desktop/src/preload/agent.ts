@@ -1,9 +1,5 @@
-import {
-  StoryAnswerSourceSchema,
-  type StoryQuestion,
-} from '@evidence/desktop-contracts/agentIpc';
-import { equalJsonData } from '@evidence/schema';
 import type {
+  StoryQuestion,
   EvidenceAgentApi,
   AgentPromptResult,
   AgentStreamEvent,
@@ -104,16 +100,21 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
           ? candidate
           : undefined;
       const { proofOutcome, checkpointId } = data;
-      const parsed = StoryAnswerSourceSchema.safeParse(data.storyAnswerSource);
+      const source =
+        data.storyAnswerSource as AgentPromptResult['storyAnswerSource'];
+      const question = turn.storyQuestion;
       const storyAnswerSource =
-        parsed.success &&
-        turn.storyQuestion &&
-        parsed.data.revision === message.revision &&
-        current.revision <= parsed.data.revision &&
-        parsed.data.revision === turn.storyQuestion.revision &&
-        parsed.data.flowId === turn.storyQuestion.flowId &&
-        equalJsonData(parsed.data.origin, turn.storyQuestion.origin)
-          ? parsed.data
+        source?.origin &&
+        question &&
+        source.revision === message.revision &&
+        current.revision <= source.revision &&
+        source.revision === question.revision &&
+        source.flowId === question.flowId &&
+        source.origin.storyId === question.origin.storyId &&
+        source.origin.stepId === question.origin.stepId &&
+        source.origin.sequence === question.origin.sequence &&
+        source.origin.fieldName === question.origin.fieldName
+          ? source
           : undefined;
       settle({
         success: true,
