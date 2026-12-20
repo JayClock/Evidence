@@ -1,16 +1,18 @@
-import { MessageSquare, Sparkles, X } from 'lucide-react';
+import { MessageSquare, Pencil, Sparkles, X } from 'lucide-react';
 import { Button, cn } from '@evidence/desktop-ui-kit';
 import {
   useCallback,
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
   type RefObject,
 } from 'react';
 import {
+  DraftRestore,
   ExternalThreadProvider,
   MessageNotSentError,
   ThreadComposer,
@@ -229,6 +231,39 @@ function ScopedAgentComposer(
   const panelId = useId();
   const hintId = useId();
   const text = drafts.get(scope)?.text ?? '';
+  const [saved, setSaved] = useState(new Map<string | undefined, string>());
+  const savedDraft = saved.get(scope);
+  const discardSaved = () =>
+    setSaved((previous) => {
+      const next = new Map(previous);
+      next.delete(scope);
+      return next;
+    });
+  const replaceQuestion = (value: string) => {
+    onReviewDraftEdit?.(value);
+    aui.composer().setText(value);
+    focusComposer();
+  };
+  const questions = useMemo(() => {
+    const result = new Map<string, string>();
+    for (const { role, id, content, metadata } of agent.messages) {
+      if (
+        role !== 'user' ||
+        !id ||
+        typeof content !== 'string' ||
+        metadata?.custom?.composerScope !== scope
+      )
+        continue;
+      const focus = agent.focusByMessageId.get(id);
+      if (
+        focus?.kind === 'canvas' &&
+        (focus.reviewExecution || focus.reviewRequest)
+      )
+        continue;
+      result.set(id, content);
+    }
+    return result;
+  }, [agent.messages, agent.focusByMessageId, scope]);
   const characterLimit = reviewScope ? props.reviewCharacterLimit : undefined;
   const characterCount =
     characterLimit === undefined ? text.length : text.trim().length;
@@ -293,9 +328,37 @@ function ScopedAgentComposer(
                 `${panelId}-body`,
                 <EvidenceAgentThread
                   conversation={agent}
-                  renderAssistantMessageFooter={
-                    props.renderAssistantMessageFooter
-                  }
+                  renderAssistantMessageFooter={(id) => {
+                    const question = questions.get(id + ':user');
+                    return (
+                      <>
+                        {props.renderAssistantMessageFooter?.(id)}
+                        {question && (
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="ghost"
+                            disabled={agent.running || modelActionsBlocked}
+                            onClick={() => {
+                              const draft = aui.composer().getState().text;
+                              if (
+                                draft.trim() &&
+                                draft !== question &&
+                                !savedDraft
+                              )
+                                setSaved((previous) =>
+                                  new Map(previous).set(scope, draft),
+                                );
+                              replaceQuestion(question);
+                            }}
+                          >
+                            <Pencil aria-hidden />
+                            编辑问题
+                          </Button>
+                        )}
+                      </>
+                    );
+                  }}
                   engineeringLens={engineeringLens}
                   canLocateMessage={props.canLocateMessage}
                   onLocateMessage={props.onLocateMessage}
@@ -308,12 +371,25 @@ function ScopedAgentComposer(
                 {
                   drafts,
                   clearDrafts: () => {
+                    setSaved(new Map());
                     aui.composer().setText('');
                     props.clearDrafts();
                   },
                 },
               )}
               <div className="max-h-40 shrink-0 space-y-1 overflow-auto border-t border-border p-2">
+                {savedDraft && (
+                  <DraftRestore
+                    draft={savedDraft}
+                    label="恢复原草稿"
+                    discardLabel="丢弃原草稿"
+                    onRestore={() => {
+                      replaceQuestion(savedDraft);
+                      discardSaved();
+                    }}
+                    onDiscard={discardSaved}
+                  />
+                )}
                 <ThreadFollowupSuggestions aria-label="AI 意图" />
                 <div className="flex flex-wrap items-center gap-1 empty:hidden">
                   {settings}

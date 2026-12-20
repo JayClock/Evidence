@@ -124,10 +124,14 @@ export function DraftRestore({
   draft,
   onRestore,
   onDiscard,
+  label = '取回原话',
+  discardLabel = '丢弃原话',
 }: {
   draft: string;
   onRestore: () => void;
   onDiscard?: () => void;
+  label?: string;
+  discardLabel?: string;
 }) {
   return (
     <div
@@ -145,13 +149,13 @@ export function DraftRestore({
         {draft}
       </span>
       <Button size="xs" variant="ghost" onClick={onRestore}>
-        取回原话
+        {label}
       </Button>
       {onDiscard && (
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label="丢弃原话"
+          aria-label={discardLabel}
           onClick={onDiscard}
         >
           <X aria-hidden />

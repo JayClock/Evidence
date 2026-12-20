@@ -56,6 +56,49 @@ function sketch(
   );
 }
 
+it('edits only questions from the active subject and restores its draft without sending', () => {
+  const sendReview = vi.fn();
+  const onReviewDraftEdit = vi.fn();
+  const view = (reviewScope: string) =>
+    sketch(false, vi.fn(), {
+      initialPrompt: undefined,
+      threadOpen: true,
+      reviewScope,
+      sendReview,
+      onReviewDraftEdit,
+      agent: {
+        running: false,
+        stop: vi.fn(),
+        stopError: null,
+        focusByMessageId: new Map(),
+        messages: [
+          {
+            id: 't:user',
+            role: 'user',
+            content: '原来的问题',
+            metadata: { custom: { composerScope: '付款' } },
+          },
+          { id: 't', role: 'assistant', content: '原来的回复' },
+        ],
+      },
+    });
+  const { rerender } = render(view('付款'));
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  fireEvent.change(input, { target: { value: '我的草稿' } });
+  fireEvent.click(screen.getByRole('button', { name: '编辑问题' }));
+  expect(input).toHaveValue('原来的问题');
+  expect(onReviewDraftEdit).toHaveBeenLastCalledWith('原来的问题');
+  expect(screen.getByText('原来的回复')).toBeVisible();
+  rerender(view('交付'));
+  expect(input).toHaveValue('');
+  expect(screen.queryByRole('button', { name: '编辑问题' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '恢复原草稿' })).toBeNull();
+  rerender(view('付款'));
+  fireEvent.click(screen.getByRole('button', { name: '恢复原草稿' }));
+  expect(input).toHaveValue('我的草稿');
+  expect(sendReview).not.toHaveBeenCalled();
+});
+
 it('preserves the reading viewport and counts uncapped modeling text across collapse', () => {
   const start = vi.fn();
   const view = (threadOpen: boolean) => sketch(false, start, { threadOpen });

@@ -325,14 +325,19 @@ export function useEditorReview(
     );
     sending.current = true;
     try {
-      const result = await agent.submit(original, {
-        kind: 'canvas',
-        readOnly: true,
-        reviewDiscussion: {
-          ...binding,
-          ...(previous.length && { context: previous }),
+      const result = await agent.submit(
+        original,
+        {
+          kind: 'canvas',
+          readOnly: true,
+          reviewDiscussion: {
+            ...binding,
+            ...(previous.length && { context: previous }),
+          },
         },
-      });
+        '',
+        { composerScope: key },
+      );
       const parsed = ReviewProposalSchema.safeParse(result.reviewProposal);
       const proposal = parsed.success ? parsed.data : undefined;
       const stillCurrent =
