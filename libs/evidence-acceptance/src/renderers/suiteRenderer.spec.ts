@@ -2,6 +2,8 @@ import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
+import { workspaceConfigSchema } from '@evidence/schema';
+import { runAcceptanceSuite } from '../runner/index.js';
 import { fingerprintFlow, selectAcceptanceFlows } from '../suite/selection.js';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import {
@@ -209,7 +211,7 @@ it('refuses template injection in literal example data', () => {
   expect(() => renderBruno(projection)).toThrow('TEST_TEMPLATE_UNSUPPORTED');
 });
 
-async function projectColumnSubscription() {
+async function projectColumnSubscription(clockHeader?: null) {
   const { document } = await readModelDirectory(
     fileURLToPath(
       new URL(
@@ -219,8 +221,64 @@ async function projectColumnSubscription() {
     ),
   );
   const { routes, openapi } = buildDelivery(document);
-  return projectAcceptanceTests(document, routes, undefined, openapi);
+  const { delivery, acceptance } = workspaceConfigSchema.parse({
+    acceptance: { clockHeader },
+  });
+  return projectAcceptanceTests(document, routes, undefined, openapi, {
+    execution: { auth: delivery.auth, acceptance },
+  });
 }
+
+it('validates and round-trips skipped derivation sources in manifest and report JSON', async () => {
+  const projection = await projectColumnSubscription(null);
+  const { canonical, parsed } = nativeAcceptanceSuite(projection);
+  const skips = projection.skippedDerivations!;
+  const deadline = skips.find(({ rule }) => rule === 'state.deadline_expired')!;
+  const manifest = JSON.parse(JSON.stringify(canonical));
+  expect(manifest.projection.skippedDerivations).toEqual(skips);
+  expect(parseSuite(JSON.stringify(manifest)).skippedDerivations).toEqual(
+    skips,
+  );
+
+  const report = await runAcceptanceSuite({
+    suitePath: suiteManifest,
+    current: { suite: parsed },
+    baseline: { suite: parsed },
+    gate: 'dod',
+  });
+  expect(report.steps).toEqual([]);
+  expect(JSON.parse(JSON.stringify(report)).skippedDerivations).toEqual(skips);
+
+  const other = parsed.flows.find(
+    ({ origin, steps }) =>
+      origin === 'authored' &&
+      !steps.some(({ ref }) => ref === deadline.sourceStepRef),
+  )!;
+  const invalid: [Partial<typeof deadline>, string][] = [
+    [{ sourceFlowId: undefined }, 'sourceFlowId'],
+    [{ sourceStepRef: undefined }, 'sourceStepRef'],
+    [
+      { sourceFlowId: 'missing' },
+      "Acceptance source flow 'missing' must be authored",
+    ],
+    [{ sourceStepRef: 'missing' }, "Unknown acceptance source step 'missing'"],
+    [
+      { sourceFlowId: other.id },
+      `Unknown acceptance source step '${deadline.sourceStepRef}' in flow '${other.id}'`,
+    ],
+  ];
+  for (const origin of ['derived', 'rule_counterexample'] as const) {
+    const { id, steps } = parsed.flows.find((flow) => flow.origin === origin)!;
+    invalid.push([
+      { sourceFlowId: id, sourceStepRef: steps[0]!.ref },
+      `Acceptance source flow '${id}' must be authored`,
+    ]);
+  }
+  for (const [changes, error] of invalid) {
+    manifest.projection.skippedDerivations = [{ ...deadline, ...changes }];
+    expect(() => parseSuite(JSON.stringify(manifest))).toThrow(error);
+  }
+}, 15_000);
 
 it('round-trips derived rejections and selects them without running their parent flow', async () => {
   const projection = await projectColumnSubscription();

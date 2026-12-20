@@ -7,6 +7,7 @@ import {
 } from '@evidence/schema';
 import type { DeliveryRoute } from '@evidence/api/delivery';
 import { copyAcceptancePrefix } from './acceptancePrefix.js';
+import { createSkippedDerivationRecorder } from './skippedDerivations.js';
 import {
   derivedNegativeContract,
   type FixedDerivedNegativeRule,
@@ -72,10 +73,10 @@ export function deriveHttpFlows(
 ): AcceptanceFlow[] {
   const checks: AcceptanceFlow[] = [];
   const covered = new Set<string>();
-  const skippedConflicts = new Set(
-    skipped.flatMap(({ rule, sourceStepRef }) =>
-      rule === 'idempotency.conflict' ? [sourceStepRef] : [],
-    ),
+  const recordConflictSkip = createSkippedDerivationRecorder(
+    skipped,
+    'idempotency.conflict',
+    'No distinct caller payload available for this write',
   );
   let payloads: ReturnType<typeof firstDistinctPayloads> | undefined;
   const alternatePayload = ({ route, inputs }: AcceptanceStep) => {
@@ -257,14 +258,7 @@ export function deriveHttpFlows(
               code: 'idempotency.conflict',
             },
           );
-        else if (!skippedConflicts.has(source.ref)) {
-          skippedConflicts.add(source.ref);
-          skipped.push({
-            rule: 'idempotency.conflict',
-            sourceStepRef: source.ref,
-            reason: 'No distinct caller payload available for this write',
-          });
-        }
+        else recordConflictSkip(flow.id, source.ref);
       }
       if (route.uniquenessScope && options.singletonRaceConcurrency > 1)
         add('concurrency.singleton_race', source, index, {

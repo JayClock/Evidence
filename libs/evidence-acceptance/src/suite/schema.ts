@@ -196,6 +196,7 @@ const projectionSchema = z.strictObject({
     .array(
       z.strictObject({
         rule: z.enum(negativeDerivationRules),
+        sourceFlowId: name,
         sourceStepRef: name,
         reason: name,
       }),
@@ -255,6 +256,21 @@ export function validateSuiteManifest(raw: unknown): SuiteProjection {
   const projection = readProjection(raw);
   // Keep step indexes only for validated authored flows, which can be sources.
   const seenFlows = new Map<string, ReadonlyMap<string, number> | undefined>();
+  function validateSource(
+    sourceFlowId: string,
+    sourceStepRef: string,
+    context: string,
+  ) {
+    const sourceSteps = seenFlows.get(sourceFlowId);
+    if (!sourceSteps)
+      throw new Error(
+        `Acceptance source flow '${sourceFlowId}' must be authored in ${context}`,
+      );
+    if (!sourceSteps.has(sourceStepRef))
+      throw new Error(
+        `Unknown acceptance source step '${sourceStepRef}' in flow '${sourceFlowId}' for ${context}`,
+      );
+  }
   let previousTier = -1;
   for (const {
     id,
@@ -293,15 +309,7 @@ export function validateSuiteManifest(raw: unknown): SuiteProjection {
         throw new Error(
           `Acceptance source flow '${sourceFlowId}' must match parent flow in ${id}`,
         );
-      const sourceSteps = seenFlows.get(sourceFlowId);
-      if (!sourceSteps)
-        throw new Error(
-          `Acceptance source flow '${sourceFlowId}' must be authored in ${id}`,
-        );
-      if (!sourceSteps.has(sourceStepRef))
-        throw new Error(
-          `Unknown acceptance source step '${sourceStepRef}' in flow '${sourceFlowId}' for ${id}`,
-        );
+      validateSource(sourceFlowId, sourceStepRef, id);
     }
     previousTier = rank;
     const seen = new Set<string>();
@@ -434,5 +442,11 @@ export function validateSuiteManifest(raw: unknown): SuiteProjection {
     }
     seenFlows.set(id, origin === 'authored' ? indexes : undefined);
   }
+  for (const {
+    rule,
+    sourceFlowId,
+    sourceStepRef,
+  } of projection.skippedDerivations ?? [])
+    validateSource(sourceFlowId, sourceStepRef, `skipped derivation '${rule}'`);
   return projection;
 }

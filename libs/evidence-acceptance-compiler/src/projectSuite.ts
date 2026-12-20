@@ -452,7 +452,10 @@ export function projectAcceptanceTests(
       includeDerivedNegative,
       storyId,
     );
-    if (reading) flows.length = 0;
+    if (reading) {
+      flows.length = 0;
+      skippedDerivations.length = 0;
+    }
     flows.push(...reads);
     if (includeDerivedNegative)
       flows.push(

@@ -24,6 +24,8 @@ const md = (value: unknown): string =>
   xml(value)
     .replace(/\|/g, '&#124;')
     .replace(/[\r\n]/g, ' ');
+const mdInline = (value: string): string =>
+  md(value).replace(/[\\`*_[\]~]/g, '\\$&');
 
 export function markdownReport(report: AcceptanceReport): string {
   const steps = report.suites.flatMap((suite) => suite.steps);
@@ -56,8 +58,8 @@ export function markdownReport(report: AcceptanceReport): string {
     ...report.suites.flatMap((suite) => [
       ...(suite.emptyReason ? [md(suite.emptyReason)] : []),
       ...(suite.skippedDerivations ?? []).map(
-        ({ rule, sourceStepRef, reason }) =>
-          `- SKIPPED ${md(rule)} (${md(sourceStepRef)}): ${md(reason)}`,
+        ({ rule, sourceFlowId, sourceStepRef, reason }) =>
+          `- SKIPPED ${md(rule)} (${mdInline(sourceFlowId)} / ${mdInline(sourceStepRef)}): ${mdInline(reason)}`,
       ),
     ]),
   ].join('\n');

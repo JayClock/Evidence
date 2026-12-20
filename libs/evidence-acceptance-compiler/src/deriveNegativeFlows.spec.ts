@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
@@ -53,12 +53,61 @@ it('derives each structural rejection with a causal prefix, stable identity and 
       ({ derivation }) => derivation?.rule === 'state.deadline_expired',
     ),
   ).toBe(false);
-  expect(realClock.skippedDerivations).toContainEqual(
+  const deadlineSkips = (realClock.skippedDerivations ?? []).filter(
+    ({ rule }) => rule === 'state.deadline_expired',
+  );
+  expect(deadlineSkips.length).toBeGreaterThan(0);
+  const skippedSources = deadlineSkips.map(
+    ({ sourceFlowId, sourceStepRef, reason }) => {
+      const source = realClock.flows.find(({ id }) => id === sourceFlowId);
+      expect(source?.origin).toBe('authored');
+      const step = source?.steps.find(({ ref }) => ref === sourceStepRef);
+      expect(step).toBeDefined();
+      expect(reason).toBe('Test clock disabled by acceptance.clockHeader');
+      return JSON.stringify([sourceFlowId, sourceStepRef]);
+    },
+  );
+  expect(new Set(skippedSources).size).toBe(deadlineSkips.length);
+  const paidRef = 'subscribe-core#paid-1';
+  const paidRoutes = [
+    'journey-subscribe-prepaid',
+    'journey-subscribe-third-party',
+  ].map((sourceFlowId) => {
+    expect(deadlineSkips).toContainEqual(
+      expect.objectContaining({ sourceFlowId, sourceStepRef: paidRef }),
+    );
+    return realClock.flows
+      .find(({ id }) => id === sourceFlowId)
+      ?.steps.find(({ ref }) => ref === paidRef)?.route.id;
+  });
+  expect(paidRoutes[0]).toBeDefined();
+  expect(paidRoutes[0]).toBe(paidRoutes[1]);
+  expect(
+    projection.flows.filter(
+      ({ derivation, steps }) =>
+        derivation?.rule === 'state.deadline_expired' &&
+        steps.at(-1)?.route.id === paidRoutes[0],
+    ),
+  ).toHaveLength(1);
+  const counterexamplesOnly = projectAcceptanceTests(
+    document,
+    routes,
+    undefined,
+    openapi,
+    {
+      includeDerivedNegative: false,
+      execution: { auth: delivery.auth, acceptance },
+    },
+  );
+  expect(counterexamplesOnly.flows).toContainEqual(
     expect.objectContaining({
-      rule: 'state.deadline_expired',
-      reason: expect.stringContaining('clockHeader'),
+      origin: 'rule_counterexample',
+      counterexample: expect.objectContaining({
+        sourceFlowId: 'journey-subscribe-prepaid',
+      }),
     }),
   );
+  expect(counterexamplesOnly.skippedDerivations).toBeUndefined();
   const flows = projection.flows.filter(
     ({ tier, derivation, steps }) =>
       steps.at(-1)?.stepKind !== 'domain_write' &&
@@ -123,6 +172,52 @@ it('derives each structural rejection with a causal prefix, stable identity and 
     }
   }
 }, 15_000);
+
+it('records one deadline skip when a confirmation has two open causal requests', () => {
+  const model = createAcceptanceModel();
+  const { routes } = buildDelivery(model);
+  const { flows } = projectAcceptanceTests(model, routes, 'payment');
+  const flow = flows.find(({ id }) => id === 'payment');
+  assert(flow);
+  const request = flow.steps.find(({ ref }) => ref === 'payment#requested');
+  const index = flow.steps.findIndex(({ ref }) => ref === 'payment#confirmed');
+  const confirmation = flow.steps[index];
+  assert(request && confirmation);
+  const secondRequest = {
+    ...request,
+    ref: 'payment#requested-again',
+    generatedId: 'request-002',
+  };
+  const skipped: SkippedDerivation[] = [];
+  deriveNegativeFlows(
+    model,
+    [
+      {
+        ...flow,
+        steps: [
+          ...flow.steps.slice(0, index),
+          secondRequest,
+          {
+            ...confirmation,
+            dependencies: [...confirmation.dependencies, secondRequest.ref],
+          },
+        ],
+      },
+    ],
+    routes,
+    true,
+    { clockHeader: null },
+    skipped,
+  );
+  expect(skipped).toEqual([
+    {
+      rule: 'state.deadline_expired',
+      sourceFlowId: flow.id,
+      sourceStepRef: confirmation.ref,
+      reason: 'Test clock disabled by acceptance.clockHeader',
+    },
+  ]);
+});
 
 it('compiles a case for each declared capability error, including 502 and 503', async () => {
   const { document } = await readModelDirectory(
@@ -322,6 +417,7 @@ it.each([0, 1, 4])(
       const cases = deriveHttpFlows(
         [
           { ...flow, steps: [active] },
+          { ...flow, id: 'second-flow', steps: [active] },
           {
             ...flow,
             id: 'examples',
@@ -333,18 +429,27 @@ it.each([0, 1, 4])(
         projection.execution.acceptance,
         skipped,
       );
-      const conflict = cases.find(
+      const conflicts = cases.filter(
         ({ derivation }) => derivation?.rule === 'idempotency.conflict',
       );
-      expect(conflict?.steps.at(-1)?.idempotencyConflictInputs).toEqual(
-        samples[0]?.inputs,
-      );
       expect(
-        skipped.some(
-          ({ rule, sourceStepRef }) =>
-            rule === 'idempotency.conflict' && sourceStepRef === active.ref,
+        conflicts.map(({ steps }) => steps.at(-1)?.idempotencyConflictInputs),
+      ).toEqual(samples.length ? [samples[0]!.inputs] : []);
+      expect(
+        cases.filter(
+          ({ derivation }) => derivation?.rule === 'idempotency.replay',
         ),
-      ).toBe(samples.length === 0);
+      ).toHaveLength(1);
+      expect(skipped).toEqual(
+        samples.length
+          ? []
+          : [flow.id, 'second-flow'].map((sourceFlowId) => ({
+              rule: 'idempotency.conflict',
+              sourceFlowId,
+              sourceStepRef: active.ref,
+              reason: 'No distinct caller payload available for this write',
+            })),
+      );
     }
   },
 );

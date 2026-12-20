@@ -7,6 +7,11 @@ export type { AcceptanceReport } from '@evidence/runtime';
 import type { StepExecutionResult } from '@evidence/acceptance/runner';
 const display = (value: unknown): string =>
   JSON.stringify(value) ?? 'undefined';
+const terminalText = (value: string): string =>
+  value.replace(
+    /[\p{Cc}\u2028\u2029]/gu,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
 
 export function trafficLightReport(
   report: AcceptanceReport,
@@ -33,9 +38,15 @@ export function trafficLightReport(
   for (const suite of report.suites) {
     lines.push(`Suite: ${suite.suitePath}`);
     if (suite.emptyReason) lines.push(`  ${suite.emptyReason}`);
-    for (const { rule, sourceStepRef, reason } of suite.skippedDerivations ??
-      [])
-      lines.push(`  SKIPPED ${rule} (${sourceStepRef}): ${reason}`);
+    for (const {
+      rule,
+      sourceFlowId,
+      sourceStepRef,
+      reason,
+    } of suite.skippedDerivations ?? [])
+      lines.push(
+        `  SKIPPED ${rule} (${terminalText(sourceFlowId)} / ${terminalText(sourceStepRef)}): ${terminalText(reason)}`,
+      );
     const flows = new Map<string, StepExecutionResult[]>();
     for (const step of suite.steps) {
       all.push(step);

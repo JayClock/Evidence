@@ -28,22 +28,32 @@ it('trims and aliases the prefix and derives conditional and denied GET probes',
       expect: { '$.id': 'agreement-001' },
     },
   ];
-  const delivery = buildDelivery(
-    model,
-    workspaceConfigSchema.parse({
-      delivery: {
-        cache: { etag: 'all-get' },
-        auth: { publicReadContexts: [story.primaryContextRef] },
-      },
-    }).delivery,
+  const config = workspaceConfigSchema.parse({
+    delivery: {
+      cache: { etag: 'all-get' },
+      auth: { publicReadContexts: [story.primaryContextRef] },
+    },
+    acceptance: { clockHeader: null },
+  });
+  const delivery = buildDelivery(model, config.delivery);
+  const project = (storyId?: string) =>
+    projectAcceptanceTests(model, delivery.routes, storyId, delivery.openapi, {
+      delivery,
+      includeDerivedNegative: true,
+      execution: { auth: config.delivery.auth, acceptance: config.acceptance },
+    });
+  expect(project().skippedDerivations).toContainEqual(
+    expect.objectContaining({
+      rule: 'state.deadline_expired',
+      sourceFlowId: 'payment',
+      sourceStepRef: 'payment#confirmed',
+    }),
   );
-  const { flows } = projectAcceptanceTests(
-    model,
-    delivery.routes,
-    story.id,
-    delivery.openapi,
-    { delivery, includeDerivedNegative: true },
-  );
+  const { flows, skippedDerivations } = project(story.id);
+  expect(skippedDerivations).toBeUndefined();
+  expect(
+    flows.filter(({ origin }) => origin === 'authored').map(({ id }) => id),
+  ).toEqual([story.id]);
   const positive = flows.find((f) => f.id === story.id)!;
   expect(positive.steps.map((s) => s.route.method)).toEqual(['POST', 'GET']);
   expect(positive.steps.at(-1)!.route.requiresAuth).toBe(true);

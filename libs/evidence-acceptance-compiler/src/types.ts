@@ -180,6 +180,7 @@ export interface AcceptanceExecutionPolicy {
 
 export interface SkippedDerivation {
   rule: DerivedRule;
+  sourceFlowId: string;
   sourceStepRef: string;
   reason: string;
 }

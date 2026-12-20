@@ -108,12 +108,28 @@ it('shows an unchanged gate as not run in every text format', () => {
         selectedFlowCount: 0,
         steps: [],
         emptyReason: 'No changes <today>',
+        skippedDerivations: [
+          {
+            rule: 'state.deadline_expired',
+            sourceFlowId: '[journey](https://example.test)|<flow>',
+            sourceStepRef: 'story#`confirm`\nnext',
+            reason: 'Clock & **off**\r\n\u001b[31m',
+          },
+        ],
       },
     ],
   };
   const terminal = trafficLightReport(report, { color: false, verbose: false });
   expect(terminal).not.toContain('Completion:');
-  for (const text of [terminal, markdownReport(report), junitReport(report)]) {
+  expect(terminal).toContain(
+    '  SKIPPED state.deadline_expired ([journey](https://example.test)|<flow> / story#`confirm`\\u000anext): Clock & **off**\\u000d\\u000a\\u001b[31m',
+  );
+  expect(terminal).not.toContain('\u001b');
+  const markdown = markdownReport(report);
+  expect(markdown).toContain(
+    '- SKIPPED state.deadline_expired (\\[journey\\](https://example.test)&#124;&lt;flow&gt; / story#\\`confirm\\` next): Clock &amp; \\*\\*off\\*\\*  \\[31m',
+  );
+  for (const text of [terminal, markdown, junitReport(report)]) {
     expect(text).toContain('NOT RUN');
     expect(text).toContain('No changes');
   }

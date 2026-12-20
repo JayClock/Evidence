@@ -30,6 +30,7 @@ import {
   type RuleCase,
 } from './ruleCounterexample.js';
 import { copyAcceptancePrefix } from './acceptancePrefix.js';
+import { createSkippedDerivationRecorder } from './skippedDerivations.js';
 import {
   derivedNegativeContract,
   type FixedDerivedNegativeRule,
@@ -129,6 +130,14 @@ export function deriveNegativeFlows(
   const derived: AcceptanceFlow[] = [];
   if (!authored.length || (!includeDerived && !counterexamples.size))
     return derived;
+  const recordDeadlineSkip =
+    includeDerived && clockHeader === null
+      ? createSkippedDerivationRecorder(
+          skipped,
+          'state.deadline_expired',
+          'Test clock disabled by acceptance.clockHeader',
+        )
+      : undefined;
   const exampleByRoute = new Map<string, AcceptanceStep>();
   for (const { steps } of authored)
     for (const step of steps)
@@ -420,7 +429,10 @@ export function deriveNegativeFlows(
         }
       }
       const causalRequests = new Map(
-        (pending(route, 'state.deadline_expired') ? parents(source) : [])
+        (recordDeadlineSkip || pending(route, 'state.deadline_expired')
+          ? parents(source)
+          : []
+        )
           .flatMap((id) => [runtime.get(id), ...runtime.ancestors(id)])
           .filter((fact) => fact !== undefined)
           .map((fact) => [fact.instanceId, fact]),
@@ -436,29 +448,20 @@ export function deriveNegativeFlows(
         const entity = graph.getEntity(request.entityRef)!;
         const deadline = timeAttributeOf(entity, 'deadline');
         const due = deadline && request.values[deadline.name];
-        if (isTimestampText(due)) {
-          if (clockHeader === null) {
-            const key = signature(route, 'state.deadline_expired');
-            if (includeDerived && !covered.has(key)) {
-              covered.add(key);
-              skipped.push({
-                rule: 'state.deadline_expired',
-                sourceStepRef: source.ref,
-                reason: 'Test clock disabled by acceptance.clockHeader',
-              });
-            }
-            continue;
-          }
-          const asOf = new Date(
-            Math.max(Date.parse(source.asOf), Date.parse(due) + 1000),
-          ).toISOString();
-          candidate(
-            'state.deadline_expired',
-            request.entityRef,
-            { ...source, asOf },
-            index,
-          );
+        if (!isTimestampText(due)) continue;
+        if (recordDeadlineSkip) {
+          recordDeadlineSkip(flow.id, source.ref);
+          break;
         }
+        const asOf = new Date(
+          Math.max(Date.parse(source.asOf), Date.parse(due) + 1000),
+        ).toISOString();
+        candidate(
+          'state.deadline_expired',
+          request.entityRef,
+          { ...source, asOf },
+          index,
+        );
       }
       const id =
         source.generatedId ??
