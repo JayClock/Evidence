@@ -4,12 +4,18 @@ import { StepEngineeringXRay } from './StepEngineeringXRay';
 import { StorySourceList, type DomainStorySource } from './StorySourceList';
 import type { BoundaryIndependence, DomainGraph } from '@evidence/model-core';
 import type { AggregateStory, DomainStoryStep } from '@evidence/schema';
+import { canonicalStepRef } from '@evidence/schema';
 import {
   Badge,
   Button,
   Card,
   cn,
   CATEGORY_TOKENS,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@evidence/desktop-ui-kit';
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
@@ -28,9 +34,11 @@ export function DomainBoundaryZoomView({
   parentTitle,
   boundary,
   stories,
+  activeStoryId,
   activeRef,
   label,
   onBack,
+  onSelectStory,
   onSelectStep,
   engineering,
   graph,
@@ -49,9 +57,11 @@ export function DomainBoundaryZoomView({
   parentTitle?: string;
   boundary: BoundaryIndependence;
   stories: readonly AggregateStory[];
+  activeStoryId?: string;
   activeRef?: string;
   label: (ref: string) => string;
   onBack: () => void;
+  onSelectStory: (story: AggregateStory) => void;
   onSelectStep: (story: AggregateStory, step: DomainStoryStep) => void;
   engineering: boolean;
   graph: DomainGraph;
@@ -68,7 +78,8 @@ export function DomainBoundaryZoomView({
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true });
-  }, [title]);
+  }, [contextRef]);
+  const story = stories.find(({ id }) => id === activeStoryId) ?? stories[0];
   const renderEngineering = (
     story: AggregateStory,
     step: DomainStoryStep,
@@ -81,13 +92,27 @@ export function DomainBoundaryZoomView({
       replace: 'PUT',
       delete: 'DELETE',
     }[step.operation];
-    const route = routes?.find(
-      (route) =>
-        route.entityRef === step.entityRef &&
-        route.method === method &&
-        (step.operation !== 'read' || route.responseShape === 'item') &&
-        route.activatedByStories.includes(story.id),
+    const matchingRoutes =
+      routes?.filter(
+        (route) =>
+          route.entityRef === step.entityRef &&
+          route.method === method &&
+          (step.operation !== 'read' || route.responseShape === 'item') &&
+          route.activatedByStories.includes(story.id),
+      ) ?? [];
+    const stepRef = canonicalStepRef(story.id, step.id);
+    const exactRoutes = matchingRoutes.filter(({ examples }) =>
+      examples.some(
+        ({ label, storyId, stepId }) =>
+          label === stepRef || (storyId === story.id && stepId === step.id),
+      ),
     );
+    const route =
+      matchingRoutes.length === 1
+        ? matchingRoutes[0]
+        : exactRoutes.length === 1
+          ? exactRoutes[0]
+          : undefined;
     return (
       <StepEngineeringXRay
         scene={{
@@ -231,18 +256,37 @@ export function DomainBoundaryZoomView({
             <StorySourceList sources={sources} onOpenSource={onOpenSource} />
           </section>
         )}
-        {!stories.length && (
-          <p className="text-muted-foreground">尚未编写领域故事。</p>
-        )}
-        {stories.map((story) => (
-          <section key={story.id} className="space-y-2">
-            <h2 className="font-semibold">{story.title}</h2>
+        {!story && <p className="text-muted-foreground">尚未编写领域故事。</p>}
+        {story && (
+          <section className="space-y-2">
+            {stories.length > 1 ? (
+              <Select
+                value={story.id}
+                onValueChange={(id) => {
+                  const next = stories.find((item) => item.id === id);
+                  if (next && next.id !== story.id) onSelectStory(next);
+                }}
+              >
+                <SelectTrigger aria-label="领域故事" className="max-w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {stories.map(({ id, title }) => (
+                    <SelectItem key={id} value={id}>
+                      {title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <h2 className="font-semibold">{story.title}</h2>
+            )}
             {story.description && (
               <p className="text-muted-foreground">{story.description}</p>
             )}
             {story.steps.map((step, index) => (
               <Card
-                key={step.id}
+                key={canonicalStepRef(story.id, step.id)}
                 data-domain-step={`${story.id}#${step.id}`}
                 className={cn(
                   'gap-1 p-2',
@@ -309,7 +353,7 @@ export function DomainBoundaryZoomView({
               </Card>
             ))}
           </section>
-        ))}
+        )}
       </div>
     </section>
   );

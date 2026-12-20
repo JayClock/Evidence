@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { Button } from '@evidence/desktop-ui-kit';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import type { WhatIfTrigger } from '@evidence/fulfillment';
+import type { FlowStepTrace } from '@evidence/model-core';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import type { StoryFork } from '../../state/storyForks';
 import type { WhatIfCapability } from '../../state/whatIfCapability';
@@ -117,28 +118,79 @@ export function WhatIfSection({
   aiConfigured,
   onDiscussWhatIf,
   onConfigureAi,
+  onSelectRequest,
   ...outcomes
 }: OutcomeProps & {
   playback: StoryPlaybackController;
-  capability: WhatIfCapability;
+  capability?: WhatIfCapability;
   aiConfigured: boolean;
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   onConfigureAi?: () => void;
+  onSelectRequest?: (request: FlowStepTrace) => void;
 }) {
-  const { activeEvaluation, blockedScenes } = playback;
-  const openEnded = capability.status === 'eligible' && !activeEvaluation;
+  const { activeEvaluation, blockedScenes, isWhatIfRequest } = playback;
+  const openEnded = capability?.status === 'eligible' && !activeEvaluation;
   const { scene } = playback;
   const conditions =
     scene?.engineeringXRay?.rules.filter(({ kind }) => kind === 'completion') ??
     [];
-  const triggers = capability.status === 'eligible' ? capability.triggers : [];
+  const triggers = capability?.status === 'eligible' ? capability.triggers : [];
+  const selectedTrigger = triggers.find(
+    ({ id }) =>
+      id === (playback.pendingWhatIfTrigger ?? activeEvaluation?.trigger.id),
+  );
   const expectedItems = new Set(
-    triggers.flatMap(({ expectedItems }) =>
-      expectedItems.map(({ label }) => label),
+    (selectedTrigger ? [selectedTrigger] : triggers).flatMap(
+      ({ expectedItems }) => expectedItems.map(({ label }) => label),
     ),
+  );
+  const requests = playback.whatIfRequests.filter(
+    ({ ref }) => ref !== playback.step?.ref,
   );
   return (
     <>
+      {onSelectRequest && requests.length > 0 && (
+        <fieldset className="flex min-w-0 flex-col gap-1.5">
+          <legend className="font-semibold">
+            {isWhatIfRequest ? '切换履约申请' : '选择履约申请'}
+          </legend>
+          {requests.map((request) => {
+            const act = playback.projection?.acts?.find(({ stepIndexes }) =>
+              stepIndexes.includes(request.sequence),
+            );
+            const requestScene = playback.scenes.find(
+              ({ stepIndex }) => stepIndex === request.sequence,
+            );
+            return (
+              <Button
+                key={request.ref}
+                type="button"
+                size="xs"
+                variant="outline"
+                className="h-auto justify-start whitespace-normal"
+                onClick={() => onSelectRequest(request)}
+              >
+                {(act?.alias ?? request.instanceLabel) &&
+                  `${act?.alias ?? request.instanceLabel} · `}
+                {requestScene?.activity.actor.roleLabel &&
+                  `${requestScene.activity.actor.roleLabel} · `}
+                第 {requestScene?.localStepIndex ?? request.sequence} 步 ·{' '}
+                {request.entityLabel}
+              </Button>
+            );
+          })}
+        </fieldset>
+      )}
+      {!isWhatIfRequest && requests.length === 0 && (
+        <p>此流程中没有可定位的履约申请。</p>
+      )}
+      {isWhatIfRequest && !capability && (
+        <p role="status">
+          {playback.stepError
+            ? '无法加载本步推演。请重试故事。'
+            : '正在加载本步推演…'}
+        </p>
+      )}
       {conditions.map(({ id, label, description }) => (
         <p key={id} className="text-muted-foreground">
           守约条件 · {label}
@@ -158,7 +210,12 @@ export function WhatIfSection({
             ` · ${scene.expectation.deadlineNotice}`}
         </p>
       )}
-      {capability.status === 'eligible' && (
+      {capability?.status === 'story_only' && (
+        <p className="text-muted-foreground">
+          当前履约申请缺少可判定的异常条件。
+        </p>
+      )}
+      {capability?.status === 'eligible' && (
         <fieldset className="min-w-0">
           <legend className="sr-only">选择一种异常假设</legend>
           <div className="flex flex-col gap-1.5">
@@ -166,11 +223,7 @@ export function WhatIfSection({
               <div key={trigger.id} className="flex flex-col gap-1.5">
                 <TriggerCard
                   trigger={trigger}
-                  selected={
-                    trigger.id ===
-                    (playback.pendingWhatIfTrigger ??
-                      activeEvaluation?.trigger.id)
-                  }
+                  selected={trigger.id === selectedTrigger?.id}
                   onSelect={playback.selectWhatIfTrigger}
                 />
               </div>
@@ -230,6 +283,9 @@ export function WhatIfSection({
                 ),
               )}
             </ul>
+          ) : activeEvaluation.trigger.mode === 'structural' ||
+            activeEvaluation.unevaluatedRules?.length ? (
+            <p className="text-muted-foreground">当前推演未定位到中断步骤。</p>
           ) : (
             <p>本流程后续步骤不受影响</p>
           )}
@@ -239,7 +295,7 @@ export function WhatIfSection({
         modeledOutcomes={playback.modeledOutcomes}
         {...outcomes}
       />
-      {capability.status !== 'not_applicable' && (
+      {capability && capability.status !== 'not_applicable' && (
         <div className="flex flex-col items-start gap-1.5">
           {aiConfigured ? (
             <>

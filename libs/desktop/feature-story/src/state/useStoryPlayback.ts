@@ -243,16 +243,15 @@ export const useStoryPlayback = ({
       : { status: 'story_only' };
   }, [ready, graph, step, currentDetail]);
   const whatIfRequestOptions = useMemo(() => {
-    if (
-      !step ||
-      !graph ||
-      !flow ||
-      isFulfillmentRequest(graph.getEntity(step.entityId))
-    )
-      return;
+    if (!step || !graph || !flow) return;
     const requests = flow.steps.filter((candidate) =>
       isFulfillmentRequest(graph.getEntity(candidate.entityId)),
     );
+    const alternatives = requests.filter(
+      (candidate) => flow.journey || candidate.origin === 'local',
+    );
+    if (isFulfillmentRequest(graph.getEntity(step.entityId)))
+      return { linked: [], alternatives };
     const prior = requests.filter(({ sequence }) => sequence < step.sequence);
     const related = new Set(
       scene?.activity.fulfillment?.requests.map(({ stepIndex }) => stepIndex),
@@ -276,9 +275,7 @@ export const useStoryPlayback = ({
     const causalMatches = paired.filter(({ ref }) => ancestors.has(ref));
     return {
       linked: causalMatches.length ? causalMatches : paired,
-      alternatives: requests.filter(
-        (candidate) => flow.journey || candidate.origin === 'local',
-      ),
+      alternatives,
     };
   }, [flow, graph, scene, step]);
   const isWhatIfRequest =

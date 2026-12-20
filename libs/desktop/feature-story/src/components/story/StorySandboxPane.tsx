@@ -37,19 +37,25 @@ export const StorySandboxPane = ({
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   onConfigureAi?: () => void;
 }) => {
-  const {
-    step,
-    whatIfCapability: capability,
-    activeEvaluation,
-    modeledOutcomes,
-  } = playback;
+  const { step, whatIfCapability: capability, activeEvaluation } = playback;
   const headingId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(focusRequested);
   const availableForks = step
     ? (playback.forksByStep?.get(step.sequence) ?? [])
     : [];
-  const { isWhatIfRequest, whatIfRequests, whatIfRequestTarget } = playback;
+  const { isWhatIfRequest, whatIfRequestTarget } = playback;
+  const [nextRequest, setNextRequest] = useState<FlowStepTrace>();
+  const selectRequest = (request: FlowStepTrace) => {
+    playback.resetSceneTrial();
+    setNextRequest(request);
+  };
+  useEffect(() => {
+    if (!nextRequest) return;
+    // Navigation reads the latest blocked steps after the previous trial resets.
+    setNextRequest(undefined);
+    onOpenRequest(nextRequest);
+  }, [nextRequest, onOpenRequest]);
   const requestJump = useRef<number>(undefined);
   useEffect(() => {
     if (
@@ -145,59 +151,17 @@ export const StorySandboxPane = ({
               恢复正常流
             </Button>
           )}
-          {capability &&
-            (isWhatIfRequest ||
-              modeledOutcomes.length > 0 ||
-              availableForks.length > 0) && (
-              <WhatIfSection
-                playback={playback}
-                capability={capability}
-                availableForks={availableForks}
-                aiConfigured={aiConfigured}
-                onDiscussWhatIf={onDiscussWhatIf}
-                onConfigureAi={onConfigureAi}
-                onPlayBranch={onPlayBranch}
-                onOpenEntity={onOpenBranchEntity}
-              />
-            )}
-          {isWhatIfRequest && !capability && (
-            <p role="status">
-              {playback.stepError
-                ? '无法加载本步推演。请重试故事。'
-                : '正在加载本步推演…'}
-            </p>
-          )}
-          {!isWhatIfRequest &&
-            (whatIfRequests.length > 0 ? (
-              <>
-                <h4 className="font-semibold">选择履约申请</h4>
-                {whatIfRequests.map((request) => {
-                  const act = playback.projection?.acts?.find(
-                    ({ stepIndexes }) => stepIndexes.includes(request.sequence),
-                  );
-                  const scene = playback.scenes.find(
-                    ({ stepIndex }) => stepIndex === request.sequence,
-                  );
-                  return (
-                    <Button
-                      key={request.ref}
-                      size="xs"
-                      variant="outline"
-                      className="h-auto justify-start whitespace-normal"
-                      onClick={() => onOpenRequest(request)}
-                    >
-                      {act?.alias && `${act.alias} · `}
-                      {scene?.activity.actor.roleLabel &&
-                        `${scene.activity.actor.roleLabel} · `}
-                      第 {scene?.localStepIndex ?? request.sequence} 步 ·{' '}
-                      {request.entityLabel}
-                    </Button>
-                  );
-                })}
-              </>
-            ) : (
-              <p>此流程中没有可定位的履约申请。</p>
-            ))}
+          <WhatIfSection
+            playback={playback}
+            capability={capability}
+            availableForks={availableForks}
+            aiConfigured={aiConfigured}
+            onDiscussWhatIf={onDiscussWhatIf}
+            onConfigureAi={onConfigureAi}
+            onPlayBranch={onPlayBranch}
+            onOpenEntity={onOpenBranchEntity}
+            onSelectRequest={selectRequest}
+          />
         </section>
       </CollapsibleContent>
     </Collapsible>

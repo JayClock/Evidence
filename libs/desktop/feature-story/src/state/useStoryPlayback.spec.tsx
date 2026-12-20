@@ -439,6 +439,62 @@ describe('story playback', () => {
     expect(hook.result.current.blockedScenes.size).toBe(0);
   });
 
+  it('uses the new application instance after switching during a pending trial', async () => {
+    const { api, hook, flow, load, tick } = setup();
+    const first = flow.steps[1]!;
+    const second = {
+      ...first,
+      ref: `${flow.flowId}#repeat`,
+      stepId: 'repeat',
+      sequence: 4,
+    };
+    load.mockResolvedValue(
+      storySnapshot([{ ...flow, steps: [...flow.steps, second] }]),
+    );
+    await tick(0);
+    await act(async () => hook.result.current.jumpToStep(first.sequence));
+    const firstCapability = hook.result.current.whatIfCapability;
+    if (firstCapability?.status !== 'eligible')
+      throw Error('Missing hypotheses');
+    const trigger = firstCapability.triggers[0]!;
+    let release!: () => void;
+    const simulate = vi.fn<typeof api.story.simulate>(async () => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return { evaluation: { trigger, breached: true, ruleOutcomes: [] } };
+    });
+    api.story.simulate = simulate;
+    act(() => {
+      void hook.result.current.selectWhatIfTrigger(trigger);
+    });
+    expect(hook.result.current.whatIfRequests.map(({ ref }) => ref)).toEqual([
+      first.ref,
+      second.ref,
+    ]);
+
+    const describeStep = api.story.step;
+    let releaseDetail!: () => void;
+    api.story.step = vi.fn(async (input) => {
+      await new Promise<void>((resolve) => {
+        releaseDetail = resolve;
+      });
+      return describeStep(input);
+    });
+    act(() => {
+      hook.result.current.resetSceneTrial();
+      hook.result.current.jumpToStep(second.sequence);
+    });
+    expect(hook.result.current.step?.ref).toBe(second.ref);
+    expect(hook.result.current.whatIfCapability).toBeUndefined();
+    await act(async () => hook.result.current.selectWhatIfTrigger(trigger));
+    await act(async () => release());
+    expect(hook.result.current.activeEvaluation).toBeUndefined();
+    expect(simulate).toHaveBeenCalledOnce();
+    await act(async () => releaseDetail());
+    expect(hook.result.current.whatIfCapability?.status).toBe('eligible');
+  });
+
   it('clears an open-ended interview when its snapshot is revised', async () => {
     const { hook, tick } = setup();
     const document = createDesktopFixture();
