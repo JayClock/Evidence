@@ -1,17 +1,13 @@
+import { useState, type KeyboardEvent } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentRef,
-  type KeyboardEvent,
-} from 'react';
-import {
+  Badge,
   Button,
+  Kbd,
+  SheetTitle,
+  httpMethodStyle,
   SelectField,
   SelectItem,
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
   Tabs,
   TabsContent,
   TabsList,
@@ -25,6 +21,7 @@ import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { NegativeCasesTable } from './NegativeCasesTable';
 import { ChainAddressBar } from './ChainAddressBar';
 import { ChainContextBar } from './ChainContextBar';
+import { ChainTargetSwitch } from './ChainTargetSwitch';
 import {
   ChainReadinessNotice,
   type ChainGuidance,
@@ -36,9 +33,10 @@ import { ChainStepSample } from './ChainStepSample';
 import { stepsThrough } from '../state/stepsThrough';
 import type { ChainRunReport } from '../state/useChainSession';
 import { ChainResponseDock } from './ChainResponseDock';
+import { ChainIoSplit } from './ChainIoSplit';
 
-const paneMinPx = 120;
-const handlePx = 3;
+const modeTrigger =
+  'h-9 shrink-0 whitespace-nowrap rounded-none px-1 text-xs data-[state=active]:font-semibold';
 
 function ForwardPane({
   chain,
@@ -48,6 +46,7 @@ function ForwardPane({
   onRetry,
   onDiagnostics,
   capturePaths,
+  onViewSample,
 }: {
   chain: ChainSession;
   step: ChainStep;
@@ -56,25 +55,9 @@ function ForwardPane({
   onRetry?: () => void;
   onDiagnostics?: (ref: string) => void;
   capturePaths?: Readonly<Record<string, string>>;
+  onViewSample?: () => void;
 }) {
   const [requestTab, setRequestTab] = useState<RequestTab>('body');
-  const [ratio, setRatio] = useState(45);
-  const group = useRef<ComponentRef<typeof ResizablePanelGroup>>(null);
-  const split = useRef<HTMLDivElement>(null);
-  const [minSize, setMinSize] = useState(0);
-  useLayoutEffect(() => {
-    const element = split.current;
-    if (!element) return;
-    // The panel primitive takes percentages, but its content needs a pixel floor.
-    const measure = () => {
-      const height = element.clientHeight - handlePx;
-      if (height > 0) setMinSize(Math.min(50, (paneMinPx / height) * 100));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
   return (
     <>
       <ChainAddressBar
@@ -83,63 +66,31 @@ function ForwardPane({
         entityLabel={entityLabel}
         onIdentity={() => setRequestTab('identity')}
       />
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-        <div
-          ref={split}
-          className="h-full min-w-0 overflow-hidden rounded-md border border-border"
-          style={{ minHeight: 2 * paneMinPx + handlePx + 2 }}
-        >
-          <ResizablePanelGroup
-            ref={group}
-            onLayout={([request]) => setRatio(request ?? 45)}
-            direction="vertical"
-            autoSaveId="evidence-chain-debug-vertical-v1"
-          >
-            <ResizablePanel
-              id="chain-request"
-              order={1}
-              defaultSize={45}
-              minSize={minSize}
-            >
-              <ChainRequestPane
-                chain={chain}
-                step={step}
-                entityLabel={entityLabel}
-                tab={requestTab}
-                onTabChange={setRequestTab}
-              />
-            </ResizablePanel>
-            <ResizableHandle
-              withHandle
-              aria-label="调整请求和响应面板高度"
-              aria-orientation="horizontal"
-              aria-valuetext={`请求 ${Math.round(ratio)}%，响应 ${100 - Math.round(ratio)}%`}
-              onDoubleClick={() => {
-                const request = Math.max(minSize, Math.min(100 - minSize, 45));
-                group.current?.setLayout([request, 100 - request]);
-              }}
-              style={{ height: handlePx }}
-            />
-            <ResizablePanel
-              id="chain-response"
-              order={2}
-              defaultSize={55}
-              minSize={minSize}
-            >
-              <ChainResponseDock
-                receipt={step.receipt}
-                busy={chain.busy}
-                report={report}
-                onLocate={chain.focusStep}
-                capturePaths={capturePaths}
-                onCapture={() => chain.focusStep(step.ref, step.entityId)}
-                onRetry={onRetry}
-                onDiagnostics={onDiagnostics}
-              />
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        </div>
-      </div>
+      <ChainIoSplit
+        request={
+          <ChainRequestPane
+            chain={chain}
+            step={step}
+            entityLabel={entityLabel}
+            tab={requestTab}
+            onTabChange={setRequestTab}
+          />
+        }
+        response={
+          <ChainResponseDock
+            receipt={step.receipt}
+            busy={chain.busy}
+            localSimulation={chain.target.mode === 'stub'}
+            onViewSample={onViewSample}
+            report={report}
+            onLocate={chain.focusStep}
+            capturePaths={capturePaths}
+            onCapture={() => chain.focusStep(step.ref, step.entityId)}
+            onRetry={onRetry}
+            onDiagnostics={onDiagnostics}
+          />
+        }
+      />
     </>
   );
 }
@@ -295,265 +246,294 @@ export function ChainStepDrawer({
     <section
       aria-label="链式联调"
       onKeyDown={onKeyDown}
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-x-hidden p-3 text-xs"
+      className="flex min-h-0 min-w-0 flex-1 flex-col text-xs"
     >
-      <ChainContextBar
-        chain={chain}
-        flows={domain ? undefined : analysis?.storyFlows}
-        readiness={analysis?.storyReadiness}
-        flowId={flowId}
-        chooseFlow={chooseFlow}
-      />
-      <div className="flex flex-wrap items-center gap-1.5">
-        {!!targets.length && (
-          <SelectField
-            size="xs"
-            aria-label="联调步骤"
-            value={index < 0 ? '' : String(index)}
-            className="min-w-0 flex-1"
-            onValueChange={(value) => {
-              const next = targets[Number(value)];
-              if (next) selectStep(next);
-            }}
-          >
-            {targets.map((item, position) => (
-              <SelectItem key={item.sequence} value={String(position)}>
-                {position + 1}. {entityLabel(item.entityId)}
-              </SelectItem>
-            ))}
-          </SelectField>
-        )}
-        {onOpenCentralContract && (
+      <header className="flex min-h-[46px] shrink-0 items-center gap-2 border-b border-border px-4 pr-12">
+        <SheetTitle className="shrink-0 text-sm font-semibold">
+          链式联调
+        </SheetTitle>
+        <ChainTargetSwitch chain={chain} />
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          className="ml-auto shrink-0 font-semibold text-primary"
+          title="重置会话（不会回滚真实后端数据）"
+          disabled={!chain.snapshot || chain.busy}
+          onClick={chain.reset}
+        >
+          重置会话
+        </Button>
+      </header>
+      <Tabs
+        value={mode}
+        onValueChange={(value) => {
+          if (value === 'positive' || value === 'negative') onModeChange(value);
+        }}
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-[15px] py-3"
+      >
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+          <ChainContextBar
+            flows={domain ? undefined : analysis?.storyFlows}
+            readiness={analysis?.storyReadiness}
+            flowId={flowId}
+            chooseFlow={chooseFlow}
+          />
+          {!!targets.length && (
+            <SelectField
+              aria-label="联调步骤"
+              value={index < 0 ? '' : String(index)}
+              className="h-control-md min-w-24 flex-[1.25] border-border shadow-xs"
+              onValueChange={(value) => {
+                const next = targets[Number(value)];
+                if (next) selectStep(next);
+              }}
+            >
+              {targets.map((item, position) => (
+                <SelectItem key={item.sequence} value={String(position)}>
+                  {String(position + 1).padStart(2, '0')} ·{' '}
+                  {entityLabel(item.entityId)}
+                </SelectItem>
+              ))}
+            </SelectField>
+          )}
+          {onOpenCentralContract && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="ml-auto shrink-0 font-semibold text-primary"
+              onClick={onOpenCentralContract}
+            >
+              查看中央契约 ↗
+            </Button>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-2.5 overflow-x-auto border-b border-border">
           <Button
             type="button"
-            size="xs"
             variant="ghost"
-            onClick={onOpenCentralContract}
-          >
-            查看中央契约 ↗
-          </Button>
-        )}
-        {mode !== 'sample' && (
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            disabled={!routeId}
+            aria-pressed={mode === 'sample'}
+            className="h-9 shrink-0 rounded-none border-b-2 border-transparent px-1 text-xs text-muted-foreground aria-pressed:border-primary aria-pressed:font-semibold aria-pressed:text-primary"
+            disabled={!routeId && mode !== 'sample'}
             onClick={() => onModeChange('sample')}
           >
-            契约示例
+            请求与响应
           </Button>
-        )}
-      </div>
-      {mode !== 'sample' &&
-        (chain.error ||
-          deliveryError ||
-          chain.report?.stop?.kind === 'error') && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(chain.error || deliveryError) && (
-              <p role="alert" className="wrap-anywhere text-destructive">
-                {chain.error || deliveryError}
-              </p>
-            )}
-            {(chain.error || chain.report?.stop?.kind === 'error') && (
-              <Button
-                size="xs"
-                variant="outline"
-                disabled={chain.busy}
-                onClick={chain.reconnect}
-              >
-                重新连接
-              </Button>
-            )}
-          </div>
-        )}
-      {mode !== 'sample' && chain.busy && !chain.snapshot && (
-        <p role="status" className="text-muted-foreground">
-          正在启动联调会话…
-        </p>
-      )}
-      {mode !== 'sample' && analysis && status && (
-        <p
-          role="status"
-          className="shrink-0 rounded-md bg-surface px-2 py-1.5 text-muted-foreground"
-        >
-          {status}
-        </p>
-      )}
-      {mode !== 'sample' && chain.target.mode === 'backend' && (
-        <p className="wrap-anywhere text-warning">
-          实际目标 {chain.target.baseUrl}（含已配置的上下文映射）。
-          {step &&
-            (mode === 'positive'
-              ? `本次最多涉及 ${stepsThrough(
-                  chain.snapshot?.steps ?? [],
-                  step.ref,
-                )
-                  .map(({ method, path }) => `${method} ${path}`)
-                  .join(' → ')}。`
-              : `反例将独立重放 ${step.method} ${step.path} 所需的前置请求。`)}
-          运行与重跑可能写入测试后端。切换环境或重置不会回滚。
-        </p>
-      )}
-      {mode === 'sample' ? (
-        target && routeId ? (
-          <ChainStepSample
-            target={{
-              mode: 'sample',
-              stepRef: target.ref,
-              sequence: target.sequence,
-              routeId,
-            }}
-            revision={revision}
-            flowId={flowId}
-            analysis={analysis}
-            onOpenPositive={() => onModeChange('positive')}
-          />
-        ) : (
-          <div className="min-h-0 flex-1 overflow-auto">
-            <p role="status">此步暂无可用契约示例。</p>
-            <Button size="xs" onClick={() => onModeChange('positive')}>
-              正向联调
-            </Button>
-          </div>
-        )
-      ) : (
-        <Tabs
-          value={mode}
-          onValueChange={(value) => {
-            if (value === 'positive' || value === 'negative')
-              onModeChange(value);
-          }}
-          className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
-        >
           <TabsList
             variant="underline"
             aria-label="联调用例"
-            className="w-full overflow-x-auto"
+            className="gap-2.5 border-0"
           >
-            <TabsTrigger value="positive">正向联调</TabsTrigger>
-            <TabsTrigger value="negative">
+            <TabsTrigger value="positive" className={modeTrigger}>
+              正向联调
+            </TabsTrigger>
+            <TabsTrigger value="negative" className={modeTrigger}>
               负向用例{step ? ` (${cases.length})` : ''}
             </TabsTrigger>
           </TabsList>
-          <TabsContent
-            value="positive"
-            className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
+        </div>
+        {mode !== 'sample' &&
+          (chain.error ||
+            deliveryError ||
+            chain.report?.stop?.kind === 'error') && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(chain.error || deliveryError) && (
+                <p role="alert" className="wrap-anywhere text-destructive">
+                  {chain.error || deliveryError}
+                </p>
+              )}
+              {(chain.error || chain.report?.stop?.kind === 'error') && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={chain.busy}
+                  onClick={chain.reconnect}
+                >
+                  重新连接
+                </Button>
+              )}
+            </div>
+          )}
+        {mode !== 'sample' && chain.busy && !chain.snapshot && (
+          <p role="status" className="text-muted-foreground">
+            正在启动联调会话…
+          </p>
+        )}
+        {mode !== 'sample' && analysis && status && (
+          <p
+            role="status"
+            className="shrink-0 rounded-md bg-surface px-2 py-1.5 text-muted-foreground"
           >
-            {step ? (
-              <ForwardPane
-                key={JSON.stringify([flowId, chain.resetVersion])}
-                chain={chain}
-                step={step}
-                entityLabel={entityLabel}
-                report={report}
-                capturePaths={compiled?.captures}
-                onRetry={retry}
-                onDiagnostics={onDiagnostics}
-              />
-            ) : (
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                {analysis ? (
-                  <ChainReadinessNotice
-                    kind={readinessKind}
-                    flowId={flowId}
-                    hasStories={analysis.storyFlows.length > 0}
-                    guidance={guidance}
-                  />
-                ) : (
-                  <p className="text-muted-foreground">
-                    等待当前模型的交付预览…
-                  </p>
-                )}
-                {report && (
-                  <ChainResponseDock
-                    report={report}
-                    fill={false}
-                    onLocate={chain.focusStep}
-                    onDiagnostics={onDiagnostics}
-                  />
-                )}
-              </div>
-            )}
-          </TabsContent>
-          <TabsContent
-            value="negative"
-            className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto"
-          >
-            {step ? (
-              <>
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold">{step.method}</span>
-                  <code className="wrap-anywhere">{step.path}</code>
-                </div>
-                <NegativeCasesTable
-                  key={JSON.stringify([
-                    flowId,
-                    targetKey,
-                    openingVersion,
-                    chain.resetVersion,
-                    chain.target,
-                  ])}
-                  cases={cases}
-                  initialCaseId={
-                    opening?.mode === 'negative' && opening.stepRef === step.ref
-                      ? opening.caseId
-                      : undefined
+            {status}
+          </p>
+        )}
+        {mode !== 'sample' && chain.target.mode === 'backend' && (
+          <p className="wrap-anywhere text-warning">
+            实际目标 {chain.target.baseUrl}（含已配置的上下文映射）。
+            {step &&
+              (mode === 'positive'
+                ? `本次最多涉及 ${stepsThrough(
+                    chain.snapshot?.steps ?? [],
+                    step.ref,
+                  )
+                    .map(({ method, path }) => `${method} ${path}`)
+                    .join(' → ')}。`
+                : `反例将独立重放 ${step.method} ${step.path} 所需的前置请求。`)}
+            运行与重跑可能写入测试后端。切换环境或重置不会回滚。
+          </p>
+        )}
+        {mode === 'sample' ? (
+          target && routeId ? (
+            <ChainStepSample
+              target={{
+                mode: 'sample',
+                stepRef: target.ref,
+                sequence: target.sequence,
+                routeId,
+              }}
+              revision={revision}
+              flowId={flowId}
+              analysis={analysis}
+              onOpenPositive={() => onModeChange('positive')}
+            />
+          ) : (
+            <div className="min-h-0 flex-1 overflow-auto">
+              <p role="status">此步暂无可用契约示例。</p>
+              <Button size="xs" onClick={() => onModeChange('positive')}>
+                正向联调
+              </Button>
+            </div>
+          )
+        ) : (
+          <>
+            <TabsContent
+              value="positive"
+              className="flex min-w-0 flex-1 flex-col gap-2.5"
+            >
+              {step ? (
+                <ForwardPane
+                  key={JSON.stringify([flowId, chain.resetVersion])}
+                  chain={chain}
+                  step={step}
+                  entityLabel={entityLabel}
+                  report={report}
+                  capturePaths={compiled?.captures}
+                  onRetry={retry}
+                  onDiagnostics={onDiagnostics}
+                  onViewSample={
+                    routeId ? () => onModeChange('sample') : undefined
                   }
-                  receipts={chain.snapshot?.caseReceipts}
-                  busy={chain.busy}
-                  onRun={(ids, onResult) =>
-                    chain.invoke(
-                      ids.map((caseId) => ({ stepRef: step.ref, caseId })),
-                      ({ caseId }, receipt) => {
-                        if (caseId) onResult(caseId, receipt);
-                      },
-                    )
-                  }
-                  renderReceipt={(receipt) => (
-                    <ChainResponseDock receipt={receipt} fill={false} />
-                  )}
                 />
-              </>
-            ) : (
-              <p className="text-muted-foreground">
-                当前步骤暂无可运行的负向用例。
-              </p>
-            )}
-          </TabsContent>
-        </Tabs>
-      )}
-      <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border pt-2">
+              ) : (
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                  {analysis ? (
+                    <ChainReadinessNotice
+                      kind={readinessKind}
+                      flowId={flowId}
+                      hasStories={analysis.storyFlows.length > 0}
+                      guidance={guidance}
+                    />
+                  ) : (
+                    <p className="text-muted-foreground">
+                      等待当前模型的交付预览…
+                    </p>
+                  )}
+                  {report && (
+                    <ChainResponseDock
+                      report={report}
+                      fill={false}
+                      onLocate={chain.focusStep}
+                      onDiagnostics={onDiagnostics}
+                    />
+                  )}
+                </div>
+              )}
+            </TabsContent>
+            <TabsContent
+              value="negative"
+              className="flex min-w-0 flex-1 flex-col gap-2.5"
+            >
+              {step ? (
+                <>
+                  <div className="flex min-h-9 items-center gap-2 rounded-md border border-border bg-background px-2.5">
+                    <Badge style={httpMethodStyle(step.method)}>
+                      {step.method}
+                    </Badge>
+                    <code className="wrap-anywhere">{step.path}</code>
+                  </div>
+                  <NegativeCasesTable
+                    key={JSON.stringify([
+                      flowId,
+                      targetKey,
+                      openingVersion,
+                      chain.resetVersion,
+                      chain.target,
+                    ])}
+                    cases={cases}
+                    initialCaseId={
+                      opening?.mode === 'negative' &&
+                      opening.stepRef === step.ref
+                        ? opening.caseId
+                        : undefined
+                    }
+                    receipts={chain.snapshot?.caseReceipts}
+                    busy={chain.busy}
+                    onRun={(ids, onResult) =>
+                      chain.invoke(
+                        ids.map((caseId) => ({ stepRef: step.ref, caseId })),
+                        ({ caseId }, receipt) => {
+                          if (caseId) onResult(caseId, receipt);
+                        },
+                      )
+                    }
+                    renderReceipt={(receipt) => (
+                      <ChainResponseDock receipt={receipt} fill={false} />
+                    )}
+                  />
+                </>
+              ) : (
+                <p className="text-muted-foreground">
+                  当前步骤暂无可运行的负向用例。
+                </p>
+              )}
+            </TabsContent>
+          </>
+        )}
+      </Tabs>
+      <footer className="flex min-h-[43px] shrink-0 flex-wrap items-center gap-x-2 border-t border-border px-[14px] py-1 text-muted-foreground">
+        {mode === 'positive' && (
+          <span className="flex items-center gap-1">
+            <Kbd>⌘ / Ctrl + Enter</Kbd> 运行至此
+          </span>
+        )}
         <Button
-          size="xs"
-          variant="outline"
+          size="sm"
+          variant="ghost"
+          className="ml-auto text-muted-foreground"
           disabled={index <= 0}
           onClick={() => {
             const previous = targets[index - 1];
             if (previous) selectStep(previous);
           }}
         >
-          上一步
+          <ChevronLeft aria-hidden="true" /> 上一步
         </Button>
         <span aria-live="polite" className="tabular-nums">
           {index < 0 ? '未选择步骤' : `${index + 1} / ${targets.length}`}
         </span>
         <Button
-          size="xs"
-          variant="outline"
+          size="sm"
+          variant="ghost"
+          className="text-muted-foreground"
           disabled={index < 0 || index >= targets.length - 1}
           onClick={() => {
             const next = targets[index + 1];
             if (next) selectStep(next);
           }}
         >
-          下一步
+          下一步 <ChevronRight aria-hidden="true" />
         </Button>
-        {mode === 'positive' && (
-          <span className="ml-auto text-muted-foreground">
-            ⌘ / Ctrl + Enter 运行 · Esc 关闭
-          </span>
-        )}
       </footer>
     </section>
   );

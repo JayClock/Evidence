@@ -1049,22 +1049,28 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    await openChainWorkbench();
-    await waitFor(() =>
-      expect(
-        container.querySelector('[data-chain-status="ready"]'),
-      ).toBeVisible(),
+    const drawer = await openChainWorkbench();
+    chooseOption(
+      drawer.getByRole('combobox', { name: '联调步骤' }),
+      /交付请求/,
     );
     const canvas = within(
       container.querySelector<HTMLElement>('[data-region="canvas-viewport"]')!,
     );
-    fireEvent.click(canvas.getByRole('button', { name: '查看联调' }));
+    const node = await canvas.findByRole('button', {
+      name: '交付请求（履约请求）',
+    });
+    const card = node.closest<HTMLElement>('[data-node-id]')!;
+    const openStep = await within(card.parentElement!).findByRole('button', {
+      name: '查看联调',
+    });
+    expect(card).toHaveAttribute('data-chain-status', 'ready');
+    fireEvent.click(openStep);
     expect(api.chainDebug.invoke).not.toHaveBeenCalled();
     expect(
       screen.getByRole('complementary', { name: '伴随四色图' }),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: /导出 \.bru/ })).toBeNull();
-    const drawer = await openChainWorkbench();
     fireEvent.click(await drawer.findByRole('button', { name: '▶ 运行' }));
     expect(await drawer.findByText('201 · 5 ms')).toBeVisible();
     const divider = drawer.getByRole('separator', {
@@ -1142,10 +1148,10 @@ describe('EditorScreen', () => {
       storyStage.getByRole('region', { name: '字段契约与来源锁' }),
     );
     expect(fields.getByText('quantity').closest('tr')).toHaveTextContent(
-      '必填',
+      '请求传入',
     );
     expect(fields.getByText('total').closest('tr')).toHaveTextContent(
-      '服务端派生',
+      '规则计算',
     );
     fireEvent.click(screen.getByRole('radio', { name: '业务视角' }));
     await waitFor(() =>

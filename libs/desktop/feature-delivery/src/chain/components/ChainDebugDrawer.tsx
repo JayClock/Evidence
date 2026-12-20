@@ -3,7 +3,6 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
-  SheetTitle,
 } from '@evidence/desktop-ui-kit';
 
 export function ChainDebugDrawer({
@@ -34,13 +33,10 @@ export function ChainDebugDrawer({
         }}
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        <SheetTitle className="border-b border-border px-4 py-3 text-sm">
-          链式联调
-        </SheetTitle>
         <SheetDescription className="sr-only">
           查看契约示例及运行当前步骤的正向和负向用例
         </SheetDescription>
-        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+        {children}
       </SheetContent>
     </Sheet>
   );

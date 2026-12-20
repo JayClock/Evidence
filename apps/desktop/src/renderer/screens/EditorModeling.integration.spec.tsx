@@ -206,11 +206,12 @@ it('traces a derived receipt amount through the contract and leaves it out of th
   await waitFor(() => expect(sampleTrigger).toBeEnabled());
   fireEvent.click(sampleTrigger);
   const example = await screen.findByRole('region', { name: '请求与响应示例' });
-  const request = within(example).getByRole('heading', {
-    name: '请求体',
-  }).parentElement;
-  expect(request?.querySelector('pre')).toBeInTheDocument();
-  expect(request).not.toHaveTextContent('total_amount_minor');
+  const request = within(example).getByLabelText('请求体 JSON');
+  expect(JSON.parse(request.textContent ?? '')).toEqual({
+    sku: 'cotton-01',
+    quantity: 3,
+    unit_price_minor: 1500,
+  });
   fireEvent.click(
     within(screen.getByRole('dialog', { name: '链式联调' })).getByRole(
       'button',
@@ -267,8 +268,11 @@ it('locks a derived request field from the central contract and supports undo', 
   );
   render(<EditorScreen rootPath="/models/procurement" />);
   await readyCanvas();
-  await selectCanvasFlow();
-  fireEvent.click(screen.getByRole('button', { name: '步骤 2' }));
+  const navigation = await selectCanvasFlow();
+  const steps = within(
+    navigation.getByRole('region', { name: '当前流程步骤' }),
+  );
+  fireEvent.click(steps.getByRole('button', { name: /交付请求/ }));
   fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
   const contract = within(
     await screen.findByRole('region', { name: '字段契约与来源锁' }),

@@ -10,10 +10,38 @@ const json = (value: unknown) => JSON.stringify(value, null, 2) ?? '—';
 export const displayValue = (value: unknown) =>
   typeof value === 'string' ? value : json(value);
 
-export function ChainJson({ value }: { value: unknown }) {
+export function ChainJson({
+  value,
+  label,
+}: {
+  value: unknown;
+  label?: string;
+}) {
+  // Match JSON tokens on the serialized text so selecting the code preserves the exact payload.
+  const tokens = json(value).split(
+    /("(?:[^"\\]|\\.)*"(?:[ \t]*(?=:))?|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b(?:true|false|null)\b)/g,
+  );
   return (
-    <pre className="min-w-0 rounded-md bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap wrap-anywhere">
-      {json(value)}
+    <pre
+      aria-label={label}
+      tabIndex={0}
+      className="min-h-full min-w-0 rounded-md bg-code-surface p-4 font-mono text-[11px] leading-[1.9] whitespace-pre-wrap wrap-anywhere text-code-foreground"
+    >
+      <code>
+        {tokens.map((token, index) => {
+          if (index % 2 === 0) return token;
+          const color = token.startsWith('"')
+            ? tokens[index + 1]?.startsWith(':')
+              ? 'text-code-key'
+              : 'text-code-string'
+            : 'text-code-literal';
+          return (
+            <span key={index} className={color}>
+              {token}
+            </span>
+          );
+        })}
+      </code>
     </pre>
   );
 }
@@ -32,7 +60,7 @@ export function ChainCopy({
       type="button"
       size="xs"
       variant="ghost"
-      className="shrink-0"
+      className="shrink-0 font-semibold text-primary"
       aria-label={label}
       title={label}
       disabled={value === undefined || value === ''}
@@ -47,7 +75,8 @@ export function ChainCopy({
         }
       }}
     >
-      <Copy aria-hidden="true" className="size-3" />
+      <Copy aria-hidden="true" className="size-3.5" />
+      <span className="hidden min-[460px]:inline">复制</span>
     </Button>
   );
 }

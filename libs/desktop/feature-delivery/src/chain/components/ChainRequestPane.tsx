@@ -48,8 +48,12 @@ export function ChainRequestPane({
       onValueChange={(value) => onTabChange(value as RequestTab)}
       className="flex h-full min-w-0 flex-col bg-surface"
     >
-      <div className="flex min-w-0 shrink-0 items-center justify-between gap-1 border-b border-border px-1">
-        <TabsList variant="underline" aria-label="请求" className="border-b-0">
+      <div className="flex min-w-0 shrink-0 items-center justify-between gap-1 border-b border-border bg-background px-2.5">
+        <TabsList
+          variant="underline"
+          aria-label="请求"
+          className="min-w-0 gap-2 overflow-x-auto border-b-0 [&>[role=tab]]:h-[35px] [&>[role=tab]]:shrink-0 [&>[role=tab]]:px-1 [&>[role=tab]]:text-xs [&>[data-state=active]]:font-semibold"
+        >
           <TabsTrigger value="body">
             {pathOnly ? '路径与参数' : '请求体'}
           </TabsTrigger>
@@ -66,7 +70,7 @@ export function ChainRequestPane({
       </div>
       <TabsContent
         value="body"
-        className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2.5"
       >
         {pathOnly ? (
           <div className="grid gap-1.5">
@@ -78,12 +82,12 @@ export function ChainRequestPane({
         ) : body === undefined ? (
           <p className="text-muted-foreground">此请求没有请求体。</p>
         ) : (
-          <ChainJson value={body} />
+          <ChainJson value={body} label="请求体 JSON" />
         )}
       </TabsContent>
       <TabsContent
         value="variables"
-        className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2.5"
       >
         {variables.length === 0 ? (
           <p className="text-muted-foreground">此请求不依赖变量。</p>
@@ -132,7 +136,7 @@ export function ChainRequestPane({
       </TabsContent>
       <TabsContent
         value="identity"
-        className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2.5"
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground">调用身份</span>

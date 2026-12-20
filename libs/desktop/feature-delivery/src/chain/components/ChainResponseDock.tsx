@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -153,11 +154,13 @@ function RunReceipts({
   );
 }
 
-const pane = 'min-h-0 min-w-0 flex-1 overflow-y-auto p-2';
+const pane = 'min-h-0 min-w-0 flex-1 overflow-y-auto p-2.5';
 
 export function ChainResponseDock({
   receipt,
   busy = false,
+  localSimulation,
+  onViewSample,
   fill = true,
   report,
   onLocate,
@@ -168,6 +171,8 @@ export function ChainResponseDock({
 }: {
   receipt?: CallReceipt;
   busy?: boolean;
+  localSimulation?: boolean;
+  onViewSample?: () => void;
   fill?: boolean;
   report?: ChainRunReport;
   onLocate?: (ref: string, entityId: string) => void;
@@ -195,11 +200,11 @@ export function ChainResponseDock({
   const captures = Object.entries(receipt?.captures ?? {});
   return (
     <Tabs
-      value={!report && tab === 'receipts' ? 'body' : tab}
+      value={tab}
       onValueChange={(tab) => setSelection({ stopId, tab })}
       className={cn('flex min-w-0 flex-col bg-surface', fill && 'h-full')}
     >
-      <div className="flex min-w-0 shrink-0 items-center justify-between gap-1 border-b border-border px-2 py-1">
+      <div className="flex min-w-0 shrink-0 items-center min-h-[34px] flex-wrap justify-between gap-x-2.5 border-b border-border px-2.5 py-1">
         <div
           role="status"
           className="flex min-w-0 flex-wrap items-center gap-1"
@@ -235,41 +240,71 @@ export function ChainResponseDock({
             </span>
           )}
         </div>
-        {tab === 'body' && (
-          <ChainCopy label="复制响应体" value={receipt?.body} />
+        {localSimulation && (
+          <span className="ml-auto text-muted-foreground">
+            本地模拟 · 内置 Stub
+          </span>
         )}
       </div>
-      <TabsList variant="underline" aria-label="响应" className="px-1">
-        <TabsTrigger value="body">响应体</TabsTrigger>
-        <TabsTrigger value="assertions">
-          断言与漂移
-          {receipt && (
-            <Badge
-              variant={
-                failures || !receipt.passed
-                  ? 'destructive'
-                  : drift.length
-                    ? 'warning'
-                    : 'outline'
-              }
-            >
-              {assertions.length - failures}/{assertions.length}
-            </Badge>
+      <div className="flex min-w-0 shrink-0 items-center justify-between gap-1 border-b border-border bg-background px-2.5">
+        <TabsList
+          variant="underline"
+          aria-label="响应"
+          className="min-w-0 gap-2 overflow-x-auto border-0 [&>[role=tab]]:h-[35px] [&>[role=tab]]:shrink-0 [&>[role=tab]]:px-1 [&>[role=tab]]:text-xs [&>[data-state=active]]:font-semibold"
+        >
+          <TabsTrigger value="body">响应体</TabsTrigger>
+          <TabsTrigger value="assertions">
+            断言与漂移
+            {receipt && (
+              <Badge
+                variant={
+                  failures || !receipt.passed
+                    ? 'destructive'
+                    : drift.length
+                      ? 'warning'
+                      : 'outline'
+                }
+              >
+                {assertions.length - failures}/{assertions.length}
+              </Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="captures">
+            捕获变量{captures.length ? ` (${captures.length})` : ''}
+          </TabsTrigger>
+          {(report || onLocate) && (
+            <TabsTrigger value="receipts">步骤回执</TabsTrigger>
           )}
-        </TabsTrigger>
-        <TabsTrigger value="captures">
-          捕获变量{captures.length ? ` (${captures.length})` : ''}
-        </TabsTrigger>
-        {report && <TabsTrigger value="receipts">步骤回执</TabsTrigger>}
-      </TabsList>
+        </TabsList>
+        {tab === 'body' && receipt && (
+          <ChainCopy label="复制响应体" value={receipt.body} />
+        )}
+      </div>
       <TabsContent value="body" className={pane}>
         {receipt && receipt.body !== undefined ? (
-          <ChainJson value={receipt.body} />
+          <ChainJson value={receipt.body} label="响应体 JSON" />
         ) : (
-          <p className="text-muted-foreground">
-            {receipt?.failureDetails ??
-              (receipt ? '没有响应体。' : '运行后在此查看响应。')}
-          </p>
+          <div className="flex flex-col items-center gap-2 px-2 py-4 text-center text-muted-foreground">
+            <p
+              className={cn(
+                'wrap-anywhere',
+                receipt?.failureDetails && 'text-destructive',
+              )}
+            >
+              {receipt?.failureDetails ??
+                (receipt ? '没有响应体。' : '运行后，在此查看响应和断言。')}
+            </p>
+            {!receipt && !busy && onViewSample && (
+              <Button
+                size="xs"
+                variant="ghost"
+                className="font-semibold text-primary"
+                onClick={onViewSample}
+              >
+                查看契约示例 <ArrowRight aria-hidden="true" />
+              </Button>
+            )}
+          </div>
         )}
       </TabsContent>
       <TabsContent value="assertions" className={pane}>
@@ -333,15 +368,19 @@ export function ChainResponseDock({
           <p className="text-muted-foreground">暂无捕获变量。</p>
         )}
       </TabsContent>
-      {report && (
+      {(report || onLocate) && (
         <TabsContent value="receipts" className={pane}>
-          <RunReceipts
-            key={`${report.id}:${report.stop?.stepRef ?? ''}`}
-            report={report}
-            onLocate={onLocate}
-            onRetry={onRetry}
-            onDiagnostics={onDiagnostics}
-          />
+          {report ? (
+            <RunReceipts
+              key={`${report.id}:${report.stop?.stepRef ?? ''}`}
+              report={report}
+              onLocate={onLocate}
+              onRetry={onRetry}
+              onDiagnostics={onDiagnostics}
+            />
+          ) : (
+            <p className="text-muted-foreground">运行后，在此查看步骤回执。</p>
+          )}
         </TabsContent>
       )}
     </Tabs>

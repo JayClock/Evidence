@@ -71,22 +71,18 @@ export function ChainTargetSwitch({
         ref={trigger}
         type="button"
         size="xs"
-        variant="outline"
+        variant="ghost"
         aria-haspopup="dialog"
         aria-label={`配置联调环境：${label}`}
-        className="min-w-0 max-w-36"
+        className="min-w-0 max-w-60 bg-accent text-xs text-primary"
         title={label}
         onClick={open}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            'size-1.5 shrink-0 rounded-full',
-            backend ? 'bg-warning' : 'bg-success',
-          )}
-        />
         <span className="truncate">{label}</span>
-        <ChevronDown aria-hidden="true" className="size-3" />
+        <span className="shrink-0 text-muted-foreground">
+          · {backend ? '测试后端' : '本地模拟'}
+        </span>
+        <ChevronDown aria-hidden="true" className="size-3 shrink-0" />
       </Button>
       <dialog
         ref={dialog}
