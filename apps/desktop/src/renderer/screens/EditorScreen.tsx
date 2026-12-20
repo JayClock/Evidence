@@ -199,6 +199,7 @@ const EditorWorkspace = ({
   };
   const [triageFilter, setTriageFilter] = useState<TriageFilter>('all');
   const [reviewList, setReviewList] = useState<{ flowId?: string }>();
+  const openTriageInbox = () => setReviewList({});
   const [discussionJump, setDiscussionJump] = useState<{
     item: TriageItem;
     afterNonce?: number;
@@ -1052,6 +1053,18 @@ const EditorWorkspace = ({
           ({ flowId }) => flowId === diagnosticFocus.flowId,
         )?.flowTitle
       : undefined);
+  const readingStory = surfaces.stageView.kind === 'story' && !!activeStory;
+  const openComments =
+    readingStory &&
+    story.projection?.flowId === selectedFlowId &&
+    story.projection?.source === 'authored' &&
+    !story.stale &&
+    !story.loading
+      ? () => setCommentListOpen(true)
+      : undefined;
+  const openNextTriage = nextInInbox
+    ? () => openTriageItem(nextInInbox)
+    : undefined;
   const { showDeliveryWorkspace } = surfaces;
   const openDeliveryArtifact = useCallback(
     (tab: DeliveryTab) => {
@@ -1079,9 +1092,9 @@ const EditorWorkspace = ({
       checkAgain,
       checking,
       openDeliveryArtifact,
-      openNextTriage: nextInInbox
-        ? () => openTriageItem(nextInInbox)
-        : undefined,
+      openTriageInbox,
+      openComments,
+      openNextTriage,
       openChainDebug: externalConflict ? undefined : openChainDebug,
       searchFlows: () => {
         layout.openSidebar();
@@ -1386,11 +1399,9 @@ ${intent.prompt}`,
               triageControls={{
                 filter: triageFilter,
                 onFilter: setTriageFilter,
-                onList: () => setReviewList({}),
+                onList: openTriageInbox,
                 onDiscuss: discussTriage,
-                onNext: nextInInbox
-                  ? () => openTriageItem(nextInInbox)
-                  : undefined,
+                onNext: openNextTriage,
               }}
               activeStep={surfaces.activeFlowStep}
               onAskStep={
@@ -1910,7 +1921,10 @@ ${intent.prompt}`,
                         {
                           label: '修改意见',
                           icon: MessageSquare,
-                          run: () => setCommentListOpen(true),
+                          unavailable: openComments
+                            ? undefined
+                            : '当前故事没有可审阅的意见清单。',
+                          run: () => openComments?.(),
                         },
                         {
                           label: '双例同屏对照',

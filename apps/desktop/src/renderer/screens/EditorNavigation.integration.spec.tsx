@@ -265,6 +265,32 @@ describe('EditorScreen stage navigation', () => {
     const inbox = within(rail.getByRole('region', { name: '待确认收件箱' }));
     const review = within(screen.getByRole('region', { name: '业务故事' }));
     await review.findByText(/本故事待确认 1 项/);
+    const commandTrigger = top.getByRole('button', { name: '打开快速命令' });
+    commandTrigger.focus();
+    fireEvent.click(commandTrigger);
+    const palette = within(
+      await screen.findByRole('dialog', { name: '快速命令' }),
+    );
+    expect(
+      palette.getByRole('option', { name: /处理下一项待确认/ }),
+    ).not.toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(
+      palette.getByRole('option', { name: '待确认收件箱 · 口径与争议' }),
+    );
+    const allReviews = await screen.findByRole('dialog', {
+      name: '审阅收件箱',
+    });
+    expect(allReviews).toHaveTextContent('签署即生效');
+    expect(allReviews).toHaveTextContent(model.disputes[0]!.title);
+    expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
+    await waitFor(() =>
+      expect(allReviews).toContainElement(
+        document.activeElement as HTMLElement,
+      ),
+    );
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(commandTrigger).toHaveFocus());
+
     fireEvent.click(top.getByRole('button', { name: '待确认 1' }));
     const assumption = (
       await review.findByRole('heading', { name: '签署即生效' })

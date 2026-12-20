@@ -2,6 +2,7 @@ import {
   Activity,
   GitBranch,
   Inbox,
+  MessageSquare,
   Network,
   Redo2,
   RefreshCw,
@@ -87,6 +88,8 @@ export interface CommandHandlers {
   redo: () => void;
   openLedger: () => void;
   openChainDebug?: () => void;
+  openTriageInbox?: () => void;
+  openComments?: () => void;
   openNextTriage?: () => void;
   toggleCanvasLens: () => void;
   toggleSidebar: () => void;
@@ -176,6 +179,24 @@ export const buildCommands = (
       keywords: ['chain', 'debug', 'Bruno'],
       disabled: !handlers.openChainDebug,
       perform: () => handlers.openChainDebug?.(),
+    },
+    {
+      id: 'triage.inbox',
+      title: '待确认收件箱 · 口径与争议',
+      category: 'view',
+      icon: Inbox,
+      keywords: ['review inbox', '待确认清单', '审阅收件箱', '假设'],
+      disabled: !handlers.openTriageInbox,
+      perform: () => handlers.openTriageInbox?.(),
+    },
+    {
+      id: 'story.comments',
+      title: '修改意见',
+      category: 'view',
+      icon: MessageSquare,
+      keywords: ['comments', 'feedback', '意见清单', '审阅意见'],
+      disabled: !handlers.openComments,
+      perform: () => handlers.openComments?.(),
     },
     {
       id: 'triage.next',

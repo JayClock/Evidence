@@ -2367,6 +2367,30 @@ describe('EditorScreen sensors', () => {
     );
   });
 
+  it('opens the current story comments from quick commands and returns focus on close', async () => {
+    readyProject(createDesktopStoryFixture());
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    await screen.findByRole('heading', { name: '采购履约流', level: 1 });
+    const trigger = screen.getByRole('button', { name: '打开快速命令' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const input = await screen.findByLabelText('搜索命令或业务对象');
+    fireEvent.change(input, { target: { value: '修改意见' } });
+    const option = await screen.findByRole('option', { name: '修改意见' });
+    await waitFor(() =>
+      expect(option).toHaveAttribute('aria-disabled', 'false'),
+    );
+    fireEvent.keyDown(input, { key: 'Enter' });
+    const comments = await screen.findByRole('dialog', { name: '修改意见' });
+    expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
+    await waitFor(() =>
+      expect(comments).toContainElement(document.activeElement as HTMLElement),
+    );
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
   it('hands the palette focus to delivery and restores the original trigger', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
