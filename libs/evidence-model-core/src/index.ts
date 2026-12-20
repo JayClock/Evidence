@@ -100,7 +100,11 @@ export {
   collectStepSupportingContext,
   type StepSupportingContext,
 } from './story/storyNarrationContext.js';
-export { businessTextValue } from './story/storyDocument.js';
+export {
+  businessTextValue,
+  receiptCalculation,
+  receiptFieldValue,
+} from './story/storyDocument.js';
 export {
   computeStoryProjectionDiff,
   storyProjectionStepKey,

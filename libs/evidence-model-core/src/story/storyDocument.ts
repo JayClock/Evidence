@@ -147,12 +147,46 @@ function fieldEmphasis(
   return undefined;
 }
 
+/** Apply the receipt's declared count or currency unit to a formatted value. */
+export function receiptFieldValue(
+  attribute: { meaning: string; valueType?: string | undefined } | undefined,
+  rawValue: unknown,
+  value: string,
+) {
+  const countUnit = attribute?.meaning.match(/按([^、，。\s]{1,8})计量/u)?.[1];
+  const measured =
+    countUnit && typeof rawValue === 'number' && value === String(rawValue);
+  const currencyUnit =
+    attribute?.valueType === 'money' &&
+    rawValue &&
+    typeof rawValue === 'object' &&
+    'currency' in rawValue &&
+    typeof rawValue.currency === 'string'
+      ? rawValue.currency
+      : attribute &&
+          value !== String(rawValue) &&
+          /单位为\s*(?:CNY\s*分|人民币分)/u.test(attribute.meaning) &&
+          (attribute.valueType === 'int' || attribute.valueType === 'uint')
+        ? '人民币分（凭证以元展示）'
+        : undefined;
+  const unit = measured ? countUnit : currencyUnit;
+  return {
+    value: measured ? `${value} ${countUnit}` : value,
+    ...(unit && { unit }),
+  };
+}
+
+type ReceiptOperand = Pick<
+  DocumentCardField,
+  'name' | 'label' | 'rawValue' | 'value' | 'unit'
+>;
+
 /** Only show a numeric equality for a verified product on this receipt. */
-function receiptCalculation(
+export function receiptCalculation(
   rule: RuleAST | undefined,
   entityId: string,
-  result: DocumentCardField,
-  fields: readonly DocumentCardField[],
+  result: ReceiptOperand,
+  fields: readonly ReceiptOperand[],
 ): string | undefined {
   if (
     rule?.target?.entityRef !== entityId ||
@@ -270,24 +304,7 @@ export const buildStoryDocument = (
     const rawValue = step.values[name];
     const emphasis = fieldEmphasis(name, attribute, rawValue);
     const value = displayValue(rawValue, attribute, name, provenance.origin);
-    const countUnit =
-      attribute?.meaning.match(/按([^、，。\s]{1,8})计量/u)?.[1];
-    const measured =
-      countUnit && typeof rawValue === 'number' && value === String(rawValue);
-    const currencyUnit =
-      attribute?.valueType === 'money' &&
-      rawValue &&
-      typeof rawValue === 'object' &&
-      'currency' in rawValue &&
-      typeof rawValue.currency === 'string'
-        ? rawValue.currency
-        : attribute &&
-            value !== String(rawValue) &&
-            /单位为\s*(?:CNY\s*分|人民币分)/u.test(attribute.meaning) &&
-            (attribute.valueType === 'int' || attribute.valueType === 'uint')
-          ? '人民币分（凭证以元展示）'
-          : undefined;
-    const unit = measured ? countUnit : currencyUnit;
+    const display = receiptFieldValue(attribute, rawValue, value);
     // Older models may link a prior step by ID without declaring an explicit source.
     const references = Array.isArray(rawValue) ? rawValue : [rawValue];
     const linksPriorStep =
@@ -305,9 +322,8 @@ export const buildStoryDocument = (
       name,
       label: attribute?.label ?? name,
       rawValue,
-      value: measured ? `${value} ${countUnit}` : value,
+      ...display,
       ...provenance,
-      ...(unit && { unit }),
       ...(linksPriorStep && { isReference: true }),
       ...(emphasis && { emphasis }),
     });
