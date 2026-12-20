@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
 } from '@evidence/desktop-ui-kit';
-import { ChevronDown, FileText, History } from 'lucide-react';
+import { Check, ChevronDown, FileText, History } from 'lucide-react';
 import type { TriageItem } from '@evidence/desktop-feature-story';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { AgentComposer } from '@evidence/desktop-feature-agent';
@@ -319,6 +319,7 @@ export const EditorAiComposer = ({
       activeFocus={review.subject ? canvasFocus : activeFocus}
       label={label}
       emptyModel={!state.document.entities.length}
+      readOnlyStory={readOnlyStory}
       suggestions={questions}
       onQuestion={onQuestion}
       renderModeling={(hasDraft) =>
@@ -442,7 +443,7 @@ export const EditorAiComposer = ({
             ])
           : variationDraft
             ? JSON.stringify(variationDraft.reviewRequest)
-            : storyConversation.receiptScope
+            : storyConversation.currentScope
       }
       reviewDraft={review.restoreDraft}
       reviewScope={review.scope}
@@ -531,17 +532,6 @@ export const EditorAiComposer = ({
       onConfigureExternal={ai?.openExternalSettings}
       settings={
         <>
-          {storyQuestion && (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              aria-pressed={readOnlyStory}
-              onClick={() => scope && setReadOnly(scope, !readOnlyStory)}
-            >
-              只读提问
-            </Button>
-          )}
           {review.subject && (
             <div className="w-full min-w-0 space-y-1 wrap-anywhere text-xs">
               {!storyConversation.context && (
@@ -580,7 +570,11 @@ export const EditorAiComposer = ({
           )}
         </>
       }
-      renderDock={(id, content, { drafts, clearDrafts }) => (
+      renderDock={(
+        id,
+        content,
+        { drafts, clearDrafts, modeling: commands },
+      ) => (
         <CanvasConversationDock
           inline
           ref={dockRef}
@@ -599,7 +593,7 @@ export const EditorAiComposer = ({
             },
             content,
           }}
-          focusLabel={label}
+          focusLabel={storyConversation.context ? undefined : label}
           headerActions={
             <StoryConversationMenu
               label="最近对话"
@@ -620,31 +614,47 @@ export const EditorAiComposer = ({
             />
           }
           context={
-            storyConversation.context && (
-              <div className="min-w-0 shrink-0 border-b border-border px-2 py-1">
-                <StoryConversationMenu
-                  label="选择讨论对象"
-                  trigger={
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      aria-label="选择讨论对象"
-                      aria-describedby={contextId}
-                      title={storyConversation.context}
-                      className="w-full min-w-0 justify-between"
-                    >
-                      <span id={contextId} className="min-w-0 truncate">
-                        {storyConversation.context}
-                      </span>
-                      <ChevronDown aria-hidden className="shrink-0" />
-                    </Button>
-                  }
-                  rows={storyConversation.choices}
-                  status={storyConversation.fieldNotice}
-                  currentScope={storyConversation.currentScope}
-                  onSelect={storyConversation.selectChoice}
-                />
+            (storyConversation.context || commands) && (
+              <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1 border-b border-border px-2 py-1">
+                {storyConversation.context && (
+                  <StoryConversationMenu
+                    label="选择讨论对象"
+                    trigger={
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        aria-label="选择讨论对象"
+                        aria-describedby={contextId}
+                        title={storyConversation.context}
+                        className="min-w-0 flex-[1_1_10rem] justify-between"
+                      >
+                        <span id={contextId} className="min-w-0 truncate">
+                          {storyConversation.context}
+                        </span>
+                        <ChevronDown aria-hidden className="shrink-0" />
+                      </Button>
+                    }
+                    rows={storyConversation.choices}
+                    status={storyConversation.fieldNotice}
+                    currentScope={storyConversation.currentScope}
+                    onSelect={storyConversation.selectChoice}
+                  />
+                )}
+                {commands}
+                {storyQuestion && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    aria-pressed={readOnlyStory}
+                    aria-label="只读提问"
+                    className="aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary"
+                    onClick={() => scope && setReadOnly(scope, !readOnlyStory)}
+                  >
+                    只读提问 {readOnlyStory && <Check aria-hidden />}
+                  </Button>
+                )}
               </div>
             )
           }

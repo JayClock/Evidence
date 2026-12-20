@@ -385,7 +385,6 @@ export function useStoryConversation({
           subject?.target.kind === 'step' && !!subject.target.fieldName,
       ),
     currentScope,
-    receiptScope: receipt && scopeOf(receipt),
     context:
       (current && titleOf(current)) ||
       (receipt && [titleOf(receipt), otherLabel].join(' / ')),

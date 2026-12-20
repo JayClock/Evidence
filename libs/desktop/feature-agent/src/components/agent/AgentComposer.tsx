@@ -96,9 +96,14 @@ interface AgentComposerProps
   renderDock: (
     id: string,
     content: ReactNode,
-    composer: { drafts: ScopedComposerDrafts; clearDrafts: () => void },
+    composer: {
+      modeling: ReactNode;
+      drafts: ScopedComposerDrafts;
+      clearDrafts: () => void;
+    },
   ) => ReactNode;
   settings?: ReactNode;
+  readOnlyStory?: boolean;
   onQuestion?: (id: string) => Promise<void>;
   renderModeling?: (hasDraft: boolean) => ReactNode;
   label: string;
@@ -314,11 +319,13 @@ function ScopedAgentComposer(
   const empty = emptyModel && !agent.messages.length;
   const placeholder = reviewScope
     ? '补充业务条件或询问依据…'
-    : empty
-      ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
-      : activeFocus.kind === 'what_if'
-        ? '讲出接下来的异常故事，或说明为何不算违约…'
-        : '询问 AI，或描述修改意见…';
+    : props.readOnlyStory
+      ? '继续追问这张凭证…'
+      : empty
+        ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
+        : activeFocus.kind === 'what_if'
+          ? '讲出接下来的异常故事，或说明为何不算违约…'
+          : '询问 AI，或描述修改意见…';
   const [dismissedPatch, setDismissedPatch] = useState<string>();
   const patch = checkpoints.latest;
   const latestResponse = agent.messages.findLast(
@@ -402,6 +409,9 @@ function ScopedAgentComposer(
                 />,
                 {
                   drafts,
+                  modeling:
+                    !composing &&
+                    props.renderModeling?.(!!text || !!savedDraft),
                   clearDrafts: () => {
                     offsets.current.clear();
                     setSaved(new Map());
@@ -451,7 +461,6 @@ function ScopedAgentComposer(
                     />
                   )}
                 <div className="flex flex-wrap items-center gap-1 empty:hidden">
-                  {!composing && props.renderModeling?.(!!text || !!savedDraft)}
                   {settings}
                 </div>
                 <div

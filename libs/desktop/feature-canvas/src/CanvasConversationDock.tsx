@@ -113,7 +113,7 @@ export function CanvasConversationDock({
             <Bot aria-hidden className="size-4 text-primary" />
             画布 AI 对话
           </h2>
-          {context ? null : focusLabel ? (
+          {focusLabel ? (
             <Badge
               variant={whatIf ? 'warning' : 'info'}
               className="min-w-0 shrink"
@@ -121,7 +121,7 @@ export function CanvasConversationDock({
             >
               <span className="truncate">当前焦点 · {focusLabel}</span>
             </Badge>
-          ) : (
+          ) : context ? null : (
             <Badge className="min-w-0 shrink">
               <span className="truncate">单线程 · 绑定画布</span>
             </Badge>
