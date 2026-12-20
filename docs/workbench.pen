@@ -19580,7 +19580,7 @@
           "id": "DLhc4",
           "x": 3040,
           "y": 1020,
-          "name": "02c · 工作台 · 交付抽屉（OpenAPI / Diff / Bruno）",
+          "name": "02c · 工作台 · 交付中心与交付前检查",
           "width": 1440,
           "height": 900,
           "fill": "$ui:background",
@@ -22671,21 +22671,22 @@
               "type": "rectangle",
               "id": "uTGux",
               "x": 0,
-              "y": 56,
+              "y": 0,
               "name": "SheetBackdrop",
               "width": 1440,
-              "height": 844,
+              "height": 900,
               "fill": "$ui:sheet-scrim"
             },
             {
               "id": "studio470",
               "type": "ref",
               "ref": "ui:Sheet",
-              "name": "DeliverySheet",
+              "name": "交付产物 · 契约详情",
               "width": 1180,
               "x": 260,
               "y": 56,
               "height": 844,
+              "enabled": false,
               "descendants": {
                 "ui:SheetBody": {
                   "children": [
@@ -23346,6 +23347,390 @@
                   ]
                 }
               }
+            },
+            {
+              "type": "frame",
+              "id": "a6TKIR",
+              "x": 345,
+              "y": 222,
+              "name": "交付中心 · 检查视图",
+              "width": 750,
+              "height": 456,
+              "stroke": "$ui:border",
+              "strokeWidth": 1,
+              "fill": "$ui:surface",
+              "cornerRadius": 14,
+              "layout": "vertical",
+              "padding": 22,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "c2nj1",
+                  "name": "交付中心标题",
+                  "width": "fill_container",
+                  "height": 34,
+                  "gap": 10,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ekV50",
+                      "name": "标题",
+                      "fill": "$ui:foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 17,
+                      "fontWeight": "600",
+                      "lineHeight": 1.5,
+                      "content": "交付中心"
+                    },
+                    {
+                      "id": "NjKSD",
+                      "type": "ref",
+                      "ref": "ui:ButtonIcon",
+                      "name": "×",
+                      "descendants": {
+                        "ui:ButtonIconLabel": {
+                          "content": "×"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "OPsoL",
+                  "name": "检查与产物",
+                  "width": "fill_container",
+                  "height": 41,
+                  "stroke": "$ui:border",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "id": "YIyWl",
+                      "type": "ref",
+                      "ref": "ui:TabActive",
+                      "name": "交付前检查",
+                      "descendants": {
+                        "ui:TabActiveLabel": {
+                          "content": "交付前检查"
+                        }
+                      }
+                    },
+                    {
+                      "id": "Z5H2YG",
+                      "type": "ref",
+                      "ref": "ui:Tab",
+                      "name": "OpenAPI 3.1 契约",
+                      "descendants": {
+                        "ui:TabLabel": {
+                          "content": "OpenAPI 3.1 契约"
+                        }
+                      }
+                    },
+                    {
+                      "id": "R1vvR2",
+                      "type": "ref",
+                      "ref": "ui:Tab",
+                      "name": "会话变更",
+                      "descendants": {
+                        "ui:TabLabel": {
+                          "content": "会话变更"
+                        }
+                      }
+                    },
+                    {
+                      "id": "pVzAV",
+                      "type": "ref",
+                      "ref": "ui:Tab",
+                      "name": "Bruno 黑盒验收",
+                      "descendants": {
+                        "ui:TabLabel": {
+                          "content": "Bruno 黑盒验收"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Q8TpNs",
+                  "name": "检查摘要",
+                  "width": "fill_container",
+                  "height": 86,
+                  "fill": "$ui:background",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "gap": 10,
+                  "padding": 12,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Xl9xJ",
+                      "name": "全局状态",
+                      "fill": "$ui:foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 13,
+                      "fontWeight": "600",
+                      "lineHeight": 1.5,
+                      "content": "检查通过"
+                    },
+                    {
+                      "type": "text",
+                      "id": "K1yuE2",
+                      "name": "分类统计",
+                      "fill": "$ui:foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 13,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.5,
+                      "content": "0 条待确认口径 · 0 项示例缺口 · 0 项规则错误。争议单独审阅。"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Zm0va",
+                  "name": "直接签约交付状态",
+                  "width": "fill_container",
+                  "height": 55,
+                  "stroke": "$ui:border",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "Z3RmoU",
+                      "name": "检查通过",
+                      "width": 15,
+                      "height": 15,
+                      "library": "lucide",
+                      "icon": "circle-check",
+                      "fill": "$ui:secondary-foreground"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "UqSyI",
+                      "name": "故事",
+                      "width": "fill_container",
+                      "height": 24,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "I3Dm9N",
+                          "name": "故事标题",
+                          "fill": "$ui:foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "600",
+                          "lineHeight": 1.5,
+                          "content": "直接签约"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "Ip2h2",
+                      "name": "就绪步数",
+                      "fill": "$ui:muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 12,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.5,
+                      "content": "7 / 7 步"
+                    },
+                    {
+                      "type": "text",
+                      "id": "iEDpa",
+                      "name": "就绪状态",
+                      "fill": "$ui:success",
+                      "fontFamily": "Inter",
+                      "fontSize": 12,
+                      "fontWeight": "600",
+                      "lineHeight": 1.5,
+                      "content": "已就绪"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Nfhqd",
+                  "name": "经询价报价签约交付状态",
+                  "width": "fill_container",
+                  "height": 55,
+                  "stroke": "$ui:border",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "fXDwZ",
+                      "name": "检查通过",
+                      "width": 15,
+                      "height": 15,
+                      "library": "lucide",
+                      "icon": "circle-check",
+                      "fill": "$ui:secondary-foreground"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Q8eLJO",
+                      "name": "故事",
+                      "width": "fill_container",
+                      "height": 24,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "KkZRC",
+                          "name": "故事标题",
+                          "fill": "$ui:foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "600",
+                          "lineHeight": 1.5,
+                          "content": "经询价报价签约"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "HNfCP",
+                      "name": "就绪步数",
+                      "fill": "$ui:muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 12,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.5,
+                      "content": "7 / 7 步"
+                    },
+                    {
+                      "type": "text",
+                      "id": "G92ZH2",
+                      "name": "就绪状态",
+                      "fill": "$ui:success",
+                      "fontFamily": "Inter",
+                      "fontSize": 12,
+                      "fontWeight": "600",
+                      "lineHeight": 1.5,
+                      "content": "已就绪"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "S7rqmA",
+                  "name": "询价与报价交付状态",
+                  "width": "fill_container",
+                  "height": 55,
+                  "stroke": "$ui:border",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "TOx0Z",
+                      "name": "检查通过",
+                      "width": 15,
+                      "height": 15,
+                      "library": "lucide",
+                      "icon": "circle-check",
+                      "fill": "$ui:secondary-foreground"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "eWR5R",
+                      "name": "故事",
+                      "width": "fill_container",
+                      "height": 24,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "bXZqk",
+                          "name": "故事标题",
+                          "fill": "$ui:foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "600",
+                          "lineHeight": 1.5,
+                          "content": "询价与报价"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "HnoLj",
+                      "name": "就绪步数",
+                      "fill": "$ui:muted-foreground",
+                      "fontFamily": "Inter",
+                      "fontSize": 12,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.5,
+                      "content": "2 / 2 步"
+                    },
+                    {
+                      "type": "text",
+                      "id": "N4Qv1w",
+                      "name": "就绪状态",
+                      "fill": "$ui:success",
+                      "fontFamily": "Inter",
+                      "fontSize": 12,
+                      "fontWeight": "600",
+                      "lineHeight": 1.5,
+                      "content": "已就绪"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "D1NvQ",
+                  "name": "检查操作",
+                  "width": "fill_container",
+                  "height": 52,
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "id": "mZqpf",
+                      "type": "ref",
+                      "ref": "ui:ButtonOutline",
+                      "name": "重新检查",
+                      "descendants": {
+                        "ui:ButtonOutlineLabel": {
+                          "content": "重新检查"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "xpwr7",
+                  "name": "检查范围",
+                  "fill": "$ui:muted-foreground",
+                  "fontFamily": "Inter",
+                  "fontSize": 12,
+                  "fontWeight": "normal",
+                  "lineHeight": 1.5,
+                  "content": "检查覆盖整个项目。可从上方打开契约、会话变更或验收用例。"
+                }
+              ]
             }
           ]
         },
