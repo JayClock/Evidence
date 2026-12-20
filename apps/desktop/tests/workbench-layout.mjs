@@ -830,6 +830,22 @@ export async function checkQuestions(editor, context, temp) {
   }
   await resizeWorkbench(page, 1440, 900);
   const layout = await lensGeometry(review);
+  await input.focus();
+  const ime = await context.newCDPSession(page);
+  await ime.send('Input.imeSetComposition', {
+    text: '单价',
+    selectionStart: 2,
+    selectionEnd: 2,
+  });
+  await questions.waitFor({ state: 'hidden' });
+  assert.equal(await input.inputValue(), '单价');
+  await ime.send('Input.imeSetComposition', {
+    text: '',
+    selectionStart: 0,
+    selectionEnd: 0,
+  });
+  await ime.detach();
+  await questions.waitFor();
   await questions
     .getByRole('button', { name: '这些字段来自哪里？' })
     .press('Enter');
@@ -839,6 +855,33 @@ export async function checkQuestions(editor, context, temp) {
   await next.waitFor();
   await page.getByRole('button', { name: '只读提问', pressed: true }).waitFor();
   assert.equal(await thread.getByText(/evidence-story|followUps/).count(), 0);
+  assert.equal(await input.getAttribute('placeholder'), '继续追问这张凭证…');
+  const viewport = thread.locator('[data-slot="aui_thread-viewport"]');
+  await viewport.evaluate((node) => {
+    node.scrollTop = 90;
+  });
+  await input.fill('单价草稿');
+  await questions.waitFor({ state: 'hidden' });
+  assert.equal(await viewport.evaluate((node) => node.scrollTop), 90);
+  await page.getByRole('button', { name: '选择讨论对象' }).click();
+  await page.getByRole('menuitem', { name: '订单总价', exact: true }).click();
+  await page.getByRole('button', { name: '退出审阅讨论' }).waitFor();
+  assert.equal(await input.inputValue(), '');
+  await viewport.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await page.getByRole('button', { name: '最近对话' }).click();
+  await page.getByRole('menuitem', { name: /单价草稿/ }).click();
+  await page.getByRole('button', { name: '只读提问', pressed: true }).waitFor();
+  assert.equal(await input.inputValue(), '单价草稿');
+  assert.equal(await viewport.evaluate((node) => node.scrollTop), 90);
+  await input.fill('');
+  await next.waitFor();
+  await next.press('Shift+Tab');
+  assert.equal(
+    await page.evaluate(() => document.activeElement?.textContent),
+    '单价来自哪张凭证？',
+  );
   await snapshot(page, 'follow-ups');
   await next.click();
   await thread.getByText(/假设单价不变.*75.00/).waitFor();

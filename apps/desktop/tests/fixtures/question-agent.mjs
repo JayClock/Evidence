@@ -47,7 +47,11 @@ for await (const line of createInterface({ input: process.stdin })) {
     chunk(
       hypothetical
         ? '假设单价不变，5 件 × ¥15.00 = ¥75.00。'
-        : '3 件 × ¥15.00 = ¥45.00。',
+        : '3 件 × ¥15.00 = ¥45.00。\n\n' +
+            Array.from(
+              { length: 24 },
+              (_, i) => i + 1 + '. 核对数量、单价与金额单位。',
+            ).join('\n'),
     );
     await delay(80);
     chunk('\n\n```evidence-');
