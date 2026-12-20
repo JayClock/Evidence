@@ -102,6 +102,7 @@ describe('built evidence story binary', () => {
       name: 'total_amount',
       label: 'total_amount',
       value: '500',
+      rawValue: 500,
       origin: 'derived',
       emphasis: 'number',
       explanation: '按「Total amount」自动核算',
