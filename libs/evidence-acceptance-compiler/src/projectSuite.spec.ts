@@ -71,7 +71,11 @@ describe('native story acceptance projection', () => {
       expect(flow.steps.at(-1)).toMatchObject({
         actorSlot: 'foreign',
         status,
-        assertions: { '$.status': status, '$.code': code },
+        assertions: {
+          '$.status': status,
+          '$.code': code,
+          '$.type': `https://evidence.local/problems/${code}`,
+        },
       });
   });
 
@@ -669,6 +673,7 @@ describe('native story acceptance projection', () => {
         assertions: {
           '$.status': status,
           '$.code': code,
+          '$.type': `https://evidence.local/problems/${code}`,
           '$.failedRuleRef': ruleRef,
           '$.detail': '数量必须大于零',
         },

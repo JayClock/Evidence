@@ -43,6 +43,7 @@ describe('problem contracts', () => {
     expect(problemAssertions(problem)).toEqual({
       '$.status': 406,
       '$.code': 'request.notAcceptable',
+      '$.type': 'https://evidence.local/problems/request.notAcceptable',
     });
     expect(
       problemAssertions({
@@ -52,6 +53,7 @@ describe('problem contracts', () => {
     ).toEqual({
       '$.status': 409,
       '$.code': 'invariant.violated',
+      '$.type': 'https://evidence.local/problems/invariant.violated',
       '$.failedRuleRef': 'rule.balance',
     });
   });

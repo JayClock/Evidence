@@ -5,13 +5,13 @@ import {
   collectionBruToJson,
 } from '@usebruno/lang';
 import { createContext, runInContext, runInNewContext } from 'node:vm';
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
 import { workspaceConfigSchema } from '@evidence/schema';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
-import { renderBruno } from './brunoRenderer.js';
+import { layoutBrunoFlows, renderBruno } from './brunoRenderer.js';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
 
 function runBrunoRequest(
@@ -81,6 +81,23 @@ it('exports two complete subscription rehearsals with their own Bruno clocks and
       ]),
     });
   }
+});
+
+it('exports an exact problem type assertion for a forbidden field', () => {
+  const projection = projectAcceptanceTests(createAcceptanceModel());
+  const layout = layoutBrunoFlows(projection.flows);
+  const requestPath = layout
+    .find(({ flow }) => flow.derivation?.rule === 'input.forbidden_field')
+    ?.requestPaths.at(-1);
+  assert(requestPath);
+  const file = renderBruno(projection)[requestPath];
+  assert(file);
+  const request = bruToJsonV2(file);
+  expect(request.assertions).toContainEqual({
+    name: 'res.body?.type',
+    value: 'eq "https://evidence.local/problems/input.forbiddenField"',
+    enabled: true,
+  });
 });
 
 it('renders a deterministic native collection with ordered requests, tags and isolated captures', () => {

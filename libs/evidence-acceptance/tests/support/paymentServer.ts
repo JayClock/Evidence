@@ -106,13 +106,16 @@ export async function withPaymentServer<T>(
               : body,
           ),
         );
-    const forbidden = (name: string) =>
-      reply(
-        422,
-        problemBody(422, 'input.forbiddenField', url, {
-          errors: [fieldProblem(name, 'input.forbiddenField')],
-        }),
-      );
+    const forbidden = (name: string) => {
+      const problem = problemBody(422, 'input.forbiddenField', url, {
+        errors: [fieldProblem(name, 'input.forbiddenField')],
+      });
+      if (fault === 'wrong-problem-type')
+        problem.type = 'urn:b0:wrong-problem-type';
+      if (fault === 'missing-problem-type')
+        return reply(422, { ...problem, type: undefined });
+      return reply(422, problem);
+    };
     const representation = (
       href: string,
       body: object,

@@ -32,6 +32,7 @@ assert {
   res.body?.capabilityRef?.roleRef: eq "8d00fd6a-8eaf-5b06-a82d-79d5b952163f"
   res.body?.code: eq "capability.rejected"
   res.body?.status: eq 409
+  res.body?.type: eq "https://evidence.local/problems/capability.rejected"
 }
 
 tests {

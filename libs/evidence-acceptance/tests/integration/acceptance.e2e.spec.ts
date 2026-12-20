@@ -9,7 +9,15 @@ import { fileURLToPath } from 'node:url';
 import { runAcceptanceSuite } from '../../src/runner/index.js';
 import { startChainSession } from '../../src/runner/chainSession.js';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  assert,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import {
   checkWorkspacePath,
   initializeWorkspace,
@@ -110,7 +118,12 @@ describe(
       expect(steps.every((step) => !step.errored && !step.skipped)).toBe(true);
       const negative = await execute('none', true);
       expect(negative.passed, JSON.stringify(negative.steps)).toBe(true);
-      expect(negative.steps.at(-1)).toMatchObject({ status: 422 });
+      expect(negative.steps.at(-1)).toMatchObject({
+        status: 422,
+        assertions: expect.arrayContaining([
+          expect.objectContaining({ path: 'jsonpath.$.type', passed: true }),
+        ]),
+      });
     });
     it('runs a selected fork on a fresh service using only its own prefix captures', async () => {
       let { document } = await readModelDirectory(model);
@@ -221,6 +234,31 @@ describe(
         passed: false,
       });
     });
+    it.each([
+      ['wrong-problem-type', 'urn:b0:wrong-problem-type'],
+      ['missing-problem-type', undefined],
+    ])(
+      'reports an exact type failure for %s at HTTP 422',
+      async (fault, actual) => {
+        const report = await execute(fault, true);
+        expect(report.passed).toBe(false);
+        const step = report.steps.at(-1);
+        assert(step);
+        expect(step).toMatchObject({ status: 422, passed: false });
+        expect(step.assertions).toContainEqual({
+          path: 'jsonpath.$.type',
+          expected: 'https://evidence.local/problems/input.forbiddenField',
+          actual,
+          passed: false,
+        });
+        if (actual !== undefined)
+          expect(
+            step.assertions
+              .filter(({ passed }) => !passed)
+              .map(({ path }) => path),
+          ).toEqual(['jsonpath.$.type']);
+      },
+    );
     it('goes red if the backend ignores the explicit business clock', async () => {
       const broken = await execute('clock');
       expect(broken.passed).toBe(false);

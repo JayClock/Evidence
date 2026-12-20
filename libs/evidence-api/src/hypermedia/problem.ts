@@ -2,6 +2,7 @@ import type { CapabilityRef } from '@evidence/fulfillment';
 import {
   escapeJsonPointerSegment,
   HTTP_PROBLEM_TITLES,
+  problemTypeUri,
   type ProblemCode,
   type ProblemHttpStatus,
 } from '@evidence/schema';
@@ -30,7 +31,7 @@ export function problemBody(
 ) {
   const title = HTTP_PROBLEM_TITLES[status];
   return {
-    type: `https://evidence.local/problems/${encodeURIComponent(code)}`,
+    type: problemTypeUri(code),
     title,
     status,
     detail: options.detail || title,

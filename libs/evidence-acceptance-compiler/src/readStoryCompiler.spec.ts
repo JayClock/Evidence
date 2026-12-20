@@ -67,8 +67,15 @@ it('trims and aliases the prefix and derives conditional and denied GET probes',
     expect.objectContaining({
       actingRoleRef: denied,
       status: 403,
-      assertions: { '$.status': 403, '$.code': 'role.forbidden' },
+      assertions: {
+        '$.status': 403,
+        '$.code': 'role.forbidden',
+        '$.type': 'https://evidence.local/problems/role.forbidden',
+      },
     }),
   );
-  expect(flows.some((f) => f.steps.at(-1)?.status === 304)).toBe(true);
+  const conditional = flows
+    .flatMap(({ steps }) => steps)
+    .find(({ status }) => status === 304);
+  expect(conditional?.assertions).toEqual({});
 });

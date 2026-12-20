@@ -37,6 +37,7 @@ it('derives each structural rejection with a causal prefix, stable identity and 
   ).toMatchObject({
     '$.status': 401,
     '$.code': 'auth.unauthenticated',
+    '$.type': 'https://evidence.local/problems/auth.unauthenticated',
   });
   const { delivery, acceptance } = workspaceConfigSchema.parse({
     acceptance: { clockHeader: null },
@@ -159,6 +160,9 @@ it('derives each structural rejection with a causal prefix, stable identity and 
     expect(final.status).toBeGreaterThanOrEqual(400);
     expect(final.assertions['$.code']).toBeDefined();
     expect(final.assertions['$.status']).toBe(final.status);
+    expect(final.assertions['$.type']).toBe(
+      `https://evidence.local/problems/${final.assertions['$.code']}`,
+    );
     if (meta.rule.startsWith('input.'))
       expect(final.assertions).toMatchObject({
         '$.errors[0].pointer': `/${meta.distinguishingKey}`,
@@ -435,6 +439,13 @@ it.each([0, 1, 4])(
       expect(
         conflicts.map(({ steps }) => steps.at(-1)?.idempotencyConflictInputs),
       ).toEqual(samples.length ? [samples[0]!.inputs] : []);
+      for (const { steps } of conflicts) {
+        expect(steps.at(-1)?.assertions).toEqual({
+          '$.status': 409,
+          '$.code': 'idempotency.conflict',
+          '$.type': 'https://evidence.local/problems/idempotency.conflict',
+        });
+      }
       expect(
         cases.filter(
           ({ derivation }) => derivation?.rule === 'idempotency.replay',

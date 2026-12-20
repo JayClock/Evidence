@@ -143,6 +143,10 @@ export function ownershipRejectionContract(
     : fixedProblem('role.forbidden');
 }
 
+export function problemTypeUri(code: ProblemCode): string {
+  return `https://evidence.local/problems/${encodeURIComponent(code)}`;
+}
+
 export function problemAssertions(contract: {
   readonly status: ProblemHttpStatus;
   readonly code: ProblemCode;
@@ -151,6 +155,7 @@ export function problemAssertions(contract: {
   return {
     '$.status': contract.status,
     '$.code': contract.code,
+    '$.type': problemTypeUri(contract.code),
     ...(contract.failedRuleRef && {
       '$.failedRuleRef': contract.failedRuleRef,
     }),

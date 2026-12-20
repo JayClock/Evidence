@@ -66,7 +66,11 @@ it.each([
     expect(flow.steps.at(-1)).toMatchObject({
       actorSlot: 'foreign',
       status,
-      assertions: { '$.status': status, '$.code': code },
+      assertions: {
+        '$.status': status,
+        '$.code': code,
+        '$.type': `https://evidence.local/problems/${code}`,
+      },
     });
     expect(flow.steps.at(-2)).toMatchObject({
       ref: `${flow.steps.at(-1)!.ref}-discover`,
@@ -124,6 +128,7 @@ it.each([0, 1, 4])(
       assertions: {
         '$.status': 409,
         '$.code': 'invariant.violated',
+        '$.type': 'https://evidence.local/problems/invariant.violated',
         '$.failedRuleRef': 'has-content',
       },
     });
@@ -161,6 +166,7 @@ it('replays each declared domain counterexample even without automatic probes', 
       assertions: {
         '$.status': 409,
         '$.code': 'invariant.violated',
+        '$.type': 'https://evidence.local/problems/invariant.violated',
         '$.failedRuleRef': rule.id,
         '$.title': 'Conflict',
       },
@@ -216,7 +222,10 @@ it('sets immutable caller fields on create and probes their rejection on replace
       ?.steps.at(-1),
   ).toMatchObject({
     inputs: { title: 'Revised intro', chapter_code: 'forbidden' },
-    assertions: { '$.code': 'input.forbiddenField' },
+    assertions: {
+      '$.code': 'input.forbiddenField',
+      '$.type': 'https://evidence.local/problems/input.forbiddenField',
+    },
   });
 });
 

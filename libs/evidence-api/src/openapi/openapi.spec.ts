@@ -116,6 +116,7 @@ describe('OpenAPI consumer contract', () => {
         expect(body).toMatchObject({
           code,
           status,
+          type: `https://evidence.local/problems/${code}`,
           failedRuleRef: 'rule.rejected',
         });
         expect(schema.validate(body)).toBe(true);
