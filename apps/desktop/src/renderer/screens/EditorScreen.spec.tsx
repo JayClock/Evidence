@@ -1023,9 +1023,13 @@ describe('EditorScreen', () => {
             },
           },
     );
+    let compiledRequest: { method: string; path: string } | undefined;
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => {
         const analysis = await livePreviewOf(input);
+        compiledRequest = analysis.acceptanceFlows
+          .find(({ id }) => id === story.id)
+          ?.steps.find(({ ref }) => ref === stepRef);
         return {
           success: true,
           analysis: {
@@ -1187,11 +1191,37 @@ describe('EditorScreen', () => {
     const delivery = await screen.findByRole('dialog', { name: '交付中心' });
     selectWorkbenchTab('Bruno 黑盒验收');
     const pane = within(delivery);
+    expect(compiledRequest).toBeDefined();
+    fireEvent.click(pane.getByText(/^Bruno 已编译验收步骤/));
+    const compiledStory = await pane.findByRole('heading', {
+      name: story.title,
+      exact: true,
+    });
+    const requestRow = within(compiledStory.closest('li')!).getByText(
+      `${compiledRequest!.method} ${compiledRequest!.path}`,
+      { selector: 'summary > code' },
+    );
+    const requestDetails = requestRow.closest('details')!;
+    fireEvent.click(requestRow);
     fireEvent.click(
-      await pane.findByRole('button', { name: /提交交付请求.*POST/ }),
+      within(requestDetails).getByRole('button', { name: '打开此步联调' }),
+    );
+    const positive = within(
+      await screen.findByRole('dialog', { name: '链式联调' }),
+    );
+    expect(
+      await positive.findByRole('tab', { name: '正向联调', selected: true }),
+    ).toBeVisible();
+    expect(api.chainDebug.invoke).toHaveBeenCalledTimes(runCount);
+    fireEvent.click(positive.getByRole('button', { name: '返回 Bruno 验收' }));
+    const restored = within(
+      await screen.findByRole('dialog', { name: '交付中心' }),
+    );
+    fireEvent.click(
+      await restored.findByRole('button', { name: /提交交付请求.*POST/ }),
     );
     const inspector = within(
-      pane.getByRole('region', { name: '契约边界审核' }),
+      restored.getByRole('region', { name: '契约边界审核' }),
     );
     const negative = { name: /无权角色尝试调用/ };
     fireEvent.click(inspector.getByRole('button', negative));
@@ -2062,8 +2092,29 @@ describe('EditorScreen sensors', () => {
     expect(entry).toHaveAccessibleName('交付');
     await waitFor(() => expect(recheck).toBeEnabled());
     fireEvent.click(recheck);
+    await act(async () =>
+      finish(
+        healthyReport({
+          documentRevision: 0,
+          passed: false,
+          unavailableSensors: ['check_fm'],
+        }),
+      ),
+    );
+    expect(entry).toHaveAccessibleName('交付');
+    await waitFor(() => expect(recheck).toBeEnabled());
+    fireEvent.click(recheck);
     await act(async () => finish(healthyReport({ documentRevision: 0 })));
     await waitFor(() => expect(entry).toHaveAccessibleName('交付就绪'));
+    act(() =>
+      api.emitPersistenceStatus({
+        persistenceId: 'editor',
+        revision: 0,
+        kind: 'conflict',
+        error: '外部源文件已更新',
+      }),
+    );
+    expect(entry).toHaveAccessibleName('交付');
     expect(api.calls.persistence).toHaveLength(0);
   });
 
