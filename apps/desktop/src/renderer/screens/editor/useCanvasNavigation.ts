@@ -120,7 +120,7 @@ export const useCanvasNavigation = (
   const storyRange =
     rangeChoice?.flowId === selectedFlowId
       ? rangeChoice.range
-      : flowHighlight && flowHighlight.source !== 'structural'
+      : !selectedScope && flowHighlight && flowHighlight.source !== 'structural'
         ? 'step'
         : 'story';
   const [focusRequest, setFocusRequest] = useState<CanvasFocusRequest | null>(
