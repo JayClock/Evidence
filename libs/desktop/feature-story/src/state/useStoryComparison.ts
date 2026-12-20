@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type {
   Comparison,
   EvidenceStoryApi,
@@ -20,10 +20,12 @@ export function useStoryComparisonState({
   flowId,
   variantId,
   checkpointId,
+  restoredComparison,
 }: StoryComparisonSource & {
   flowId?: string | null;
   variantId?: string;
   checkpointId?: string;
+  restoredComparison?: Comparison;
 }) {
   const [attempt, retry] = useReducer((count: number) => count + 1, 0);
   const request = useMemo(
@@ -34,14 +36,23 @@ export function useStoryComparisonState({
     // Keep each retry distinct so earlier responses cannot become current.
     [document, rootPath, revision, flowId, variantId, checkpointId],
   );
-  const [result, setResult] = useState<{
-    key: typeof request;
-    attempt: number;
-    data?: Comparison;
-    error?: string;
-  }>();
+  const restoredRequest = useRef(restoredComparison ? request : undefined);
+  const [result, setResult] = useState<
+    | {
+        key: typeof request;
+        attempt: number;
+        data?: Comparison;
+        error?: string;
+      }
+    | undefined
+  >(() =>
+    restoredComparison
+      ? { key: request, attempt: 0, data: restoredComparison }
+      : undefined,
+  );
   useEffect(() => {
-    if (!request) return;
+    if (!request || (attempt === 0 && request === restoredRequest.current))
+      return;
     let active = true;
     void compare(request).then(
       (data) => {

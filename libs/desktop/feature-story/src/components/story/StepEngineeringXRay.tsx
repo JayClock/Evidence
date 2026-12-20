@@ -347,6 +347,14 @@ export function StepEngineeringXRay({
               example={example}
               graph={graph}
               entity={entity}
+              onViewConcept={
+                boundEntityRef === entityId ? actions.onViewConcept : undefined
+              }
+              subjectInputs={
+                isRead
+                  ? graph?.channelSubjectInputs(boundEntityRef)
+                  : route?.subjectInputs
+              }
               selectedField={selectedField}
               readOnly={readOnly || boundEntityRef !== entityId || isRead}
               stepRef={stepRef}

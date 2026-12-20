@@ -178,6 +178,7 @@ const reasoningDuration = (timing: ThreadGroupPart['timing']) =>
  * is set, tools with a nested conversation render through it.
  * `renderUserMessageHeader` adds context immediately above a user bubble.
  * `renderAssistantActionBarExtra` adds actions beside the copy button.
+ * `canReloadMessage` controls regeneration and error recovery for each reply.
  */
 export type ThreadComponents = {
   AssistantMessage?: ComponentType | undefined;
@@ -605,37 +606,44 @@ const ComposerAction: FC<
   );
 };
 
-const MessageError: FC = () => {
+const MessageError: FC<{ canReload: boolean }> = ({ canReload }) => {
   return (
     <MessagePrimitive.Error>
       <ErrorPrimitive.Root className="aui-message-error-root group/error border-destructive-border bg-destructive-subtle text-destructive data-[run-state=in-progress]:border-border data-[run-state=in-progress]:bg-muted/40 data-[run-state=in-progress]:text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border p-3 text-sm data-[run-state=stale]:border-warning-border data-[run-state=stale]:bg-warning-subtle data-[run-state=stale]:text-warning">
         <TriangleAlertIcon className="hidden size-4 shrink-0 group-data-[run-state=stale]/error:block" />
         <Loader2Icon className="hidden size-4 shrink-0 motion-safe:animate-spin group-data-[run-state=in-progress]/error:block" />
         <ErrorPrimitive.Message className="aui-message-error-message line-clamp-2 min-w-0 flex-1" />
-        <ActionBarPrimitive.Resume asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-warning-border bg-transparent hover:bg-warning-border/60 disabled:hidden"
-          >
-            <PlayIcon className="size-3.5" />
-            继续
-          </Button>
-        </ActionBarPrimitive.Resume>
-        <ActionBarPrimitive.RefreshRun asChild>
-          <Button variant="ghost" size="sm" className="disabled:hidden">
-            <RefreshCwIcon className="size-3.5" />
-            重试
-          </Button>
-        </ActionBarPrimitive.RefreshRun>
+        {canReload && (
+          <>
+            <ActionBarPrimitive.Resume asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-warning-border bg-transparent hover:bg-warning-border/60 disabled:hidden"
+              >
+                <PlayIcon className="size-3.5" />
+                继续
+              </Button>
+            </ActionBarPrimitive.Resume>
+            <ActionBarPrimitive.RefreshRun asChild>
+              <Button variant="ghost" size="sm" className="disabled:hidden">
+                <RefreshCwIcon className="size-3.5" />
+                重试
+              </Button>
+            </ActionBarPrimitive.RefreshRun>
+          </>
+        )}
       </ErrorPrimitive.Root>
     </MessagePrimitive.Error>
   );
 };
 
 const AssistantMessage: FC = () => {
-  const { TaskGroup: TaskGroupComponent, renderAssistantMessageFooter } =
-    useContext(ThreadComponentsContext);
+  const {
+    TaskGroup: TaskGroupComponent,
+    renderAssistantMessageFooter,
+    canReloadMessage,
+  } = useContext(ThreadComponentsContext);
   const messageId = useAuiState((s) => s.message.id);
   const groupBy = TaskGroupComponent ? taskAwareGroupBy : messageGroupBy;
 
@@ -716,7 +724,7 @@ const AssistantMessage: FC = () => {
           }}
         </MessagePrimitive.GroupedParts>
         {renderAssistantMessageFooter?.(messageId)}
-        <MessageError />
+        <MessageError canReload={canReloadMessage?.(messageId) ?? true} />
       </div>
 
       <div

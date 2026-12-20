@@ -165,6 +165,120 @@ it('shows the eight real procurement rows and compares the two payment values in
   );
 });
 
+it('opens the right-side field with its own occurrence and restores the same glossary button', async () => {
+  const { document, props } = documentWithCandidates();
+  const entityId = props.flows[0]!.steps[0]!.entityId;
+  const owner = document.entities.find(({ id }) => id === entityId)!;
+  owner.attributes = [
+    ...(owner.attributes ?? []),
+    {
+      name: 'amount',
+      label: '实付金额',
+      meaning: '示例实际支付金额',
+      valueType: 'int',
+      required: true,
+    },
+  ];
+  const onViewConcept =
+    vi.fn<
+      NonNullable<
+        ComponentProps<typeof StoryVariationComparison>['onViewConcept']
+      >
+    >();
+  const compare: EvidenceStoryApi['compare'] = async (request) => {
+    const pair = await props.source.compare(request);
+    const variant = pair.after!;
+    const scene = variant.scenes[0]!;
+    return {
+      ...pair,
+      after: {
+        ...variant,
+        storyTitle: pair.before!.storyTitle,
+        scenes: [
+          {
+            ...scene,
+            engineeringXRay: { ...scene.engineeringXRay!, derived: [] },
+          },
+        ],
+      },
+    };
+  };
+  const input = {
+    ...props,
+    source: { ...props.source, compare },
+    onViewConcept,
+  };
+  const view = render(<StoryVariationComparison {...input} />);
+  await region().findByRole('radio', { name: '全部 1' });
+  fireEvent.click(region().getByRole('radio', { name: '变化点 1' }));
+  fireEvent.click(region().getByRole('button', { name: '工程详情' }));
+  fireEvent.click(region().getByRole('button', { name: /系统字段/ }));
+  screen.getByRole('region', { name: '双例同屏对照' }).scrollLeft = 32;
+  const field = region().getByRole('group', { name: '实付金额' });
+  fireEvent.click(
+    within(field).getByRole('button', {
+      name: '采购履约流（主例） · 查词典 · 实付金额',
+    }),
+  );
+  fireEvent.click(
+    within(field).getByRole('button', {
+      name: '采购履约流（对照例） · 查词典 · 实付金额',
+    }),
+  );
+  expect(
+    onViewConcept.mock.calls.map(([id, name, location]) => [
+      id,
+      name,
+      location,
+    ]),
+  ).toEqual([
+    [
+      entityId,
+      'amount',
+      { flowId: 'procurement', stepKey: 'procurement#step-1' },
+    ],
+    [entityId, 'amount', { flowId: 'variant', stepKey: 'variant#step-1' }],
+  ]);
+  expect(props.onVisit).not.toHaveBeenCalled();
+  expect(props.onDraft).not.toHaveBeenCalled();
+  const restoreState = onViewConcept.mock.calls[1]![3];
+  expect(restoreState).toMatchObject({
+    variantStoryId: 'variant',
+    filter: 'changed',
+    engineering: true,
+    selected: { side: 'variant', fieldName: 'amount', action: 'glossary' },
+  });
+  view.unmount();
+  const restored = render(
+    <StoryVariationComparison {...input} restoreState={restoreState} />,
+  );
+  await region().findByRole('radio', { name: '变化点 1', checked: true });
+  expect(region().getByRole('button', { name: '工程详情' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(
+    region().getByRole('button', {
+      name: '采购履约流（对照例） · 查词典 · 实付金额',
+    }),
+  ).toHaveFocus();
+  expect(screen.getByRole('region', { name: '双例同屏对照' }).scrollLeft).toBe(
+    32,
+  );
+  expect(props.source.compare).toHaveBeenCalledOnce();
+
+  restored.unmount();
+  render(
+    <StoryVariationComparison
+      {...input}
+      source={{ ...input.source, revision: 2 }}
+      restoreState={restoreState}
+    />,
+  );
+  await region().findByRole('radio', { name: '变化点 1', checked: true });
+  expect(props.source.compare).toHaveBeenCalledTimes(2);
+});
+
 it('restores filters, expansion, local engineering, row offset and the exact visited field', async () => {
   const { props } = documentWithCandidates();
   // Leave a distinct right-side step as a single row.

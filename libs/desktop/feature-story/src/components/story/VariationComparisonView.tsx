@@ -78,6 +78,7 @@ export function VariationComparisonView({
   onSelect,
   onRetry,
   onVisit,
+  onViewConcept,
   onDraft,
 }: {
   baseStoryId: string;
@@ -97,6 +98,12 @@ export function VariationComparisonView({
   onSelect: (id: string) => void;
   onRetry: () => void;
   onVisit: (target: VariationComparisonVisitTarget) => boolean;
+  onViewConcept?: (
+    entityId: string,
+    attribute: string | undefined,
+    location: { flowId: string; stepKey: string },
+    restoreState: VariationComparisonRestoreState,
+  ) => void;
   onDraft: (
     task: string,
     kind?: Extract<StoryReviewRequest, { kind: 'variation' }>['variationKind'],
@@ -157,7 +164,10 @@ export function VariationComparisonView({
   const unverifiedCount = rows.filter(
     ({ classification }) => classification === 'unverified',
   ).length;
-  const titles = { base: baseTitle, variant: variantTitle ?? '对照例' };
+  const titles =
+    baseTitle === variantTitle
+      ? { base: `${baseTitle}（主例）`, variant: `${variantTitle}（对照例）` }
+      : { base: baseTitle, variant: variantTitle ?? '对照例' };
 
   useLayoutEffect(() => {
     back.current?.focus({ preventScroll: true });
@@ -191,18 +201,21 @@ export function VariationComparisonView({
         anchor.getBoundingClientRect().top -
         container.getBoundingClientRect().top -
         (scrollRow ? saved.scroll.offset : 0);
+    container.scrollLeft = saved.scroll.left ?? 0;
     const actions = Array.from(
       selected?.querySelectorAll<HTMLElement>('[data-variation-side]') ?? [],
     );
     const original = actions.find(
       (item) =>
         item.dataset['variationSide'] === saved.selected.side &&
-        item.dataset['variationField'] === saved.selected.fieldName,
+        item.dataset['variationField'] === saved.selected.fieldName &&
+        item.dataset['variationAction'] === saved.selected.action,
     );
     const step = actions.find(
       (item) =>
         item.dataset['variationSide'] === saved.selected.side &&
-        !item.dataset['variationField'],
+        !item.dataset['variationField'] &&
+        item.dataset['variationAction'] === saved.selected.action,
     );
     if (!original) {
       setRestoreMessage(
@@ -224,17 +237,24 @@ export function VariationComparisonView({
     row: Row,
     side: VariationComparisonSide,
     fieldName?: string,
+    action?: 'glossary',
   ) => {
-    const target = row[side]?.target;
+    const entry = row[side];
     const container = viewport.current;
-    if (!target || !variantId || !container) return;
+    if (!entry?.target || !variantId || !container) return;
+    const { target } = entry;
     const elements = rowElements(container);
     const viewportTop = container.getBoundingClientRect().top;
     const anchor =
       elements.find(
         (item) => item.getBoundingClientRect().bottom > viewportTop,
       ) ?? elements.find((item) => item.dataset['variationRow'] === row.key);
-    const selected = { rowKey: row.key, side, fieldName };
+    const selected = {
+      rowKey: row.key,
+      side,
+      fieldName,
+      ...(action && { action }),
+    };
     const restoreState = {
       baseStoryId,
       variantStoryId: variantId,
@@ -246,8 +266,19 @@ export function VariationComparisonView({
       scroll: {
         rowKey: anchor?.dataset['variationRow'] ?? row.key,
         offset: anchor ? anchor.getBoundingClientRect().top - viewportTop : 0,
+        ...(container.scrollLeft && { left: container.scrollLeft }),
       },
     } satisfies VariationComparisonRestoreState;
+    if (action === 'glossary') {
+      if (entry.conceptEntityId)
+        onViewConcept?.(
+          entry.conceptEntityId,
+          fieldName,
+          { flowId: target.flowId, stepKey: target.stepRef },
+          restoreState,
+        );
+      return;
+    }
     if (
       !onVisit({
         ...target,
@@ -284,6 +315,10 @@ export function VariationComparisonView({
         }))
       }
       onVisit={(side, fieldName) => visit(row, side, fieldName)}
+      onViewConcept={
+        onViewConcept &&
+        ((side, fieldName) => visit(row, side, fieldName, 'glossary'))
+      }
     />
   );
 

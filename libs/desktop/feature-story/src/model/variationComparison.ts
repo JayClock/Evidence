@@ -39,6 +39,7 @@ export interface VariationComparisonSelection {
   readonly rowKey: string;
   readonly side: VariationComparisonSide;
   readonly fieldName?: string;
+  readonly action?: 'glossary';
 }
 
 export interface VariationComparisonRestoreState {
@@ -49,7 +50,11 @@ export interface VariationComparisonRestoreState {
   readonly expandedRowKeys: readonly string[];
   readonly expandedSystemRowKeys: readonly string[];
   readonly selected: VariationComparisonSelection;
-  readonly scroll: { readonly rowKey: string; readonly offset: number };
+  readonly scroll: {
+    readonly rowKey: string;
+    readonly offset: number;
+    readonly left?: number;
+  };
 }
 
 export interface VariationComparisonVisitTarget extends StepTarget {
@@ -79,6 +84,7 @@ interface ComparedField {
   readonly field?: DocumentCardField;
   readonly status: 'recorded' | 'unprovided' | 'missing';
   readonly canVisit: boolean;
+  readonly canViewConcept: boolean;
 }
 
 export interface VariationComparisonField {
@@ -96,6 +102,7 @@ interface ComparedStep {
   readonly calculation?: string;
   readonly stepRef: string;
   readonly target?: StepTarget;
+  readonly conceptEntityId?: string;
   readonly route?: Route;
   readonly technicalName?: string;
 }
@@ -264,6 +271,7 @@ export function projectVariationComparison({
         ...(calculation && { calculation }),
         stepRef,
         target: step && { flowId: flow.flowId, stepRef },
+        conceptEntityId: step && scene.stepRef ? entity?.id : undefined,
         route: step && bound?.length === 1 ? bound[0]?.route : undefined,
         technicalName: entity?.key,
       },
@@ -303,6 +311,10 @@ export function projectVariationComparison({
         : field || record.declaredFields.has(key)
           ? 'unprovided'
           : 'missing',
+      canViewConcept:
+        !!record.side.conceptEntityId &&
+        fields?.length === 1 &&
+        record.declaredFields.has(key),
       canVisit:
         fields?.length === 1 &&
         traceValue !== undefined &&

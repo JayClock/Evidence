@@ -6,7 +6,7 @@ import {
   CollapsibleTrigger,
   cn,
 } from '@evidence/desktop-ui-kit';
-import { ChevronDown } from 'lucide-react';
+import { BookOpen, ChevronDown } from 'lucide-react';
 import type { DocumentCardField } from '@evidence/model-core';
 import type {
   VariationComparisonField,
@@ -64,6 +64,7 @@ function ComparisonField({
   titles,
   engineering,
   onVisit,
+  onViewConcept,
 }: {
   pair: VariationComparisonField;
   independent: boolean;
@@ -71,6 +72,7 @@ function ComparisonField({
   titles: Record<VariationComparisonSide, string>;
   engineering: boolean;
   onVisit: (side: VariationComparisonSide, fieldName?: string) => void;
+  onViewConcept?: (side: VariationComparisonSide, fieldName?: string) => void;
 }) {
   return (
     <div
@@ -159,6 +161,21 @@ function ComparisonField({
                   )}
                 </>
               )}
+              {onViewConcept && record?.canViewConcept && (
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={`${titles[side]} · 查词典 · ${pair.label}`}
+                  title="查词典"
+                  data-variation-side={side}
+                  data-variation-field={pair.name}
+                  data-variation-action="glossary"
+                  onClick={() => onViewConcept(side, pair.name)}
+                >
+                  <BookOpen aria-hidden="true" />
+                </Button>
+              )}
             </div>
           </div>
         );
@@ -179,6 +196,7 @@ export function VariationComparisonRow({
   onExpand,
   onExpandSystem,
   onVisit,
+  onViewConcept,
 }: {
   row: Row;
   titles: Record<VariationComparisonSide, string>;
@@ -191,6 +209,7 @@ export function VariationComparisonRow({
   onExpand: (open: boolean) => void;
   onExpandSystem: (open: boolean) => void;
   onVisit: (side: VariationComparisonSide, fieldName?: string) => void;
+  onViewConcept?: (side: VariationComparisonSide, fieldName?: string) => void;
 }) {
   const { base, variant, fields } = row;
   const title =
@@ -207,6 +226,7 @@ export function VariationComparisonRow({
       titles={titles}
       engineering={engineering}
       onVisit={onVisit}
+      onViewConcept={onViewConcept}
     />
   );
 
@@ -272,16 +292,35 @@ export function VariationComparisonRow({
                         </span>
                       )}
                       {item?.target && (
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          className="h-auto px-0 text-primary hover:text-primary hover:underline"
-                          aria-label={`${titles[side]} · 查看这一步`}
-                          data-variation-side={side}
-                          onClick={() => onVisit(side)}
-                        >
-                          查看这一步
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-x-2">
+                          {onViewConcept && item.conceptEntityId && (
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="ghost"
+                              aria-label={`${titles[side]} · 查词典`}
+                              data-variation-side={side}
+                              data-variation-action="glossary"
+                              onClick={() => onViewConcept(side)}
+                            >
+                              <BookOpen
+                                aria-hidden="true"
+                                data-icon="inline-start"
+                              />
+                              查词典
+                            </Button>
+                          )}
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            className="h-auto px-0 text-primary hover:text-primary hover:underline"
+                            aria-label={`${titles[side]} · 查看这一步`}
+                            data-variation-side={side}
+                            onClick={() => onVisit(side)}
+                          >
+                            查看这一步
+                          </Button>
+                        </div>
                       )}
                     </div>
                     {!scene ? (

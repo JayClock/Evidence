@@ -1,5 +1,8 @@
-import { MessageSquare } from 'lucide-react';
-import type { StoryLocation } from '../../model/storyLocation';
+import { BookOpen, MessageSquare } from 'lucide-react';
+import type {
+  StoryLocation,
+  ViewStoryConcept,
+} from '../../model/storyLocation';
 import type { RenameSemanticTerm } from './SemanticTermChip';
 import {
   Fragment,
@@ -36,6 +39,7 @@ export interface StoryEngineeringNavigation {
   onBackToReceipt?: (field?: string) => void;
   onComment?: (field: string) => void;
   onDispute?: (field: string) => void;
+  onViewConcept?: (field: string) => void;
 }
 
 export function StoryScriptView({
@@ -53,6 +57,9 @@ export function StoryScriptView({
   fieldReviewRequest,
   onActiveFieldChange,
   onVisitField,
+  onViewConcept,
+  hasConceptField,
+  glossaryOpen,
   onActiveStep,
   onComment,
   diff,
@@ -88,6 +95,9 @@ export function StoryScriptView({
   fieldReviewRequest?: number;
   onActiveFieldChange?: (fieldName?: string) => void;
   onVisitField?: (fieldName: string) => void;
+  onViewConcept?: ViewStoryConcept;
+  hasConceptField?: (entityId: string, fieldName: string) => boolean;
+  glossaryOpen?: boolean;
   onActiveStep?: (sequence: number) => void;
   onComment?: (
     scene: StoryScene,
@@ -269,6 +279,30 @@ export function StoryScriptView({
         const open = expandedStep === scene.stepIndex;
         const id = `${contentId}-${scene.stepIndex}`;
         const selectedField = fieldAt(key);
+        const { entityId } = scene.activity.workObject;
+        const stepRef = scene.stepRef;
+        const viewConcept =
+          onViewConcept && stepRef
+            ? (field?: string) =>
+                onViewConcept(entityId, field, {
+                  flowId: projection.flowId,
+                  stepKey: stepRef,
+                })
+            : undefined;
+        const canViewField = (field: string) =>
+          hasConceptField?.(entityId, field) === true;
+        const selectedConceptField =
+          !engineering &&
+          viewConcept &&
+          selectedField &&
+          canViewField(selectedField)
+            ? (scene.documentCard.submittedFields.find(
+                ({ name }) => name === selectedField,
+              ) ??
+              scene.documentCard.systemFields.find(
+                ({ name }) => name === selectedField,
+              ))
+            : undefined;
         const selectReceiptField = (field: string) => {
           onInteraction?.();
           setSelected({ key, field, nonce: location?.nonce });
@@ -300,6 +334,7 @@ export function StoryScriptView({
             }),
           onComment: onComment && ((field) => onComment(scene, field)),
           onDispute: onDispute && ((field) => onDispute(scene, field)),
+          onViewConcept: viewConcept,
         };
         const needsDecision = assumptionsByScene
           .get(scene)
@@ -309,9 +344,24 @@ export function StoryScriptView({
             className="flex min-w-0 flex-wrap items-center gap-1 [&>button]:touch-target"
             onFocusCapture={onInteraction}
           >
+            {viewConcept && (
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                aria-label={`查词典 · ${selectedConceptField?.label ?? scene.documentCard.title}`}
+                onClick={() => viewConcept(selectedConceptField?.name)}
+              >
+                <BookOpen aria-hidden="true" data-icon="inline-start" />
+                查词典
+              </Button>
+            )}
             <StoryFieldReview
               scene={scene}
               selectedField={activeField}
+              onViewConcept={viewConcept}
+              hasConceptField={canViewField}
+              glossaryOpen={glossaryOpen}
               openRequested={requestedFieldStep === key}
               onRequestHandled={handleFieldReviewRequest}
               onViewSource={
@@ -471,6 +521,7 @@ export function StoryScriptView({
                             added={diff?.addedStepKeys.has(key)}
                             selectedField={selectedField}
                             onSelectField={selectField}
+                            onViewConcept={viewConcept && (() => viewConcept())}
                             onTrace={
                               onOpenEngineering &&
                               (() => {

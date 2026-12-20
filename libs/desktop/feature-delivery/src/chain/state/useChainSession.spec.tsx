@@ -288,6 +288,59 @@ it('does not continue a run after its drawer is hidden, or replay on reconnect',
   expect(api.invoke).toHaveBeenCalledOnce();
 });
 
+it('keeps the real chain session and its receipt across a dictionary handoff', async () => {
+  const { api, focusEntity, initial } = setup();
+  const hook = renderHook(
+    ({ visible, mode }) =>
+      useChainSession({
+        api,
+        request: initial,
+        enabled: true,
+        visible,
+        mode,
+        focusEntity,
+      }),
+    {
+      initialProps: {
+        visible: true,
+        mode: 'positive' as 'positive' | 'sample',
+      },
+    },
+  );
+  await waitFor(() => expect(hook.result.current.snapshot).toBeDefined());
+  const backend = {
+    mode: 'backend',
+    baseUrl: 'http://backend.example',
+  } as const;
+  act(() => hook.result.current.setTarget(backend));
+  await waitFor(() =>
+    expect(api.startSession).toHaveBeenLastCalledWith(
+      expect.objectContaining({ target: backend }),
+    ),
+  );
+  await waitFor(() => expect(hook.result.current.snapshot).toBeDefined());
+  const receipt = { ...failed, passed: true };
+  const completed = { ...empty, steps: [{ ...step, receipt }] };
+  api.invoke.mockResolvedValueOnce({ receipt, snapshot: completed });
+  act(() => hook.result.current.runTo(step.ref));
+  await waitFor(() => expect(hook.result.current.snapshot).toEqual(completed));
+  const invocation = api.invoke.mock.calls[0]![0];
+  expect(api.startSession).toHaveBeenCalledTimes(2);
+  expect(api.stopSession).toHaveBeenCalledTimes(1);
+
+  hook.rerender({ visible: false, mode: 'positive' });
+  hook.rerender({ visible: true, mode: 'sample' });
+  hook.rerender({ visible: false, mode: 'sample' });
+  hook.rerender({ visible: true, mode: 'positive' });
+
+  expect(hook.result.current.snapshot).toEqual(completed);
+  expect(hook.result.current.report?.rows[0]?.receipt).toEqual(receipt);
+  expect(api.startSession).toHaveBeenCalledTimes(2);
+  expect(api.stopSession).toHaveBeenCalledTimes(1);
+  expect(api.invoke).toHaveBeenCalledExactlyOnceWith(invocation);
+  expect(api.resetSession).not.toHaveBeenCalled();
+});
+
 it('shows an invocation error and waits for an explicit retry', async () => {
   const { api, render } = setup();
   api.invoke.mockRejectedValueOnce(new Error('Session expired'));

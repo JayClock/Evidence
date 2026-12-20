@@ -94,15 +94,26 @@ export const useAgentConversation = (
         retryOfTurnId,
         composerScope,
         revision,
+        readOnlyContextId,
       }: {
         retryOfTurnId?: string;
         composerScope?: string;
         revision?: number;
+        readOnlyContextId?: string;
       } = {},
     ): Promise<AgentPromptResult & { turnId?: string }> => {
       const trimmed = text.trim();
       if (!trimmed || active.current)
         return { success: false, error: '请等待当前问询结束并输入业务内容。' };
+      if (
+        readOnlyContextId !== undefined &&
+        (revision === undefined ||
+          focus?.kind !== 'entities' ||
+          focus.readOnly !== true ||
+          focus.rehearsal ||
+          focus.inquiry)
+      )
+        return { success: false, error: '只读提问需要有效的词条和模型版本。' };
       const turn = Object.assign(new AgentTurnMessages(), {
         id: crypto.randomUUID(),
       });
@@ -120,7 +131,14 @@ export const useAgentConversation = (
             content: trimmed,
             createdAt: new Date(),
             ...((promptPrefix || composerScope || revision !== undefined) && {
-              metadata: { custom: { promptPrefix, composerScope, revision } },
+              metadata: {
+                custom: {
+                  promptPrefix,
+                  composerScope,
+                  revision,
+                  ...(readOnlyContextId !== undefined && { readOnlyContextId }),
+                },
+              },
             }),
           },
           {
@@ -128,6 +146,9 @@ export const useAgentConversation = (
             role: 'assistant',
             content: [],
             status: { type: 'running' },
+            ...(readOnlyContextId !== undefined && {
+              metadata: { custom: { readOnlyContextId } },
+            }),
           },
         ],
         focusByMessageId: focus
@@ -192,6 +213,12 @@ export const useAgentConversation = (
         discardPreview();
       if (settled.interrupted) return { success: false, error: '本轮已取消。' };
       if (!result.success) return result;
+      if (readOnlyContextId !== undefined) {
+        if (error === null) discardPreview();
+        return error === null
+          ? { success: true, turnId: turn.id }
+          : { success: false, error };
+      }
       const group = result.followUps;
       if (
         error === null &&
@@ -236,7 +263,12 @@ export const useAgentConversation = (
           : transcript.messages.find(
               (message) => message.id === parentId && message.role === 'user',
             );
-      if (!user?.id || typeof user.content !== 'string') return;
+      if (
+        !user?.id ||
+        typeof user.content !== 'string' ||
+        user.metadata?.custom?.readOnlyContextId !== undefined
+      )
+        return;
       const focus = transcript.focusByMessageId.get(user.id);
       if (
         focus?.kind === 'canvas' &&

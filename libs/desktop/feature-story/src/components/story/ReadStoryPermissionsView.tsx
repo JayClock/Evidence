@@ -22,12 +22,14 @@ export function ReadStoryPermissionsView({
   graph,
   readBindings,
   routes,
+  selectedStepRef,
   onEditPermissions,
 }: {
   story: ReadStoryAST;
   graph: DomainGraph;
   readBindings?: readonly ReadRouteBinding[];
   routes?: readonly DeliveryReviewRoute[];
+  selectedStepRef?: string;
   onEditPermissions?: (target: {
     storyId: string;
     stepRef: string;
@@ -43,7 +45,7 @@ export function ReadStoryPermissionsView({
   return (
     <section
       aria-label="查阅权限"
-      className="flex min-w-0 flex-col gap-3 text-sm"
+      className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overscroll-contain text-sm"
     >
       <h2 className="font-semibold">{story.title}</h2>
       {story.steps.map((step) => {
@@ -59,8 +61,15 @@ export function ReadStoryPermissionsView({
           ? (route.responseFields ?? route.outputFields)
           : [];
         return (
-          <Card key={stepRef} className="gap-2 p-3">
-            <h3 className="font-medium">
+          <Card key={stepRef} className="shrink-0 gap-2 p-3">
+            <h3
+              className="font-medium focus-visible:outline-2 focus-visible:outline-ring"
+              data-dialog-autofocus={
+                selectedStepRef === stepRef ? '' : undefined
+              }
+              tabIndex={selectedStepRef === stepRef ? -1 : undefined}
+              aria-current={selectedStepRef === stepRef ? 'step' : undefined}
+            >
               第 {step.sequence} 步 · {operationLabels[step.readKind]} ·{' '}
               {label(step.targetEntityRef)}
             </h3>

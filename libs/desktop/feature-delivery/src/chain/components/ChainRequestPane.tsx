@@ -7,6 +7,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@evidence/desktop-ui-kit';
+import type { ReactNode } from 'react';
 import type { ChainSession } from '../state/useChainSession';
 import {
   ChainCopy,
@@ -24,6 +25,7 @@ export function ChainRequestPane({
   tab,
   onTabChange,
   chain,
+  conceptFields,
 }: {
   chain: Pick<
     ChainSession,
@@ -33,6 +35,7 @@ export function ChainRequestPane({
   entityLabel: EntityLabel;
   tab: RequestTab;
   onTabChange: (tab: RequestTab) => void;
+  conceptFields?: ReactNode;
 }) {
   const role = chain.roleOf(step);
   const roleLabel = step.allowedRoles.find(({ ref }) => ref === role)?.label;
@@ -70,6 +73,7 @@ export function ChainRequestPane({
       </div>
       <TabsContent
         value="body"
+        data-concept-scroll="chain-request-body"
         className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2.5"
       >
         {pathOnly ? (
@@ -82,11 +86,17 @@ export function ChainRequestPane({
         ) : body === undefined ? (
           <p className="text-muted-foreground">此请求没有请求体。</p>
         ) : (
-          <ChainJson value={body} label="请求体 JSON" />
+          <>
+            {conceptFields && (
+              <div className="mb-1 flex flex-wrap gap-1">{conceptFields}</div>
+            )}
+            <ChainJson value={body} label="请求体 JSON" />
+          </>
         )}
       </TabsContent>
       <TabsContent
         value="variables"
+        data-concept-scroll="chain-request-variables"
         className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2.5"
       >
         {variables.length === 0 ? (
@@ -136,6 +146,7 @@ export function ChainRequestPane({
       </TabsContent>
       <TabsContent
         value="identity"
+        data-concept-scroll="chain-request-identity"
         className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2.5"
       >
         <div className="flex flex-wrap items-center gap-2">

@@ -25,3 +25,9 @@ export interface StoryLocationRequest extends StoryLocation {
   workspace: string;
   nonce: number;
 }
+
+export type ViewStoryConcept = (
+  entityId: string,
+  attribute?: string,
+  location?: { flowId: string; stepKey: string },
+) => void;

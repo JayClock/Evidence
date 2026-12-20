@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { WorkbenchDialog } from '@evidence/desktop-ui-kit';
 import { createDomainGraph } from '@evidence/model-core';
 import type { ReadStoryAST } from '@evidence/schema';
 import { createDesktopFixture } from '@evidence/desktop-testing';
@@ -79,4 +80,55 @@ it('uses read step bindings and projected visible fields, with a read-only gap f
     routeId: route.id,
   });
   expect(story.origin).toBe('ai_derived');
+});
+
+it('focuses the requested read step when consecutive steps target the same resource', async () => {
+  const graph = createDomainGraph(createDesktopFixture());
+  const story: ReadStoryAST = {
+    type: 'read_story',
+    origin: 'ai_derived',
+    id: 'inventory',
+    title: '查阅库存',
+    primaryContextRef: 'sales',
+    steps: [
+      {
+        id: 'first',
+        sequence: 1,
+        readKind: 'canonical_detail',
+        targetEntityRef: 'resource',
+        actorRef: 'role.buyer',
+      },
+      {
+        id: 'second',
+        sequence: 2,
+        readKind: 'canonical_detail',
+        targetEntityRef: 'resource',
+        actorRef: 'role.buyer',
+      },
+    ],
+  };
+  render(
+    <WorkbenchDialog
+      open
+      busy={false}
+      size="lg"
+      title="查阅权限"
+      description={story.title}
+      onClose={vi.fn()}
+    >
+      <ReadStoryPermissionsView
+        story={story}
+        graph={graph}
+        selectedStepRef="inventory#second"
+      />
+    </WorkbenchDialog>,
+  );
+  const second = await screen.findByRole('heading', {
+    name: /第 2 步/,
+    current: 'step',
+  });
+  expect(second).toHaveFocus();
+  expect(screen.getByRole('heading', { name: /第 1 步/ })).not.toHaveAttribute(
+    'data-dialog-autofocus',
+  );
 });

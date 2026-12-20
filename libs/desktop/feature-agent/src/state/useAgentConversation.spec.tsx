@@ -256,6 +256,40 @@ describe('useAgentConversation', () => {
   });
 });
 
+it('A02 sends confirmation text only in a versioned read-only turn and never regenerates it', async () => {
+  const api = installDesktopApi();
+  const run = vi.fn(async () => ({ success: true as const }));
+  const { result } = renderHook(() =>
+    useAgentConversation(api.agent, root, run),
+  );
+  const options = {
+    readOnlyContextId: 'comparison',
+    revision: 7,
+    composerScope: 'glossary',
+  };
+  await act(async () => {
+    expect(
+      await result.current.submit('确认修改', { kind: 'canvas' }, '', options),
+    ).toMatchObject({ success: false });
+  });
+  const focus = {
+    kind: 'entities',
+    nodeIds: ['b3fddea5-e2d7-5daf-a560-1fd47ec02a27'],
+    readOnly: true,
+  } as const;
+  await act(() =>
+    result.current.submit('确认修改', focus, '词典解读：', options),
+  );
+  const question = result.current.messages[0];
+  await act(() => result.current.reload(question.id!));
+  await act(() => result.current.reload(null));
+  expect(run).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ text: '词典解读：确认修改', focus, revision: 7 }),
+    expect.any(Function),
+  );
+  expect(question.content).toBe('确认修改');
+});
+
 it('retries the original receipt under a fresh turn id and keeps its composer scope', async () => {
   const api = installDesktopApi();
   const run = vi.fn(async () => ({ success: true as const }));

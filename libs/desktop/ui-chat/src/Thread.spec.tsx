@@ -110,6 +110,55 @@ describe('Thread', () => {
     expect(action).toHaveBeenCalledExactlyOnceWith('edited');
   });
 
+  it('keeps a denied retry error visible and leaves recovery available on other replies', () => {
+    const onReload = vi.fn(async () => undefined);
+    render(
+      <ExternalThreadProvider
+        adapter={{
+          messages: [
+            { id: 'inquiry', role: 'user', content: '解释资金规则' },
+            {
+              id: 'read-only',
+              role: 'assistant',
+              content: '',
+              status: {
+                type: 'incomplete',
+                reason: 'error',
+                error: '词条版本已过期',
+              },
+            },
+            { id: 'ordinary-question', role: 'user', content: '普通问询' },
+            {
+              id: 'ordinary',
+              role: 'assistant',
+              content: '',
+              status: {
+                type: 'incomplete',
+                reason: 'error',
+                error: '稍后重试',
+              },
+            },
+          ],
+          convertMessage: (message) => message,
+          onNew: vi.fn(),
+          onReload,
+        }}
+      >
+        <Thread components={{ canReloadMessage: (id) => id !== 'read-only' }} />
+      </ExternalThreadProvider>,
+    );
+    const blocked = screen
+      .getByText('词条版本已过期')
+      .closest<HTMLElement>('[data-role="assistant"]');
+    assert(blocked);
+    expect(within(blocked).queryByRole('button', { name: '继续' })).toBeNull();
+    expect(within(blocked).queryByRole('button', { name: '重试' })).toBeNull();
+    expect(
+      within(blocked).queryByRole('button', { name: '重新生成' }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
+  });
+
   it('selects a question by id without automatic dispatch and hides it while typing', async () => {
     const onNew = vi.fn(async () => undefined);
     const select = vi.fn();

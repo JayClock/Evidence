@@ -168,6 +168,8 @@ export function ChainResponseDock({
   onDiagnostics,
   onCapture,
   capturePaths,
+  selectedTab,
+  onTabChange,
 }: {
   receipt?: CallReceipt;
   busy?: boolean;
@@ -180,6 +182,8 @@ export function ChainResponseDock({
   onDiagnostics?: (ref: string) => void;
   onCapture?: () => void;
   capturePaths?: Readonly<Record<string, string>>;
+  selectedTab?: string;
+  onTabChange?: (tab: string) => void;
 }) {
   const stopId = report?.stop?.reveal ? report.id : undefined;
   const [selection, setSelection] = useState({
@@ -187,11 +191,12 @@ export function ChainResponseDock({
     tab: stopId ? 'receipts' : 'body',
   });
   const tab =
-    selection.stopId === stopId
+    selectedTab ??
+    (selection.stopId === stopId
       ? selection.tab
       : stopId
         ? 'receipts'
-        : selection.tab;
+        : selection.tab);
   const assertions = receipt?.assertions ?? [];
   const failures = assertions.filter(({ passed }) => !passed).length;
   const drift = receipt?.driftIssues ?? [];
@@ -201,7 +206,7 @@ export function ChainResponseDock({
   return (
     <Tabs
       value={tab}
-      onValueChange={(tab) => setSelection({ stopId, tab })}
+      onValueChange={onTabChange ?? ((tab) => setSelection({ stopId, tab }))}
       className={cn('flex min-w-0 flex-col bg-surface', fill && 'h-full')}
     >
       <div className="flex min-w-0 shrink-0 items-center min-h-[34px] flex-wrap justify-between gap-x-2.5 border-b border-border px-2.5 py-1">
@@ -280,7 +285,11 @@ export function ChainResponseDock({
           <ChainCopy label="复制响应体" value={receipt.body} />
         )}
       </div>
-      <TabsContent value="body" className={pane}>
+      <TabsContent
+        value="body"
+        className={pane}
+        data-concept-scroll={fill ? 'chain-response-body' : undefined}
+      >
         {receipt && receipt.body !== undefined ? (
           <ChainJson value={receipt.body} label="响应体 JSON" />
         ) : (
@@ -307,7 +316,11 @@ export function ChainResponseDock({
           </div>
         )}
       </TabsContent>
-      <TabsContent value="assertions" className={pane}>
+      <TabsContent
+        value="assertions"
+        className={pane}
+        data-concept-scroll={fill ? 'chain-response-assertions' : undefined}
+      >
         {receipt?.failureDetails && (
           <p className="mb-2 wrap-anywhere text-destructive">
             {receipt.failureDetails}
@@ -346,7 +359,11 @@ export function ChainResponseDock({
           <p className="text-muted-foreground">暂无断言结果。</p>
         ) : null}
       </TabsContent>
-      <TabsContent value="captures" className={pane}>
+      <TabsContent
+        value="captures"
+        className={pane}
+        data-concept-scroll={fill ? 'chain-response-captures' : undefined}
+      >
         {captures.length ? (
           <ChainVariables
             label="已捕获变量"
@@ -369,7 +386,11 @@ export function ChainResponseDock({
         )}
       </TabsContent>
       {(report || onLocate) && (
-        <TabsContent value="receipts" className={pane}>
+        <TabsContent
+          value="receipts"
+          className={pane}
+          data-concept-scroll={fill ? 'chain-response-receipts' : undefined}
+        >
           {report ? (
             <RunReceipts
               key={`${report.id}:${report.stop?.stepRef ?? ''}`}

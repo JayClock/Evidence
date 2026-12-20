@@ -152,6 +152,11 @@ interface StoryDrawerProps {
   fieldReviewRequest?: number;
   onActiveFieldChange?: (fieldName?: string) => void;
   onVisitField?: (fieldName: string) => void;
+  onViewConcept?: React.ComponentProps<typeof StoryScriptView>['onViewConcept'];
+  hasConceptField?: React.ComponentProps<
+    typeof StoryScriptView
+  >['hasConceptField'];
+  glossaryOpen?: boolean;
   busy?: boolean;
   engineering?: boolean;
   renderEngineering?: (
@@ -226,6 +231,9 @@ export const StoryDrawer = ({
   fieldReviewRequest,
   onActiveFieldChange,
   onVisitField,
+  onViewConcept,
+  hasConceptField,
+  glossaryOpen,
   busy = false,
   engineering = false,
   renderEngineering,
@@ -1118,6 +1126,15 @@ export const StoryDrawer = ({
               fieldReviewRequest={fieldReviewRequest}
               onActiveFieldChange={onActiveFieldChange}
               onVisitField={onVisitField}
+              onViewConcept={
+                onViewConcept &&
+                ((entityId, attribute, location) => {
+                  transport.stop();
+                  onViewConcept(entityId, attribute, location);
+                })
+              }
+              hasConceptField={hasConceptField}
+              glossaryOpen={glossaryOpen}
               onComment={openComment}
               diff={diff}
               assumptions={assumptions}

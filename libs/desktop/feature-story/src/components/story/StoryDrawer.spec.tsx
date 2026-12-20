@@ -25,6 +25,7 @@ import {
   type StoryPlaybackController,
 } from '../../state/useStoryPlayback';
 import { StoryDrawer } from './StoryDrawer';
+import { STORY_REHEARSAL_INTERVAL } from '../../state/useStoryRehearsal';
 import type {
   StageStoryComments,
   ValidateComments,
@@ -41,6 +42,9 @@ const setup = async ({
     | ((focus: StoryReviewFocus) => Promise<boolean>)
     | undefined,
   onStageComments = undefined as StageStoryComments | undefined,
+  onViewConcept = undefined as React.ComponentProps<
+    typeof StoryDrawer
+  >['onViewConcept'],
   validateComments = undefined as ValidateComments | undefined,
   onLocateComment = undefined as React.ComponentProps<
     typeof StoryDrawer
@@ -142,6 +146,7 @@ const setup = async ({
           )}
           onReview={onReview}
           onStageComments={onStageComments}
+          onViewConcept={onViewConcept}
           validateComments={validateComments}
           onLocateComment={onLocateComment}
           commentListPosition={commentListPosition}
@@ -186,6 +191,29 @@ const currentStep = () =>
     .querySelector('[aria-current="step"]');
 
 describe('StoryDrawer', () => {
+  it('pauses rehearsal when the glossary opens and waits for an explicit restart', async () => {
+    const onViewConcept = vi.fn();
+    const { flow } = await setup({ onViewConcept });
+    const first = flow.steps[0]!;
+    fireEvent.click(screen.getByRole('button', { name: '开始演练' }));
+    expect(screen.getByRole('button', { name: '暂停演练' })).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: `查词典 · 凭证示例 · ${first.entityLabel}`,
+      }),
+    );
+    expect(onViewConcept).toHaveBeenCalledExactlyOnceWith(
+      first.entityId,
+      undefined,
+      { flowId: flow.flowId, stepKey: first.ref },
+    );
+    expect(screen.getByRole('button', { name: '开始演练' })).toBeVisible();
+    await act(async () =>
+      vi.advanceTimersByTimeAsync(STORY_REHEARSAL_INTERVAL * 2),
+    );
+    expect(currentStep()).toHaveAttribute('data-story-step-key', first.ref);
+  });
+
   it('shows the flow title and progress without tabs or dispute chrome for a historical story', async () => {
     await setup({ engineering: false });
 

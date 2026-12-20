@@ -1,7 +1,7 @@
 import { type RenameSemanticTerm } from './SemanticTermChip';
 import { PictogramTerms } from './PictogramSentenceRow';
 import { originLabel, ValueProvenancePopover } from './ValueProvenancePopover';
-import { ArrowRight, CodeXml, FileText, Route } from 'lucide-react';
+import { ArrowRight, BookOpen, CodeXml, FileText, Route } from 'lucide-react';
 import { type ReactNode } from 'react';
 import {
   type DocumentCardField,
@@ -117,6 +117,7 @@ export const StorySceneSheet = ({
   diff,
   actions,
   onTrace,
+  onViewConcept,
   sharedModelingGaps = false,
   systemFieldsExpanded,
   onSystemFieldsExpandedChange,
@@ -133,6 +134,7 @@ export const StorySceneSheet = ({
   diff?: StoryStepDiff;
   actions?: ReactNode;
   onTrace?: () => void;
+  onViewConcept?: () => void;
   sharedModelingGaps?: boolean;
   onRename?: RenameSemanticTerm;
   editActivity?: boolean;
@@ -326,6 +328,19 @@ export const StorySceneSheet = ({
               </Badge>
             ) : (
               <span className="sr-only">{documentCard.statusLabel}</span>
+            )}
+            {onViewConcept && (
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                title="查词典"
+                aria-label={`查词典 · 凭证示例 · ${documentCard.title}`}
+                onClick={onViewConcept}
+              >
+                <BookOpen aria-hidden="true" data-icon="inline-start" />
+                查词典
+              </Button>
             )}
             {timing.rawIso && (
               <div

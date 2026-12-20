@@ -9,6 +9,12 @@ import {
   FlowDot,
   FLOW_HIGHLIGHT_STYLES,
   FLOW_SEGMENT_LABELS,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '@evidence/desktop-ui-kit';
 import type { FlowSegmentRole } from '@evidence/model-core';
 import {
@@ -19,6 +25,11 @@ import type {
   FlowReviewNode,
   FlowReviewTree,
 } from '../../model/buildFlowReviewTree';
+import {
+  conceptFocusKey,
+  contractFieldGroups,
+  isModeledContractField,
+} from '../../model/conceptNavigation';
 import { RouteNegativeChecks } from './RouteNegativeChecks';
 
 function purposeOf(node: FlowReviewNode, domain: boolean) {
@@ -48,9 +59,17 @@ function purposeOf(node: FlowReviewNode, domain: boolean) {
 function FieldTable({
   title,
   fields,
+  route,
+  selectedField,
+  onViewConcept,
+  hasAttribute,
 }: {
   title: string;
   fields: DeliveryReviewRoute['fields'];
+  route: DeliveryReviewRoute;
+  selectedField?: string;
+  onViewConcept?: (focusKey: string, attribute: string) => void;
+  hasAttribute?: (name: string) => boolean;
 }) {
   return (
     <div className="min-w-0">
@@ -61,54 +80,86 @@ function FieldTable({
         </span>
       </h4>
       {fields.length ? (
-        <table
+        <Table
           aria-label={title}
-          className="w-full table-fixed border-collapse text-left text-[11px]"
+          className="w-full table-fixed text-left text-[11px]"
         >
           <colgroup>
             <col className="w-[32%]" />
             <col className="w-[18%]" />
             <col />
           </colgroup>
-          <thead className="border-y border-border bg-background text-muted-foreground">
-            <tr>
-              <th scope="col" className="p-1.5">
+          <TableHeader className="border-y border-border bg-background text-muted-foreground">
+            <TableRow>
+              <TableHead scope="col" className="p-1.5">
                 字段
-              </th>
-              <th scope="col">类型</th>
-              <th scope="col">约束与来源</th>
-            </tr>
-          </thead>
-          <tbody>
-            {fields.map((field) => (
-              <tr key={field.name} className="border-b border-border align-top">
-                <td className="p-1.5">
-                  <code className="font-semibold">{field.name}</code>
-                  <span
-                    className="block text-secondary-foreground"
-                    title={field.meaning}
+              </TableHead>
+              <TableHead scope="col">类型</TableHead>
+              <TableHead scope="col">约束与来源</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {fields.map((field) => {
+              const focusKey = conceptFocusKey(
+                title,
+                route.entityRef,
+                field.name,
+              );
+              const selected = field.name === selectedField;
+              return (
+                <TableRow
+                  key={field.name}
+                  className="border-b border-border align-top data-[state=selected]:bg-accent"
+                  data-state={selected ? 'selected' : undefined}
+                >
+                  <TableCell
+                    className="p-1.5 whitespace-normal"
+                    data-concept-target={selected ? '' : undefined}
+                    tabIndex={selected ? -1 : undefined}
                   >
-                    {field.label}
-                  </span>
-                </td>
-                <td className="py-1.5 pe-1">{field.valueType}</td>
-                <td className="py-1.5">
-                  {field.required ? '必填' : '可选'}
-                  {field.ruleRef ? (
-                    <code className="block text-domain-role">
-                      {field.ruleRef}
-                    </code>
-                  ) : null}
-                  {field.ruleExpression ? (
-                    <code className="block whitespace-pre-wrap">
-                      {field.ruleExpression}
-                    </code>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    <code className="font-semibold">{field.name}</code>
+                    <span
+                      className="block text-secondary-foreground"
+                      title={field.meaning}
+                    >
+                      {field.label}
+                    </span>
+                    {onViewConcept &&
+                      hasAttribute?.(field.name) &&
+                      isModeledContractField(route, field.name) && (
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="ghost"
+                          aria-label={`词典：${field.name}`}
+                          data-concept-focus={focusKey}
+                          onClick={() => onViewConcept(focusKey, field.name)}
+                        >
+                          词典
+                        </Button>
+                      )}
+                  </TableCell>
+                  <TableCell className="py-1.5 pe-1 whitespace-normal">
+                    {field.valueType}
+                  </TableCell>
+                  <TableCell className="py-1.5 whitespace-normal">
+                    {field.required ? '必填' : '可选'}
+                    {field.ruleRef ? (
+                      <code className="block text-domain-role">
+                        {field.ruleRef}
+                      </code>
+                    ) : null}
+                    {field.ruleExpression ? (
+                      <code className="block whitespace-pre-wrap">
+                        {field.ruleExpression}
+                      </code>
+                    ) : null}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       ) : (
         <p className="border-s-2 border-border ps-2 text-[11px] text-muted-foreground">
           无
@@ -164,6 +215,9 @@ export function RouteContractInspector({
   tree,
   stale,
   onFocusEntity,
+  onViewConcept,
+  hasAttribute,
+  selectedConcept,
   onDebug,
   debugLabel,
   onSelect,
@@ -177,6 +231,9 @@ export function RouteContractInspector({
   tree: FlowReviewTree;
   stale: boolean;
   onFocusEntity?: ((ref: string) => void) | undefined;
+  onViewConcept?: (focusKey: string, attribute?: string) => void;
+  hasAttribute?: (name: string) => boolean;
+  selectedConcept?: { attribute?: string };
   onDebug?: (() => void) | undefined;
   debugLabel?: string;
   onSelect: (id: string) => void;
@@ -212,6 +269,9 @@ export function RouteContractInspector({
           ?.nextEdges.filter((edge) => edge.affordance?.breachBranch) ?? [])
       : [];
   const accepted = route.responses.some((response) => response.status === 202);
+  const objectFocusKey = conceptFocusKey('contract', route.entityRef);
+  const objectSelected =
+    selectedConcept !== undefined && selectedConcept.attribute === undefined;
   return (
     <section
       aria-label="契约边界审核"
@@ -275,9 +335,27 @@ export function RouteContractInspector({
             </code>
           </>
         )}
-        <p className="text-muted-foreground">
-          {route.entityLabel} · {route.operationId}
-        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <p
+            className="text-muted-foreground"
+            data-concept-target={objectSelected ? '' : undefined}
+            tabIndex={objectSelected ? -1 : undefined}
+          >
+            {route.entityLabel} · {route.operationId}
+          </p>
+          {onViewConcept && (
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              aria-label={`词典：${route.entityLabel}`}
+              data-concept-focus={objectFocusKey}
+              onClick={() => onViewConcept(objectFocusKey)}
+            >
+              词典
+            </Button>
+          )}
+        </div>
         {resource ? (
           <nav aria-label="聚合路径" className="text-domain-participant">
             <ol className="flex flex-wrap">
@@ -364,18 +442,19 @@ export function RouteContractInspector({
         <h3 className="text-sm font-semibold">
           {read ? '查询契约' : '字段归属'}
         </h3>
-        {read ? (
-          <FieldTable title="输出字段" fields={route.outputFields} />
-        ) : (
-          <>
-            <FieldTable title="调用方提交" fields={route.fields} />
-            <FieldTable title="服务端生成" fields={route.serviceIds} />
-            <FieldTable title="服务端派生" fields={route.derived} />
-            <FieldTable title="服务端打点" fields={route.stamped} />
-          </>
-        )}
+        {contractFieldGroups(route).map(({ title, fields }) => (
+          <FieldTable
+            key={title}
+            title={title}
+            fields={fields}
+            route={route}
+            selectedField={selectedConcept?.attribute}
+            hasAttribute={hasAttribute}
+            onViewConcept={onViewConcept}
+          />
+        ))}
         {route.rules.length ? (
-          <details>
+          <details data-concept-details={`rules:${route.id}`}>
             <summary className="cursor-pointer font-semibold">
               关联规则（{route.rules.length}）
             </summary>
@@ -448,7 +527,7 @@ export function RouteContractInspector({
         </section>
       ) : null}
       {node.attachedReads.length ? (
-        <details>
+        <details data-concept-details={`reads:${route.id}`}>
           <summary className="cursor-pointer font-semibold">
             附属查询端点（{node.attachedReads.length} GET）
           </summary>

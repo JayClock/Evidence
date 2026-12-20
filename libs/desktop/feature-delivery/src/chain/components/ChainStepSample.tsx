@@ -11,12 +11,14 @@ export function ChainStepSample({
   analysis,
   revision,
   onOpenPositive,
+  renderRequestFieldConcept,
 }: {
   target: ChainStepOpenIntent;
   flowId?: string;
   analysis: LiveDeliveryPreview | null;
   revision: number;
-  onOpenPositive: () => void;
+  onOpenPositive?: () => void;
+  renderRequestFieldConcept?: (name: string) => ReactNode;
 }) {
   const current = analysis?.revision === revision ? analysis : undefined;
   const route =
@@ -56,9 +58,11 @@ export function ChainStepSample({
             <Badge style={httpMethodStyle(route.method)}>{route.method}</Badge>
             <code className="wrap-anywhere">{path}</code>
           </p>
-          <Button className="ml-auto h-9" onClick={onOpenPositive}>
-            正向联调
-          </Button>
+          {onOpenPositive && (
+            <Button className="ml-auto h-9" onClick={onOpenPositive}>
+              正向联调
+            </Button>
+          )}
         </div>
       )}
       <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -86,6 +90,11 @@ export function ChainStepSample({
               value={body}
               path={hasBody ? undefined : path}
             >
+              {body && renderRequestFieldConcept && (
+                <div className="mb-1 flex flex-wrap gap-1">
+                  {Object.keys(body).map(renderRequestFieldConcept)}
+                </div>
+              )}
               {Object.entries(route.parameterEntityRefs).map(([name, ref]) => (
                 <p key={name}>
                   路径参数 · <code>{name}</code> ·{' '}
@@ -139,7 +148,12 @@ function SampleData({
           raw={path !== undefined}
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
+      <div
+        data-concept-scroll={
+          title === '响应示例' ? 'sample-response' : 'sample-request'
+        }
+        className="min-h-0 flex-1 overflow-y-auto p-2.5"
+      >
         {path && <code className="wrap-anywhere">{path}</code>}
         {children}
         {value !== undefined ? (

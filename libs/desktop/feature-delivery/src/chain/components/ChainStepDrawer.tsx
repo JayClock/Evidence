@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   Badge,
@@ -18,7 +18,10 @@ import type { ChainSession } from '../state/useChainSession';
 import type { ActiveChainTarget } from '../state/chainPlan';
 import type { BusinessStoryProjection } from '@evidence/model-core';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
-import { NegativeCasesTable } from './NegativeCasesTable';
+import {
+  NegativeCasesTable,
+  type NegativeCasesView,
+} from './NegativeCasesTable';
 import { ChainAddressBar } from './ChainAddressBar';
 import { ChainContextBar } from './ChainContextBar';
 import { ChainTargetSwitch } from './ChainTargetSwitch';
@@ -34,6 +37,33 @@ import { stepsThrough } from '../state/stepsThrough';
 import type { ChainRunReport } from '../state/useChainSession';
 import { ChainResponseDock } from './ChainResponseDock';
 import { ChainIoSplit } from './ChainIoSplit';
+import {
+  captureConceptPosition,
+  conceptFocusKey,
+  isModeledContractField,
+  restoreConceptPosition,
+  type ConceptSurfacePosition,
+  type DeliveryConceptLookup,
+} from '../../model/conceptNavigation';
+
+export interface ChainGlossaryPreview {
+  flowId: string;
+  target: ActiveChainTarget;
+  routeId: string;
+  revision: number;
+}
+
+export interface ChainConceptState {
+  flowId: string;
+  stepKey: string;
+  sequence: number;
+  mode: ChainStepOpenIntent['mode'];
+  revision: number;
+  requestTab: RequestTab;
+  responseTab?: string;
+  negativeCases?: NegativeCasesView;
+  position: ConceptSurfacePosition;
+}
 
 const modeTrigger =
   'h-9 shrink-0 whitespace-nowrap rounded-none px-1 text-xs data-[state=active]:font-semibold';
@@ -47,6 +77,11 @@ function ForwardPane({
   onDiagnostics,
   capturePaths,
   onViewSample,
+  requestTab,
+  onRequestTabChange,
+  responseTab,
+  onResponseTabChange,
+  conceptFields,
 }: {
   chain: ChainSession;
   step: ChainStep;
@@ -56,15 +91,19 @@ function ForwardPane({
   onDiagnostics?: (ref: string) => void;
   capturePaths?: Readonly<Record<string, string>>;
   onViewSample?: () => void;
+  requestTab: RequestTab;
+  onRequestTabChange: (tab: RequestTab) => void;
+  responseTab?: string;
+  onResponseTabChange: (tab: string) => void;
+  conceptFields?: React.ReactNode;
 }) {
-  const [requestTab, setRequestTab] = useState<RequestTab>('body');
   return (
     <>
       <ChainAddressBar
         chain={chain}
         step={step}
         entityLabel={entityLabel}
-        onIdentity={() => setRequestTab('identity')}
+        onIdentity={() => onRequestTabChange('identity')}
       />
       <ChainIoSplit
         request={
@@ -73,7 +112,8 @@ function ForwardPane({
             step={step}
             entityLabel={entityLabel}
             tab={requestTab}
-            onTabChange={setRequestTab}
+            onTabChange={onRequestTabChange}
+            conceptFields={conceptFields}
           />
         }
         response={
@@ -85,6 +125,8 @@ function ForwardPane({
             report={report}
             onLocate={chain.focusStep}
             capturePaths={capturePaths}
+            selectedTab={responseTab}
+            onTabChange={onResponseTabChange}
             onCapture={() => chain.focusStep(step.ref, step.entityId)}
             onRetry={onRetry}
             onDiagnostics={onDiagnostics}
@@ -98,10 +140,10 @@ function ForwardPane({
 export function ChainStepDrawer({
   chain,
   analysis,
-  flowId,
+  flowId: liveFlowId,
   chooseFlow,
-  target,
-  targets = [],
+  target: liveTarget,
+  targets: liveTargets = [],
   selectStep,
   domain,
   stale,
@@ -113,10 +155,15 @@ export function ChainStepDrawer({
   onOpenCentralContract,
   onDiagnostics,
   returnAction,
+  onViewConcept,
+  hasConceptAttribute,
+  onCaptureConceptState,
+  restoreConceptState,
+  glossaryPreview,
   deliveryError,
   opening,
   openingVersion,
-  mode,
+  mode: liveMode,
   onModeChange,
   revision,
   canRetryAcrossRevisions,
@@ -142,6 +189,11 @@ export function ChainStepDrawer({
   onOpenCentralContract?: () => void;
   onDiagnostics?: (ref: string) => void;
   returnAction?: { label: string; run: () => void };
+  onViewConcept?: DeliveryConceptLookup;
+  hasConceptAttribute?: (entityId: string, attribute: string) => boolean;
+  onCaptureConceptState?: (state: ChainConceptState) => void;
+  restoreConceptState?: { requestId: number; state: ChainConceptState };
+  glossaryPreview?: ChainGlossaryPreview;
   deliveryError?: string | null;
   opening?: ChainStepOpenIntent;
   openingVersion?: number;
@@ -151,6 +203,107 @@ export function ChainStepDrawer({
   canRetryAcrossRevisions: boolean;
   report?: ChainRunReport;
 }) {
+  const flowId = glossaryPreview?.flowId ?? liveFlowId;
+  const target = glossaryPreview?.target ?? liveTarget;
+  const targets = glossaryPreview ? [] : liveTargets;
+  const mode = glossaryPreview ? 'sample' : liveMode;
+  const root = useRef<HTMLElement>(null);
+  const restoreHandled = useRef<number>(undefined);
+  const [requestView, setRequestView] = useState<{
+    owner: string;
+    tab: RequestTab;
+  }>();
+  const requestOwner = JSON.stringify([flowId, chain.resetVersion]);
+  const stopId = report?.stop?.reveal ? report.id : undefined;
+  const [responseView, setResponseView] = useState<{
+    owner: string;
+    stopId?: string;
+    tab?: string;
+  }>();
+  const [negativeView, setNegativeView] = useState<{
+    owner: string;
+    view: NegativeCasesView;
+  }>();
+  const negativeOwner = JSON.stringify([
+    requestOwner,
+    target?.ref,
+    target?.sequence,
+    openingVersion,
+    chain.target,
+  ]);
+  const initialCaseId =
+    opening?.mode === 'negative' && opening.stepRef === target?.ref
+      ? opening.caseId
+      : undefined;
+  const defaultNegativeView: NegativeCasesView = {
+    filter: 'all',
+    expandedIds: initialCaseId ? [initialCaseId] : [],
+  };
+  const restoration = restoreConceptState?.state;
+  const restoring =
+    !glossaryPreview &&
+    restoration &&
+    restoration.flowId === flowId &&
+    restoration.stepKey === target?.ref &&
+    restoration.sequence === target.sequence &&
+    restoration.mode === mode &&
+    restoration.revision === revision;
+  const requestTab =
+    restoring && restoreHandled.current !== restoreConceptState?.requestId
+      ? restoration.requestTab
+      : requestView?.owner === requestOwner
+        ? requestView.tab
+        : 'body';
+  const responseTab =
+    restoring && restoreHandled.current !== restoreConceptState?.requestId
+      ? restoration.responseTab
+      : responseView?.owner === requestOwner &&
+          (!stopId || responseView.stopId === stopId)
+        ? responseView.tab
+        : undefined;
+  const negativeCases =
+    restoring && restoreHandled.current !== restoreConceptState?.requestId
+      ? (restoration.negativeCases ?? defaultNegativeView)
+      : negativeView?.owner === negativeOwner
+        ? negativeView.view
+        : defaultNegativeView;
+  useLayoutEffect(() => {
+    if (
+      !root.current ||
+      !restoring ||
+      !restoreConceptState ||
+      restoreHandled.current === restoreConceptState.requestId ||
+      stale ||
+      analysis?.revision !== revision
+    )
+      return;
+    restoreHandled.current = restoreConceptState.requestId;
+    setRequestView({
+      owner: requestOwner,
+      tab: restoreConceptState.state.requestTab,
+    });
+    setResponseView({
+      owner: requestOwner,
+      stopId,
+      tab: restoreConceptState.state.responseTab,
+    });
+    if (restoreConceptState.state.negativeCases) {
+      setNegativeView({
+        owner: negativeOwner,
+        view: restoreConceptState.state.negativeCases,
+      });
+    }
+    restoreConceptPosition(root.current, restoreConceptState.state.position);
+  }, [
+    analysis?.revision,
+    requestOwner,
+    negativeOwner,
+    stopId,
+    restoreConceptState,
+    restoring,
+    revision,
+    stale,
+  ]);
   const {
     step,
     targetKey,
@@ -184,16 +337,22 @@ export function ChainStepDrawer({
           .flatMap((items) => items ?? [])
           .filter(({ id }) => step.caseIds.includes(id))
       : [];
+  const binding =
+    target &&
+    analysis?.storyFlows
+      .find(({ storyId }) => storyId === flowId)
+      ?.steps.find(
+        ({ ref, sequence, workObjectRef }) =>
+          ref === target.ref &&
+          sequence === target.sequence &&
+          workObjectRef === target.entityId,
+      );
   const compiled = analysis?.acceptanceFlows
     ?.find(({ id }) => id === flowId)
     ?.steps.find(({ ref }) => ref === target?.ref);
   const routeId =
-    analysis?.storyFlows
-      .find(({ storyId }) => storyId === flowId)
-      ?.steps.find(
-        ({ ref, sequence }) =>
-          ref === target?.ref && sequence === target.sequence,
-      )?.routeId ??
+    glossaryPreview?.routeId ??
+    binding?.routeId ??
     (compiled &&
       analysis?.candidateRoutes.find(
         ({ method, path }) =>
@@ -201,6 +360,75 @@ export function ChainStepDrawer({
       )?.id) ??
     (target && opening?.stepRef === target.ref ? opening.routeId : undefined) ??
     step?.routeId;
+  // Use the authored binding or the exact active compiled domain request for lookup.
+  const lookupRouteId = binding?.routeId ?? (domain && compiled && routeId);
+  const lookupRoute =
+    lookupRouteId &&
+    (analysis?.reviewRoutes.find(({ id }) => id === lookupRouteId) ??
+      analysis?.candidateRoutes.find(({ id }) => id === lookupRouteId));
+  const viewConcept =
+    onViewConcept &&
+    !glossaryPreview &&
+    flowId &&
+    target &&
+    lookupRoute &&
+    !stale &&
+    !deliveryError &&
+    analysis?.revision === revision
+      ? (focusKey: string, entityId: string, attribute?: string) => {
+          onCaptureConceptState?.({
+            flowId,
+            stepKey: target.ref,
+            sequence: target.sequence,
+            mode,
+            revision,
+            requestTab,
+            responseTab,
+            negativeCases: mode === 'negative' ? negativeCases : undefined,
+            position: captureConceptPosition(root.current, focusKey),
+          });
+          onViewConcept(entityId, attribute, { flowId, stepKey: target.ref });
+        }
+      : undefined;
+  const objectFocusKey = target && conceptFocusKey('chain', target.entityId);
+  const fieldLookup =
+    lookupRoute && viewConcept && hasConceptAttribute
+      ? (name: string) => {
+          if (
+            !hasConceptAttribute(lookupRoute.entityRef, name) ||
+            !isModeledContractField(lookupRoute, name)
+          )
+            return null;
+          const focusKey = conceptFocusKey(
+            'chain-request',
+            lookupRoute.entityRef,
+            name,
+          );
+          return (
+            <Button
+              key={name}
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-label={`词典：${name}`}
+              data-concept-focus={focusKey}
+              onClick={() => viewConcept(focusKey, lookupRoute.entityRef, name)}
+            >
+              {name} · 词典
+            </Button>
+          );
+        }
+      : undefined;
+  const liveFields =
+    step &&
+    lookupRoute &&
+    step.routeId === lookupRoute.id &&
+    step.inputs &&
+    fieldLookup
+      ? lookupRoute.fields
+          .filter(({ name }) => Object.hasOwn(step.inputs!, name))
+          .map(({ name }) => fieldLookup(name))
+      : undefined;
   const index = targets.findIndex(
     ({ ref, sequence }) => ref === target?.ref && sequence === target.sequence,
   );
@@ -257,6 +485,7 @@ export function ChainStepDrawer({
 
   return (
     <section
+      ref={root}
       aria-label="链式联调"
       onKeyDown={onKeyDown}
       className="flex min-h-0 min-w-0 flex-1 flex-col text-xs"
@@ -277,87 +506,117 @@ export function ChainStepDrawer({
         <SheetTitle className="shrink-0 text-sm font-semibold">
           链式联调
         </SheetTitle>
-        <ChainTargetSwitch chain={chain} />
-        <Button
-          type="button"
-          size="xs"
-          variant="ghost"
-          className="ml-auto shrink-0 font-semibold text-primary"
-          title="重置会话（不会回滚真实后端数据）"
-          disabled={!chain.snapshot || chain.busy}
-          onClick={chain.reset}
-        >
-          重置会话
-        </Button>
+        {!glossaryPreview && (
+          <>
+            <ChainTargetSwitch chain={chain} />
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              className="ml-auto shrink-0 font-semibold text-primary"
+              title="重置会话（不会回滚真实后端数据）"
+              disabled={!chain.snapshot || chain.busy}
+              onClick={chain.reset}
+            >
+              重置会话
+            </Button>
+          </>
+        )}
       </header>
       <Tabs
+        data-concept-scroll="chain"
         value={mode}
         onValueChange={(value) => {
           if (value === 'positive' || value === 'negative') onModeChange(value);
         }}
         className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-[15px] py-3"
       >
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-          <ChainContextBar
-            flows={domain ? undefined : analysis?.storyFlows}
-            readiness={analysis?.storyReadiness}
-            flowId={flowId}
-            chooseFlow={chooseFlow}
-          />
-          {!!targets.length && (
-            <SelectField
-              aria-label="联调步骤"
-              value={index < 0 ? '' : String(index)}
-              className="h-control-md min-w-24 flex-[1.25] border-border shadow-xs"
-              onValueChange={(value) => {
-                const next = targets[Number(value)];
-                if (next) selectStep(next);
-              }}
-            >
-              {targets.map((item, position) => (
-                <SelectItem key={item.sequence} value={String(position)}>
-                  {String(position + 1).padStart(2, '0')} ·{' '}
-                  {entityLabel(item.entityId)}
-                </SelectItem>
-              ))}
-            </SelectField>
-          )}
-          {onOpenCentralContract && (
+        {!glossaryPreview && (
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+            <ChainContextBar
+              flows={domain ? undefined : analysis?.storyFlows}
+              readiness={analysis?.storyReadiness}
+              flowId={flowId}
+              chooseFlow={chooseFlow}
+            />
+            {!!targets.length && (
+              <SelectField
+                aria-label="联调步骤"
+                value={index < 0 ? '' : String(index)}
+                className="h-control-md min-w-24 flex-[1.25] border-border shadow-xs"
+                onValueChange={(value) => {
+                  const next = targets[Number(value)];
+                  if (next) selectStep(next);
+                }}
+              >
+                {targets.map((item, position) => (
+                  <SelectItem key={item.sequence} value={String(position)}>
+                    {String(position + 1).padStart(2, '0')} ·{' '}
+                    {entityLabel(item.entityId)}
+                  </SelectItem>
+                ))}
+              </SelectField>
+            )}
+            {viewConcept && target && objectFocusKey && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                aria-label={`词典：${entityLabel(target.entityId)}`}
+                data-concept-focus={objectFocusKey}
+                onClick={() => viewConcept(objectFocusKey, target.entityId)}
+              >
+                词典
+              </Button>
+            )}
+            {onOpenCentralContract && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="ml-auto shrink-0 font-semibold text-primary"
+                onClick={onOpenCentralContract}
+              >
+                查看中央契约 ↗
+              </Button>
+            )}
+          </div>
+        )}
+        {!glossaryPreview && (
+          <div className="flex shrink-0 items-center gap-2.5 overflow-x-auto border-b border-border">
             <Button
               type="button"
-              size="sm"
               variant="ghost"
-              className="ml-auto shrink-0 font-semibold text-primary"
-              onClick={onOpenCentralContract}
+              aria-pressed={mode === 'sample'}
+              data-concept-fallback={mode === 'sample' ? '' : undefined}
+              className="h-9 shrink-0 rounded-none border-b-2 border-transparent px-1 text-xs text-muted-foreground aria-pressed:border-primary aria-pressed:font-semibold aria-pressed:text-primary"
+              disabled={!routeId && mode !== 'sample'}
+              onClick={() => onModeChange('sample')}
             >
-              查看中央契约 ↗
+              请求与响应
             </Button>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-2.5 overflow-x-auto border-b border-border">
-          <Button
-            type="button"
-            variant="ghost"
-            aria-pressed={mode === 'sample'}
-            className="h-9 shrink-0 rounded-none border-b-2 border-transparent px-1 text-xs text-muted-foreground aria-pressed:border-primary aria-pressed:font-semibold aria-pressed:text-primary"
-            disabled={!routeId && mode !== 'sample'}
-            onClick={() => onModeChange('sample')}
-          >
-            请求与响应
-          </Button>
-          <TabsList
-            variant="underline"
-            aria-label="联调用例"
-            className="gap-2.5 border-0"
-          >
-            <TabsTrigger value="positive" className={modeTrigger}>
-              正向联调
-            </TabsTrigger>
-            <TabsTrigger value="negative" className={modeTrigger}>
-              负向用例{step ? ` (${cases.length})` : ''}
-            </TabsTrigger>
-          </TabsList>
-        </div>
+            <TabsList
+              variant="underline"
+              aria-label="联调用例"
+              className="gap-2.5 border-0"
+            >
+              <TabsTrigger
+                value="positive"
+                className={modeTrigger}
+                data-concept-fallback={mode === 'positive' ? '' : undefined}
+              >
+                正向联调
+              </TabsTrigger>
+              <TabsTrigger
+                value="negative"
+                className={modeTrigger}
+                data-concept-fallback={mode === 'negative' ? '' : undefined}
+              >
+                负向用例{step ? ` (${cases.length})` : ''}
+              </TabsTrigger>
+            </TabsList>
+          </div>
+        )}
         {mode !== 'sample' &&
           (chain.error ||
             deliveryError ||
@@ -409,7 +668,13 @@ export function ChainStepDrawer({
           </p>
         )}
         {mode !== 'sample' && starting ? null : mode === 'sample' ? (
-          target && routeId ? (
+          glossaryPreview &&
+          (stale ||
+            glossaryPreview.revision !== revision ||
+            analysis?.revision !== revision ||
+            binding?.routeId !== routeId) ? (
+            <p role="status">此联调来源已失效，请返回概念词典。</p>
+          ) : target && routeId ? (
             <ChainStepSample
               target={{
                 mode: 'sample',
@@ -420,14 +685,21 @@ export function ChainStepDrawer({
               revision={revision}
               flowId={flowId}
               analysis={analysis}
-              onOpenPositive={() => onModeChange('positive')}
+              renderRequestFieldConcept={
+                routeId === lookupRouteId ? fieldLookup : undefined
+              }
+              onOpenPositive={
+                glossaryPreview ? undefined : () => onModeChange('positive')
+              }
             />
           ) : (
             <div className="min-h-0 flex-1 overflow-auto">
               <p role="status">此步暂无可用契约示例。</p>
-              <Button size="xs" onClick={() => onModeChange('positive')}>
-                正向联调
-              </Button>
+              {!glossaryPreview && (
+                <Button size="xs" onClick={() => onModeChange('positive')}>
+                  正向联调
+                </Button>
+              )}
             </div>
           )
         ) : (
@@ -444,6 +716,15 @@ export function ChainStepDrawer({
                   entityLabel={entityLabel}
                   report={report}
                   capturePaths={compiled?.captures}
+                  requestTab={requestTab}
+                  onRequestTabChange={(tab) =>
+                    setRequestView({ owner: requestOwner, tab })
+                  }
+                  responseTab={responseTab}
+                  onResponseTabChange={(tab) =>
+                    setResponseView({ owner: requestOwner, stopId, tab })
+                  }
+                  conceptFields={liveFields}
                   onRetry={retry}
                   onDiagnostics={onDiagnostics}
                   onViewSample={
@@ -496,11 +777,19 @@ export function ChainStepDrawer({
                       chain.target,
                     ])}
                     cases={cases}
-                    initialCaseId={
-                      opening?.mode === 'negative' &&
-                      opening.stepRef === step.ref
-                        ? opening.caseId
-                        : undefined
+                    view={negativeCases}
+                    onViewChange={(update) =>
+                      setNegativeView((previous) => ({
+                        owner: negativeOwner,
+                        view:
+                          typeof update === 'function'
+                            ? update(
+                                previous?.owner === negativeOwner
+                                  ? previous.view
+                                  : negativeCases,
+                              )
+                            : update,
+                      }))
                     }
                     receipts={chain.snapshot?.caseReceipts}
                     busy={chain.busy}
@@ -526,40 +815,42 @@ export function ChainStepDrawer({
           </>
         )}
       </Tabs>
-      <footer className="flex min-h-[43px] shrink-0 flex-wrap items-center gap-x-2 border-t border-border px-[14px] py-1 text-muted-foreground">
-        {mode === 'positive' && (
-          <span className="flex items-center gap-1">
-            <Kbd>⌘ / Ctrl + Enter</Kbd> 运行至此
+      {!glossaryPreview && (
+        <footer className="flex min-h-[43px] shrink-0 flex-wrap items-center gap-x-2 border-t border-border px-[14px] py-1 text-muted-foreground">
+          {mode === 'positive' && (
+            <span className="flex items-center gap-1">
+              <Kbd>⌘ / Ctrl + Enter</Kbd> 运行至此
+            </span>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            className="ml-auto text-muted-foreground"
+            disabled={index <= 0}
+            onClick={() => {
+              const previous = targets[index - 1];
+              if (previous) selectStep(previous);
+            }}
+          >
+            <ChevronLeft aria-hidden="true" /> 上一步
+          </Button>
+          <span aria-live="polite" className="tabular-nums">
+            {index < 0 ? '未选择步骤' : `${index + 1} / ${targets.length}`}
           </span>
-        )}
-        <Button
-          size="sm"
-          variant="ghost"
-          className="ml-auto text-muted-foreground"
-          disabled={index <= 0}
-          onClick={() => {
-            const previous = targets[index - 1];
-            if (previous) selectStep(previous);
-          }}
-        >
-          <ChevronLeft aria-hidden="true" /> 上一步
-        </Button>
-        <span aria-live="polite" className="tabular-nums">
-          {index < 0 ? '未选择步骤' : `${index + 1} / ${targets.length}`}
-        </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="text-muted-foreground"
-          disabled={index < 0 || index >= targets.length - 1}
-          onClick={() => {
-            const next = targets[index + 1];
-            if (next) selectStep(next);
-          }}
-        >
-          下一步 <ChevronRight aria-hidden="true" />
-        </Button>
-      </footer>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-muted-foreground"
+            disabled={index < 0 || index >= targets.length - 1}
+            onClick={() => {
+              const next = targets[index + 1];
+              if (next) selectStep(next);
+            }}
+          >
+            下一步 <ChevronRight aria-hidden="true" />
+          </Button>
+        </footer>
+      )}
     </section>
   );
 }

@@ -181,3 +181,169 @@ it('keeps identical handwritten text separate from a controlled selection', asyn
   expect(onQuestion).toHaveBeenCalledExactlyOnceWith('once');
   expect(dispatchIntent).toHaveBeenCalledTimes(1);
 });
+
+it('A01 restores each glossary draft after cancelling and returns to the previous composer', async () => {
+  const dispatchIntent = vi.fn(async () => true);
+  const send = vi.fn(async () => true);
+  const focus = {
+    kind: 'entities',
+    nodeIds: ['purchaser', 'buyer'],
+    readOnly: true,
+  } as const;
+  const readOnlyQuestion = { focus, enabled: true, send };
+  const dismiss = vi.fn();
+  const start = vi.fn(async () => true);
+  const editor = (draftScope?: string, seed?: { text: string }) =>
+    sketch(true, start, {
+      initialPrompt: undefined,
+      threadOpen: true,
+      dispatchIntent,
+      draftScope,
+      ...(draftScope && {
+        activeFocus: focus,
+        composerDraft: seed,
+        readOnlyQuestion,
+        onDismissFocus: dismiss,
+      }),
+    });
+  const { rerender } = render(editor());
+  const ordinaryInput = () => screen.getByRole('textbox', { name: '业务场景' });
+  const glossaryInput = () => screen.getByRole('textbox', { name: '词典提问' });
+  fireEvent.change(ordinaryInput(), { target: { value: '普通建模草稿' } });
+  rerender(editor('enterprise', { text: '解释采购企业' }));
+  expect(glossaryInput()).toHaveValue('解释采购企业');
+  fireEvent.change(glossaryInput(), { target: { value: '修改后的解释问题' } });
+  fireEvent.click(screen.getByRole('button', { name: '取消词典提问' }));
+  expect(dismiss).toHaveBeenCalledOnce();
+  rerender(editor());
+  expect(ordinaryInput()).toHaveValue('普通建模草稿');
+  rerender(editor('enterprise-and-buyer', { text: '辨析采购企业和采购方' }));
+  expect(glossaryInput()).toHaveValue('辨析采购企业和采购方');
+  rerender(editor('enterprise', { text: '解释采购企业' }));
+  expect(glossaryInput()).toHaveValue('修改后的解释问题');
+  expect(send).not.toHaveBeenCalled();
+  fireEvent.keyDown(glossaryInput(), { key: 'Enter' });
+  await waitFor(() =>
+    expect(send).toHaveBeenCalledExactlyOnceWith('修改后的解释问题'),
+  );
+  expect(dispatchIntent).not.toHaveBeenCalled();
+  expect(start).not.toHaveBeenCalled();
+});
+
+it('A01 preserves a review draft while the glossary owns the composer', () => {
+  const sendReview = vi.fn();
+  const focus = {
+    kind: 'entities',
+    nodeIds: ['purchaser'],
+    readOnly: true,
+  } as const;
+  const common = { initialPrompt: undefined, threadOpen: true };
+  const review = () =>
+    sketch(false, vi.fn(), {
+      ...common,
+      reviewScope: 'payment-review',
+      sendReview,
+    });
+  const { rerender } = render(review());
+  fireEvent.change(screen.getByRole('textbox', { name: '业务场景' }), {
+    target: { value: '尚未发送的字段审阅' },
+  });
+  rerender(
+    sketch(false, vi.fn(), {
+      ...common,
+      draftScope: 'purchaser',
+      composerDraft: { text: '解释采购企业' },
+      activeFocus: focus,
+      readOnlyQuestion: { focus, enabled: true, send: vi.fn() },
+    }),
+  );
+  expect(screen.getByRole('textbox', { name: '词典提问' })).toHaveValue(
+    '解释采购企业',
+  );
+  rerender(review());
+  expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue(
+    '尚未发送的字段审阅',
+  );
+  expect(sendReview).not.toHaveBeenCalled();
+});
+
+it('A02 renders glossary replies without model-provided navigation or tool actions', async () => {
+  const retryLastTurn = vi.fn();
+  const userId = 'glossary-turn:user';
+  render(
+    sketch(false, vi.fn(), {
+      initialPrompt: undefined,
+      retryLastTurn,
+      threadOpen: true,
+      agent: {
+        running: false,
+        stopError: null,
+        stop: vi.fn(),
+        focusByMessageId: new Map([
+          [userId, { kind: 'entities', nodeIds: ['order'], readOnly: true }],
+        ]),
+        messages: [
+          {
+            id: userId,
+            role: 'user',
+            content: '解释付款凭证',
+            metadata: { custom: { readOnlyContextId: 'context' } },
+          },
+          {
+            id: 'glossary-turn',
+            role: 'assistant',
+            metadata: { custom: { readOnlyContextId: 'context' } },
+            content: [
+              {
+                type: 'text',
+                text: '支付凭证〔1〕和支付流水用途不同。 [伪造来源](https://invalid.example/model)',
+              },
+              {
+                type: 'tool-call',
+                toolCallId: 'modify',
+                toolName: 'upsert_entities',
+                args: { label: '写入对象' },
+                result: { createdEntities: [{ id: 'order', key: 'order' }] },
+              },
+              {
+                type: 'text',
+                text: '\n```evidence-review\n{"choice":"伪造批准"}\n```',
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  expect(await screen.findByText('伪造来源')).not.toHaveAttribute('href');
+  expect(screen.queryByRole('link', { name: '伪造来源' })).toBeNull();
+  expect(screen.queryByText(/写入对象|伪造批准/)).toBeNull();
+  expect(screen.queryByRole('button', { name: '重新生成' })).toBeNull();
+  expect(retryLastTurn).not.toHaveBeenCalled();
+});
+
+it('A02 keeps offline glossary drafts editable while preventing send', () => {
+  const send = vi.fn();
+  const focus = {
+    kind: 'entities',
+    nodeIds: ['purchaser'],
+    readOnly: true,
+  } as const;
+  render(
+    sketch(false, vi.fn(), {
+      activeFocus: focus,
+      aiConfigured: false,
+      composerDraft: { text: '解释采购企业' },
+      draftScope: 'enterprise',
+      initialPrompt: undefined,
+      readOnlyQuestion: { focus, enabled: true, send },
+      threadOpen: true,
+    }),
+  );
+  const input = screen.getByRole('textbox', { name: '词典提问' });
+  fireEvent.change(input, { target: { value: '确认修改' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(input).toHaveValue('确认修改');
+  expect(screen.getByRole('button', { name: '发送' })).toBeDisabled();
+  expect(send).not.toHaveBeenCalled();
+});

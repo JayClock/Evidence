@@ -346,6 +346,26 @@ function projectRules(graph: DomainGraph) {
   return rules;
 }
 
+function describeRelationship(
+  entity: EntityAST,
+  relationships: GlossaryObject['relationships'],
+) {
+  const example =
+    relationships.find(
+      ({ relation, entity }) => entity && relation.kind === 'plays_role',
+    ) ?? relationships.find(({ entity }) => entity);
+  if (!example?.entity) return;
+  const { relation, direction, entity: related } = example;
+  if (relation.kind === 'plays_role') {
+    return direction === 'outgoing'
+      ? `「${entity.label}」可在业务中扮演「${related.label}」角色。`
+      : `「${entity.label}」是由「${related.label}」扮演的业务角色。`;
+  }
+  const [source, target] =
+    direction === 'outgoing' ? [entity, related] : [related, entity];
+  return `「${source.label}」${relation.kind === 'signs' ? '签约创建' : '引用'}「${target.label}」（${relation.label}）。`;
+}
+
 /** Model-only index. Stories, route analysis and diagnostics can change independently. */
 export function projectGlossary(graph: DomainGraph): GlossaryProjection {
   const entities = new Map(
@@ -370,9 +390,6 @@ export function projectGlossary(graph: DomainGraph): GlossaryProjection {
     );
     if (entity.category === 'evidence' && entity.responsibleRoleRef)
       roleRefs.add(entity.responsibleRoleRef);
-    const roles = [...roleRefs]
-      .map((id) => entities.get(id))
-      .filter(isRoleEntity);
     const relationships: GlossaryObject['relationships'] = [
       ...graph.outgoing(entity.id).map((relation) => ({
         relation,
@@ -385,6 +402,13 @@ export function projectGlossary(graph: DomainGraph): GlossaryProjection {
         entity: entities.get(relation.sourceRef),
       })),
     ];
+    for (const { relation, direction } of relationships) {
+      if (direction === 'outgoing' && relation.kind === 'plays_role')
+        roleRefs.add(relation.targetRef);
+    }
+    const roles = [...roleRefs]
+      .map((id) => entities.get(id))
+      .filter(isRoleEntity);
     const scopedRules =
       entity.category === 'context'
         ? graph.rulesInContext(entity.id)
@@ -398,13 +422,9 @@ export function projectGlossary(graph: DomainGraph): GlossaryProjection {
     const objectFields = fields.get(entity.id) ?? [];
     const contained =
       entity.category === 'context' ? graph.entitiesInContext(entity.id) : [];
-    const representative = entity.notes
+    const meaningFromRelationships = entity.notes
       ? undefined
-      : relationships.find(({ entity: related }) => related !== undefined)
-          ?.relation;
-    const meaningFromRelationships =
-      representative &&
-      `${entities.get(representative.sourceRef)?.label} ${representative.label} ${entities.get(representative.targetRef)?.label}`;
+      : describeRelationship(entity, relationships);
     const exactTerms = lowerTerms(entityTerms(entity));
     objects.push({
       kind: 'object',

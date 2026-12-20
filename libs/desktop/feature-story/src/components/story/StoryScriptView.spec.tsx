@@ -143,3 +143,94 @@ it('returns to the selected receipt field to read its source', async () => {
   expect(onActiveFieldChange).toHaveBeenLastCalledWith('asOf');
   expect(document.activeElement).toHaveAttribute('data-story-field', 'asOf');
 });
+
+it('looks up the selected field and credential at the exact prerequisite occurrence, then restores field review', async () => {
+  const projected = projection.scenes[1]!;
+  const entityId = projected.activity.workObject.entityId;
+  const before = {
+    ...projected,
+    stepIndex: 1,
+    stepRef: 'journey/factory-a/procurement#step-2',
+    origin: 'prerequisite' as const,
+  };
+  const after = {
+    ...before,
+    stepIndex: 2,
+    stepRef: 'journey/factory-b/procurement#step-2',
+  };
+  const journey = {
+    ...projection,
+    flowId: 'journey',
+    journey: true as const,
+    scenes: [before, after],
+  };
+  const onViewConcept = vi.fn();
+  const props: React.ComponentProps<typeof StoryScriptView> = {
+    projection: journey,
+    activeStep: after.stepIndex,
+    location: {
+      ...location,
+      flowId: journey.flowId,
+      stepKey: after.stepRef,
+      fieldName: 'expired_at',
+    },
+    hasConceptField: (host, name) => host === entityId && name === 'expired_at',
+    onViewConcept,
+    onSystemFieldsChange: vi.fn(),
+  };
+  const { rerender } = render(view(props));
+  const occurrence = { flowId: journey.flowId, stepKey: after.stepRef };
+  const receipt = screen.getByRole('button', {
+    name: `查词典 · 凭证示例 · ${after.documentCard.title}`,
+  });
+  fireEvent.click(receipt);
+  expect(onViewConcept).toHaveBeenLastCalledWith(
+    entityId,
+    undefined,
+    occurrence,
+  );
+  const field = [
+    ...after.documentCard.submittedFields,
+    ...after.documentCard.systemFields,
+  ].find(({ name }) => name === 'expired_at')!;
+  fireEvent.click(
+    screen.getByRole('button', { name: `查词典 · ${field.label}` }),
+  );
+  expect(onViewConcept).toHaveBeenLastCalledWith(
+    entityId,
+    field.name,
+    occurrence,
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: '字段审阅' }));
+  const review = await screen.findByRole('dialog', { name: '字段审阅' });
+  review.scrollTop = 40;
+  fireEvent.keyDown(screen.getByRole('button', { name: '审阅字段 演练时点' }), {
+    key: 'ArrowDown',
+  });
+  await screen.findByRole('menuitem', { name: '询问此字段' });
+  expect(screen.queryByRole('menuitem', { name: '查词典' })).toBeNull();
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  const fieldLabel = `审阅字段 ${field.label}`;
+  fireEvent.keyDown(screen.getByRole('button', { name: fieldLabel }), {
+    key: 'ArrowDown',
+  });
+  fireEvent.click(await screen.findByRole('menuitem', { name: '查词典' }));
+  await waitFor(() => expect(onViewConcept).toHaveBeenCalledTimes(3));
+  expect(onViewConcept).toHaveBeenLastCalledWith(
+    entityId,
+    field.name,
+    occurrence,
+  );
+  rerender(view({ ...props, glossaryOpen: true }));
+  expect(screen.queryByRole('dialog', { name: '字段审阅' })).toBeNull();
+  rerender(view({ ...props, glossaryOpen: false }));
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: fieldLabel })).toHaveFocus(),
+  );
+  expect(screen.getByRole('dialog', { name: '字段审阅' }).scrollTop).toBe(40);
+  expect(
+    screen.getByRole('button', { name: `查词典 · ${field.label}` }),
+  ).toBeVisible();
+});

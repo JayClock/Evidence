@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { BookOpen } from 'lucide-react';
 import type { FieldRevisionDraftIntent } from '@evidence/desktop-contracts/canvas';
 import {
   Button,
@@ -42,6 +43,7 @@ export interface ContractFieldActions {
   onBackToReceipt?: (field?: string) => void;
   onComment?: (field: string) => void;
   onDispute?: (field: string) => void;
+  onViewConcept?: (field: string) => void;
 }
 
 export function ContractFieldList({
@@ -50,6 +52,7 @@ export function ContractFieldList({
   owned,
   output,
   outputPrefix,
+  subjectInputs,
   receipt,
   example,
   graph,
@@ -65,12 +68,14 @@ export function ContractFieldList({
   onBackToReceipt,
   onComment,
   onDispute,
+  onViewConcept,
 }: ContractFieldActions & {
   compact?: boolean;
   inputs: readonly DeliveryField[];
   owned: readonly DeliveryField[];
   output?: readonly DeliveryField[];
   outputPrefix?: string;
+  subjectInputs?: readonly { name: string }[];
   receipt?: StoryDocumentCard;
   example?: {
     requestBody?: Record<string, unknown>;
@@ -184,6 +189,14 @@ export function ContractFieldList({
                         raw={raw}
                         selected={selected}
                         onSelectField={onSelectField}
+                        onViewConcept={
+                          attribute &&
+                          !subjectInputs?.some(
+                            ({ name }) => name === field.name,
+                          )
+                            ? onViewConcept
+                            : undefined
+                        }
                         onBackToReceipt={business ? onBackToReceipt : undefined}
                       >
                         <p>
@@ -293,6 +306,7 @@ function FieldRows({
   raw,
   selected,
   onSelectField,
+  onViewConcept,
   onBackToReceipt,
   children,
 }: {
@@ -305,6 +319,7 @@ function FieldRows({
   raw: unknown;
   selected: boolean;
   onSelectField?: (field: string) => void;
+  onViewConcept?: (field: string) => void;
   onBackToReceipt?: (field: string) => void;
   children: React.ReactNode;
 }) {
@@ -327,6 +342,18 @@ function FieldRows({
           >
             {label}
           </Button>
+          {onViewConcept && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              title="查词典"
+              aria-label={`查词典 · ${label}`}
+              onClick={() => onViewConcept(name)}
+            >
+              <BookOpen aria-hidden="true" />
+            </Button>
+          )}
         </TableCell>
         <TableCell className="py-0 align-middle">
           {onBackToReceipt ? (

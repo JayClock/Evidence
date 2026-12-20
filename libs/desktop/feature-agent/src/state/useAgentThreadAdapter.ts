@@ -20,6 +20,11 @@ export interface AgentThreadOptions {
   suggestions?: readonly { id: string; question: string }[];
   dispatchIntent: (intent: CanvasAiIntent) => Promise<boolean>;
   sendReview?: (prompt: string) => Promise<boolean>;
+  readOnlyQuestion?: {
+    focus: { kind: 'entities'; nodeIds: readonly string[]; readOnly: true };
+    enabled: boolean;
+    send: (prompt: string) => Promise<boolean>;
+  };
   retryLastTurn: (parentId: string | null) => Promise<void>;
 }
 
@@ -74,6 +79,7 @@ export function useAgentThreadAdapter({
   dispatchIntent,
   retryLastTurn,
   sendReview,
+  readOnlyQuestion,
 }: AgentThreadOptions) {
   const unconfigured = aiConfigured === false;
   return useMemo<ExternalThreadAdapter>(
@@ -81,6 +87,22 @@ export function useAgentThreadAdapter({
       messages: agent.messages,
       convertMessage: (message) => {
         const focus = agent.focusByMessageId.get(`${message.id}:user`);
+        if (
+          message.role === 'assistant' &&
+          message.metadata?.custom?.readOnlyContextId !== undefined
+        ) {
+          return convertMessage(
+            typeof message.content === 'string'
+              ? message
+              : {
+                  ...message,
+                  content: message.content.filter(
+                    ({ type }) => type === 'text',
+                  ),
+                },
+            true,
+          );
+        }
         return convertMessage(
           message,
           focus?.kind === 'canvas' &&
@@ -89,7 +111,10 @@ export function useAgentThreadAdapter({
       },
       isRunning: agent.running,
       isDisabled: modelActionsBlocked && !agent.running,
-      isSendDisabled: modelActionsBlocked || unconfigured,
+      isSendDisabled:
+        modelActionsBlocked ||
+        unconfigured ||
+        readOnlyQuestion?.enabled === false,
       // The installed primitives expose only title, prompt and label. The
       // unused secondary label carries the selection ID, never an instruction.
       suggestions: suggestions?.map(({ id, question }) => ({
@@ -103,6 +128,24 @@ export function useAgentThreadAdapter({
           .map((part) => part.text)
           .join('\n')
           .trim();
+        if (readOnlyQuestion) {
+          if (
+            !prompt ||
+            modelActionsBlocked ||
+            unconfigured ||
+            !readOnlyQuestion.enabled ||
+            sendReview ||
+            activeFocus !== readOnlyQuestion.focus ||
+            activeFocus.kind !== 'entities' ||
+            activeFocus.readOnly !== true ||
+            activeFocus.nodeIds.length === 0 ||
+            activeFocus.rehearsal ||
+            activeFocus.inquiry ||
+            !(await readOnlyQuestion.send(prompt))
+          )
+            throw new MessageNotSentError();
+          return;
+        }
         if (sendReview) {
           if (
             !prompt ||
@@ -123,7 +166,7 @@ export function useAgentThreadAdapter({
       },
       onCancel: agent.stop,
       onReload:
-        unconfigured || sendReview
+        unconfigured || sendReview || readOnlyQuestion
           ? undefined
           : async (parentId) => {
               await retryLastTurn(parentId);
@@ -141,6 +184,7 @@ export function useAgentThreadAdapter({
       activeFocus,
       retryLastTurn,
       sendReview,
+      readOnlyQuestion,
     ],
   );
 }

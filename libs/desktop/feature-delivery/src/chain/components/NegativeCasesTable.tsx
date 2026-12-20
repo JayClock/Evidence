@@ -1,4 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import {
+  useState,
+  type ReactNode,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import { ChevronRight } from 'lucide-react';
 import {
   groupRouteNegativeCases,
@@ -24,6 +29,11 @@ const filters = [
 
 type Filter = (typeof filters)[number][0];
 
+export interface NegativeCasesView {
+  filter: Filter;
+  expandedIds: readonly string[];
+}
+
 function verdict(receipt?: CallReceipt) {
   return !receipt ? 'pending' : receipt.passed ? 'passed' : 'failed';
 }
@@ -31,6 +41,8 @@ function verdict(receipt?: CallReceipt) {
 export function NegativeCasesTable({
   cases,
   initialCaseId,
+  view,
+  onViewChange,
   receipts,
   busy,
   onRun,
@@ -38,6 +50,8 @@ export function NegativeCasesTable({
 }: {
   cases: readonly RouteNegativeCase[];
   initialCaseId?: string;
+  view?: NegativeCasesView;
+  onViewChange?: Dispatch<SetStateAction<NegativeCasesView>>;
   receipts?: Readonly<Record<string, CallReceipt>>;
   busy: boolean;
   onRun: (
@@ -46,10 +60,12 @@ export function NegativeCasesTable({
   ) => void;
   renderReceipt: (receipt: CallReceipt) => ReactNode;
 }) {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(
-    () => new Set(initialCaseId ? [initialCaseId] : []),
-  );
+  const [localView, setLocalView] = useState<NegativeCasesView>(() => ({
+    filter: 'all',
+    expandedIds: initialCaseId ? [initialCaseId] : [],
+  }));
+  const { filter, expandedIds } = view ?? localView;
+  const setView = onViewChange ?? setLocalView;
   if (!cases.length)
     return <p className="text-muted-foreground">此步骤没有负向用例。</p>;
 
@@ -61,12 +77,12 @@ export function NegativeCasesTable({
     return filter === 'all' || filter === status || filter === item.origin;
   });
   const expand = (id: string, open: boolean) =>
-    setExpandedIds((previous) => {
-      const next = new Set(previous);
-      if (open) next.add(id);
-      else next.delete(id);
-      return next;
-    });
+    setView((previous) => ({
+      ...previous,
+      expandedIds: open
+        ? [...new Set([...previous.expandedIds, id])]
+        : previous.expandedIds.filter((item) => item !== id),
+    }));
   function run(ids: readonly string[]) {
     let revealed = false;
     onRun(ids, (id, receipt) => {
@@ -74,9 +90,13 @@ export function NegativeCasesTable({
       revealed = true;
       expand(id, true);
       const origin = cases.find((item) => item.id === id)?.origin;
-      setFilter((value) =>
-        value === 'failed' || value === origin ? value : 'all',
-      );
+      setView((previous) => ({
+        ...previous,
+        filter:
+          previous.filter === 'failed' || previous.filter === origin
+            ? previous.filter
+            : 'all',
+      }));
     });
   }
   return (
@@ -110,7 +130,8 @@ export function NegativeCasesTable({
           value={filter}
           className="max-w-full flex-wrap"
           onValueChange={(value) => {
-            if (value) setFilter(value as Filter);
+            if (value)
+              setView((previous) => ({ ...previous, filter: value as Filter }));
           }}
         >
           {filters.map(([value, label]) => (
@@ -126,7 +147,7 @@ export function NegativeCasesTable({
         <ul aria-label="负向用例列表" className="flex min-w-0 flex-col gap-1">
           {visible.map((item) => {
             const receipt = receipts?.[item.id];
-            const open = expandedIds.has(item.id);
+            const open = expandedIds.includes(item.id);
             return (
               <Collapsible
                 asChild

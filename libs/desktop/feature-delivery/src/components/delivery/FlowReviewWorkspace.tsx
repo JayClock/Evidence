@@ -1,5 +1,7 @@
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import { useMemo, useState } from 'react';
+import { findAttribute, type DomainModelDocument } from '@evidence/schema';
+import type { DeliveryConceptLookup } from '../../model/conceptNavigation';
 import type {
   DeliveryStoryStepBinding,
   LiveDeliveryPreview,
@@ -147,6 +149,8 @@ export function FlowReviewWorkspace({
   acceptanceReceipts,
   onFocusEntity,
   onDebugStep,
+  onViewConcept,
+  document,
 }: {
   analysis: LiveDeliveryPreview;
   activeStoryId: string | null;
@@ -167,6 +171,11 @@ export function FlowReviewWorkspace({
   stale: boolean;
   acceptanceReceipts?: AcceptanceReceipts | null | undefined;
   onFocusEntity?: ((ref: string) => void) | undefined;
+  onViewConcept?: (
+    focusKey: string,
+    ...args: Parameters<DeliveryConceptLookup>
+  ) => void;
+  document?: DomainModelDocument;
   onDebugStep?:
     | ((storyId: string, intent: ChainStepOpenIntent) => void)
     | undefined;
@@ -193,6 +202,13 @@ export function FlowReviewWorkspace({
       ? selectedRouteId
       : result.firstId;
   const selected = selectedId ? tree.byRouteId.get(selectedId) : undefined;
+  const entity =
+    selected &&
+    document?.entities.find(({ id }) => id === selected.route.entityRef);
+  const instance =
+    result.story && selectedStep?.routeId === selectedId && selectedStep
+      ? { flowId: result.story.storyId, stepKey: selectedStep.ref }
+      : undefined;
   const negativeCase = selected?.negativeCases.find(
     ({ id }) => id === selectedNegativeId,
   );
@@ -441,6 +457,13 @@ export function FlowReviewWorkspace({
                   )
                 }
                 onFocusEntity={onFocusEntity}
+                onViewConcept={
+                  entity && onViewConcept
+                    ? (focusKey, attribute) =>
+                        onViewConcept(focusKey, entity.id, attribute, instance)
+                    : undefined
+                }
+                hasAttribute={(name) => !!findAttribute(entity, name)}
                 onDebug={debug}
                 debugLabel={negativeCase ? '复测反例' : undefined}
                 selectedNegativeId={negativeCase?.id}

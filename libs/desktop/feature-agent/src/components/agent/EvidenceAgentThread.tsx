@@ -72,10 +72,22 @@ export const EvidenceAgentThread = ({
   onConfigureExternal,
 }: EvidenceAgentThreadProps) => {
   const { messages, stopError, focusByMessageId } = conversation;
+  const glossaryMessages = useMemo(
+    () =>
+      new Set(
+        messages
+          .filter(
+            ({ metadata }) => metadata?.custom?.readOnlyContextId !== undefined,
+          )
+          .map(({ id }) => id),
+      ),
+    [messages],
+  );
   const components = useMemo<ThreadComponents>(
     () => ({
       renderAssistantMessageFooter,
       canReloadMessage: (messageId) => {
+        if (glossaryMessages.has(`${messageId}:user`)) return false;
         const focus = focusByMessageId.get(`${messageId}:user`);
         return (
           focus?.kind !== 'canvas' ||
@@ -111,8 +123,10 @@ export const EvidenceAgentThread = ({
         const readOnly =
           (focus.kind === 'entities' || focus.kind === 'relationship') &&
           focus.readOnly === true;
-        const caption =
-          focus.kind === 'canvas' && focus.reviewDiscussion
+        const glossary = glossaryMessages.has(messageId);
+        const caption = glossary
+          ? `词典提问 · ${label}`
+          : focus.kind === 'canvas' && focus.reviewDiscussion
             ? `只读审阅 · ${label}`
             : focus.kind === 'canvas' && focus.storyQuestion
               ? `只读提问 · ${label}`
@@ -125,7 +139,7 @@ export const EvidenceAgentThread = ({
             : focus.kind === 'canvas'
               ? 'secondary'
               : 'info';
-        return focus.kind !== 'canvas' && onSelectFocus ? (
+        return !glossary && focus.kind !== 'canvas' && onSelectFocus ? (
           <button
             type="button"
             className={cn(
@@ -151,6 +165,7 @@ export const EvidenceAgentThread = ({
       onLocateMessage,
 
       focusByMessageId,
+      glossaryMessages,
       resolveFocusLabel,
       onSelectFocus,
     ],

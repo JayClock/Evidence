@@ -156,6 +156,75 @@ it('confirms a source change against its revision, retains failed edits, and emi
   expect(screen.getByRole('button', { name: '设为入参' })).toBeDisabled();
 });
 
+it('opens only a declared field of the exact read occurrence and leaves the engineering view in place', () => {
+  const model = createDesktopStoryFixture();
+  const flow = storyFlow();
+  const entityRef = flow.steps[1]!.entityId;
+  const scene = projectStoryFacts(flow, model).scenes[1]!;
+  const graph = createDomainGraph(model);
+  const attribute = graph
+    .attributesOf(entityRef)
+    .find(({ name }) => name === 'expired_at')!;
+  const field = fieldFor(attribute, graph, entityRef);
+  const generated = { ...field, name: 'runtime_cursor', label: '运行时游标' };
+  const route = reviewRoute('read', 'read', {
+    method: 'GET',
+    entityRef,
+    outputFields: [field, generated],
+  });
+  const onViewConcept = vi.fn();
+  const onOpenDebug = vi.fn();
+  const onSelectField = vi.fn();
+  const props = {
+    scene,
+    graph,
+    onViewConcept,
+    onOpenDebug,
+    onSelectField,
+    selectedField: field.name,
+  };
+  const { rerender } = render(
+    <StepEngineeringXRay
+      {...props}
+      binding={{ route, selectedForExport: false }}
+    />,
+  );
+  const fields = within(screen.getByRole('table', { name: '只读返回' }));
+  fireEvent.click(
+    fields.getByRole('button', { name: `查词典 · ${attribute.label}` }),
+  );
+  expect(onViewConcept).toHaveBeenCalledExactlyOnceWith(field.name);
+  expect(
+    fields.queryByRole('button', { name: '查词典 · 运行时游标' }),
+  ).toBeNull();
+  expect(fields.getByRole('button', { name: attribute.label })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(onSelectField).not.toHaveBeenCalled();
+  expect(onOpenDebug).not.toHaveBeenCalled();
+
+  rerender(
+    <StepEngineeringXRay
+      {...props}
+      scene={{
+        ...scene,
+        activity: {
+          ...scene.activity,
+          workObject: {
+            ...scene.activity.workObject,
+            entityId: flow.steps[0]!.entityId,
+          },
+        },
+      }}
+      binding={{ route, selectedForExport: false }}
+    />,
+  );
+  expect(
+    screen.queryByRole('button', { name: `查词典 · ${attribute.label}` }),
+  ).toBeNull();
+});
+
 it('keeps unbound domain facts available and describes actual GET parameters and output without inventing a body', () => {
   const model = createDesktopStoryFixture();
   const scene = projectStoryFacts(storyFlow(), model).scenes[0]!;

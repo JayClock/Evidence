@@ -32,7 +32,11 @@ import {
   candidateRoute,
   forbiddenRoleDefense,
 } from '@evidence/desktop-testing/liveDelivery';
-import { DeliverySheet, type DeliverySheetProps } from './DeliverySheet';
+import {
+  DeliverySheet,
+  type DeliverySheetProps,
+  type DeliveryConceptState,
+} from './DeliverySheet';
 
 const DeliveryHarness = (
   props: Omit<
@@ -817,6 +821,149 @@ it('opens a requested route while the contract is already open', () => {
     screen.getByRole('button', { name: 'POST /ship', pressed: true }),
   ).toHaveFocus();
   expect(screen.getByRole('heading', { name: '发起发货' })).toBeVisible();
+});
+
+it('opens the exact contract field and restores the originating call, filters and focus', () => {
+  const document = createProcurementModel();
+  const entityId = document.entities.find(
+    ({ key }) => key === 'contract.procurement',
+  )!.id;
+  const flowPreview = flowReviewPreview();
+  const binding = flowPreview.storyFlows.find(
+    ({ storyId }) => storyId === 'late',
+  )!;
+  const quantity = {
+    name: 'quantity',
+    label: '采购数量',
+    valueType: 'int',
+    reason: 'caller' as const,
+    required: true,
+    meaning: '协议约定的采购数量',
+  };
+  const agreement = {
+    ...flowPreview.reviewRoutes.find(({ id }) => id === 'agreement')!,
+    entityRef: entityId,
+    fields: [quantity, { ...quantity, name: 'transport_only' }],
+    rules: [document.rules[0]!],
+  };
+  const preview = {
+    ...flowPreview,
+    reviewRoutes: [
+      agreement,
+      ...flowPreview.reviewRoutes.filter(({ id }) => id !== agreement.id),
+    ],
+    storyFlows: [
+      {
+        ...binding,
+        steps: binding.steps.map((step) =>
+          step.routeId === agreement.id
+            ? { ...step, workObjectRef: entityId, workObjectLabel: '采购合同' }
+            : step,
+        ),
+      },
+    ],
+  };
+  const props = {
+    tab: 'openapi' as const,
+    hub: controller({
+      analysis: preview,
+      session: editorClientForTest(createModelSession({ document })),
+    }),
+    pendingPersistence: false,
+    externalChange: false,
+    onOpenChange: vi.fn(),
+    onTabChange: vi.fn(),
+    onDebugStep: vi.fn(),
+    onViewConcept: vi.fn(),
+    onCaptureConceptState: vi.fn<(state: DeliveryConceptState) => void>(),
+  };
+  const openTarget = {
+    storyId: 'late',
+    stepRef: 'purchase#sign',
+    sequence: 1,
+    routeId: agreement.id,
+    requestId: 1,
+    concept: { entityId, attribute: 'quantity', revision: preview.revision },
+  };
+  const { rerender } = render(
+    <DeliverySheet {...props} open openTarget={openTarget} />,
+  );
+  const search = () => screen.getByRole('searchbox', { name: '搜索契约' });
+  expect(
+    screen.getByRole('button', { name: '词典：quantity' }).closest('td'),
+  ).toHaveFocus();
+  expect(
+    screen.queryByRole('button', { name: '词典：transport_only' }),
+  ).toBeNull();
+  fireEvent.change(search(), { target: { value: 'quantity' } });
+  fireEvent.mouseDown(screen.getByRole('tab', { name: '本次变更与诊断' }), {
+    button: 0,
+  });
+  const rules = () => screen.getByText('关联规则（1）').closest('details')!;
+  fireEvent.click(rules().querySelector('summary')!);
+  expect(rules()).toHaveAttribute('open');
+  const scroll = screen
+    .getByRole('dialog')
+    .querySelector<HTMLDivElement>('[data-delivery-scroll]')!;
+  scroll.scrollTop = 83;
+  scroll.scrollLeft = 7;
+  fireEvent.scroll(scroll);
+  fireEvent.click(screen.getByRole('button', { name: '词典：quantity' }));
+  expect(props.onViewConcept).toHaveBeenCalledExactlyOnceWith(
+    entityId,
+    'quantity',
+    { flowId: 'late', stepKey: 'purchase#sign' },
+  );
+  const state = props.onCaptureConceptState.mock.calls[0]![0];
+  rerender(<div />);
+  rerender(
+    <DeliverySheet
+      {...props}
+      open
+      restoreConceptState={{ requestId: 2, state }}
+    />,
+  );
+  expect(search()).toHaveValue('quantity');
+  expect(rules()).toHaveAttribute('open');
+  expect(
+    screen.getByRole('tab', { name: '本次变更与诊断', selected: true }),
+  ).toBeVisible();
+  expect(screen.getByRole('button', { name: '词典：quantity' })).toHaveFocus();
+  const returnedScroll = screen
+    .getByRole('dialog')
+    .querySelector('[data-delivery-scroll]');
+  expect(returnedScroll).toHaveProperty('scrollTop', 83);
+  expect(returnedScroll).toHaveProperty('scrollLeft', 7);
+  rerender(
+    <DeliverySheet
+      {...props}
+      open
+      openTarget={{
+        ...openTarget,
+        requestId: 3,
+        concept: { ...openTarget.concept, attribute: 'transport_only' },
+      }}
+    />,
+  );
+  expect(search()).toHaveFocus();
+  expect(screen.getByText('指定的契约字段或对象已失效。')).toBeVisible();
+  rerender(
+    <DeliverySheet
+      {...props}
+      open
+      openTarget={{
+        ...openTarget,
+        requestId: 4,
+        concept: { ...openTarget.concept, revision: preview.revision - 1 },
+      }}
+    />,
+  );
+  expect(search()).toHaveFocus();
+  expect(screen.getByText('指定的契约目标已失效。')).toBeVisible();
+  expect(screen.queryByRole('button', { name: '词典：quantity' })).toBeNull();
+  rerender(<DeliverySheet {...props} open externalChange />);
+  expect(screen.queryByRole('button', { name: '词典：quantity' })).toBeNull();
+  expect(props.onDebugStep).not.toHaveBeenCalled();
 });
 
 function previewWithRefundAcceptance() {

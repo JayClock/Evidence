@@ -35,12 +35,14 @@ function ImportedSketch({
   prompt,
   ready,
   autoStart,
+  suspended,
   showComposer,
   start,
 }: {
   prompt: string;
   ready: boolean;
   autoStart: boolean;
+  suspended: boolean;
   showComposer: () => void;
   start: (prompt: string) => Promise<boolean>;
 }) {
@@ -48,13 +50,13 @@ function ImportedSketch({
   const pending = useRef(true);
   const seeded = useRef(false);
   useEffect(() => {
-    if (seeded.current) return;
+    if (suspended || seeded.current) return;
     seeded.current = true;
     aui.composer().setText(prompt);
     if (!autoStart) showComposer();
-  }, [aui, prompt, autoStart, showComposer]);
+  }, [aui, prompt, autoStart, suspended, showComposer]);
   useEffect(() => {
-    if (!autoStart || !ready || !pending.current) return;
+    if (suspended || !autoStart || !ready || !pending.current) return;
     // The live-model bridge subscribes in the parent editor's mount effect.
     const timer = setTimeout(async () => {
       pending.current = false;
@@ -64,11 +66,11 @@ function ImportedSketch({
         composer.setText('');
     }, 0);
     return () => clearTimeout(timer);
-  }, [aui, prompt, ready, autoStart, start]);
+  }, [aui, prompt, ready, autoStart, suspended, start]);
   return null;
 }
 
-function useComposerDraft(draft?: { text: string }) {
+function useComposerDraft(draft?: { text: string }, preserveExisting = false) {
   const aui = useAui();
   const applied = useRef<typeof draft>(undefined);
   useLayoutEffect(() => {
@@ -76,12 +78,16 @@ function useComposerDraft(draft?: { text: string }) {
     applied.current = draft;
     const composer = aui.composer();
     const previous = composer.getState().text;
-    if (previous === draft.text || previous.endsWith(`\n\n${draft.text}`))
+    if (
+      (preserveExisting && previous.trim()) ||
+      previous === draft.text ||
+      previous.endsWith(`\n\n${draft.text}`)
+    )
       return;
     composer.setText(
       previous.trim() ? `${previous}\n\n${draft.text}` : draft.text,
     );
-  }, [aui, draft]);
+  }, [aui, draft, preserveExisting]);
 }
 
 export type ScopedComposerDrafts = ReadonlyMap<
@@ -248,7 +254,7 @@ function ScopedAgentComposer(
     [aui, currentScope, updateDraft],
   );
   // Restore the destination scope before appending an incoming tool draft.
-  useComposerDraft(props.composerDraft);
+  useComposerDraft(props.composerDraft, !!props.readOnlyQuestion);
   useComposerDraft(props.reviewDraft);
   const [composing, setComposing] = useState(false);
   const choosing = useRef(false);
@@ -332,13 +338,15 @@ function ScopedAgentComposer(
   const empty = emptyModel && !agent.messages.length;
   const placeholder = reviewScope
     ? '补充业务条件或询问依据…'
-    : props.readOnlyStory
-      ? '继续追问这张凭证…'
-      : empty
-        ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
-        : activeFocus.kind === 'what_if'
-          ? '讲出接下来的异常故事，或说明为何不算违约…'
-          : '询问 AI，或描述修改意见…';
+    : props.readOnlyQuestion
+      ? '询问词条定义、边界或依据…'
+      : props.readOnlyStory
+        ? '继续追问这张凭证…'
+        : empty
+          ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
+          : activeFocus.kind === 'what_if'
+            ? '讲出接下来的异常故事，或说明为何不算违约…'
+            : '询问 AI，或描述修改意见…';
   const [dismissedPatch, setDismissedPatch] = useState<string>();
   const patch = checkpoints.latest;
   const latestResponse = agent.messages.findLast(
@@ -358,6 +366,7 @@ function ScopedAgentComposer(
           key={initialPrompt}
           prompt={initialPrompt}
           autoStart={startAiDraft}
+          suspended={!!props.readOnlyQuestion}
           showComposer={focusComposer}
           ready={ready && !modelActionsBlocked && !reviewScope}
           start={startImportedSketch}
@@ -502,28 +511,30 @@ function ScopedAgentComposer(
             </>
           )}
         </div>
-        {patch && dismissedPatch !== patch.turnId && (
-          <div
-            data-region="turn-checkpoint-bar"
-            className="mb-2 max-h-[25vh] w-full overflow-auto rounded-lg border border-border bg-surface p-2 shadow-hud"
-          >
-            <InlinePatchCard
-              checkpoint={patch}
-              history={checkpoints.history}
-              busy={modelActionsBlocked}
-              canRevert={checkpoints.canRevert}
-              onOpenStory={onOpenStory}
-              onRevert={checkpoints.revert}
-              onRestore={checkpoints.restore}
-              onDismiss={() => {
-                setDismissedPatch(patch.turnId);
-                commandBarRef.current
-                  ?.querySelector<HTMLElement>('[data-canvas-thread-toggle]')
-                  ?.focus();
-              }}
-            />
-          </div>
-        )}
+        {patch &&
+          !props.readOnlyQuestion &&
+          dismissedPatch !== patch.turnId && (
+            <div
+              data-region="turn-checkpoint-bar"
+              className="mb-2 max-h-[25vh] w-full overflow-auto rounded-lg border border-border bg-surface p-2 shadow-hud"
+            >
+              <InlinePatchCard
+                checkpoint={patch}
+                history={checkpoints.history}
+                busy={modelActionsBlocked}
+                canRevert={checkpoints.canRevert}
+                onOpenStory={onOpenStory}
+                onRevert={checkpoints.revert}
+                onRestore={checkpoints.restore}
+                onDismiss={() => {
+                  setDismissedPatch(patch.turnId);
+                  commandBarRef.current
+                    ?.querySelector<HTMLElement>('[data-canvas-thread-toggle]')
+                    ?.focus();
+                }}
+              />
+            </div>
+          )}
         <div
           className={cn(
             'pointer-events-auto flex w-full min-w-0 items-center gap-1.5 border border-input bg-surface pr-1.5 pl-3 shadow-hud focus-within:border-primary',
@@ -551,7 +562,13 @@ function ScopedAgentComposer(
                   size="icon-xs"
                   variant="ghost"
                   className={cn('shrink-0', !threadOpen && '-ms-1')}
-                  aria-label={reviewScope ? '退出审阅讨论' : '移除对话对象'}
+                  aria-label={
+                    reviewScope
+                      ? '退出审阅讨论'
+                      : props.readOnlyQuestion
+                        ? '取消词典提问'
+                        : '移除对话对象'
+                  }
                   onClick={() => {
                     onDismissFocus();
                     if (!reviewScope) focusComposer();
@@ -566,7 +583,7 @@ function ScopedAgentComposer(
             compact
             expanded={threadOpen}
             formLabel="AI 指令"
-            aria-label="业务场景"
+            aria-label={props.readOnlyQuestion ? '词典提问' : '业务场景'}
             aria-describedby={threadOpen ? hintId : undefined}
             characterLimit={characterLimit}
             aria-keyshortcuts="/ Meta+L Control+L"

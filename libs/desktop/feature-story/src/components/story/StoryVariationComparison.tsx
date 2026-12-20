@@ -5,6 +5,7 @@ import {
   type FlowScenarioTrace,
 } from '@evidence/model-core';
 import type { CanvasAiIntent } from '@evidence/desktop-contracts/canvas';
+import type { Comparison } from '@evidence/desktop-contracts/story';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import {
   projectVariationComparison,
@@ -19,6 +20,19 @@ import { VariationComparisonView } from './VariationComparisonView';
 
 export type { VariationComparisonRestoreState, VariationComparisonVisitTarget };
 
+// Keep the last glossary source per document so the return frame stays serializable.
+const glossaryComparisons = new WeakMap<
+  StoryComparisonSource['document'],
+  {
+    rootPath: string;
+    revision: number;
+    baseStoryId: string;
+    variantId: string;
+    compare: StoryComparisonSource['compare'];
+    data: Comparison;
+  }
+>();
+
 export function StoryVariationComparison({
   source,
   flows,
@@ -32,6 +46,7 @@ export function StoryVariationComparison({
   onBack,
   onSelect,
   onVisit,
+  onViewConcept,
   onDraft,
 }: {
   source: StoryComparisonSource;
@@ -49,6 +64,9 @@ export function StoryVariationComparison({
   onBack: () => void;
   onSelect: (base: string, variant: string) => void;
   onVisit: (target: VariationComparisonVisitTarget) => boolean;
+  onViewConcept?: React.ComponentProps<
+    typeof VariationComparisonView
+  >['onViewConcept'];
   onDraft: (intent: CanvasAiIntent) => void;
 }) {
   const examples = useMemo(
@@ -65,10 +83,22 @@ export function StoryVariationComparison({
   const baseFlow = flows.find(({ flowId }) => flowId === baseStoryId);
   const variantFlow = flows.find(({ flowId }) => flowId === variantId);
   const invalidCandidate = selectedId !== undefined && !variantId;
+  const cached =
+    restored?.selected.action === 'glossary'
+      ? glossaryComparisons.get(source.document)
+      : undefined;
   const comparison = useStoryComparisonState({
     ...source,
     flowId: baseStoryId,
     variantId,
+    restoredComparison:
+      cached?.baseStoryId === baseStoryId &&
+      cached.variantId === variantId &&
+      cached.rootPath === source.rootPath &&
+      cached.revision === source.revision &&
+      cached.compare === source.compare
+        ? cached.data
+        : undefined,
   });
   const base =
     comparison.data?.before?.flowId === baseStoryId
@@ -152,6 +182,22 @@ export function StoryVariationComparison({
       onBack={onBack}
       onSelect={(id) => onSelect(baseStoryId, id)}
       onVisit={onVisit}
+      onViewConcept={
+        onViewConcept &&
+        ((entityId, attribute, location, state) => {
+          if (comparison.data && variantId) {
+            glossaryComparisons.set(source.document, {
+              rootPath: source.rootPath,
+              revision: source.revision,
+              baseStoryId,
+              variantId,
+              compare: source.compare,
+              data: comparison.data,
+            });
+          }
+          onViewConcept(entityId, attribute, location, state);
+        })
+      }
       onDraft={(task, variationKind) => {
         if (
           busy ||

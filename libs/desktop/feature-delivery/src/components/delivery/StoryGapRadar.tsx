@@ -15,6 +15,7 @@ import {
 import { type EditorClient } from '@evidence/model-session/view';
 import {
   canonicalStepRef,
+  findAttribute,
   groupDefinedBy,
   type DomainModelDocument,
 } from '@evidence/schema';
@@ -43,6 +44,12 @@ import {
   type ContractRow,
   type DeliveryOpenTarget,
 } from '../../model/contractBrowser';
+import {
+  conceptFocusKey,
+  contractFieldGroups,
+  isModeledContractField,
+  type DeliveryConceptLookup,
+} from '../../model/conceptNavigation';
 import { resolveAcceptanceTarget } from '../../model/acceptanceCases';
 import type { AcceptanceReceipts } from '../../model/acceptanceReceipts';
 import { StoryDeleteDialog } from './StoryDeleteDialog';
@@ -80,6 +87,10 @@ type Props = {
     fieldName?: string,
   ) => void;
   onFocusEntity?: (ref: string) => void;
+  onViewConcept?: (
+    focusKey: string,
+    ...args: Parameters<DeliveryConceptLookup>
+  ) => void;
   onGenerate?: (ref: string, capability: string) => void;
   actions?: ReactNode;
 };
@@ -161,11 +172,15 @@ function CallFields({
   route,
   document,
   compact,
+  onViewConcept,
+  hasAttribute,
 }: {
   call: ContractCall;
   route: DeliveryReviewRoute;
   document: DomainModelDocument | undefined;
   compact: boolean;
+  onViewConcept?: (focusKey: string, attribute: string) => void;
+  hasAttribute?: (name: string) => boolean;
 }) {
   const { step } = call;
   const authoredRef = canonicalStepRef(step.storyId, step.stepId);
@@ -238,6 +253,29 @@ function CallFields({
                 <code className="block text-[11px] text-muted-foreground">
                   {field.name}
                 </code>
+                {onViewConcept &&
+                  hasAttribute?.(field.name) &&
+                  isModeledContractField(route, field.name) && (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      aria-label={`调用字段词典：${field.name}`}
+                      data-concept-focus={conceptFocusKey(
+                        'call',
+                        route.entityRef,
+                        field.name,
+                      )}
+                      onClick={() =>
+                        onViewConcept(
+                          conceptFocusKey('call', route.entityRef, field.name),
+                          field.name,
+                        )
+                      }
+                    >
+                      词典
+                    </Button>
+                  )}
               </dt>
               <dd className="grid items-center gap-2 text-right tabular-nums @min-[44rem]/delivery-main:grid-cols-2">
                 <span className="text-muted-foreground @min-[44rem]/delivery-main:text-left">
@@ -328,6 +366,7 @@ export function StoryGapRadar({
   acceptanceReceipts,
   onLocateStory,
   onFocusEntity,
+  onViewConcept,
   onGenerate,
   actions,
 }: Props) {
@@ -354,6 +393,7 @@ export function StoryGapRadar({
       if (!names.has(id)) names.set(id, id);
 
   const selected = view.selection;
+  const concept = view.requested ? selected?.concept : undefined;
   const listTarget =
     selected &&
     (mode === 'routes' && selected.routeId !== undefined
@@ -374,6 +414,10 @@ export function StoryGapRadar({
   const requestedRead = mode === 'routes' && readStory && selected?.stepRef;
   const invalid = Boolean(
     ambiguous ||
+      (concept && !hasSpecificSelection) ||
+      (concept?.revision !== undefined &&
+        !stale &&
+        concept.revision !== analysis.revision) ||
       (requestedRead &&
         !analysis.readBindings?.some(
           ({ ref, routeId }) =>
@@ -397,21 +441,85 @@ export function StoryGapRadar({
   const routeCalls = route
     ? calls.filter(({ step }) => step.routeId === route.id)
     : [];
-  const chosenCall =
+  const chosenCalls =
     routeMode && selected?.routeId === route?.id
-      ? routeCalls.find(
+      ? routeCalls.filter(
           ({ flow, step }) =>
             flow.storyId === selected?.storyId &&
-            step.ref === selected?.stepRef,
+            step.ref === selected?.stepRef &&
+            (selected.sequence === undefined ||
+              step.sequence === selected.sequence),
         )
-      : undefined;
+      : [];
+  const chosenCall = chosenCalls.length === 1 ? chosenCalls[0] : undefined;
+  const domainCall =
+    routeMode &&
+    selected?.storyId &&
+    selected.stepRef &&
+    route &&
+    document?.domainStories
+      ?.find(({ id }) => id === selected.storyId)
+      ?.steps.some(
+        (step, index) =>
+          canonicalStepRef(selected.storyId!, step.id) === selected.stepRef &&
+          `route.${step.operation}.${step.entityRef}` === route.id &&
+          (selected.sequence === undefined || index + 1 === selected.sequence),
+      );
   const selectedCallMissing =
     routeMode &&
     requestedRow === current &&
     !!selected?.stepRef &&
     !requestedRead &&
+    !domainCall &&
     !chosenCall;
   const call = current?.call ?? chosenCall;
+  const selectedExample = route?.examples.find(
+    ({ label }) => label === view.exampleLabel,
+  );
+  const exampleCalls =
+    selectedExample &&
+    routeCalls.filter(
+      ({ flow, step }) =>
+        flow.storyId === selectedExample.storyId &&
+        step.ref === selectedExample.label,
+    );
+  const sourceLocation = call
+    ? { flowId: call.flow.storyId, stepKey: call.step.ref }
+    : current?.target.storyId && current.target.stepRef
+      ? { flowId: current.target.storyId, stepKey: current.target.stepRef }
+      : (domainCall || requestedRead) && selected?.storyId && selected.stepRef
+        ? { flowId: selected.storyId, stepKey: selected.stepRef }
+        : undefined;
+  const lookupLocation =
+    sourceLocation ??
+    (exampleCalls && exampleCalls.length === 1
+      ? {
+          flowId: exampleCalls[0]!.flow.storyId,
+          stepKey: exampleCalls[0]!.step.ref,
+        }
+      : undefined);
+  const routeEntity =
+    route && document?.entities.find(({ id }) => id === route.entityRef);
+  const hasAttribute = (name: string) =>
+    Boolean(findAttribute(routeEntity, name));
+  const conceptUnavailable =
+    !!concept &&
+    !stale &&
+    (!node ||
+      !routeEntity ||
+      route?.entityRef !== concept.entityId ||
+      selectedCallMissing ||
+      (concept.attribute !== undefined &&
+        (!hasAttribute(concept.attribute) ||
+          !isModeledContractField(node.route, concept.attribute) ||
+          !contractFieldGroups(node.route).some(({ fields }) =>
+            fields.some(({ name }) => name === concept.attribute),
+          ))));
+  const viewRouteConcept =
+    route && routeEntity && onViewConcept && !selectedCallMissing
+      ? (focusKey: string, attribute?: string) =>
+          onViewConcept(focusKey, route.entityRef, attribute, lookupLocation)
+      : undefined;
   const negative = current?.negative;
   const negativeKey =
     negative && JSON.stringify([current?.target.routeId, negative.id]);
@@ -451,18 +559,35 @@ export function StoryGapRadar({
     : undefined;
 
   const list = useRef<HTMLDivElement>(null);
+  const detail = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = listPositions[mode] ?? 0;
   }, [mode, listPositions]);
   useLayoutEffect(() => {
-    if (!view.focus || !current || !selected) return;
-    const button = list.current?.querySelector<HTMLButtonElement>(
-      'button[aria-pressed=true]',
-    );
-    button?.scrollIntoView?.({ block: 'nearest' });
-    button?.focus({ preventScroll: true });
+    if (!view.focus || !selected) return;
+    if (concept && stale) return;
+    if (!concept && !current) return;
+    const destination = concept
+      ? invalid || conceptUnavailable
+        ? searchRef.current
+        : detail.current?.querySelector<HTMLElement>('[data-concept-target]')
+      : list.current?.querySelector<HTMLButtonElement>(
+          'button[aria-pressed=true]',
+        );
+    destination?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    destination?.focus({ preventScroll: true });
     onView({ ...view, focus: false });
-  }, [current, selected, onView, view]);
+  }, [
+    concept,
+    conceptUnavailable,
+    current,
+    invalid,
+    selected,
+    onView,
+    stale,
+    view,
+  ]);
 
   const gaps = analysis.uncoveredCapabilities.filter(
     (gap) => !view.context || gap.contextRef === view.context,
@@ -500,7 +625,13 @@ export function StoryGapRadar({
     onView({ ...next, selection: retained ? selected : undefined });
   };
   const select = (target: DeliveryOpenTarget) =>
-    onView({ ...view, selection: target, requested: false, focus: false });
+    onView({
+      ...view,
+      selection: target,
+      requested: false,
+      focus: false,
+      exampleLabel: undefined,
+    });
   const operation =
     route &&
     analysis.openapi.paths[route.path]?.[
@@ -525,6 +656,8 @@ export function StoryGapRadar({
   const byStory = mode === 'stories';
   const search = (
     <input
+      ref={searchRef}
+      data-concept-fallback=""
       type="search"
       aria-label="搜索契约"
       placeholder="搜索凭证、角色、路径或字段"
@@ -627,6 +760,7 @@ export function StoryGapRadar({
               listPositions[mode] = event.currentTarget.scrollTop;
             }}
             aria-label="契约列表"
+            data-concept-scroll="contract-list"
             className={
               byStory
                 ? 'max-h-[22rem] space-y-1 overflow-auto overscroll-contain @min-[44rem]/delivery-main:max-h-[min(60vh,38rem)]'
@@ -766,6 +900,7 @@ export function StoryGapRadar({
           </details>
         </aside>
         <div
+          ref={detail}
           className={
             byStory
               ? 'min-w-0 divide-y divide-border overflow-hidden border-border bg-surface @min-[44rem]/delivery-main:border-s'
@@ -783,6 +918,11 @@ export function StoryGapRadar({
                 清除筛选
               </Button>
             </div>
+          )}
+          {conceptUnavailable && current && !selectedCallMissing && (
+            <p role="status" className="p-4 text-muted-foreground">
+              指定的契约字段或对象已失效。
+            </p>
           )}
           {current?.root && (
             <section className="space-y-2 p-4">
@@ -812,7 +952,7 @@ export function StoryGapRadar({
                       const label = `${item.flow.title} · 第 ${item.step.sequence} 步`;
                       return (
                         <li
-                          key={`${item.flow.storyId}:${item.step.ref}`}
+                          key={`${item.flow.storyId}:${item.step.ref}:${item.step.sequence}`}
                           className="min-w-0 max-w-full"
                         >
                           <Button
@@ -828,6 +968,7 @@ export function StoryGapRadar({
                                 routeId: item.step.routeId,
                                 storyId: item.flow.storyId,
                                 stepRef: item.step.ref,
+                                sequence: item.step.sequence,
                               })
                             }
                           >
@@ -879,6 +1020,8 @@ export function StoryGapRadar({
                     route={route}
                     document={document}
                     compact={routeMode}
+                    onViewConcept={viewRouteConcept}
+                    hasAttribute={hasAttribute}
                   />
                 </>
               ) : (
@@ -915,6 +1058,25 @@ export function StoryGapRadar({
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
+                {negative && route && viewRouteConcept && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    aria-label={`词典：${route.entityLabel}`}
+                    data-concept-focus={conceptFocusKey(
+                      'contract',
+                      route.entityRef,
+                    )}
+                    onClick={() =>
+                      viewRouteConcept(
+                        conceptFocusKey('contract', route.entityRef),
+                      )
+                    }
+                  >
+                    词典
+                  </Button>
+                )}
                 {canViewAcceptance && (
                   <Button
                     variant="outline"
@@ -977,7 +1139,7 @@ export function StoryGapRadar({
                   )}
                   <RouteLinks analysis={analysis} row={current} />
                   {operation && (
-                    <details>
+                    <details data-concept-details={`operation:${route.id}`}>
                       <summary className="cursor-pointer py-1">
                         OpenAPI 3.1 · {route.method}
                         {route.domainWrite?.requiresIfMatch
@@ -998,19 +1160,23 @@ export function StoryGapRadar({
               node={node}
               stale={stale}
               comparable={!!analysis.diff}
-              activeStoryId={call?.flow.storyId ?? null}
-              activeStepId={call?.step.ref ?? null}
+              activeStoryId={sourceLocation?.flowId ?? null}
+              activeStepId={sourceLocation?.stepKey ?? null}
               journeyStep={call?.step}
               acceptanceStatus={readiness?.status}
               negativeCase={negative}
-              exactInstance={!!call}
+              exactInstance={!!sourceLocation}
+              exampleLabel={view.exampleLabel}
+              onExampleChange={(exampleLabel) =>
+                onView({ ...view, exampleLabel })
+              }
               tab={view.evidenceTab ?? 'examples'}
               onTabChange={(evidenceTab) => onView({ ...view, evidenceTab })}
               prerequisitesExpanded={prerequisitesExpanded}
               onPrerequisitesExpanded={onPrerequisitesExpanded}
             />
           )}
-          {node && mode !== 'negative' && (
+          {node && mode !== 'negative' && !selectedCallMissing && (
             <RouteContractInspector
               node={node}
               compact={routeMode}
@@ -1018,6 +1184,11 @@ export function StoryGapRadar({
               tree={tree}
               stale={stale}
               onFocusEntity={onFocusEntity}
+              onViewConcept={viewRouteConcept}
+              hasAttribute={hasAttribute}
+              selectedConcept={
+                conceptUnavailable || stale ? undefined : concept
+              }
               onSelect={(id) => onNavigate('routes', { routeId: id })}
               onSelectStory={(storyId) => onNavigate('stories', { storyId })}
               onSelectNegative={(caseId) =>

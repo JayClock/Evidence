@@ -3,7 +3,12 @@ export * from './components/delivery/DeliverySheet';
 export * from './state/useDeliveryHub';
 export { ChainDebugDrawer } from './chain/components/ChainDebugDrawer';
 export { ChainStepSample } from './chain/components/ChainStepSample';
-export { ChainStepDrawer } from './chain/components/ChainStepDrawer';
+export {
+  ChainStepDrawer,
+  type ChainConceptState,
+  type ChainGlossaryPreview,
+} from './chain/components/ChainStepDrawer';
+export type { DeliveryConceptLookup } from './model/conceptNavigation';
 export { useDeliveryChain } from './chain/state/useDeliveryChain';
 export { useDeliveryFindings } from './state/useDeliveryFindings';
 export {

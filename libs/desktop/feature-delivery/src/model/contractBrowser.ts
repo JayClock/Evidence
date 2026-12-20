@@ -12,9 +12,11 @@ export type ContractBrowseMode = 'stories' | 'routes' | 'negative';
 export interface DeliveryOpenTarget {
   storyId?: string;
   stepRef?: string;
+  sequence?: number;
   routeId?: string | null;
   caseId?: string;
   requestId?: number;
+  concept?: { entityId: string; attribute?: string; revision?: number };
 }
 
 export interface ContractBrowseView {
@@ -25,6 +27,7 @@ export interface ContractBrowseView {
   requested?: boolean | undefined;
   focus?: boolean | undefined;
   evidenceTab?: string | undefined;
+  exampleLabel?: string | undefined;
   prerequisitesCase?: string | undefined;
 }
 
@@ -54,6 +57,7 @@ export function caseSource(item: RouteNegativeCase) {
 const callTarget = ({ flow, step }: ContractCall): DeliveryOpenTarget => ({
   storyId: flow.storyId,
   stepRef: step.ref,
+  sequence: step.sequence,
   routeId: step.routeId,
 });
 
@@ -157,6 +161,7 @@ export function matchesContractTarget(
     (target.routeId === undefined || target.routeId === rowTarget.routeId) &&
     (target.storyId === undefined || target.storyId === rowTarget.storyId) &&
     (target.stepRef === undefined || target.stepRef === rowTarget.stepRef) &&
+    (target.sequence === undefined || target.sequence === rowTarget.sequence) &&
     (target.caseId === undefined || target.caseId === rowTarget.caseId)
   );
 }

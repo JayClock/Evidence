@@ -45,14 +45,19 @@ function RouteExamples({
   activeStepId,
   authoredStepRef,
   exactInstance,
+  exampleLabel,
+  onExampleChange,
 }: ExampleFocus & {
   route: DeliveryReviewRoute;
   stale: boolean;
   authoredStepRef?: string;
   exactInstance?: boolean;
+  exampleLabel?: string;
+  onExampleChange?: (label: string) => void;
 }) {
   const pickerId = useId();
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [localLabel, setLocalLabel] = useState<string>();
+  const chosen = onExampleChange ? exampleLabel : localLabel;
   const instance = contractExample(route, activeStepId, authoredStepRef);
   const example = exactInstance
     ? instance
@@ -86,7 +91,7 @@ function RouteExamples({
               name="scenario-example"
               title={example.label}
               value={example.label}
-              onValueChange={setChosen}
+              onValueChange={onExampleChange ?? setLocalLabel}
               className="min-w-0 flex-1"
             >
               {route.examples.map((option) => {
@@ -149,6 +154,8 @@ export function RouteEvidencePane({
   acceptanceStatus,
   negativeCase,
   exactInstance,
+  exampleLabel,
+  onExampleChange,
   tab,
   onTabChange,
   prerequisitesExpanded,
@@ -161,6 +168,8 @@ export function RouteEvidencePane({
   journeyStep?: DeliveryStoryStepBinding;
   acceptanceStatus?: keyof typeof ACCEPTANCE_STATUS_LABELS;
   exactInstance?: boolean;
+  exampleLabel?: string;
+  onExampleChange?: (label: string) => void;
   tab?: string;
   onTabChange?: (tab: string) => void;
   prerequisitesExpanded?: boolean;
@@ -234,6 +243,8 @@ export function RouteEvidencePane({
                 canonicalStepRef(journeyStep.storyId, journeyStep.stepId)
               }
               exactInstance={exactInstance}
+              exampleLabel={exampleLabel}
+              onExampleChange={onExampleChange}
             />
           )}
         </TabsContent>

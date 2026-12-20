@@ -40,6 +40,12 @@ import {
   type ContractBrowseView,
   type DeliveryOpenTarget,
 } from '../../model/contractBrowser';
+import {
+  captureConceptPosition,
+  restoreConceptPosition,
+  type ConceptSurfacePosition,
+  type DeliveryConceptLookup,
+} from '../../model/conceptNavigation';
 import type { HealthAction } from '../../model/modelHealthFindings';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
@@ -65,12 +71,35 @@ export type { DeliveryOpenTarget } from '../../model/contractBrowser';
 
 export type DeliveryTab = 'openapi' | 'diff' | 'bruno';
 
+export interface DeliveryConceptState {
+  tab: DeliveryTab;
+  mode: ContractBrowseMode;
+  views: Partial<Record<ContractBrowseMode, ContractBrowseView>>;
+  listPositions: Partial<Record<ContractBrowseMode, number>>;
+  position: ConceptSurfacePosition;
+  checksExpanded: boolean;
+  acceptance: {
+    storyId: string | null;
+    selection: { routeId: string | null; stepRef?: string; focus?: boolean };
+    negativeId?: string;
+    filter: FlowFilter;
+    mode: string;
+    showReads?: boolean;
+    compiledExpanded?: boolean;
+    cases: DeliveryAcceptanceCaseState;
+  };
+}
+
 export interface DeliverySheetProps<
   Finding extends PreflightFinding = PreflightFinding,
 > {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCloseAutoFocus?: (event: Event) => void;
+  onViewConcept?: DeliveryConceptLookup;
+  onCaptureConceptState?: (state: DeliveryConceptState) => void;
+  restoreConceptState?: { requestId: number; state: DeliveryConceptState };
+  returnAction?: { label: string; run: () => void };
   tab: DeliveryTab;
   onTabChange: (tab: DeliveryTab) => void;
   hub: DeliveryHubController;
@@ -195,6 +224,10 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   open,
   onOpenChange,
   onCloseAutoFocus,
+  onViewConcept,
+  onCaptureConceptState,
+  restoreConceptState,
+  returnAction,
   openTarget,
   checkRequest,
   stories,
@@ -264,11 +297,9 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     model?.readStories.find((s) => s.id === activeStoryId) ??
     model?.domainStories?.find((s) => s.id === activeStoryId);
   const [selectedNegativeId, setSelectedNegativeId] = useState<string>();
-  const [selection, setSelection] = useState<{
-    routeId: string | null;
-    stepRef?: string;
-    focus?: boolean;
-  }>({ routeId: initialRouteId ?? null });
+  const [selection, setSelection] = useState<
+    DeliveryConceptState['acceptance']['selection']
+  >({ routeId: initialRouteId ?? null });
 
   const [checksExpanded, setChecksExpanded] = useState(
     preflightInitiallyExpanded ?? false,
@@ -283,6 +314,10 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   );
   const checkHandled = useRef<number>(undefined);
   const targetHandled = useRef<typeof openTarget>(undefined);
+  const restoreHandled = useRef<number>(undefined);
+  const [restorePosition, setRestorePosition] =
+    useState<typeof restoreConceptState>();
+  const restorePositionHandled = useRef<number>(undefined);
   const [flowFilter, setFlowFilter] = useState<FlowFilter>('all');
   const [flowMode, setFlowMode] = useState('routes');
   const [showReads, setShowReads] = useState<boolean>();
@@ -298,12 +333,28 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     Partial<Record<DeliveryTab | 'check', number>>
   >({});
   const view = checksExpanded ? 'check' : tab;
+  const { analysis } = hub;
+  const current = analysis !== null && !hub.loading && !hub.stale && !hub.error;
   const attachScrollRoot = useCallback(
     (node: HTMLDivElement | null) => {
       scrollRoot.current = node;
-      if (node && open) node.scrollTop = scrollPositions.current[view] ?? 0;
+      if (!node || !open) return;
+      node.scrollTop = scrollPositions.current[view] ?? 0;
+      if (
+        node.parentElement &&
+        current &&
+        restorePosition &&
+        restorePosition.state.tab === tab &&
+        restorePositionHandled.current !== restorePosition.requestId
+      ) {
+        restorePositionHandled.current = restorePosition.requestId;
+        restoreConceptPosition(
+          node.parentElement,
+          restorePosition.state.position,
+        );
+      }
     },
-    [open, view],
+    [open, view, current, tab, restorePosition],
   );
   useLayoutEffect(() => {
     // The editor mounts the sheet before the user has selected a story.
@@ -336,6 +387,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     setCompiledExpanded(undefined);
     setCaseState({ filter: 'all' });
     setDiffExpanded([]);
+    setRestorePosition(undefined);
   }, [
     open,
     hub.session,
@@ -359,8 +411,31 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     checkButton.current?.focus({ preventScroll: true });
   }, [open, checkRequest]);
   useLayoutEffect(() => {
+    if (!open) return;
     if (
-      !open ||
+      restoreConceptState &&
+      restoreHandled.current !== restoreConceptState.requestId
+    ) {
+      restoreHandled.current = restoreConceptState.requestId;
+      targetHandled.current = openTarget;
+      const { state } = restoreConceptState;
+      setContractMode(state.mode);
+      setContractViews(state.views);
+      contractPositions.current = { ...state.listPositions };
+      setChecksExpanded(state.checksExpanded);
+      setActiveStoryId(state.acceptance.storyId);
+      setSelection(state.acceptance.selection);
+      setSelectedNegativeId(state.acceptance.negativeId);
+      setFlowFilter(state.acceptance.filter);
+      setFlowMode(state.acceptance.mode);
+      setShowReads(state.acceptance.showReads);
+      setCompiledExpanded(state.acceptance.compiledExpanded);
+      setCaseState(state.acceptance.cases);
+      if (state.tab !== tab) onTabChange(state.tab);
+      setRestorePosition(restoreConceptState);
+      return;
+    }
+    if (
       !openTarget ||
       targetHandled.current === openTarget ||
       (openTarget.requestId !== undefined &&
@@ -368,12 +443,14 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     )
       return;
     targetHandled.current = openTarget;
+    setRestorePosition(undefined);
     setChecksExpanded(false);
     if (
       openTarget.routeId !== undefined ||
       openTarget.storyId ||
       openTarget.stepRef ||
-      openTarget.caseId
+      openTarget.caseId ||
+      openTarget.concept
     ) {
       const standaloneStory =
         model?.readStories.some(({ id }) => id === openTarget.storyId) ||
@@ -385,20 +462,25 @@ export function DeliverySheet<Finding extends PreflightFinding>({
         ? 'negative'
         : readStoryTarget
           ? 'stories'
-          : !standaloneStory &&
-              (openTarget.stepRef ||
-                (openTarget.storyId && !openTarget.routeId))
+          : (!standaloneStory && openTarget.stepRef) ||
+              (openTarget.storyId && !openTarget.routeId)
             ? 'stories'
             : 'routes';
       setContractMode(mode);
       setContractViews((previous) => ({
         ...previous,
         [mode]: {
-          storyId: openTarget.storyId,
+          storyId:
+            mode === 'routes' && openTarget.concept
+              ? undefined
+              : openTarget.storyId,
           selection: openTarget,
           requested: true,
           focus:
-            !!openTarget.routeId || !!openTarget.stepRef || !!openTarget.caseId,
+            !!openTarget.routeId ||
+            !!openTarget.stepRef ||
+            !!openTarget.caseId ||
+            !!openTarget.concept,
         },
       }));
       contractPositions.current[mode] = 0;
@@ -406,12 +488,37 @@ export function DeliverySheet<Finding extends PreflightFinding>({
       if (tab === 'openapi' && scrollRoot.current)
         scrollRoot.current.scrollTop = 0;
     }
-  }, [open, openTarget, tab, model]);
-  const { analysis } = hub;
-  const current = analysis !== null && !hub.loading && !hub.stale && !hub.error;
+  }, [open, openTarget, tab, model, onTabChange, restoreConceptState]);
   const allowDebug = current && !pendingPersistence && !externalChange;
   const allowLocation = current && !externalChange;
   const receipts = allowDebug ? acceptanceReceipts : null;
+  const viewConcept =
+    allowLocation && onViewConcept
+      ? (focusKey: string, ...args: Parameters<DeliveryConceptLookup>) => {
+          onCaptureConceptState?.({
+            tab,
+            mode: contractMode,
+            views: contractViews,
+            listPositions: { ...contractPositions.current },
+            position: captureConceptPosition(
+              scrollRoot.current?.parentElement ?? null,
+              focusKey,
+            ),
+            checksExpanded,
+            acceptance: {
+              storyId: activeStoryId,
+              selection: { ...selection, focus: false },
+              negativeId: selectedNegativeId,
+              filter: flowFilter,
+              mode: flowMode,
+              showReads,
+              compiledExpanded,
+              cases: caseState,
+            },
+          });
+          onViewConcept(...args);
+        }
+      : undefined;
   const status = hub.error
     ? '投影失败'
     : !current
@@ -544,6 +651,16 @@ export function DeliverySheet<Finding extends PreflightFinding>({
             交付中心
           </SheetTitle>
           <div className="flex min-h-12 flex-wrap items-center gap-x-5 gap-y-1 px-3 @lg/delivery-main:px-5">
+            {returnAction && (
+              <Button
+                size="xs"
+                type="button"
+                variant="ghost"
+                onClick={returnAction.run}
+              >
+                {returnAction.label}
+              </Button>
+            )}
             <TabsList
               aria-label="交付视图"
               variant="underline"
@@ -614,6 +731,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
           }
           className="min-h-0 flex-1 scroll-pb-16 overflow-y-auto overscroll-contain"
           data-delivery-scroll
+          data-concept-scroll="delivery"
         >
           {findings && !fallbackFindings.length ? (
             <DeliveryPreflightBar
@@ -699,6 +817,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                 }}
                 onLocateStory={allowLocation ? onLocateStory : undefined}
                 onFocusEntity={revealEntity}
+                onViewConcept={viewConcept}
                 onDebugStep={
                   onDebugStep &&
                   ((id, intent) => onDebugStep(id, intent, 'openapi'))
@@ -774,7 +893,10 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                   }
                 />
                 {!standalone && (
-                  <details className="mx-5 border-t border-border py-3">
+                  <details
+                    data-concept-details="flow-review"
+                    className="mx-5 border-t border-border py-3"
+                  >
                     <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
                       流程与接口详情
                     </summary>
@@ -821,6 +943,8 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                       }
                       stale={!current}
                       onFocusEntity={revealEntity}
+                      onViewConcept={viewConcept}
+                      document={model}
                     />
                   </details>
                 )}

@@ -57,6 +57,8 @@ export const StoryReviewStage = ({
   fieldReviewRequest,
   onActiveFieldChange,
   onVisitField,
+  onViewConcept,
+  glossaryOpen,
   onDiscussDispute,
   onReviewDispute,
   onSupplementDispute,
@@ -137,6 +139,8 @@ export const StoryReviewStage = ({
   fieldReviewRequest?: number;
   onActiveFieldChange?: (fieldName?: string) => void;
   onVisitField?: (fieldName: string) => void;
+  onViewConcept?: React.ComponentProps<typeof StoryDrawer>['onViewConcept'];
+  glossaryOpen?: boolean;
   onQuestion: React.ComponentProps<typeof StoryDrawer>['onQuestion'];
   onDiscussReview?: (item: Assumption, scene?: StoryScene) => void;
   onDiscussDispute?: (
@@ -508,6 +512,11 @@ export const StoryReviewStage = ({
       fieldReviewRequest={fieldReviewRequest}
       onActiveFieldChange={onActiveFieldChange}
       onVisitField={onVisitField}
+      onViewConcept={onViewConcept}
+      glossaryOpen={glossaryOpen}
+      hasConceptField={(entityId, name) =>
+        graph.attribute(entityId, name) !== undefined
+      }
       walkControls={walkControls}
       walkNotice={walkNotice}
       structuralSources={structuralSources}
