@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import {
+  checkQuestions,
   checkBreakpoints,
   checkControl,
   checkDraft,
@@ -41,6 +42,7 @@ const {
     arch,
     'check-build': checkBuild,
     'motion-only': motionOnly,
+    'questions-only': questionsOnly,
     'paired-workspace': pairedWorkspace,
   },
 } = parseArgs({
@@ -48,6 +50,7 @@ const {
     arch: { type: 'string', default: process.arch },
     'check-build': { type: 'boolean' },
     'motion-only': { type: 'boolean' },
+    'questions-only': { type: 'boolean' },
     'paired-workspace': { type: 'string' },
   },
 });
@@ -479,6 +482,28 @@ async function run() {
   const templates = dashboard.getByRole('region', { name: '从起点模板创建' });
   await templates.getByRole('button', { name: /服务蓝图起点/ }).waitFor();
   assert.equal(await templates.getByRole('listitem').count(), 4);
+  if (questionsOnly)
+    await dashboard.evaluate(
+      ({ command, args }) =>
+        window.evidenceAPI.aiConfig.selectAgent({
+          agentId: 'custom',
+          profile: {
+            name: '本地追问验证',
+            command,
+            args,
+            supportsMcpPassthrough: true,
+          },
+        }),
+      {
+        command: process.execPath,
+        args: [
+          fileURLToPath(
+            new URL('./fixtures/question-agent.mjs', import.meta.url),
+          ),
+          path.join(temp, 'requests.jsonl'),
+        ],
+      },
+    );
   if (motionOnly) await checkDraft(dashboard, context);
   const document = await dashboard.evaluate(async (targetPath) => {
     const api = window.evidenceAPI.projects;
@@ -652,19 +677,24 @@ async function run() {
     'Packaged workbench geometry, camera, selection and shortcuts passed',
   );
 
-  if (motionOnly) {
-    try {
-      await checkMotion(editor);
-    } catch (error) {
-      await motionEvidence(editor, error);
-    } finally {
-      await editor.emulateMedia({ reducedMotion: null });
+  if (motionOnly || questionsOnly) {
+    if (questionsOnly) await checkQuestions(editor, context, temp);
+    else {
+      try {
+        await checkMotion(editor);
+      } catch (error) {
+        await motionEvidence(editor, error);
+      } finally {
+        await editor.emulateMedia({ reducedMotion: null });
+      }
+      await checkBreakpoints(editor);
+      await checkDirectOrder(editor, context, temp);
+      await checkAssumptionMotion(editor, context);
+      console.log(
+        'Packaged workbench motion passed in both motion preferences',
+      );
     }
-    await checkBreakpoints(editor);
-    await checkDirectOrder(editor, context, temp);
-    await checkAssumptionMotion(editor, context);
     assert.deepEqual(errors, []);
-    console.log('Packaged workbench motion passed in both motion preferences');
     const cdp = await browser.newBrowserCDPSession();
     await cdp.send('Browser.close').catch(() => undefined);
     const [exitCode] = await until(children.get(gui), 10000, 'GUI shutdown');

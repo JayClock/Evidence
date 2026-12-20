@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cp, mkdir } from 'node:fs/promises';
+import { cp, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 // Check rendered geometry against the active theme, not the default pixel
@@ -782,4 +782,90 @@ export async function checkBreakpoints(editor) {
   }
   await editor.getByRole('button', { name: '展开流程导航' }).click();
   await editor.getByRole('button', { name: '收起流程导航' }).waitFor();
+}
+
+export async function checkQuestions(editor, context, temp) {
+  const sample = path.join(temp, 'questions');
+  await cp(
+    new URL('../../../examples/commodity-rfp/.evidence/', import.meta.url),
+    path.join(sample, '.evidence'),
+    { recursive: true },
+  );
+  const [page] = await Promise.all([
+    context.waitForEvent('page'),
+    editor.evaluate(
+      (root) => window.evidenceAPI.projects.openEditorWindow(root),
+      sample,
+    ),
+  ]);
+  page.setDefaultTimeout(8000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resizeWorkbench(page, 1440, 900);
+  await page
+    .getByRole('treeitem', { name: /^主线 · 直接签约/ })
+    .first()
+    .click();
+  const review = page.getByRole('region', { name: '业务故事', exact: true });
+  await review
+    .getByText('订单总价 = 3 件 × ¥15.00 = ¥45.00', { exact: true })
+    .waitFor();
+  const input = page.getByRole('textbox', { name: '业务场景' });
+  const questions = page.getByRole('group', { name: '建议问题' });
+  const thread = page.getByRole('region', { name: '画布 AI 对话' });
+  await page.keyboard.press('ControlOrMeta+L');
+  await questions.waitFor();
+  assert((await questions.getByRole('button').count()) <= 3);
+  for (const width of [1440, 1180, 1279, 1280, 1359, 1360, 820, 390, 320]) {
+    await resizeWorkbench(page, width, width === 1440 ? 900 : 760);
+    const before = await lensGeometry(review);
+    const position = await input.boundingBox();
+    await input.fill('草稿');
+    await questions.waitFor({ state: 'hidden' });
+    assert.deepEqual(await lensGeometry(review), before);
+    assert.deepEqual(await input.boundingBox(), position);
+    await input.fill('');
+    await questions.waitFor();
+    assert.deepEqual(await lensGeometry(review), before);
+    await snapshot(page, 'questions-' + width);
+  }
+  await resizeWorkbench(page, 1440, 900);
+  const layout = await lensGeometry(review);
+  await questions
+    .getByRole('button', { name: '这些字段来自哪里？' })
+    .press('Enter');
+  const next = questions.getByRole('button', {
+    name: '如果买 5 件，总价是多少？',
+  });
+  await next.waitFor();
+  await page.getByRole('button', { name: '只读提问', pressed: true }).waitFor();
+  assert.equal(await thread.getByText(/evidence-story|followUps/).count(), 0);
+  await snapshot(page, 'follow-ups');
+  await next.click();
+  await thread.getByText(/假设单价不变.*75.00/).waitFor();
+  await thread
+    .getByRole('button', { name: '第 1 步 · 订单总价' })
+    .nth(1)
+    .waitFor();
+  assert.equal(await questions.count(), 0);
+  assert.deepEqual(await lensGeometry(review), layout);
+  assert.deepEqual(
+    (await readFile(path.join(temp, 'requests.jsonl'), 'utf8'))
+      .trim()
+      .split('\n')
+      .map((row) => JSON.parse(row)),
+    [
+      { hypothetical: false, readOnly: true, prior: false },
+      { hypothetical: true, readOnly: true, prior: true },
+    ],
+  );
+  await page.keyboard.press('Escape');
+  await thread.waitFor({ state: 'hidden' });
+  await Promise.all([
+    page.waitForEvent('close'),
+    page.close({ runBeforeUnload: true }),
+  ]);
+  await editor.bringToFront();
+  console.log(
+    'Conversation passed at nine widths, two read-only requests, no layout shift or repeated questions',
+  );
 }
