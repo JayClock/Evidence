@@ -69,12 +69,12 @@ export async function documentStep(
   name,
   state,
   fields = {},
-  { time, heading, position, pauses = {} } = {},
+  { stepRef, heading, position, pauses = {} } = {},
 ) {
   let document;
   await d.check(name, async () => {
-    const scope = time
-      ? d.story.locator('[data-story-step]').filter({ hasText: time })
+    const scope = stepRef
+      ? d.story.locator(`[data-story-step-key="${stepRef}"]`)
       : d.story;
     await focusStep({ story: scope }, name);
     const card = d.story.locator('[aria-current="step"]').filter({

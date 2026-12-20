@@ -405,7 +405,7 @@ const monthlyRoyalty = [
       });
 
       const first = await documentStep(d, paid, '已登记', paidFields, {
-        time: confirmation,
+        stepRef: 'sub1#paid-1',
         pauses: { 到账金额: 2200, 确认时间: 2900 },
       });
       const secondTime = '2026年8月12日 10:15 UTC';
@@ -414,7 +414,7 @@ const monthlyRoyalty = [
         paid,
         '已登记',
         { 到账金额: '¥39.00', 确认时间: secondTime },
-        { time: secondTime, pauses: { 到账金额: 2200, 确认时间: 3000 } },
+        { stepRef: 'sub2#paid-1', pauses: { 到账金额: 2200, 确认时间: 3000 } },
       );
       await d.check('两笔不同到账', async () => {
         assert.notEqual(first, second);
