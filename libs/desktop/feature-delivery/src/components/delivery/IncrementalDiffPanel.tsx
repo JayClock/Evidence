@@ -3,6 +3,7 @@ import type { ModelDiff } from '@evidence/model-core';
 import { useState, type ReactNode } from 'react';
 import { Badge, Button } from '@evidence/desktop-ui-kit';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import { ChevronRight } from 'lucide-react';
 import { routeFindings } from '../../model/buildFlowReviewTree';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
 
@@ -14,6 +15,121 @@ function changeKind(id: string): '已删除' | '变更' | '新增' {
 
 const operation = (method: string | undefined, path: string | undefined) =>
   method && path ? `${method.toUpperCase()} ${path}` : undefined;
+
+type LocateStory = (
+  flowId: string,
+  stepRef?: string,
+  fieldName?: string,
+) => void;
+
+const renderValue = (value: unknown, missing: string) =>
+  value === undefined
+    ? missing
+    : typeof value === 'string' && value
+      ? value
+      : JSON.stringify(value, null, 2);
+
+function ModelChangeRow({
+  row: { name, category, change, differences, locations, entityId },
+  open,
+  actionsDisabled,
+  onToggle,
+  onLocateStory,
+  onFocusEntity,
+}: {
+  row: ReturnType<typeof sessionChanges>[number];
+  open: boolean;
+  actionsDisabled: boolean;
+  onToggle: () => void;
+  onLocateStory?: LocateStory;
+  onFocusEntity?: (entityRef: string) => void;
+}) {
+  return (
+    <li>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
+        <button
+          className="group flex min-h-6 min-w-0 flex-auto items-start gap-2 rounded-sm text-left hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+          type="button"
+          aria-expanded={open}
+          onClick={onToggle}
+        >
+          <ChevronRight
+            aria-hidden="true"
+            className="mt-1 size-4 shrink-0 group-aria-expanded:rotate-90"
+          />
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-0.5">
+            <Badge variant="outline">{change}</Badge>
+            <span className="text-muted-foreground">{category}</span>
+            <strong className="font-medium">{name}</strong>
+          </span>
+        </button>
+        {open &&
+          onLocateStory &&
+          locations.map(({ label, flowId, stepRef, fieldName }) => (
+            <Button
+              key={JSON.stringify([flowId, stepRef, fieldName])}
+              className="h-auto min-h-control-xs max-w-full whitespace-normal"
+              size="xs"
+              variant="outline"
+              disabled={actionsDisabled}
+              onClick={() => onLocateStory(flowId, stepRef, fieldName)}
+            >
+              定位到{label}
+            </Button>
+          ))}
+        {open && entityId && onFocusEntity && (
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={actionsDisabled}
+            onClick={() => onFocusEntity(entityId)}
+          >
+            定位模型
+          </Button>
+        )}
+      </div>
+      {open && (
+        <div className="grid gap-2 pb-3 ps-9 pe-3">
+          {differences
+            .filter(
+              ({ before, after }) =>
+                before !== undefined || after !== undefined,
+            )
+            .map(({ field, before, after }) => (
+              <div
+                key={field}
+                className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1 rounded-md bg-muted/50 px-2 py-1.5 @lg/delivery-main:grid-cols-[minmax(5rem,auto)_minmax(0,1fr)_auto_minmax(0,1fr)]"
+              >
+                <strong className="col-span-3 font-medium text-muted-foreground @lg/delivery-main:col-span-1">
+                  {field}
+                </strong>
+                <div>
+                  <span className="sr-only">基线</span>
+                  <pre className="whitespace-pre-wrap wrap-anywhere">
+                    {renderValue(before, '无此项（新增）')}
+                  </pre>
+                </div>
+                <span aria-hidden="true" className="text-muted-foreground">
+                  →
+                </span>
+                <div>
+                  <span className="sr-only">当前</span>
+                  <pre className="whitespace-pre-wrap wrap-anywhere">
+                    {renderValue(after, '已移除')}
+                  </pre>
+                </div>
+              </div>
+            ))}
+          {!entityId && !locations.length && (
+            <span className="text-muted-foreground">
+              当前模型没有可定位的故事或实体。
+            </span>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
 
 export const IncrementalDiffPanel = ({
   analysis,
@@ -30,11 +146,7 @@ export const IncrementalDiffPanel = ({
   modelDiff?: ModelDiff;
   stale: boolean;
   heading?: ReactNode;
-  onLocateStory?: (
-    flowId: string,
-    stepRef?: string,
-    fieldName?: string,
-  ) => void;
+  onLocateStory?: LocateStory;
   expanded?: string[];
   onExpandedChange?: (next: string[]) => void;
   disabled?: boolean;
@@ -94,165 +206,63 @@ export const IncrementalDiffPanel = ({
     setLocalExpanded(next);
     onExpandedChange?.(next);
   };
-  const renderValue = (value: unknown, missing: string) =>
-    value === undefined
-      ? missing
-      : typeof value === 'string' && value
-        ? value
-        : JSON.stringify(value, null, 2);
+  const actionsDisabled = disabled || stale;
   return (
     <section
       aria-label="API 增量变更"
       className="flex min-h-0 flex-1 flex-col text-xs [overflow-wrap:anywhere]"
     >
-      <header className="flex shrink-0 flex-wrap items-start justify-between gap-2 border-b border-border px-5 py-4 pe-12">
-        {heading}
-        <span className="text-muted-foreground">Markdown 仅包含契约变更</span>
-        <DeliveryCopyButton
-          label="复制 Markdown 变更日志"
-          success="已复制变更日志"
-          getText={
-            disabled || stale || diff === null
-              ? undefined
-              : () => analysis.changeLog
-          }
-        />
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5 @lg/delivery-main:px-5">
+        {heading && <div className="sr-only">{heading}</div>}
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
+          <p className="text-sm font-semibold">
+            模型变化 {modelChanges?.length ?? '不可用'}
+          </p>
+          <p>契约变化 {diff?.changes.length ?? '不可用'}</p>
+        </div>
+        <div className="ms-auto" title="Markdown 仅包含契约变更">
+          <DeliveryCopyButton
+            size="xs"
+            label="复制 Markdown 变更日志"
+            success="已复制变更日志"
+            getText={
+              actionsDisabled || diff === null
+                ? undefined
+                : () => analysis.changeLog
+            }
+          />
+        </div>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
-        {diff ? (
-          <div className="flex flex-wrap gap-1.5">
-            {(Object.keys(counts) as (keyof typeof counts)[]).map((kind) => (
-              <Badge
-                key={kind}
-                variant={
-                  kind === '已删除' && counts[kind]
-                    ? 'warning'
-                    : kind === '新增' && counts[kind]
-                      ? 'success'
-                      : 'outline'
-                }
-              >
-                {kind} {counts[kind]}
-              </Badge>
-            ))}
-          </div>
-        ) : (
+      <div className="flex min-h-0 flex-1 flex-col gap-3 px-3 py-3 @lg/delivery-main:px-5">
+        {!diff && (
           <p>
             {analysis.baseModelDigest
               ? '当前模型与会话基线无法比较。'
               : '尚无会话基线，无法比较契约。'}
           </p>
         )}
-        <p className="text-[11px] text-muted-foreground">
-          基线摘要{' '}
-          <code>{analysis.baseModelDigest?.slice(0, 20) ?? '不可用'}</code> →
-          当前 <code>{analysis.modelDigest.slice(0, 20)}</code>
-        </p>
         {modelChanges && (
-          <section aria-label="会话模型变更" className="grid gap-2">
-            <h3 className="font-semibold">会话模型变更</h3>
+          <section aria-label="会话模型变更">
+            <h3 className="sr-only">会话模型变更</h3>
             {modelChanges.length ? (
-              <ul className="divide-y divide-border rounded-md border border-border">
-                {modelChanges.map(
-                  ({
-                    key,
-                    name,
-                    category,
-                    change,
-                    differences,
-                    locations,
-                    entityId,
-                  }) => (
-                    <li key={key} className="px-3 py-2">
-                      <button
-                        className="flex w-full flex-wrap items-center gap-2 text-left"
-                        type="button"
-                        aria-expanded={openRows.includes(key)}
-                        onClick={() => toggle(key)}
-                      >
-                        <span aria-hidden="true">
-                          {openRows.includes(key) ? '▾' : '▸'}
-                        </span>
-                        <Badge variant="outline">{change}</Badge>
-                        <span className="text-muted-foreground">
-                          {category}
-                        </span>
-                        <strong className="font-medium">{name}</strong>
-                      </button>
-                      {openRows.includes(key) && (
-                        <div className="mt-2 grid gap-2">
-                          {differences
-                            .filter(
-                              (d) =>
-                                d.before !== undefined || d.after !== undefined,
-                            )
-                            .map(({ field, before, after }) => (
-                              <div
-                                key={field}
-                                className="grid grid-cols-2 gap-2 rounded-md bg-muted p-2"
-                              >
-                                <strong className="col-span-2">{field}</strong>
-                                <div>
-                                  基线
-                                  <pre className="whitespace-pre-wrap wrap-anywhere">
-                                    {renderValue(before, '无此项（新增）')}
-                                  </pre>
-                                </div>
-                                <div>
-                                  当前
-                                  <pre className="whitespace-pre-wrap wrap-anywhere">
-                                    {renderValue(after, '已移除')}
-                                  </pre>
-                                </div>
-                              </div>
-                            ))}
-                          {onLocateStory &&
-                            locations.map(
-                              ({ label, flowId, stepRef, fieldName }) => (
-                                <Button
-                                  key={JSON.stringify([
-                                    flowId,
-                                    stepRef,
-                                    fieldName,
-                                  ])}
-                                  size="xs"
-                                  variant="outline"
-                                  disabled={disabled || stale}
-                                  onClick={() =>
-                                    onLocateStory(flowId, stepRef, fieldName)
-                                  }
-                                >
-                                  定位到{label}
-                                </Button>
-                              ),
-                            )}
-                          {entityId && onFocusEntity && (
-                            <Button
-                              size="xs"
-                              variant="ghost"
-                              disabled={disabled || stale}
-                              onClick={() => onFocusEntity(entityId)}
-                            >
-                              定位模型
-                            </Button>
-                          )}
-                          {!entityId && !locations.length && (
-                            <span className="text-muted-foreground">
-                              当前模型没有可定位的故事或实体。
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  ),
-                )}
+              <ul className="divide-y divide-border rounded-lg border border-border bg-background">
+                {modelChanges.map((row) => (
+                  <ModelChangeRow
+                    key={row.key}
+                    row={row}
+                    open={openRows.includes(row.key)}
+                    actionsDisabled={actionsDisabled}
+                    onToggle={() => toggle(row.key)}
+                    onLocateStory={onLocateStory}
+                    onFocusEntity={onFocusEntity}
+                  />
+                ))}
               </ul>
             ) : (
               <p>无业务对象、规则或故事变更。</p>
             )}
           </section>
         )}
-        {diff && <h3 className="font-semibold">契约变化</h3>}
         {diff?.hasBreakingChanges ? (
           <p
             role="alert"
@@ -261,52 +271,87 @@ export const IncrementalDiffPanel = ({
             检测到破坏性变更，请确认调用方方案；当前未授权发布。
           </p>
         ) : null}
-        {diff === null ? null : diff.changes.length === 0 ? (
-          <p>无契约兼容性变更</p>
-        ) : (
-          changes.map(({ change, kind, address }, index) => {
-            const ref =
-              routes.get(address)?.entityRef ?? previousTargets.get(address);
-            return (
-              <article
-                key={`${change.id}:${index}`}
-                className="flex flex-col gap-1.5 rounded-md border border-border bg-background p-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <Badge
-                    variant={
-                      change.level === 3
-                        ? 'destructive'
-                        : change.level === 2
-                          ? 'warning'
-                          : kind === '新增'
-                            ? 'success'
-                            : 'outline'
-                    }
-                  >
-                    {kind}
-                    {change.level >= 2 ? ' · 破坏性' : ''}
-                  </Badge>
-                  {ref && onFocusEntity ? (
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      type="button"
-                      disabled={disabled || stale}
-                      onClick={() => onFocusEntity(ref)}
-                      aria-label={`定位模型：${ref}`}
-                    >
-                      定位模型 <span aria-hidden="true">→</span>
-                    </Button>
-                  ) : null}
-                </div>
-                <h3 className="font-semibold">
-                  <code>{address ?? change.path ?? change.id}</code>
-                </h3>
-                <p className="text-secondary-foreground">{change.text}</p>
-              </article>
-            );
-          })
+        {diff && (
+          <section aria-label="契约变化" className="grid gap-2">
+            <h3 className="sr-only">契约变化</h3>
+            {changes.length === 0 ? (
+              <p>无契约兼容性变更</p>
+            ) : (
+              <ul className="divide-y divide-border rounded-lg border border-border bg-background">
+                {changes.map(({ change, kind, address }, index) => {
+                  const route = routes.get(address);
+                  const ref = route?.entityRef ?? previousTargets.get(address);
+                  return (
+                    <li key={`${change.id}:${index}`}>
+                      <details open className="group px-3 py-2">
+                        <summary className="flex min-h-6 cursor-pointer list-none items-start gap-2 rounded-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                          <ChevronRight
+                            aria-hidden="true"
+                            className="mt-1 size-4 shrink-0 group-open:rotate-90"
+                          />
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-0.5">
+                            <Badge
+                              variant={
+                                change.level === 3
+                                  ? 'destructive'
+                                  : change.level === 2
+                                    ? 'warning'
+                                    : kind === '新增'
+                                      ? 'success'
+                                      : 'outline'
+                              }
+                            >
+                              {kind}
+                              {change.level >= 2 ? ' · 破坏性' : ''}
+                            </Badge>
+                            {route && (
+                              <strong className="font-medium">
+                                {route.entityLabel}
+                              </strong>
+                            )}
+                            <code>{address ?? change.path ?? change.id}</code>
+                          </span>
+                        </summary>
+                        <div className="flex flex-wrap items-center justify-between gap-2 ps-6 pt-1">
+                          <p className="text-secondary-foreground">
+                            {change.text}
+                          </p>
+                          {ref && onFocusEntity && (
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              type="button"
+                              disabled={actionsDisabled}
+                              onClick={() => onFocusEntity(ref)}
+                              aria-label={`定位模型：${ref}`}
+                            >
+                              定位模型 <span aria-hidden="true">→</span>
+                            </Button>
+                          )}
+                        </div>
+                      </details>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              {(Object.keys(counts) as (keyof typeof counts)[]).map((kind) => (
+                <Badge
+                  key={kind}
+                  variant={
+                    kind === '已删除' && counts[kind]
+                      ? 'warning'
+                      : kind === '新增' && counts[kind]
+                        ? 'success'
+                        : 'outline'
+                  }
+                >
+                  {kind} {counts[kind]}
+                </Badge>
+              ))}
+            </div>
+          </section>
         )}
         {diff ? (
           <details
@@ -325,6 +370,11 @@ export const IncrementalDiffPanel = ({
             ) : null}
           </details>
         ) : null}
+        <p className="text-[11px] text-muted-foreground">
+          基线摘要{' '}
+          <code>{analysis.baseModelDigest?.slice(0, 20) ?? '不可用'}</code> →
+          当前 <code>{analysis.modelDigest.slice(0, 20)}</code>
+        </p>
         <section className="flex flex-col gap-1">
           <h3 className="font-semibold">API 覆盖与诊断</h3>
           <p className="text-muted-foreground">
