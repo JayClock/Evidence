@@ -1,0 +1,140 @@
+{
+  "activatedByStories": [
+    "read.context-outpatient-c2ac70644773"
+  ],
+  "sliceKey": "readConfirmationExam",
+  "tier": "smoke",
+  "dependsOn": [
+    "confirmConfirmationExam"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "review-returned",
+    "flowFolder": "00-smoke/flow-002",
+    "stepSeq": 11,
+    "stepRef": "review-returned#review#discover",
+    "bruFile": "00-smoke/flow-002/011-discover.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.8e3b898f-ecd7-59d7-982b-220bc1116458",
+      "operation": ".evidence/delivery/release/paths/exam-confirmations--examConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_exam.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.exam-complete",
+        "file": ".evidence/model/rules/rule--exam-complete.json"
+      },
+      {
+        "id": "rule.exam-reference",
+        "file": ".evidence/model/rules/rule--exam-reference.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "8e3b898f-ecd7-59d7-982b-220bc1116458",
+    "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+    "purpose": "read",
+    "allowedRoles": [
+      "54aadd73-a94d-5119-833f-620385c25f44",
+      "c95a74c6-512b-5d72-a9eb-4d0c669b57cb"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "order_no",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "54aadd73-a94d-5119-833f-620385c25f44",
+      "c95a74c6-512b-5d72-a9eb-4d0c669b57cb"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:request",
+      "ev:request-review"
+    ],
+    "targetSlices": [
+      "readContractVisit",
+      "readRequestExam",
+      "requestRequestReview"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-002",
+    "prefixFiles": [
+      "00-smoke/flow-002/001-visit.bru",
+      "00-smoke/flow-002/002-discover.bru",
+      "00-smoke/flow-002/003-exam-fee.bru",
+      "00-smoke/flow-002/004-discover.bru",
+      "00-smoke/flow-002/005-exam-paid.bru",
+      "00-smoke/flow-002/006-exam-fee.bru",
+      "00-smoke/flow-002/007-exam.bru",
+      "00-smoke/flow-002/008-discover.bru",
+      "00-smoke/flow-002/009-report.bru",
+      "00-smoke/flow-002/010-exam.bru",
+      "00-smoke/flow-002/011-discover.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-002/001-visit.bru 00-smoke/flow-002/002-discover.bru 00-smoke/flow-002/003-exam-fee.bru 00-smoke/flow-002/004-discover.bru 00-smoke/flow-002/005-exam-paid.bru 00-smoke/flow-002/006-exam-fee.bru 00-smoke/flow-002/007-exam.bru 00-smoke/flow-002/008-discover.bru 00-smoke/flow-002/009-report.bru 00-smoke/flow-002/010-exam.bru 00-smoke/flow-002/011-discover.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "review-returned__http__report__route.read.8e3b898f-ecd7-59d7-982b-220bc1116458__auth-unauthenticated",
+        "folder": "30-derived-neg/review-returned__http__report__route.read.8e3b898f-ecd7-59d7-982b-220bc1116458__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.8e3b898f-ecd7-59d7-982b-220bc1116458",
+        "sourceFlowId": "review-returned",
+        "sourceStepRef": "review-returned#report",
+        "stepCount": 10,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/review-returned__http__report__route.read.8e3b898f-ecd7-59d7-982b-220bc1116458__auth-unauthenticated --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "read.context-outpatient-c2ac70644773__http__get-15__route.read.8e3b898f-ecd7-59d7-982b-220bc1116458__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-outpatient-c2ac70644773__http__get-15__route.read.8e3b898f-ecd7-59d7-982b-220bc1116458__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read.8e3b898f-ecd7-59d7-982b-220bc1116458",
+        "sourceFlowId": "read.context-outpatient-c2ac70644773",
+        "sourceStepRef": "read.context-outpatient-c2ac70644773#get-15",
+        "stepCount": 31,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-outpatient-c2ac70644773__http__get-15__route.read.8e3b898f-ecd7-59d7-982b-220bc1116458__cache-conditional-get --env test --bail)"
+      }
+    ]
+  }
+}

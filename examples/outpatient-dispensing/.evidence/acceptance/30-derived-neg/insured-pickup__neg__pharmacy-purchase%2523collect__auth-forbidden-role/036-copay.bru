@@ -1,0 +1,35 @@
+meta {
+  name: pharmacy-purchase#paid#completed-pharmacy-purchase#copay
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0604808a5ee08e40}}
+  x-evidence-asof: {{asOf_21}}
+}
+
+assert {
+  res.status: eq 200
+  res.body?.requestState: eq "completed"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_156_33", "address_156_33_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self","curies","ev:confirmations","ev:contract","ev:result"],"forbidden":["ev:confirm-copay"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

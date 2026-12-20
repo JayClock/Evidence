@@ -1,0 +1,47 @@
+meta {
+  name: insured-pickup__neg__pharmacy-purchase%23purchase__input-forbidden-field-signed_at#reject
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{host}}/purchases
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0604808a5ee08e40}}
+  x-evidence-asof: {{asOf_14}}
+}
+
+body:json {
+  {
+    "pharmacy_code": "STORE-A",
+    "rx_no": "RX-04",
+    "signed_at": "forged-value",
+    "transfer_id": "ext-transferred"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.pointer: eq "/signed_at"
+  res.body?.status: eq 422
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["pharmacy_code", JSON.parse("\"STORE-A\"")], ["rx_no", JSON.parse("\"RX-04\"")], ["signed_at", JSON.parse("\"forged-value\"")], ["transfer_id", bru.getVar("identity_107_19")]]));
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

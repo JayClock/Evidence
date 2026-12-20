@@ -1,0 +1,31 @@
+meta {
+  name: read.context-outpatient-cc16fb38cdf1__http__get-9__route.read.ff6a2641-2020-5bf4-8ecf-272a610063fa__cache-conditional-get#check
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{host}}/drug-fee-confirmations/{{capture_177_18_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_1eb3140f0e54952f}}
+  x-evidence-asof: {{asOf_13}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

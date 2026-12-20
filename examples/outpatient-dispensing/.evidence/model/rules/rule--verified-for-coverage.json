@@ -1,0 +1,35 @@
+{
+  "type": "rule",
+  "id": "rule.verified-for-coverage",
+  "kind": "precondition",
+  "label": "药店复核通过后才能对本单正额药费申请分担",
+  "description": "药店复核通过后才能对本单正额药费申请分担",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "bindings": {
+    "sale": {
+      "ref": "b5130965-fbe9-5d5e-bada-d9d6f277d3b9"
+    },
+    "bill": {
+      "ref": "acded193-0b5a-55a8-9634-e100eb514620"
+    },
+    "checks": {
+      "ref": "31889e2f-bd64-5e18-9fbd-971e9962dc1f",
+      "cardinality": "many"
+    }
+  },
+  "expression": "bill.total_fen > 0 && checks.exists(v, v.approved && v.rx_no == sale.rx_no && v.confirmed_at <= bill.started_at)",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "acded193-0b5a-55a8-9634-e100eb514620"
+  },
+  "counterexamples": [
+    {
+      "id": "no-store-review",
+      "title": "医院已经审方但药店尚未完成复核",
+      "storyId": "insured-pickup",
+      "atStepId": "coverage",
+      "basedOn": ["verify"]
+    }
+  ]
+}

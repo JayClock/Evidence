@@ -1,0 +1,217 @@
+{
+  "activatedByStories": [
+    "external-visit"
+  ],
+  "sliceKey": "requestRequestTransfer",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationReview",
+    "signContractVisit"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "external-visit",
+    "flowFolder": "10-happy-path/flow-001",
+    "stepSeq": 16,
+    "stepRef": "external-visit#transfer",
+    "bruFile": "10-happy-path/flow-001/016-transfer.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.request.4d53db4c-842c-5beb-a385-b5a19816dc27",
+      "operation": ".evidence/delivery/release/paths/visits--contractId--transfer.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_transfer.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.4d53db4c-842c-5beb-a385-b5a19816dc27",
+      "operation": ".evidence/delivery/release/paths/transfer-requests--transferRequestId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_transfer.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.transfer-approved",
+        "file": ".evidence/model/rules/rule--transfer-approved.json"
+      },
+      {
+        "id": "rule.transfer-deadline",
+        "file": ".evidence/model/rules/rule--transfer-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.4d53db4c-842c-5beb-a385-b5a19816dc27"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "4d53db4c-842c-5beb-a385-b5a19816dc27",
+    "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+    "purpose": "request",
+    "allowedRoles": [
+      "54aadd73-a94d-5119-833f-620385c25f44"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "8f2d282b-215b-5f20-8ba3-664332e107e2"
+        ],
+        "entityRef": "4d53db4c-842c-5beb-a385-b5a19816dc27",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "8f2d282b-215b-5f20-8ba3-664332e107e2",
+      "a95d9a05-0356-5552-8b2f-91a3d9023abf"
+    ],
+    "causalPredecessors": [
+      "8f2d282b-215b-5f20-8ba3-664332e107e2",
+      "a95d9a05-0356-5552-8b2f-91a3d9023abf"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "54aadd73-a94d-5119-833f-620385c25f44",
+      "c95a74c6-512b-5d72-a9eb-4d0c669b57cb"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:confirm-transfer",
+      "ev:confirmations",
+      "ev:result"
+    ],
+    "targetSlices": [
+      "confirmConfirmationTransfer",
+      "read-from-request.transferConfirmationTransfer",
+      "readConfirmationTransfer",
+      "readContractVisit",
+      "readRequestTransfer"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-001",
+    "prefixFiles": [
+      "10-happy-path/flow-001/001-visit.bru",
+      "10-happy-path/flow-001/002-discover.bru",
+      "10-happy-path/flow-001/003-exam-fee.bru",
+      "10-happy-path/flow-001/004-discover.bru",
+      "10-happy-path/flow-001/005-exam-paid.bru",
+      "10-happy-path/flow-001/006-exam-fee.bru",
+      "10-happy-path/flow-001/007-exam.bru",
+      "10-happy-path/flow-001/008-discover.bru",
+      "10-happy-path/flow-001/009-report.bru",
+      "10-happy-path/flow-001/010-exam.bru",
+      "10-happy-path/flow-001/011-discover.bru",
+      "10-happy-path/flow-001/012-review.bru",
+      "10-happy-path/flow-001/013-discover.bru",
+      "10-happy-path/flow-001/014-reviewed.bru",
+      "10-happy-path/flow-001/015-review.bru",
+      "10-happy-path/flow-001/016-transfer.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-001/001-visit.bru 10-happy-path/flow-001/002-discover.bru 10-happy-path/flow-001/003-exam-fee.bru 10-happy-path/flow-001/004-discover.bru 10-happy-path/flow-001/005-exam-paid.bru 10-happy-path/flow-001/006-exam-fee.bru 10-happy-path/flow-001/007-exam.bru 10-happy-path/flow-001/008-discover.bru 10-happy-path/flow-001/009-report.bru 10-happy-path/flow-001/010-exam.bru 10-happy-path/flow-001/011-discover.bru 10-happy-path/flow-001/012-review.bru 10-happy-path/flow-001/013-discover.bru 10-happy-path/flow-001/014-reviewed.bru 10-happy-path/flow-001/015-review.bru 10-happy-path/flow-001/016-transfer.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "rule__rule.transfer-approved__wrong-rx",
+        "folder": "20-rule-counterexamples/flow-005",
+        "origin": "rule_counterexample",
+        "ruleRef": "rule.transfer-approved",
+        "key": "wrong-rx",
+        "title": "另一张处方未经外配审核",
+        "sourceFlowId": "external-visit",
+        "sourceStepRef": "external-visit#transfer",
+        "stepCount": 16,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples/flow-005 --env test --bail)"
+      },
+      {
+        "id": "external-visit__neg__transfer__auth-forbidden-role",
+        "folder": "30-derived-neg/external-visit__neg__transfer__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "c95a74c6-512b-5d72-a9eb-4d0c669b57cb",
+        "sourceFlowId": "external-visit",
+        "sourceStepRef": "external-visit#transfer",
+        "stepCount": 16,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/external-visit__neg__transfer__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "external-visit__http__transfer__route.request.4d53db4c-842c-5beb-a385-b5a19816dc27__auth-unauthenticated",
+        "folder": "30-derived-neg/external-visit__http__transfer__route.request.4d53db4c-842c-5beb-a385-b5a19816dc27__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.request.4d53db4c-842c-5beb-a385-b5a19816dc27",
+        "sourceFlowId": "external-visit",
+        "sourceStepRef": "external-visit#transfer",
+        "stepCount": 16,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/external-visit__http__transfer__route.request.4d53db4c-842c-5beb-a385-b5a19816dc27__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "external-visit__neg__transfer__input-missing-required-pharmacy_code",
+        "folder": "30-derived-neg/external-visit__neg__transfer__input-missing-required-pharmacy_code",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "pharmacy_code",
+        "sourceFlowId": "external-visit",
+        "sourceStepRef": "external-visit#transfer",
+        "stepCount": 16,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/external-visit__neg__transfer__input-missing-required-pharmacy_code --env test --bail)"
+      },
+      {
+        "id": "external-visit__neg__transfer__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/external-visit__neg__transfer__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "expired_at",
+        "sourceFlowId": "external-visit",
+        "sourceStepRef": "external-visit#transfer",
+        "stepCount": 16,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/external-visit__neg__transfer__input-forbidden-field-expired_at --env test --bail)"
+      },
+      {
+        "id": "external-visit__neg__transfer__state-duplicate-singleton",
+        "folder": "30-derived-neg/external-visit__neg__transfer__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "4d53db4c-842c-5beb-a385-b5a19816dc27",
+        "sourceFlowId": "external-visit",
+        "sourceStepRef": "external-visit#transfer",
+        "stepCount": 17,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/external-visit__neg__transfer__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

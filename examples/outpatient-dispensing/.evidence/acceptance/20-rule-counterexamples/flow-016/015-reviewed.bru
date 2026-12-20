@@ -1,0 +1,51 @@
+meta {
+  name: external-visit#reviewed
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_1eb3140f0e54952f}}
+  x-evidence-asof: {{asOf_8}}
+}
+
+body:json {
+  {
+    "approved": true,
+    "external": true,
+    "signature_ref": "S-04"
+  }
+}
+
+vars:post-response {
+  identity_27_15: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.approved: eq true
+  res.body?.external: eq true
+  res.body?.rx_no: eq "RX-04"
+  res.body?.signature_ref: eq "S-04"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_27_14", "address_27_14_1", "ev:confirm-review", null, {"contractId":"capture_27_2_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request","ev:request-drug-fee"],"forbidden":["ev:request-pickup","ev:request-transfer"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"confirmed_at\"]", () => res.body?.confirmed_at, () => "2026-06-08T09:21:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,45 @@
+meta {
+  name: insured-pickup__neg__pharmacy-purchase%2F%40proof%2Fclaim-processing%23claim__auth-forbidden-role#reject
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{host}}/insurances/{{capture_131_1_1}}/claims
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8834a2eebf0c976f}}
+  x-evidence-asof: {{asOf_18}}
+}
+
+body:json {
+  {
+    "coverage_id": "ext-coverage",
+    "pharmacy_code": "STORE-A",
+    "rx_no": "RX-04",
+    "total_fen": 12000
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["coverage_id", bru.getVar("identity_131_26")], ["pharmacy_code", JSON.parse("\"STORE-A\"")], ["rx_no", JSON.parse("\"RX-04\"")], ["total_fen", JSON.parse("12000")]]));
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

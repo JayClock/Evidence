@@ -1,0 +1,42 @@
+meta {
+  name: review-returned__http__review__route.request.83983f5e-9983-5f49-96e7-0c338f696c31__auth-unauthenticated#check
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {
+    "diagnosis_ref": "D-03",
+    "rx_no": "RX-03"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_64_11", "address_64_11_1", "ev:request-review", null, {"contractId":"capture_64_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-review"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -26,6 +26,7 @@ const counts = new Map([
   ['home-renovation', 19],
   ['performance-agreement', 15],
   ['network', 24],
+  ['outpatient-dispensing', 39],
   ['workflows/order-evolution/v1', 9],
   ['workflows/order-evolution/v2', 11],
 ]);

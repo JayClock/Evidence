@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.claim-role.settlement-proof",
+  "kind": "plays_role",
+  "sourceRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+  "targetRef": "5a7c2b22-041d-56dd-9cb6-7f1f48a429f4",
+  "label": "医保结算回执充当购药单的费用分担凭证"
+}

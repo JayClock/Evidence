@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.verification-deadline",
+  "kind": "derivation",
+  "label": "到店核验申请的演练时限为两小时",
+  "description": "到店核验申请的演练时限为两小时",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "bindings": {
+    "self": {
+      "ref": "8848b62d-8f84-5843-8bab-cc4b4f85dada"
+    }
+  },
+  "expression": "self.started_at + duration(\"2h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "8848b62d-8f84-5843-8bab-cc4b4f85dada",
+    "attribute": "expired_at"
+  }
+}

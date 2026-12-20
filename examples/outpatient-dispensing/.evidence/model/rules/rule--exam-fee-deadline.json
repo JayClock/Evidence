@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.exam-fee-deadline",
+  "kind": "derivation",
+  "label": "检查缴费单的演练时限为两小时",
+  "description": "检查缴费单的演练时限为两小时",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "bindings": {
+    "self": {
+      "ref": "11ad046d-af35-58f7-b96d-fae235ddd713"
+    }
+  },
+  "expression": "self.started_at + duration(\"2h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "11ad046d-af35-58f7-b96d-fae235ddd713",
+    "attribute": "expired_at"
+  }
+}

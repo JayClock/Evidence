@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.provider-role.hospital",
+  "kind": "plays_role",
+  "sourceRef": "575a48a8-33b3-5294-8454-13afd806c524",
+  "targetRef": "c95a74c6-512b-5d72-a9eb-4d0c669b57cb",
+  "label": "医院对检查、审方及发药负责"
+}

@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.claim-deadline",
+  "kind": "derivation",
+  "label": "医保费用申报的演练时限为两小时",
+  "description": "医保费用申报的演练时限为两小时",
+  "contextRef": "967826f9-6dc0-5631-925c-0b65eb6e6682",
+  "bindings": {
+    "self": {
+      "ref": "b618e78a-8544-5287-9d8b-0659d7a864cf"
+    }
+  },
+  "expression": "self.started_at + duration(\"2h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "b618e78a-8544-5287-9d8b-0659d7a864cf",
+    "attribute": "expired_at"
+  }
+}

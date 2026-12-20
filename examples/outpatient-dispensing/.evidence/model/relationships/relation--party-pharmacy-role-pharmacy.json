@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.pharmacy-role.pharmacy",
+  "kind": "plays_role",
+  "sourceRef": "a45126db-b6a1-55ca-822a-4dcf18bbc139",
+  "targetRef": "4ad4a9c7-42dc-5331-a6d1-45e3f6759f1e",
+  "label": "药店复核处方并交付药品"
+}

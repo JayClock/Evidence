@@ -1,0 +1,40 @@
+meta {
+  name: rule__rule.fund-limit__excess-fund#reject
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{host}}/claim-requests/{{capture_24_27_1}}/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8834a2eebf0c976f}}
+  x-evidence-asof: {{asOf_19}}
+}
+
+body:json {
+  {
+    "fund_fen": 12001,
+    "settlement_no": "SET-04"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "guard.rejected"
+  res.body?.failedRuleRef: eq "rule.fund-limit"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,51 @@
+{
+  "type": "entity",
+  "id": "31889e2f-bd64-5e18-9fbd-971e9962dc1f",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.verification",
+  "name": "Pharmacy Review Confirmation",
+  "label": "药店复核意见",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "responsibleRoleRef": "4ad4a9c7-42dc-5331-a6d1-45e3f6759f1e",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "rx_no",
+      "label": "处方号",
+      "meaning": "处方号",
+      "valueType": "string",
+      "required": true,
+      "derivedByRuleRef": "rule.verification-rx-no"
+    },
+    {
+      "name": "approved",
+      "label": "复核通过",
+      "meaning": "药店药师是否同意调配这张外配处方",
+      "valueType": "bool",
+      "required": true
+    },
+    {
+      "name": "signature_ref",
+      "label": "药师签章记录号",
+      "meaning": "药师签章记录号",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+meta {
+  name: read.context-insurance-e2067c39a564#get-1
+  type: http
+  seq: 41
+}
+
+get {
+  url: {{host}}/insurances/{{capture_181_1_1}}/claims
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8834a2eebf0c976f}}
+  x-evidence-asof: {{asOf_23}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

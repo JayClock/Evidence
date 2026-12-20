@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.dispense-confirmation.copay",
+  "kind": "references",
+  "sourceRef": "fa530356-54a2-54c3-9a10-76fe3709a0e6",
+  "targetRef": "02b38a66-9fd3-55da-8cbb-95004a5162ff",
+  "label": "凭本单个人支付回执交付药品"
+}

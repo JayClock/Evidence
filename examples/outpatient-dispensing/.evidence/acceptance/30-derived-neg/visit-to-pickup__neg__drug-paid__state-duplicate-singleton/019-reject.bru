@@ -1,0 +1,38 @@
+meta {
+  name: visit-to-pickup__neg__drug-paid__state-duplicate-singleton#reject
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{host}}/visits/{{capture_98_1_1}}/drug-fee/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_7bccaf2b1522b841}}
+  x-evidence-asof: {{asOf_11}}
+}
+
+body:json {
+  {
+    "receipt_no": "RX-PAY-01"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+  res.body?.status: eq 409
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

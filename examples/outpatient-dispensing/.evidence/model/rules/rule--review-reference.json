@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.review-reference",
+  "kind": "derivation",
+  "label": "药师审方意见沿用处方送审单的处方号",
+  "description": "药师审方意见沿用处方送审单的处方号",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "bindings": {
+    "request": {
+      "ref": "83983f5e-9983-5f49-96e7-0c338f696c31"
+    }
+  },
+  "expression": "request.rx_no",
+  "resultType": "string",
+  "target": {
+    "entityRef": "a95d9a05-0356-5552-8b2f-91a3d9023abf",
+    "attribute": "rx_no"
+  }
+}

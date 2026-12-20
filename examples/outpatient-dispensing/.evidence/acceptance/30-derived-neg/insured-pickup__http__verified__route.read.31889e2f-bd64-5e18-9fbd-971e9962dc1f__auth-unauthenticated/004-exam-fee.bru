@@ -1,0 +1,50 @@
+meta {
+  name: external-visit#exam-fee
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_1eb3140f0e54952f}}
+  x-evidence-asof: {{asOf_3}}
+}
+
+body:json {
+  {
+    "order_no": "EX-04"
+  }
+}
+
+vars:post-response {
+  capture_125_4_1: res.body?.id
+  address_125_4: req.getUrl()
+  address_125_4_1: res.headers.location
+  identity_125_4: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.expired_at: eq "2026-06-08T02:12:00Z"
+  res.body?.order_no: eq "EX-04"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_125_3", "address_125_3_1", "ev:request-exam-fee", null, {"contractId":"capture_125_2_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract"],"forbidden":["ev:confirm-exam-fee"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"started_at\"]", () => res.body?.started_at, () => "2026-06-08T08:12:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

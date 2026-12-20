@@ -1,0 +1,51 @@
+{
+  "type": "entity",
+  "id": "953d642b-c4f5-5227-968d-edef1f362d0d",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.pickup",
+  "name": "Medication Pickup Confirmation",
+  "label": "药品出库单",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "responsibleRoleRef": "c95a74c6-512b-5d72-a9eb-4d0c669b57cb",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "用于追溯本次门诊中一份具体单据的编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "occurrence",
+      "keyData": true
+    },
+    {
+      "name": "rx_no",
+      "label": "处方号",
+      "meaning": "医师签发的本次门诊普通处方编号",
+      "valueType": "string",
+      "required": true,
+      "derivedByRuleRef": "rule.pickup-reference"
+    },
+    {
+      "name": "issue_no",
+      "label": "出库单号",
+      "meaning": "药房交付药品时登记的出库流水号",
+      "valueType": "string",
+      "required": true
+    },
+    {
+      "name": "signature_ref",
+      "label": "药师签章记录号",
+      "meaning": "院内留存的药师签章记录编号，不含签名原文",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

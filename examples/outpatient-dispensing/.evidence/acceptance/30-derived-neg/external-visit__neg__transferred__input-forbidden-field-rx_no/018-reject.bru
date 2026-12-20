@@ -1,0 +1,41 @@
+meta {
+  name: external-visit__neg__transferred__input-forbidden-field-rx_no#reject
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{host}}/visits/{{capture_93_1_1}}/transfer/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_1eb3140f0e54952f}}
+  x-evidence-asof: {{asOf_10}}
+}
+
+body:json {
+  {
+    "rx_no": "forged-value",
+    "trace_no": "TRACE-04"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.pointer: eq "/rx_no"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

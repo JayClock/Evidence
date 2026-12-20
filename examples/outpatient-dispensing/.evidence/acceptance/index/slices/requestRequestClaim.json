@@ -1,0 +1,221 @@
+{
+  "activatedByStories": [
+    "claim-processing"
+  ],
+  "sliceKey": "requestRequestClaim",
+  "tier": "happy",
+  "dependsOn": [
+    "requestRequestCoverage",
+    "signContractInsurance"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "insured-pickup",
+    "flowFolder": "10-happy-path/flow-003",
+    "stepSeq": 27,
+    "stepRef": "pharmacy-purchase/@proof/claim-processing#claim",
+    "bruFile": "10-happy-path/flow-003/027-claim.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.request.b618e78a-8544-5287-9d8b-0659d7a864cf",
+      "operation": ".evidence/delivery/release/paths/insurances--contractId--claims.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_claim.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.b618e78a-8544-5287-9d8b-0659d7a864cf",
+      "operation": ".evidence/delivery/release/paths/claim-requests--claimRequestId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_claim.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.claim-deadline",
+        "file": ".evidence/model/rules/rule--claim-deadline.json"
+      },
+      {
+        "id": "rule.claim-matches",
+        "file": ".evidence/model/rules/rule--claim-matches.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.b618e78a-8544-5287-9d8b-0659d7a864cf"
+      ],
+      "variationPointIds": [
+        "vp.capability.4d120982-63c5-5241-bb5c-4b662c00a71d.5a7c2b22-041d-56dd-9cb6-7f1f48a429f4"
+      ]
+    }
+  },
+  "runtime": {
+    "entityRef": "b618e78a-8544-5287-9d8b-0659d7a864cf",
+    "contextRef": "967826f9-6dc0-5631-925c-0b65eb6e6682",
+    "purpose": "request",
+    "allowedRoles": [
+      "5078edcf-b826-5aa9-8ef7-2ebde8da7479"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [
+      "34cb3dec-63e3-5634-9526-226a8db594c1"
+    ],
+    "causalPredecessors": [
+      "34cb3dec-63e3-5634-9526-226a8db594c1"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "5078edcf-b826-5aa9-8ef7-2ebde8da7479"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:confirm-claim",
+      "ev:confirmations",
+      "ev:result"
+    ],
+    "targetSlices": [
+      "confirmConfirmationClaim",
+      "read-from-request.claimConfirmationClaim",
+      "readConfirmationClaim",
+      "readContractInsurance",
+      "readRequestClaim"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-003",
+    "prefixFiles": [
+      "10-happy-path/flow-003/001-agreement.bru",
+      "10-happy-path/flow-003/002-visit.bru",
+      "10-happy-path/flow-003/003-discover.bru",
+      "10-happy-path/flow-003/004-exam-fee.bru",
+      "10-happy-path/flow-003/005-discover.bru",
+      "10-happy-path/flow-003/006-exam-paid.bru",
+      "10-happy-path/flow-003/007-exam-fee.bru",
+      "10-happy-path/flow-003/008-exam.bru",
+      "10-happy-path/flow-003/009-discover.bru",
+      "10-happy-path/flow-003/010-report.bru",
+      "10-happy-path/flow-003/011-exam.bru",
+      "10-happy-path/flow-003/012-discover.bru",
+      "10-happy-path/flow-003/013-review.bru",
+      "10-happy-path/flow-003/014-discover.bru",
+      "10-happy-path/flow-003/015-reviewed.bru",
+      "10-happy-path/flow-003/016-review.bru",
+      "10-happy-path/flow-003/017-transfer.bru",
+      "10-happy-path/flow-003/018-discover.bru",
+      "10-happy-path/flow-003/019-transferred.bru",
+      "10-happy-path/flow-003/020-transfer.bru",
+      "10-happy-path/flow-003/021-purchase.bru",
+      "10-happy-path/flow-003/022-verify.bru",
+      "10-happy-path/flow-003/023-discover.bru",
+      "10-happy-path/flow-003/024-verified.bru",
+      "10-happy-path/flow-003/025-verify.bru",
+      "10-happy-path/flow-003/026-coverage.bru",
+      "10-happy-path/flow-003/027-claim.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-003/001-agreement.bru 10-happy-path/flow-003/002-visit.bru 10-happy-path/flow-003/003-discover.bru 10-happy-path/flow-003/004-exam-fee.bru 10-happy-path/flow-003/005-discover.bru 10-happy-path/flow-003/006-exam-paid.bru 10-happy-path/flow-003/007-exam-fee.bru 10-happy-path/flow-003/008-exam.bru 10-happy-path/flow-003/009-discover.bru 10-happy-path/flow-003/010-report.bru 10-happy-path/flow-003/011-exam.bru 10-happy-path/flow-003/012-discover.bru 10-happy-path/flow-003/013-review.bru 10-happy-path/flow-003/014-discover.bru 10-happy-path/flow-003/015-reviewed.bru 10-happy-path/flow-003/016-review.bru 10-happy-path/flow-003/017-transfer.bru 10-happy-path/flow-003/018-discover.bru 10-happy-path/flow-003/019-transferred.bru 10-happy-path/flow-003/020-transfer.bru 10-happy-path/flow-003/021-purchase.bru 10-happy-path/flow-003/022-verify.bru 10-happy-path/flow-003/023-discover.bru 10-happy-path/flow-003/024-verified.bru 10-happy-path/flow-003/025-verify.bru 10-happy-path/flow-003/026-coverage.bru 10-happy-path/flow-003/027-claim.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "rule__rule.claim-matches__inflated-total",
+        "folder": "20-rule-counterexamples/flow-011",
+        "origin": "rule_counterexample",
+        "ruleRef": "rule.claim-matches",
+        "key": "inflated-total",
+        "title": "申报金额比购药总额多一分",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#claim",
+        "stepCount": 27,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples/flow-011 --env test --bail)"
+      },
+      {
+        "id": "rule__rule.claim-matches__other-bill",
+        "folder": "20-rule-counterexamples/flow-012",
+        "origin": "rule_counterexample",
+        "ruleRef": "rule.claim-matches",
+        "key": "other-bill",
+        "title": "医保申报引用了其他费用分担申请",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#claim",
+        "stepCount": 27,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples/flow-012 --env test --bail)"
+      },
+      {
+        "id": "insured-pickup__neg__pharmacy-purchase%2F%40proof%2Fclaim-processing%23claim__auth-forbidden-role",
+        "folder": "30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523claim__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "1612aa4b-b45e-5508-a274-76179ff32a31",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#claim",
+        "stepCount": 27,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523claim__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "insured-pickup__http__claim__route.request.b618e78a-8544-5287-9d8b-0659d7a864cf__auth-unauthenticated",
+        "folder": "30-derived-neg/insured-pickup__http__claim__route.request.b618e78a-8544-5287-9d8b-0659d7a864cf__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.request.b618e78a-8544-5287-9d8b-0659d7a864cf",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#claim",
+        "stepCount": 27,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/insured-pickup__http__claim__route.request.b618e78a-8544-5287-9d8b-0659d7a864cf__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "insured-pickup__neg__pharmacy-purchase%2F%40proof%2Fclaim-processing%23claim__input-missing-required-coverage_id",
+        "folder": "30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523claim__input-missing-required-coverage_id",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "coverage_id",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#claim",
+        "stepCount": 27,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523claim__input-missing-required-coverage_id --env test --bail)"
+      },
+      {
+        "id": "insured-pickup__neg__pharmacy-purchase%2F%40proof%2Fclaim-processing%23claim__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523claim__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "expired_at",
+        "sourceFlowId": "insured-pickup",
+        "sourceStepRef": "pharmacy-purchase/@proof/claim-processing#claim",
+        "stepCount": 27,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/insured-pickup__neg__pharmacy-purchase%252F%2540proof%252Fclaim-processing%2523claim__input-forbidden-field-expired_at --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

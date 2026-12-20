@@ -12,7 +12,7 @@ covers:
 
 # 分级案例与工作流
 
-仓库的 `examples/` 目录包含 10 个核心业务案例、1 个异步检测进阶案例，以及 2 个工程工作流专题。每个工作区都包含 `.evidence/model/` 源码、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约与 HTTP 黑盒验收套件，全部通过 `pnpm examples:verify` 持续校验。
+仓库的 `examples/` 目录包含 L1 至 L4 的业务案例和工程工作流专题。每个工作区都包含 `.evidence/model/` 源码、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约与 HTTP 黑盒验收套件，全部通过 `pnpm examples:verify` 持续校验。
 
 ## 业务领域案例
 
@@ -29,6 +29,7 @@ covers:
 | **L3 · 跨协议结算**                 | `freight-dispatch`（三方货运调度与托运履约）          | 结算合同直接引用托运合同的卸货与签收回执；对比提前 8 小时送达（85,000 分）与逾期 26 小时扣款（80,000 分）。                                                                                                                                                                                                         |
 | **L3 · 多渠道协商**                 | `multi-channel-retail`（多渠道零售）                  | 购物车选择多件商品并核算组合价；企业买家两轮协商后接受终版报价。两条渠道共用采购订单合同，验收检查不得覆盖议定金额。                                                                                                                                                                                                |
 | **L3 · 异步检测**                   | `lab-testing-commission`（第三方合规检测委托）        | 资质与采样交接门槛、第三方回调与结果轮询、引用原样品复检。                                                                                                                                                                                                                                                          |
+| **L4 · 四方协作与医保结算**         | `outpatient-dispensing`（门诊处方外配与医保结算）     | 跨三份约定追溯外配处方，核对院内审方与药店复核，以医保结算回执作为费用分担凭证，结清个人应付部分后发药。                                                                                                                                                                                                            |
 
 <script setup>
 import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
@@ -88,3 +89,4 @@ pnpm examples:verify
    ```
    在输出的第 1、2 步可以看到 `个人会员（订阅用户）` 与 `续费订户（订阅用户）`；第 7、12 步可以看到 `自动代扣确认（扮演：充值确认）` 同时闭合对应期次的《充值申请》，并展示来自支付通道与会员权益计算器的 `capability-output` 字段来源；在桌面画布中也会高亮对应的 `party_link` 与 `roleify_link`。
 4. **第 4 站：`freight-dispatch`** — 在桌面端播放 `on-time-settlement` 至第 8 步，对比 `late-settlement` 分支与本地 What-If 异常推演。
+5. **第 5 站：`outpatient-dispensing`** — 播放 `insured-pickup`，从药店发药回执倒查医院流转凭证与医保结算回执。核对 120 元药费中，为什么基金承担 80 元后仍需一张 40 元的个人支付回执。

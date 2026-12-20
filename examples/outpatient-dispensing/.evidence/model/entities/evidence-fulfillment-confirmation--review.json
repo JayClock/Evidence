@@ -1,0 +1,58 @@
+{
+  "type": "entity",
+  "id": "a95d9a05-0356-5552-8b2f-91a3d9023abf",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.review",
+  "name": "Prescription Review Confirmation",
+  "label": "药师审方意见",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "responsibleRoleRef": "c95a74c6-512b-5d72-a9eb-4d0c669b57cb",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "用于追溯本次门诊中一份具体单据的编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "occurrence",
+      "keyData": true
+    },
+    {
+      "name": "rx_no",
+      "label": "处方号",
+      "meaning": "医师签发的本次门诊普通处方编号",
+      "valueType": "string",
+      "required": true,
+      "derivedByRuleRef": "rule.review-reference"
+    },
+    {
+      "name": "approved",
+      "label": "审核通过",
+      "meaning": "药师是否同意调配本张处方，退回也要保留意见",
+      "valueType": "bool",
+      "required": true
+    },
+    {
+      "name": "external",
+      "label": "选择外配",
+      "meaning": "院方记录的患者取药选择，只有审核通过后才能按该路径办理。",
+      "valueType": "bool",
+      "required": true
+    },
+    {
+      "name": "signature_ref",
+      "label": "药师签章记录号",
+      "meaning": "院内留存的药师签章记录编号，不含签名原文",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

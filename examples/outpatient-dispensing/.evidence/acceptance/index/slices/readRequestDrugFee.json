@@ -1,0 +1,138 @@
+{
+  "activatedByStories": [
+    "read.context-outpatient-cc16fb38cdf1"
+  ],
+  "sliceKey": "readRequestDrugFee",
+  "tier": "happy",
+  "dependsOn": [
+    "requestRequestDrugFee"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "visit-to-pickup",
+    "flowFolder": "10-happy-path/flow-002",
+    "stepSeq": 17,
+    "stepRef": "visit-to-pickup#drug-paid#discover",
+    "bruFile": "10-happy-path/flow-002/017-discover.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.d44bf37a-5f65-5196-84f7-be263ec5eed8",
+      "operation": ".evidence/delivery/release/paths/drug-fee-requests--drugFeeRequestId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_drug-fee.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.approved-before-charge",
+        "file": ".evidence/model/rules/rule--approved-before-charge.json"
+      },
+      {
+        "id": "rule.drug-fee-deadline",
+        "file": ".evidence/model/rules/rule--drug-fee-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.d44bf37a-5f65-5196-84f7-be263ec5eed8"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "d44bf37a-5f65-5196-84f7-be263ec5eed8",
+    "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+    "purpose": "read",
+    "allowedRoles": [
+      "54aadd73-a94d-5119-833f-620385c25f44",
+      "c95a74c6-512b-5d72-a9eb-4d0c669b57cb"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "54aadd73-a94d-5119-833f-620385c25f44",
+      "c95a74c6-512b-5d72-a9eb-4d0c669b57cb"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:confirm-drug-fee",
+      "ev:confirmations",
+      "ev:result"
+    ],
+    "targetSlices": [
+      "confirmConfirmationDrugFee",
+      "read-from-request.drug-feeConfirmationDrugFee",
+      "readConfirmationDrugFee",
+      "readContractVisit"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-002",
+    "prefixFiles": [
+      "10-happy-path/flow-002/001-visit.bru",
+      "10-happy-path/flow-002/002-discover.bru",
+      "10-happy-path/flow-002/003-exam-fee.bru",
+      "10-happy-path/flow-002/004-discover.bru",
+      "10-happy-path/flow-002/005-exam-paid.bru",
+      "10-happy-path/flow-002/006-exam-fee.bru",
+      "10-happy-path/flow-002/007-exam.bru",
+      "10-happy-path/flow-002/008-discover.bru",
+      "10-happy-path/flow-002/009-report.bru",
+      "10-happy-path/flow-002/010-exam.bru",
+      "10-happy-path/flow-002/011-discover.bru",
+      "10-happy-path/flow-002/012-review.bru",
+      "10-happy-path/flow-002/013-discover.bru",
+      "10-happy-path/flow-002/014-reviewed.bru",
+      "10-happy-path/flow-002/015-review.bru",
+      "10-happy-path/flow-002/016-drug-fee.bru",
+      "10-happy-path/flow-002/017-discover.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-002/001-visit.bru 10-happy-path/flow-002/002-discover.bru 10-happy-path/flow-002/003-exam-fee.bru 10-happy-path/flow-002/004-discover.bru 10-happy-path/flow-002/005-exam-paid.bru 10-happy-path/flow-002/006-exam-fee.bru 10-happy-path/flow-002/007-exam.bru 10-happy-path/flow-002/008-discover.bru 10-happy-path/flow-002/009-report.bru 10-happy-path/flow-002/010-exam.bru 10-happy-path/flow-002/011-discover.bru 10-happy-path/flow-002/012-review.bru 10-happy-path/flow-002/013-discover.bru 10-happy-path/flow-002/014-reviewed.bru 10-happy-path/flow-002/015-review.bru 10-happy-path/flow-002/016-drug-fee.bru 10-happy-path/flow-002/017-discover.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "visit-to-pickup__http__drug-fee__route.read.d44bf37a-5f65-5196-84f7-be263ec5eed8__auth-unauthenticated",
+        "folder": "30-derived-neg/visit-to-pickup__http__drug-fee__route.read.d44bf37a-5f65-5196-84f7-be263ec5eed8__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.d44bf37a-5f65-5196-84f7-be263ec5eed8",
+        "sourceFlowId": "visit-to-pickup",
+        "sourceStepRef": "visit-to-pickup#drug-fee",
+        "stepCount": 17,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/visit-to-pickup__http__drug-fee__route.read.d44bf37a-5f65-5196-84f7-be263ec5eed8__auth-unauthenticated --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

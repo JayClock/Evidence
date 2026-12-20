@@ -1,0 +1,35 @@
+meta {
+  name: insured-pickup__http__claim__route.read.b618e78a-8544-5287-9d8b-0659d7a864cf__auth-unauthenticated#check
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_18}}
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_137_27", "address_137_27_1", null);
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-claim"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

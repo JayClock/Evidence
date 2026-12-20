@@ -1,0 +1,42 @@
+meta {
+  name: insured-pickup__http__issued__route.confirm.751fde5e-2835-5563-a289-9d0620f7d0bd__auth-unauthenticated#check
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_23}}
+}
+
+body:json {
+  {
+    "redemption_no": "USED-04",
+    "signature_ref": "DISP-04"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_163_38", "address_163_38_1", "ev:confirm-dispense", null, {"contractId":"capture_163_21_1"});
+}
+
+tests {
+  evidenceChecks.response(401);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

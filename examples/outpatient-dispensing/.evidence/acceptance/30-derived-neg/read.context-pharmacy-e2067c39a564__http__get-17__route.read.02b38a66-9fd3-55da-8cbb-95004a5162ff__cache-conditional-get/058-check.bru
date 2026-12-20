@@ -1,0 +1,31 @@
+meta {
+  name: read.context-pharmacy-e2067c39a564__http__get-17__route.read.02b38a66-9fd3-55da-8cbb-95004a5162ff__cache-conditional-get#check
+  type: http
+  seq: 58
+}
+
+get {
+  url: {{host}}/copay-confirmations/{{capture_185_35_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_0604808a5ee08e40}}
+  x-evidence-asof: {{asOf_23}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

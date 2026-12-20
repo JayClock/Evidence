@@ -54,6 +54,7 @@ function fixture(t) {
     ['home-renovation', 19],
     ['performance-agreement', 15],
     ['network', 24],
+    ['outpatient-dispensing', 39],
     ['workflows/order-evolution/v1', 9],
     ['workflows/order-evolution/v2', 11],
   ])
@@ -73,7 +74,7 @@ test('checks all teaching workspaces and supports selecting a single workspace',
   const { run } = fixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'PASS: 353 entities verified\n');
+  assert.equal(result.stdout, 'PASS: 392 entities verified\n');
   assert.equal(result.stderr, '');
   const scoped = run('--workspace', 'examples/column-subscription');
   assert.equal(scoped.status, 0, scoped.stderr);

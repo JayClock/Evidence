@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.transfer-pharmacy-code",
+  "kind": "derivation",
+  "label": "外配流转回执沿用处方外配申请的定点药店编码",
+  "description": "外配流转回执沿用处方外配申请的定点药店编码",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "bindings": {
+    "origin": {
+      "ref": "4d53db4c-842c-5beb-a385-b5a19816dc27"
+    }
+  },
+  "expression": "origin.pharmacy_code",
+  "resultType": "string",
+  "target": {
+    "entityRef": "a66a86cd-4b01-5672-b88c-19cfa4eac8f8",
+    "attribute": "pharmacy_code"
+  }
+}

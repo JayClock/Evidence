@@ -1,0 +1,17 @@
+{
+  "type": "journey",
+  "id": "insured-pickup",
+  "title": "院外取药：一张处方、三份约定、两笔分担",
+  "rootStoryId": "pharmacy-purchase",
+  "roleBindings": [
+    {
+      "slotStepRef": "pharmacy-purchase#proof",
+      "providerStoryId": "claim-processing",
+      "returnStepId": "settled",
+      "inputBindings": {
+        "agreement-input": "pharmacy-agreement#agreement",
+        "coverage-input": "coverage"
+      }
+    }
+  ]
+}

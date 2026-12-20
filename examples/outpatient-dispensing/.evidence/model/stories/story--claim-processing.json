@@ -1,0 +1,53 @@
+{
+  "type": "story",
+  "id": "claim-processing",
+  "title": "医保经办机构核定基金支付额",
+  "kind": "primary",
+  "primaryContextRef": "967826f9-6dc0-5631-925c-0b65eb6e6682",
+  "steps": [
+    {
+      "id": "claim",
+      "sequence": 1,
+      "actorRef": "5078edcf-b826-5aa9-8ef7-2ebde8da7479",
+      "activity": "申报",
+      "workObjectRef": "b618e78a-8544-5287-9d8b-0659d7a864cf",
+      "asOf": "2026-06-08T09:51:00+08:00",
+      "basedOn": ["agreement-input", "coverage-input"],
+      "values": {
+        "id": "ext-claim",
+        "coverage_id": "ext-coverage",
+        "pharmacy_code": "STORE-A",
+        "rx_no": "RX-04",
+        "total_fen": 12000
+      },
+      "targetActorRef": "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "narration": "同一家药店以申报方身份，按协议 AGR-01 申报 RX-04 对应的 120 元药费。"
+    },
+    {
+      "id": "settled",
+      "sequence": 2,
+      "actorRef": "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "activity": "核定",
+      "workObjectRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+      "asOf": "2026-06-08T09:52:00+08:00",
+      "basedOn": ["claim"],
+      "values": {
+        "id": "ext-settled",
+        "settlement_no": "SET-04",
+        "fund_fen": 8000
+      },
+      "targetActorRef": "5078edcf-b826-5aa9-8ef7-2ebde8da7479",
+      "narration": "医保经办机构核定基金支付 80 元。结算回执 SET-04 同时作为购药单的费用分担凭证，不表示药店已经收到拨款。"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "agreement-input",
+      "entityRef": "34cb3dec-63e3-5634-9526-226a8db594c1"
+    },
+    {
+      "id": "coverage-input",
+      "entityRef": "acded193-0b5a-55a8-9634-e100eb514620"
+    }
+  ]
+}

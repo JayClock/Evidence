@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.review-complete",
+  "kind": "completion",
+  "label": "在约定时间内取得药师审方意见",
+  "description": "在约定时间内取得药师审方意见",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "bindings": {
+    "request": {
+      "ref": "83983f5e-9983-5f49-96e7-0c338f696c31"
+    },
+    "result": {
+      "ref": "a95d9a05-0356-5552-8b2f-91a3d9023abf"
+    }
+  },
+  "expression": "result.confirmed_at >= request.started_at && result.confirmed_at <= request.expired_at",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "a95d9a05-0356-5552-8b2f-91a3d9023abf",
+    "requestRef": "83983f5e-9983-5f49-96e7-0c338f696c31"
+  }
+}

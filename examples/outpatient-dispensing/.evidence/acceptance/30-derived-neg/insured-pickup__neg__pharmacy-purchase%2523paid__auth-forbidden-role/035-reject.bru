@@ -1,0 +1,39 @@
+meta {
+  name: insured-pickup__neg__pharmacy-purchase%23paid__auth-forbidden-role#reject
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{host}}/purchases/{{capture_150_21_1}}/copay/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_b1a749acbb29058d}}
+  x-evidence-asof: {{asOf_21}}
+}
+
+body:json {
+  {
+    "paid_fen": 4000,
+    "receipt_no": "CASH-04"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,34 @@
+{
+  "type": "rule",
+  "id": "rule.exam-paid",
+  "kind": "precondition",
+  "label": "检查单号须与检查费回执相符",
+  "description": "检查单号须与检查费回执相符",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "bindings": {
+    "exam": {
+      "ref": "8d82a66c-2600-5c79-b98c-25572666c118"
+    },
+    "fees": {
+      "ref": "acae3bc7-a19c-5122-9e54-fdd4ba150100",
+      "cardinality": "many"
+    }
+  },
+  "expression": "fees.exists(f, f.order_no == exam.order_no)",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "8d82a66c-2600-5c79-b98c-25572666c118"
+  },
+  "counterexamples": [
+    {
+      "id": "other-order",
+      "title": "不能用另一张检查单的回执接受检查",
+      "storyId": "visit-to-pickup",
+      "atStepId": "exam",
+      "inputs": {
+        "order_no": "EX-02"
+      }
+    }
+  ]
+}

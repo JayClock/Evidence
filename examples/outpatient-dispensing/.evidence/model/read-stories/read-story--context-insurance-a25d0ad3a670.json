@@ -1,0 +1,46 @@
+{
+  "type": "read_story",
+  "id": "read.context-insurance-a25d0ad3a670",
+  "title": "查阅定点药店与经办机构约定结算服务 · 定点医保结算",
+  "origin": "ai_derived",
+  "primaryContextRef": "967826f9-6dc0-5631-925c-0b65eb6e6682",
+  "prerequisites": [
+    {
+      "storyId": "pharmacy-agreement"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "targetEntityRef": "34cb3dec-63e3-5634-9526-226a8db594c1",
+      "readKind": "top_level_collection",
+      "sourceStepRef": "pharmacy-agreement#agreement"
+    },
+    {
+      "id": "get-2",
+      "sequence": 2,
+      "actorRef": "5078edcf-b826-5aa9-8ef7-2ebde8da7479",
+      "targetEntityRef": "34cb3dec-63e3-5634-9526-226a8db594c1",
+      "readKind": "top_level_collection",
+      "sourceStepRef": "pharmacy-agreement#agreement"
+    },
+    {
+      "id": "get-3",
+      "sequence": 3,
+      "actorRef": "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "targetEntityRef": "34cb3dec-63e3-5634-9526-226a8db594c1",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "pharmacy-agreement#agreement"
+    },
+    {
+      "id": "get-4",
+      "sequence": 4,
+      "actorRef": "5078edcf-b826-5aa9-8ef7-2ebde8da7479",
+      "targetEntityRef": "34cb3dec-63e3-5634-9526-226a8db594c1",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "pharmacy-agreement#agreement"
+    }
+  ]
+}

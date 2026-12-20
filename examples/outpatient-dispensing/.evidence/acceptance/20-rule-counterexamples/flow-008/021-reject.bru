@@ -1,0 +1,45 @@
+meta {
+  name: rule__rule.matching-transfer__wrong-store#reject
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{host}}/purchases
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0604808a5ee08e40}}
+  x-evidence-asof: {{asOf_14}}
+}
+
+body:json {
+  {
+    "pharmacy_code": "STORE-B",
+    "rx_no": "RX-04",
+    "transfer_id": "ext-transferred"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "guard.rejected"
+  res.body?.failedRuleRef: eq "rule.matching-transfer"
+  res.body?.status: eq 409
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["pharmacy_code", JSON.parse("\"STORE-B\"")], ["rx_no", JSON.parse("\"RX-04\"")], ["transfer_id", bru.getVar("identity_19_19")]]));
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

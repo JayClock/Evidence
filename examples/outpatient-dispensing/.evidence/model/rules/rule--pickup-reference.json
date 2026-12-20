@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.pickup-reference",
+  "kind": "derivation",
+  "label": "药品出库单沿用取药申请的处方号",
+  "description": "药品出库单沿用取药申请的处方号",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "bindings": {
+    "request": {
+      "ref": "8558c132-e012-579a-9c9e-4ef392abf440"
+    }
+  },
+  "expression": "request.rx_no",
+  "resultType": "string",
+  "target": {
+    "entityRef": "953d642b-c4f5-5227-968d-edef1f362d0d",
+    "attribute": "rx_no"
+  }
+}

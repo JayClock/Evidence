@@ -1,0 +1,42 @@
+meta {
+  name: insured-pickup__http__copay__route.request.efcefaf8-4957-5183-9db4-dc4c8a9faba3__auth-unauthenticated#check
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_20}}
+}
+
+body:json {
+  {
+    "coverage_id": "ext-coverage"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["coverage_id", bru.getVar("identity_145_26")]]));
+  globalThis.followEvidenceLink("address_145_32", "address_145_32_1", "ev:request-copay", null, {"contractId":"capture_145_21_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-copay"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

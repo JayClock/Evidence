@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.exam-request.exam",
+  "kind": "references",
+  "sourceRef": "8e3b898f-ecd7-59d7-982b-220bc1116458",
+  "targetRef": "8d82a66c-2600-5c79-b98c-25572666c118",
+  "label": "检查报告对应检查申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

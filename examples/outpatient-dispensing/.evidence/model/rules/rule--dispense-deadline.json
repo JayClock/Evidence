@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.dispense-deadline",
+  "kind": "derivation",
+  "label": "到店取药申请的演练时限为两小时",
+  "description": "到店取药申请的演练时限为两小时",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "bindings": {
+    "self": {
+      "ref": "fa530356-54a2-54c3-9a10-76fe3709a0e6"
+    }
+  },
+  "expression": "self.started_at + duration(\"2h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "fa530356-54a2-54c3-9a10-76fe3709a0e6",
+    "attribute": "expired_at"
+  }
+}

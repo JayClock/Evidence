@@ -1,0 +1,42 @@
+{
+  "type": "rule",
+  "id": "rule.matching-transfer",
+  "kind": "precondition",
+  "label": "外配回执编号、处方号与接收药店须全部吻合",
+  "description": "外配回执编号、处方号与接收药店须全部吻合",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "bindings": {
+    "sale": {
+      "ref": "b5130965-fbe9-5d5e-bada-d9d6f277d3b9"
+    },
+    "transfer": {
+      "ref": "a66a86cd-4b01-5672-b88c-19cfa4eac8f8"
+    }
+  },
+  "expression": "sale.transfer_id == transfer.id && sale.rx_no == transfer.rx_no && sale.pharmacy_code == transfer.pharmacy_code && sale.signed_at >= transfer.confirmed_at",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "b5130965-fbe9-5d5e-bada-d9d6f277d3b9"
+  },
+  "counterexamples": [
+    {
+      "id": "wrong-store",
+      "title": "患者选定的药店不是接单药店",
+      "storyId": "insured-pickup",
+      "atStepId": "purchase",
+      "inputs": {
+        "pharmacy_code": "STORE-B"
+      }
+    },
+    {
+      "id": "wrong-transfer",
+      "title": "不能把另一张流转回执挂在本购药单下",
+      "storyId": "insured-pickup",
+      "atStepId": "purchase",
+      "inputs": {
+        "transfer_id": "unrelated-transfer"
+      }
+    }
+  ]
+}

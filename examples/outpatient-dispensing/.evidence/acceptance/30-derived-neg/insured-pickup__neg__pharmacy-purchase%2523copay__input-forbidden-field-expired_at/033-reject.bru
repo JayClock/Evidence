@@ -1,0 +1,45 @@
+meta {
+  name: insured-pickup__neg__pharmacy-purchase%23copay__input-forbidden-field-expired_at#reject
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{host}}/purchases/{{capture_147_21_1}}/copay
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_b1a749acbb29058d}}
+  x-evidence-asof: {{asOf_20}}
+}
+
+body:json {
+  {
+    "coverage_id": "ext-coverage",
+    "expired_at": "forged-value"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.pointer: eq "/expired_at"
+  res.body?.status: eq 422
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["coverage_id", bru.getVar("identity_147_26")], ["expired_at", JSON.parse("\"forged-value\"")]]));
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

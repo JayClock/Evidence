@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.claim-complete",
+  "kind": "completion",
+  "label": "在约定时间内取得对应的医保结算回执",
+  "description": "在约定时间内取得对应的医保结算回执",
+  "contextRef": "967826f9-6dc0-5631-925c-0b65eb6e6682",
+  "bindings": {
+    "req": {
+      "ref": "b618e78a-8544-5287-9d8b-0659d7a864cf"
+    },
+    "receipt": {
+      "ref": "edaeb375-58a5-5a94-82d2-a5567442600d"
+    }
+  },
+  "expression": "receipt.confirmed_at >= req.started_at && receipt.confirmed_at <= req.expired_at",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+    "requestRef": "b618e78a-8544-5287-9d8b-0659d7a864cf"
+  }
+}

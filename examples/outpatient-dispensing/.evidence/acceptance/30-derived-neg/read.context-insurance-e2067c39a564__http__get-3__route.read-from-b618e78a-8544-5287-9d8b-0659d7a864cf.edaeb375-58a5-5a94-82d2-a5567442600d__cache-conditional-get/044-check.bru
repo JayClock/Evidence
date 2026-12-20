@@ -1,0 +1,31 @@
+meta {
+  name: read.context-insurance-e2067c39a564__http__get-3__route.read-from-b618e78a-8544-5287-9d8b-0659d7a864cf.edaeb375-58a5-5a94-82d2-a5567442600d__cache-conditional-get#check
+  type: http
+  seq: 44
+}
+
+get {
+  url: {{host}}/claim-requests/{{capture_180_27_1}}/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_8834a2eebf0c976f}}
+  x-evidence-asof: {{asOf_23}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

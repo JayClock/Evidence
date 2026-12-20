@@ -1,0 +1,26 @@
+{
+  "type": "entity",
+  "id": "a45126db-b6a1-55ca-822a-4dcf18bbc139",
+  "category": "participant",
+  "kind": "party",
+  "key": "party.pharmacy",
+  "name": "Designated Retail Pharmacy",
+  "label": "定点零售药店",
+  "contextRef": "e68c8005-c793-5cc0-bceb-7b70732f5170",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "定点零售药店编号",
+      "meaning": "定点零售药店编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "显示名称",
+      "meaning": "名录中的虚构机构名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

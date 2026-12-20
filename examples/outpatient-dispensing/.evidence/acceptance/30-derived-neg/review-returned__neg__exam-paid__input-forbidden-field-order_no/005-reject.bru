@@ -1,0 +1,41 @@
+meta {
+  name: review-returned__neg__exam-paid__input-forbidden-field-order_no#reject
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{host}}/visits/{{capture_48_1_1}}/exam-fee/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_7bccaf2b1522b841}}
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "order_no": "forged-value",
+    "receipt_no": "E-PAY-03"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.pointer: eq "/order_no"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,42 @@
+meta {
+  name: rule__rule.claim-matches__other-bill#reject
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{host}}/insurances/{{capture_23_1_1}}/claims
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8f9b1886477757d2}}
+  x-evidence-asof: {{asOf_18}}
+}
+
+body:json {
+  {
+    "coverage_id": "other-bill",
+    "pharmacy_code": "STORE-A",
+    "rx_no": "RX-04",
+    "total_fen": 12000
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "guard.rejected"
+  res.body?.failedRuleRef: eq "rule.claim-matches"
+  res.body?.status: eq 409
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

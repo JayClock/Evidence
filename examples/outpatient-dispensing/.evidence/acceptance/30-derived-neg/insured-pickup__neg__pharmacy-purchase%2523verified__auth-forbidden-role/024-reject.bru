@@ -1,0 +1,39 @@
+meta {
+  name: insured-pickup__neg__pharmacy-purchase%23verified__auth-forbidden-role#reject
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{host}}/purchases/{{capture_121_21_1}}/verification/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0604808a5ee08e40}}
+  x-evidence-asof: {{asOf_16}}
+}
+
+body:json {
+  {
+    "approved": true,
+    "signature_ref": "PH-04"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

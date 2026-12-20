@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.pickup-complete",
+  "kind": "completion",
+  "label": "在约定时间内取得药品出库单",
+  "description": "在约定时间内取得药品出库单",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "bindings": {
+    "request": {
+      "ref": "8558c132-e012-579a-9c9e-4ef392abf440"
+    },
+    "result": {
+      "ref": "953d642b-c4f5-5227-968d-edef1f362d0d"
+    }
+  },
+  "expression": "result.confirmed_at >= request.started_at && result.confirmed_at <= request.expired_at",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "953d642b-c4f5-5227-968d-edef1f362d0d",
+    "requestRef": "8558c132-e012-579a-9c9e-4ef392abf440"
+  }
+}

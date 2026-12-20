@@ -1,0 +1,84 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/transfer-requests/{transferRequestId}",
+          "templated": true
+        },
+        "start": {
+          "href": "/"
+        }
+      },
+      "expired_at": "2026-06-08T03:22:00Z",
+      "id": "ext-transfer",
+      "pharmacy_code": "STORE-A",
+      "rx_no": "RX-04",
+      "started_at": "2026-06-08T09:22:00+08:00"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "expired_at": {
+      "description": "演练截止时间",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "演练截止时间",
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "title": "凭证编号",
+      "type": "string"
+    },
+    "pharmacy_code": {
+      "description": "定点药店编码",
+      "title": "定点药店编码",
+      "type": "string"
+    },
+    "requestState": {
+      "description": "履约请求当前所处的业务状态",
+      "enum": [
+        "open",
+        "completed",
+        "breached"
+      ],
+      "readOnly": true,
+      "title": "履约请求状态",
+      "type": "string"
+    },
+    "rx_no": {
+      "description": "处方号",
+      "title": "处方号",
+      "type": "string"
+    },
+    "started_at": {
+      "description": "发起时间",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "发起时间",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "started_at",
+    "expired_at",
+    "rx_no",
+    "pharmacy_code",
+    "_links"
+  ],
+  "type": "object"
+}

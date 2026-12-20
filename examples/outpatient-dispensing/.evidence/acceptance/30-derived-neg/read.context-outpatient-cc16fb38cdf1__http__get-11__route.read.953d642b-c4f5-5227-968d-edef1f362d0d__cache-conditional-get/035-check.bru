@@ -1,0 +1,31 @@
+meta {
+  name: read.context-outpatient-cc16fb38cdf1__http__get-11__route.read.953d642b-c4f5-5227-968d-edef1f362d0d__cache-conditional-get#check
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{host}}/pickup-confirmations/{{capture_179_22_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_1eb3140f0e54952f}}
+  x-evidence-asof: {{asOf_13}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

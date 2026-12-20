@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "4ad4a9c7-42dc-5331-a6d1-45e3f6759f1e",
+  "category": "role",
+  "kind": "party",
+  "key": "role.pharmacy",
+  "name": "Dispensing Pharmacy",
+  "label": "售药方",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d"
+}

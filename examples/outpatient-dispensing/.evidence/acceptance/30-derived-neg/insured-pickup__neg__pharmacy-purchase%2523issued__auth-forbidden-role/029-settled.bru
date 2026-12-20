@@ -1,0 +1,51 @@
+meta {
+  name: pharmacy-purchase/@proof/claim-processing#settled
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8834a2eebf0c976f}}
+  x-evidence-asof: {{asOf_19}}
+}
+
+body:json {
+  {
+    "fund_fen": 8000,
+    "settlement_no": "SET-04"
+  }
+}
+
+vars:post-response {
+  identity_162_29: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.fund_fen: eq 8000
+  res.body?.rx_no: eq "RX-04"
+  res.body?.settlement_no: eq "SET-04"
+  res.body?.total_fen: eq 12000
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_162_28", "address_162_28_1", "ev:confirm-claim", null, {"claimRequestId":"capture_162_27_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"confirmed_at\"]", () => res.body?.confirmed_at, () => "2026-06-08T09:52:00+08:00", false);
+  evidenceChecks.value("$[\"coverage_id\"]", () => res.body?.coverage_id, () => bru.getVar("identity_162_26"), true);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

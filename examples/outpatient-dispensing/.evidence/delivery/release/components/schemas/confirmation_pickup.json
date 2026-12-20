@@ -1,0 +1,72 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/pickup-confirmations/{pickupConfirmationId}",
+          "templated": true
+        },
+        "start": {
+          "href": "/"
+        }
+      },
+      "confirmed_at": "2026-06-08T09:38:00+08:00",
+      "id": "visit-01-dispensed",
+      "issue_no": "OUT-01",
+      "rx_no": "RX-01",
+      "signature_ref": "S-02"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "确认时间",
+      "type": "string"
+    },
+    "id": {
+      "description": "用于追溯本次门诊中一份具体单据的编号",
+      "readOnly": true,
+      "title": "凭证编号",
+      "type": "string"
+    },
+    "issue_no": {
+      "description": "药房交付药品时登记的出库流水号",
+      "title": "出库单号",
+      "type": "string"
+    },
+    "rx_no": {
+      "description": "医师签发的本次门诊普通处方编号",
+      "readOnly": true,
+      "title": "处方号",
+      "type": "string"
+    },
+    "signature_ref": {
+      "description": "院内留存的药师签章记录编号，不含签名原文",
+      "title": "药师签章记录号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "rx_no",
+    "issue_no",
+    "signature_ref",
+    "_links"
+  ],
+  "type": "object"
+}

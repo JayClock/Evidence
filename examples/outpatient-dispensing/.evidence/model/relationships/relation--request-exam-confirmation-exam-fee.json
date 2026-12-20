@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.exam-confirmation.exam-fee",
+  "kind": "references",
+  "sourceRef": "8d82a66c-2600-5c79-b98c-25572666c118",
+  "targetRef": "acae3bc7-a19c-5122-9e54-fdd4ba150100",
+  "label": "凭同一检查单的缴费回执接受检查"
+}

@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "54aadd73-a94d-5119-833f-620385c25f44",
+  "category": "role",
+  "kind": "party",
+  "key": "role.patient",
+  "name": "Patient",
+  "label": "门诊患者",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3"
+}

@@ -1,0 +1,70 @@
+{
+  "type": "read_story",
+  "id": "read.context-insurance-e2067c39a564",
+  "title": "查阅院外取药：一张处方、三份约定、两笔分担 · 定点医保结算",
+  "origin": "ai_derived",
+  "primaryContextRef": "967826f9-6dc0-5631-925c-0b65eb6e6682",
+  "prerequisites": [
+    {
+      "storyId": "insured-pickup"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "targetEntityRef": "b618e78a-8544-5287-9d8b-0659d7a864cf",
+      "readKind": "contextual_collection"
+    },
+    {
+      "id": "get-2",
+      "sequence": 2,
+      "actorRef": "5078edcf-b826-5aa9-8ef7-2ebde8da7479",
+      "targetEntityRef": "b618e78a-8544-5287-9d8b-0659d7a864cf",
+      "readKind": "contextual_collection"
+    },
+    {
+      "id": "get-3",
+      "sequence": 3,
+      "actorRef": "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "targetEntityRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+      "readKind": "contextual_collection"
+    },
+    {
+      "id": "get-4",
+      "sequence": 4,
+      "actorRef": "5078edcf-b826-5aa9-8ef7-2ebde8da7479",
+      "targetEntityRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+      "readKind": "contextual_collection"
+    },
+    {
+      "id": "get-5",
+      "sequence": 5,
+      "actorRef": "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "targetEntityRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+      "readKind": "canonical_detail"
+    },
+    {
+      "id": "get-6",
+      "sequence": 6,
+      "actorRef": "5078edcf-b826-5aa9-8ef7-2ebde8da7479",
+      "targetEntityRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+      "readKind": "canonical_detail"
+    },
+    {
+      "id": "get-7",
+      "sequence": 7,
+      "actorRef": "1612aa4b-b45e-5508-a274-76179ff32a31",
+      "targetEntityRef": "b618e78a-8544-5287-9d8b-0659d7a864cf",
+      "readKind": "canonical_detail"
+    },
+    {
+      "id": "get-8",
+      "sequence": 8,
+      "actorRef": "5078edcf-b826-5aa9-8ef7-2ebde8da7479",
+      "targetEntityRef": "b618e78a-8544-5287-9d8b-0659d7a864cf",
+      "readKind": "canonical_detail"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+meta {
+  name: visit-to-pickup__http__pickup__route.request.8558c132-e012-579a-9c9e-4ef392abf440__auth-unauthenticated#check
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_12}}
+}
+
+body:json {
+  {
+    "rx_no": "RX-01"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_100_18", "address_100_18_1", "ev:request-pickup", null, {"contractId":"capture_100_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-pickup"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

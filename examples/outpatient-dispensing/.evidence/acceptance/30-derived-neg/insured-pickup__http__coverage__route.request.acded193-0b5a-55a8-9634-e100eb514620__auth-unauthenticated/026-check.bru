@@ -1,0 +1,41 @@
+meta {
+  name: insured-pickup__http__coverage__route.request.acded193-0b5a-55a8-9634-e100eb514620__auth-unauthenticated#check
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_17}}
+}
+
+body:json {
+  {
+    "total_fen": 12000
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_128_21", "address_128_21_2", "ev:request-coverage", null, {"contractId":"capture_128_21_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:request-copay"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,36 @@
+meta {
+  name: insured-pickup__neg__pharmacy-purchase%23verify__auth-forbidden-role#reject
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{host}}/purchases/{{capture_109_21_1}}/verification
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_b1a749acbb29058d}}
+  x-evidence-asof: {{asOf_15}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

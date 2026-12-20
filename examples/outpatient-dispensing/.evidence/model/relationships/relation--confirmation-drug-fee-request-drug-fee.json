@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.drug-fee-request.drug-fee",
+  "kind": "references",
+  "sourceRef": "ff6a2641-2020-5bf4-8ecf-272a610063fa",
+  "targetRef": "d44bf37a-5f65-5196-84f7-be263ec5eed8",
+  "label": "药费回执对应药费缴费单",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

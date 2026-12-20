@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.drug-fee-reference",
+  "kind": "derivation",
+  "label": "药费回执沿用药费缴费单的处方号",
+  "description": "药费回执沿用药费缴费单的处方号",
+  "contextRef": "f0e1b49b-989a-5d7e-a572-6f09a162f4a3",
+  "bindings": {
+    "request": {
+      "ref": "d44bf37a-5f65-5196-84f7-be263ec5eed8"
+    }
+  },
+  "expression": "request.rx_no",
+  "resultType": "string",
+  "target": {
+    "entityRef": "ff6a2641-2020-5bf4-8ecf-272a610063fa",
+    "attribute": "rx_no"
+  }
+}

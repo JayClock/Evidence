@@ -1,0 +1,51 @@
+meta {
+  name: pharmacy-purchase#verified
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_b1a749acbb29058d}}
+  x-evidence-asof: {{asOf_16}}
+}
+
+body:json {
+  {
+    "approved": true,
+    "signature_ref": "PH-04"
+  }
+}
+
+vars:post-response {
+  address_125_24: req.getUrl()
+  address_125_24_1: res.headers.location
+  identity_125_24: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.approved: eq true
+  res.body?.rx_no: eq "RX-04"
+  res.body?.signature_ref: eq "PH-04"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_125_23", "address_125_23_1", "ev:confirm-verification", null, {"contractId":"capture_125_21_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request"],"forbidden":["ev:request-coverage"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"confirmed_at\"]", () => res.body?.confirmed_at, () => "2026-06-08T09:48:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

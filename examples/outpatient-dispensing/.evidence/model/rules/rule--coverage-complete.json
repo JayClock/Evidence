@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.coverage-complete",
+  "kind": "completion",
+  "label": "在约定时间内取得对应的费用分担凭证",
+  "description": "在约定时间内取得对应的费用分担凭证",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "bindings": {
+    "req": {
+      "ref": "acded193-0b5a-55a8-9634-e100eb514620"
+    },
+    "receipt": {
+      "ref": "edaeb375-58a5-5a94-82d2-a5567442600d"
+    }
+  },
+  "expression": "receipt.confirmed_at >= req.started_at && receipt.confirmed_at <= req.expired_at && receipt.coverage_id == req.id && receipt.rx_no == req.rx_no && receipt.total_fen == req.total_fen",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "edaeb375-58a5-5a94-82d2-a5567442600d",
+    "requestRef": "acded193-0b5a-55a8-9634-e100eb514620"
+  }
+}

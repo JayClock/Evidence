@@ -1,0 +1,39 @@
+meta {
+  name: insured-pickup__neg__pharmacy-purchase%2F%40proof%2Fclaim-processing%23settled__auth-forbidden-role#reject
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{host}}/claim-requests/{{capture_138_27_1}}/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8f9b1886477757d2}}
+  x-evidence-asof: {{asOf_19}}
+}
+
+body:json {
+  {
+    "fund_fen": 8000,
+    "settlement_no": "SET-04"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

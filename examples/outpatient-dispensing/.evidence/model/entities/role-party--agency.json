@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "1612aa4b-b45e-5508-a274-76179ff32a31",
+  "category": "role",
+  "kind": "party",
+  "key": "role.agency",
+  "name": "Settlement Administrator",
+  "label": "医保结算方",
+  "contextRef": "967826f9-6dc0-5631-925c-0b65eb6e6682"
+}

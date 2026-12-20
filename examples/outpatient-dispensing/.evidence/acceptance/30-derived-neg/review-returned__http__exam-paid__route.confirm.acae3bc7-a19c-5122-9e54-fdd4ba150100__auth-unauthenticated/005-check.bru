@@ -1,0 +1,41 @@
+meta {
+  name: review-returned__http__exam-paid__route.confirm.acae3bc7-a19c-5122-9e54-fdd4ba150100__auth-unauthenticated#check
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "receipt_no": "E-PAY-03"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_46_4", "address_46_4_1", "ev:confirm-exam-fee", null, {"contractId":"capture_46_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

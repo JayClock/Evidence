@@ -1,0 +1,48 @@
+{
+  "type": "rule",
+  "id": "rule.retail-release",
+  "kind": "precondition",
+  "label": "仅凭本张处方已结清的个人支付回执办理交付",
+  "description": "仅凭本张处方已结清的个人支付回执办理交付",
+  "contextRef": "4d120982-63c5-5241-bb5c-4b662c00a71d",
+  "bindings": {
+    "sale": {
+      "ref": "b5130965-fbe9-5d5e-bada-d9d6f277d3b9"
+    },
+    "pickup": {
+      "ref": "fa530356-54a2-54c3-9a10-76fe3709a0e6"
+    },
+    "bills": {
+      "ref": "efcefaf8-4957-5183-9db4-dc4c8a9faba3",
+      "cardinality": "many"
+    },
+    "payments": {
+      "ref": "02b38a66-9fd3-55da-8cbb-95004a5162ff",
+      "cardinality": "many"
+    }
+  },
+  "expression": "pickup.rx_no == sale.rx_no && bills.exists(b, payments.exists(p, p.coverage_id == b.coverage_id && p.paid_fen == b.due_fen && p.confirmed_at <= pickup.started_at))",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "fa530356-54a2-54c3-9a10-76fe3709a0e6"
+  },
+  "counterexamples": [
+    {
+      "id": "only-insurance",
+      "title": "医保已结算但个人尚未缴费",
+      "storyId": "insured-pickup",
+      "atStepId": "collect",
+      "basedOn": ["copay"]
+    },
+    {
+      "id": "another-rx",
+      "title": "不能凭本单支付回执领取另一处方",
+      "storyId": "insured-pickup",
+      "atStepId": "collect",
+      "inputs": {
+        "rx_no": "RX-99"
+      }
+    }
+  ]
+}

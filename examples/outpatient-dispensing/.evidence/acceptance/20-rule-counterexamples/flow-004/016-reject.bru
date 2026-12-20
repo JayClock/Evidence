@@ -1,0 +1,39 @@
+meta {
+  name: rule__rule.approved-before-charge__other-review#reject
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{host}}/visits/{{capture_15_1_1}}/drug-fee
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_1eb3140f0e54952f}}
+  x-evidence-asof: {{asOf_9}}
+}
+
+body:json {
+  {
+    "rx_no": "RX-02"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "guard.rejected"
+  res.body?.failedRuleRef: eq "rule.approved-before-charge"
+  res.body?.status: eq 409
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}
