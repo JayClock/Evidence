@@ -290,6 +290,7 @@ These 4 colors encode Peter Coad's 4-color archetype model across both the **Com
     - Header (`52px`): `流程导航` + `折叠全部` / `展开全部` (ghost/icon-xs). Search and quick commands share destinations for flows, step instances, review items and fields. Clearing filters restores the tree.
     - `Workbench.Rail` → `FlowNavigatorRail` → two-row `FlowFilterBar`. Full-width search sits above the type selector and readiness filter. Never move these into a popover.
     - Show applicable sections in order: `待确认收件箱` (assumptions and disputes) → `收藏` (workspace session shortcuts) → `端到端旅程` (acts / 幕) → `业务故事` (by context, with 主线 / 片段 / 违约 roles) → `自动推导流程` → `支撑域` → `查阅故事`. In `commodity-rfp`, `主线 · 直接签约` belongs to 商品销售订单. A favorite restores the last valid step using the same tree selection.
+    - Keep the empty inbox and its question action available. An unresolved assumption can block delivery even when every example is present. Under 支撑域, show the service and credential behind each source. When the model supplies only a document relationship, label the fields as candidates and let the reader choose the story and field.
     - Distinguish `暂无业务流` from a filtered `没有匹配的业务流`. For an active story, show an empty inbox with a question action when the last item clears. Nest numbered steps inside the selected flow. Only pending assumptions produce the independent top-bar `待确认 N` (outline/xs), alongside the dark delivery action.
   - **Center Main Stage (`StoryFirstStage`)**: Flex-1 fluid width, `bg-surface` / `bg-background`.
     - Top: Flow context and rehearsal controls, then story name, favorite and example count, then review progress and story tools. Keep the title height stable across lenses.
@@ -333,6 +334,7 @@ These 4 colors encode Peter Coad's 4-color archetype model across both the **Com
 - **Control sizes**: `xs` uses `spacing-control-xs` / `text-control-xs` (24/11, compact radius 4); `sm` uses `spacing-control` / `text-control` (28/12); `md` uses `spacing-control-md` / `text-control-md` (32/13). `icon` and `icon-xs` are square sm and xs targets. Focus, loading and disabled states retain the size. Dashboard open is outline/md and submit is default/md; both share the standard radius with sm, not its height.
 - **Secondary / Outline Button**: `fill: $surface`, `border: $border`, `text: $foreground`, hover `$muted`, `radius: 6px`.
 - **Ghost / Icon Button**: Transparent resting, hover `$muted`, active/expanded `fill: $accent`, `text: $primary`.
+- **Touch targets**. With a coarse primary pointer, allow at least 34 CSS px in height for inbox filters, run receipt filters, receipt footer actions and assumption or dispute actions. Wrap groups as space narrows.
 - **Kbd Chord**: `height: 18px`, `padding: 0 4px`, `radius: 4px`, `fill: $muted`, `border: $border`, `10px–11px` mono/sans `$muted-foreground`.
 - **Semantic Term Chip (in Story Sentences)**: Inline bordered chip using the exact 4-color domain tokens (`domain-role-*` for actors, `domain-evidence-*` for evidence documents, `domain-participant-*` for participants), `radius: 4px`, `12px` medium.
 

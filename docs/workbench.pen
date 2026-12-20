@@ -2975,7 +2975,7 @@
                   "fontFamily": "Inter",
                   "fontSize": 12.5,
                   "fontWeight": "normal",
-                  "content": "场景内拍板、字段级质询与凭证核对"
+                  "content": "口径确认、字段质询与凭证核对。触屏下，收件箱和回执筛选、凭证页脚及审阅操作最小高度为 34 px。"
                 }
               ]
             },
@@ -3065,11 +3065,17 @@
                     "ui:Actions": {
                       "children": [
                         {
-                          "id": "studio509",
+                          "id": "twiSn",
                           "type": "ref",
                           "ref": "ui:Delivery",
-                          "name": "交付就绪 · 示例进度",
+                          "name": "交付阻断 · 示例齐全仍需确认口径",
                           "descendants": {
+                            "ui:studio116": {
+                              "enabled": false
+                            },
+                            "ui:DeliveryLabel": {
+                              "content": "交付 · 1 项阻断"
+                            },
                             "ui:MeterLabel": {
                               "content": "3/3"
                             }
@@ -3318,13 +3324,13 @@
                     {
                       "type": "text",
                       "id": "studio534",
-                      "name": "初始无事项：不显示顶栏按钮与收件箱入口",
+                      "name": "收件箱空态与提问入口",
                       "fill": "$ui:muted-foreground",
                       "fontFamily": "Inter",
                       "fontSize": "$ui:text-control",
                       "fontWeight": "normal",
                       "lineHeight": 1.45,
-                      "content": "初始无事项：不显示顶栏按钮与收件箱入口"
+                      "content": "无待办时保留收件箱，可向 AI 提问"
                     }
                   ]
                 }
