@@ -470,6 +470,20 @@ const EditorWorkspace = ({
     !delivery.stale && delivery.analysis?.revision === liveModel.revision
       ? delivery.analysis
       : null;
+  const deliveryDebugAnalysis =
+    !delivery.loading &&
+    !delivery.error &&
+    !externalConflict &&
+    !pendingPersistence
+      ? currentAnalysis
+      : null;
+  const latestDeliveryDebugAnalysis = useRef(deliveryDebugAnalysis);
+  useLayoutEffect(() => {
+    latestDeliveryDebugAnalysis.current = deliveryDebugAnalysis;
+    return () => {
+      latestDeliveryDebugAnalysis.current = null;
+    };
+  }, [deliveryDebugAnalysis]);
   const [announcement, setAnnouncement] = useState('');
   const domain = surfaces.domainFocus;
   const resetSceneTrial = story.resetSceneTrial;
@@ -611,6 +625,26 @@ const EditorWorkspace = ({
     }
     setChainOpening(undefined);
     openChain('positive', fallback);
+  };
+  const openDeliveryStepDebug = (
+    flowId: string,
+    intent: ChainStepOpenIntent,
+    fromBruno = false,
+  ) => {
+    if (
+      !deliveryDebugAnalysis ||
+      state.session.revision() !== deliveryDebugAnalysis.revision
+    )
+      return;
+    surfaces.handoffModal(() => {
+      if (
+        latestDeliveryDebugAnalysis.current !== deliveryDebugAnalysis ||
+        state.session.revision() !== deliveryDebugAnalysis.revision
+      )
+        return;
+      if (openStepDebug(intent, flowId, '[data-workbench-trigger="delivery"]'))
+        setReturnToBruno(fromBruno);
+    });
   };
   const chainOwner = JSON.stringify([
     selectedFlowId,
@@ -1038,6 +1072,7 @@ const EditorWorkspace = ({
   const [diagnosticFocus, setDiagnosticFocus] = useState<{
     flowId: string;
     sequence?: number;
+    stepRef?: string;
   }>();
   useLayoutEffect(() => {
     if (!isDeliveryOpen && diagnosticFocus) setDiagnosticFocus(undefined);
@@ -1047,6 +1082,7 @@ const EditorWorkspace = ({
       setDiagnosticFocus({
         flowId: selectedFlowId,
         sequence: story.step?.sequence,
+        stepRef: story.step?.ref,
       });
     showDelivery();
   };
@@ -1057,6 +1093,42 @@ const EditorWorkspace = ({
     diagnosticFocus && flowProgress.get(diagnosticFocus.flowId);
   const firstDeliveryGap = focusedDeliveryProgress?.frontierStepSequence;
   const focusedDeliveryStep = diagnosticFocus?.sequence;
+  const diagnosticDebugIntent = (
+    flowId: string,
+    sequence: number | undefined,
+    stepRef: string | undefined,
+  ): ChainStepOpenIntent | undefined => {
+    if (!stepRef) return;
+    const binding = deliveryDebugAnalysis?.storyFlows
+      .find(({ storyId }) => storyId === flowId)
+      ?.steps.find(
+        (step) => step.ref === stepRef && step.sequence === sequence,
+      );
+    if (!binding?.routeId) return;
+    const flow = playback.localFlows.find((flow) => flow.flowId === flowId);
+    if (
+      !flow?.steps.some(
+        (step) =>
+          step.ref === stepRef &&
+          step.sequence === binding.sequence &&
+          (flow.journey || step.origin === 'local'),
+      )
+    )
+      return;
+    return {
+      mode: 'positive',
+      stepRef,
+      sequence: binding.sequence,
+      routeId: binding.routeId,
+    };
+  };
+  const focusedDebugIntent =
+    diagnosticFocus &&
+    diagnosticDebugIntent(
+      diagnosticFocus.flowId,
+      focusedDeliveryStep,
+      diagnosticFocus.stepRef,
+    );
   const focusedStepFindings =
     (diagnosticFocus && focusedDeliveryStep !== undefined
       ? findingsByStep.get(diagnosticFocus.flowId)?.get(focusedDeliveryStep)
@@ -2338,6 +2410,7 @@ ${intent.prompt}`,
             setDiagnosticFocus({
               flowId: chainFlowId,
               sequence: diagnosticStep?.sequence,
+              stepRef: diagnosticStep?.ref,
             });
             showDelivery();
           }}
@@ -2449,6 +2522,21 @@ ${intent.prompt}`,
                   )}
                 </div>
               )}
+              {focusedDebugIntent && (
+                <Button
+                  className="mt-1"
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    openDeliveryStepDebug(
+                      diagnosticFocus.flowId,
+                      focusedDebugIntent,
+                    )
+                  }
+                >
+                  联调此步
+                </Button>
+              )}
             </section>
           )
         }
@@ -2538,21 +2626,7 @@ ${intent.prompt}`,
             focusNode(entityRef);
           }
         }}
-        onDebugStep={(id, intent) => {
-          if (!currentAnalysis || externalConflict || pendingPersistence)
-            return;
-          const revision = currentAnalysis.revision;
-          surfaces.handoffModal(() => {
-            if (state.session.revision() !== revision) return;
-            setReturnToBruno(
-              !!openStepDebug(
-                intent,
-                id,
-                '[data-workbench-trigger="delivery"]',
-              ),
-            );
-          });
-        }}
+        onDebugStep={(id, intent) => openDeliveryStepDebug(id, intent, true)}
         renderScenarioAction={(storyId) => (
           <Button
             type="button"

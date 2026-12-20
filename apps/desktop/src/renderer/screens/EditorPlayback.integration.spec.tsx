@@ -571,6 +571,74 @@ describe('Editor playback', () => {
     );
   });
 
+  it('hands the current step from delivery diagnostics to chain debug without running it', async () => {
+    const document = createReadyChainStoryFixture();
+    const flow = document.stories[0]!;
+    const preview = await livePreviewOf({
+      rootPath: '/models/procurement',
+      document,
+      baseDocument: document,
+      revision: 0,
+    });
+    const binding = preview.storyFlows.find(
+      ({ storyId }) => storyId === flow.id,
+    )!.steps[1]!;
+    const route = preview.candidateRoutes.find(
+      ({ id }) => id === binding.routeId,
+    )!;
+    const api = readyProject(document);
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: { ...preview, revision: input.revision },
+      }),
+    );
+    const start = vi.spyOn(api.chainDebug, 'startSession');
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    await selectCanvasFlow();
+    const storyRegion = screen.getByRole('region', { name: '业务故事' });
+    const stage = within(storyRegion);
+    fireEvent.click(await stage.findByRole('button', { name: '下一步' }));
+    const tools = stage.getByRole('button', { name: '故事工具' });
+    await selectStoryTool('交付诊断');
+    const delivery = within(
+      await screen.findByRole('dialog', { name: '交付中心' }),
+    );
+    const context = within(
+      delivery.getByRole('region', { name: '当前流程交付诊断' }),
+    );
+    expect(context.getByRole('heading')).toHaveTextContent('第 2 步');
+    fireEvent.click(await context.findByRole('button', { name: '联调此步' }));
+
+    const chain = within(
+      await screen.findByRole('dialog', { name: '链式联调' }),
+    );
+    expect(screen.queryByRole('dialog', { name: '交付中心' })).toBeNull();
+    expect(chain.getByRole('combobox', { name: '联调步骤' })).toHaveTextContent(
+      '02 · 交付请求',
+    );
+    expect(
+      chain.getByRole('tab', { name: '正向联调', selected: true }),
+    ).toBeVisible();
+    expect(chain.queryByRole('button', { name: '返回 Bruno 验收' })).toBeNull();
+    expect(start).toHaveBeenCalledWith(
+      expect.objectContaining({ flowId: flow.id }),
+    );
+    fireEvent.click(chain.getByRole('button', { name: '请求与响应' }));
+    const sample = await chain.findByRole('region', { name: '请求与响应示例' });
+    expect(sample).toHaveTextContent('示例 · 未执行');
+    expect(sample).toHaveTextContent(route.path);
+    expect(invoke).not.toHaveBeenCalled();
+    expect(storyRegion.querySelector('[data-story-step="2"]')).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    fireEvent.click(chain.getByRole('button', { name: '关闭' }));
+    await waitFor(() => expect(tools).toHaveFocus());
+  });
+
   it('returns from chain debug to the pinned central contract and Escape never exits the flow', async () => {
     const api = readyProject(createDesktopStoryFixture());
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
