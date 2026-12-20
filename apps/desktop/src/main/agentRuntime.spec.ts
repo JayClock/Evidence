@@ -677,7 +677,14 @@ describe('ACP editor runtime', () => {
         await createWorkspace(root, baseline, { githubWorkflows: false });
         const editor = await openEditor(root);
         const initial = editor.snapshot();
-        let approval = Promise.withResolvers<Approval>();
+        const nextApproval = () => {
+          let resolve!: (ticket: Approval) => void;
+          const promise = new Promise<Approval>((accept) => {
+            resolve = accept;
+          });
+          return { promise, resolve };
+        };
+        let approval = nextApproval();
         const approvals = createApprovals((ticket) => approval.resolve(ticket));
         const { runtime, fake, emit, token } = setup(
           {
@@ -703,19 +710,23 @@ describe('ACP editor runtime', () => {
           });
           return { document, revision };
         };
-        const edit = (command?: Parameters<typeof executeOperator>[1]) => {
+        const edit = (status?: 'gap_reported' | 'accepted') => {
           const { sessionId, revision } = editor.state();
           const scope = {
             sessionId,
             expectedRevision: revision,
             operationId: crypto.randomUUID(),
           };
-          const request: EditRequest = command
+          const request: EditRequest = status
             ? {
                 jsonrpc: '2.0',
                 id: 1,
                 method: 'model.apply',
-                params: { ...scope, ...command },
+                params: {
+                  ...scope,
+                  operator: 'review_dispute',
+                  input: { id: paymentDisputeId, status },
+                },
               }
             : { jsonrpc: '2.0', id: 1, method: 'model.undo', params: scope };
           return editor.edit(request);
@@ -744,7 +755,7 @@ describe('ACP editor runtime', () => {
           command: Parameters<typeof executeOperator>[1],
           source?: typeof initial.document,
         ) => {
-          approval = Promise.withResolvers<Approval>();
+          approval = nextApproval();
           const pending = write(command, source);
           const ticket = await approval.promise;
           expect(ticket.operator).toBe(command.operator);
@@ -813,7 +824,7 @@ describe('ACP editor runtime', () => {
             operator: 'resolve_assumptions',
             input: { resolutions: [preview.resolution] },
           } satisfies Parameters<typeof executeOperator>[1];
-          const secondApproval = Promise.withResolvers<Approval>();
+          const secondApproval = nextApproval();
           fake.prompt.mockImplementationOnce(async () => {
             expect(await approveWrite(rules)).toMatchObject({ success: true });
             const revised = executeOperator(initial.document, rules).document;
@@ -887,10 +898,7 @@ describe('ACP editor runtime', () => {
                 ?.expression,
             ).toBe(paymentExpression);
 
-            const report = edit({
-              operator: 'review_dispute',
-              input: { id: paymentDisputeId, status: 'gap_reported' },
-            });
+            const report = edit('gap_reported');
             const reported = sync();
             const dispute = reported.document.disputes![0]!;
             expect(dispute.status).toBe('gap_reported');
@@ -929,10 +937,7 @@ describe('ACP editor runtime', () => {
               status: 'pending_review',
               evidenceChain: [...dispute.evidenceChain, proof],
             });
-            edit({
-              operator: 'review_dispute',
-              input: { id: paymentDisputeId, status: 'accepted' },
-            });
+            edit('accepted');
             const beforeRepair = sync();
             const check = (document = editor.snapshot().document) =>
               previewDelivery({
