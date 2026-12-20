@@ -839,3 +839,189 @@ it('N4 restores an empty category filter to the complete inbox', async () => {
   fireEvent.click(inbox.getByRole('button', { name: '恢复全部' }));
   expect(inbox.getByRole('button', { name: /付款申请多久有效/ })).toBeVisible();
 });
+
+async function openConversationMenu(label: '选择讨论对象' | '最近对话') {
+  const trigger = screen.getByRole('button', { name: label });
+  trigger.focus();
+  fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+  return screen.findByRole('menu', { name: label });
+}
+
+async function selectConversation(
+  label: '选择讨论对象' | '最近对话',
+  name: RegExp,
+) {
+  const menu = await openConversationMenu(label);
+  const item = within(menu).getByRole('menuitem', { name });
+  act(() => item.focus());
+  fireEvent.keyDown(item, { key: 'Enter' });
+  await waitFor(() => expect(menu).not.toBeInTheDocument());
+  await waitFor(() =>
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveFocus(),
+  );
+}
+
+it('switches story conversation targets and returns to the right receipt, field and drafts from recents', async () => {
+  const { api } = await setup({ scenario: 'combined' });
+  const discard = vi.spyOn(api.agent, 'discardReviewPreview');
+  const prompt = api.agent.prompt;
+  api.agent.prompt = async (input) => {
+    const result = await prompt(input);
+    const binding =
+      input.focus?.kind === 'canvas' && input.focus.reviewDiscussion;
+    return binding &&
+      binding.target.kind === 'assumption' &&
+      binding.target.id === paymentDecisionId
+      ? { ...result, reviewProposal: paymentProposal(input) }
+      : result;
+  };
+  await card();
+  fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  const context = () => screen.getByRole('button', { name: '选择讨论对象' });
+  expect(context()).toHaveTextContent(/直接签约.*第 2 步.*货款支付申请/);
+  send(input, '这一步的凭证是什么？');
+  await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
+  await waitFor(() => expect(input).toBeEnabled());
+  await selectConversation('选择讨论对象', /口径 · 付款申请多久有效/);
+  send(input, twoDays);
+  await screen.findByRole('button', { name: '确认这项修订' });
+  await selectConversation('选择讨论对象', /^演练时点$/);
+  expect(confirmation()).toBeNull();
+  expect(discard).toHaveBeenCalledWith({ rootPath, previewId });
+  expect(context()).toHaveTextContent(/第 2 步.*演练时点/);
+  fireEvent.change(input, { target: { value: '时点字段草稿' } });
+  await card(delivery);
+  expect(input).toHaveValue('');
+  await selectConversation('选择讨论对象', /口径 · 交付申请多久有效/);
+  fireEvent.change(input, { target: { value: '交付口径草稿' } });
+
+  const history = await openConversationMenu('最近对话');
+  expect(
+    within(history).getByRole('menuitem', {
+      name: /交付申请多久有效.*交付口径草稿/,
+    }),
+  ).toHaveAttribute('aria-current', 'true');
+  expect(
+    within(history).getByRole('menuitem', {
+      name: /第 2 步.*演练时点.*时点字段草稿/,
+    }),
+  ).toBeVisible();
+  expect(
+    within(history).getByRole('menuitem', {
+      name: /第 2 步.*这一步的凭证是什么/,
+    }),
+  ).toBeVisible();
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  await waitFor(() => expect(history).not.toBeInTheDocument());
+  const recent = screen.getByRole('button', { name: '最近对话' });
+  await waitFor(() => expect(recent).toHaveFocus());
+  fireEvent.keyDown(recent, { key: 'Escape' });
+  expect(screen.getByRole('button', { name: '展开对话' })).toHaveFocus();
+  fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
+
+  await selectConversation('最近对话', /第 2 步.*演练时点.*时点字段草稿/);
+  expect(input).toHaveValue('时点字段草稿');
+  await waitFor(() =>
+    expect(
+      document.querySelector(
+        '[data-story-step="2"] [data-story-field="asOf"][aria-current="true"]',
+      ),
+    ).toBeInTheDocument(),
+  );
+  await selectConversation('最近对话', /第 2 步.*口径 · 付款申请多久有效/);
+  expect(input).toHaveValue('');
+  expect(confirmation()).toBeNull();
+  expect(screen.getByText('建议已失效', { exact: false })).toBeVisible();
+  await selectConversation('最近对话', /交付口径草稿/);
+  expect(input).toHaveValue('交付口径草稿');
+  expect(context()).toHaveTextContent(/直接签约.*交付申请多久有效/);
+  expect(api.calls.prompt).toHaveLength(2);
+  expect(api.calls.persistence).toHaveLength(0);
+});
+
+it('clears draft-only recents and isolates workspaces with no configured model', async () => {
+  const { api, document, view } = await setup({
+    configured: false,
+    scenario: 'combined',
+  });
+  const title = document.disputes!.find(
+    ({ id }) => id === paymentDisputeId,
+  )!.title;
+  await card(title);
+  fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
+  await selectConversation('选择讨论对象', /争议 · 实付金额与合同/);
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  fireEvent.change(input, { target: { value: '不应跨工作区保留的草稿' } });
+  expect(screen.getByRole('button', { name: '清空会话' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: '清空会话' }));
+  expect(input).toHaveValue('');
+  const history = await openConversationMenu('最近对话');
+  expect(history).toHaveTextContent('还没有对话或草稿');
+  fireEvent.keyDown(history, { key: 'Escape' });
+  await waitFor(() => expect(history).not.toBeInTheDocument());
+  await selectConversation('选择讨论对象', /争议 · 实付金额与合同/);
+  expect(input).toHaveValue('');
+  fireEvent.change(input, { target: { value: '另一个本地草稿' } });
+  view.rerender(
+    <AiConfigurationProvider>
+      <EditorScreen rootPath="/models/other" />
+    </AiConfigurationProvider>,
+  );
+  const next = await screen.findByRole('textbox', { name: '业务场景' });
+  expect(next).toHaveValue('');
+  fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
+  expect(await openConversationMenu('最近对话')).toHaveTextContent(
+    '还没有对话或草稿',
+  );
+  expect(api.calls.prompt).toHaveLength(0);
+  expect(api.calls.persistence).toHaveLength(0);
+});
+
+it('returns an unsuccessful ordinary turn to its own draft after switching flows', async () => {
+  const { api } = await setup({
+    scenario: 'combined',
+    prepare(document) {
+      document.journeys = [
+        ...(document.journeys ?? []),
+        {
+          type: 'journey',
+          id: 'conversation-target-journey',
+          title: '对话回访旅程',
+          rootStoryId: directOrderId,
+          prerequisiteBindings: [],
+          roleBindings: [],
+        },
+      ];
+    },
+  });
+  const prompt = api.agent.prompt;
+  let fail!: () => void;
+  api.agent.prompt = async (input) => {
+    await prompt(input);
+    return new Promise((resolve) => {
+      fail = () => resolve({ success: false, error: '访谈连接中断' });
+    });
+  };
+  await card();
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  send(input, '请解释付款申请凭证');
+  await waitFor(() => expect(fail).toBeDefined());
+  const otherFlow = await screen.findByRole('button', {
+    name: /对话回访旅程.*幕/,
+    pressed: false,
+  });
+  fireEvent.click(otherFlow);
+  fireEvent.change(input, { target: { value: '旅程草稿' } });
+  await act(async () => fail());
+  expect(input).toHaveValue('旅程草稿');
+  await selectConversation(
+    '最近对话',
+    /直接签约.*第 2 步.*草稿 · 请解释付款申请凭证/,
+  );
+  expect(input).toHaveValue('请解释付款申请凭证');
+  await selectConversation('最近对话', /对话回访旅程.*旅程草稿/);
+  expect(input).toHaveValue('旅程草稿');
+  expect(api.calls.prompt).toHaveLength(1);
+  expect(api.calls.persistence).toHaveLength(0);
+});
