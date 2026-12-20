@@ -26751,7 +26751,7 @@
                       "height": "fill_container",
                       "fill": "$ui:surface",
                       "layout": "vertical",
-                      "gap": 8,
+                      "gap": 5,
                       "padding": 16,
                       "clip": true,
                       "children": [
@@ -26846,7 +26846,7 @@
                               "name": "全部 7",
                               "descendants": {
                                 "ui:TabActiveLabel": {
-                                  "content": "全部 7"
+                                  "content": "全部 9"
                                 }
                               }
                             },
@@ -26879,9 +26879,47 @@
                               "name": "单侧步骤 0",
                               "descendants": {
                                 "ui:TabLabel": {
-                                  "content": "单侧步骤 0"
+                                  "content": "单侧步骤 2"
                                 }
                               }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "mM8vk",
+                          "name": "前置磋商",
+                          "width": "fill_container",
+                          "gap": 10,
+                          "padding": [
+                            4,
+                            8
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "xspva",
+                              "name": "›   商品询价单、商品报价单",
+                              "width": "fill_container",
+                              "fill": "$ui:foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "500",
+                              "lineHeight": 1.45,
+                              "content": "›   商品询价单、商品报价单",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "h0b1sh",
+                              "name": "仅右例 · 2 个单侧步骤",
+                              "fill": "$ui:muted-foreground",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.45,
+                              "content": "仅右例 · 2 个单侧步骤"
                             }
                           ]
                         },
@@ -26894,7 +26932,7 @@
                           "strokeWidth": 1,
                           "cornerRadius": 8,
                           "layout": "vertical",
-                          "gap": 10,
+                          "gap": 6,
                           "padding": 14,
                           "children": [
                             {
@@ -27370,7 +27408,7 @@
                           "strokeWidth": 1,
                           "cornerRadius": 8,
                           "layout": "vertical",
-                          "gap": 10,
+                          "gap": 6,
                           "padding": 14,
                           "children": [
                             {
@@ -27648,7 +27686,7 @@
                               "fontSize": 13,
                               "fontWeight": "500",
                               "lineHeight": 1.45,
-                              "content": "›   开票申请",
+                              "content": "›   发票开具申请",
                               "textGrowth": "fixed-width"
                             },
                             {
@@ -35013,7 +35051,7 @@
                       "name": "经询价报价签约 · 第 3 步",
                       "descendants": {
                         "ui:SelectLabel": {
-                          "content": "经询价报价签约 · 第 3 步"
+                          "content": "经询价报价签约 · 第 5 步"
                         }
                       }
                     },
@@ -35379,7 +35417,7 @@
                           "name": "经询价报价签约 · 第 3 步",
                           "descendants": {
                             "ui:TabActiveLabel": {
-                              "content": "经询价报价签约 · 第 3 步"
+                              "content": "经询价报价签约 · 第 5 步"
                             }
                           }
                         }
