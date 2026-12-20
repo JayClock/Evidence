@@ -238,6 +238,7 @@ export type ThreadComposerProps = Pick<
   beforeSend?: ReactNode;
   formLabel?: string;
   compact?: boolean;
+  expanded?: boolean;
   multiline?: boolean;
   disabled?: boolean;
   error?: string | null;
@@ -433,6 +434,7 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
   beforeSend,
   formLabel,
   compact = false,
+  expanded = false,
   placeholder = '输入消息',
   multiline = false,
   disabled = false,
@@ -472,7 +474,11 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
             placeholder={placeholder}
             className={cn(
               'aui-composer-input caret-primary placeholder:text-muted-foreground w-full min-w-0 resize-none bg-transparent py-1 outline-none',
-              compact ? 'max-h-7 px-0.5 text-[13px]' : 'max-h-28 px-2 text-sm',
+              compact ? 'px-0.5 text-[13px]' : 'max-h-28 px-2 text-sm',
+              compact &&
+                (expanded
+                  ? 'max-h-[min(6.75rem,16dvh)] overscroll-contain'
+                  : 'max-h-7'),
             )}
             minRows={multiline ? 3 : 1}
             rows={multiline ? 3 : 1}

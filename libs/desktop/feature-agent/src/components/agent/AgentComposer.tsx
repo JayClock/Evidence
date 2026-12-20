@@ -444,7 +444,8 @@ function ScopedAgentComposer(
         )}
         <div
           className={cn(
-            'pointer-events-auto flex h-11 w-full min-w-0 items-center gap-1.5 rounded-full border border-input bg-surface pr-1.5 pl-3 shadow-hud focus-within:border-primary',
+            'pointer-events-auto flex w-full min-w-0 items-center gap-1.5 border border-input bg-surface pr-1.5 pl-3 shadow-hud focus-within:border-primary',
+            threadOpen ? 'min-h-11 rounded-2xl py-1.5' : 'h-11 rounded-full',
             engineeringLens && 'border-dev-border',
           )}
         >
@@ -456,7 +457,10 @@ function ScopedAgentComposer(
             props.draftScope ||
             activeFocus.kind !== 'canvas') && (
             <div className="flex min-h-6 max-w-[38%] min-w-0 shrink-0 items-center rounded-full bg-accent text-xs font-medium text-primary">
-              <span title={label} className="max-w-28 truncate px-2">
+              <span
+                title={label}
+                className={threadOpen ? 'sr-only' : 'max-w-28 truncate px-2'}
+              >
                 {label}
               </span>
               {onDismissFocus && (
@@ -464,7 +468,7 @@ function ScopedAgentComposer(
                   type="button"
                   size="icon-xs"
                   variant="ghost"
-                  className="-ms-1 shrink-0"
+                  className={cn('shrink-0', !threadOpen && '-ms-1')}
                   aria-label={reviewScope ? '退出审阅讨论' : '移除对话对象'}
                   onClick={() => {
                     onDismissFocus();
@@ -478,6 +482,7 @@ function ScopedAgentComposer(
           )}
           <ThreadComposer
             compact
+            expanded={threadOpen}
             formLabel="AI 指令"
             aria-label="业务场景"
             aria-describedby={threadOpen ? hintId : undefined}

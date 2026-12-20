@@ -351,6 +351,16 @@ export async function checkDockExit(page, dock, reduced) {
   const input = page.getByRole('textbox', { name: '业务场景' });
   const toggle = page.locator('[data-canvas-thread-toggle]');
   const draft = await input.inputValue();
+  const story = page.getByRole('region', { name: '业务故事', exact: true });
+  const before = await story.boundingBox();
+  await input.fill('第一行');
+  const single = await input.boundingBox();
+  await input.press('End');
+  await input.press('Shift+Enter');
+  await input.press('2');
+  assert.equal(await input.inputValue(), '第一行\n2');
+  assert((await input.boundingBox()).height > single.height);
+  assert.deepEqual(await story.boundingBox(), before);
   await input.fill('未发送的草稿');
   await settle(dock);
   const height = (await dock.boundingBox()).height;
