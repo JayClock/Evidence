@@ -2675,7 +2675,7 @@
                     {
                       "type": "frame",
                       "id": "kPfkY",
-                      "name": "CanvasIntentBarRow",
+                      "name": "选区和建模操作",
                       "width": "fill_container",
                       "justifyContent": "space_between",
                       "alignItems": "center",
@@ -2722,6 +2722,17 @@
                                   "content": "已选 · 采购订单"
                                 }
                               ]
+                            },
+                            {
+                              "id": "pOyeL",
+                              "type": "ref",
+                              "ref": "ui:ButtonOutline",
+                              "name": "建模操作 ⌄",
+                              "descendants": {
+                                "ui:ButtonOutlineLabel": {
+                                  "content": "建模操作 ⌄"
+                                }
+                              }
                             }
                           ]
                         },
@@ -2735,88 +2746,6 @@
                               "icon": "message-square"
                             }
                           }
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "UzMNM",
-                      "name": "ThreadFollowupSuggestions",
-                      "width": "fill_container",
-                      "gap": 6,
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "KlNDP",
-                          "name": "SuggestionChip_分析下游影响",
-                          "stroke": "$ui:border",
-                          "strokeWidth": 1,
-                          "strokeAlignment": "inner",
-                          "fill": "$ui:background",
-                          "cornerRadius": 6,
-                          "padding": [
-                            3,
-                            9
-                          ],
-                          "children": [
-                            {
-                              "type": "icon",
-                              "id": "gN8WZ",
-                              "name": "SparklesIcon",
-                              "width": 12,
-                              "height": 12,
-                              "library": "lucide",
-                              "icon": "sparkles",
-                              "fill": "$ui:primary"
-                            },
-                            {
-                              "type": "text",
-                              "id": "a5vSw4",
-                              "name": "SuggestionTxt_分析下游影响",
-                              "fill": "$ui:secondary-foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "normal",
-                              "content": "分析下游影响"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "Xk3Il",
-                          "name": "SuggestionChip_只读体检",
-                          "stroke": "$ui:border",
-                          "strokeWidth": 1,
-                          "strokeAlignment": "inner",
-                          "fill": "$ui:background",
-                          "cornerRadius": 6,
-                          "padding": [
-                            3,
-                            9
-                          ],
-                          "children": [
-                            {
-                              "type": "icon",
-                              "id": "ATD8X",
-                              "name": "SparklesIcon",
-                              "width": 12,
-                              "height": 12,
-                              "library": "lucide",
-                              "icon": "sparkles",
-                              "fill": "$ui:primary"
-                            },
-                            {
-                              "type": "text",
-                              "id": "y1tlm",
-                              "name": "SuggestionTxt_只读体检",
-                              "fill": "$ui:secondary-foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "normal",
-                              "content": "只读体检"
-                            }
-                          ]
                         }
                       ]
                     },
@@ -2939,7 +2868,7 @@
               "id": "lX0dV",
               "type": "ref",
               "ref": "ui:Card",
-              "name": "故事对话 · 同一会话展开阅读",
+              "name": "故事对话 · 本轮只读追问",
               "width": "fill_container",
               "descendants": {
                 "ui:CardBody": {
@@ -3016,10 +2945,10 @@
                           "id": "v8uMI",
                           "type": "ref",
                           "ref": "ui:ButtonOutline",
-                          "name": "直接签约 / 第 1 步 · 商品订单合同    订单总价  ⌄",
+                          "name": "直接签约 / 第 1 步 · 商品订单合同  ⌄",
                           "descendants": {
                             "ui:ButtonOutlineLabel": {
-                              "content": "直接签约 / 第 1 步 · 商品订单合同    订单总价  ⌄"
+                              "content": "直接签约 / 第 1 步 · 商品订单合同  ⌄"
                             }
                           }
                         },
@@ -3031,14 +2960,26 @@
                           "height": 1
                         },
                         {
-                          "type": "text",
-                          "id": "leE7h",
-                          "name": "本步凭证、待确认、争议与字段",
-                          "fill": "$ui:muted-foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 12,
-                          "fontWeight": "normal",
-                          "content": "本步凭证、待确认、争议与字段"
+                          "id": "AKPlS",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "只读提问 ✓",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "只读提问 ✓"
+                            }
+                          }
+                        },
+                        {
+                          "id": "wgNlx",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "建模操作 ⌄",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "建模操作 ⌄"
+                            }
+                          }
                         }
                       ]
                     },
@@ -3167,7 +3108,7 @@
                           "fontFamily": "Inter",
                           "fontSize": 12,
                           "fontWeight": "normal",
-                          "content": "查看历史时保留阅读位置，切换对象保留各自草稿。"
+                          "content": "只读提问不会修改模型。"
                         },
                         {
                           "type": "frame",
@@ -3192,7 +3133,7 @@
                     {
                       "type": "frame",
                       "id": "v7HxZ",
-                      "name": "建议",
+                      "name": "建议问题 · 本轮有效，最多三条",
                       "width": "fill_container",
                       "gap": 8,
                       "alignItems": "center",
@@ -3201,10 +3142,10 @@
                           "id": "RiqWE",
                           "type": "ref",
                           "ref": "ui:ButtonOutline",
-                          "name": "解释选中字段",
+                          "name": "单价来自哪张凭证？",
                           "descendants": {
                             "ui:ButtonOutlineLabel": {
-                              "content": "解释选中字段"
+                              "content": "单价来自哪张凭证？"
                             }
                           }
                         },
@@ -3212,21 +3153,10 @@
                           "id": "KvKtp",
                           "type": "ref",
                           "ref": "ui:ButtonOutline",
-                          "name": "核对业务规则",
+                          "name": "如果买 5 件，总价是多少？",
                           "descendants": {
                             "ui:ButtonOutlineLabel": {
-                              "content": "核对业务规则"
-                            }
-                          }
-                        },
-                        {
-                          "id": "ZuZCX",
-                          "type": "ref",
-                          "ref": "ui:ButtonOutline",
-                          "name": "检查本流程",
-                          "descendants": {
-                            "ui:ButtonOutlineLabel": {
-                              "content": "检查本流程"
+                              "content": "如果买 5 件，总价是多少？"
                             }
                           }
                         }
@@ -3256,9 +3186,61 @@
                           "name": "弹性留白",
                           "width": "fill_container",
                           "height": 1
+                        }
+                      ]
+                    },
+                    {
+                      "id": "wf8KA",
+                      "type": "ref",
+                      "ref": "ui:Dock",
+                      "name": "空输入 · 沿用该对象只读模式",
+                      "width": "fill_container",
+                      "descendants": {
+                        "ui:DockLabel": {
+                          "content": "继续追问这张凭证…"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "A1CVd",
+              "type": "ref",
+              "ref": "ui:Card",
+              "name": "编辑问题 · 建议收起，原稿可恢复",
+              "width": "fill_container",
+              "descendants": {
+                "ui:CardBody": {
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "BIDp1",
+                      "name": "编辑中",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "J4uMZS",
+                          "name": "对象",
+                          "fill": "$ui:muted-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "content": "直接签约  /  第 1 步 · 商品订单合同"
                         },
                         {
-                          "id": "bbU3a",
+                          "type": "frame",
+                          "id": "jjV8o",
+                          "name": "弹性留白",
+                          "width": "fill_container",
+                          "height": 1
+                        },
+                        {
+                          "id": "g6Skk",
                           "type": "ref",
                           "ref": "ui:ButtonOutline",
                           "name": "恢复原草稿",
@@ -3269,22 +3251,23 @@
                           }
                         },
                         {
-                          "type": "text",
-                          "id": "HBQU9",
-                          "name": "审阅字数",
-                          "fill": "$ui:muted-foreground",
-                          "fontFamily": "Inter",
-                          "fontSize": 12,
-                          "fontWeight": "normal",
-                          "content": "11 / 4000"
+                          "id": "GwjQ9",
+                          "type": "ref",
+                          "ref": "ui:ButtonOutline",
+                          "name": "丢弃原草稿",
+                          "descendants": {
+                            "ui:ButtonOutlineLabel": {
+                              "content": "丢弃原草稿"
+                            }
+                          }
                         }
                       ]
                     },
                     {
-                      "id": "wf8KA",
+                      "id": "prrNS",
                       "type": "ref",
                       "ref": "ui:Dock",
-                      "name": "编辑问题 · 等待手动发送",
+                      "name": "等待手动发送",
                       "width": "fill_container",
                       "descendants": {
                         "ui:DockLabel": {
