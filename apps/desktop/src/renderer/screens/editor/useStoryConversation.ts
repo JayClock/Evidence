@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
+import { toast } from '@evidence/desktop-ui-kit';
 import { indexStoryReview } from '@evidence/model-core';
 import type { ScopedComposerDrafts } from '@evidence/desktop-feature-agent';
 import type { StoryQuestion } from '@evidence/desktop-contracts/agentIpc';
@@ -62,6 +63,7 @@ export function useStoryConversation({
     scene &&
     step &&
     !stale &&
+    !loading &&
     scene.storyId === step.storyId &&
     scene.stepId === step.stepId &&
     scene.stepIndex === step.sequence;
@@ -198,7 +200,7 @@ export function useStoryConversation({
       item?.kind === 'assumption' &&
       !reviewIndex
         ?.ownAssumptions(step.storyId, step.stepId)
-        .some(({ id }) => id === item.id)
+        .some(({ id, status }) => id === item.id && status === 'ai_assumed')
     )
       return;
     if (item?.kind === 'dispute') {
@@ -206,7 +208,12 @@ export function useStoryConversation({
       const steps = flow.journey
         ? flow.steps
         : flow.steps.filter(({ origin }) => origin === 'local');
-      if (!dispute || disputeStepIn(steps, dispute) !== step) return;
+      if (
+        !dispute ||
+        dispute.status === 'accepted' ||
+        disputeStepIn(steps, dispute) !== step
+      )
+        return;
     }
     if (item?.kind === 'step' && item.fieldName) {
       const name = item.fieldName;
@@ -235,7 +242,12 @@ export function useStoryConversation({
       .join(' / ');
   };
   const select = (target?: StoryConversationTarget) => {
-    if (!target || !resolve(target) || scopeOf(target) === currentScope) {
+    if (!target || !resolve(target)) {
+      toast.info('原讨论对象已变化或已处理，请重新选择。');
+      modeling.focusComposer();
+      return;
+    }
+    if (scopeOf(target) === currentScope) {
       modeling.focusComposer();
       return;
     }
@@ -356,6 +368,15 @@ export function useStoryConversation({
   };
   return {
     question,
+    resolved: !!current && !!resolve(current) && (!!subject || !!fieldsReady),
+    hasNext:
+      !!fieldsReady &&
+      !!flow?.steps.some(
+        (candidate) =>
+          candidate.sequence > step.sequence &&
+          (flow.journey || candidate.origin === 'local'),
+      ),
+    hasRules: !!fieldsReady && !!scene.engineeringXRay?.rules.length,
     answerSource,
     hasFields:
       !!fieldsReady &&

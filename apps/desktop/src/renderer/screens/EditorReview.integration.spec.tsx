@@ -1198,3 +1198,122 @@ it('returns an unsuccessful ordinary turn to its own draft after switching flows
   expect(api.calls.prompt).toHaveLength(1);
   expect(api.calls.persistence).toHaveLength(0);
 });
+
+it('Q02 Q03 Q05 Q07 replaces questions once, scopes read-only mode and never falls back after silence', async () => {
+  const { api } = await setup();
+  const prompt = api.agent.prompt;
+  const next = '如果延后一天，何时截止？';
+  api.agent.prompt = async (request) => {
+    const result = await prompt(request);
+    const question =
+      request.focus?.kind === 'canvas' && request.focus.storyQuestion;
+    assert(question && request.turnId);
+    return {
+      ...result,
+      events: [
+        {
+          type: 'assistant-message',
+          done: true,
+          parts: [{ type: 'text', text: '本次核对完成。' }],
+        },
+      ],
+      storyAnswerSource: { ...question, source: question.origin },
+      ...(api.calls.prompt.length === 1 && {
+        followUps: {
+          requestId: request.turnId,
+          revision: question.revision,
+          items: [
+            { topic: 'source', question: request.text },
+            { topic: 'what_if', question: next },
+          ],
+        },
+      }),
+    };
+  };
+  await card(payment);
+  fireEvent.keyDown(window, { key: 'l', metaKey: true });
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  const group = () => screen.queryByRole('group', { name: '建议问题' });
+  const mode = () => screen.getByRole('button', { name: '只读提问' });
+  const initial = await screen.findByRole('group', { name: '建议问题' });
+  expect(within(initial).getAllByRole('button').length).toBeLessThanOrEqual(3);
+  expect(api.calls.prompt).toHaveLength(0);
+  const first = within(initial).getByRole('button', {
+    name: '这些字段来自哪里？',
+  });
+  fireEvent.click(first);
+  fireEvent.click(first);
+  const follow = await screen.findByRole('button', { name: next });
+  expect(api.calls.prompt).toHaveLength(1);
+  expect(api.calls.prompt[0]?.text).toBe('这些字段来自哪里？');
+  expect(mode()).toHaveAttribute('aria-pressed', 'true');
+  expect(within(group()!).getAllByRole('button')).toHaveLength(1);
+  fireEvent.change(input, { target: { value: '保留这句话' } });
+  expect(group()).toBeNull();
+  await card(delivery);
+  expect(mode()).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(follow);
+  expect(api.calls.prompt).toHaveLength(1);
+  await card(payment);
+  expect(mode()).toHaveAttribute('aria-pressed', 'true');
+  expect(input).toHaveValue('保留这句话');
+  fireEvent.change(input, { target: { value: '' } });
+  fireEvent.click(await screen.findByRole('button', { name: next }));
+  await waitFor(() => expect(api.calls.prompt).toHaveLength(2));
+  expect(api.calls.prompt[1]).toMatchObject({
+    text: next,
+    focus: {
+      kind: 'canvas',
+      readOnly: true,
+      previousStoryTurnId: api.calls.prompt[0]?.turnId,
+    },
+  });
+  await waitFor(() =>
+    expect(screen.getAllByText('本次核对完成。')).toHaveLength(2),
+  );
+  expect(group()).toBeNull();
+  send(input, '继续核对');
+  await waitFor(() => expect(api.calls.prompt).toHaveLength(3));
+  expect(api.calls.prompt[2]?.focus).toMatchObject({
+    kind: 'canvas',
+    readOnly: true,
+  });
+  expect(api.calls.persistence).toHaveLength(0);
+});
+
+it('Q11 shows only validated clarification questions and leaves approval to the user', async () => {
+  const { api } = await setup();
+  const prompt = api.agent.prompt;
+  const question = '起算时间有什么依据？';
+  api.agent.prompt = async (input) => {
+    const result = await prompt(input);
+    const reviewProposal = proposal(input, {
+      kind: 'clarify',
+      known: ['36'],
+      unresolved: ['单位', '工作日历'],
+      question: '36 的单位是什么？',
+    });
+    return {
+      ...result,
+      reviewProposal,
+      followUps: {
+        requestId: reviewProposal.requestId,
+        revision: reviewProposal.revision,
+        items: [{ topic: 'evidence', question }],
+      },
+    };
+  };
+  const input = await discuss();
+  send(input, '改成 36');
+  const action = await screen.findByRole('button', { name: question });
+  expect(confirmation()).toBeNull();
+  expect(input).toHaveValue('');
+  fireEvent.click(action);
+  await waitFor(() => expect(api.calls.prompt).toHaveLength(2));
+  expect(api.calls.prompt[1]).toMatchObject({
+    text: question,
+    focus: { readOnly: true, reviewDiscussion: { context: ['改成 36'] } },
+  });
+  expect(screen.queryByRole('button', { name: question })).toBeNull();
+  expect(api.calls.persistence).toHaveLength(0);
+});

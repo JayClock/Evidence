@@ -276,6 +276,39 @@ function ScopedAgentComposer(
   const overLimit =
     characterLimit !== undefined && characterCount > characterLimit;
   // Keep the viewport mounted so collapse preserves scroll and follow state.
+  const offsets = useRef(
+    new Map<string | undefined, { top: number; last?: string }>(),
+  );
+  const lastQuestion = Array.from(questions.keys()).at(-1);
+  const lastQuestionRef = useRef(lastQuestion);
+  useLayoutEffect(() => {
+    lastQuestionRef.current = lastQuestion;
+  }, [lastQuestion]);
+  useLayoutEffect(() => {
+    if (!threadOpen) return;
+    const viewport = commandBarRef.current?.querySelector<HTMLElement>(
+      '[data-slot="aui_thread-viewport"]',
+    );
+    if (!viewport) return;
+    const saved = offsets.current.get(scope);
+    const last = lastQuestionRef.current;
+    if (saved && last === saved.last) viewport.scrollTop = saved.top;
+    else if (last) {
+      const message = Array.from(
+        viewport.querySelectorAll<HTMLElement>('[data-message-id]'),
+      ).find((node) => node.dataset.messageId === last);
+      if (message)
+        viewport.scrollTop +=
+          message.getBoundingClientRect().top -
+          viewport.getBoundingClientRect().top;
+    }
+    return () => {
+      offsets.current.set(scope, {
+        top: viewport.scrollTop,
+        last: lastQuestionRef.current,
+      });
+    };
+  }, [commandBarRef, threadOpen, scope]);
   const [opened, setOpened] = useState(threadOpen);
   if (threadOpen && !opened) setOpened(true);
   const empty = emptyModel && !agent.messages.length;
@@ -370,6 +403,7 @@ function ScopedAgentComposer(
                 {
                   drafts,
                   clearDrafts: () => {
+                    offsets.current.clear();
                     setSaved(new Map());
                     aui.composer().setText('');
                     props.clearDrafts();

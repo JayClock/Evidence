@@ -35,6 +35,7 @@ import {
 import { reviewCharacterLimit, type EditorReview } from './useEditorReview';
 import type { EditorPlayback } from './useEditorPlayback';
 import { StoryConversationMenu } from './StoryConversationMenu';
+import { useConversationQuestions } from './useConversationQuestions';
 import { useStoryConversation } from './useStoryConversation';
 
 const canvasFocus = { kind: 'canvas' } as const;
@@ -48,6 +49,7 @@ export const EditorAiComposer = ({
   navigation,
   playback,
   initialPrompt,
+  hasContract,
   startAiDraft = true,
 }: {
   state: EditorSessionState;
@@ -59,6 +61,7 @@ export const EditorAiComposer = ({
   navigation: CanvasNavigation;
   playback: EditorPlayback;
   initialPrompt?: string;
+  hasContract: boolean;
   startAiDraft?: boolean;
 }) => {
   const dockRef = useRef<HTMLElement>(null);
@@ -194,42 +197,32 @@ export const EditorAiComposer = ({
   const current = () =>
     !blocked && state.session.revision() === revision && !agent.running;
   const toolDraft = !!(composerDraft?.intent || variationDraft || whatIfFocus);
-  const target = review.subject?.target;
-  const hasStory = !!storyQuestion;
-  const questions = useMemo(() => {
-    if (
-      !scope ||
-      (!target && (!hasStory || toolDraft)) ||
-      agent.messages.some(
-        (m) => m.role === 'user' && m.metadata?.custom?.composerScope === scope,
-      )
-    )
-      return [];
-    const labels = target
-      ? [
-          '这项审阅有哪些凭证依据？',
-          target.kind === 'assumption'
-            ? '为什么需要确认？'
-            : target.kind === 'dispute'
-              ? '还缺哪些证据？'
-              : '这个字段来自哪里？',
-        ]
-      : [
-          '这一步由谁办理，目的是什么？',
-          ...(storyConversation.hasFields ? ['这些字段来自哪里？'] : []),
-        ];
-    return labels.map((question) => ({ id: crypto.randomUUID(), question }));
-  }, [
+  const { questions, resolve, previousStoryTurnId } = useConversationQuestions({
+    agent,
+    conversation: storyConversation,
+    review,
     scope,
-    target,
-    hasStory,
-    toolDraft,
-    agent.messages,
-    storyConversation.hasFields,
-  ]);
+    revision,
+    enabled:
+      current() &&
+      threadOpen &&
+      (review.subject
+        ? review.aiAvailable
+        : !toolDraft && ai?.aiConfigured !== false),
+    engineering: canvasLens === 'engineering',
+    contract: hasContract,
+  });
+  const storyFocus = storyQuestion
+    ? {
+        kind: 'canvas' as const,
+        readOnly: true as const,
+        storyQuestion,
+        ...(previousStoryTurnId && { previousStoryTurnId }),
+      }
+    : undefined;
   const selecting = useRef(false);
   const onQuestion = async (id: string) => {
-    const item = questions.find((q) => q.id === id);
+    const item = resolve(id);
     if (!item || !scope || selecting.current || !current()) return;
     selecting.current = true;
     try {
@@ -237,12 +230,12 @@ export const EditorAiComposer = ({
         await review.send(item.question);
         return;
       }
-      if (!storyQuestion || toolDraft) return;
+      if (!storyFocus || toolDraft || !storyConversation.resolved) return;
       setReadOnly(scope, true);
       await dispatchIntent(
         {
           prompt: item.question,
-          focus: { kind: 'canvas', readOnly: true, storyQuestion },
+          focus: storyFocus,
           readOnly: true,
           sketch: false,
         },
@@ -326,14 +319,14 @@ export const EditorAiComposer = ({
       activeFocus={review.subject ? canvasFocus : activeFocus}
       label={label}
       emptyModel={!state.document.entities.length}
-      suggestions={current() ? questions : undefined}
+      suggestions={questions}
       onQuestion={onQuestion}
       renderModeling={(hasDraft) =>
         !review.subject &&
         !composerDraft?.intent &&
         !variationDraft &&
         actions.length > 0 && (
-          <DropdownMenu modal={false}>
+          <DropdownMenu key={scope ?? label} modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
@@ -376,14 +369,18 @@ export const EditorAiComposer = ({
           composerDraft?.intent && activeFocus === composerDraft.focus
             ? composerDraft
             : undefined;
-        if (readOnlyStory && !draft && (!storyQuestion || !current()))
+        if (
+          readOnlyStory &&
+          !draft &&
+          (!storyFocus || !current() || !storyConversation.resolved)
+        )
           return Promise.resolve(false);
-        if (storyQuestion && readOnlyStory && !draft)
+        if (storyFocus && readOnlyStory && !draft)
           return dispatchIntent(
             {
               ...intent,
               sketch: false,
-              focus: { kind: 'canvas', readOnly: true, storyQuestion },
+              focus: storyFocus,
               readOnly: true,
             },
             '',

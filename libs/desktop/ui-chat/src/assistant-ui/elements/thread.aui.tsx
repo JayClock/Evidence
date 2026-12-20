@@ -881,6 +881,7 @@ const UserMessage: FC = () => {
       data-slot="aui_user-message-root"
       className="motion-safe:animate-message-enter grid auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] content-start gap-y-2 px-2 [contain-intrinsic-size:auto_200px] [content-visibility:auto] [&:where(>*)]:col-start-2"
       data-role="user"
+      data-message-id={messageId}
     >
       <UserMessageAttachments />
 

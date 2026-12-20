@@ -1573,6 +1573,8 @@ ${intent.prompt}`,
               running={modeling.agent.running}
             >
               <EditorAiComposer
+                key={state.rootPath}
+                hasContract={!!stepRouteId}
                 state={state}
                 surfaces={surfaces}
                 modeling={modeling}
