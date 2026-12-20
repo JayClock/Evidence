@@ -20,10 +20,7 @@ const gateTone: Record<LedgerGate, { className: string; mark: string }> = {
   block: { className: 'bg-destructive-subtle text-destructive', mark: '✕' },
 };
 
-export const createLedgerColumns = (
-  onRevealOnGraph: (id: string) => void,
-  renderStoryAction?: (id: string) => ReactNode,
-) => [
+export const ledgerColumns = [
   column.accessor('label', {
     header: '业务名称 / 分类',
     size: 180,
@@ -133,21 +130,32 @@ export const createLedgerColumns = (
   column.display({
     id: 'actions',
     header: '操作',
-    size: renderStoryAction ? 285 : 100,
-    cell: ({ row }) => (
-      <div className="flex items-center gap-1">
-        <Button
-          type="button"
-          size="xs"
-          variant="secondary"
-          className="h-[26px] border-transparent bg-muted px-2"
-          aria-label={`在画布定位 ${row.original.label}`}
-          onClick={() => onRevealOnGraph(row.original.id)}
-        >
-          在画布定位
-        </Button>
-        {renderStoryAction?.(row.original.id)}
-      </div>
-    ),
+    size: 100,
   }),
 ];
+
+export function LedgerRowActions({
+  row,
+  onRevealOnGraph,
+  renderStoryAction,
+}: {
+  row: LedgerEntityRow;
+  onRevealOnGraph: (id: string) => void;
+  renderStoryAction?: (id: string) => ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      <Button
+        type="button"
+        size="xs"
+        variant="secondary"
+        className="h-[26px] border-transparent bg-muted px-2"
+        aria-label={`在画布定位 ${row.label}`}
+        onClick={() => onRevealOnGraph(row.id)}
+      >
+        在画布定位
+      </Button>
+      {renderStoryAction?.(row.id)}
+    </div>
+  );
+}

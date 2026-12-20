@@ -223,6 +223,42 @@ describe('DomainLedgerTable', () => {
     );
   });
 
+  it('keeps the focused action mounted and uses the latest callback after a projection refresh', () => {
+    const props = {
+      open: true,
+      onClose: vi.fn(),
+      onCloseAutoFocus: (event: Event) => event.preventDefault(),
+      graph: createDomainGraph(model),
+      diagnostics: null,
+      projectName: '采购',
+      selectedNodeId: null,
+    };
+    const first = vi.fn();
+    const latest = vi.fn();
+    const sheet = (onSelect: (id: string) => void) => (
+      <EntityLedgerSheet
+        {...props}
+        onRevealOnGraph={vi.fn()}
+        renderStoryAction={(id) => (
+          <button type="button" onClick={() => onSelect(id)}>
+            查看关联故事
+          </button>
+        )}
+      />
+    );
+    const view = render(sheet(first));
+    const id = '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a';
+    const action = within(rowFor(id)).getByRole('button', {
+      name: '查看关联故事',
+    });
+    action.focus();
+    view.rerender(sheet(latest));
+    expect(action).toHaveFocus();
+    fireEvent.click(action);
+    expect(latest).toHaveBeenCalledExactlyOnceWith(id);
+    expect(first).not.toHaveBeenCalled();
+  });
+
   it('preserves category, query and manual column choice while bindings refresh and the sheet reopens', () => {
     const route = {
       entityRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',

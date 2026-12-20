@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   flexRender,
   getCoreRowModel,
@@ -16,7 +16,7 @@ import {
   TabsContent,
 } from '@evidence/desktop-ui-kit';
 
-import { createLedgerColumns } from './domainLedgerColumns';
+import { ledgerColumns, LedgerRowActions } from './domainLedgerColumns';
 import type { useEntityLedger } from './useEntityLedger';
 import type { LedgerCategory } from './entityLedgerProjection';
 
@@ -60,14 +60,11 @@ export const DomainLedgerTable = ({
     bindingsKnown,
   } = ledger;
   const scrollRef = useRef<HTMLDivElement>(null);
-  const columns = useMemo(
-    () => createLedgerColumns(onRevealOnGraph, renderStoryAction),
-    [onRevealOnGraph, renderStoryAction],
-  );
   const table = useReactTable({
     data: rows,
-    columns,
+    columns: ledgerColumns,
     state: {
+      columnSizing: renderStoryAction ? { actions: 285 } : {},
       columnVisibility: {
         id: showTechnical,
         name: showTechnical,
@@ -276,9 +273,17 @@ export const DomainLedgerTable = ({
                               'shadow-[inset_2px_0_var(--color-primary)]',
                           )}
                         >
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
+                          {cell.column.id === 'actions' ? (
+                            <LedgerRowActions
+                              row={row.original}
+                              onRevealOnGraph={onRevealOnGraph}
+                              renderStoryAction={renderStoryAction}
+                            />
+                          ) : (
+                            flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext(),
+                            )
                           )}
                         </Cell>
                       );
