@@ -63,7 +63,7 @@ For callers with verified inputs, `prepareAcceptanceSuite` accepts `current: { s
 - **`renderAcceptanceSuite(projection, options?)`** serializes the suite and renders Bruno files and an index. It returns a map of paths to file contents; it does not write them.
 - **`parseSuite` / `readAcceptanceSuite` / `suiteManifest`** validate and load manifests from text or disk and expose the manifest filename.
 
-Read `evidence-acceptance.json` through `parseSuite` or `readAcceptanceSuite`. New exports store repeated step definitions once and reference them by index. Both readers also accept earlier manifests with inline steps and return the same expanded flow structure.
+Read `evidence-acceptance.json` through `parseSuite` or `readAcceptanceSuite`. The manifest must include `stepDefinitions`. Flows reference steps by index, and both readers expand those references into complete flows. If your manifest contains inline steps, run `evidence export` in the workspace before running acceptance tests.
 
 ### 3.2 HTTP Runner & Drift Detection (`@evidence/acceptance/runner` & `.`)
 

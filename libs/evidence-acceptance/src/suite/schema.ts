@@ -183,7 +183,7 @@ const flowSchema = z.object({
       captures: bindings,
     }),
   ),
-  steps: z.array(stepSchema).nonempty(),
+  steps: z.array(z.int().nonnegative()).nonempty(),
 });
 const projectionSchema = z.strictObject({
   modelId: z.string().min(1),
@@ -226,22 +226,13 @@ const projectionSchema = z.strictObject({
     ),
   flows: z.array(flowSchema).nonempty(),
 });
-const manifest = z.strictObject({ projection: projectionSchema });
-const indexedManifest = z.strictObject({
+const manifest = z.strictObject({
   stepDefinitions: z.array(stepSchema).nonempty(),
-  projection: projectionSchema.extend({
-    flows: z
-      .array(
-        flowSchema.extend({ steps: z.array(z.int().nonnegative()).nonempty() }),
-      )
-      .nonempty(),
-  }),
+  projection: projectionSchema,
 });
 
 function readProjection(raw: unknown): SuiteProjection {
-  if (!raw || typeof raw !== 'object' || !Object.hasOwn(raw, 'stepDefinitions'))
-    return manifest.parse(raw).projection;
-  const { projection, stepDefinitions } = indexedManifest.parse(raw);
+  const { projection, stepDefinitions } = manifest.parse(raw);
   return {
     ...projection,
     flows: projection.flows.map((flow) => ({

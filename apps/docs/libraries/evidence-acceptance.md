@@ -63,7 +63,7 @@ Runtime 核对已保存的模型、生效配置、展开后的完整清单和 Op
 - **`renderAcceptanceSuite(projection, options?)`** 序列化验收清单，渲染 Bruno 文件、契约索引；返回路径到文件内容的映射，不落盘。
 - **`parseSuite` / `readAcceptanceSuite` / `suiteManifest`** 支持从文本或磁盘校验并加载套件，提供清单文件名。
 
-通过 `parseSuite` 或 `readAcceptanceSuite` 加载 `evidence-acceptance.json`。新版导出对重复的步骤定义只保存一份，流程按索引引用。两个入口也接受内嵌步骤的旧清单，返回相同的完整流程结构。
+通过 `parseSuite` 或 `readAcceptanceSuite` 加载 `evidence-acceptance.json`。清单必须包含 `stepDefinitions`，流程按索引引用步骤。两个入口都会展开索引，返回完整流程。若旧清单直接在流程中内嵌步骤，请在工作区运行 `evidence export` 重新生成后再验收。
 
 ### 3.2 HTTP 执行器与漂移检测（`@evidence/acceptance/runner` & `.`）
 

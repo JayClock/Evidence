@@ -15,15 +15,6 @@ import {
 } from './suiteRenderer.js';
 import { renderBruno } from './bruno/brunoRenderer.js';
 
-// Readiness is live projection metadata, not part of the persisted runner protocol.
-const suiteProjection = ({
-  storyReadiness: _readiness,
-  partialStories: _partial,
-  incompleteStories: _incomplete,
-  exampleValues: _examples,
-  ...suite
-}: ReturnType<typeof projectAcceptanceTests>) => suite;
-
 it('serializes ordered flows with shared response schemas and rejects invalid manifests', () => {
   const model = createAcceptanceModel();
   const primary = model.stories[0]!;
@@ -41,21 +32,22 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
     projectAcceptanceTests(model, undefined, undefined, undefined, {
       includeDerivedNegative: false,
     });
-  const projection = project();
+  const files = renderAcceptanceSuite(project());
   model.stories.reverse();
-  expect(renderAcceptanceSuite(project())).toEqual(
-    renderAcceptanceSuite(projection),
-  );
-  const parse = (flows: typeof projection.flows) =>
+  expect(renderAcceptanceSuite(project())).toEqual(files);
+  const text = files[suiteManifest]!;
+  const manifest = JSON.parse(text);
+  const parse = (flows: unknown[]) =>
     parseSuite(
       JSON.stringify({
-        projection: { ...suiteProjection(projection), flows },
+        ...manifest,
+        projection: { ...manifest.projection, flows },
       }),
     );
-  const [smoke, parent, child] = projection.flows.filter(
-    (f) => !model.readStories.some((r) => r.id === f.id),
+  const [smoke, parent, child] = manifest.projection.flows.filter(
+    ({ id }: { id: string }) => !model.readStories.some((r) => r.id === id),
   );
-  const parsed = parse(projection.flows);
+  const parsed = parseSuite(text);
   const repeated = parsed.flows.map(({ steps }) => steps[0]);
   const key = repeated[0]!.responseSchemaRef!;
   expect(parsed.responseSchemas?.[key]).toEqual(expect.any(Object));
@@ -66,9 +58,12 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
     });
     expect(step).not.toHaveProperty('responseSchema');
   }
-  const missing = structuredClone(projection.flows);
-  missing[0]!.steps[0]!.responseSchemaRef = 'missing';
-  expect(() => parse(missing)).toThrow("Unknown response schema 'missing'");
+  const missing = structuredClone(manifest);
+  const firstStep = missing.projection.flows[0].steps[0];
+  missing.stepDefinitions[firstStep].responseSchemaRef = 'missing';
+  expect(() => parseSuite(JSON.stringify(missing))).toThrow(
+    "Unknown response schema 'missing'",
+  );
   expect(parsed.stages[0]).toEqual({
     tier: 'smoke',
     bailOnFailure: true,
@@ -86,11 +81,10 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
 });
 
 it('rejects retired protocol fields and navigation in acceptance manifests', () => {
-  const projection = suiteProjection(
-    projectAcceptanceTests(createAcceptanceModel()),
+  const projection = projectAcceptanceTests(createAcceptanceModel());
+  const manifest = JSON.parse(
+    renderAcceptanceSuite(projection)[suiteManifest]!,
   );
-  const manifest = { projection };
-  expect(() => parseSuite(JSON.stringify(manifest))).not.toThrow();
   expect(() =>
     parseSuite(JSON.stringify({ ...manifest, version: 18 })),
   ).toThrow();
@@ -98,18 +92,19 @@ it('rejects retired protocol fields and navigation in acceptance manifests', () 
     parseSuite(
       JSON.stringify({
         ...manifest,
-        projection: { ...projection, hypermediaFormat: 'hal' },
+        projection: { ...manifest.projection, hypermediaFormat: 'hal' },
       }),
     ),
   ).toThrow();
-  const step = projection.flows[0]!.steps[1]!;
+  const [firstStep, secondStep] = manifest.projection.flows[0].steps;
+  const step = manifest.stepDefinitions[secondStep];
   Object.assign(step, { requiredTemplateKeys: ['request-payment'] });
   expect(() => parseSuite(JSON.stringify(manifest))).toThrow();
   Reflect.deleteProperty(step, 'requiredTemplateKeys');
   Object.assign(step, {
     navigation: {
       kind: 'follow-template',
-      fromStepRef: projection.flows[0]!.steps[0]!.ref,
+      fromStepRef: manifest.stepDefinitions[firstStep].ref,
       key: 'request-payment',
     },
   });
@@ -124,14 +119,12 @@ it.each([
 ] as const)(
   'shares definitions across %i repeated flows and preserves the exact value %s',
   (count, amount) => {
-    const projection = suiteProjection(
-      projectAcceptanceTests(
-        createAcceptanceModel(),
-        undefined,
-        'payment',
-        undefined,
-        { includeDerivedNegative: false },
-      ),
+    const projection = projectAcceptanceTests(
+      createAcceptanceModel(),
+      undefined,
+      'payment',
+      undefined,
+      { includeDerivedNegative: false },
     );
     const first = projection.flows[0]!;
     first.steps[0]!.inputs = {
@@ -152,7 +145,6 @@ it.each([
       };
     // A different value for the same ref must produce its own table entry.
     projection.flows.at(-1)!.steps[0]!.inputs.amount = String(amount) + '0';
-    const legacy = parseSuite(JSON.stringify({ projection }));
     const text = renderAcceptanceSuite(projection)[suiteManifest]!;
     const packed = JSON.parse(text);
     expect(packed.stepDefinitions).toHaveLength(first.steps.length + 1);
@@ -163,9 +155,20 @@ it.each([
       packed.projection.flows.at(-1).steps[0],
     );
     const parsed = parseSuite(text);
-    expect(parsed).toEqual(legacy);
+    expect(parsed.flows).toMatchObject(
+      projection.flows.map(({ id, steps }) => ({
+        id,
+        steps: steps.map(({ ref, inputs, assertions }) => ({
+          ref,
+          inputs,
+          assertions,
+        })),
+      })),
+    );
+    const baseline = parseSuite(JSON.stringify(packed, null, 2));
+    expect(parsed).toEqual(baseline);
     expect(
-      selectAcceptanceFlows(parsed, { gate: 'dod', baseline: legacy }).flows,
+      selectAcceptanceFlows(parsed, { gate: 'dod', baseline }).flows,
     ).toEqual([]);
     Reflect.set(
       parsed.flows[0]!.steps[0]!.inputs['hints'] as object,
@@ -180,9 +183,7 @@ it.each([
 );
 
 it('rejects invalid indexes and a valid step used outside its causal prefix', () => {
-  const projection = suiteProjection(
-    projectAcceptanceTests(createAcceptanceModel()),
-  );
+  const projection = projectAcceptanceTests(createAcceptanceModel());
   const packed = JSON.parse(renderAcceptanceSuite(projection)[suiteManifest]!);
   for (const index of [
     -1,
@@ -257,7 +258,7 @@ it('round-trips derived rejections and selects them without running their parent
   );
 }, 15_000);
 
-it('validates negative provenance within the named authored flow in both manifest formats', async () => {
+it('validates negative provenance within the named authored flow', async () => {
   const { canonical, parsed } = nativeAcceptanceSuite(
     await projectColumnSubscription(),
   );
@@ -330,25 +331,22 @@ it('validates negative provenance within the named authored flow in both manifes
       `Acceptance source flow '${checked.id}' must be authored`,
     ],
   ];
-  for (const manifest of [canonical, { projection: parsed }]) {
-    const invalid = structuredClone(manifest) as {
-      projection: { flows: { id: string }[] };
-    };
-    for (const [flow, changes, error] of invalidCases) {
-      const index = invalid.projection.flows.findIndex(
-        ({ id }) => id === flow.id,
-      );
-      const original = invalid.projection.flows[index]!;
-      invalid.projection.flows[index] = { ...original, ...changes };
-      expect(() => parseSuite(JSON.stringify(invalid))).toThrow(error);
-      invalid.projection.flows[index] = original;
-    }
+  const manifest = JSON.parse(JSON.stringify(canonical));
+  for (const [flow, changes, error] of invalidCases) {
+    const index = parsed.flows.indexOf(flow);
+    const original = manifest.projection.flows[index];
+    manifest.projection.flows[index] = { ...original, ...changes };
+    expect(() => parseSuite(JSON.stringify(manifest))).toThrow(error);
+    manifest.projection.flows[index] = original;
   }
-  const duplicate = source.steps.find(
+  const sourceFlow = manifest.projection.flows[parsed.flows.indexOf(source)];
+  const sourcePosition = source.steps.findIndex(
     ({ ref }) => ref === derivation.sourceStepRef,
-  )!;
-  source.steps.push({ ...duplicate, captures: {} });
-  expect(() => parseSuite(JSON.stringify({ projection: parsed }))).toThrow(
+  );
+  const duplicate = manifest.stepDefinitions[sourceFlow.steps[sourcePosition]];
+  sourceFlow.steps.push(manifest.stepDefinitions.length);
+  manifest.stepDefinitions.push({ ...duplicate, captures: {} });
+  expect(() => parseSuite(JSON.stringify(manifest))).toThrow(
     `Invalid step reference in ${duplicate.ref}`,
   );
 }, 15_000);

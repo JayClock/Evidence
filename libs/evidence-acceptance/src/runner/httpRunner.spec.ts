@@ -30,6 +30,7 @@ import {
   type SuiteStep,
 } from '@evidence/acceptance-compiler';
 import { readAcceptanceSuite } from '../suite/io.js';
+import { suiteManifest } from '../suite/schema.js';
 import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 import { renderRunnerFixture } from '../../tests/support/renderRunnerFixture.js';
 import {
@@ -753,11 +754,11 @@ it('runs baseline flows, skips an unchanged DoD, ignores Bruno files and rejects
           .passed,
       ).toBe(true);
       await writeFile(
-        path.join(options.suitePath, 'evidence-acceptance.json'),
-        JSON.stringify({ version: 1, projection }),
+        path.join(options.suitePath, suiteManifest),
+        JSON.stringify({ projection: options.current.suite }),
       );
       await expect(readAcceptanceSuite(options.suitePath)).rejects.toThrow(
-        'Invalid generated acceptance suite',
+        'Run evidence export --tests',
       );
       expect(preflight).not.toHaveBeenCalled();
     },

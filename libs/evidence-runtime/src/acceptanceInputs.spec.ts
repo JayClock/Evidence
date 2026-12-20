@@ -50,14 +50,22 @@ it('checks the actual executable suite and referenced OpenAPI units, never Bruno
   writeFileSync(resolve(w.acceptance, 'collection.bru'), 'modified');
   await current.verify();
   expect(current.current.identity.contractMode).toBe('published');
-  const equivalent = JSON.stringify({ projection: current.current.suite });
+  const indexed = JSON.parse(readFileSync(manifest, 'utf8'));
+  const equivalent = JSON.stringify(indexed, null, 2);
   writeFileSync(manifest, equivalent);
   expect((await acceptanceInputs(w.root)).current.identity).toEqual(
     current.current.identity,
   );
-  const tampered = JSON.parse(equivalent);
-  tampered.projection.flows[0].steps[0].assertions['$.total'] = 123;
-  writeFileSync(manifest, JSON.stringify(tampered));
+  writeFileSync(
+    manifest,
+    JSON.stringify({ projection: current.current.suite }),
+  );
+  await expect(acceptanceInputs(w.root)).rejects.toThrow(
+    /^ACCEPTANCE_INPUT_INVALID: .*Run evidence export --tests/,
+  );
+  const firstStep = indexed.projection.flows[0].steps[0];
+  indexed.stepDefinitions[firstStep].assertions['$.total'] = 123;
+  writeFileSync(manifest, JSON.stringify(indexed));
   await expect(acceptanceInputs(w.root)).rejects.toThrow(
     'ACCEPTANCE_INPUT_STALE',
   );

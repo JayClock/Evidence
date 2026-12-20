@@ -132,7 +132,18 @@ async function sample(root: string, current: boolean) {
 }
 type Sample = Awaited<ReturnType<typeof sample>>;
 
-/** Compare semantic content (including old expanded manifests), then execute only private objects. */
+function parsePublishedSuite(manifest: string) {
+  try {
+    return parseSuite(manifest);
+  } catch {
+    throw new AcceptanceInputError(
+      'ACCEPTANCE_INPUT_INVALID',
+      `Invalid acceptance manifest ${suiteManifest}. Run evidence export --tests to regenerate the indexed manifest and retry.`,
+    );
+  }
+}
+
+/** Compare the expanded suite semantically, then execute only private objects. */
 async function compile(source: Sample, baseline: boolean) {
   const { document, files, effectiveConfig, sourceDigest } = source;
   const published = files?.length ? bundleOpenApiContract(files) : undefined;
@@ -151,7 +162,7 @@ async function compile(source: Sample, baseline: boolean) {
     ? nativeAcceptanceSuite(
         await compileWorkspaceAcceptanceBaseline(effectiveConfig, document),
       ).parsed
-    : parseSuite(source.manifest!);
+    : parsePublishedSuite(source.manifest!);
   const suiteDigest = inputDigest(suite);
   if (
     !baseline &&

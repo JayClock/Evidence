@@ -104,7 +104,11 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
         .map(({ id }) => [id, { token: 'fixture' }]),
     ),
   });
-  const server = createServer((_req, res) => res.writeHead(404).end());
+  const requests: string[] = [];
+  const server = createServer((req, res) => {
+    requests.push(`${req.method} ${req.url}`);
+    res.writeHead(404).end();
+  });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const target = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
   const run = (...args: string[]) =>
@@ -199,25 +203,30 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
     await exported();
     const directory = path.join(root, '.evidence/acceptance');
     const manifest = path.join(directory, suiteManifest);
-    const legacy = { projection: await readAcceptanceSuite(directory) };
-    for (const contents of [
-      readFileSync(manifest, 'utf8'),
-      JSON.stringify(legacy),
-    ]) {
-      writeFileSync(manifest, contents);
-      const unchanged = await run(
-        '--baseline-workspace',
-        root,
-        '--gate',
-        'dod',
-      );
-      expect(unchanged.code, unchanged.stderr).toBe(0);
-      expect(JSON.parse(unchanged.stdout).suites[0]).toMatchObject({
-        selectedFlowCount: 0,
-        steps: [],
-        emptyReason: expect.stringContaining('No incremental flows'),
-      });
-    }
+    const unchangedDod = ['--baseline-workspace', root, '--gate', 'dod'];
+    requests.length = 0;
+    const unchanged = await run(...unchangedDod);
+    expect(unchanged.code, unchanged.stderr).toBe(0);
+    expect(JSON.parse(unchanged.stdout).suites[0]).toMatchObject({
+      selectedFlowCount: 0,
+      steps: [],
+      emptyReason: expect.stringContaining('No incremental flows'),
+    });
+    expect(requests).toEqual([]);
+
+    writeFileSync(
+      manifest,
+      JSON.stringify({ projection: await readAcceptanceSuite(directory) }),
+    );
+    const rejected = await run(...unchangedDod);
+    expect(rejected.code, rejected.stderr).toBe(1);
+    expect(JSON.parse(rejected.stdout)).toMatchObject({
+      passed: false,
+      error: expect.stringMatching(
+        /^ACCEPTANCE_INPUT_INVALID: .*Run evidence export --tests/,
+      ),
+    });
+    expect(requests).toEqual([]);
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
