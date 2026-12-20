@@ -1,3 +1,5 @@
+import { ReadingStepNeighbors } from './ReadingStepNeighbors';
+import { buildReadingStepLayout } from './state/readingStepLayout';
 import { storyStepScope } from './state/storyStepScope';
 // The engine ships its structural styles beside its JavaScript; the layer must
 // travel with the component, not with the app that happens to host it.
@@ -146,6 +148,8 @@ interface CanvasViewportProps {
   suspendFlowShortcuts?: boolean;
   companionFlowControls?: boolean;
   storyRange?: 'step' | 'story';
+  readingSummary?: string;
+  readingRouteLabel?: string;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   /** Newly grown evidence to frame once the next layout is ready. */
   frameRequest?: readonly string[] | null;
@@ -278,7 +282,7 @@ const CanvasSurface = ({
   onQuickMutate,
   routeLabels,
   onDispatchIntent,
-  layout,
+  layout: modelLayout,
   document,
   viewMode,
   selection,
@@ -299,11 +303,13 @@ const CanvasSurface = ({
   diagnostics,
   onOpenIssues,
   scope: contextScope = null,
-  scopeGroups = layout.contextGroups,
+  scopeGroups = modelLayout.contextGroups,
   onScopeChange,
   suspendFlowShortcuts = false,
   companionFlowControls = false,
   storyRange = 'story',
+  readingSummary,
+  readingRouteLabel,
   frameRequest,
   onFrameComplete,
   onSelectNode,
@@ -313,11 +319,41 @@ const CanvasSurface = ({
   const stepScope = useMemo(
     () =>
       storyRange === 'step'
-        ? storyStepScope(layout, flowHighlight, activeFlowStep)
+        ? storyStepScope(modelLayout, flowHighlight, activeFlowStep)
         : null,
-    [storyRange, layout, flowHighlight, activeFlowStep],
+    [storyRange, modelLayout, flowHighlight, activeFlowStep],
   );
-  const scope = stepScope ?? contextScope;
+  const [detailFlowId, setDetailFlowId] = useState<string>();
+  const readingStep = useMemo(
+    () =>
+      companionFlowControls &&
+      flowHighlight &&
+      flowHighlight.source !== 'structural' &&
+      stepScope &&
+      activeFlowStep !== null
+        ? buildReadingStepLayout(
+            graph,
+            modelLayout,
+            flowHighlight,
+            activeFlowStep,
+            stepScope,
+          )
+        : null,
+    [
+      companionFlowControls,
+      graph,
+      modelLayout,
+      flowHighlight,
+      activeFlowStep,
+      stepScope,
+    ],
+  );
+  const reading =
+    detailFlowId && detailFlowId === flowHighlight?.storyId
+      ? null
+      : readingStep;
+  const layout = reading?.layout ?? modelLayout;
+  const scope = reading ? null : (stepScope ?? contextScope);
   const cameraMode = playback?.cameraMode ?? 'auto';
   const canvasVisible = visible && !domainFocus;
   const takeOverCamera = useCallback(() => {
@@ -536,21 +572,42 @@ const CanvasSurface = ({
 
   const fitArea = useMemo(
     () =>
+      reading?.layout.bounds ??
       stepScope?.bounds ??
       contextScope?.bounds ??
       flowHighlight?.bounds ??
       boundsOf(layout, null),
-    [stepScope, contextScope, flowHighlight, layout],
+    [reading, stepScope, contextScope, flowHighlight, layout],
   );
+  const readingFit = useMemo(() => {
+    if (!reading) return null;
+    const zoom = Math.max(
+      MIN_ZOOM,
+      Math.min(
+        1,
+        (viewportWidth - 28) / fitArea.width,
+        (viewportHeight - 80) / fitArea.height,
+      ),
+    );
+    return {
+      x: (viewportWidth - fitArea.width * zoom) / 2,
+      y: (viewportHeight - 54 - fitArea.height * zoom) / 2,
+      zoom,
+    };
+  }, [reading, fitArea, viewportWidth, viewportHeight]);
   const fitContentBounds = useCallback(
     (duration: number) => {
       if (!canvasVisible || !viewportSized) return;
+      if (readingFit) {
+        void setViewport(readingFit, { duration });
+        return;
+      }
       void fitBounds(fitArea, {
         padding: FIT_PADDING,
         duration,
       });
     },
-    [fitBounds, fitArea, canvasVisible, viewportSized],
+    [fitBounds, fitArea, canvasVisible, viewportSized, readingFit, setViewport],
   );
   const fitToContent = useCallback(
     () => fitContentBounds(reducedMotion() ? 0 : 180),
@@ -567,8 +624,10 @@ const CanvasSurface = ({
     layout: DomainGraphLayout;
     width: number;
     height: number;
-    storyRange: typeof storyRange;
+    board: string;
   } | null>(null);
+  const board = reading ? 'reading' : stepScope ? 'detail' : 'model';
+  const manualViews = useRef(new Map<string, ReturnType<typeof getViewport>>());
   useLayoutEffect(() => {
     if (
       !canvasVisible ||
@@ -590,13 +649,30 @@ const CanvasSurface = ({
       collapsedContexts,
       width: viewportWidth,
       height: viewportHeight,
-      storyRange,
+      board,
     };
     if (companionFlowControls) {
       if (previous) {
+        if (previous.board !== board) {
+          if (cameraMode === 'manual') {
+            manualViews.current.set(previous.board, getViewport());
+            const saved = manualViews.current.get(board);
+            if (saved) {
+              void setViewport(saved);
+              return;
+            }
+          } else {
+            manualViews.current.clear();
+          }
+          fitContentBounds(0);
+          return;
+        }
         if (cameraMode === 'manual') return;
         if (
-          previous.storyRange !== storyRange ||
+          (reading &&
+            (previous.bounds.height !== fitArea.height ||
+              previous.width !== viewportWidth ||
+              previous.height !== viewportHeight)) ||
           (previous.key !== key && activeFlowStep === null) ||
           (previous.layout.nodes.length === 0 && layout.nodes.length > 0)
         )
@@ -680,7 +756,9 @@ const CanvasSurface = ({
     fitToContent,
     layout,
     contextScope,
-    storyRange,
+    board,
+    reading,
+    setViewport,
     canvasVisible,
     companionFlowControls,
     cameraMode,
@@ -713,7 +791,7 @@ const CanvasSurface = ({
     flowId,
     activeFlowStep,
     cameraMode,
-    storyRange,
+    board,
   ]);
   const followStep = useEffectEvent(() => {
     if (!canvasVisible || !viewportInitialized || !viewportSized) return;
@@ -726,6 +804,16 @@ const CanvasSurface = ({
       return;
     pendingFollow.current = false;
     if (!stepBox || cameraMode === 'manual') return;
+    if (readingFit) {
+      const camera = getViewport();
+      if (
+        Math.abs(camera.zoom - readingFit.zoom) > 0.001 ||
+        Math.abs(camera.x - readingFit.x) > 0.5 ||
+        Math.abs(camera.y - readingFit.y) > 0.5
+      )
+        fitContentBounds(0);
+      return;
+    }
     if (stepScope) {
       const { x, y, width, height } = stepScope.bounds;
       const camera = getViewport();
@@ -991,6 +1079,13 @@ const CanvasSurface = ({
       viewMode,
       routeLabels,
       flowActive: !!flowHighlight,
+      reading: reading
+        ? {
+            receiptId: reading.receiptId,
+            summary: readingSummary,
+            routeLabel: readingRouteLabel,
+          }
+        : undefined,
       explicitStoryNavigation: companionFlowControls,
       onSelectFork: playback?.onSelectFork,
       activeFlowId: flowHighlight?.storyId,
@@ -1014,6 +1109,9 @@ const CanvasSurface = ({
     }),
     [
       graph,
+      reading,
+      readingSummary,
+      readingRouteLabel,
       companionFlowControls,
       playback?.onSelectFork,
       flowHighlight?.storyId,
@@ -1065,6 +1163,7 @@ const CanvasSurface = ({
       data-story-range={
         companionFlowControls ? (stepScope ? 'step' : 'story') : undefined
       }
+      data-reading-step={reading ? (activeFlowStep ?? undefined) : undefined}
       data-camera-mode={companionFlowControls ? cameraMode : undefined}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented || !xray) return;
@@ -1149,8 +1248,8 @@ const CanvasSurface = ({
                     ? BackgroundVariant.Lines
                     : BackgroundVariant.Dots
                 }
-                gap={grid === 'lines' ? 96 : 18}
-                size={1}
+                gap={grid === 'lines' ? 96 : companionFlowControls ? 16 : 18}
+                size={companionFlowControls ? 1.5 : 1}
                 color={
                   viewMode === 'standard'
                     ? 'var(--color-canvas-dev-grid)'
@@ -1181,6 +1280,14 @@ const CanvasSurface = ({
               />
             </ViewportPortal>
 
+            {reading && (
+              <ViewportPortal>
+                <ReadingStepNeighbors
+                  neighbors={reading.neighbors}
+                  onSelect={onSelectFlowStep}
+                />
+              </ViewportPortal>
+            )}
             {xray && <NodeXRayPopover key={xray.entity.id} {...xray} />}
 
             {/* Review guides and diagnostics share the canvas coordinate system. */}
@@ -1194,6 +1301,7 @@ const CanvasSurface = ({
                     index={diagnostics}
                     layout={layout}
                     scope={scope}
+                    readingReceiptId={reading?.receiptId}
                     onOpen={onOpenIssues}
                   />
                 ) : null}
@@ -1254,7 +1362,12 @@ const CanvasSurface = ({
         flowHighlight &&
         companionFlowControls &&
         playback?.cameraMode === 'manual' && (
-          <div className="pointer-events-none absolute inset-x-2 top-24 z-30 text-center">
+          <div
+            className={cn(
+              'pointer-events-none absolute inset-x-2 z-30',
+              reading ? 'top-1 text-right' : 'top-24 text-center',
+            )}
+          >
             <Button
               type="button"
               size="xs"
@@ -1282,7 +1395,7 @@ const CanvasSurface = ({
         </div>
       )}
 
-      {!domainFocus && (
+      {!domainFocus && !reading && (
         <div className="pointer-events-none absolute inset-x-4 top-4 z-30 flex items-start justify-between gap-2">
           <CanvasScopeLegendPill
             compact={viewportWidth < 680}
@@ -1293,11 +1406,24 @@ const CanvasSurface = ({
           />
         </div>
       )}
+      {!domainFocus && readingStep && (!reading || readingStep.hasDetails) && (
+        <Button
+          size="xs"
+          variant="ghost"
+          data-canvas-control=""
+          className="absolute bottom-5 left-2 z-40 bg-background text-muted-foreground"
+          onClick={() =>
+            setDetailFlowId(reading ? flowHighlight?.storyId : undefined)
+          }
+        >
+          {reading ? '关联对象' : '返回简图'}
+        </Button>
+      )}
       {!domainFocus && hud && (
         <div
           data-canvas-control=""
           data-evidence-capture-hide=""
-          className="pointer-events-none absolute inset-x-2 bottom-3 z-40 flex justify-center"
+          className="pointer-events-none absolute inset-x-2 bottom-[18px] z-40 flex justify-center"
         >
           {hud({
             zoom,

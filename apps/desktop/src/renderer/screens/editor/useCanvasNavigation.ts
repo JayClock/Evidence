@@ -50,7 +50,15 @@ export const useCanvasNavigation = (
     closeDelivery,
     closeLedger,
   } = surfaces;
-  const [storyRange, setStoryRange] = useState<CompanionGraphRange>('story');
+  const [rangeChoice, setRangeChoice] = useState<{
+    flowId: string | null;
+    range: CompanionGraphRange;
+  }>();
+  const setStoryRange = useCallback(
+    (range: CompanionGraphRange) =>
+      setRangeChoice({ flowId: selectedFlowId, range }),
+    [selectedFlowId],
+  );
   const focusedContractId = useMemo(() => {
     if (
       selectedScope &&
@@ -109,6 +117,12 @@ export const useCanvasNavigation = (
     currentFlows,
     simulation,
   });
+  const storyRange =
+    rangeChoice?.flowId === selectedFlowId
+      ? rangeChoice.range
+      : flowHighlight && flowHighlight.source !== 'structural'
+        ? 'step'
+        : 'story';
   const [focusRequest, setFocusRequest] = useState<CanvasFocusRequest | null>(
     null,
   );
@@ -150,7 +164,14 @@ export const useCanvasNavigation = (
         state.session.clearSelection();
       setSelectedScope(next?.contextId ?? null);
     },
-    [scopeFor, state.selection, state.session, revealOwners, setSelectedScope],
+    [
+      scopeFor,
+      state.selection,
+      state.session,
+      revealOwners,
+      setSelectedScope,
+      setStoryRange,
+    ],
   );
   // Deletion/undo and selection from inspectors, sensors or MCP must never
   // leave the editor inspecting an invisible, non-interactive object.
@@ -184,7 +205,7 @@ export const useCanvasNavigation = (
         focusElement,
       });
     },
-    [state.session, scope, revealOwners, setSelectedScope],
+    [state.session, scope, revealOwners, setSelectedScope, setStoryRange],
   );
 
   const focusEdge = useCallback(
@@ -197,7 +218,14 @@ export const useCanvasNavigation = (
       tokenRef.current += 1;
       setFocusRequest({ nodeId: edgeId, token: tokenRef.current, aboveAiDock });
     },
-    [revealOwners, scope, setSelectedScope, state.graph, state.session],
+    [
+      revealOwners,
+      scope,
+      setSelectedScope,
+      setStoryRange,
+      state.graph,
+      state.session,
+    ],
   );
 
   const focusInquiry = useCallback(

@@ -11,7 +11,11 @@ import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
-import type { DiagnosticIndex, SensorIssue } from '@evidence/model-core';
+import type {
+  DiagnosticIndex,
+  SensorIssue,
+  StoryScene,
+} from '@evidence/model-core';
 import type { EditorPlayback } from './useEditorPlayback';
 
 export const EditorCanvasStage = ({
@@ -28,6 +32,8 @@ export const EditorCanvasStage = ({
   routeLabels,
   storyLocationAction,
   onGraphStep,
+  readingScene,
+  readingRouteLabel,
   onNavigateGraphStory,
   diagnosticsAvailable,
   onOpenStepDebug,
@@ -45,6 +51,8 @@ export const EditorCanvasStage = ({
   domainFocus?: ReactNode;
   routeLabels?: ReadonlyMap<string, string>;
   storyLocationAction?: ReactNode;
+  readingScene?: StoryScene;
+  readingRouteLabel?: string;
   onGraphStep: (sequence: number | null) => void;
   onNavigateGraphStory: (
     flowId: string,
@@ -65,6 +73,24 @@ export const EditorCanvasStage = ({
     focusedContractId,
   } = navigation;
   const { dock, clearFrame, dispatchIntent, modelActionsBlocked } = modeling;
+  const receipt = readingScene?.documentCard;
+  const submitted = receipt?.submittedFields.filter(
+    (field) =>
+      field.emphasis === 'number' ||
+      (field.unit && typeof field.rawValue === 'number'),
+  );
+  const derived = receipt?.systemFields.find(
+    (field) => field.origin === 'derived',
+  );
+  const fallback = receipt?.submittedFields.find(
+    (field) => field.value && !field.isReference,
+  );
+  const readingSummary = [
+    submitted?.[0]?.value ?? (!derived ? fallback?.value : undefined),
+    derived?.value ?? submitted?.[1]?.value,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const engineering = canvasLens === 'engineering';
   return (
     <div
@@ -154,6 +180,8 @@ export const EditorCanvasStage = ({
           activeFlowStep={surfaces.activeFlowStep}
           previewFlowStep={surfaces.previewFlowStep}
           storyRange={navigation.storyRange}
+          readingSummary={readingSummary || undefined}
+          readingRouteLabel={engineering ? readingRouteLabel : undefined}
           onSelectFlowStep={onGraphStep}
           onPreviewFlowStep={surfaces.setPreviewFlowStep}
           onClearFlow={surfaces.escapeFlow}
@@ -183,7 +211,7 @@ export const EditorCanvasStage = ({
                 <Button
                   size="xs"
                   variant="outline"
-                  className="pointer-events-auto"
+                  className="pointer-events-auto bg-surface/90 text-muted-foreground"
                   onClick={onOpenStepDebug}
                 >
                   查看当前步联调

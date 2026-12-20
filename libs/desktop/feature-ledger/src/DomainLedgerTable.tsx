@@ -30,8 +30,8 @@ const EMPTY_MESSAGES: Record<LedgerCategory, string> = {
   evidence: '当前暂无业务凭证。',
   bound_route: '当前暂无已绑定接口的业务对象。',
 };
-const HEADER_HEIGHT = 40;
-const ROW_HEIGHT = 48;
+const HEADER_HEIGHT = 34;
+const ROW_HEIGHT = 38;
 
 interface DomainLedgerTableProps {
   ledger: ReturnType<typeof useEntityLedger>;
@@ -110,11 +110,25 @@ export const DomainLedgerTable = ({
       <section
         aria-label="业务总台账"
         data-region="domain-ledger"
-        className="flex h-full min-h-0 w-full min-w-0 flex-col gap-4 bg-background px-4 py-6 lg:px-8"
+        className="flex h-full min-h-0 w-full min-w-0 flex-col gap-2.5 bg-surface px-4 pb-4 pt-3"
       >
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <div className="relative shrink-0">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute start-2.5 top-[7px] size-4 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            aria-label="筛选业务对象"
+            placeholder="筛选名称、ID、接口、角色或领域…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="h-[30px] w-full ps-8"
+          />
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
           <div className="min-w-0 max-w-full overflow-x-auto">
-            <TabsList aria-label="台账筛选" className="h-8 rounded-lg">
+            <TabsList aria-label="台账筛选" className="h-[30px] rounded-md">
               {CATEGORY_OPTIONS.map(([value, label]) => (
                 <TabsTrigger
                   key={value}
@@ -126,34 +140,22 @@ export const DomainLedgerTable = ({
               ))}
             </TabsList>
           </div>
-          <label className="flex items-center gap-1.5 text-xs">
+          <label
+            className="ml-auto flex items-center gap-1.5 text-xs"
+            title="ID、英文名、接口、字段与规则"
+          >
             <Checkbox
               checked={showTechnical}
               onCheckedChange={(checked) => setShowTechnical(checked === true)}
             />
-            显示技术列（ID / 英文名 / 接口 / 字段 / 规则）
+            显示技术列
           </label>
-          <div className="relative w-60 max-w-full">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute start-2.5 top-2 size-4 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              size="md"
-              aria-label="筛选业务对象"
-              placeholder="筛选名称、ID、接口、角色或领域…"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className="w-full ps-8"
-            />
-          </div>
         </div>
 
         <TabsContent
           value={category}
           ref={scrollRef}
-          className="min-h-0 flex-1 overflow-auto scroll-pt-10 rounded-lg border border-border bg-surface focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="min-h-0 flex-1 overflow-auto scroll-pt-[34px] rounded-md border border-border bg-surface focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <table
             aria-rowcount={rows.length + 1}
@@ -185,7 +187,7 @@ export const DomainLedgerTable = ({
                       key={header.id}
                       scope="col"
                       className={cn(
-                        'border-b border-border px-4 text-[11px] font-semibold text-muted-foreground',
+                        'border-b border-border px-3 text-[11px] font-semibold text-muted-foreground',
                         header.column.id === 'label' &&
                           'sticky left-0 z-10 bg-background',
                       )}
@@ -229,7 +231,7 @@ export const DomainLedgerTable = ({
                           key={cell.id}
                           scope={isRowHeader ? 'row' : undefined}
                           className={cn(
-                            'truncate border-b border-muted px-4',
+                            'truncate border-b border-muted px-3',
                             isRowHeader &&
                               'sticky left-0 z-10 bg-inherit font-normal',
                             isRowHeader &&

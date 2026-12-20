@@ -966,7 +966,7 @@ const EditorWorkspace = ({
     const target = activeStory?.steps.find(
       (step) => step.sequence === sequence,
     );
-    if (activeStory && target)
+    if (activeStory && target && !story.blockedScenes.has(target.sequence))
       locateGraphStory({
         flowId: activeStory.flowId,
         stepKey: target.ref,
@@ -979,6 +979,12 @@ const EditorWorkspace = ({
     ({ sequence }) => sequence === surfaces.activeFlowStep,
   );
   const graphDebugRoute = graphDebugStep?.routeId;
+  const currentGraphRoute = currentAnalysis?.candidateRoutes.find(
+    ({ id }) => id === graphDebugRoute,
+  );
+  const readingRouteLabel = currentGraphRoute
+    ? `${currentGraphRoute.method.toUpperCase()} ${currentGraphRoute.path}`
+    : undefined;
   const openGraphDebug = (stepRef: string) => {
     const target = graphFlow?.steps.find((step) => step.ref === stepRef);
     const routeId = target?.routeId;
@@ -1962,11 +1968,8 @@ const EditorWorkspace = ({
               ? navigation.changeStoryRange
               : undefined
           }
-          stepIndex={
-            graphStepIndex < 0
-              ? undefined
-              : `${graphStepIndex + 1} / ${graphSteps.length}`
-          }
+          stepCount={graphSteps.length}
+          stepIndex={graphStepIndex < 0 ? undefined : graphStepIndex + 1}
         >
           {(liveModel.error !== null || sensors.error !== null) && (
             <p
@@ -2043,6 +2046,12 @@ const EditorWorkspace = ({
               diagnosticsAvailable={!diagnosticsStale && !sensors.error}
               onRetryLayout={retryLayout}
               onGraphStep={selectGraphStep}
+              readingRouteLabel={readingRouteLabel}
+              readingScene={
+                story.scene?.stepIndex === surfaces.activeFlowStep
+                  ? story.scene
+                  : undefined
+              }
               onOpenStepDebug={
                 !externalConflict && graphDebugStep && graphDebugRoute
                   ? () => openGraphDebug(graphDebugStep.ref)

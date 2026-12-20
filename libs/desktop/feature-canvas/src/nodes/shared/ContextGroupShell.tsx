@@ -22,7 +22,7 @@ export function ContextGroupShell({
   headerExtra?: ReactNode;
   children?: ReactNode;
 }) {
-  const { flowActive, graph, onOpenDomain } = useCanvasInteraction();
+  const { flowActive, graph, onOpenDomain, reading } = useCanvasInteraction();
   const domain =
     !data.outOfScope &&
     graph.getEntity(data.contextId)?.kind === 'domain' &&
@@ -39,15 +39,23 @@ export function ContextGroupShell({
       ].join(' ')}
       style={{
         opacity:
-          data.outOfScope || (flowActive && data.dimmed)
+          (data.outOfScope || (flowActive && data.dimmed)) && !reading
             ? FLOW_HIGHLIGHT_STYLES.dimOpacity
             : undefined,
         pointerEvents: 'none',
-        backgroundColor: paper.fill,
-        borderColor: paper.border,
+        backgroundColor: reading
+          ? 'color-mix(in srgb, var(--color-muted) 54%, transparent)'
+          : paper.fill,
+        borderColor: reading ? 'var(--color-slate-400)' : paper.border,
       }}
     >
-      <div className="absolute inset-x-4 top-2 flex flex-col gap-0.5 text-[11px] font-medium tracking-wide text-secondary-foreground">
+      <div
+        className={
+          reading
+            ? 'absolute inset-x-4 -top-[14px] flex justify-center text-[13px] font-semibold text-secondary-foreground [&>div>span:first-child]:border [&>div>span:first-child]:border-border-strong [&>div>span:first-child]:bg-muted [&>div>span:first-child]:px-5 [&>div>span:first-child]:py-1'
+            : 'absolute inset-x-4 top-2 flex flex-col gap-0.5 text-[11px] font-medium tracking-wide text-secondary-foreground'
+        }
+      >
         <div className="flex items-center gap-2">
           {domain ? (
             <button

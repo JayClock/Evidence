@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { previewDelivery as livePreviewOf } from '@evidence/runtime';
+import { chooseOption } from '@evidence/desktop-testing/select';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 import { projectModelStories } from '@evidence/model-core';
 import { EditorScreen } from './EditorScreen';
@@ -624,16 +625,29 @@ describe('EditorScreen stage navigation', () => {
     await waitFor(() =>
       expect(readingStep()).toHaveAttribute('data-story-step', '1'),
     );
-    await graph.findByRole('radio', { name: '当前步' });
-    fireEvent.click(graph.getByRole('radio', { name: '当前步' }));
-    expect(graph.getByRole('radio', { name: '当前步' })).toBeChecked();
-    expect(graph.getByRole('button', { name: /^交付确认（/ })).toHaveAttribute(
-      'aria-disabled',
-      'true',
+    const range = await graph.findByRole('combobox', { name: '伴随图范围' });
+    expect(range).toHaveTextContent('当前步骤');
+    const next = await graph.findByRole('button', {
+      name: /定位第 2 步：交付请求/,
+    });
+    fireEvent.click(next);
+    await waitFor(() =>
+      expect(readingStep()).toHaveAttribute('data-story-step', '2'),
     );
-    expect(readingStep()).toHaveAttribute('data-story-step', '1');
+    fireEvent.click(
+      await graph.findByRole('button', { name: /定位第 3 步：交付确认/ }),
+    );
+    await waitFor(() =>
+      expect(readingStep()).toHaveAttribute('data-story-step', '3'),
+    );
+    fireEvent.click(
+      await graph.findByRole('button', { name: /定位第 1 步：/ }),
+    );
+    await waitFor(() =>
+      expect(readingStep()).toHaveAttribute('data-story-step', '1'),
+    );
 
-    fireEvent.click(graph.getByRole('radio', { name: '全故事' }));
+    chooseOption(range, '整个故事');
     const request = graph.getByRole('button', { name: /^交付请求（/ });
     fireEvent.keyDown(request, { key: 'Enter' });
     expect(request).toHaveAttribute('aria-pressed', 'true');

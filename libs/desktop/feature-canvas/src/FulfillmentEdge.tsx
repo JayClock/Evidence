@@ -47,6 +47,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     onQuickMutate,
     onDispatchIntent,
     viewMode,
+    reading,
     graph,
   } = useCanvasInteraction();
   const { focusStep, focusedStep } = useCanvasChainPresentation();
@@ -128,8 +129,9 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
   const sideLink = flowOverlay?.participantLink;
   const contextLink = sideLink === 'context_link';
   const progress = flowOverlay?.progressState;
-  const activeSegment = !!flowOverlay && !sideLink && !stepMuted;
-  const route = direction?.reversed ? [...edge.points].reverse() : edge.points;
+  const activeSegment = !reading && !!flowOverlay && !sideLink && !stepMuted;
+  const route =
+    !reading && direction?.reversed ? [...edge.points].reverse() : edge.points;
   const points = route.map((point) => `${point.x},${point.y}`).join(' ');
   const badgePoint = flowOverlay?.badges.length
     ? longestSegmentMidpoint(edge.points)
@@ -149,8 +151,11 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       : viewMode === 'standard' && !data.selected && !hovered
         ? EDGE_STYLES.engineeringStroke
         : EDGE_STYLES.stroke;
-  const stroke =
-    data.selected && !flowActive
+  const stroke = reading
+    ? data.selected
+      ? 'var(--color-primary)'
+      : EDGE_STYLES.engineeringStroke
+    : data.selected && !flowActive
       ? 'var(--color-primary)'
       : sideLink
         ? contextLink
@@ -216,7 +221,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       data-flow-progress={progress}
       data-participant-link={sideLink}
       opacity={
-        reviewChange || (flowActive && data.selected && interactive)
+        reading || reviewChange || (flowActive && data.selected && interactive)
           ? 1
           : opacity
       }
@@ -321,34 +326,40 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         stroke={paintedStroke}
         vectorEffect={flowOverlay ? 'non-scaling-stroke' : undefined}
         strokeWidth={
-          data.selected && !flowActive
-            ? 3.5
-            : sideLink
-              ? 1.5
-              : highlighted || hovered
-                ? EDGE_STYLES.activeWidth
-                : EDGE_STYLES.width
+          reading
+            ? 1.35
+            : data.selected && !flowActive
+              ? 3.5
+              : sideLink
+                ? 1.5
+                : highlighted || hovered
+                  ? EDGE_STYLES.activeWidth
+                  : EDGE_STYLES.width
         }
         strokeDasharray={
-          sideLink
-            ? EDGE_STYLES.dashed
-            : progress === 'blocked'
-              ? FLOW_HIGHLIGHT_STYLES.frozenDash
-              : flowOverlay?.draft ||
-                  (activeVisit?.acceptanceStatus &&
-                    activeVisit.acceptanceStatus !== 'compiled')
-                ? EDGE_STYLES.dashed
-                : activeVisit?.acceptanceStatus === 'compiled'
-                  ? undefined
-                  : progress === 'upcoming'
-                    ? EDGE_STYLES.dashed
-                    : progress === 'completed'
-                      ? undefined
-                      : direction
-                        ? flowStrokeDasharray(direction.role)
-                        : edge.dashed
-                          ? EDGE_STYLES.dashed
-                          : undefined
+          reading
+            ? edge.dashed
+              ? '4 4'
+              : undefined
+            : sideLink
+              ? EDGE_STYLES.dashed
+              : progress === 'blocked'
+                ? FLOW_HIGHLIGHT_STYLES.frozenDash
+                : flowOverlay?.draft ||
+                    (activeVisit?.acceptanceStatus &&
+                      activeVisit.acceptanceStatus !== 'compiled')
+                  ? EDGE_STYLES.dashed
+                  : activeVisit?.acceptanceStatus === 'compiled'
+                    ? undefined
+                    : progress === 'upcoming'
+                      ? EDGE_STYLES.dashed
+                      : progress === 'completed'
+                        ? undefined
+                        : direction
+                          ? flowStrokeDasharray(direction.role)
+                          : edge.dashed
+                            ? EDGE_STYLES.dashed
+                            : undefined
         }
         style={{
           pointerEvents: interactive ? 'stroke' : 'none',
@@ -377,7 +388,29 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       {(flowOverlay || edge.arrow) && (
         <EndArrow points={route} color={paintedStroke} />
       )}
-      {!data.outOfScope && flowOverlay && badgePoint && (
+      {reading && (
+        <text
+          x={
+            edge.dashed
+              ? edge.route.startPoint.x +
+                (edge.route.startPoint.x < 178 ? -12 : 12)
+              : edge.route.startPoint.x < 178
+                ? edge.route.startPoint.x - 16
+                : edge.route.endPoint.x + 16
+          }
+          y={
+            edge.dashed
+              ? midpoint.y - 10
+              : (edge.route.bendPoints[0]?.y ?? midpoint.y) - 5
+          }
+          textAnchor={edge.route.startPoint.x < 178 ? 'end' : 'start'}
+          className="fill-muted-foreground text-[12px] font-medium"
+          style={{ pointerEvents: 'none' }}
+        >
+          {edge.label}
+        </text>
+      )}
+      {!reading && !data.outOfScope && flowOverlay && badgePoint && (
         <EdgeLabelRenderer>
           <div
             className="absolute z-[6]"

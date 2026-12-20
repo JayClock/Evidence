@@ -12,10 +12,12 @@ export const DiagnosticMarkers = ({
   layout,
   scope,
   onOpen,
+  readingReceiptId,
 }: {
   index: DiagnosticIndex;
   layout: DomainGraphLayout;
   scope: ContextScope | null;
+  readingReceiptId?: string;
   onOpen: (issues: DiagnosticStatus['issues']) => void;
 }) => (
   <>
@@ -35,8 +37,11 @@ export const DiagnosticMarkers = ({
       )
         return null;
       const box = node?.worldBox ?? context?.worldBox;
+      const readingReceipt = id === readingReceiptId;
       const point = box
-        ? { x: box.x + box.width - 16, y: box.y + box.height - 10 }
+        ? readingReceipt
+          ? { x: box.x + box.width - 4, y: box.y - 10 }
+          : { x: box.x + box.width - 16, y: box.y + box.height - 10 }
         : edge
           ? pointOnRoute(edge.points, 0.5)
           : null;
@@ -44,7 +49,7 @@ export const DiagnosticMarkers = ({
       const color = diagnosticColor(status.severity);
       return (
         <div key={id} data-diagnostic-for={id} data-severity={status.severity}>
-          {box ? (
+          {box && !readingReceipt ? (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute rounded"
@@ -62,7 +67,7 @@ export const DiagnosticMarkers = ({
             data-canvas-control="diagnostic"
             aria-label={`${id}：${status.severity === 'block' ? '阻塞' : status.severity === 'warn' ? '警告' : '提示'} ${status.issues.length} 项`}
             title={status.issues.map((item) => item.message).join('\n')}
-            className="absolute z-30 rounded-full px-1.5 text-[10px] font-bold text-white shadow"
+            className="absolute z-30 rounded-full px-1.5 text-[10px] whitespace-nowrap font-bold text-white shadow"
             style={{ left: point.x, top: point.y, backgroundColor: color }}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {

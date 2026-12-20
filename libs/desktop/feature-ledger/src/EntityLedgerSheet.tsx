@@ -65,11 +65,23 @@ export function EntityLedgerSheet({
       <DialogContent
         data-workbench-ledger=""
         className="flex h-[min(80vh,720px)] max-w-[min(94vw,var(--spacing-ledger-dialog-max-width))] flex-col"
+        onOpenAutoFocus={(event) => {
+          const search =
+            event.target instanceof HTMLElement
+              ? event.target.querySelector<HTMLInputElement>(
+                  'input[type="search"]',
+                )
+              : null;
+          if (search) {
+            event.preventDefault();
+            search.focus();
+          }
+        }}
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        <div className="border-b border-border px-4 pt-3.5 pb-2 pr-12">
+        <div className="border-b border-border px-4 py-2.5 pr-12">
           <div className="flex items-center justify-between gap-2">
-            <DialogTitle>实体总台账</DialogTitle>
+            <DialogTitle className="text-sm">实体总台账</DialogTitle>
             <Button
               aria-describedby={exportDescriptionId}
               size="xs"

@@ -41,9 +41,20 @@ import {
   selectStoryTool,
 } from '../../../tests/editorScreenFixture';
 
+async function showEntireStory() {
+  const graph = within(
+    screen.getByRole('complementary', { name: '伴随四色图' }),
+  );
+  chooseOption(
+    await graph.findByRole('combobox', { name: '伴随图范围' }),
+    '整个故事',
+  );
+}
+
 async function locateCanvasRequest(
   canvas = within(screen.getByRole('complementary', { name: '伴随四色图' })),
 ) {
+  await showEntireStory();
   fireEvent.click(canvas.getByRole('button', { name: /^交付请求（/ }));
   const action = canvas.getByRole('button', { name: '定位关联故事' });
   if (action.hasAttribute('aria-haspopup')) {
@@ -572,8 +583,8 @@ describe('Editor playback', () => {
     await readyCanvas();
     await selectCanvasFlow();
     await screen.findByRole('heading', { name: '采购履约流' });
-    const request = screen.getByRole('button', { name: /^交付请求（/ });
     await locateCanvasRequest();
+    const request = screen.getByRole('button', { name: /^交付请求（/ });
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     const stage = within(screen.getByRole('region', { name: '业务故事' }));
     await stage.findByRole('region', { name: '字段契约与来源锁' });
@@ -643,6 +654,7 @@ describe('Editor playback', () => {
     await screen.findByRole('article', { name: '业务单据' });
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    await showEntireStory();
     fireEvent.click(screen.getByRole('button', { name: /^临时资料角色（/ }));
     expect(screen.getByRole('group', { name: '对象操作' })).toHaveTextContent(
       '临时资料角色',
@@ -838,7 +850,9 @@ describe('Editor playback', () => {
     expect(
       sandbox.getByRole('region', { name: '后续故事中断' }),
     ).toHaveTextContent('第 3 步 · 交付确认');
-    expect(screen.getByRole('button', { name: '步骤 3' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: '定位第 3 步：交付确认' }),
+    ).toBeDisabled();
     expect(
       screen.getByRole('button', { name: /^交付请求（/ }),
     ).toHaveTextContent('触发违约');

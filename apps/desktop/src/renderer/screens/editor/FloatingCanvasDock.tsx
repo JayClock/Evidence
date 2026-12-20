@@ -14,7 +14,7 @@ export function FloatingCanvasDock({
     <div
       role="group"
       aria-label="画布工具"
-      className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-border bg-surface p-1 shadow-hud [&_svg]:size-3.5"
+      className="pointer-events-auto flex items-center gap-0.5 rounded-[9px] border border-border bg-surface p-[3px] shadow-hud [&_svg]:size-3.5 [&>button]:h-[27px]"
     >
       <Button
         type="button"
@@ -30,7 +30,7 @@ export function FloatingCanvasDock({
         type="button"
         size="xs"
         variant="ghost"
-        className="px-1 tabular-nums"
+        className="min-w-[40px] px-1 text-[12px] tabular-nums"
         onClick={controls.resetZoom}
         aria-label={`当前缩放 ${Math.round(controls.zoom * 100)}%，重置为 100%`}
       >
@@ -46,6 +46,7 @@ export function FloatingCanvasDock({
       >
         <Plus aria-hidden="true" />
       </Button>
+      <span aria-hidden="true" className="mx-1 h-[18px] w-px bg-border" />
       <Button
         type="button"
         size="icon-xs"

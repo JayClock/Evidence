@@ -1,12 +1,13 @@
 import type { ReactNode, RefObject } from 'react';
-import { Table2, X } from 'lucide-react';
+import { Network, X } from 'lucide-react';
 import {
   Button,
-  KbdChord,
-  ToggleGroup,
-  ToggleGroupItem,
+  CATEGORY_TOKENS,
+  SelectField,
+  SelectItem,
 } from '@evidence/desktop-ui-kit';
-import { CHORDS } from '../../state/commandRegistry';
+
+const LEGEND = ['context', 'participant', 'role', 'evidence'] as const;
 
 export type CompanionGraphRange = 'step' | 'story';
 
@@ -18,6 +19,7 @@ export function CompanionGraphPane({
   range,
   onRangeChange,
   stepIndex,
+  stepCount,
   onClose,
   contentRef,
   onOpenLedger,
@@ -29,7 +31,8 @@ export function CompanionGraphPane({
   closeOverlay?: ReactNode;
   range: CompanionGraphRange;
   onRangeChange?: (range: CompanionGraphRange) => void;
-  stepIndex?: string;
+  stepIndex?: number;
+  stepCount: number;
   onClose: () => void;
   contentRef: RefObject<HTMLDivElement | null>;
   onOpenLedger: () => void;
@@ -53,20 +56,24 @@ export function CompanionGraphPane({
         ref={contentRef}
         className="pointer-events-auto absolute inset-y-0 right-0 flex min-h-0 flex-col border-l border-border bg-background"
       >
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-2.5 py-1 text-xs text-muted-foreground">
-          <span className="truncate">伴随四色图</span>
-          <div className="flex shrink-0 items-center gap-1">
+        <div className="flex h-[54px] shrink-0 items-center justify-between gap-2 border-b border-border bg-surface pl-5 pr-4">
+          <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+            <Network
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground"
+            />
+            <span className="truncate">伴随四色图</span>
+          </h2>
+          <div className="flex shrink-0 items-center gap-2">
             <Button
               size="xs"
-              variant="outline"
+              variant="ghost"
               aria-haspopup="dialog"
               onClick={onOpenLedger}
-              title="打开实体总台账"
+              title="实体总台账 · ⌘/Ctrl 1"
+              className="text-primary"
             >
-              <Table2 aria-hidden="true" /> 台账{' '}
-              <span aria-hidden="true">
-                <KbdChord chord={CHORDS.ledger} />
-              </span>
+              台账
             </Button>
             {closeOverlay || (
               <Button
@@ -74,42 +81,60 @@ export function CompanionGraphPane({
                 variant="ghost"
                 aria-label="关闭伴随图"
                 onClick={onClose}
+                className="text-muted-foreground"
               >
                 <X aria-hidden="true" />
               </Button>
             )}
           </div>
         </div>
-        {onRangeChange && (
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-2.5 py-1">
-            <ToggleGroup
-              type="single"
-              segmented
-              aria-label="伴随图范围"
-              value={range}
-              onValueChange={(value) => {
-                if (value === 'step' || value === 'story') onRangeChange(value);
-              }}
-            >
-              <ToggleGroupItem
-                value="step"
-                disabled={!stepIndex}
-                className="h-6 px-2 text-xs"
+        <div className="relative flex min-h-0 flex-1 flex-col bg-background">
+          {onRangeChange && (
+            <div className="flex shrink-0 items-center justify-between gap-2 bg-[radial-gradient(circle,var(--color-border-strong)_0.75px,transparent_0.95px)] bg-size-[16px_16px] px-[18px] pb-1 pt-4">
+              <SelectField
+                aria-label="伴随图范围"
+                value={range}
+                onValueChange={(value) => {
+                  if (value === 'step' || value === 'story')
+                    onRangeChange(value);
+                }}
+                className="h-[30px] rounded-md shadow-xs"
               >
-                当前步
-              </ToggleGroupItem>
-              <ToggleGroupItem value="story" className="h-6 px-2 text-xs">
-                全故事
-              </ToggleGroupItem>
-            </ToggleGroup>
-            {stepIndex && (
+                <SelectItem value="step" disabled={stepIndex === undefined}>
+                  当前步骤
+                </SelectItem>
+                <SelectItem value="story">整个故事</SelectItem>
+              </SelectField>
               <span className="text-xs tabular-nums text-muted-foreground">
-                {stepIndex}
+                {range === 'step' && stepIndex !== undefined
+                  ? `第 ${stepIndex} / ${stepCount} 步`
+                  : `共 ${stepCount} 步`}
               </span>
-            )}
-          </div>
-        )}
-        <div className="relative min-h-0 flex-1">{children}</div>
+            </div>
+          )}
+          <div className="relative min-h-0 flex-1">{children}</div>
+        </div>
+        <div
+          aria-label="四色图图例"
+          className="flex min-h-[53px] shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1.5 border-t border-border bg-surface px-2 py-2 text-[11px] text-muted-foreground"
+        >
+          {LEGEND.map((category) => {
+            const { label, stroke, businessFill } = CATEGORY_TOKENS[category];
+            return (
+              <span
+                key={label}
+                className="inline-flex items-center gap-[5px] whitespace-nowrap"
+              >
+                <span
+                  aria-hidden="true"
+                  className="size-[9px] rounded-[3px] border"
+                  style={{ borderColor: stroke, backgroundColor: businessFill }}
+                />
+                {label}
+              </span>
+            );
+          })}
+        </div>
       </div>
     </aside>
   );
