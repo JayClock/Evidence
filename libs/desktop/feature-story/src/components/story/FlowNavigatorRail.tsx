@@ -9,6 +9,7 @@ import type {
   StoryLocationRequest,
 } from '../../model/storyLocation';
 import type { TriageItem } from '../../model/triageItems';
+import type { SupportingService } from '../../model/supportingStorySources';
 import {
   buildStoryFlowGroups,
   storyActKeyOf,
@@ -74,6 +75,11 @@ type FlowNavigatorRailProps = {
   contextLabels?: ReadonlyMap<string, string>;
   contextKinds?: ReadonlyMap<string, ContextKind>;
   domainStories?: readonly AggregateStory[];
+  supportingServices?: readonly SupportingService[];
+  onOpenSupportingCredential?: (
+    serviceId: string,
+    credentialId: string,
+  ) => void;
   readStories?: readonly { id: string; title: string }[];
   onOpenWhatIf?: () => void;
   onAskStep?: () => void;
@@ -478,6 +484,8 @@ export function FlowNavigatorRail({
   activeDomainRef,
   activeDomainStoryId,
   onOpenDomain,
+  supportingServices = [],
+  onOpenSupportingCredential,
   terminalWorkObjectRefs,
   triageItems = [],
   triageControls,
@@ -573,6 +581,10 @@ export function FlowNavigatorRail({
         ]
       : [],
   );
+  const visibleServices =
+    browseFilter === 'all' && onOpenSupportingCredential
+      ? supportingServices
+      : [];
   const groups = useMemo(() => buildStoryFlowGroups(stories), [stories]);
   const countsByFlow = useMemo(() => {
     const counts = new Map<string, Coverage>();
@@ -1157,48 +1169,91 @@ export function FlowNavigatorRail({
               ))}
             </section>
           )}
-          {onOpenDomain && supportingDomains.length > 0 && (
+          {((onOpenDomain && supportingDomains.length > 0) ||
+            visibleServices.length > 0) && (
             <section data-no-motion={filtered || undefined} aria-label="支撑域">
               <h3 className={headingClass}>支撑域</h3>
-              {supportingDomains.map(({ id, label, stories }) => (
-                <div key={id}>
-                  <button
-                    type="button"
-                    className={cn(rowClass, 'aria-pressed:bg-accent')}
-                    aria-pressed={activeDomainRef === id}
-                    onClick={() => {
-                      setReopened(id);
-                      onOpenDomain(id);
-                    }}
-                  >
-                    {label}
-                  </button>
-                  <DisclosureContent
-                    instant={filtered}
-                    open={
-                      stories.length > 0 &&
-                      (reopened === id ||
-                        disclosure?.expanded === true ||
-                        (disclosure?.expanded !== false &&
-                          activeDomainRef === id))
-                    }
-                  >
-                    <div className="ms-2 border-s border-border ps-1">
-                      {stories.map((story) => (
-                        <button
-                          key={story.id}
-                          type="button"
-                          className={cn(rowClass, 'aria-pressed:bg-accent')}
-                          aria-pressed={activeDomainStoryId === story.id}
-                          onClick={() => onOpenDomain(id, story.id)}
-                        >
-                          {story.title}
-                        </button>
-                      ))}
-                    </div>
-                  </DisclosureContent>
-                </div>
-              ))}
+              {onOpenDomain &&
+                supportingDomains.map(({ id, label, stories }) => (
+                  <div key={id}>
+                    <button
+                      type="button"
+                      className={cn(rowClass, 'aria-pressed:bg-accent')}
+                      aria-pressed={activeDomainRef === id}
+                      onClick={() => {
+                        setReopened(id);
+                        onOpenDomain(id);
+                      }}
+                    >
+                      {label}
+                    </button>
+                    <DisclosureContent
+                      instant={filtered}
+                      open={
+                        stories.length > 0 &&
+                        (reopened === id ||
+                          disclosure?.expanded === true ||
+                          (disclosure?.expanded !== false &&
+                            activeDomainRef === id))
+                      }
+                    >
+                      <div className="ms-2 border-s border-border ps-1">
+                        {stories.map((story) => (
+                          <button
+                            key={story.id}
+                            type="button"
+                            className={cn(rowClass, 'aria-pressed:bg-accent')}
+                            aria-pressed={activeDomainStoryId === story.id}
+                            onClick={() => onOpenDomain(id, story.id)}
+                          >
+                            {story.title}
+                          </button>
+                        ))}
+                      </div>
+                    </DisclosureContent>
+                  </div>
+                ))}
+              {visibleServices.map(({ id, label, credentials }) => {
+                const open =
+                  contextOverrides.get(id) ?? disclosure?.expanded === true;
+                return (
+                  <div key={id}>
+                    <button
+                      type="button"
+                      className={cn(rowClass, 'flex items-center gap-2')}
+                      aria-expanded={open}
+                      onClick={() =>
+                        setContextOverrides((current) =>
+                          new Map(current).set(id, !open),
+                        )
+                      }
+                    >
+                      <ChevronRight
+                        aria-hidden="true"
+                        className={cn(chevronClass, open && 'rotate-90')}
+                      />
+                      {label}
+                    </button>
+                    <DisclosureContent open={open} instant={filtered}>
+                      <div className="ms-2 border-s border-border ps-1">
+                        {credentials.map((credential) => (
+                          <button
+                            key={credential.id}
+                            type="button"
+                            className={rowClass}
+                            aria-haspopup="dialog"
+                            onClick={() =>
+                              onOpenSupportingCredential?.(id, credential.id)
+                            }
+                          >
+                            {credential.label}
+                          </button>
+                        ))}
+                      </div>
+                    </DisclosureContent>
+                  </div>
+                );
+              })}
             </section>
           )}
           {visibleReads.length > 0 && (
@@ -1227,7 +1282,8 @@ export function FlowNavigatorRail({
             !visibleJourneys.length &&
             !visibleStructural.length &&
             !visibleReads.length &&
-            !supportingDomains.length && (
+            !supportingDomains.length &&
+            !visibleServices.length && (
               <Empty>
                 <EmptyTitle role="status">
                   {hasFlows ? '没有匹配的业务流' : '暂无业务流'}

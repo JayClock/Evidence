@@ -285,6 +285,115 @@ describe('EditorScreen stage navigation', () => {
     );
   });
 
+  it('opens the exact procurement verification fields from support, search, and quick commands', async () => {
+    const { document } = await loadStoryLensScenario('normal');
+    const api = readyProject(document);
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await screen.findByRole('heading', { name: '直接签约' });
+    const rail = within(screen.getByRole('complementary', { name: '业务流' }));
+    const supporting = within(rail.getByRole('region', { name: '支撑域' }));
+    const expectField = async (name: string, sequence: string) => {
+      const review = await screen.findByRole('region', { name: '业务故事' });
+      expect(
+        within(review).getByRole('heading', { name: '直接签约' }),
+      ).toBeVisible();
+      const field = () =>
+        review.querySelector(
+          '[data-story-field="' + name + '"][aria-current="true"]',
+        );
+      await waitFor(() => expect(field()).toHaveFocus());
+      expect(field()?.closest('[data-story-step]')).toHaveAttribute(
+        'data-story-step',
+        sequence,
+      );
+    };
+
+    const payment = supporting.getByRole('button', { name: '快捷支付渠道' });
+    expect(payment).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(payment);
+    const proof = supporting.getByRole('button', {
+      name: '支付凭证',
+    });
+    proof.focus();
+    fireEvent.click(proof);
+    const paymentDialog = await screen.findByRole('dialog', {
+      name: '快捷支付渠道 · 支付凭证',
+    });
+    fireEvent.click(
+      within(paymentDialog).getByRole('button', { name: '关闭' }),
+    );
+    await waitFor(() => expect(proof).toHaveFocus());
+    fireEvent.click(proof);
+    const paymentSources = within(
+      await screen.findByRole('dialog', { name: '快捷支付渠道 · 支付凭证' }),
+    );
+    expect(paymentSources.getByText(/模型只关联了凭证/)).toBeVisible();
+    expect(
+      paymentSources.getByRole('button', {
+        name: /经询价报价签约.*渠道支付凭证编号.*候选字段/,
+      }),
+    ).toBeVisible();
+    fireEvent.click(
+      paymentSources.getByRole('button', {
+        name: /直接签约.*第 3 步.*渠道支付凭证编号.*候选字段/,
+      }),
+    );
+    await expectField('payment_proof_id', '3');
+
+    const search = rail.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: '仓储履约服务' } });
+    const warehouse = within(
+      await rail.findByRole('region', { name: '支撑域 · 仓储履约服务' }),
+    );
+    fireEvent.click(
+      warehouse.getByRole('button', {
+        name: /直接签约.*第 5 步.*仓储发货单编号.*候选字段/,
+      }),
+    );
+    await expectField('dispatch_note_id', '5');
+
+    fireEvent.click(screen.getByRole('button', { name: '打开快速命令' }));
+    const command = await screen.findByLabelText('搜索命令或业务对象');
+    fireEvent.change(command, { target: { value: '电子发票' } });
+    fireEvent.click(
+      await screen.findByRole('option', {
+        name: /直接签约.*第 7 步.*电子发票号码.*税务开票服务/,
+      }),
+    );
+    await expectField('invoice_number', '7');
+    expect(api.calls.persistence).toHaveLength(0);
+    expect(api.calls.prompt).toHaveLength(0);
+  });
+
+  it('keeps a credential with no observed fields searchable as a read-only preview', async () => {
+    const { document } = await loadStoryLensScenario('normal');
+    for (const story of document.stories) {
+      for (const step of story.steps) delete step.values.payment_proof_id;
+    }
+    const api = readyProject(document);
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await screen.findByRole('heading', { name: '直接签约' });
+    const rail = within(screen.getByRole('complementary', { name: '业务流' }));
+    fireEvent.change(rail.getByRole('searchbox'), {
+      target: { value: '支付凭证' },
+    });
+    fireEvent.click(
+      await rail.findByRole('button', {
+        name: /快捷支付渠道 · 支付凭证.*只读/,
+      }),
+    );
+    const preview = within(
+      await screen.findByRole('dialog', { name: '快捷支付渠道 · 支付凭证' }),
+    );
+    expect(preview.getByText('暂无可定位的故事字段。')).toBeVisible();
+    expect(preview.getAllByRole('button')).toHaveLength(1);
+    fireEvent.click(preview.getByRole('button', { name: '关闭' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '直接签约' }),
+    ).toBeVisible();
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
   it('N4 prioritizes assumptions and opens the remaining dispute in its own flow', async () => {
     const model = createDesktopStoryFixture();
     const primary = model.stories[0]!;

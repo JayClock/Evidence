@@ -45,6 +45,8 @@ import { CommandPalette } from '../components/command/CommandPalette';
 import { EntityLedgerSheet } from '@evidence/desktop-feature-ledger';
 import {
   DomainBoundaryZoomView,
+  SupportingSourceDialog,
+  supportingStorySources,
   StoryVariationComparison,
   StoryToolsMenu,
   FlowNavigatorRail,
@@ -200,6 +202,10 @@ const EditorWorkspace = ({
   };
   const [triageFilter, setTriageFilter] = useState<TriageFilter>('all');
   const [reviewList, setReviewList] = useState<{ flowId?: string }>();
+  const [supportSource, setSupportSource] = useState<{
+    serviceId: string;
+    credentialId: string;
+  }>();
   const openTriageInbox = () => setReviewList({});
   const [discussionJump, setDiscussionJump] = useState<{
     item: TriageItem;
@@ -752,6 +758,22 @@ const EditorWorkspace = ({
       acceptance: artifacts?.acceptance,
       flows: playback.localFlows,
     });
+  const supportingServices = useMemo(
+    () => supportingStorySources(state.graph, playback.localFlows),
+    [state.graph, playback.localFlows],
+  );
+  const supportService = supportingServices.find(
+    ({ id }) => id === supportSource?.serviceId,
+  );
+  const supportCredential = supportService?.credentials.find(
+    ({ id }) => id === supportSource?.credentialId,
+  );
+  useLayoutEffect(() => {
+    if (supportSource && !supportCredential) {
+      setSupportSource(undefined);
+      setAnnouncement('原凭证来源已变化，已返回工作区。');
+    }
+  }, [supportSource, supportCredential]);
   const storySearchIndex = useMemo(() => {
     const readRoutes = new Map(
       currentAnalysis?.candidateRoutes
@@ -773,6 +795,7 @@ const EditorWorkspace = ({
       supporting: state.document.domainStories?.filter(
         ({ contextRef }) => contextKinds.get(contextRef) === 'domain',
       ),
+      supportingServices,
       reads: state.document.readStories.map((read) => {
         const routeIds = new Set(
           read.steps.map(({ id }) =>
@@ -821,6 +844,7 @@ const EditorWorkspace = ({
     inbox,
     contextLabels,
     contextKinds,
+    supportingServices,
     state.document.domainStories,
     state.document.readStories,
   ]);
@@ -838,6 +862,11 @@ const EditorWorkspace = ({
         showLocatedStory();
     } else if (destination.kind === 'read') {
       openReadStory(destination.id, destination.routeId);
+    } else if (destination.kind === 'support') {
+      setSupportSource({
+        serviceId: destination.serviceId,
+        credentialId: destination.credentialId,
+      });
     } else {
       surfaces.openDomain(destination.id, destination.storyId);
       showLocatedStory();
@@ -1479,6 +1508,10 @@ ${intent.prompt}`,
               contextLabels={contextLabels}
               contextKinds={contextKinds}
               domainStories={state.document.domainStories}
+              supportingServices={supportingServices}
+              onOpenSupportingCredential={(serviceId, credentialId) =>
+                setSupportSource({ serviceId, credentialId })
+              }
               readStories={state.document.readStories}
               onOpenReadStory={openReadStory}
               onOpenWhatIf={openWhatIf}
@@ -1804,6 +1837,7 @@ ${intent.prompt}`,
                 !!domain ||
                 !!comparison ||
                 !!reviewList ||
+                !!supportCredential ||
                 commentListOpen ||
                 !!activeOverlay ||
                 isDeliveryOpen ||
@@ -2737,6 +2771,25 @@ ${intent.prompt}`,
         {announcement}
       </span>
       <Toaster />
+      {supportService && supportCredential && (
+        <SupportingSourceDialog
+          key={JSON.stringify([supportService.id, supportCredential.id])}
+          title={supportService.label + ' · ' + supportCredential.label}
+          credential={supportCredential}
+          onClose={() => setSupportSource(undefined)}
+          onLocate={({ flowId, stepRef, fieldName }) => {
+            const located = playback.locate({
+              flowId,
+              stepKey: stepRef,
+              fieldName,
+              source: 'receipt',
+              viaLabel: supportService.label + ' · ' + supportCredential.label,
+            });
+            if (located) showLocatedStory();
+            return located;
+          }}
+        />
+      )}
       {reviewList && (
         <StoryReviewList
           title={reviewList.flowId ? '本故事审阅清单' : '审阅收件箱'}

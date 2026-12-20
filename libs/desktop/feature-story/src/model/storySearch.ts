@@ -7,6 +7,7 @@ import {
 import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
 import type { StoryLocation } from './storyLocation';
 import type { TriageItem } from './triageItems';
+import type { SupportingService } from './supportingStorySources';
 
 export type StorySearchFilter =
   | 'all'
@@ -36,6 +37,7 @@ export interface StorySearchResult {
   destination:
     | { kind: 'flow'; location: Omit<StoryLocation, 'source'> }
     | { kind: 'read'; id: string; routeId?: string }
+    | { kind: 'support'; serviceId: string; credentialId: string }
     | { kind: 'domain'; id: string; storyId?: string };
 }
 
@@ -49,6 +51,7 @@ export function buildStorySearchIndex({
   inbox,
   contexts,
   supporting,
+  supportingServices = [],
   reads,
 }: {
   flows: readonly FlowScenarioTrace[];
@@ -77,6 +80,7 @@ export function buildStorySearchIndex({
   inbox: readonly TriageItem[];
   contexts: ReadonlyMap<string, string>;
   supporting?: readonly { id: string; contextRef: string; title: string }[];
+  supportingServices?: readonly SupportingService[];
   reads?: readonly {
     id: string;
     title: string;
@@ -313,6 +317,58 @@ export function buildStorySearchIndex({
         terms: [story.id, story.title, label],
         destination: { kind: 'domain', id, storyId: story.id },
       });
+  }
+  for (const service of supportingServices) {
+    for (const credential of service.credentials) {
+      const viaLabel = service.label + ' · ' + credential.label;
+      const terms = [
+        '支撑域',
+        '凭证来源',
+        viaLabel,
+        service.label,
+        credential.label,
+        ...service.terms,
+        ...credential.terms,
+      ];
+      const id = ['support', service.id, credential.id];
+      const group = {
+        group: '支撑域 · ' + service.label,
+        groupId: JSON.stringify(['support', service.id]),
+      };
+      rows.push({
+        ...group,
+        id: JSON.stringify(id),
+        type: 'all',
+        label: viaLabel,
+        detail: '凭证来源 · 只读',
+        terms,
+        destination: {
+          kind: 'support',
+          serviceId: service.id,
+          credentialId: credential.id,
+        },
+      });
+      for (const target of credential.targets) {
+        const { flowId, stepRef, fieldName, fieldLabel, label, candidate } =
+          target;
+        const step = stepsByLocation.get(JSON.stringify([flowId, stepRef]));
+        if (!step) continue;
+        rows.push({
+          ...group,
+          id: JSON.stringify([...id, flowId, stepRef, fieldName]),
+          type: step.type,
+          breach: step.breach,
+          label,
+          detail: viaLabel + (candidate ? ' · 候选字段' : ''),
+          terms: [label, fieldLabel, fieldName, ...terms],
+          fieldTerms: [fieldLabel, fieldName],
+          destination: {
+            kind: 'flow',
+            location: { flowId, stepKey: stepRef, fieldName, viaLabel },
+          },
+        });
+      }
+    }
   }
   for (const { id, title, terms, routes: readRoutes } of reads ?? []) {
     const story: StorySearchResult = {

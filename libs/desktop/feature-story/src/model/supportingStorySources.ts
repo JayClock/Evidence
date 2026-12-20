@@ -1,5 +1,6 @@
 import type { DomainGraph, FlowScenarioTrace } from '@evidence/model-core';
 import {
+  canonicalStepRef,
   isEvidenceEntity,
   isRoleEntity,
   validateAttributeSource,
@@ -37,6 +38,13 @@ export function supportingStorySources(
     graph.entities().map((entity) => [entity.id, entity]),
   );
   const relationships = graph.relationships();
+  const authoredValues = new Map(
+    graph.document.stories.flatMap((story) =>
+      story.steps.map(
+        (step) => [canonicalStepRef(story.id, step.id), step.values] as const,
+      ),
+    ),
+  );
   const referenceIds = (id: string) =>
     new Set([
       ...graph
@@ -138,9 +146,12 @@ export function supportingStorySources(
             .map((field) => target(entry, field, false));
         if (!linked) return [];
         // A document relationship alone leaves field provenance unspecified.
+        const values = authoredValues.get(entry.step.ref);
+        if (!values) return [];
         return fields
           .filter(
-            ({ source, derivedByRuleRef }) => !source && !derivedByRuleRef,
+            ({ name, source, derivedByRuleRef }) =>
+              Object.hasOwn(values, name) && !source && !derivedByRuleRef,
           )
           .map((field) => target(entry, field, true));
       });

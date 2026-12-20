@@ -1,9 +1,8 @@
 export { useStoryPlayback } from './state/useStoryPlayback';
 export { disputeStepIn } from './state/disputeStepIn';
-export {
-  DomainBoundaryZoomView,
-  type DomainStorySource,
-} from './components/story/DomainBoundaryZoomView';
+export { DomainBoundaryZoomView } from './components/story/DomainBoundaryZoomView';
+export type { DomainStorySource } from './components/story/StorySourceList';
+export { SupportingSourceDialog } from './components/story/SupportingSourceDialog';
 export { FlowNavigatorRail } from './components/story/FlowNavigatorRail';
 export type { StoryEngineeringNavigation } from './components/story/StoryScriptView';
 export { StoryReviewStage } from './components/story/StoryReviewStage';

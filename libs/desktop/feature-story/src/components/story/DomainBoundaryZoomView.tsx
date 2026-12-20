@@ -1,6 +1,7 @@
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { StepEngineeringXRay } from './StepEngineeringXRay';
+import { StorySourceList, type DomainStorySource } from './StorySourceList';
 import type { BoundaryIndependence, DomainGraph } from '@evidence/model-core';
 import type { AggregateStory, DomainStoryStep } from '@evidence/schema';
 import {
@@ -20,13 +21,6 @@ const operationLabels = {
   replace: '替换',
   delete: '删除',
 };
-
-export interface DomainStorySource {
-  flowId: string;
-  stepRef: string;
-  label: string;
-  fieldName?: string;
-}
 
 export function DomainBoundaryZoomView({
   title,
@@ -234,21 +228,7 @@ export function DomainBoundaryZoomView({
             className="flex flex-col items-start gap-1"
           >
             <h2 className="font-semibold">可追溯步骤</h2>
-            {sources.map((source) => (
-              <Button
-                key={JSON.stringify([
-                  source.flowId,
-                  source.stepRef,
-                  source.fieldName,
-                ])}
-                size="xs"
-                variant="outline"
-                className="h-auto max-w-full whitespace-normal"
-                onClick={() => onOpenSource(source)}
-              >
-                {source.label}
-              </Button>
-            ))}
+            <StorySourceList sources={sources} onOpenSource={onOpenSource} />
           </section>
         )}
         {!stories.length && (
