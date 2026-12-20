@@ -28,6 +28,10 @@ Open a story in the left rail. Journeys group steps by act. Select a receipt val
 
 Press `Cmd/Ctrl+L` and use **选择讨论对象** to switch between the current receipt, a field, a pending assumption or a dispute. Switching subjects invalidates the previous proposal. Use **最近对话** to return to the original step and resume its draft. Unsent drafts last only for the current workspace session.
 
+To trace a value, choose **查看字段来源** or turn on **只读提问** and ask your own question. When Evidence can verify a cited receipt or field against the current revision, select the citation to jump to that step. You can also open the contract (**查看契约**) or delivery checks (**交付检查**) from the answer.
+
+Use **编辑问题** to revise a question, then send it again when ready. Choose **恢复原草稿** to retrieve any text you had typed before editing. If the system blocks clipboard access, copy the selected answer manually.
+
 ## Review assumptions before release
 
 Open an assumption from the inbox. Choose **沿用当前口径** to accept it locally. To change the terms, choose **补充意图** and describe the conditions. Check the assistant’s proposal and example values before confirming a revision. If a condition is unclear, continue the discussion. You can stop or reject the proposal.
