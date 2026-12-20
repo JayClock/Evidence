@@ -112,6 +112,7 @@ interface CanvasViewportProps {
   focusedContractId?: string;
   domainFocus?: ReactNode;
   onOpenDomain?: (id: string) => void;
+  onViewConcept?: CanvasInteraction['onViewConcept'];
   onFoldContext?: (id: string, collapsed: boolean) => void;
   layout: DomainGraphLayout;
   document: DomainModelDocument;
@@ -278,6 +279,7 @@ const CanvasSurface = ({
   focusedContractId,
   onFoldContext,
   onOpenDomain,
+  onViewConcept,
   domainFocus,
   onQuickMutate,
   routeLabels,
@@ -1101,6 +1103,7 @@ const CanvasSurface = ({
       edgeOrigins: projection?.edgeOrigins,
       focusedContractId,
       onOpenDomain,
+      onViewConcept,
       onFoldContext: onFoldContext && foldAtButton,
       onQuickMutate,
       onDispatchIntent,
@@ -1129,6 +1132,7 @@ const CanvasSurface = ({
       projection,
       focusedContractId,
       onOpenDomain,
+      onViewConcept,
       onFoldContext,
       foldAtButton,
       onQuickMutate,

@@ -38,6 +38,7 @@ export interface CanvasInteraction {
   placeholders?: CollapsedContextProjection['placeholders'];
   edgeOrigins?: CollapsedContextProjection['edgeOrigins'];
   onOpenDomain?: (id: string) => void;
+  onViewConcept?: (entityId?: string) => void;
   onFoldContext?: (contextId: string, collapsed: boolean) => void;
   onSelectNode: (nodeId: string, additive: boolean) => void;
   onSelectEdge: (edgeId: string) => void;

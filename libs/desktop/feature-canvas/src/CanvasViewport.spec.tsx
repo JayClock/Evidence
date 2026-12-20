@@ -1687,6 +1687,50 @@ describe('CanvasViewport', () => {
     );
   });
 
+  it('opens the clicked object or boundary definition while retaining selection', async () => {
+    const onViewConcept = vi.fn();
+    const { container, onSelect, onClearSelection } = setup({ onViewConcept });
+    const selectedId = '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a';
+    const selected = container.querySelector(`[data-node-id="${selectedId}"]`)!;
+    fireEvent.click(selected);
+    onSelect.mockClear();
+    const object = layout.nodes.find(({ nodeId }) => nodeId !== selectedId)!;
+    const boundary = layout.contextGroups.find(
+      ({ nodeType }) => nodeType === 'context.contract',
+    )!;
+    const entries = [
+      ['data-node-id', object.nodeId],
+      ['data-context-id', boundary.contextId],
+    ] as const;
+
+    for (const [attr, id] of entries) {
+      fireEvent.contextMenu(container.querySelector(`[${attr}="${id}"]`)!);
+      fireEvent.click(
+        await screen.findByRole('menuitem', { name: '查看概念词典' }),
+      );
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    }
+
+    expect(onViewConcept.mock.calls).toEqual([
+      [object.nodeId],
+      [boundary.contextId],
+    ]);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onClearSelection).not.toHaveBeenCalled();
+    expect(selected).toHaveAttribute('aria-pressed', 'true');
+
+    const boundaryPaper = container.querySelector(
+      `[data-context-id="${boundary.contextId}"]`,
+    )!;
+    fireEvent.click(
+      within(boundaryPaper as HTMLElement).getByRole('button', {
+        name: boundary.entity.label,
+      }),
+    );
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(boundary.contextId);
+    expect(onClearSelection).not.toHaveBeenCalled();
+  });
+
   it('selects only the activated card and clears selection on empty paper', () => {
     const { container, onSelect, onClearSelection } = setup();
     const card = container.querySelector(

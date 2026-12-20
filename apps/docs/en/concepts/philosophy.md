@@ -61,7 +61,7 @@ Making AI-assisted modeling reliable requires both unambiguous context and rever
 - **Typed Model Operators**: AI never edits `.evidence/model/*.json` files as raw text. Every write goes through typed domain operators (such as `upsert_entities`, `upsert_relationships`, `roleify_and_invert_dependency`).
 - **Atomic Keep / Revert Gate**:
   - Each AI turn commits an atomic `PatchTransaction` in the Electron main process;
-  - While a turn is pending review, manual edits pause so human and AI state never interleave;
+  - While a turn is pending review, manual editing, the Glossary and the Delivery Center pause.
   - Applied AI turns are recorded as single undoable entries. Restore a previous version from the checkpoint timeline.
 
 **Why a Deterministic Harness Instead of Prompt Rules Alone?** Prompt-only warnings such as "do not corrupt JSON" or "remember to validate after edits" still drift over long conversations or untrusted material. Evidence moves those guarantees into code: Pi sessions disable built-in shell/filesystem tools (`noTools: 'builtin'`) and workspace skill/context discovery (`noSkills` / `noContextFiles`), funnel every write through `.strict()` Zod-validated operators, verify changes with in-process native sensors, and feed checkpoint rollback and overwrite signals back into offline Promptfoo regression and ablation suites—see [Agent Harness & Self-Evolution Loop](/en/architecture/agent-harness).

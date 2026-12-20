@@ -11,8 +11,9 @@ import type { EvidenceSettingsApi } from '@evidence/desktop-contracts/settings';
 
 const surfaceSelectors = {
   chain: '[data-workbench-chain-debug]',
-  ledger: '[data-workbench-ledger]',
+  glossary: '[data-workbench-glossary]',
   delivery: '[data-workbench-delivery]',
+  comparison: '[data-workbench-comparison]',
 };
 
 type DomainStage = {
@@ -52,12 +53,12 @@ export const useEditorSurfaces = (
   const { showReview, showEngineering, closeDelivery } = lens;
   const [chainDebugOpen, setChainDebugOpen] = useState(false);
   const [chainSessionOpen, setChainSessionOpen] = useState(false);
-  const [ledgerOpen, setLedgerOpen] = useState(false);
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
   const origins = useRef<
     Partial<Record<keyof typeof surfaceSelectors, HTMLElement>>
   >({});
   const modalSuccessor = useRef<{
-    surface: 'delivery' | 'ledger';
+    surface: 'delivery' | 'glossary' | 'comparison';
     run: () => void;
   }>(undefined);
   const restoring = useRef(true);
@@ -88,6 +89,11 @@ export const useEditorSurfaces = (
       return;
     const successor = modalSuccessor.current;
     if (successor?.surface === surface) modalSuccessor.current = undefined;
+    if (surface === 'comparison') {
+      if (successor?.surface === surface && workspaceRef.current)
+        successor.run();
+      return;
+    }
     const origin = origins.current[surface];
     if (successor?.surface !== surface) delete origins.current[surface];
     const fallbackSelector =
@@ -165,25 +171,25 @@ export const useEditorSurfaces = (
       }
       restoring.current = true;
       closeDelivery();
-      setLedgerOpen(false);
+      setGlossaryOpen(false);
       showEngineering();
       if (mode === 'execute') setChainSessionOpen(true);
       setChainDebugOpen(true);
     },
     [chainDebugOpen, closeDelivery, rememberFocus, showEngineering],
   );
-  const restoreLedger = useCallback(() => {
+  const restoreGlossary = useCallback(() => {
     closeDelivery();
-    setLedgerOpen(true);
+    setGlossaryOpen(true);
   }, [closeDelivery]);
-  const openLedger = useCallback(() => {
-    rememberFocus('ledger');
-    restoreLedger();
-  }, [restoreLedger, rememberFocus]);
+  const openGlossary = useCallback(() => {
+    rememberFocus('glossary');
+    restoreGlossary();
+  }, [restoreGlossary, rememberFocus]);
   const { showDelivery: showDeliverySheet } = lens;
   const [deliveryCheckRequest, requestDeliveryCheck] = useState(0);
   const restoreDelivery = useCallback(() => {
-    setLedgerOpen(false);
+    setGlossaryOpen(false);
     showDeliverySheet();
   }, [showDeliverySheet]);
   const showDeliveryWorkspace = useCallback(() => {
@@ -195,15 +201,21 @@ export const useEditorSurfaces = (
     showDeliveryWorkspace();
   }, [showDeliveryWorkspace]);
   const toggleDelivery = lens.deliveryOpen ? closeDelivery : showDelivery;
-  const closeLedger = useCallback(() => setLedgerOpen(false), []);
+  const closeGlossary = useCallback(() => setGlossaryOpen(false), []);
+  const cancelHandoff = useCallback(() => {
+    modalSuccessor.current = undefined;
+  }, []);
   const handoffModal = (run: () => void) => {
     if (lens.deliveryOpen) {
       modalSuccessor.current = { surface: 'delivery', run };
       closeDelivery();
-    } else if (ledgerOpen) {
-      modalSuccessor.current = { surface: 'ledger', run };
-      closeLedger();
-    }
+    } else if (glossaryOpen) {
+      modalSuccessor.current = { surface: 'glossary', run };
+      closeGlossary();
+    } else if (stageView.kind === 'variation_compare') {
+      modalSuccessor.current = { surface: 'comparison', run };
+      exitStageView();
+    } else run();
   };
   const [stageView, setStageView] = useState<StoryStageView>({
     kind: 'story',
@@ -402,7 +414,7 @@ export const useEditorSurfaces = (
       location?: StoryLocationRequest,
     ) => {
       closeDelivery();
-      setLedgerOpen(false);
+      setGlossaryOpen(false);
       if (lens === 'engineering') showEngineering();
       else showReview();
       setSelectedScope(null);
@@ -416,7 +428,7 @@ export const useEditorSurfaces = (
     showDelivery,
     showDeliveryWorkspace,
     restoreDelivery,
-    restoreLedger,
+    restoreGlossary,
     deliveryCheckRequest,
     toggleDelivery,
     chainDebugOpen,
@@ -428,9 +440,10 @@ export const useEditorSurfaces = (
     openChainDebug,
     restoreSurfaceFocus,
     handoffModal,
-    ledgerOpen,
-    openLedger,
-    closeLedger,
+    cancelHandoff,
+    glossaryOpen,
+    openGlossary,
+    closeGlossary,
     stageView,
     openVariationComparison,
     exitStageView,

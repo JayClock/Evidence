@@ -48,7 +48,7 @@ export const useCanvasNavigation = (
     setPreviewFlowStep,
     setContextCollapsed,
     closeDelivery,
-    closeLedger,
+    closeGlossary,
   } = surfaces;
   const [rangeChoice, setRangeChoice] = useState<{
     flowId: string | null;
@@ -325,12 +325,12 @@ export const useCanvasNavigation = (
       surfaces.layout.openCompanionGraph();
       surfaces.setCameraFollowMode('manual');
       focusNode(nodeId, false, true);
-      closeLedger();
+      closeGlossary();
       closeDelivery();
     },
     [
       focusNode,
-      closeLedger,
+      closeGlossary,
       closeDelivery,
       surfaces.exitStageView,
       surfaces.setCameraFollowMode,

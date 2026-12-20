@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Ellipsis, Sparkles } from 'lucide-react';
+import { BookOpen, Ellipsis, Sparkles } from 'lucide-react';
 import { domainContextOf } from '@evidence/canvas-interaction';
 import {
   AlertDialog,
@@ -37,7 +37,7 @@ interface SelectionActionsProps {
   selection: ModelSelection;
   onQuickMutate?: CanvasQuickMutatorActions;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
-  onViewLedger?: () => void;
+  onViewConcept?: (entityId?: string) => void;
   onOpenDomain?: (id: string) => void;
   storyAction?: ReactNode;
 }
@@ -51,7 +51,7 @@ export function CanvasSelectionActions({
   selection,
   onQuickMutate: quick,
   onDispatchIntent,
-  onViewLedger,
+  onViewConcept,
   onOpenDomain,
   storyAction,
 }: SelectionActionsProps) {
@@ -132,15 +132,35 @@ export function CanvasSelectionActions({
       </div>
     );
   }
-  if (selection.kind !== 'entities' || selection.nodeIds.length !== 1)
-    return null;
-  const entity = graph.getEntity(selection.primaryId);
-  if (!entity) return null;
-  const context = domainContextOf(graph, entity.id);
-  if (!engineeringLens)
-    return storyAction ? (
-      <div className="pointer-events-auto">{storyAction}</div>
+  if (selection.kind !== 'entities') return null;
+  const [nodeId] = selection.nodeIds;
+  const entity =
+    nodeId && selection.nodeIds.length === 1
+      ? graph.getEntity(nodeId)
+      : undefined;
+  if (!entity && selection.nodeIds.length <= 1) return null;
+  const glossaryAction = onViewConcept && (
+    <Button
+      type="button"
+      variant="outline"
+      size="xs"
+      aria-haspopup="dialog"
+      onClick={() => onViewConcept(entity?.id)}
+    >
+      <BookOpen aria-hidden="true" data-icon="inline-start" />
+      查看概念词典
+    </Button>
+  );
+  if (!entity || !engineeringLens) {
+    const currentStoryAction = entity && storyAction;
+    return currentStoryAction || glossaryAction ? (
+      <div className="pointer-events-auto flex flex-wrap justify-center gap-1.5">
+        {currentStoryAction}
+        {glossaryAction}
+      </div>
     ) : null;
+  }
+  const context = domainContextOf(graph, entity.id);
   return (
     <div
       key={entity.id}
@@ -170,16 +190,7 @@ export function CanvasSelectionActions({
           </Button>
         )}
         {storyAction}
-        {entity.category !== 'context' && onViewLedger && (
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={onViewLedger}
-          >
-            查看台账
-          </Button>
-        )}
+        {glossaryAction}
         {quick && (
           <DeleteEntity
             label={entity.label}

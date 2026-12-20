@@ -19,6 +19,8 @@ interface WorkspaceCommandPorts {
   checkAgain: () => void;
   checking: boolean;
   openDeliveryArtifact: (tab: DeliveryTab) => void;
+  openGlossary: () => void;
+  closeGlossary: () => void;
   openTriageInbox: () => void;
   openComments?: () => void;
   openWhatIf?: () => void;
@@ -43,6 +45,8 @@ export const useWorkspaceCommands = (
     checkAgain,
     checking,
     openDeliveryArtifact,
+    openGlossary,
+    closeGlossary,
     openTriageInbox,
     openComments,
     openWhatIf,
@@ -56,9 +60,7 @@ export const useWorkspaceCommands = (
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const {
     layout,
-    ledgerOpen,
-    openLedger,
-    closeLedger,
+    glossaryOpen,
     deliveryOpen,
     toggleCanvasLens,
     toggleDelivery,
@@ -117,7 +119,7 @@ export const useWorkspaceCommands = (
         if (allowModelAction())
           void state.session.redo().catch((e) => toast.error(String(e)));
       },
-      openLedger,
+      openGlossary,
       openChainDebug,
       openTriageInbox,
       openComments,
@@ -138,7 +140,7 @@ export const useWorkspaceCommands = (
       startStorming: focusComposer,
     }),
     [
-      openLedger,
+      openGlossary,
       openChainDebug,
       openTriageInbox,
       openComments,
@@ -220,7 +222,7 @@ export const useWorkspaceCommands = (
       ? toggleDelivery
       : available('delivery.contract'),
     clearSelection: () => {
-      if (!selectedFlowId && !ledgerOpen && !deliveryOpen)
+      if (!selectedFlowId && !glossaryOpen && !deliveryOpen)
         state.session.clearSelection();
     },
     zoomIn: () => requestZoom('in'),
@@ -231,7 +233,9 @@ export const useWorkspaceCommands = (
     toggleCompanionGraph: available('view.companion'),
     toggleCanvasLens: available('view.canvas-lens'),
     toggleSidebar: available('view.sidebar'),
-    toggleLedger: ledgerOpen ? closeLedger : available('view.entity-ledger'),
+    toggleGlossary: glossaryOpen
+      ? closeGlossary
+      : available('view.concept-glossary'),
     previousStep:
       readingStory && playback.story.canPrevious
         ? playback.story.previous

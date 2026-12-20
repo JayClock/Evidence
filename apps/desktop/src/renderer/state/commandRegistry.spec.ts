@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { commandFilter } from '@evidence/desktop-ui-kit';
 
 import {
   CHORDS,
@@ -22,7 +23,7 @@ const handlers = (): CommandHandlers => ({
   flush: vi.fn(),
   undo: vi.fn(),
   redo: vi.fn(),
-  openLedger: vi.fn(),
+  openGlossary: vi.fn(),
   openChainDebug: vi.fn(),
   openNextTriage: vi.fn(),
   toggleCanvasLens: vi.fn(),
@@ -52,7 +53,7 @@ describe('buildCommands', () => {
 
   it('prints the chord the shortcut map actually binds', () => {
     expect(find('model.flush')?.shortcut).toBe(CHORDS.flush);
-    expect(find('view.entity-ledger')?.shortcut).toBe(CHORDS.ledger);
+    expect(find('view.concept-glossary')?.shortcut).toBe(CHORDS.glossary);
     expect(find('delivery.contract')?.shortcut).toBe(CHORDS.delivery);
   });
 
@@ -85,12 +86,29 @@ describe('buildCommands', () => {
     );
   });
 
+  it.each(['台账', '实体', 'ledger'])(
+    'finds the same glossary command by its %s alias',
+    (query) => {
+      const spy = handlers();
+      const commands = buildCommands(capabilities(), spy);
+      const glossaryCommands = commands.filter(
+        ({ id, keywords, shortcut, title }) =>
+          shortcut === CHORDS.glossary &&
+          commandFilter(id, query, [title, ...(keywords ?? [])]) > 0,
+      );
+      expect(glossaryCommands.map(({ id }) => id)).toEqual([
+        'view.concept-glossary',
+      ]);
+      glossaryCommands[0].perform();
+      expect(spy.openGlossary).toHaveBeenCalledOnce();
+    },
+  );
+
   it('offers the new workbench actions rather than retired surfaces', () => {
     const spy = handlers();
     const commands = buildCommands(capabilities(), spy);
-    for (const id of ['view.entity-ledger', 'chain.debug', 'triage.next'])
+    for (const id of ['chain.debug', 'triage.next'])
       commands.find((command) => command.id === id)?.perform();
-    expect(spy.openLedger).toHaveBeenCalledOnce();
     expect(spy.openChainDebug).toHaveBeenCalledOnce();
     expect(spy.openNextTriage).toHaveBeenCalledOnce();
     expect(commands.map(({ id }) => id)).not.toEqual(

@@ -1,5 +1,6 @@
 import {
   Activity,
+  BookOpen,
   GitBranch,
   Inbox,
   ListFilter,
@@ -10,7 +11,6 @@ import {
   Search,
   Sparkles,
   Undo2,
-  Table2,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -63,7 +63,7 @@ export const CHORDS = {
   undo: '⌘+Z',
   redo: '⌘+Shift+Z',
   palette: '⌘+K',
-  ledger: '⌘+1',
+  glossary: '⌘+1',
   canvasLens: '⇧+D',
   zoomSelection: '⇧+2',
   delivery: '⌘+E',
@@ -87,7 +87,7 @@ export interface CommandHandlers {
   flush: () => void;
   undo: () => void;
   redo: () => void;
-  openLedger: () => void;
+  openGlossary: () => void;
   openChainDebug?: () => void;
   openTriageInbox?: () => void;
   openComments?: () => void;
@@ -166,13 +166,13 @@ export const buildCommands = (
       perform: handlers.toggleSidebar,
     },
     {
-      id: 'view.entity-ledger',
-      title: '打开实体总台账',
+      id: 'view.concept-glossary',
+      title: '打开概念词典',
       category: 'view',
-      shortcut: CHORDS.ledger,
-      icon: Table2,
-      keywords: ['ledger', '实体', '台账'],
-      perform: handlers.openLedger,
+      shortcut: CHORDS.glossary,
+      icon: BookOpen,
+      keywords: ['业务概念词典', 'glossary', 'ledger', '实体', '台账'],
+      perform: handlers.openGlossary,
     },
     {
       id: 'chain.debug',
@@ -327,7 +327,7 @@ export const buildCommands = (
 export const FREQUENT_COMMAND_IDS: readonly string[] = [
   'view.canvas-lens',
   'triage.next',
-  'view.entity-ledger',
+  'view.concept-glossary',
   'delivery.contract',
   'diagnostics.rerun',
 ];

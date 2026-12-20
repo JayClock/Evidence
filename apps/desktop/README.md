@@ -32,7 +32,7 @@ the local installer, version preview and GitHub release commands.
 - Select **沿用当前口径** for local confirmation. For a different outcome, use **补充意图** to discuss it with the assistant. Check the proposed values, conditions and evidence before authorizing a revision. The story checklist lets you confirm selected assumptions and revisit earlier decisions.
 - **Shift+D** switches between **业务视角** and **工程视角** in the same step, keeping the selected field, scroll position and camera. **Cmd/Ctrl+B** toggles the navigator and **Cmd/Ctrl+I** toggles the companion graph. The graph opens as an overlay below 1180 px and the navigator below 920 px. Opening chain debugging below 1360 px closes the navigator until you reopen it.
 - Select a story step to open its receipt. Step diagnostics show missing examples and rule errors where they occur, with repair or retry actions. In **工程视角**, **工程契约 X 光** also shows the route, exposure, roles, field sources and CEL rules.
-- **台账** in the graph toolbar or **Cmd/Ctrl+1** opens the entity ledger with filtering and CSV export. Direct canvas edits offer **撤回** for four seconds.
+- **概念词典** in the graph toolbar or **Cmd/Ctrl+1** opens the Business Glossary. Search by name or key and press Enter to read the first result. Follow links between objects, fields and rules. **辨析概念** compares two objects. **列表** filters objects by business boundary and route binding. **导出 CSV** includes every matching object, including rows outside the viewport. Direct canvas edits offer **撤回** for four seconds.
 - **交付** or **Cmd/Ctrl+E** opens the delivery center. Its preflight lists blockers and links to their story steps or graph objects. **Cmd/Ctrl+Shift+R** reruns checks. The three tabs are **OpenAPI 3.1 契约** with context filtering and read-only JSON preview, **会话变更 (Diff)**, and **Bruno 黑盒验收**.
 - **Cmd/Ctrl+K** searches commands and business objects. Open **支撑域** to follow a service credential to the story. Choose a candidate field when the model links only the credential. Drag during playback to take over the camera, then choose **重新跟随** to resume tracking.
 - **Cmd/Ctrl+L** focuses the AI composer. In a story, use **选择讨论对象** to discuss the receipt, a field, an assumption or a dispute. **最近对话** returns to the original step and restores its unsent draft within this workspace session. Switching subjects invalidates a pending proposal. Clicking the story or graph leaves the conversation open. **Esc** dismisses a menu first, then closes the conversation. The latest checkpoint still offers **撤回本轮** above the input.
@@ -59,7 +59,7 @@ the local installer, version preview and GitHub release commands.
   compensation or a terminal handoff, and review changes in the same conversation.
   Ordinary modeling turns apply when they settle. Use the checkpoint summary to revert the turn or restore a previous version.
   **Esc** closes the active AI thread or focuses the current canvas selection.
-  Opening **总台账** pauses playback and the selected step remains available
+  Opening **概念词典** pauses playback and the selected step remains available
   when you return to review.
 - Open **链式联调** from **故事工具**, **联调此步** from the central contract,
   or **在工程视角原位联调** from a step in delivery. Inspect the example before sending any requests. Use **运行至此** or press **Cmd/Ctrl+Enter** in the positive run panel to run
@@ -171,7 +171,7 @@ Renderer behavior is shared through Nx libraries:
 | layout, viewport                                                   | `@evidence/canvas-interaction`                                               |
 | companion canvas and selection actions                             | `@evidence/desktop-feature-canvas`                                           |
 | story, delivery, modeling agent UI/hooks                           | `desktop-feature-story`, `desktop-feature-delivery`, `desktop-feature-agent` |
-| entity ledger                                                      | `desktop-feature-ledger`                                                     |
+| business glossary                                                  | `desktop-feature-ledger`                                                     |
 | chat thread and message parts                                      | `desktop-ui-chat`                                                            |
 | browser agent stream event DTOs                                    | `@evidence/agent/browser`                                                    |
 | domain story acceptance compilation                                | `@evidence/acceptance-compiler`                                              |
@@ -271,7 +271,7 @@ of the project with the previous complete desktop distribution.
 - In **工程视角**, the companion graph's selection bar lets you rename a node or
   relationship, set or clear endpoint cardinalities, and request AI role
   isolation for a direct cross-contract connection. A selected node can link
-  to its aggregate, stories or ledger where applicable. Delete a node from
+  to its aggregate, stories or glossary where applicable. Delete a node from
   its **更多操作** menu; **Delete** or **Backspace** on the canvas deletes a
   selected relationship when its references allow it. **Cmd/Ctrl+Z** undoes the edit.
 
@@ -311,7 +311,7 @@ restoration send commands back to that same session. Inquiries are read-only.
   but it keeps `isStageGateReady` false — the model can be saved, the gate stays
   shut.
 - Modeling turns run one at a time. Canvas inquiries, MCP writes and simulated
-  breach branches share the review card. Model edits, history, the ledger and
+  breach branches share the review card. Model edits, history, the glossary and
   the delivery center become available once the active turn and its review are
   settled. Only kept changes reach persistence and delivery projections.
 
@@ -322,7 +322,7 @@ restoration send commands back to that same session. Inquiries are read-only.
 - Each key data row shows the provider the sensor engine classifies: contract
   term, domain source, negotiation source, result fact, request formation input,
   derived rule — or "decision owed". Nothing is stored for it; the badge is derived
-  from the model, so it cannot drift from the ledger.
+  from the model, so it cannot drift from the glossary.
 - The central step contract displays CEL invariants, fulfillment decisions and
   matching counterexamples. The sensor engine reports
   syntax and reference problems independently of model persistence.

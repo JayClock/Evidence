@@ -36,7 +36,12 @@ import {
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { WorkbenchSaveStatus } from '../components/WorkbenchSaveStatus';
 import { CommandPalette } from '../components/command/CommandPalette';
-import { EntityLedgerSheet } from '@evidence/desktop-feature-ledger';
+import {
+  ConceptGlossaryDialog,
+  type GlossaryOccurrence,
+} from '@evidence/desktop-feature-ledger';
+import { useGlossaryNavigation } from './editor/useGlossaryNavigation';
+import { useGlossaryQuestion } from './editor/useGlossaryQuestion';
 import {
   DomainBoundaryZoomView,
   ReadStoryPermissionsView,
@@ -163,7 +168,7 @@ const EditorWorkspace = ({
   }, [setSettingsWorkspace, project.rootPath, project.name]);
   const surfaces = useEditorSurfaces(model, window.evidenceAPI.settings);
   const {
-    ledgerOpen,
+    glossaryOpen,
     selectedFlowId,
     deliveryOpen: isDeliveryOpen,
     closeDelivery,
@@ -187,15 +192,15 @@ const EditorWorkspace = ({
   const [storyToolsOpenCount, setStoryToolsOpenCount] = useState(0);
   const [storyToolsOwner, setStoryToolsOwner] = useState<string>();
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
-  const [deliveryTarget, setDeliveryTarget] = useState<{
-    storyId?: string;
-    stepRef?: string;
-    routeId?: string;
-  }>();
+  const [deliveryTarget, setDeliveryTarget] =
+    useState<React.ComponentProps<typeof DeliverySheet>['openTarget']>();
   const deliveryHandoff = useRef(false);
+  const deliveryRequest = useRef(0);
   const tool = useToolReturn(liveModel.revision);
-  const ledgerOrigin = useRef<string>(undefined);
-  const [ledgerAnchor, setLedgerAnchor] = useState<string>();
+  const glossaryPreview =
+    tool.visit?.target.kind === 'sample'
+      ? tool.visit.target.preview
+      : undefined;
   const [commentPosition, setCommentPosition] =
     useState<
       React.ComponentProps<typeof StoryReviewStage>['commentListPosition']
@@ -456,13 +461,23 @@ const EditorWorkspace = ({
   const locateGraphStory = (
     { flowId, stepKey }: Pick<EntityStoryTarget, 'flowId' | 'stepKey'>,
     viaLabel = '伴随四色图',
+    origin: 'graph' | 'glossary' = 'graph',
+    fieldName?: string,
   ) => {
-    if (!playback.locate({ flowId, stepKey, source: 'graph', viaLabel }))
+    if (
+      !playback.locate({
+        flowId,
+        stepKey,
+        fieldName,
+        source: 'graph',
+        viaLabel,
+      })
+    )
       return;
     if (layout.companionOverlay || layout.sidebarOverlay) {
       navigatorHandoff.current = true;
       layout.closeOverlay();
-    } else if (viaLabel === '实体总台账') {
+    } else if (origin === 'glossary') {
       workspaceRef.current
         ?.querySelector<HTMLElement>(
           '[data-workbench-story-reading]:not([hidden])',
@@ -686,24 +701,31 @@ const EditorWorkspace = ({
     target: Parameters<typeof tool.begin>[1],
     navigate: () => boolean,
   ) => {
-    const request = tool.begin(source, target);
+    const request = tool.begin(
+      source,
+      target,
+      source === 'glossary' ? glossary.reading : undefined,
+    );
     const handoff = () => {
-      if (!tool.pending(request)) return;
+      if (!tool.pending(request) || state.session.isDocumentLocked()) return;
       if (state.session.revision() === request.revision && navigate()) {
         tool.publish(request);
         return;
       }
       setAnnouncement('目标已变化，请重新选择。');
-      if (source === 'ledger') surfaces.restoreLedger();
+      if (request.previous)
+        tool.publish({ ...request.previous, request: request.request });
+      else tool.clear();
+      if (source === 'glossary') surfaces.restoreGlossary();
       else surfaces.restoreDelivery();
     };
-    if (isDeliveryOpen || ledgerOpen) surfaces.handoffModal(handoff);
+    if (isDeliveryOpen || glossaryOpen) surfaces.handoffModal(handoff);
     else handoff();
   };
   const openDeliveryStepDebug = (
     flowId: string,
     intent: ChainStepOpenIntent,
-    source: 'openapi' | 'bruno' | 'check' | 'ledger' = 'check',
+    source: 'openapi' | 'bruno' | 'check' = 'check',
   ) => {
     if (
       !deliveryDebugAnalysis ||
@@ -715,13 +737,7 @@ const EditorWorkspace = ({
       { kind: 'debug', flowId, intent },
       () =>
         latestDeliveryDebugAnalysis.current === deliveryDebugAnalysis &&
-        !!openStepDebug(
-          intent,
-          flowId,
-          source === 'ledger'
-            ? '[data-workbench-trigger="ledger"]'
-            : '[data-workbench-trigger="delivery"]',
-        ),
+        !!openStepDebug(intent, flowId, '[data-workbench-trigger="delivery"]'),
     );
   };
   const chainOwner = JSON.stringify([
@@ -780,7 +796,12 @@ const EditorWorkspace = ({
     sequence: surfaces.activeFlowStep,
     domain: domain ? { story: lifecycle, stepRef: domain.stepRef } : undefined,
     navigationVersion: surfaces.stepFocusVersion,
-    visible: surfaces.chainDebugOpen && !isDeliveryOpen && !ledgerOpen,
+    visible:
+      surfaces.chainDebugOpen &&
+      !isDeliveryOpen &&
+      !glossaryOpen &&
+      !glossaryPreview &&
+      !tool.leavingGlossary,
     mode: chainMode,
     focusEntity: (id, ref) => {
       if (!surfaces.chainDebugOpen) return;
@@ -1012,6 +1033,109 @@ const EditorWorkspace = ({
     useState<
       React.ComponentProps<typeof StoryVariationComparison>['restoreState']
     >();
+  const glossary = useGlossaryNavigation({
+    state,
+    surfaces,
+    playback,
+    blocked: modelActionsBlocked,
+    analysis: deliveryDebugAnalysis,
+    tool,
+    deliveryTab,
+    setDeliveryTab,
+    setComparisonState,
+    announce: setAnnouncement,
+  });
+  const glossaryQuestion = useGlossaryQuestion({
+    state,
+    openConversation: modeling.focusComposer,
+    openTerm: glossary.openCitation,
+  });
+  const glossaryRoute = (item: GlossaryOccurrence) =>
+    item.read
+      ? deliveryDebugAnalysis?.readBindings?.find(
+          (entry) => entry.ref === item.stepKey,
+        )?.routeId
+      : glossary.binding(item)?.routeId;
+  const openGlossaryContract = (
+    routeId: string,
+    entityId: string,
+    attribute?: string,
+    item?: GlossaryOccurrence,
+  ) => {
+    if (!deliveryDebugAnalysis) return;
+    handoffTool('glossary', { kind: 'delivery', routeId }, () => {
+      if (
+        latestDeliveryDebugAnalysis.current !== deliveryDebugAnalysis ||
+        !deliveryDebugAnalysis.reviewRoutes.some(
+          (route) => route.id === routeId && route.entityRef === entityId,
+        )
+      )
+        return false;
+      setDeliveryTarget({
+        requestId: ++deliveryRequest.current,
+        storyId: item?.flowId,
+        stepRef: item?.stepKey,
+        sequence:
+          item && !item.read ? glossary.binding(item)?.sequence : undefined,
+        routeId,
+        concept: { entityId, attribute, revision: liveModel.revision },
+      });
+      setDeliveryTab('openapi');
+      surfaces.showDeliveryWorkspace();
+      return true;
+    });
+  };
+  const debugGlossaryStep = (
+    item: Pick<GlossaryOccurrence, 'flowId' | 'stepKey'>,
+  ) => {
+    const step = glossary.binding(item);
+    if (!step?.routeId || !deliveryDebugAnalysis) return;
+    handoffTool(
+      'glossary',
+      {
+        kind: 'sample',
+        preview: {
+          flowId: item.flowId,
+          target: {
+            ref: step.ref,
+            sequence: step.sequence,
+            entityId: step.workObjectRef,
+          },
+          routeId: step.routeId,
+          revision: deliveryDebugAnalysis.revision,
+        },
+      },
+      () => latestDeliveryDebugAnalysis.current === deliveryDebugAnalysis,
+    );
+  };
+  const locateGlossaryStory = (item: GlossaryOccurrence) => {
+    const { flowId, stepKey, attribute } = item;
+    if (item.read) {
+      handoffTool('glossary', { kind: 'read', flowId, stepKey }, () => {
+        if (
+          !state.document.readStories.some(
+            (read) =>
+              read.id === flowId &&
+              read.steps.some(
+                (step) => canonicalStepRef(read.id, step.id) === stepKey,
+              ),
+          )
+        )
+          return false;
+        setReadStoryId(flowId);
+        return true;
+      });
+      return;
+    }
+    handoffTool(
+      'glossary',
+      { kind: 'story', flowId, stepRef: stepKey, fieldName: attribute },
+      () => {
+        surfaces.suspendChainDebug();
+        return !!locateGraphStory(item, '概念词典', 'glossary', attribute);
+      },
+    );
+  };
   const comparisonOrigin = useRef<{
     location: StoryLocation;
     lens: typeof surfaces.canvasLens;
@@ -1336,6 +1460,8 @@ const EditorWorkspace = ({
       checkAgain,
       checking,
       openDeliveryArtifact,
+      openGlossary: glossary.openDefault,
+      closeGlossary: glossary.close,
       openTriageInbox,
       openComments,
       openWhatIf,
@@ -1417,7 +1543,7 @@ const EditorWorkspace = ({
         setDiagnosticFocus(undefined);
         showDelivery();
       },
-      ledger: surfaces.openLedger,
+      glossary: glossary.openDefault,
       commands: () => setPaletteOpen(true),
     },
   });
@@ -1443,72 +1569,85 @@ const EditorWorkspace = ({
           })),
       )
     : [];
-  const returnToTool = () => {
-    const source = tool.consume();
-    if (!source) return;
-    if (surfaces.chainDebugOpen) surfaces.suspendChainDebug();
-    switch (source) {
-      case 'ledger':
-        setLedgerAnchor(ledgerOrigin.current);
-        surfaces.restoreLedger();
-        break;
-      case 'review':
-        setReviewList(reviewAnchor.current);
-        break;
-      case 'comments':
-        setCommentListOpen(true);
-        break;
-      case 'fields':
-        requestFieldReview((count) => count + 1);
-        break;
-      case 'domain':
-      case 'comparison': {
-        const stage = stageToRestore.current;
-        stageToRestore.current = undefined;
-        if (!stage) return;
-        if (
-          stage.kind === 'variation_compare' &&
-          !playback.localFlows.some((flow) => flow.flowId === stage.baseStoryId)
-        ) {
-          setAnnouncement('主例已删除，请重新选择故事。');
-          return;
+  const returnToTool = () =>
+    tool.consume(
+      ({ source, reading, target }) => {
+        if (state.session.isDocumentLocked()) return;
+        if (surfaces.chainDebugOpen && target.kind === 'debug')
+          surfaces.suspendChainDebug();
+        switch (source) {
+          case 'glossary':
+            if (reading) glossary.restore(reading);
+            break;
+          case 'review':
+            setReviewList(reviewAnchor.current);
+            break;
+          case 'comments':
+            setCommentListOpen(true);
+            break;
+          case 'fields':
+            requestFieldReview((count) => count + 1);
+            break;
+          case 'domain':
+          case 'comparison': {
+            const stage = stageToRestore.current;
+            stageToRestore.current = undefined;
+            if (!stage) return;
+            if (
+              stage.kind === 'variation_compare' &&
+              !playback.localFlows.some(
+                (flow) => flow.flowId === stage.baseStoryId,
+              )
+            ) {
+              setAnnouncement('主例已删除，请重新选择故事。');
+              return;
+            }
+            if (
+              stage.kind === 'domain_zoom' &&
+              !isContextEntity(state.graph.getEntity(stage.contextRef))
+            ) {
+              setAnnouncement('原边界已删除，已返回来源故事。');
+              surfaces.exitDomain();
+              return;
+            }
+            surfaces.restoreStage(stage);
+            break;
+          }
+          default:
+            surfaces.restoreDelivery();
         }
-        if (
-          stage.kind === 'domain_zoom' &&
-          !isContextEntity(state.graph.getEntity(stage.contextRef))
-        ) {
-          setAnnouncement('原边界已删除，已返回来源故事。');
-          surfaces.exitDomain();
-          return;
-        }
-        surfaces.restoreStage(stage);
-        break;
-      }
-      default:
-        surfaces.restoreDelivery();
-    }
-  };
+      },
+      isDeliveryOpen ? surfaces.handoffModal : undefined,
+    );
   const target = tool.visit?.target;
   const currentRef = activeStory?.steps.find(
     (step) => step.sequence === surfaces.activeFlowStep,
   )?.ref;
   const leftDestination =
     target &&
-    (ledgerOpen ||
-      isDeliveryOpen ||
-      !!reviewList ||
-      commentListOpen ||
-      !!readStory ||
-      paletteOpen ||
-      storyToolsOpen ||
-      (target.kind === 'debug'
-        ? !surfaces.chainDebugOpen || chainFlowId !== target.flowId
-        : surfaces.chainDebugOpen ||
-          !inStoryStage ||
-          (target.kind === 'entity'
-            ? primaryNodeIdOf(state.selection) !== target.entityId
-            : target.flowId !== selectedFlowId ||
-              (!!target.stepRef && target.stepRef !== currentRef))));
+    (target.kind === 'glossary'
+      ? !glossaryOpen
+      : target.kind === 'delivery'
+        ? !isDeliveryOpen
+        : target.kind === 'read'
+          ? readStory?.id !== target.flowId
+          : target.kind === 'conversation' || target.kind === 'sample'
+            ? glossaryOpen || isDeliveryOpen
+            : glossaryOpen ||
+              isDeliveryOpen ||
+              !!reviewList ||
+              commentListOpen ||
+              !!readStory ||
+              paletteOpen ||
+              storyToolsOpen ||
+              (target.kind === 'debug'
+                ? !surfaces.chainDebugOpen || chainFlowId !== target.flowId
+                : surfaces.chainDebugOpen ||
+                  !inStoryStage ||
+                  (target.kind === 'entity'
+                    ? primaryNodeIdOf(state.selection) !== target.entityId
+                    : target.flowId !== selectedFlowId ||
+                      (!!target.stepRef && target.stepRef !== currentRef))));
   const clearVisit = tool.clear;
   useLayoutEffect(() => {
     if (leftDestination) clearVisit();
@@ -1895,6 +2034,7 @@ ${intent.prompt}`,
               running={modeling.agent.running}
             >
               <EditorAiComposer
+                glossaryQuestion={glossaryQuestion}
                 key={state.rootPath}
                 hasContract={!!stepRouteId}
                 state={state}
@@ -1996,10 +2136,14 @@ ${intent.prompt}`,
                 showClose={false}
                 aria-describedby={undefined}
                 className="flex h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[940px] flex-col overflow-hidden rounded-xl sm:h-[calc(100dvh-68px)]"
-                onCloseAutoFocus={(event) => event.preventDefault()}
+                data-workbench-comparison=""
+                onCloseAutoFocus={(event) =>
+                  surfaces.restoreSurfaceFocus(event, 'comparison')
+                }
               >
                 <DialogTitle className="sr-only">双例同屏对照</DialogTitle>
                 <StoryVariationComparison
+                  onViewConcept={glossary.view}
                   source={comparisonSource}
                   flows={playback.localFlows}
                   baseStoryId={comparison.baseStoryId}
@@ -2075,13 +2219,19 @@ ${intent.prompt}`,
             data-workbench-story-reading=""
             tabIndex={-1}
             hidden={!!domain}
-            inert={!!comparison || ledgerOpen || isDeliveryOpen}
+            inert={!!comparison || glossaryOpen || isDeliveryOpen}
             aria-hidden={
-              !!comparison || ledgerOpen || isDeliveryOpen || undefined
+              !!comparison || glossaryOpen || isDeliveryOpen || undefined
             }
             className="h-full min-h-0"
           >
             <StoryReviewStage
+              onViewConcept={glossary.view}
+              glossaryOpen={
+                glossaryOpen ||
+                tool.leavingGlossary ||
+                tool.visit?.source === 'glossary'
+              }
               source={comparisonSource}
               graph={state.graph}
               edits={state.session}
@@ -2248,12 +2398,14 @@ ${intent.prompt}`,
                 commentListOpen ||
                 !!activeOverlay ||
                 isDeliveryOpen ||
-                ledgerOpen ||
+                glossaryOpen ||
                 paletteOpen ||
                 shortcutsOpen
               }
               rehearsalSuspended={
-                modeling.threadOpen || surfaces.chainDebugOpen
+                modeling.threadOpen ||
+                surfaces.chainDebugOpen ||
+                !!glossaryPreview
               }
               rehearsalInterruption={storyLocation?.nonce}
               toolInterruption={storyToolsOpenCount}
@@ -2429,7 +2581,9 @@ ${intent.prompt}`,
                       返回审阅位置
                     </Button>
                   )}
-                  {tool.visit?.target.kind === 'story' && toolReturnButton}
+                  {(target?.kind === 'story' ||
+                    target?.kind === 'conversation') &&
+                    toolReturnButton}
                   {activeStory && (
                     <StoryToolsMenu
                       flowTitle={activeStory.flowTitle}
@@ -2554,7 +2708,7 @@ ${intent.prompt}`,
           closeOverlay={
             layout.companionOverlay && closeOverlayButton('关闭临时伴随图')
           }
-          onOpenLedger={surfaces.openLedger}
+          onOpenGlossary={glossary.openDefault}
           onClose={() => {
             layout.toggleCompanionGraph();
             workspaceRef.current
@@ -2607,6 +2761,7 @@ ${intent.prompt}`,
             )}
           <div className="h-full min-h-0">
             <EditorCanvasStage
+              onViewConcept={glossary.view}
               chain={{
                 enabled: chain.enabled,
                 busy: chain.busy,
@@ -2695,21 +2850,26 @@ ${intent.prompt}`,
       </div>
       <ChainDebugDrawer
         open={
-          engineering &&
-          surfaces.chainDebugOpen &&
-          chainAvailable &&
+          (!!glossaryPreview ||
+            (engineering &&
+              surfaces.chainDebugOpen &&
+              chainAvailable &&
+              !externalConflict)) &&
           !isDeliveryOpen &&
-          !ledgerOpen &&
-          !externalConflict
+          !glossaryOpen &&
+          !tool.leavingGlossary
         }
         onOpenChange={(open) => {
-          if (!open) surfaces.hideChainDebug();
+          if (!open && glossaryPreview) returnToTool();
+          else if (!open) surfaces.hideChainDebug();
         }}
         onCloseAutoFocus={(event) =>
           surfaces.restoreSurfaceFocus(event, 'chain')
         }
       >
         <ChainStepDrawer
+          {...glossary.chain}
+          glossaryPreview={glossaryPreview}
           opening={
             chainOpening?.revision === currentAnalysis?.revision &&
             chainOpening?.flowId === chainFlowId
@@ -2725,7 +2885,7 @@ ${intent.prompt}`,
             checkCurrent &&
             !findings.some(({ blocking }) => blocking)
           }
-          analysis={currentAnalysis}
+          analysis={glossaryPreview ? deliveryDebugAnalysis : currentAnalysis}
           flowId={chainFlowId}
           target={chainTarget}
           targets={chainTargets}
@@ -2746,7 +2906,7 @@ ${intent.prompt}`,
             openChain(mode);
           }}
           domain={!!domain}
-          stale={story.stale}
+          stale={glossaryPreview ? !deliveryDebugAnalysis : story.stale}
           projection={story.projection}
           entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
           chooseFlow={(id) => {
@@ -2756,7 +2916,8 @@ ${intent.prompt}`,
           onJumpToStep={surfaces.selectFlowStep}
           onOpenCentralContract={chainTarget ? openCentralContract : undefined}
           returnAction={
-            tool.visit?.target.kind === 'debug' && tool.label
+            (glossaryPreview || tool.visit?.target.kind === 'debug') &&
+            tool.label
               ? { label: tool.label, run: returnToTool }
               : undefined
           }
@@ -2800,8 +2961,17 @@ ${intent.prompt}`,
         />
       </ChainDebugDrawer>
       <DeliverySheet
+        {...glossary.delivery}
         open={isDeliveryOpen}
-        onOpenChange={surfaces.setDeliveryOpen}
+        returnAction={
+          target?.kind === 'delivery' && tool.label
+            ? { label: tool.label, run: returnToTool }
+            : undefined
+        }
+        onOpenChange={(open) => {
+          if (!open && target?.kind === 'delivery') returnToTool();
+          else surfaces.setDeliveryOpen(open);
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           if (!deliveryHandoff.current)
@@ -2999,92 +3169,112 @@ ${intent.prompt}`,
           </Button>
         )}
       />{' '}
-      <EntityLedgerSheet
-        open={ledgerOpen}
-        returnRowId={ledgerAnchor}
-        onClose={() => {
-          setLedgerAnchor(undefined);
-          surfaces.closeLedger();
-        }}
+      <ConceptGlossaryDialog
+        {...glossary.reading}
+        workspaceId={projection.handle}
+        revision={liveModel.revision}
+        open={glossaryOpen}
+        onClose={glossary.close}
+        onReturn={glossary.close}
+        returnLabel={
+          target?.kind === 'glossary'
+            ? tool.label
+            : selectedFlowId
+              ? '返回故事'
+              : '返回画布'
+        }
         onCloseAutoFocus={(event) =>
-          surfaces.restoreSurfaceFocus(event, 'ledger')
+          surfaces.restoreSurfaceFocus(event, 'glossary')
         }
         projectName={state.project.name}
         graph={state.graph}
         diagnostics={diagnosticsStale ? null : diagnostics}
         routes={
-          !delivery.loading && !delivery.error
+          !delivery.loading && !delivery.error && !externalConflict
             ? currentAnalysis?.reviewRoutes
             : undefined
         }
-        selectedNodeId={primaryNodeIdOf(state.selection)}
         initiallyTechnical={engineering}
         flows={playback.localFlows}
+        readStories={state.document.readStories}
+        onAsk={
+          modelActionsBlocked
+            ? undefined
+            : (question) => {
+                const request = tool.begin(
+                  'glossary',
+                  { kind: 'conversation' },
+                  glossary.reading,
+                );
+                surfaces.handoffModal(() => {
+                  if (
+                    !tool.pending(request) ||
+                    state.session.isDocumentLocked()
+                  )
+                    return;
+                  const contextId =
+                    request.revision === state.session.revision() &&
+                    glossaryQuestion.open(question);
+                  if (!contextId) {
+                    if (request.previous)
+                      tool.publish({
+                        ...request.previous,
+                        request: request.request,
+                      });
+                    else tool.clear();
+                    setAnnouncement(
+                      '当前无法发起解读，请核对模型版本和 AI 配置。',
+                    );
+                    surfaces.restoreGlossary();
+                    return;
+                  }
+                  tool.publish({
+                    ...request,
+                    target: { kind: 'conversation', contextId },
+                  });
+                });
+              }
+        }
         onRevealOnGraph={(id) =>
-          handoffTool('ledger', { kind: 'entity', entityId: id }, () => {
-            ledgerOrigin.current = id;
+          handoffTool('glossary', { kind: 'entity', entityId: id }, () => {
             if (!state.graph.getEntity(id)) return false;
+            surfaces.suspendChainDebug();
             revealOnGraph(id);
             return true;
           })
         }
+        onLocateStory={locateGlossaryStory}
+        canDebug={(item) => !item.read && !!glossary.binding(item)?.routeId}
+        onDebug={debugGlossaryStep}
+        canViewContract={(item) => !!glossaryRoute(item)}
+        onViewContract={(item) => {
+          const routeId = glossaryRoute(item);
+          if (routeId)
+            openGlossaryContract(routeId, item.entityId, item.attribute, item);
+        }}
+        onViewRoute={deliveryDebugAnalysis ? openGlossaryContract : undefined}
         renderStoryAction={(id) => {
           const locations = entityStoryTargets.get(id);
-          const bindings = locations?.flatMap((location) => {
-            const step = deliveryDebugAnalysis?.storyFlows
-              .find(({ storyId }) => storyId === location.flowId)
-              ?.steps.find(
-                ({ ref, routeId }) => ref === location.stepKey && routeId,
-              );
-            return step?.routeId
-              ? [{ location, step, routeId: step.routeId }]
-              : [];
-          });
           return (
             <>
               <EntityStoryLocation
-                label="查看关联故事"
+                label="查看故事"
                 targets={locations}
-                onLocate={(target) =>
-                  handoffTool(
-                    'ledger',
-                    {
-                      kind: 'story',
-                      flowId: target.flowId,
-                      stepRef: target.stepKey,
-                    },
-                    () => {
-                      ledgerOrigin.current = id;
-                      return !!locateGraphStory(target, '实体总台账');
-                    },
-                  )
-                }
+                onLocate={({ flowId, stepKey }) => {
+                  if (stepKey)
+                    locateGlossaryStory({ flowId, stepKey, entityId: id });
+                }}
               />
-              {!externalConflict && (
-                <EntityStoryLocation
-                  label="打开联调"
-                  targets={bindings?.map(({ location }) => location)}
-                  onLocate={(target) => {
-                    const binding = bindings?.find(
-                      ({ location }) =>
-                        location.flowId === target.flowId &&
-                        location.stepKey === target.stepKey,
-                    );
-                    if (!binding) return;
-                    ledgerOrigin.current = id;
-                    openDeliveryStepDebug(
-                      target.flowId,
-                      {
-                        mode: 'positive',
-                        stepRef: binding.step.ref,
-                        sequence: binding.step.sequence,
-                        routeId: binding.routeId,
-                      },
-                      'ledger',
-                    );
-                  }}
-                />
-              )}
+              <EntityStoryLocation
+                label="链式联调"
+                targets={locations?.filter(
+                  ({ flowId, stepKey }) =>
+                    stepKey && glossary.binding({ flowId, stepKey }),
+                )}
+                onLocate={({ flowId, stepKey }) => {
+                  if (stepKey) debugGlossaryStep({ flowId, stepKey });
+                }}
+              />
             </>
           );
         }}
@@ -3137,10 +3327,28 @@ ${intent.prompt}`,
           busy={false}
           title="查阅权限"
           description={readStory.title}
-          onClose={() => setReadStoryId(undefined)}
+          onClose={() => {
+            setReadStoryId(undefined);
+            if (target?.kind === 'read') returnToTool();
+          }}
         >
+          {target?.kind === 'read' && (
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => {
+                setReadStoryId(undefined);
+                returnToTool();
+              }}
+            >
+              {tool.label}
+            </Button>
+          )}
           <ReadStoryPermissionsView
             story={readStory}
+            selectedStepRef={
+              target?.kind === 'read' ? target.stepKey : undefined
+            }
             graph={state.graph}
             routes={currentAnalysis?.reviewRoutes}
             readBindings={currentAnalysis?.readBindings}

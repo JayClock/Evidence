@@ -60,7 +60,7 @@ pnpm evidence story --workspace examples/<example> --export
 
 ### 6. Model saves cleanly, but the API stage gate remains closed
 
-Check **Delivery Preflight (`Cmd/Ctrl+E`)** and the **Entity Ledger (`Cmd/Ctrl+1`)** for key data still marked as needing a source (`decision owed`), missing `responsibleRoleRef`, or unpaired fulfillment requests. Workspaces allow saving incomplete drafts, while stage gates wait until provenance and obligations are resolved.
+Open **Delivery Center** (`Cmd/Ctrl+E`) to review blockers. In the **Business Glossary** (`Cmd/Ctrl+1`), open each flagged field and check whether its source still needs a decision. Also check for unpaired `fulfillment_request` records and missing `responsibleRoleRef` values. You can save an incomplete draft while these issues still block API delivery.
 
 ---
 
@@ -68,7 +68,7 @@ Check **Delivery Preflight (`Cmd/Ctrl+E`)** and the **Entity Ledger (`Cmd/Ctrl+1
 
 ### 7. Canvas locks editing with a pending AI review prompt
 
-Model edits are locked while an AI turn is running. Once the turn settles, use the checkpoint summary to restore an earlier version if needed.
+The editor pauses modeling and access to the Glossary while an AI turn is running. Once the turn settles, use the checkpoint summary to restore an earlier version if needed.
 
 ### 8. Local Ollama model replies with text instead of calling modeling tools
 

@@ -27,6 +27,7 @@ export const EditorCanvasStage = ({
   playback,
   diagnostics,
   onOpenIssues,
+  onViewConcept,
   quickMutate,
   domainFocus,
   routeLabels,
@@ -47,6 +48,7 @@ export const EditorCanvasStage = ({
   playback: EditorPlayback;
   diagnostics: DiagnosticIndex;
   onOpenIssues: (issues: readonly SensorIssue[]) => void;
+  onViewConcept: (entityId?: string) => void;
   quickMutate?: CanvasQuickMutatorActions;
   domainFocus?: ReactNode;
   routeLabels?: ReadonlyMap<string, string>;
@@ -161,6 +163,7 @@ export const EditorCanvasStage = ({
           focusedContractId={focusedContractId}
           domainFocus={domainFocus}
           onOpenDomain={surfaces.openDomain}
+          onViewConcept={onViewConcept}
           onFoldContext={foldContext}
           onQuickMutate={quickMutate}
           onDispatchIntent={modelActionsBlocked ? undefined : dispatchIntent}
@@ -204,7 +207,7 @@ export const EditorCanvasStage = ({
                     ? undefined
                     : dispatchIntent
                 }
-                onViewLedger={surfaces.openLedger}
+                onViewConcept={onViewConcept}
                 storyAction={storyLocationAction}
               />
               {onOpenStepDebug && (

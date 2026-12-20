@@ -1,6 +1,7 @@
 import {
   Activity,
   ArrowLeftRight,
+  BookOpen,
   Eye,
   FileText,
   GitBranch,
@@ -9,7 +10,6 @@ import {
   MessageSquare,
   Package,
   Search,
-  Table2,
   Timer,
 } from 'lucide-react';
 import type { ComponentProps } from 'react';
@@ -28,7 +28,7 @@ const tools = {
   diagnostics: { label: '交付诊断', icon: ListChecks },
   debug: { label: '链式联调', icon: GitBranch },
   delivery: { label: '交付中心', icon: Package, shortcut: CHORDS.delivery },
-  ledger: { label: '实体总台账', icon: Table2, shortcut: CHORDS.ledger },
+  glossary: { label: '概念词典', icon: BookOpen, shortcut: CHORDS.glossary },
   commands: { label: '快速命令', icon: Search, shortcut: CHORDS.palette },
 } as const;
 
@@ -162,7 +162,7 @@ export function buildStoryToolGroups({
     {
       id: 'search',
       label: '查找',
-      actions: [tool('ledger'), tool('commands')],
+      actions: [tool('glossary'), tool('commands')],
     },
   ];
 }

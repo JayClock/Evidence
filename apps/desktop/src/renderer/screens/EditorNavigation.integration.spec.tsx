@@ -16,6 +16,8 @@ import { loadStoryLensScenario } from '../../../tests/fixtures/storyLensCutover'
 import {
   closeWorkbenchDialog,
   createReadyChainStoryFixture,
+  findGlossary,
+  openGlossaryList,
   readyCanvas,
   readyProject,
   selectStoryTool,
@@ -23,8 +25,8 @@ import {
 } from '../../../tests/editorScreenFixture';
 
 describe('EditorScreen stage navigation', () => {
-  // The ledger is virtualised; jsdom reports a zero-height viewport and would
-  // render none of its rows.
+  // The object list is virtualized. A viewport shim lets jsdom render rows for
+  // interaction tests. Packaged smoke covers geometry in Electron.
   beforeAll(() => {
     Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
       configurable: true,
@@ -143,7 +145,7 @@ describe('EditorScreen stage navigation', () => {
       '交付诊断',
       '链式联调',
       '交付中心',
-      '实体总台账',
+      '概念词典',
       '快速命令',
     ]);
     fireEvent.keyDown(menu, { key: 'Escape' });
@@ -153,7 +155,7 @@ describe('EditorScreen stage navigation', () => {
       ['审阅记录', '本故事审阅清单'],
       ['修改意见', '修改意见'],
       ['交付诊断', '交付中心'],
-      ['实体总台账', '实体总台账'],
+      ['概念词典', '业务概念词典'],
       ['快速命令', '快速命令'],
     ]) {
       await selectStoryTool(tool);
@@ -386,6 +388,161 @@ describe('EditorScreen stage navigation', () => {
         },
       }),
     );
+  });
+
+  it('opens the right comparison field and restores its comparison control', async () => {
+    const { document } = await loadStoryLensScenario('normal');
+    const api = readyProject(document);
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await selectStoryTool('双例同屏对照');
+    const view = await screen.findByRole('region', { name: '双例同屏对照' });
+    const label = '经询价报价签约 · 查词典 · 每件单价';
+    const source = within(view).getByRole('button', { name: label });
+    source.focus();
+    fireEvent.click(source);
+    const glossary = within(await findGlossary());
+    expect(glossary.getByRole('heading', { name: '每件单价' })).toBeVisible();
+    const currentSource = glossary
+      .getByText('当前来源', { exact: true })
+      .closest('li');
+    expect(currentSource).toHaveTextContent('经询价报价签约');
+    closeWorkbenchDialog('业务概念词典');
+    const returned = within(
+      await screen.findByRole('region', { name: '双例同屏对照' }),
+    );
+    await waitFor(() =>
+      expect(returned.getByRole('button', { name: label })).toHaveFocus(),
+    );
+    expect(
+      returned.getByRole('button', {
+        name: '经询价报价签约 · 每件单价 · 查看字段',
+      }),
+    ).toHaveTextContent('12.50');
+    expect(
+      returned.getByRole('button', { name: '直接签约 · 每件单价 · 查看字段' }),
+    ).toHaveTextContent('15.00');
+    expect(invoke).not.toHaveBeenCalled();
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('looks up the authored field in business and engineering views without changing the story step', async () => {
+    const { document } = await loadStoryLensScenario('normal');
+    const api = readyProject(document);
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    const review = within(
+      await screen.findByRole('region', { name: '业务故事' }),
+    );
+    const step = () =>
+      review
+        .getByLabelText('故事阅读区')
+        .querySelector('[aria-current="step"]');
+    await waitFor(() => expect(step()).toHaveAttribute('data-story-step', '1'));
+    await selectStoryTool('字段审阅');
+    const audit = within(
+      await screen.findByRole('dialog', { name: '字段审阅' }),
+    );
+    const label = '审阅字段 订单总价';
+    const field = await audit.findByRole('button', { name: label });
+    field.focus();
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: '查词典' }));
+    const glossary = within(await findGlossary());
+    const termHeading = glossary.getByRole('heading', {
+      name: '订单总价',
+    });
+    await waitFor(() => expect(termHeading).toHaveFocus());
+    closeWorkbenchDialog('业务概念词典');
+    const returned = within(
+      await screen.findByRole('dialog', { name: '字段审阅' }),
+    );
+    await waitFor(() =>
+      expect(returned.getByRole('button', { name: label })).toHaveFocus(),
+    );
+    fireEvent.keyDown(returned.getByRole('button', { name: label }), {
+      key: 'Escape',
+    });
+    fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
+    const xray = within(
+      await review.findByRole('region', { name: '工程契约 X 光' }),
+    );
+    const lookup = await xray.findByRole('button', {
+      name: '查词典 · 订单总价',
+    });
+    lookup.focus();
+    fireEvent.click(lookup);
+    expect(
+      within(await findGlossary()).getByRole('heading', {
+        name: '订单总价',
+      }),
+    ).toBeVisible();
+    closeWorkbenchDialog('业务概念词典');
+    await waitFor(() => expect(lookup).toHaveFocus());
+    expect(screen.getByRole('radio', { name: '工程视角' })).toBeChecked();
+    expect(step()).toHaveAttribute('data-story-step', '1');
+    expect(invoke).not.toHaveBeenCalled();
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('looks up a contract field and returns to the exact selected route example and filter', async () => {
+    const { document } = await loadStoryLensScenario('normal');
+    const api = readyProject(document);
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: 'e', metaKey: true });
+    const delivery = within(
+      await screen.findByRole('dialog', { name: '交付中心' }),
+    );
+    selectWorkbenchTab('OpenAPI 3.1 契约');
+    fireEvent.click(await delivery.findByRole('radio', { name: '按接口' }));
+    const search = delivery.getByRole('searchbox', { name: '搜索契约' });
+    fireEvent.change(search, { target: { value: '支付' } });
+    fireEvent.click(
+      await delivery.findByRole('button', {
+        name: 'POST /commodity-orders/{contractId}/payment/confirmation',
+      }),
+    );
+    const example = /^经询价报价签约 .*order-from-quotation#pay$/;
+    fireEvent.click(await delivery.findByRole('button', { name: example }));
+    expect(delivery.getByLabelText('HAL 响应体')).toHaveTextContent('15000');
+    const lookup = await delivery.findByRole('button', {
+      name: '词典：paid_minor',
+    });
+    lookup.focus();
+    fireEvent.click(lookup);
+    expect(
+      within(await findGlossary()).getByRole('heading', {
+        name: '已付货款',
+      }),
+    ).toBeVisible();
+    closeWorkbenchDialog('业务概念词典');
+    const returned = within(
+      await screen.findByRole('dialog', { name: '交付中心' }),
+    );
+    expect(
+      returned.getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true }),
+    ).toBeVisible();
+    expect(returned.getByRole('searchbox', { name: '搜索契约' })).toHaveValue(
+      '支付',
+    );
+    expect(await returned.findByLabelText('HAL 响应体')).toHaveTextContent(
+      '15000',
+    );
+    await waitFor(() =>
+      expect(
+        returned.getByRole('button', { name: '词典：paid_minor' }),
+      ).toHaveFocus(),
+    );
+    expect(invoke).not.toHaveBeenCalled();
+    expect(api.calls.persistence).toHaveLength(0);
   });
 
   it('opens the exact procurement verification fields from support, search, and quick commands', async () => {
@@ -782,25 +939,146 @@ describe('EditorScreen stage navigation', () => {
     expect(field()).toBeInTheDocument();
   });
 
-  it('opens the global ledger from business view above the same canvas', async () => {
+  it('opens one glossary above the same canvas and remains available with the graph closed', async () => {
     const api = readyProject();
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
     const viewport = container.querySelector('[data-region="canvas-viewport"]');
-    fireEvent.click(screen.getByRole('button', { name: '台账' }));
-    expect(await screen.findByLabelText('业务总台账')).toBeVisible();
-    expect(
-      screen.getByRole('tab', { name: '全部对象 (8)', selected: true }),
-    ).toBeVisible();
-    expect(screen.getByRole('button', { name: '导出 CSV' })).toBeEnabled();
+    const graph = within(
+      screen.getByRole('complementary', { name: '伴随四色图' }),
+    );
+    const trigger = graph.getByRole('button', {
+      name: '概念词典',
+    });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const dialog = await findGlossary();
+    const glossary = within(dialog);
+    expect(glossary.getByRole('searchbox', { name: '搜索词典' })).toBeVisible();
+    expect(glossary.queryByRole('table', { name: '业务对象列表' })).toBeNull();
+    expect(glossary.queryByRole('button', { name: '导出 CSV' })).toBeNull();
     expect(container.querySelector('[data-region="canvas-viewport"]')).toBe(
       viewport,
     );
-    closeWorkbenchDialog('实体总台账');
-    expect(screen.queryByLabelText('业务总台账')).toBeNull();
-    expect(await readyCanvas()).toBeVisible();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await waitFor(() => expect(trigger).toHaveFocus());
+    fireEvent.click(graph.getByRole('button', { name: '关闭伴随图' }));
+    expect(
+      screen.queryByRole('complementary', { name: '伴随四色图' }),
+    ).toBeNull();
+    fireEvent.keyDown(window, { key: '1', metaKey: true });
+    expect(await findGlossary()).toBeVisible();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    closeWorkbenchDialog('业务概念词典');
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('keeps lookup and list queries independent and ignores Enter during Chinese composition', async () => {
+    const { document } = await loadStoryLensScenario('normal');
+    readyProject(document);
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: '1', metaKey: true });
+    const glossary = within(await findGlossary());
+    const index = within(
+      glossary.getByRole('navigation', { name: '概念索引' }),
+    );
+    expect(index.getByRole('status')).toHaveTextContent('88 个词条');
+    const search = glossary.getByRole('searchbox', { name: '搜索词典' });
+    fireEvent.change(search, { target: { value: 'expired_at' } });
+    const hostMatches = index.getAllByRole('button', { name: /^截止时间/ });
+    expect(hostMatches).toHaveLength(5);
+    expect(
+      index.getByRole('button', { name: /^截止时间.*货款支付申请/ }),
+    ).toBeVisible();
+    expect(
+      index.getByRole('button', { name: /^截止时间.*交付申请/ }),
+    ).toBeVisible();
+    search.focus();
+    fireEvent.compositionStart(search);
+    fireEvent.keyDown(search, { key: 'Enter', isComposing: true });
+    expect(search).toHaveFocus();
+    expect(
+      glossary.getByRole('heading', { name: '商品订单合同' }),
+    ).toBeVisible();
+    fireEvent.compositionEnd(search);
+    fireEvent.keyDown(search, { key: 'Enter' });
+    const selected = index.getByRole('button', { current: 'page' });
+    expect(selected).toHaveTextContent(/^截止时间/);
+    expect(selected).toHaveTextContent(/申请|报价|询价/);
+    const list = await openGlossaryList();
+    expect(list.getByRole('table', { name: '业务对象列表' })).toHaveAttribute(
+      'aria-rowcount',
+      '24',
+    );
+    fireEvent.change(list.getByRole('searchbox', { name: '搜索列表' }), {
+      target: { value: '无此对象' },
+    });
+    expect(list.getByRole('button', { name: '导出 CSV' })).toBeDisabled();
+    fireEvent.click(list.getByRole('radio', { name: '词典' }));
+    expect(glossary.getByRole('searchbox', { name: '搜索词典' })).toHaveValue(
+      'expired_at',
+    );
+    const restoredIndex = within(
+      glossary.getByRole('navigation', { name: '概念索引' }),
+    );
+    expect(
+      restoredIndex.getByRole('button', { current: 'page' }),
+    ).toHaveTextContent(selected.textContent!);
+    const lookup = glossary.getByRole('searchbox', { name: '搜索词典' });
+    fireEvent.change(lookup, { target: { value: '不存在的词条' } });
+    expect(restoredIndex.getByRole('status')).toHaveTextContent('0 个词条');
+    fireEvent.click(glossary.getByRole('button', { name: '清空筛选' }));
+    expect(lookup).toHaveValue('');
+    fireEvent.click(glossary.getByRole('radio', { name: '列表' }));
+    expect(glossary.getByRole('searchbox', { name: '搜索列表' })).toHaveValue(
+      '无此对象',
+    );
+  });
+
+  it('follows verified order-total dependencies and returns to the same reader', async () => {
+    const { document } = await loadStoryLensScenario('normal');
+    const api = readyProject(document);
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: '1', metaKey: true });
+    const glossary = within(await findGlossary());
+    const search = glossary.getByRole('searchbox', { name: '搜索词典' });
+    fireEvent.change(search, { target: { value: 'total_amount_minor' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(glossary.getByRole('heading', { name: '订单总价' })).toBeVisible();
+    const upstream = glossary
+      .getByRole('heading', { name: '直接上游' })
+      .closest('section')!;
+    expect(
+      within(upstream).getByRole('button', { name: '商品订单合同 · 订购数量' }),
+    ).toBeVisible();
+    expect(
+      within(upstream).getByRole('button', { name: '商品订单合同 · 每件单价' }),
+    ).toBeVisible();
+    const downstream = glossary
+      .getByRole('heading', { name: '直接下游' })
+      .closest('section')!;
+    fireEvent.click(
+      within(downstream).getByRole('button', {
+        name: '货款支付回执 · 已付货款',
+      }),
+    );
+    const paid = glossary.getByRole('heading', {
+      name: '已付货款',
+    });
+    await waitFor(() => expect(paid).toHaveFocus());
+    const reverse = glossary
+      .getByRole('heading', { name: '直接上游' })
+      .closest('section')!;
+    expect(
+      within(reverse).getByRole('button', { name: '商品订单合同 · 订单总价' }),
+    ).toBeVisible();
+    fireEvent.click(glossary.getByRole('button', { name: '上一页' }));
+    expect(glossary.getByRole('heading', { name: '订单总价' })).toBeVisible();
+    expect(search).toHaveValue('total_amount_minor');
     expect(api.calls.persistence).toHaveLength(0);
   });
 
@@ -853,7 +1131,7 @@ describe('EditorScreen stage navigation', () => {
 
     expect(screen.queryByLabelText('搜索业务对象')).toBeNull();
     expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
-    expect(screen.queryByLabelText('业务总台账')).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '业务概念词典' })).toBeNull();
     expect(screen.queryByLabelText('副视口')).toBeNull();
     expect(
       container.querySelectorAll('[data-region="canvas-viewport"]'),
@@ -871,15 +1149,16 @@ describe('EditorScreen stage navigation', () => {
     expect(screen.getByRole('complementary', { name: '业务流' })).toBeVisible();
   });
 
-  it('exports just the filtered ledger rows through the engineering toolbar', async () => {
+  it('exports just the filtered list rows while engineering details are hidden', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    const exportButton = screen.getByRole('button', { name: '导出 CSV' });
-    const search = screen.getByRole('searchbox', {
-      name: '筛选业务对象',
-    });
+    const glossary = await openGlossaryList();
+    const engineering = glossary.getByRole('button', { name: '工程信息' });
+    expect(engineering).toHaveAttribute('aria-pressed', 'false');
+    const exportButton = glossary.getByRole('button', { name: '导出 CSV' });
+    const search = glossary.getByRole('searchbox', { name: '搜索列表' });
     fireEvent.change(search, { target: { value: 'non-existing-entity' } });
     expect(exportButton).toBeDisabled();
     fireEvent.change(search, {
@@ -887,16 +1166,14 @@ describe('EditorScreen stage navigation', () => {
     });
 
     const blobs: Blob[] = [];
+    const revokeObjectURL = vi.fn();
     const createObjectURL = vi.fn((blob: Blob) => {
       blobs.push(blob);
-      return 'blob:ledger-test';
+      return 'blob:glossary-test';
     });
     vi.stubGlobal(
       'URL',
-      Object.assign(class extends URL {}, {
-        createObjectURL,
-        revokeObjectURL: vi.fn(),
-      }),
+      Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL }),
     );
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
@@ -915,6 +1192,20 @@ describe('EditorScreen stage navigation', () => {
       expect(csv).toContain('"9f790b4d-f91f-59f1-afa0-5408679f49dd"');
       expect(csv).not.toContain('"35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"');
       expect(csv.trim().split('\r\n')).toHaveLength(2);
+      await waitFor(
+        () =>
+          expect(revokeObjectURL).toHaveBeenCalledWith('blob:glossary-test'),
+        { timeout: 2_000 },
+      );
+      createObjectURL.mockImplementationOnce(() => {
+        throw new Error('Download unavailable');
+      });
+      fireEvent.click(exportButton);
+      expect(
+        glossary.getByText('无法导出业务对象 CSV，请重试。'),
+      ).toBeVisible();
+      expect(click).toHaveBeenCalledOnce();
+      expect(search).toHaveValue('9f790b4d-f91f-59f1-afa0-5408679f49dd');
     } finally {
       click.mockRestore();
       vi.unstubAllGlobals();
@@ -1016,7 +1307,7 @@ describe('EditorScreen stage navigation', () => {
     expect(viewport).toHaveAttribute('data-camera-mode', 'auto');
   });
 
-  it.each(['OpenAPI 契约', '实体总台账'])(
+  it.each(['OpenAPI 契约', '业务概念词典'])(
     'R03 restores the chosen step and search after debugging from %s',
     async (source) => {
       const model = createReadyChainStoryFixture();
@@ -1032,20 +1323,22 @@ describe('EditorScreen stage navigation', () => {
       await readyCanvas();
       const contract = source === 'OpenAPI 契约';
       fireEvent.keyDown(window, { key: contract ? 'e' : '1', metaKey: true });
-      const dialog = within(
-        await screen.findByRole('dialog', {
-          name: contract ? '交付中心' : '实体总台账',
-        }),
-      );
+      const dialog = contract
+        ? within(await screen.findByRole('dialog', { name: '交付中心' }))
+        : await openGlossaryList();
       if (contract) {
         selectWorkbenchTab('OpenAPI 3.1 契约');
         fireEvent.click(await dialog.findByRole('radio', { name: '按故事' }));
+      } else {
+        fireEvent.click(dialog.getByRole('button', { name: '工程信息' }));
       }
-      const name = contract ? '搜索契约' : '筛选业务对象';
+      const name = contract ? '搜索契约' : '搜索列表';
       fireEvent.change(dialog.getByRole('searchbox', { name }), {
         target: { value: '交付请求' },
       });
-      const action = await dialog.findByRole('button', { name: '打开联调' });
+      const action = await dialog.findByRole('button', {
+        name: contract ? '打开联调' : '链式联调',
+      });
       if (action.hasAttribute('aria-haspopup')) {
         fireEvent.keyDown(action, { key: 'Enter' });
         fireEvent.click(
@@ -1055,88 +1348,135 @@ describe('EditorScreen stage navigation', () => {
       const drawer = within(
         await screen.findByRole('dialog', { name: '链式联调' }),
       );
-      expect(
-        drawer.getByRole('combobox', { name: '联调步骤' }),
-      ).toHaveTextContent('02 · 交付请求');
+      if (contract) {
+        expect(
+          drawer.getByRole('combobox', { name: '联调步骤' }),
+        ).toHaveTextContent('02 · 交付请求');
+      } else {
+        const preview = await drawer.findByRole('region', {
+          name: '请求与响应示例',
+        });
+        expect(within(preview).getByText('示例 · 未执行')).toBeVisible();
+        expect(preview).toHaveTextContent('contractId');
+        expect(drawer.queryByRole('combobox', { name: '联调步骤' })).toBeNull();
+        expect(drawer.queryByRole('button', { name: '重置会话' })).toBeNull();
+        expect(
+          drawer.queryByRole('button', { name: /正向联调|运行/ }),
+        ).toBeNull();
+        fireEvent.keyDown(preview, { key: 'Enter', metaKey: true });
+      }
       fireEvent.click(
         drawer.getByRole('button', {
-          name: contract ? '返回 OpenAPI 契约' : '返回实体总台账',
+          name: contract ? '返回 OpenAPI 契约' : '返回概念词典',
         }),
       );
       expect(await screen.findByRole('searchbox', { name })).toHaveValue(
         '交付请求',
       );
+      if (!contract) {
+        const returned = within(await findGlossary());
+        expect(
+          returned.getByRole('button', { name: '工程信息' }),
+        ).toHaveAttribute('aria-pressed', 'true');
+      }
       expect(invoke).not.toHaveBeenCalled();
       expect(api.calls.persistence).toHaveLength(0);
     },
   );
 
-  it('G4 searches the other party, follows a ledger step and keeps the filter on reopening', async () => {
+  it('G4 finds a receipt by the other party and returns from the chosen repeated instance', async () => {
     const model = createDesktopStoryFixture();
-    const first = model.stories[0]!.steps[0]!;
-    const party = model.entities.find(({ id }) => id === first.targetActorRef)!;
-    readyProject(model);
+    const primary = model.stories[0]!;
+    const party = model.entities.find(
+      ({ id }) => id === primary.steps[0]!.targetActorRef,
+    )!;
+    model.stories.push({
+      ...structuredClone(primary),
+      id: 'second-procurement',
+      title: '第二条采购故事',
+    });
+    const api = readyProject(model);
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    const ledger = within(
-      await screen.findByRole('dialog', { name: '实体总台账' }),
-    );
-    fireEvent.change(ledger.getByRole('searchbox'), {
+    const glossary = await openGlossaryList();
+    fireEvent.change(glossary.getByRole('searchbox', { name: '搜索列表' }), {
       target: { value: party.label },
     });
-    const request = ledger
+    const request = glossary
       .getByRole('rowheader', { name: /交付请求/ })
       .closest('tr')!;
     fireEvent.keyDown(
-      within(request).getByRole('button', { name: '查看关联故事' }),
+      within(request).getByRole('button', { name: '查看故事' }),
       { key: 'Enter' },
     );
+    const options = within(await screen.findByRole('menu'));
+    expect(
+      options.getAllByRole('menuitem', { name: /第 2 步.*交付请求/ }),
+    ).toHaveLength(2);
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: /第 2 步 交付请求/ }),
+      options.getByRole('menuitem', { name: /第二条采购故事.*第 2 步/ }),
     );
-    const readingStep = () =>
-      screen
-        .getByRole('region', { name: '业务故事' })
-        .querySelector('[aria-current="step"]');
-    await waitFor(() =>
-      expect(readingStep()).toHaveAttribute('data-story-step', '2'),
-    );
-    fireEvent.click(
-      await screen.findByRole('button', { name: '返回实体总台账' }),
+    const story = within(
+      await screen.findByRole('region', { name: '业务故事' }),
     );
     expect(
-      await screen.findByRole('searchbox', { name: '筛选业务对象' }),
+      await story.findByRole('heading', { name: '第二条采购故事' }),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        story
+          .getByLabelText('故事阅读区')
+          .querySelector('[aria-current="step"]'),
+      ).toHaveAttribute('data-story-step', '2'),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: '返回概念词典' }),
+    );
+    expect(
+      await screen.findByRole('searchbox', { name: '搜索列表' }),
     ).toHaveValue(party.label);
+    expect(invoke).not.toHaveBeenCalled();
+    expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('walks from a ledger row back to the same object on the canvas', async () => {
+  it('locates a list object on the canvas and restores the same list row', async () => {
     readyProject();
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    await screen.findByLabelText('业务总台账');
-
-    fireEvent.click(screen.getByLabelText('在画布定位 采购协议'));
+    const glossary = await openGlossaryList();
+    fireEvent.change(glossary.getByRole('searchbox', { name: '搜索列表' }), {
+      target: { value: '采购协议' },
+    });
+    fireEvent.click(
+      glossary.getByRole('button', { name: '在画布定位 采购协议' }),
+    );
 
     await waitFor(() =>
       expect(
         container.querySelector('[data-region="canvas-viewport"]'),
       ).not.toBeNull(),
     );
-    expect(screen.queryByRole('dialog', { name: '实体总台账' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '业务概念词典' })).toBeNull();
     await waitFor(() => {
       const agreement = screen.getByRole('button', { name: /^采购协议（/ });
       expect(agreement).toHaveAttribute('aria-pressed', 'true');
       expect(agreement).toHaveFocus();
     });
     fireEvent.click(
-      await screen.findByRole('button', { name: '返回实体总台账' }),
+      await screen.findByRole('button', { name: '返回概念词典' }),
     );
-    expect(
-      await screen.findByRole('dialog', { name: '实体总台账' }),
-    ).toBeVisible();
+    const returned = within(await findGlossary());
+    expect(returned.getByRole('searchbox', { name: '搜索列表' })).toHaveValue(
+      '采购协议',
+    );
+    const row = (
+      await returned.findByRole('button', { name: '采购协议' })
+    ).closest('tr');
+    await waitFor(() => expect(row).toHaveFocus());
   });
 });

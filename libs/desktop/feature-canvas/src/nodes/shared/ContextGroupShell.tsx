@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
-import { Badge } from '@evidence/desktop-ui-kit';
+import {
+  Badge,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@evidence/desktop-ui-kit';
 import { useCanvasInteraction } from '../../CanvasInteractionContext';
 import { FLOW_HIGHLIGHT_STYLES } from '../../colors';
 import type { ContextNodeData } from '../../useReactFlowAdapter';
@@ -22,13 +29,20 @@ export function ContextGroupShell({
   headerExtra?: ReactNode;
   children?: ReactNode;
 }) {
-  const { flowActive, graph, onOpenDomain, reading } = useCanvasInteraction();
-  const domain =
-    !data.outOfScope &&
-    graph.getEntity(data.contextId)?.kind === 'domain' &&
-    onOpenDomain;
-  const { removals } = data;
-  return (
+  const {
+    flowActive,
+    graph,
+    onOpenDomain,
+    onSelectNode,
+    onViewConcept,
+    reading,
+  } = useCanvasInteraction();
+  const { contextId, label, outOfScope, removals } = data;
+  const context = graph.getEntity(contextId);
+  const domain = !outOfScope && context?.kind === 'domain' && onOpenDomain;
+  const viewConcept =
+    !outOfScope && context?.category === 'context' && onViewConcept;
+  const paperNode = (
     <div
       role="group"
       aria-label={data.label}
@@ -42,7 +56,7 @@ export function ContextGroupShell({
           (data.outOfScope || (flowActive && data.dimmed)) && !reading
             ? FLOW_HIGHLIGHT_STYLES.dimOpacity
             : undefined,
-        pointerEvents: 'none',
+        pointerEvents: viewConcept ? 'auto' : 'none',
         backgroundColor: reading
           ? 'color-mix(in srgb, var(--color-muted) 54%, transparent)'
           : paper.fill,
@@ -57,27 +71,36 @@ export function ContextGroupShell({
         }
       >
         <div className="flex items-center gap-2">
-          {domain ? (
+          {domain || viewConcept ? (
             <button
               type="button"
-              title="双击查看领域聚合"
+              title={domain ? '双击查看领域聚合' : label}
               className="nodrag pointer-events-auto truncate rounded bg-surface/85 px-1.5 py-0.5 text-secondary-foreground hover:underline"
-              onDoubleClick={(event) => {
-                event.stopPropagation();
-                domain(data.contextId);
-              }}
+              onDoubleClick={
+                domain
+                  ? (event) => {
+                      event.stopPropagation();
+                      domain(contextId);
+                    }
+                  : undefined
+              }
               onClick={(event) => {
-                if (event.detail === 0) domain(data.contextId);
+                if (domain && event.detail === 0) {
+                  domain(contextId);
+                } else if (viewConcept) {
+                  event.stopPropagation();
+                  onSelectNode(contextId, event.metaKey || event.ctrlKey);
+                }
               }}
             >
-              {data.label}
+              {label}
             </button>
           ) : (
             <span
               className="truncate rounded bg-surface/85 px-1.5 py-0.5 text-secondary-foreground"
-              title={data.label}
+              title={label}
             >
-              {data.label}
+              {label}
             </span>
           )}
           {headerExtra}
@@ -100,5 +123,25 @@ export function ContextGroupShell({
       {children}
       <EdgeHandles />
     </div>
+  );
+  if (!viewConcept) return paperNode;
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{paperNode}</ContextMenuTrigger>
+      <ContextMenuContent
+        aria-label={`${label}的操作`}
+        data-evidence-capture-hide=""
+        onClick={(event) => event.stopPropagation()}
+      >
+        <ContextMenuGroup>
+          <ContextMenuItem onSelect={() => onSelectNode(contextId, false)}>
+            选择对象
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => viewConcept(contextId)}>
+            查看概念词典
+          </ContextMenuItem>
+        </ContextMenuGroup>
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }

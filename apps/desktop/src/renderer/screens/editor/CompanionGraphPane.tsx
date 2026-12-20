@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
-import { Network, X } from 'lucide-react';
+import { BookOpen, Network, X } from 'lucide-react';
 import {
   Button,
   CATEGORY_TOKENS,
@@ -22,7 +22,7 @@ export function CompanionGraphPane({
   stepCount,
   onClose,
   contentRef,
-  onOpenLedger,
+  onOpenGlossary,
   children,
 }: {
   open: boolean;
@@ -35,7 +35,7 @@ export function CompanionGraphPane({
   stepCount: number;
   onClose: () => void;
   contentRef: RefObject<HTMLDivElement | null>;
-  onOpenLedger: () => void;
+  onOpenGlossary: () => void;
   children: ReactNode;
 }) {
   return (
@@ -66,14 +66,18 @@ export function CompanionGraphPane({
           </h2>
           <div className="flex shrink-0 items-center gap-2">
             <Button
+              type="button"
               size="xs"
               variant="ghost"
               aria-haspopup="dialog"
-              onClick={onOpenLedger}
-              title="实体总台账 · ⌘/Ctrl 1"
+              aria-keyshortcuts="Meta+1 Control+1"
+              data-workbench-trigger="glossary"
+              onClick={onOpenGlossary}
+              title="业务概念词典 · ⌘/Ctrl 1"
               className="text-primary"
             >
-              台账
+              <BookOpen aria-hidden="true" data-icon="inline-start" />
+              概念词典
             </Button>
             {closeOverlay || (
               <Button

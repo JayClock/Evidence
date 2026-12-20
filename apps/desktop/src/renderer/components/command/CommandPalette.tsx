@@ -23,7 +23,7 @@ import {
 
 /** One business object the palette may jump to. */
 export interface CommandTarget {
-  /** Node id the canvas, ledger and inspector all select by. */
+  /** Node id the canvas, glossary and inspector all select by. */
   id: string;
   label: string;
   /** Category printed after the object name. */

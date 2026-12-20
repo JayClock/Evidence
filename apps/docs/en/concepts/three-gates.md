@@ -33,5 +33,5 @@ Conflating static schema validation, story replay, and runtime service verificat
 ## Diagnostic Triage Rule
 
 1. **`story` passes, `test` fails** → Your model expectations are clear; inspect the first failing HTTP step's status code, response body, or dirty test ledger state in the target service.
-2. **`story` already shows wrong values or chains** → Fix the key-data provenance or CEL rules in the model first, re-run `export`, then update the service implementation.
+2. **`story` already shows wrong values or chains** → Open the Business Glossary (`Cmd/Ctrl+1`), select the field and enable Engineering information to check its source and CEL expression. Correct the model, run `export` again, then update the service.
 3. **`check` reports missing scope or sources** → Resolve `responsibleRoleRef`, `upsert_entities`, or unpaired confirmations before expecting API stage gates to open.

@@ -30,6 +30,7 @@ import {
   commandPatch,
   readyCanvas,
   closeWorkbenchDialog,
+  findGlossary,
   selectWorkbenchTab,
   selectCanvasFlow,
   readyProject,
@@ -443,7 +444,7 @@ describe('Editor modeling and patch review', () => {
     );
   });
 
-  it('regenerates a suggestion with its original focus and keeps the current draft across ledger visits', async () => {
+  it('regenerates a suggestion with its original focus and keeps the current draft across glossary visits', async () => {
     const api = readyProject();
     const execute = api.agent.prompt;
     api.agent.prompt = async (input) => ({
@@ -472,7 +473,11 @@ describe('Editor modeling and patch review', () => {
     );
     await screen.findByRole('button', { name: '重新生成' });
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
+    const glossary = await findGlossary();
+    expect(
+      within(glossary).getByRole('heading', { name: '交付请求' }),
+    ).toBeVisible();
+    fireEvent.keyDown(glossary, { key: 'k', metaKey: true, shiftKey: true });
     expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue(
       '留待下轮的问题',
     );
@@ -489,6 +494,80 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.prompt[1].turnId).not.toBe(first.turnId);
     // The original reply already matches while the regenerated turn is pending.
     await waitFor(() => expect(screen.getAllByText('已核对')).toHaveLength(2));
+  });
+
+  it('restores separate drafts and sends a glossary question in a read-only entity turn', async () => {
+    const model = createDesktopFixture();
+    const agreement = model.entities.find(({ label }) => label === '采购协议')!;
+    const api = readyProject(model);
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    api.aiConfig.getStatus = async () =>
+      aiConfigStatus({ activeModelName: 'test-read-only' });
+    const respond = api.agent.prompt;
+    api.agent.prompt = async (input) => ({
+      ...(await respond(input)),
+      events: [
+        {
+          type: 'assistant-message',
+          parts: [
+            {
+              type: 'text',
+              text: '请在字段审阅中重新核实修改目标。〔1〕〔999〕',
+            },
+          ],
+          done: true,
+        },
+      ],
+    });
+    render(editorWithAi());
+    await readyCanvas();
+    const original = '尚未发送的普通建模草稿';
+    fireEvent.change(screen.getByRole('textbox', { name: '业务场景' }), {
+      target: { value: original },
+    });
+
+    const stageQuestion = async () => {
+      fireEvent.keyDown(window, { key: '1', metaKey: true });
+      const glossary = within(await findGlossary());
+      const search = glossary.getByRole('searchbox', { name: '搜索词典' });
+      fireEvent.change(search, { target: { value: agreement.id } });
+      fireEvent.keyDown(search, { key: 'Enter' });
+      fireEvent.click(glossary.getByRole('button', { name: '问 AI' }));
+      return screen.findByRole('textbox', { name: '词典提问' });
+    };
+
+    const question = await stageQuestion();
+    expect((question as HTMLTextAreaElement).value).toContain('采购协议');
+    fireEvent.change(question, { target: { value: '确认修改' } });
+    expect(api.calls.prompt).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: '取消词典提问' }));
+    expect(
+      await screen.findByRole('textbox', { name: '业务场景' }),
+    ).toHaveValue(original);
+    const resumed = await stageQuestion();
+    expect(resumed).toHaveValue('确认修改');
+    fireEvent.keyDown(resumed, { key: 'Enter' });
+    await waitFor(() =>
+      expect(api.calls.prompt).toEqual([
+        expect.objectContaining({
+          focus: { kind: 'entities', nodeIds: [agreement.id], readOnly: true },
+          text: expect.stringContaining('确认修改'),
+        }),
+      ]),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: '核实依据（1）' }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: '〔1〕 采购协议' }),
+    );
+    expect(
+      within(await findGlossary()).getByRole('heading', {
+        name: '采购协议',
+      }),
+    ).toBeVisible();
+    expect(invoke).not.toHaveBeenCalled();
+    expect(api.calls.persistence).toHaveLength(0);
   });
 
   it.each(['keep', 'revert'] as const)(
@@ -1534,6 +1613,12 @@ describe('Editor modeling and patch review', () => {
     expect(
       api.calls.persistence.map(({ document }) => document.manifest.name),
     ).toEqual(['第一次修改', '最终名称']);
+    const trigger = screen.getByRole('button', {
+      name: '概念词典',
+    });
+    fireEvent.click(trigger);
+    fireEvent.keyDown(window, { key: '1', metaKey: true });
+    expect(screen.queryByRole('dialog', { name: '业务概念词典' })).toBeNull();
     finish();
     expect(await screen.findByText('已修改模型名称。')).toBeVisible();
     const undo = await screen.findByRole('button', { name: '撤回本轮' });
@@ -1544,6 +1629,8 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.persistence.at(-1)?.document.manifest.name).toBe(
       createDesktopFixture().manifest.name,
     );
+    fireEvent.keyDown(window, { key: '1', metaKey: true });
+    expect(await findGlossary()).toBeVisible();
   });
 
   it('submits directly from the populated canvas and streams a global reply above the same input', async () => {
@@ -1849,15 +1936,15 @@ describe('Editor modeling and patch review', () => {
     expect(form.getByRole('button', { name: '发送' })).toBeEnabled();
   });
 
-  it('returns from the ledger and focuses the canvas input with Cmd+Shift+K', async () => {
+  it('returns from the glossary and focuses the canvas input with Cmd+Shift+K', async () => {
     readyProject();
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    expect(screen.getByLabelText('业务总台账')).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
+    const glossary = await findGlossary();
+    fireEvent.keyDown(glossary, { key: 'k', metaKey: true, shiftKey: true });
     const input = screen.getByLabelText('业务场景');
     await waitFor(() => expect(input).toHaveFocus());
     fireEvent.keyDown(input, { key: 'Escape' });

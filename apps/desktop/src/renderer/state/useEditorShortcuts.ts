@@ -26,7 +26,7 @@ interface ShortcutHandlers {
   toggleCompanionGraph?: () => void;
   toggleCanvasLens?: () => void;
   toggleSidebar?: () => void;
-  toggleLedger?: () => void;
+  toggleGlossary?: () => void;
 }
 
 const editor =
@@ -61,20 +61,20 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
 
     if (layer) {
       // A modal owns the keyboard, including when focus is moving into it.
-      const inLedger = layer.matches('[data-workbench-ledger]');
+      const inGlossary = layer.matches('[data-workbench-glossary]');
       const inDelivery = layer.matches('[data-workbench-delivery]');
-      if (mod && !event.altKey && (inLedger || inDelivery)) {
+      if (mod && !event.altKey && (inGlossary || inDelivery)) {
         const successor =
           (key === 'l' && !event.shiftKey) || (key === 'k' && event.shiftKey)
             ? handlers.focusComposer
-            : key === 'k' && inLedger
+            : key === 'k' && inGlossary
               ? handlers.openCommandPalette
               : undefined;
         if (successor && handlers.handoffModal)
           return run(() => handlers.handoffModal?.(successor));
       }
       if (mod && !event.altKey && !event.shiftKey) {
-        if (key === '1' && inLedger) run(handlers.toggleLedger);
+        if (key === '1' && inGlossary) run(handlers.toggleGlossary);
         if (key === 'e' && inDelivery) run(handlers.toggleDelivery);
       }
       return;
@@ -134,7 +134,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         case 'y':
           return run(handlers.redo);
         case '1':
-          return run(handlers.toggleLedger);
+          return run(handlers.toggleGlossary);
         case 'b':
         case '3':
           return run(handlers.toggleSidebar);

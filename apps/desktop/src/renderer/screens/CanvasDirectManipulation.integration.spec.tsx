@@ -16,6 +16,7 @@ import { chooseOption } from '@evidence/desktop-testing/select';
 import { executeOperator } from '@evidence/model-session';
 import {
   commandPatch,
+  findGlossary,
   readyCanvas,
   readyProject,
   selectCanvasFlow,
@@ -296,7 +297,7 @@ describe('direct manipulation in the desktop editor', () => {
     expect(screen.queryByRole('dialog', { name: '链式联调' })).toBeNull();
   });
 
-  it('opens the ledger and requires confirmation to delete an independent participant', async () => {
+  it('opens the selected participant in the glossary and requires confirmation to delete it', async () => {
     const doc = createDesktopFixture();
     const template = doc.entities.find(
       ({ category, kind }) => category === 'participant' && kind === 'party',
@@ -314,18 +315,19 @@ describe('direct manipulation in the desktop editor', () => {
     await readyCanvas();
     fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
     fireEvent.click(container.querySelector(`[data-node-id="${party.id}"]`)!);
-    fireEvent.click(entityActions().getByRole('button', { name: '查看台账' }));
-    const ledger = within(
-      await screen.findByRole('dialog', { name: '实体总台账' }),
-    );
-    expect(ledger.getByRole('table', { name: '业务总台账' })).toHaveAttribute(
-      'aria-rowcount',
-      String(
-        doc.entities.filter(({ category }) => category !== 'context').length +
-          1,
-      ),
-    );
-    fireEvent.click(ledger.getByRole('button', { name: '关闭' }));
+    const trigger = entityActions().getByRole('button', {
+      name: '查看概念词典',
+    });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const glossary = within(await findGlossary());
+    const term = glossary.getByRole('heading', {
+      name: party.label,
+    });
+    await waitFor(() => expect(term).toHaveFocus());
+    expect(glossary.queryByRole('button', { name: '查看故事' })).toBeNull();
+    fireEvent.click(glossary.getByRole('button', { name: '关闭' }));
+    await waitFor(() => expect(trigger).toHaveFocus());
     fireEvent.keyDown(
       entityActions().getByRole('button', { name: '更多操作' }),
       { key: 'ArrowDown' },
@@ -345,6 +347,33 @@ describe('direct manipulation in the desktop editor', () => {
         ?.document.entities.some(({ id }) => id === party.id),
     ).toBe(false);
     expect(screen.queryByRole('group', { name: '对象操作' })).toBeNull();
+  });
+
+  it('looks up a business boundary from its context menu while another object is selected', async () => {
+    const model = createDesktopFixture();
+    const boundary = model.entities.find(
+      ({ category }) => category === 'context',
+    )!;
+    const api = readyProject(model);
+    const { container } = render(editor);
+    await readyCanvas();
+    fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
+    const agreement = screen.getByRole('button', { name: /^采购协议（/ });
+    fireEvent.click(agreement);
+    const group = container.querySelector(
+      `[data-context-id="${boundary.id}"]`,
+    )!;
+    fireEvent.contextMenu(group);
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: '查看概念词典' }),
+    );
+    const glossary = within(await findGlossary());
+    expect(
+      glossary.getByRole('heading', { name: boundary.label }),
+    ).toBeVisible();
+    fireEvent.click(glossary.getByRole('button', { name: '关闭' }));
+    expect(agreement).toHaveAttribute('aria-pressed', 'true');
+    expect(api.calls.persistence).toHaveLength(0);
   });
 
   it('pins a multi-selection while three operators apply in one reversible turn', async () => {

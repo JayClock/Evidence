@@ -57,7 +57,17 @@ export const openChainWorkbench = async () => {
   return within(await screen.findByRole('dialog', { name: '链式联调' }));
 };
 
-export const closeWorkbenchDialog = (name: '交付中心' | '实体总台账') =>
+export const findGlossary = () =>
+  screen.findByRole('dialog', { name: '业务概念词典' });
+
+export const openGlossaryList = async () => {
+  const glossary = within(await findGlossary());
+  fireEvent.click(glossary.getByRole('radio', { name: '列表' }));
+  await glossary.findByRole('table', { name: '业务对象列表' });
+  return glossary;
+};
+
+export const closeWorkbenchDialog = (name: '交付中心' | '业务概念词典') =>
   fireEvent.click(
     within(screen.getByRole('dialog', { name })).getByRole('button', {
       name: '关闭',

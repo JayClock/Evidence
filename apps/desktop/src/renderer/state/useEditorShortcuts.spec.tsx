@@ -82,6 +82,58 @@ describe('useEditorShortcuts', () => {
     expect(handlers.toggleCompanionGraph).toHaveBeenCalledTimes(2);
   });
 
+  it.each([{ metaKey: true }, { ctrlKey: true }])(
+    'toggles the glossary globally and respects text editing and composition (%j)',
+    (modifier) => {
+      const toggleGlossary = vi.fn();
+      setup({ toggleGlossary });
+      render(<input aria-label="业务名称" />);
+      const chord = { key: '1', ...modifier };
+
+      expect(fireEvent.keyDown(screen.getByRole('textbox'), chord)).toBe(true);
+      for (const ignored of [
+        { isComposing: true },
+        { keyCode: 229 },
+        { repeat: true },
+        { shiftKey: true },
+        { altKey: true },
+      ]) {
+        expect(fireEvent.keyDown(window, { ...chord, ...ignored })).toBe(true);
+      }
+      expect(toggleGlossary).not.toHaveBeenCalled();
+      expect(fireEvent.keyDown(window, chord)).toBe(false);
+      expect(toggleGlossary).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('lets the glossary close from search or hand off to commands, and yields to a child menu', () => {
+    const toggleGlossary = vi.fn();
+    const handoffModal = vi.fn((action: () => void) => action());
+    const handlers = setup({ toggleGlossary, handoffModal });
+    render(
+      <div role="dialog" data-workbench-glossary="" data-state="open">
+        <input aria-label="搜索词典" />
+        <div role="menu" aria-label="词典操作" />
+      </div>,
+    );
+    const search = screen.getByRole('textbox');
+    const menu = screen.getByRole('menu');
+    const chord = { key: '1', ctrlKey: true };
+
+    expect(fireEvent.keyDown(menu, chord)).toBe(true);
+    expect(fireEvent.keyDown(search, { ...chord, isComposing: true })).toBe(
+      true,
+    );
+    expect(toggleGlossary).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(search, chord)).toBe(false);
+    expect(toggleGlossary).toHaveBeenCalledOnce();
+    fireEvent.keyDown(search, { key: 'k', ctrlKey: true });
+    expect(handoffModal).toHaveBeenCalledExactlyOnceWith(
+      handlers.openCommandPalette,
+    );
+    expect(handlers.openCommandPalette).toHaveBeenCalledOnce();
+  });
+
   it('opens the engineering canvas once on Shift+D', () => {
     const toggleCanvasLens = vi.fn();
     setup({ toggleCanvasLens });
@@ -221,8 +273,14 @@ describe('useEditorShortcuts', () => {
   });
 
   it('gives modal layers exclusive shortcuts even if the event targets the window', () => {
-    const handlers = setup({ rerunSensors: vi.fn(), toggleDelivery: vi.fn() });
+    const handlers = setup({
+      rerunSensors: vi.fn(),
+      toggleDelivery: vi.fn(),
+      toggleGlossary: vi.fn(),
+    });
     render(<div role="dialog" data-state="open" data-workbench-delivery="" />);
+    expect(fireEvent.keyDown(window, { key: '1', metaKey: true })).toBe(true);
+    expect(handlers.toggleGlossary).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: 's', metaKey: true });
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
     fireEvent.keyDown(window, { key: 'R', ctrlKey: true, shiftKey: true });

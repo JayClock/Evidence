@@ -61,7 +61,7 @@ AI 原生交互的核心难点在于「指代消歧」与「变更可控」：
 - **受控类型化算子**：AI 不直接覆盖 `.evidence/model/*.json` 文本文件，而是通过注册在主进程的类型化算子（如 `upsert_entities`、`upsert_relationships`、`roleify_and_invert_dependency`） 提交事务。
 - **轮次 Checkpoint**：
   - 每次模型写入在主进程作为原子 `PatchTransaction` 提交；
-  - 审阅期间，本地编辑、台账与交付中心暂停，避免待审修改与人工操作交织；
+  - 审阅期间，本地编辑、概念词典与交付中心暂停，避免待审修改与人工操作交织；
   - AI 修改当轮生效并进入撤销历史，可从 Checkpoint 时间线恢复之前的版本。
 
 **为什么靠确定性 Harness 而非纯 Prompt 约束建模 Agent？** 只靠系统提示词反复叮嘱“别改 JSON”“修改后记得检查”，在复杂长对话或注入干扰下依然会漂移。Evidence 通过运行时驾驭架构把确定性职责收归代码：Pi 会话显式禁用内置文件/Shell 工具（`noTools: 'builtin'`）与外部工作区发现（`noSkills` / `noContextFiles`），所有模型写入必须经由 `.strict()` Zod 契约与类型化算子提交，再由进程内原生传感器校验模型一致性与交付门禁，并把人类 `Keep`/`Revert` 与手动覆盖反馈持续回流到离线回归与消融评测中——完整机制见 [Agent 驾驭架构与自进化闭环（Agent Harness）](/architecture/agent-harness)。

@@ -66,7 +66,7 @@ export const useEditorModeling = (
   const {
     deliveryOpen,
     closeDelivery,
-    closeLedger,
+    closeGlossary,
     suspendChainDebug,
     commandBarRef,
     workspaceRef,
@@ -138,9 +138,9 @@ export const useEditorModeling = (
 
   const prepareCanvas = useCallback(() => {
     closeDelivery();
-    closeLedger();
+    closeGlossary();
     suspendChainDebug();
-  }, [closeDelivery, closeLedger, suspendChainDebug]);
+  }, [closeDelivery, closeGlossary, suspendChainDebug]);
 
   const openCanvasAi = useCallback(() => {
     prepareCanvas();

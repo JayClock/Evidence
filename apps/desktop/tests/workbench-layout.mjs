@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cp, mkdir, readFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 // Check rendered geometry against the active theme, not the default pixel
@@ -269,6 +269,23 @@ export async function resizeWorkbench(page, width, height) {
   );
 }
 
+async function checkGlossaryGeometry(page, glossary, width, height) {
+  const box = await glossary.boundingBox();
+  assert(box);
+  assert(Math.abs(box.width - Math.min(width * 0.94, 1120)) < 1);
+  assert.equal(box.height, Math.min(height * 0.8, 720));
+  assert(Math.abs(box.x - (width - box.width) / 2) < 1);
+  assert(Math.abs(box.y - (height - box.height) / 2) < 1);
+  const close = glossary.getByRole('button', { name: '关闭', exact: true });
+  await close.click({ trial: true });
+  assert(await glossary.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+  const search = glossary.getByRole('searchbox', { name: '搜索词典' });
+  const input = await search.boundingBox();
+  assert(input && input.x >= box.x && input.y >= box.y);
+  assert(input.x + input.width <= box.x + box.width + 1);
+  return close;
+}
+
 function referenceColumns(width) {
   switch (width) {
     case 1180:
@@ -292,6 +309,23 @@ export async function checkDirectOrder(editor, context, temp) {
     path.join(sample, '.evidence'),
     { recursive: true },
   );
+  const modelFile = path.join(
+    sample,
+    '.evidence/model/entities/evidence-contract--commodity-order.json',
+  );
+  const order = JSON.parse(await readFile(modelFile, 'utf8'));
+  const totalField = order.attributes.find(
+    ({ name }) => name === 'total_amount_minor',
+  );
+  const longMeaning = [
+    totalField.meaning,
+    '直签示例：订单总价由订购数量乘每件单价得出。',
+    '经报价签约示例：相同规则适用于不同合同实例，示例值可不同。',
+    '接口示例：POST /commodity-orders/{contractId}/payment/confirmation',
+    '业务说明：付款申请、支付回执与渠道流水分别提供不同依据。',
+  ].join('\n');
+  totalField.meaning = longMeaning;
+  await writeFile(modelFile, JSON.stringify(order, null, 2) + '\n');
   const [page] = await Promise.all([
     context.waitForEvent('page'),
     editor.evaluate(
@@ -399,6 +433,7 @@ export async function checkDirectOrder(editor, context, temp) {
     await resizeWorkbench(page, width, 760);
     await checkStoryLenses(page, review, width);
   }
+  const glossary = page.getByRole('dialog', { name: '业务概念词典' });
   for (const [width, height] of [
     [1180, 760],
     [1440, 900],
@@ -469,13 +504,72 @@ export async function checkDirectOrder(editor, context, temp) {
     assert.equal(await camera(), initialCamera);
     await checkStoryLenses(page, review, width);
     assert.deepEqual(await bounds(), before);
+
+    const trigger = graph.getByRole('button', {
+      name: '概念词典',
+      exact: true,
+    });
+    await trigger.click();
+    await glossary.waitFor();
+    const close = await checkGlossaryGeometry(page, glossary, width, height);
+    const index = glossary.locator(
+      '[data-glossary-index] [data-radix-scroll-area-viewport]',
+    );
+    const reader = glossary.locator(
+      '[data-glossary-reader] [data-radix-scroll-area-viewport]',
+    );
+    const searchTerm = glossary.getByRole('searchbox', { name: '搜索词典' });
+    await searchTerm.fill('total_amount_minor');
+    await searchTerm.press('Enter');
+    const heading = glossary.getByRole('heading', {
+      name: '订单总价',
+      exact: true,
+    });
+    await heading.and(glossary.locator(':focus')).waitFor();
+    await glossary
+      .getByRole('button', { name: '工程信息', pressed: false })
+      .click();
+    await reader
+      .getByText('order.quantity * order.unit_price_minor', { exact: true })
+      .waitFor();
+    await reader
+      .getByRole('button', {
+        name: '查看契约 · POST /commodity-orders',
+        exact: true,
+      })
+      .waitFor();
+    const [indexBox, readerBox] = await Promise.all([
+      index.boundingBox(),
+      reader.boundingBox(),
+    ]);
+    assert(
+      indexBox && readerBox && indexBox.x + indexBox.width <= readerBox.x + 1,
+    );
+    assert.equal(indexBox.y, readerBox.y);
+    await searchTerm.fill('');
+    assert(
+      await index.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+        return el.scrollTop > 0;
+      }),
+    );
+    const indexOffset = await index.evaluate((el) => el.scrollTop);
+    const readerScroll = await reader.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      return {
+        vertical: el.scrollTop,
+        horizontal: el.scrollWidth - el.clientWidth,
+      };
+    });
+    assert(readerScroll.vertical > 0 && readerScroll.horizontal <= 1);
+    assert.equal(await index.evaluate((el) => el.scrollTop), indexOffset);
+    await close.click({ trial: true });
+    await snapshot(page, `glossary-${width}`);
+    await page.keyboard.press('Escape');
+    await glossary.waitFor({ state: 'detached' });
+    await trigger.and(graph.locator(':focus')).waitFor();
+    assert.deepEqual(await bounds(), before);
   }
-  await page.keyboard.press('ControlOrMeta+1');
-  const ledger = page.locator('[data-workbench-ledger]');
-  await ledger.waitFor();
-  await snapshot(page, 'ledger-1440');
-  await page.keyboard.press('Escape');
-  await ledger.waitFor({ state: 'detached' });
   await delivery.click();
   const sheet = page.getByRole('dialog', { name: '交付' });
   await sheet.waitFor();
@@ -557,35 +651,56 @@ export async function checkDirectOrder(editor, context, temp) {
   await chain.waitFor({ state: 'detached' });
   await page.getByRole('radio', { name: '业务视角' }).click();
   await checkEngineeringJourney(page, review, rail, delivery);
+  // A shorter viewport keeps the final row outside TanStack's overscan range.
+  await resizeWorkbench(page, 1180, 650);
   await page.keyboard.press('ControlOrMeta+1');
-  const viewport = ledger.getByRole('tabpanel');
+  await glossary.getByRole('radio', { name: '列表', exact: true }).click();
+  const viewport = glossary.locator('[data-glossary-list-scroll]');
+  const table = glossary.getByRole('table', { name: '业务对象列表' });
+  const lastIndex = await table.getAttribute('aria-rowcount');
+  assert.equal(lastIndex, '24'); // Header plus the 23 exportable objects.
+  const lastRow = table.locator(
+    `[data-glossary-row][aria-rowindex="${lastIndex}"]`,
+  );
+  await lastRow.waitFor({ state: 'detached' });
   await viewport.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
-  const lastIndex = await ledger
-    .getByRole('table')
-    .getAttribute('aria-rowcount');
-  const lastRow = ledger.locator(
-    `[data-ledger-row][aria-rowindex="${lastIndex}"]`,
-  );
-  const rowId = await lastRow.getAttribute('data-ledger-row');
-  assert(await viewport.evaluate((el) => el.scrollTop > 0));
+  const rowId = await lastRow.getAttribute('data-glossary-row');
+  assert(rowId && (await viewport.evaluate((el) => el.scrollTop > 0)));
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    glossary.getByRole('button', { name: '导出 CSV' }).click(),
+  ]);
+  const csv = await readFile(await download.path(), 'utf8');
+  const rows = [...csv.matchAll(/\r\n"([a-f\d-]{36})",/g)].map(([, id]) => id);
+  assert.equal(new Set(rows).size, 23);
+  assert.equal(rows.at(-1), rowId);
+  assert.equal(rows.length, 23);
   await lastRow.getByRole('button', { name: /^在画布定位 / }).click();
-  await page.getByRole('button', { name: '返回实体总台账' }).click();
-  await lastRow.and(ledger.locator(':focus')).waitFor();
-  assert.equal(await lastRow.getAttribute('data-ledger-row'), rowId);
+  const located = page.locator(
+    `[data-node-id="${rowId}"][aria-pressed="true"]`,
+  );
+  await located.and(page.locator(':focus')).waitFor();
+  await page.getByRole('button', { name: '返回概念词典' }).click();
+  await lastRow.and(glossary.locator(':focus')).waitFor();
+  assert.equal(await lastRow.getAttribute('data-glossary-row'), rowId);
   assert(
     await lastRow.evaluate((row) => {
       const bounds = row.getBoundingClientRect();
-      const container = row.closest('[role=tabpanel]').getBoundingClientRect();
+      const container = row
+        .closest('[data-glossary-list-scroll]')
+        .getBoundingClientRect();
+      const header = row.closest('table').tHead.getBoundingClientRect();
       return (
-        bounds.top >= container.top && bounds.bottom <= container.bottom + 1
+        bounds.top >= Math.max(container.top, header.bottom) - 1 &&
+        bounds.bottom <= container.bottom + 1
       );
     }),
   );
-  await snapshot(page, 'ledger-restored');
+  await snapshot(page, 'glossary-list-restored');
   await page.keyboard.press('Escape');
-  await ledger.waitFor({ state: 'detached' });
+  await glossary.waitFor({ state: 'detached' });
   await page.close();
 }
 
@@ -854,14 +969,18 @@ export async function checkBreakpoints(editor) {
       document.activeElement?.matches('[data-workbench-trigger="delivery"]'),
     );
     if (width === 1180 || width === 1440) {
-      const ledger = editor.locator('[data-workbench-ledger]');
+      const glossary = editor.getByRole('dialog', { name: '业务概念词典' });
+      const glossaryTrigger = editor.getByRole('button', {
+        name: '概念词典',
+        exact: true,
+      });
+      await glossaryTrigger.focus();
       await editor.keyboard.press('ControlOrMeta+1');
-      await ledger.waitFor();
-      const rect = await ledger.boundingBox();
-      assert(Math.abs(rect.width - Math.min(width * 0.94, 1120)) < 0.1);
-      assert.equal(rect.height, Math.min(height * 0.8, 720));
+      await glossary.waitFor();
+      await checkGlossaryGeometry(editor, glossary, width, height);
       await editor.keyboard.press('Escape');
-      await ledger.waitFor({ state: 'detached' });
+      await glossary.waitFor({ state: 'detached' });
+      await glossaryTrigger.and(editor.locator(':focus')).waitFor();
       await checkSettings(editor, true, width, height);
     }
   }

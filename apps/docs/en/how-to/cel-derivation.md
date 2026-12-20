@@ -17,9 +17,9 @@ Server-side calculations—such as `quantity * unit_price_minor`, tiered late-de
 
 ## Step 1: Audit Key-Data Provenance & `capability-output`
 
-Press `Cmd/Ctrl+1` to open the **Total Ledger** and expand any document's fields. The ledger infers each key attribute’s provenance. In the model, a `fact` becomes a request input or a result fact based on its evidence type. A `reference` becomes a contract term, a domain source, or preceding evidence based on its target.
+Press `Cmd/Ctrl+1` to open the **Business Glossary**. Select a document and then a field to see its meaning and source. Turn on **Engineering information** to inspect technical names and CEL expressions. In the model, a `fact` becomes a request input or a result fact based on its evidence type. A `reference` becomes a contract term, a domain source, or preceding evidence based on its target.
 
-| Ledger category or binding     | Meaning                                                                                          | Exposed in Request Input?                                                             |
+| Field source or binding        | Meaning                                                                                          | Exposed in Request Input?                                                             |
 | ------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | `request-input`                | External input genuinely supplied by the caller (e.g., `quantity`, `unit_price_minor`).          | Yes                                                                                   |
 | `contract-term`                | An agreed term such as quantity or unit price.                                                   | The caller submits the agreed value at signing, including when accepting a quotation. |
@@ -41,7 +41,7 @@ Key attributes awaiting a provider, capability output, or derivation rule do not
 
 ## Step 2: Bind a CEL Derivation Rule
 
-In `examples/commodity-rfp`, locate `total_amount_minor` on the Commodity Order. Use the field's AI action to bind the derivation rule and strip conflicting request inputs:
+In `examples/commodity-rfp`, search the glossary for `total_amount_minor` on the Commodity Order. **Ask AI** prepares an editable, read-only question. If your model still needs a rule, return to field review in the engineering view to request and review the change.
 
 > _"Bind `total_amount_minor` to a CEL derivation rule computing `quantity * unit_price_minor` and remove conflicting external input sources."_
 

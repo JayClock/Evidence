@@ -1,1 +1,6 @@
-export { EntityLedgerSheet } from './EntityLedgerSheet.js';
+export { ConceptGlossaryDialog } from './ConceptGlossaryDialog.js';
+export type {
+  GlossaryOccurrence,
+  GlossaryQuestion,
+  TermRef,
+} from './glossaryTypes.js';

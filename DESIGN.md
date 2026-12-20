@@ -299,7 +299,7 @@ These 4 colors encode Peter Coad's 4-color archetype model across both the **Com
     - Story conversation (`04b`) uses the same thread. Put recent conversations, reading size and collapse in the header. The context selector offers the current receipt, unresolved items and fields. Keep the reader’s position when the thread grows. Place citations, contract and delivery shortcuts with the relevant answer. Editing a question preserves the unsent draft and waits for explicit submission.
     - Show up to three contextual questions in one `建议问题` group above the input. Use ordinary outline buttons in size xs. Replace the group after each answer and remove it when empty, composing, editing, running or awaiting approval. Keep the input baseline fixed. Allow horizontal scrolling in narrow windows. Selecting a story question turns on `只读提问` for that subject. Put explicit canvas tasks in `建模操作`, separate from questions and source links.
   - **Right Pane (`CompanionGraphPane`)**: Default `clamp(330px, 27vw, 480px)` width, collapsible/resizable, `bg-background`, `1px` left `$border`.
-    - Header (`54px`): `伴随四色图` + `[⊞ 台账 ⌘1]` button. The graph scope switches between `当前步` and `全故事`. Rehearsal belongs to the story title.
+    - Header (`54px`): `伴随四色图` + `[概念词典 ⌘1]` button. The graph scope switches between `当前步` and `全故事`. Rehearsal belongs to the story title.
     - Overlays: Scope and current step at the top, four-color legend at the bottom, compact party, role and receipt nodes with directed relationships above the bottom-center `FloatingCanvasDock` (`- 100% + ⛶ 🗺`).
 - **Constrained containers**: Below 1180 CSS px the graph becomes a temporary pane. Below 920 the navigator does too. Open one temporary pane at a time and return focus to its trigger on dismissal. Below 390 shorten lens labels to 业务 and 工程 while keeping the full accessible names.
 - **Sheets & Modals**:
@@ -307,7 +307,7 @@ These 4 colors encode Peter Coad's 4-color archetype model across both the **Com
   - **Delivery Center (`DeliverySheet`)** opens a centered sheet up to 1180px wide. Keep the three artifact tabs (`OpenAPI 3.1 契约` | `会话变更` | `Bruno 黑盒验收`) and the selected artifact visible while toggling the preflight summary. Show story progress and acceptance links inside the expanded summary.
   - **Chain Debug Drawer (`ChainDebugDrawer`)**: Non-modal sheet from right (`top-topbar-height`), width `min(94vw, 760px)`, tabs `正向联调` | `负向用例`. Opening below 1360 collapses the rail; closing leaves it collapsed until manually reopened.
   - **Unified Settings (`SettingsModal`)**: Centered modal (`960 × 680` maximum with 16px viewport gutters; `960 × 648` / `868 × 568` on Dashboard), left sidebar grouped into `项目与交付 · 当前工作区` (`交付与契约`, `验收与门禁`) and `本机与应用 · 仅本机生效` (`AI 模型服务`, `本地 CLI 助手`, `工作台与通用`), scrollable content, fixed footer with independent actions (`预览 config.json` whenever a workspace draft exists, **plus** `刷新配置` on AI/CLI). Open on delivery in a workspace; on Dashboard show only the three local tabs, starting on AI. Keep `取消` / `保存并应用`.
-  - **Entity Ledger (`DomainLedgerTable` Dialog)**: Centered modal (`max-w-[1120px]`, `h-[min(80vh,720px)]`), title `实体总台账` + `导出 CSV`, filter tabs (`全部对象` | `业务凭证` | `已绑定接口`), `显示技术列` checkbox, search input, 5-column table with `在画布定位`.
+  - **Business Glossary (`ConceptGlossaryDialog`)** opens at `min(94vw, 1120px)` by `min(80vh, 720px)`. Keep a single title `业务概念词典`, search and category controls, `词典` / `列表` and a local `工程信息` toggle. The grouped index (240–264px) and definition scroll independently. Put the source beside the meaning and keep examples separate. Object comparison retains both names and their boundaries. Keep Ask AI beside the term actions and pin navigation below the reader. Only the virtual object list offers boundary filtering and CSV export. At 730px and below, switch between the index and the article.
 
 ---
 
@@ -354,7 +354,7 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 | `state-change`      | `100ms`  | `0ms` | `ease-out`                   | Button hover/active fills, nav row highlights, focus rings, segmented lens pill slide, in-place status flips                                                                                                  |
 | `disclosure-expand` | `180ms`  | `0ms` | `cubic-bezier(0.2, 0, 0, 1)` | Story step accordion expand/collapse, inline `StepEngineeringXRay` reveal, `DeliveryPreflightBar` disclosure, `FlowNavigatorRail` context groups / `JourneyActs` / branch trees / `TriageInboxSection` expand |
 | `panel-toggle`      | `200ms`  | `0ms` | `cubic-bezier(0.2, 0, 0, 1)` | `FlowNavigatorRail` (`⌘B`) and `CompanionGraphPane` collapse/expand, `EditorAiComposer` upward dock expansion                                                                                                 |
-| `surface-enter`     | `240ms`  | `0ms` | `cubic-bezier(0.2, 0, 0, 1)` | `DeliverySheet` (`⌘E`) and `ChainDebugDrawer` right slide-in; `SettingsModal` and ledger (`⌘1`) entrance                                                                                                      |
+| `surface-enter`     | `240ms`  | `0ms` | `cubic-bezier(0.2, 0, 0, 1)` | `DeliverySheet` (`⌘E`) and `ChainDebugDrawer` right slide-in; `SettingsModal` and glossary (`⌘1`) entrance                                                                                                    |
 | `surface-exit`      | `160ms`  | `0ms` | `cubic-bezier(0.3, 0, 1, 1)` | Sheets, drawers, popovers, and modals dismissing (exits are ~30% faster than entrances and accelerate out)                                                                                                    |
 | `flow-pulse`        | `1100ms` | `0ms` | `linear`                     | Directional travel on the active story edge; the only repeating motion besides loading indicators and skeletons                                                                                               |
 
@@ -363,7 +363,7 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 - **Delight scales inversely with frequency**: Frequent modeling operations must feel immediate; only structural surface transitions carry travel.
 - **Strict No-Motion Zones (`0ms`)**:
   - Outer 3-column pane geometry during Business ↔ Engineering Lens toggle (`⇧D`) — **zero-shift**.
-  - `CommandPalette` (`⌘K`) opens, filters, navigates and closes instantly. Filtering and keyboard tree navigation in `FlowNavigatorRail` and `DomainLedgerTable` are also instant.
+  - `CommandPalette` (`⌘K`) opens, filters, navigates and closes instantly. Filtering and keyboard tree navigation in `FlowNavigatorRail` and `ObjectListView` are also instant.
   - Direct manipulation (canvas pan, drag, and zoom; pointer and keyboard splitter resizing).
   - Text selection, cursor focus, and inline numeric counter ticks (`tabular-nums`).
 - **Emerge from Trigger & Confirm In-Place**:
@@ -388,7 +388,7 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 - **Canonical Keyboard Shortcuts**:
   - `⇧D`: Toggle Business / Engineering Lens
   - `⌘K`: Open Command Palette
-  - `⌘1`: Open Entity Ledger Dialog
+  - `⌘1`: Open or close the Business Glossary
   - `⌘E`: Open Delivery Sheet
   - `⌘L`: Focus Canvas AI Composer
   - `⌘B`: Toggle Flow Navigator Rail
@@ -401,7 +401,7 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 
 - **DO** bind every color in code (`--color-*` / Tailwind semantic classes) and in `docs/workbench.pen` (`$*`) to the tokens in Section 2, and every transition to the `motion.*` tokens in Section 7.
 - **DO** preserve zero-shift geometry when toggling Business ↔ Engineering Lens (`⇧D`).
-- **DO** keep all 4-color domain roles strictly consistent across graph nodes, story chips, and ledger badges.
+- **DO** keep all 4-color domain roles strictly consistent across graph nodes, story chips, and glossary badges.
 - **DO** keep `FlowNavigatorRail` search & filters inline below the header, and model health checks inside `DeliveryPreflightBar`.
 - **DON'T** introduce decorative purple/neon gradients, glassmorphism blur backdrops, or arbitrary off-palette hex colors.
 - **DON'T** use `transition: all`, `scale(0)` modal pops, `hover:scale` on dense workbench cards, pulsing status dots, or list stagger-spam.
@@ -416,7 +416,7 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 2. **Design Canvas (`docs/workbench.pen`)**: Use `ui` → `ui.lib.pen` beside the canvas. Keep shared styles on masters. Instances may set copy, icon, state, position, dimensions or slot content, not style. Shared `colors` map underscores to hyphens (`--color-*`, `$ui:*`); `domain_*_business` / `*_border_muted`, edges, flows and HTTP method roles follow the respective TypeScript sources above (PATCH uses PUT). `css_aliases` and `cel_overrides` are code-only; `design_*` is illustration-only. `metrics` map directly, `radii.sm/md` to `radius-control/card`, `layout` to `spacing-*` except the two JS pane defaults. `motion-duration-*-ms` uses numeric milliseconds; `motion-ease-*` stores the exact timing function.
    - Row 0: `00 · Evidence Studio / Design System & Tokens`
    - Row 1 (`01a`–`01e`): Dashboard states & Create Project / Drop Overlay
-   - Row 2 (`02a`–`02g`): Core Workbench Views (Business Lens, Engineering Lens, Delivery Center, Overlays, Domain Zoom, Variation Comparison, Chain Debug)
+   - Row 2 (`02a`–`02n`): Core Workbench Views (Business Lens, Engineering Lens, Delivery Center, Overlays, Domain Zoom, Variation Comparison, Chain Debug, Delivery artifacts and the four Business Glossary views)
    - Row 3 (`03a`–`03e`): Unified Settings (5 Tabs)
    - Row 4 (`04a`–`04f`): Local draft & save, conversation, confirmation, provenance, chain debug and Bruno review. `04c` uses the procurement assumption fixture, not the `02a` story. Example counts are not product constants.
 3. **Verification**: `workspace:docs-check` checks references, overrides and literal paints, and compares the token contract in this file, renderer CSS and Pencil. `workspace:desktop-motion-check` rejects legacy motion classes. Packaged Chromium smoke tests run both motion preferences.

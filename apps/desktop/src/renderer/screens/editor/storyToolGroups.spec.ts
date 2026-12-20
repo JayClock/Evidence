@@ -15,7 +15,7 @@ const actions = {
   diagnostics: vi.fn(),
   debug: vi.fn(),
   delivery: vi.fn(),
-  ledger: vi.fn(),
+  glossary: vi.fn(),
   commands: vi.fn(),
 };
 const authored = {
@@ -45,7 +45,7 @@ describe('buildStoryToolGroups', () => {
       ['核对', ['reviewStep', 'reviewHistory', 'comments', 'fieldReview']],
       ['理解故事', ['comparison', 'lifecycle', 'whatIf']],
       ['交付', ['diagnostics', 'debug', 'delivery']],
-      ['查找', ['ledger', 'commands']],
+      ['查找', ['glossary', 'commands']],
     ]);
     expect(action('reviewHistory')).toMatchObject({
       label: '审阅记录',
@@ -59,7 +59,12 @@ describe('buildStoryToolGroups', () => {
     expect(action('diagnostics')?.hint).toBe('示例 6/7');
     expect(action('comparison')?.hint).toBe('按凭证对齐');
     expect(action('commands')?.shortcut).toBe(CHORDS.palette);
-    expect(action('ledger')?.shortcut).toBe(CHORDS.ledger);
+    expect(action('glossary')).toMatchObject({
+      label: '概念词典',
+      shortcut: CHORDS.glossary,
+    });
+    action('glossary')?.run();
+    expect(actions.glossary).toHaveBeenCalledOnce();
     expect(action('delivery')?.shortcut).toBe(CHORDS.delivery);
     expect(review).not.toHaveBeenCalled();
     action('reviewStep')?.run();

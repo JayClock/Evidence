@@ -57,6 +57,7 @@ export function EntityNodeShell({
     reading,
     routeLabels,
     onSelectNode,
+    onViewConcept,
     placeholders,
     onFoldContext,
     flowActive,
@@ -643,6 +644,11 @@ export function EntityNodeShell({
           >
             选择对象
           </ContextMenuItem>
+          {onViewConcept && (
+            <ContextMenuItem onSelect={() => onViewConcept(entity.id)}>
+              查看概念词典
+            </ContextMenuItem>
+          )}
         </ContextMenuGroup>
         {!explicitStoryNavigation && storyRefs.length > 0 && (
           <ContextMenuSub>

@@ -34,6 +34,7 @@ import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
   commandPatch,
   createReadyChainStoryFixture,
+  findGlossary,
   readyCanvas,
   openChainWorkbench,
   readyProject,
@@ -1674,7 +1675,7 @@ describe('Editor playback', () => {
     }
   });
 
-  it('keeps the focused story step when opening and closing the ledger', async () => {
+  it('pauses rehearsal for the glossary and leaves the focused step paused on return', async () => {
     const api = readyProject(createDesktopStoryFixture());
     api.story.load = vi.fn(async () => storySnapshot());
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -1682,17 +1683,16 @@ describe('Editor playback', () => {
     await selectCanvasFlow();
     await screen.findByRole('article', { name: '业务单据' });
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    expect(screen.queryByRole('button', { name: '自动播放' })).toBeNull();
-    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
+    const play = screen.getByRole('button', { name: '开始演练' });
+    await waitFor(() => expect(play).toBeEnabled());
+    fireEvent.click(play);
+    expect(screen.getByRole('button', { name: '暂停演练' })).toBeEnabled();
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    expect(screen.getByLabelText('业务总台账')).toBeVisible();
+    const glossary = await findGlossary();
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
-    fireEvent.keyDown(screen.getByRole('dialog', { name: '实体总台账' }), {
-      key: '1',
-      metaKey: true,
-    });
-    expect(screen.queryByRole('dialog', { name: '实体总台账' })).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: '业务视角' }));
+    fireEvent.keyDown(glossary, { key: '1', metaKey: true });
+    await waitFor(() => expect(glossary).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: '开始演练' })).toBeEnabled();
     expect(
       await screen.findByRole('article', { name: '业务单据' }),
     ).toHaveTextContent('交付请求');

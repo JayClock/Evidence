@@ -6,7 +6,7 @@ const shortcuts = [
   [CHORDS.canvasLens, '切换业务与工程视角'],
   [CHORDS.sidebar, '切换流程导航'],
   [CHORDS.companion, '切换伴随四色图（也可用 Mod + \\）'],
-  [CHORDS.ledger, '打开或关闭实体总台账'],
+  [CHORDS.glossary, '打开或关闭概念词典'],
   [CHORDS.delivery, '打开或关闭交付中心'],
   [CHORDS.settings, '打开设置'],
   [CHORDS.flush, '保存模型'],

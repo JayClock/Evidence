@@ -1,9 +1,12 @@
-import type {
-  DiagnosticIndex,
-  DomainGraph,
-  FlowScenarioTrace,
-} from '@evidence/model-core';
+import type { DiagnosticIndex, DomainGraph } from '@evidence/model-core';
 import type { EntityCategory } from '@evidence/schema';
+import {
+  indexGlossaryDiagnostics,
+  type GlossaryObject,
+  type GlossaryRoute,
+  type GlossaryRouteIndex,
+  type GlossaryStoryIndex,
+} from './glossaryProjection';
 
 export type LedgerCategory = 'all' | 'evidence' | 'bound_route';
 export type LedgerGate = 'unchecked' | 'clear' | 'info' | 'warn' | 'block';
@@ -31,7 +34,7 @@ export interface LedgerEntityRow {
   gate: LedgerGate;
 }
 
-export type LedgerRoute = { entityRef: string; method: string; path: string };
+export type LedgerRoute = GlossaryRoute;
 
 type SearchableLedgerRow = LedgerEntityRow & { searchTerms: readonly string[] };
 
@@ -45,110 +48,55 @@ export const LEDGER_CATEGORY_LABELS: Record<
 };
 
 /** An absent index is not a clean scan. A present index describes one revision. */
-export const projectEntityLedger = (
+export const projectObjectRows = (
   graph: DomainGraph,
   diagnostics: DiagnosticIndex | null,
-  routes?: readonly LedgerRoute[],
-  flows: readonly FlowScenarioTrace[] = [],
+  objects: readonly GlossaryObject[],
+  stories: GlossaryStoryIndex,
+  routesByEntity?: GlossaryRouteIndex,
 ): SearchableLedgerRow[] => {
-  const routesByEntity = new Map<string, Set<string>>();
-  for (const route of routes ?? []) {
-    const captions = routesByEntity.get(route.entityRef) ?? new Set<string>();
-    captions.add(`${route.method} ${route.path}`);
-    routesByEntity.set(route.entityRef, captions);
-  }
-  const storyTerms = new Map<string, Set<string>>();
-  for (const flow of flows) {
-    for (const step of flow.steps) {
-      const terms = storyTerms.get(step.entityId) ?? new Set<string>();
-      for (const term of [
-        flow.flowTitle,
-        flow.flowId,
-        step.ref,
-        step.stepId,
-        step.activity,
-        step.narration,
-        step.instanceLabel,
-        step.prerequisiteAlias,
-        `第 ${step.sequence} 步`,
-        `${flow.flowTitle} · 第 ${step.sequence} 步 · ${step.entityLabel}`,
-      ]) {
-        if (term) terms.add(term);
-      }
-      for (const id of [
-        step.actorRef,
-        step.targetActorRef,
-        step.responsibleRoleRef,
-        step.contextRef,
-      ]) {
-        if (!id) continue;
-        const entity = graph.getEntity(id);
-        if (entity) {
-          terms.add(entity.label);
-          terms.add(entity.name);
-        }
-        terms.add(id);
-      }
-      storyTerms.set(step.entityId, terms);
-    }
-  }
   const rows: SearchableLedgerRow[] = [];
-  for (const entity of graph.entities()) {
+  for (const { entity, context, fields, searchTerms } of objects) {
     if (entity.category === 'context') continue;
-    const contextId = entity.contextRef ?? null;
-    const context = contextId ? graph.getEntity(contextId) : undefined;
     const roleRefs =
       entity.category === 'evidence'
         ? (entity.roleRefs ??
           (entity.responsibleRoleRef ? [entity.responsibleRoleRef] : []))
         : [];
-    const roles = roleRefs.map((ref) => graph.getEntity(ref));
+    const roles = roleRefs.map((id) => graph.getEntity(id));
     const row: LedgerEntityRow = {
       id: entity.id,
       name: entity.name,
       label: entity.label,
       category: entity.category,
-      contextId,
+      contextId: entity.contextRef ?? null,
       contextLabel: context?.label ?? null,
       responsible: roles.flatMap((role) => role?.label ?? []).join('、'),
-      routes: routes && [...(routesByEntity.get(entity.id) ?? [])],
-      derivedCount:
-        entity.attributes?.filter((field) => field.derivedByRuleRef).length ??
-        0,
-      fieldCount: entity.attributes?.length ?? 0,
+      routes: routesByEntity && [
+        ...new Set(
+          routesByEntity
+            .get(entity.id)
+            ?.map(({ method, path }) => `${method} ${path}`),
+        ),
+      ],
+      derivedCount: fields.filter(({ attribute }) => attribute.derivedByRuleRef)
+        .length,
+      fieldCount: fields.length,
       invariants: graph
         .rulesReferencing(entity.id)
         .filter((rule) => rule.kind === 'invariant')
         .map(({ id, label, expression }) => ({ id, label, expression })),
-      gate:
-        diagnostics === null
-          ? 'unchecked'
-          : (diagnostics.get(entity.id)?.severity ?? 'clear'),
+      gate: indexGlossaryDiagnostics(diagnostics, entity.id),
     };
     rows.push({
       ...row,
       searchTerms: [
-        row.id,
-        row.name,
-        row.label,
-        row.contextId,
-        row.contextLabel,
-        context?.name,
-        row.responsible,
-        ...roleRefs,
-        ...roles.map((role) => role?.name),
-        ...(row.routes ?? []),
-        ...(storyTerms.get(row.id) ?? []),
-        ...(entity.attributes ?? []).flatMap(({ name, label }) => [
-          name,
-          label,
-        ]),
-        ...row.invariants.flatMap(({ id, label, expression }) => [
-          id,
-          label,
-          expression,
-        ]),
-      ].flatMap((term) => (term ? [term.toLowerCase()] : [])),
+        ...searchTerms,
+        ...(row.contextId ? [row.contextId.toLowerCase()] : []),
+        row.responsible.toLowerCase(),
+        ...(row.routes ?? []).map((route) => route.toLowerCase()),
+        ...(stories.receiptSearchTerms.get(entity.id) ?? []),
+      ],
     });
   }
   return rows;
@@ -173,9 +121,11 @@ export const filterEntityLedger = (
   rows: readonly SearchableLedgerRow[],
   category: LedgerCategory,
   query: string,
+  contextId?: string,
 ): LedgerEntityRow[] => {
   const needle = query.trim().toLowerCase();
   return rows.filter((row) => {
+    if (contextId && row.contextId !== contextId) return false;
     if (category === 'bound_route' && !row.routes?.length) return false;
     if (category === 'evidence' && row.category !== 'evidence') return false;
     return (

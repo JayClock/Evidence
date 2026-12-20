@@ -3,21 +3,40 @@ import { assert, describe, expect, it } from 'vitest';
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import { storyFlow } from '@evidence/desktop-testing/story';
 import type { DomainModelDocument, RuleAST } from '@evidence/schema';
-import { createDomainGraph, type DiagnosticIndex } from '@evidence/model-core';
+import {
+  createDomainGraph,
+  type DiagnosticIndex,
+  type FlowScenarioTrace,
+} from '@evidence/model-core';
 
 import { serializeLedgerCsv } from './domainLedgerCsv';
 import {
   countLedgerCategories,
   filterEntityLedger,
-  projectEntityLedger as projectRows,
+  projectObjectRows,
   type LedgerRoute,
 } from './entityLedgerProjection';
+import {
+  indexGlossaryOccurrences,
+  indexGlossaryRoutes,
+  projectGlossary,
+} from './glossaryProjection';
 
-const projectEntityLedger = (
+const projectRows = (
   model: DomainModelDocument,
   diagnostics: DiagnosticIndex | null,
   routes?: readonly LedgerRoute[],
-) => projectRows(createDomainGraph(model), diagnostics, routes);
+  flows: readonly FlowScenarioTrace[] = [],
+) => {
+  const graph = createDomainGraph(model);
+  return projectObjectRows(
+    graph,
+    diagnostics,
+    projectGlossary(graph).objects,
+    indexGlossaryOccurrences(graph, flows),
+    indexGlossaryRoutes(routes),
+  );
+};
 
 const invariant: RuleAST = {
   type: 'rule',
@@ -67,7 +86,7 @@ const rowIds = (rows: readonly { id: string }[]) => rows.map(({ id }) => id);
 describe('entity ledger projection', () => {
   it('projects only business entities and counts fields, categories and context references', () => {
     const model = fixture();
-    const rows = projectEntityLedger(model, null);
+    const rows = projectRows(model, null);
     expect(rowIds(rows)).toEqual(
       model.entities
         .filter(({ category }) => category !== 'context')
@@ -95,7 +114,7 @@ describe('entity ledger projection', () => {
   });
 
   it('indexes all actual invariants once per bound entity and ignores other rule kinds', () => {
-    const rows = projectEntityLedger(fixture(), null);
+    const rows = projectRows(fixture(), null);
     expect(
       rows
         .find(({ id }) => id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a')
@@ -111,7 +130,7 @@ describe('entity ledger projection', () => {
   });
 
   it('combines category and case-insensitive searches over IDs, labels, context and all CEL rules', () => {
-    const rows = projectEntityLedger(fixture(), null);
+    const rows = projectRows(fixture(), null);
     expect(
       rowIds(filterEntityLedger(rows, 'evidence', ' STARTED_AT < ')),
     ).toEqual([
@@ -134,7 +153,7 @@ describe('entity ledger projection', () => {
 
   it('counts overlapping governance views per object and searches bound routes across all columns', () => {
     const model = fixture();
-    const rows = projectEntityLedger(model, null, [
+    const rows = projectRows(model, null, [
       {
         entityRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
         method: 'POST',
@@ -176,7 +195,7 @@ describe('entity ledger projection', () => {
     field.label = '履约审签日期';
     const flow = storyFlow();
     const rows = projectRows(
-      createDomainGraph(model),
+      model,
       null,
       [],
       [
@@ -214,9 +233,7 @@ describe('entity ledger projection', () => {
   it('distinguishes an unverified revision from a scan with no findings and preserves diagnostic severity', () => {
     const model = fixture();
     expect(
-      projectEntityLedger(model, null).every(
-        ({ gate }) => gate === 'unchecked',
-      ),
+      projectRows(model, null).every(({ gate }) => gate === 'unchecked'),
     ).toBe(true);
     const diagnostics: DiagnosticIndex = new Map([
       [
@@ -232,7 +249,7 @@ describe('entity ledger projection', () => {
         { severity: 'block', issues: [] },
       ],
     ]);
-    expect(projectEntityLedger(model, diagnostics)).toEqual(
+    expect(projectRows(model, diagnostics)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
@@ -246,7 +263,7 @@ describe('entity ledger projection', () => {
       ]),
     );
     expect(
-      projectEntityLedger(model, null).find(
+      projectRows(model, null).find(
         ({ id }) => id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
       )?.gate,
     ).toBe('unchecked');
@@ -277,7 +294,7 @@ describe('entity ledger projection', () => {
     const diagnostics: DiagnosticIndex = new Map([
       [contract.id, { severity: 'info', issues: [] }],
     ]);
-    const rows = projectEntityLedger(model, diagnostics, [
+    const rows = projectRows(model, diagnostics, [
       { entityRef: contract.id, method: 'GET', path: '/agreements' },
       { entityRef: request.id, method: 'POST', path: '/requests' },
       { entityRef: contract.id, method: 'PUT', path: '/agreements/{id}' },

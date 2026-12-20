@@ -150,7 +150,7 @@ async function checkMotion(editor) {
   const bounds = () => Promise.all(panes.map((pane) => pane.boundingBox()));
   const stage = editor.locator('[data-region="workspace-stage"]');
   const sheet = editor.locator('[data-workbench-delivery]');
-  const ledger = editor.locator('[data-workbench-ledger]');
+  const glossary = editor.getByRole('dialog', { name: '业务概念词典' });
   const dock = editor.locator('[data-surface-motion="dock"]');
   const expectTiming = async (
     surface,
@@ -226,10 +226,10 @@ async function checkMotion(editor) {
     await palette.waitFor({ state: 'detached' });
 
     await editor.keyboard.press('ControlOrMeta+1');
-    await ledger.waitFor();
-    await expectTiming(ledger, reduced ? 0 : 240);
+    await glossary.waitFor();
+    await expectTiming(glossary, reduced ? 0 : 240);
     await editor.keyboard.press('Escape');
-    await ledger.waitFor({ state: 'detached' });
+    await glossary.waitFor({ state: 'detached' });
 
     await editor.keyboard.press('ControlOrMeta+L');
     await dock.waitFor();
@@ -573,7 +573,7 @@ async function run() {
   assert.equal(graphBounds.y, (await topBar.boundingBox()).height);
   assert(
     canvasBounds.y > graphBounds.y,
-    'Ledger toolbar belongs above the graph',
+    'The concept glossary toolbar belongs above the graph',
   );
   assert.equal(composerBounds.height, 44);
   assert.equal(
@@ -619,13 +619,43 @@ async function run() {
   );
   await chain.getByRole('button', { name: '关闭' }).click();
   await chain.waitFor({ state: 'hidden' });
-  await graph.getByRole('button', { name: '台账', exact: true }).waitFor();
+  const glossaryTrigger = graph.getByRole('button', {
+    name: '概念词典',
+    exact: true,
+  });
+  await glossaryTrigger.focus();
   await editor.keyboard.press('ControlOrMeta+1');
-  await editor.getByLabel('业务总台账').waitFor();
+  const glossary = editor.getByRole('dialog', { name: '业务概念词典' });
+  await glossary.getByRole('searchbox', { name: '搜索词典' }).waitFor();
+  assert.equal(
+    await glossary.getByRole('button', { name: '导出 CSV' }).count(),
+    0,
+  );
   assert.deepEqual(await canvas.boundingBox(), canvasBounds);
-  const ledger = editor.getByRole('dialog', { name: '实体总台账' });
-  await ledger.getByRole('button', { name: '关闭' }).click();
-  await ledger.waitFor({ state: 'hidden' });
+  await glossary.getByRole('radio', { name: '列表', exact: true }).click();
+  const searchObjects = glossary.getByRole('searchbox', { name: '搜索列表' });
+  const engineeringInfo = glossary.getByRole('button', { name: '工程信息' });
+  if ((await engineeringInfo.getAttribute('aria-pressed')) === 'true')
+    await engineeringInfo.click();
+  await searchObjects.fill(contract.id);
+  const rows = glossary.getByRole('table', { name: '业务对象列表' });
+  await rows
+    .getByRole('button', { name: contract.label, exact: true })
+    .waitFor();
+  assert.equal(await rows.getAttribute('aria-rowcount'), '2');
+  const [download] = await Promise.all([
+    editor.waitForEvent('download'),
+    glossary.getByRole('button', { name: '导出 CSV' }).click(),
+  ]);
+  const csv = await readFile(await download.path());
+  assert.deepEqual([...csv.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
+  const csvText = csv.toString('utf8');
+  assert.match(csvText, /^\uFEFF"实体标识 \(ID\)"[^\r\n]+\r\n/);
+  assert(csvText.includes(`\r\n"${contract.id}",`));
+  assert.equal([...csvText.matchAll(/\r\n"[a-f\d-]{36}",/g)].length, 1);
+  await editor.keyboard.press('Escape');
+  await glossary.waitFor({ state: 'hidden' });
+  await glossaryTrigger.and(graph.locator(':focus')).waitFor();
 
   await editor.keyboard.press('ControlOrMeta+E');
   const deliveryView = editor.getByRole('dialog', { name: '交付' });

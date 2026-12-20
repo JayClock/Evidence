@@ -37,6 +37,7 @@ import {
   openChainWorkbench,
   commandPatch,
   createReadyChainStoryFixture,
+  findGlossary,
   readyCanvas,
   readyProject,
 } from '../../../tests/editorScreenFixture';
@@ -291,7 +292,7 @@ describe('EditorScreen', () => {
     ).not.toBeNull();
   });
 
-  it('returns from the ledger to the fitted flow after an earlier quick search reveal', async () => {
+  it('returns from the glossary to the fitted flow after an earlier quick search reveal', async () => {
     preferReducedMotion();
     const width = vi
       .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
@@ -326,8 +327,8 @@ describe('EditorScreen', () => {
     const fitted = camera();
     expect(fitted).toMatch(/scale\(/);
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    await screen.findByLabelText('业务总台账');
-    closeWorkbenchDialog('实体总台账');
+    await findGlossary();
+    closeWorkbenchDialog('业务概念词典');
     expect(
       await screen.findByRole('heading', { name: '采购履约流', level: 1 }),
     ).toHaveTextContent('采购履约流');
@@ -527,7 +528,7 @@ describe('EditorScreen', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('keeps journey geometry, selection and camera when toggling the ledger', async () => {
+  it('keeps journey geometry, selection and camera when toggling the glossary', async () => {
     preferReducedMotion();
     const api = readyProject();
     const { container } = render(
@@ -561,8 +562,8 @@ describe('EditorScreen', () => {
     expect(world().style.transform).toContain('scale(1)');
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    await screen.findByLabelText('业务总台账');
-    closeWorkbenchDialog('实体总台账');
+    await findGlossary();
+    closeWorkbenchDialog('业务概念词典');
     await waitFor(() => expect(world().style.transform).toContain('scale(1)'));
     expect(confirmationPosition()).toBe(initialPosition);
     expect(
@@ -2156,15 +2157,15 @@ describe('EditorScreen', () => {
     expect(node).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('switches the ledger and still opens rail tools with Mod+1, Mod+2 and Mod+3', async () => {
+  it('toggles the glossary with Mod+1 and the flow navigator with Mod+3', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
 
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    expect(await screen.findByLabelText('业务总台账')).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: '1', metaKey: true });
-    expect(screen.queryByLabelText('业务总台账')).toBeNull();
+    const glossary = await findGlossary();
+    fireEvent.keyDown(glossary, { key: '1', metaKey: true });
+    expect(glossary).not.toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: '3', metaKey: true });
     expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
@@ -2556,10 +2557,9 @@ describe('EditorScreen sensors', () => {
     ).toHaveTextContent('采购协议');
     expect(screen.getByRole('radio', { name: '工程视角' })).toBeChecked();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByLabelText('业务总台账')).toBeNull();
   });
 
-  it('applies an MCP write without gating the ledger and restores it on demand', async () => {
+  it('shows an MCP change in the glossary and removes it after undo', async () => {
     const api = readyProject();
 
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -2593,8 +2593,12 @@ describe('EditorScreen sensors', () => {
     expect(api.calls.persistence).toHaveLength(1);
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    await screen.findByRole('dialog', { name: '实体总台账' });
-    closeWorkbenchDialog('实体总台账');
+    const glossary = within(await findGlossary());
+    const lookup = glossary.getByRole('searchbox', { name: '搜索词典' });
+    fireEvent.change(lookup, { target: { value: '审计员' } });
+    fireEvent.keyDown(lookup, { key: 'Enter' });
+    expect(glossary.getByRole('heading', { name: '审计员' })).toBeVisible();
+    closeWorkbenchDialog('业务概念词典');
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
     fireEvent.click(screen.getByRole('button', { name: '撤回本轮' }));
     await act(async () => undefined);
@@ -2602,6 +2606,13 @@ describe('EditorScreen sensors', () => {
     expect(api.calls.persistence.at(-1)?.document).toEqual(
       createDesktopFixture(),
     );
+    fireEvent.keyDown(window, { key: '1', metaKey: true });
+    const reopened = within(await findGlossary());
+    const query = reopened.getByRole('searchbox', { name: '搜索词典' });
+    fireEvent.change(query, { target: { value: '审计员' } });
+    fireEvent.keyDown(query, { key: 'Enter' });
+    expect(reopened.queryByRole('heading', { name: '审计员' })).toBeNull();
+    expect(reopened.getByRole('button', { name: '清空筛选' })).toBeVisible();
   });
 
   it('applies and persists an agent patch automatically', async () => {
@@ -2651,7 +2662,7 @@ describe('EditorScreen sensors', () => {
     expect(input).not.toHaveAttribute('readonly');
   });
 
-  it('keeps the active ledger or delivery hub when MCP applies a change', async () => {
+  it('keeps the active glossary or delivery hub when MCP applies a change', async () => {
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -2666,10 +2677,15 @@ describe('EditorScreen sensors', () => {
       );
     };
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    expect(screen.getByLabelText('业务总台账')).toBeVisible();
-    await stageFromMcp('台账期间修改');
-    expect(screen.getByLabelText('业务总台账')).toBeVisible();
-    closeWorkbenchDialog('实体总台账');
+    const glossary = await findGlossary();
+    const search = within(glossary).getByRole('searchbox', {
+      name: '搜索词典',
+    });
+    fireEvent.change(search, { target: { value: '采购协议' } });
+    await stageFromMcp('词典期间修改');
+    expect(glossary).toBeVisible();
+    expect(search).toHaveValue('采购协议');
+    closeWorkbenchDialog('业务概念词典');
     openDeliveryFromToolbar();
     const delivery = await screen.findByRole('dialog', { name: '交付中心' });
     await stageFromMcp('交付期间修改');
@@ -2817,7 +2833,7 @@ describe('EditorScreen sensors', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('pins five commonly used commands and opens real ledger and chain surfaces', async () => {
+  it('finds the single glossary command by its old alias and opens the glossary and chain surfaces', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -2829,7 +2845,7 @@ describe('EditorScreen sensors', () => {
     for (const [index, title] of [
       '切换业务 / 工程视角',
       '处理下一项待确认',
-      '打开实体总台账',
+      '打开概念词典',
       '打开交付中心',
       '重新检查模型',
     ].entries())
@@ -2839,12 +2855,17 @@ describe('EditorScreen sensors', () => {
         name: /业务旅程|打开主流程|模型检查面板/,
       }),
     ).toBeNull();
-    fireEvent.click(palette.getByRole('option', { name: /打开实体总台账/ }));
-    const ledger = await screen.findByRole('dialog', { name: '实体总台账' });
-    fireEvent.keyDown(ledger, { code: 'Digit1', altKey: true });
-    expect(ledger).toBeVisible();
-    fireEvent.keyDown(ledger, { key: '1', metaKey: true });
-    expect(ledger).not.toBeInTheDocument();
+    const query = palette.getByLabelText('搜索命令或业务对象');
+    fireEvent.change(query, { target: { value: '台账' } });
+    expect(
+      palette.getAllByRole('option', { name: /打开概念词典/ }),
+    ).toHaveLength(1);
+    fireEvent.keyDown(query, { key: 'Enter' });
+    const glossary = await findGlossary();
+    fireEvent.keyDown(glossary, { code: 'Digit1', altKey: true });
+    expect(glossary).toBeVisible();
+    fireEvent.keyDown(glossary, { key: '1', metaKey: true });
+    expect(glossary).not.toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
     fireEvent.click(
       await screen.findByRole('option', { name: /打开链式联调/ }),
