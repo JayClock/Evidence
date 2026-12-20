@@ -739,6 +739,23 @@ export async function checkBreakpoints(editor) {
       lens.x + lens.width <= delivery.x,
       JSON.stringify({ width, lens, delivery }),
     );
+    const obscured = await editor
+      .getByRole('banner', { name: '工作台顶栏' })
+      .locator('button:visible')
+      .evaluateAll((buttons) =>
+        buttons
+          .filter((button) => {
+            const box = button.getBoundingClientRect();
+            return !button.contains(
+              document.elementFromPoint(
+                box.x + box.width / 2,
+                box.y + box.height / 2,
+              ),
+            );
+          })
+          .map((button) => button.getAttribute('aria-label') ?? button.title),
+      );
+    assert.deepEqual(obscured, [], 'Obscured header controls at ' + width);
     await snapshot(editor, `compact-${width}`);
   }
   await resizeWorkbench(editor, 1360, 760);

@@ -99,7 +99,7 @@ export const WorkbenchTopBar = ({
     >
       <div
         className={cn(
-          'col-span-2 flex min-w-0 items-center gap-1 @max-[760px]/workspace:min-h-topbar-height @min-[760px]/workspace:col-span-1',
+          'col-span-2 flex min-w-0 items-center gap-1 @max-[480px]/workspace:col-start-1 @max-[480px]/workspace:row-start-1 @max-[480px]/workspace:pr-18 @max-[760px]/workspace:min-h-topbar-height @min-[760px]/workspace:col-span-1',
           isMac &&
             'pl-[calc(var(--evidence-traffic-light-space)-8px)] @min-[760px]/workspace:pl-[calc(var(--evidence-traffic-light-space)-18px)]',
         )}
@@ -185,7 +185,7 @@ export const WorkbenchTopBar = ({
           </span>
         </ToggleGroupItem>
       </ToggleGroup>
-      <div className="flex min-w-0 items-center justify-end gap-0.5 @min-[920px]/workspace:gap-1.5">
+      <div className="flex min-w-0 items-center justify-end gap-0.5 @max-[480px]/workspace:contents @min-[920px]/workspace:gap-1.5">
         {pendingAssumptionCount > 0 && (
           <Button
             type="button"
@@ -198,126 +198,132 @@ export const WorkbenchTopBar = ({
             待确认 {pendingAssumptionCount}
           </Button>
         )}
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          onClick={openCommands}
-          aria-label="打开快速命令"
-          data-workbench-trigger="commands"
-          title="搜索命令与业务对象"
-        >
-          <Search size={14} aria-hidden="true" />
-        </Button>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          aria-haspopup="dialog"
-          aria-label="工作台快捷键"
-          title="工作台快捷键"
-          onClick={openShortcuts}
-        >
-          <CircleHelp size={14} aria-hidden="true" />
-        </Button>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          aria-label={companionGraphOpen ? '收起伴随图' : '展开伴随图'}
-          aria-controls="workbench-canvas"
-          aria-expanded={companionGraphOpen}
-          data-workbench-trigger="companion"
-          className="size-control-md aria-expanded:bg-accent aria-expanded:text-primary"
-          onClick={layout.toggleCompanionGraph}
-        >
-          <PanelRight size={14} aria-hidden="true" />
-        </Button>
-        <SettingsButton />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="更多工作台操作"
-              className={
-                state.project.draft
-                  ? '@min-[1180px]/workspace:hidden'
-                  : '@min-[920px]/workspace:hidden'
-              }
-            >
-              <Ellipsis size={14} aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {state.project.draft && (
-              <DropdownMenuItem
-                disabled={modelActionsBlocked || !state.persistenceId || saving}
-                onSelect={() => void saveDraft()}
+        <div className="contents @max-[480px]/workspace:col-span-2 @max-[480px]/workspace:col-start-1 @max-[480px]/workspace:row-start-1 @max-[480px]/workspace:flex @max-[480px]/workspace:justify-self-end">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            onClick={openCommands}
+            aria-label="打开快速命令"
+            data-workbench-trigger="commands"
+            title="搜索命令与业务对象"
+          >
+            <Search size={14} aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-haspopup="dialog"
+            aria-label="工作台快捷键"
+            title="工作台快捷键"
+            onClick={openShortcuts}
+          >
+            <CircleHelp size={14} aria-hidden="true" />
+          </Button>
+        </div>
+        <div className="contents @max-[480px]/workspace:flex @max-[480px]/workspace:items-center @max-[480px]/workspace:justify-end @max-[480px]/workspace:gap-0.5">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label={companionGraphOpen ? '收起伴随图' : '展开伴随图'}
+            aria-controls="workbench-canvas"
+            aria-expanded={companionGraphOpen}
+            data-workbench-trigger="companion"
+            className="size-control-md aria-expanded:bg-accent aria-expanded:text-primary"
+            onClick={layout.toggleCompanionGraph}
+          >
+            <PanelRight size={14} aria-hidden="true" />
+          </Button>
+          <SettingsButton />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="更多工作台操作"
+                className={
+                  state.project.draft
+                    ? '@min-[1180px]/workspace:hidden'
+                    : '@min-[920px]/workspace:hidden'
+                }
               >
-                保存到本地项目…
-              </DropdownMenuItem>
-            )}
-            {pendingAssumptionCount > 0 && (
+                <Ellipsis size={14} aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {state.project.draft && (
+                <DropdownMenuItem
+                  disabled={
+                    modelActionsBlocked || !state.persistenceId || saving
+                  }
+                  onSelect={() => void saveDraft()}
+                >
+                  保存到本地项目…
+                </DropdownMenuItem>
+              )}
+              {pendingAssumptionCount > 0 && (
+                <DropdownMenuItem
+                  disabled={!onNextAssumption}
+                  onSelect={onNextAssumption}
+                >
+                  待确认 {pendingAssumptionCount}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
-                disabled={!onNextAssumption}
-                onSelect={onNextAssumption}
+                disabled={recheckCommand.disabled}
+                onSelect={() => void recheckCommand.perform()}
               >
-                待确认 {pendingAssumptionCount}
+                {recheckCommand.title}
               </DropdownMenuItem>
-            )}
-            <DropdownMenuItem
-              disabled={recheckCommand.disabled}
-              onSelect={() => void recheckCommand.perform()}
-            >
-              {recheckCommand.title}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Separator
-          orientation="vertical"
-          className="mx-1 hidden data-[orientation=vertical]:h-5 @min-[920px]/workspace:block"
-        />
-        <Button
-          type="button"
-          size="md"
-          variant="delivery"
-          aria-haspopup="dialog"
-          aria-label={
-            healthBlocks
-              ? `交付 · ${healthBlocks} 项阻断`
-              : deliveryReady && !checking
-                ? '交付就绪'
-                : '交付'
-          }
-          title={
-            deliveryProgress
-              ? `当前流程示例就绪 ${deliveryProgress} 步`
-              : '打开交付中心'
-          }
-          aria-expanded={surfaces.deliveryOpen}
-          data-workbench-trigger="delivery"
-          onClick={surfaces.showDelivery}
-        >
-          <Package size={14} aria-hidden="true" data-icon="inline-start" />
-          <span className="hidden @min-[480px]/workspace:inline">交付</span>
-          {healthBlocks > 0 && (
-            <span aria-hidden="true" className="tabular-nums">
-              {healthBlocks}
-            </span>
-          )}
-          <span
-            aria-hidden="true"
-            className={cn(
-              'size-1.5 rounded-full',
-              healthBlocks
-                ? 'bg-destructive'
-                : deliveryReady && !checking
-                  ? 'bg-success'
-                  : 'bg-warning',
-            )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Separator
+            orientation="vertical"
+            className="mx-1 hidden data-[orientation=vertical]:h-5 @min-[920px]/workspace:block"
           />
-        </Button>
+          <Button
+            type="button"
+            size="md"
+            variant="delivery"
+            aria-haspopup="dialog"
+            aria-label={
+              healthBlocks
+                ? `交付 · ${healthBlocks} 项阻断`
+                : deliveryReady && !checking
+                  ? '交付就绪'
+                  : '交付'
+            }
+            title={
+              deliveryProgress
+                ? `当前流程示例就绪 ${deliveryProgress} 步`
+                : '打开交付中心'
+            }
+            aria-expanded={surfaces.deliveryOpen}
+            data-workbench-trigger="delivery"
+            onClick={surfaces.showDelivery}
+          >
+            <Package size={14} aria-hidden="true" data-icon="inline-start" />
+            <span className="hidden @min-[480px]/workspace:inline">交付</span>
+            {healthBlocks > 0 && (
+              <span aria-hidden="true" className="tabular-nums">
+                {healthBlocks}
+              </span>
+            )}
+            <span
+              aria-hidden="true"
+              className={cn(
+                'size-1.5 rounded-full',
+                healthBlocks
+                  ? 'bg-destructive'
+                  : deliveryReady && !checking
+                    ? 'bg-success'
+                    : 'bg-warning',
+              )}
+            />
+          </Button>
+        </div>
       </div>
     </header>
   );
