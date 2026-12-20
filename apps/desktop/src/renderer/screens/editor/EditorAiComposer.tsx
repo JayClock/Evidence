@@ -1,5 +1,7 @@
 import { Button, toast } from '@evidence/desktop-ui-kit';
-import { useCallback, useMemo, useRef } from 'react';
+import { ChevronDown, History } from 'lucide-react';
+import type { TriageItem } from '@evidence/desktop-feature-story';
+import { useCallback, useId, useMemo, useRef } from 'react';
 import { AgentComposer } from '@evidence/desktop-feature-agent';
 import {
   type AgentTurnFocus,
@@ -24,6 +26,8 @@ import {
 } from './EditorReviewProposal';
 import type { EditorReview } from './useEditorReview';
 import type { EditorPlayback } from './useEditorPlayback';
+import { StoryConversationMenu } from './StoryConversationMenu';
+import { useStoryConversation } from './useStoryConversation';
 
 const canvasFocus = { kind: 'canvas' } as const;
 export const EditorAiComposer = ({
@@ -31,6 +35,7 @@ export const EditorAiComposer = ({
   surfaces,
   modeling,
   review,
+  triage,
   locateReviewSource,
   navigation,
   playback,
@@ -41,6 +46,7 @@ export const EditorAiComposer = ({
   surfaces: EditorSurfaces;
   modeling: EditorModeling;
   review: EditorReview;
+  triage?: readonly TriageItem[];
   locateReviewSource: (source: ReviewSource) => void;
   navigation: CanvasNavigation;
   playback: EditorPlayback;
@@ -48,6 +54,7 @@ export const EditorAiComposer = ({
   startAiDraft?: boolean;
 }) => {
   const dockRef = useRef<HTMLElement>(null);
+  const contextId = useId();
   const { focusInquiry } = navigation;
   const { canvasLens } = surfaces;
   const {
@@ -144,6 +151,21 @@ export const EditorAiComposer = ({
   const reviewBlocked =
     !!review.subject &&
     (state.persistence.kind === 'conflict' || !!state.reloadError);
+  const storyConversation = useStoryConversation({
+    state,
+    surfaces,
+    modeling,
+    playback,
+    review,
+    triage,
+    otherLabel: label,
+    ordinary:
+      !explicitFocus ||
+      (!composerDraft?.intent &&
+        explicitFocus.kind === 'entities' &&
+        explicitFocus.nodeIds.length === 1 &&
+        explicitFocus.nodeIds[0] === receiptId),
+  });
   const focusForMessage = useCallback(
     (messageId: string): InquiryFocus | undefined => {
       const targets = changedTargetsByMessageId.get(messageId);
@@ -204,7 +226,8 @@ export const EditorAiComposer = ({
           composerDraft?.intent && activeFocus === composerDraft.focus
             ? composerDraft
             : undefined;
-        if (!draft || review.subject) return dispatchIntent(intent);
+        if (!draft || review.subject)
+          return dispatchIntent(intent, '', storyConversation.currentScope);
         if (draft.revision !== state.session.revision()) {
           modeling.dismissComposerDraft();
           toast.info('模型已更新，请重新检查后准备修复草稿。');
@@ -259,9 +282,7 @@ export const EditorAiComposer = ({
             ])
           : variationDraft
             ? JSON.stringify(variationDraft.reviewRequest)
-            : receiptId && step
-              ? JSON.stringify(['story', flow?.flowId, step.ref])
-              : undefined
+            : storyConversation.receiptScope
       }
       reviewDraft={review.restoreDraft}
       reviewScope={review.scope}
@@ -335,21 +356,72 @@ export const EditorAiComposer = ({
           )}
         </>
       }
-      renderDock={(id, content) => (
+      renderDock={(id, content, { drafts, clearDrafts }) => (
         <CanvasConversationDock
           inline
           ref={dockRef}
           id={id}
           session={{
             hasMessages: agent.messages.length > 0,
+            hasDrafts: [...drafts.values()].some(({ text }) => !!text.trim()),
             onClose: closeCanvasAi,
             onClear: () => {
+              clearDrafts();
+              storyConversation.clear();
+              modeling.dismissComposerDraft();
               review.clear();
               agent.reset();
             },
             content,
           }}
           focusLabel={label}
+          headerActions={
+            <StoryConversationMenu
+              label="最近对话"
+              trigger={
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  title="最近对话"
+                  aria-label="最近对话"
+                >
+                  <History aria-hidden />
+                </Button>
+              }
+              rows={storyConversation.recent(drafts)}
+              currentScope={storyConversation.currentScope}
+              onSelect={storyConversation.selectRecent}
+            />
+          }
+          context={
+            storyConversation.context && (
+              <div className="shrink-0 border-b border-border px-2 py-1">
+                <StoryConversationMenu
+                  label="选择讨论对象"
+                  trigger={
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      aria-label="选择讨论对象"
+                      aria-describedby={contextId}
+                      title={storyConversation.context}
+                      className="w-full justify-between"
+                    >
+                      <span id={contextId} className="min-w-0 truncate">
+                        {storyConversation.context}
+                      </span>
+                      <ChevronDown aria-hidden />
+                    </Button>
+                  }
+                  rows={storyConversation.choices}
+                  currentScope={storyConversation.currentScope}
+                  onSelect={storyConversation.selectChoice}
+                />
+              </div>
+            )
+          }
           whatIf={!review.subject && activeFocus.kind === 'what_if'}
           busy={agent.running}
           onStop={review.subject ? review.stop : agent.stop}

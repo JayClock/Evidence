@@ -1,6 +1,7 @@
 import { MessageSquare, Sparkles, X } from 'lucide-react';
 import { Button, cn } from '@evidence/desktop-ui-kit';
 import {
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -11,6 +12,7 @@ import {
 } from 'react';
 import {
   ExternalThreadProvider,
+  MessageNotSentError,
   ThreadComposer,
   ThreadFollowupSuggestions,
   useAui,
@@ -64,25 +66,6 @@ function ImportedSketch({
   return null;
 }
 
-function ComposerScope({
-  scope,
-  drafts,
-}: {
-  scope: string | undefined;
-  drafts: Map<string | undefined, string>;
-}) {
-  const aui = useAui();
-  const current = useRef<string | undefined>(undefined);
-  useLayoutEffect(() => {
-    if (current.current === scope) return;
-    const composer = aui.composer();
-    drafts.set(current.current, composer.getState().text);
-    current.current = scope;
-    composer.setText(drafts.get(scope) ?? '');
-  }, [aui, drafts, scope]);
-  return null;
-}
-
 function ComposerDraft({ draft }: { draft?: { text: string } }) {
   const aui = useAui();
   const applied = useRef<typeof draft>(undefined);
@@ -100,11 +83,20 @@ function ComposerDraft({ draft }: { draft?: { text: string } }) {
   return null;
 }
 
+export type ScopedComposerDrafts = ReadonlyMap<
+  string | undefined,
+  { text: string; updatedAt: number }
+>;
+
 interface AgentComposerProps
   extends AgentThreadOptions,
     Omit<EvidenceAgentThreadProps, 'conversation'> {
   commandBarRef: RefObject<HTMLDivElement | null>;
-  renderDock: (id: string, content: ReactNode) => ReactNode;
+  renderDock: (
+    id: string,
+    content: ReactNode,
+    composer: { drafts: ScopedComposerDrafts; clearDrafts: () => void },
+  ) => ReactNode;
   settings?: ReactNode;
   label: string;
   emptyModel: boolean;
@@ -129,6 +121,70 @@ interface AgentComposerProps
 }
 
 export function AgentComposer(props: AgentComposerProps) {
+  const scope = props.reviewScope ?? props.draftScope;
+  const currentScope = useRef(scope);
+  const cleared = useRef(0);
+  const drafts = useRef<ScopedComposerDrafts>(new Map());
+  const [visibleDrafts, setDrafts] = useState(drafts.current);
+  const updateDraft = useCallback((key: string | undefined, text: string) => {
+    if ((drafts.current.get(key)?.text ?? '') === text) return;
+    const next = new Map(drafts.current);
+    if (text) next.set(key, { text, updatedAt: Date.now() });
+    else next.delete(key);
+    drafts.current = next;
+    setDrafts(next);
+  }, []);
+  const adapter = useAgentThreadAdapter(props);
+  return (
+    <ExternalThreadProvider
+      adapter={{
+        ...adapter,
+        onNew: async (message) => {
+          const generation = cleared.current;
+          try {
+            await adapter.onNew?.(message);
+          } catch (error) {
+            if (!(error instanceof MessageNotSentError)) throw error;
+            if (cleared.current !== generation) return;
+            if (currentScope.current === scope) throw error;
+            // A late failure belongs to the composer that sent the message.
+            const text = message.content
+              .filter((part) => part.type === 'text')
+              .map((part) => part.text)
+              .join('\n');
+            updateDraft(
+              scope,
+              [text, drafts.current.get(scope)?.text]
+                .filter(Boolean)
+                .join('\n'),
+            );
+          }
+        },
+      }}
+    >
+      <ScopedAgentComposer
+        {...props}
+        drafts={visibleDrafts}
+        currentScope={currentScope}
+        updateDraft={updateDraft}
+        clearDrafts={() => {
+          cleared.current++;
+          drafts.current = new Map();
+          setDrafts(drafts.current);
+        }}
+      />
+    </ExternalThreadProvider>
+  );
+}
+
+function ScopedAgentComposer(
+  props: AgentComposerProps & {
+    drafts: ScopedComposerDrafts;
+    currentScope: RefObject<string | undefined>;
+    updateDraft: (scope: string | undefined, text: string) => void;
+    clearDrafts: () => void;
+  },
+) {
   const {
     agent,
     threadOpen,
@@ -154,8 +210,21 @@ export function AgentComposer(props: AgentComposerProps) {
     renderDock,
   } = props;
   const { reviewScope, onReviewDraftEdit } = props;
-  const drafts = useRef(new Map<string | undefined, string>());
-  const adapter = useAgentThreadAdapter(props);
+  const aui = useAui();
+  const scope = reviewScope ?? props.draftScope;
+  const { drafts, currentScope, updateDraft } = props;
+  useLayoutEffect(() => {
+    if (currentScope.current === scope) return;
+    currentScope.current = scope;
+    aui.composer().setText(drafts.get(scope)?.text ?? '');
+  }, [aui, currentScope, drafts, scope]);
+  useLayoutEffect(
+    () =>
+      aui.subscribe(() => {
+        updateDraft(currentScope.current, aui.composer().getState().text);
+      }),
+    [aui, currentScope, updateDraft],
+  );
   const panelId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const [retained, setRetained] = useState(threadOpen);
@@ -204,11 +273,7 @@ export function AgentComposer(props: AgentComposerProps) {
       ? null
       : error;
   return (
-    <ExternalThreadProvider adapter={adapter}>
-      <ComposerScope
-        scope={reviewScope ?? props.draftScope}
-        drafts={drafts.current}
-      />
+    <>
       <ComposerDraft draft={props.composerDraft} />
       <ComposerDraft draft={props.reviewDraft} />
       {initialPrompt && (
@@ -256,6 +321,13 @@ export function AgentComposer(props: AgentComposerProps) {
                   onConfigureAi={props.onConfigureAi}
                   onConfigureExternal={props.onConfigureExternal}
                 />,
+                {
+                  drafts,
+                  clearDrafts: () => {
+                    aui.composer().setText('');
+                    props.clearDrafts();
+                  },
+                },
               )}
               <div className="max-h-40 shrink-0 space-y-1 overflow-auto border-t border-border p-2">
                 <ThreadFollowupSuggestions aria-label="AI 意图" />
@@ -358,6 +430,6 @@ export function AgentComposer(props: AgentComposerProps) {
           />
         </div>
       </div>
-    </ExternalThreadProvider>
+    </>
   );
 }

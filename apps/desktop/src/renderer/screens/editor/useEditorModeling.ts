@@ -227,6 +227,7 @@ export const useEditorModeling = (
         sketch: allowSketch = true,
       }: CanvasAiIntent,
       promptPrefix = '',
+      composerScope?: string,
     ): Promise<boolean> => {
       if (running || !allowModelAction()) return false;
       const graph = session.getGraph();
@@ -284,7 +285,9 @@ export const useEditorModeling = (
               ...(rehearsal && focus.kind !== 'relationship' && { rehearsal }),
             };
       const previous = session.getCheckpoints().at(-1);
-      const result = await submit(text, turnFocus, promptPrefix);
+      const result = await submit(text, turnFocus, promptPrefix, {
+        composerScope,
+      });
       const current = session.getCheckpoints().at(-1);
       const pending = sketch && current !== previous ? current : undefined;
       const beforeIds = new Set(

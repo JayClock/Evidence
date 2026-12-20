@@ -1,0 +1,299 @@
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { indexStoryReview } from '@evidence/model-core';
+import type { ScopedComposerDrafts } from '@evidence/desktop-feature-agent';
+import {
+  disputeStepIn,
+  type TriageItem,
+} from '@evidence/desktop-feature-story';
+import type { EditorSessionState } from '../../state/useEditorSession';
+import type { ConversationMenuRow } from './StoryConversationMenu';
+import type { EditorModeling } from './useEditorModeling';
+import type { EditorPlayback } from './useEditorPlayback';
+import {
+  reviewScopeOf,
+  type EditorReview,
+  type ReviewSubject,
+} from './useEditorReview';
+import type { EditorSurfaces } from './useEditorSurfaces';
+
+type StoryConversationTarget = {
+  flowId: string;
+  stepKey: string;
+  label: string;
+  subject?: ReviewSubject;
+};
+
+const scopeOf = ({ flowId, stepKey, subject }: StoryConversationTarget) =>
+  subject ? reviewScopeOf(subject) : JSON.stringify(['story', flowId, stepKey]);
+
+export function useStoryConversation({
+  state,
+  surfaces,
+  modeling,
+  playback,
+  review,
+  triage,
+  otherLabel,
+  ordinary,
+}: {
+  state: EditorSessionState;
+  surfaces: EditorSurfaces;
+  modeling: EditorModeling;
+  playback: EditorPlayback;
+  review: EditorReview;
+  triage?: readonly TriageItem[];
+  otherLabel: string;
+  ordinary: boolean;
+}) {
+  const { selectedFlowId, activeFlowStep } = surfaces;
+  const flow = playback.localFlows.find(
+    ({ flowId }) => flowId === selectedFlowId,
+  );
+  const step =
+    flow?.source === 'authored' &&
+    flow.steps.find(
+      ({ sequence, origin }) =>
+        sequence === activeFlowStep && (flow.journey || origin === 'local'),
+    );
+  const scene = playback.story.scene;
+  const reviewIndex = useMemo(
+    () =>
+      state.document.assumptions?.length
+        ? indexStoryReview(state.document)
+        : undefined,
+    [state.document],
+  );
+  const receipt =
+    flow && step
+      ? { flowId: flow.flowId, stepKey: step.ref, label: '本步凭证' }
+      : undefined;
+  const choices: StoryConversationTarget[] = [];
+  if (receipt && step) {
+    choices.push(receipt);
+    const binding = {
+      flowId: receipt.flowId,
+      step: { storyId: step.storyId, stepId: step.stepId },
+      sequence: step.sequence,
+    };
+    for (const assumption of reviewIndex?.ownAssumptions(
+      step.storyId,
+      step.stepId,
+    ) ?? []) {
+      if (assumption.status !== 'ai_assumed') continue;
+      const label = '口径 · ' + assumption.summary;
+      choices.push({
+        ...receipt,
+        label,
+        subject: {
+          ...binding,
+          label,
+          target: { kind: 'assumption', id: assumption.id },
+        },
+      });
+    }
+    for (const item of triage ?? []) {
+      if (
+        item.kind !== 'dispute' ||
+        item.processed ||
+        item.stepKey !== step.ref
+      )
+        continue;
+      const label = '争议 · ' + item.title;
+      choices.push({
+        ...receipt,
+        label,
+        subject: {
+          ...binding,
+          label,
+          target: { kind: item.kind, id: item.id },
+        },
+      });
+    }
+    if (
+      scene &&
+      !playback.story.stale &&
+      scene.storyId === step.storyId &&
+      scene.stepId === step.stepId &&
+      scene.stepIndex === step.sequence
+    ) {
+      const { submittedFields, systemFields } = scene.documentCard;
+      const fields = new Map(
+        [...submittedFields, ...systemFields].map(({ name, label }) => [
+          name,
+          label,
+        ]),
+      );
+      if (scene.timing.rawIso) fields.set('asOf', '演练时点');
+      for (const [fieldName, label] of fields) {
+        choices.push({
+          ...receipt,
+          label,
+          subject: {
+            ...binding,
+            label,
+            target: { kind: 'step', ...binding.step, fieldName },
+          },
+        });
+      }
+    }
+  }
+
+  const subject = review.subject;
+  const reviewFlow = playback.localFlows.find(
+    ({ flowId }) => flowId === subject?.flowId,
+  );
+  const reviewStep =
+    subject?.step &&
+    reviewFlow?.steps.find(
+      ({ sequence, storyId, stepId }) =>
+        sequence === subject.sequence &&
+        storyId === subject.step?.storyId &&
+        stepId === subject.step.stepId,
+    );
+  const current = subject
+    ? reviewFlow &&
+      reviewStep && {
+        flowId: reviewFlow.flowId,
+        stepKey: reviewStep.ref,
+        label: subject.label,
+        subject,
+      }
+    : ordinary
+      ? receipt
+      : undefined;
+  const currentScope = current && scopeOf(current);
+  const targets = useRef(new Map<string, StoryConversationTarget>());
+  useLayoutEffect(() => {
+    if (current && currentScope) targets.current.set(currentScope, current);
+  }, [current, currentScope]);
+
+  const resolve = (target: StoryConversationTarget) => {
+    const flow = playback.localFlows.find(
+      ({ flowId }) => flowId === target.flowId,
+    );
+    const step = flow?.steps.find(
+      ({ ref, sequence, origin }) =>
+        ref === target.stepKey &&
+        (flow.journey || origin === 'local') &&
+        (!target.subject || sequence === target.subject.sequence),
+    );
+    const item = target.subject?.target;
+    if (!flow || !step) return;
+    if (
+      item?.kind === 'assumption' &&
+      !reviewIndex
+        ?.ownAssumptions(step.storyId, step.stepId)
+        .some(({ id }) => id === item.id)
+    )
+      return;
+    if (item?.kind === 'dispute') {
+      const dispute = state.document.disputes?.find(({ id }) => id === item.id);
+      const steps = flow.journey
+        ? flow.steps
+        : flow.steps.filter(({ origin }) => origin === 'local');
+      if (!dispute || disputeStepIn(steps, dispute) !== step) return;
+    }
+    if (item?.kind === 'step' && item.fieldName) {
+      const name = item.fieldName;
+      const known =
+        name === 'asOf'
+          ? !!step.asOf
+          : Object.hasOwn(step.values, name) ||
+            Object.hasOwn(step.derivedAssertions ?? {}, name) ||
+            state.graph
+              .getEntity(step.entityId)
+              ?.attributes?.some((attribute) => attribute.name === name);
+      if (!known) return;
+    }
+    return { flow, step };
+  };
+  const titleOf = (target: StoryConversationTarget) => {
+    const location = resolve(target);
+    if (!location) return;
+    const { flow, step } = location;
+    return [
+      flow.flowTitle,
+      '第 ' + step.sequence + ' 步 · ' + step.entityLabel,
+      target.subject?.label,
+    ]
+      .filter(Boolean)
+      .join(' / ');
+  };
+  const select = (target?: StoryConversationTarget) => {
+    if (!target || !resolve(target) || scopeOf(target) === currentScope) {
+      modeling.focusComposer();
+      return;
+    }
+    const item = target.subject?.target;
+    modeling.dismissComposerDraft();
+    if (
+      !playback.locate({
+        flowId: target.flowId,
+        stepKey: target.stepKey,
+        item:
+          item?.kind === 'assumption' || item?.kind === 'dispute'
+            ? item
+            : undefined,
+        fieldName: item?.kind === 'step' ? item.fieldName : undefined,
+        source: 'receipt',
+      })
+    )
+      return;
+    if (target.subject) review.openAfterNavigation(target.subject);
+    else {
+      review.exit();
+      modeling.focusComposer();
+    }
+  };
+  const recent = (drafts: ScopedComposerDrafts): ConversationMenuRow[] => {
+    const sent = new Map<string, { text: string; updatedAt: number }>();
+    const { messages, focusByMessageId } = modeling.agent;
+    for (const message of messages) {
+      if (message.role !== 'user' || typeof message.content !== 'string')
+        continue;
+      const focus = message.id && focusByMessageId.get(message.id);
+      const discussion =
+        focus && focus.kind === 'canvas' && focus.reviewDiscussion;
+      const scope = discussion
+        ? reviewScopeOf(discussion)
+        : message.metadata?.custom?.composerScope;
+      if (typeof scope === 'string')
+        sent.set(scope, {
+          text: message.content,
+          updatedAt: message.createdAt?.getTime() ?? 0,
+        });
+    }
+    const rows = [];
+    for (const [scope, target] of targets.current) {
+      const draft = drafts.get(scope);
+      const last = sent.get(scope);
+      const label = titleOf(target);
+      if (!label || (!draft?.text.trim() && !last)) continue;
+      rows.push({
+        scope,
+        label,
+        summary: draft?.text.trim()
+          ? '草稿 · ' + draft.text.trim()
+          : last?.text,
+        updatedAt: Math.max(draft?.updatedAt ?? 0, last?.updatedAt ?? 0),
+      });
+    }
+    return rows.sort((a, b) => b.updatedAt - a.updatedAt);
+  };
+  return {
+    currentScope,
+    receiptScope: receipt && scopeOf(receipt),
+    context:
+      (current && titleOf(current)) ||
+      (receipt && [titleOf(receipt), otherLabel].join(' / ')),
+    choices: choices.map((target) => ({
+      scope: scopeOf(target),
+      label: target.label,
+    })),
+    selectChoice: (scope: string) =>
+      select(choices.find((target) => scopeOf(target) === scope)),
+    selectRecent: (scope: string) => select(targets.current.get(scope)),
+    recent,
+    clear: () => targets.current.clear(),
+  };
+}

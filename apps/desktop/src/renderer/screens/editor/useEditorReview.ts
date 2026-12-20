@@ -27,8 +27,13 @@ const proofResultText = {
   ready: '凭证已可核对。请查看实际来源后确认举证。',
 };
 
-const keyOf = ({ target, flowId, sequence }: ReviewSubject) =>
-  JSON.stringify([target, flowId, sequence]);
+export const reviewScopeOf = ({
+  target,
+  flowId,
+  step,
+  sequence,
+}: Omit<ReviewSubject, 'label'>) =>
+  JSON.stringify([target, flowId, step?.storyId, step?.stepId, sequence]);
 
 export function useEditorReview(
   state: EditorSessionState,
@@ -74,6 +79,7 @@ export function useEditorReview(
       blockedAssumptions.add(target.id);
   }
   const active = useRef<ReviewSubject | undefined>(undefined);
+  const afterNavigation = useRef<ReviewSubject | undefined>(undefined);
   const current = useRef<ReviewReceipt | undefined>(undefined);
   const mounted = useRef(false);
   const origin = useRef<HTMLElement | null>(null);
@@ -119,6 +125,7 @@ export function useEditorReview(
   const exit = useCallback(
     (restoreFocus = false) => {
       invalidate();
+      afterNavigation.current = undefined;
       active.current = undefined;
       current.current = undefined;
       setSubject(undefined);
@@ -130,26 +137,46 @@ export function useEditorReview(
     [invalidate],
   );
 
-  const open = (next: ReviewSubject) => {
-    invalidate();
-    if (!active.current || !equalJsonData(active.current, next)) {
-      current.current = undefined;
-      setNotice(undefined);
-      setRestoreDraft(undefined);
-    }
-    active.current = next;
-    setSubject(next);
-    origin.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    modeling.focusComposer();
-  };
+  const { focusComposer } = modeling;
+  const open = useCallback(
+    (next: ReviewSubject) => {
+      invalidate();
+      if (!active.current || !equalJsonData(active.current, next)) {
+        current.current = undefined;
+        setNotice(undefined);
+        setRestoreDraft(undefined);
+      }
+      active.current = next;
+      setSubject(next);
+      origin.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      focusComposer();
+    },
+    [invalidate, focusComposer],
+  );
 
   // Navigation clears the active scope while the composer retains drafts by target.
+  const { selectedFlowId, activeFlowStep, stepFocusVersion } = surfaces;
   useLayoutEffect(() => {
+    const next = afterNavigation.current;
     exit();
-  }, [exit, surfaces.stepFocusVersion, surfaces.stageView.kind, persistenceId]);
+    if (
+      next &&
+      next.flowId === selectedFlowId &&
+      next.sequence === activeFlowStep
+    )
+      open(next);
+  }, [
+    exit,
+    open,
+    stepFocusVersion,
+    surfaces.stageView.kind,
+    persistenceId,
+    selectedFlowId,
+    activeFlowStep,
+  ]);
 
   useLayoutEffect(() => {
     const value = current.current;
@@ -279,7 +306,7 @@ export function useEditorReview(
     current.current = undefined;
     setNotice(undefined);
     const ticket = generation.current;
-    const key = keyOf(item);
+    const key = reviewScopeOf(item);
     const previous = inputs.get(key) ?? [];
     const { target, flowId, step, sequence } = item;
     const revision = session.revision();
@@ -452,11 +479,11 @@ export function useEditorReview(
     await agent.stop();
   };
 
-  const recentInput = subject && inputs.get(keyOf(subject))?.at(-1);
+  const recentInput = subject && inputs.get(reviewScopeOf(subject))?.at(-1);
 
   const questionText =
     subject?.target.kind === 'step'
-      ? draftText.get(keyOf(subject))?.trim() || recentInput
+      ? draftText.get(reviewScopeOf(subject))?.trim() || recentInput
       : undefined;
   const recordQuestion = () => {
     if (subject?.target.kind !== 'step' || !questionText) return;
@@ -509,11 +536,15 @@ export function useEditorReview(
 
     aiAvailable,
     unsupportedAgent,
-    scope: subject && keyOf(subject),
+    scope: subject && reviewScopeOf(subject),
     receipts,
     notice,
     restoreDraft,
     open,
+    openAfterNavigation: (next: ReviewSubject) => {
+      exit();
+      afterNavigation.current = next;
+    },
     exit,
     stop,
     send,
@@ -525,7 +556,9 @@ export function useEditorReview(
       invalidate();
       const item = active.current;
       if (item)
-        setDraftText((previous) => new Map(previous).set(keyOf(item), text));
+        setDraftText((previous) =>
+          new Map(previous).set(reviewScopeOf(item), text),
+        );
     },
     deny: () => invalidate('denied'),
     recentInput,
@@ -540,7 +573,7 @@ export function useEditorReview(
       if (subject)
         setInputs((previous) => {
           const next = new Map(previous);
-          next.delete(keyOf(subject));
+          next.delete(reviewScopeOf(subject));
           return next;
         });
     },

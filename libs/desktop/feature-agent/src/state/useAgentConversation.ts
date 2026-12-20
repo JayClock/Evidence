@@ -84,7 +84,10 @@ export const useAgentConversation = (
       text: string,
       focus?: AgentTurnFocus,
       promptPrefix = '',
-      retryOfTurnId?: string,
+      {
+        retryOfTurnId,
+        composerScope,
+      }: { retryOfTurnId?: string; composerScope?: string } = {},
     ): Promise<AgentPromptResult & { turnId?: string }> => {
       const trimmed = text.trim();
       if (!trimmed || active.current)
@@ -103,7 +106,10 @@ export const useAgentConversation = (
             id: userId,
             role: 'user',
             content: trimmed,
-            ...(promptPrefix && { metadata: { custom: { promptPrefix } } }),
+            createdAt: new Date(),
+            ...((promptPrefix || composerScope) && {
+              metadata: { custom: { promptPrefix, composerScope } },
+            }),
           },
           {
             id: turn.id,
@@ -192,11 +198,16 @@ export const useAgentConversation = (
       )
         return;
       const prefix = user.metadata?.custom?.promptPrefix;
+      const composerScope = user.metadata?.custom?.composerScope;
       return submit(
         user.content,
         focus,
         typeof prefix === 'string' ? prefix : '',
-        user.id.slice(0, -':user'.length),
+        {
+          retryOfTurnId: user.id.slice(0, -':user'.length),
+          composerScope:
+            typeof composerScope === 'string' ? composerScope : undefined,
+        },
       );
     },
     [submit, transcript],

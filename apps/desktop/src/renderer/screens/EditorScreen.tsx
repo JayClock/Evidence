@@ -1577,6 +1577,7 @@ ${intent.prompt}`,
                 surfaces={surfaces}
                 modeling={modeling}
                 review={review}
+                triage={storyTriage}
                 locateReviewSource={locateReviewSource}
                 navigation={navigation}
                 playback={playback}

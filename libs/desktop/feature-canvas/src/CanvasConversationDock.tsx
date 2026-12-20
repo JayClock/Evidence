@@ -3,6 +3,7 @@ import { Bot, ChevronDown, Maximize2, Minimize2, Trash2 } from 'lucide-react';
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
 export interface CanvasAiControls {
   hasMessages: boolean;
+  hasDrafts?: boolean;
   onClose: () => void;
   onClear?: () => void;
   content: ReactNode;
@@ -18,6 +19,8 @@ export function CanvasConversationDock({
   ref,
   session,
   focusLabel,
+  headerActions,
+  context,
   whatIf,
   busy,
   onStop,
@@ -27,6 +30,8 @@ export function CanvasConversationDock({
   ref: RefObject<HTMLElement | null>;
   session: CanvasAiControls;
   focusLabel?: string;
+  headerActions?: ReactNode;
+  context?: ReactNode;
   whatIf: boolean;
   busy: boolean;
   onStop?: () => void;
@@ -135,6 +140,7 @@ export function CanvasConversationDock({
           )}
         </div>
         <div className="ms-auto flex shrink-0 items-center gap-1 [&_svg]:size-3.5">
+          {headerActions}
           {busy && onStop && (
             <Button
               type="button"
@@ -166,7 +172,7 @@ export function CanvasConversationDock({
               variant="ghost"
               size="xs"
               title="清空会话"
-              disabled={busy || !session.hasMessages}
+              disabled={busy || !(session.hasMessages || session.hasDrafts)}
               onClick={() => {
                 ref.current?.focus();
                 session.onClear?.();
@@ -191,6 +197,7 @@ export function CanvasConversationDock({
           </Button>
         </div>
       </div>
+      {context}
       {session.content}
     </section>
   );
