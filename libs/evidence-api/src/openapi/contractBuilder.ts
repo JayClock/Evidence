@@ -37,10 +37,15 @@ import type {
   DeliveryRouteMethod,
 } from '../projection/routes.js';
 import { componentName } from '../shared/primitives.js';
-import { buildOpenApiTagMetadata, type OpenApiTagObject } from './tagGroups.js';
+import {
+  buildOpenApiTagMetadata,
+  compensationRequestsOf,
+  type OpenApiTagObject,
+} from './tagGroups.js';
 import { weaveHypermedia } from '../hypermedia/weaver.js';
 import type { ReadCacheContract } from '../projection/cacheContract.js';
 import { applyRoutePolicies } from '../projection/routePolicies.js';
+import { readApiContract } from './apiContract.js';
 import { isProposalContractRead } from '../projection/routeHelpers.js';
 import {
   halSelf,
@@ -483,7 +488,40 @@ export const generateDeliveryContract = (
   hypermedia = weaveHypermedia(document, candidates),
   policy: DeliveryProjectionPolicy = DEFAULT_WORKSPACE_CONFIG.delivery,
 ): { routes: readonly DeliveryRoute[]; openapi: DeliveryContract } => {
-  const routes = applyRoutePolicies(document, candidates, policy);
+  return projectDeliveryOpenApi(
+    document.manifest.name,
+    compensationRequestsOf(document),
+    applyRoutePolicies(document, candidates, policy),
+    hypermedia,
+    policy,
+  );
+};
+
+export function projectApiOpenApi(input: unknown) {
+  const {
+    modelName,
+    compensationRequestRefs,
+    routes,
+    hypermedia: links,
+    affordances,
+    policy,
+  } = readApiContract(input).data;
+  return projectDeliveryOpenApi(
+    modelName,
+    compensationRequestRefs,
+    routes,
+    { links, affordances },
+    policy,
+  ).openapi;
+}
+
+function projectDeliveryOpenApi(
+  modelName: string,
+  compensationRequestRefs: readonly string[],
+  routes: readonly DeliveryRoute[],
+  hypermedia: HypermediaGraph,
+  policy: DeliveryProjectionPolicy,
+): { routes: readonly DeliveryRoute[]; openapi: DeliveryContract } {
   const securitySchemes = securitySchemesOf(policy.auth);
   const security = Object.fromEntries(
     Object.keys(securitySchemes).map((name) => [name, []]),
@@ -491,7 +529,7 @@ export const generateDeliveryContract = (
   const registry = new OpenAPIRegistry();
   const responseSchema = registerSchemas(registry, routes);
   const { byRoute, ...navigation } = buildOpenApiTagMetadata(
-    document,
+    new Set(compensationRequestRefs),
     routes,
     policy.hypermedia.exposeApiRoot,
   );
@@ -547,7 +585,7 @@ export const generateDeliveryContract = (
     );
 
   const info = {
-    title: document.manifest.name,
+    title: modelName,
     version: '0.0.0',
     description: [
       routes.some((route) => route.domainWrite)
@@ -573,4 +611,4 @@ export const generateDeliveryContract = (
       },
     },
   };
-};
+}

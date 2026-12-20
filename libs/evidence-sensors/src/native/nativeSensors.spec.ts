@@ -1,5 +1,5 @@
 import { loadModelFromDocument } from '@evidence/api';
-import { buildFmCheckReport } from '@evidence/model-core';
+import { buildFmCheckReport, modelCheckOf } from '@evidence/model-core';
 import {
   createPaymentStory,
   createProcurementModel,
@@ -152,6 +152,26 @@ describe('checkNativeStageGate', () => {
     expect(gate.errors).toEqual([
       "FM check does not cover scope 'context.something-else'",
     ]);
+  });
+
+  it('rejects a saved check whose scopes were changed after checking', async () => {
+    const sources = await loadModelSources(golden);
+    const { report } = await runNativeFmCheck(sources, { scopeRefs: scopes });
+    const checked = modelCheckOf(report, sources.model.manifest.id);
+    expect(
+      checkNativeStageGate({ target: 'api', fmCheck: checked, scopes }).passed,
+    ).toBe(true);
+    const other = ['context.something-else'];
+    expect(
+      checkNativeStageGate({
+        target: 'api',
+        fmCheck: { ...checked, data: { ...checked.data, scopeRefs: other } },
+        scopes: other,
+      }),
+    ).toMatchObject({
+      passed: false,
+      errors: [expect.stringContaining('MODEL_CHECK_POLICY')],
+    });
   });
 
   it('refuses an unbounded model and a stale report', async () => {

@@ -28,11 +28,17 @@
       "layer:domain",
       "platform:universal",
       "scope:model"
-    ]
+    ],
+    "targets": {
+      "generate-schemas": {
+        "command": "node libs/evidence-model-core/tools/generate-schemas.mjs"
+      }
+    }
   },
   "dependencies": {
     "@evidence/cel": "workspace:*",
     "@evidence/schema": "workspace:*",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "zod": "4.6.7"
   }
 }

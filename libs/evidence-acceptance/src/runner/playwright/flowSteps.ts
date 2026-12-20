@@ -52,6 +52,7 @@ interface HttpResponse {
   headers: Headers;
   body: unknown;
   invalidJson: boolean;
+  ifMatch?: 'current' | 'stale';
   navigation: ReturnType<typeof parseNavigation>;
 }
 
@@ -261,11 +262,10 @@ export function createFlowExecutor(
   ): Promise<HttpResponse> {
     const method = read ? 'GET' : step.route.method;
     const hasBody = method !== 'GET' && method !== 'DELETE';
-    const match = step.staleIfMatch
-      ? '"stale"'
-      : step.ifMatchFrom
-        ? responses.get(step.ifMatchFrom)?.headers.get('etag')
-        : undefined;
+    const priorEtag = step.ifMatchFrom
+      ? responses.get(step.ifMatchFrom)?.headers.get('etag')
+      : undefined;
+    const match = step.staleIfMatch ? '"stale"' : priorEtag;
     if (step.ifMatchFrom && !match)
       throw new Error(`Missing ETag from ${step.ifMatchFrom}`);
     if (options.interactive && !allowedAddress(url, step, read))
@@ -340,6 +340,8 @@ export function createFlowExecutor(
       headers,
       body,
       invalidJson,
+      ...(match &&
+        priorEtag && { ifMatch: match === priorEtag ? 'current' : 'stale' }),
       navigation: parseNavigation(body),
     };
   }
@@ -357,6 +359,7 @@ export function createFlowExecutor(
       requiresLocation?: true;
       prefix?: string;
       initiatingOccurrenceId?: string;
+      observeSchema?: ReturnType<typeof expectations>;
     },
   ): void {
     const { prefix = '' } = spec;
@@ -423,13 +426,13 @@ export function createFlowExecutor(
             : Boolean(link),
         );
       }
-      for (const rel of spec.forbiddenLinkRels ?? [])
-        check(
-          `${prefix}_links.${rel}.absent`,
-          undefined,
-          field(field(response.body, '_links'), rel),
-        );
     }
+    for (const rel of spec.forbiddenLinkRels ?? [])
+      check(
+        `${prefix}_links.${rel}.absent`,
+        undefined,
+        field(field(response.body, '_links'), rel),
+      );
     if (spec.requiresLocation || [201, 202].includes(spec.status)) {
       let valid = false;
       try {
@@ -452,8 +455,8 @@ export function createFlowExecutor(
       : contractIssues;
     if (report) {
       drift.push(...report);
-      if (options.strictDrift)
-        check(`${prefix}schema`, true, report.length === 0);
+      const observeSchema = options.strictDrift ? check : spec.observeSchema;
+      observeSchema?.(`${prefix}schema`, true, report.length === 0);
     }
   }
 
@@ -552,6 +555,7 @@ export function createFlowExecutor(
         `poll._links.ev:result[${resultName}].href`,
         true,
         Boolean(result),
+        request.ref,
       ) ||
       !result
     )
@@ -614,10 +618,12 @@ export function createFlowExecutor(
     let url = `${targetUrl}${step.route.path}`;
     let failureDetails: string | undefined;
     let observed: HttpResponse | undefined;
+    let advisoryAssertions: AssertionResult[] | undefined;
     if (!skipped) {
       try {
         const address = navigate(step);
         url = address.href;
+        let stoppedAfterInitialResponse = false;
         const response = await (async () => {
           if (step.conditionalGet) {
             const first = await send(step, address);
@@ -629,7 +635,10 @@ export function createFlowExecutor(
             });
             const etag = first.headers.get('etag');
             check('initial.ETag present', true, Boolean(etag));
-            if (!canContinue() || !etag) return first;
+            if (!canContinue() || !etag) {
+              stoppedAfterInitialResponse = true;
+              return first;
+            }
             const cached = await send(step, address, { etag });
             check(
               'conditional response has no body',
@@ -673,7 +682,10 @@ export function createFlowExecutor(
               status: step.idempotencyInitialStatus ?? step.status,
               prefix: 'initial.',
             });
-            if (!canContinue()) return first;
+            if (!canContinue()) {
+              stoppedAfterInitialResponse = true;
+              return first;
+            }
             const replay = await send(step, address, {
               key,
               inputs: step.idempotencyConflictInputs ?? step.inputs,
@@ -687,12 +699,11 @@ export function createFlowExecutor(
                 locationOf(first).href,
                 locationOf(replay).href,
               );
-              if (field(first.body, 'id') !== undefined)
-                check(
-                  'replay.id',
-                  field(first.body, 'id'),
-                  field(replay.body, 'id'),
-                );
+              check(
+                'replay.id',
+                field(first.body, 'id'),
+                field(replay.body, 'id'),
+              );
             }
             return replay;
           }
@@ -721,7 +732,28 @@ export function createFlowExecutor(
             methods.includes(step.route.method),
           );
         }
-        validate(response, check, drift, { ...step, step });
+        if (!stoppedAfterInitialResponse) {
+          if (step.ifMatchFrom && response.ifMatch)
+            check(
+              'request.If-Match',
+              step.staleIfMatch ? 'stale' : 'current',
+              response.ifMatch,
+            );
+          validate(response, check, drift, {
+            ...step,
+            step,
+            ...(step.responseSchemaRef &&
+              !options.interactive &&
+              !options.strictDrift && {
+                observeSchema: (path, expected, actual) =>
+                  expectations((advisoryAssertions ??= []))(
+                    path,
+                    expected,
+                    actual,
+                  ),
+              }),
+          });
+        }
         if (
           (step.stepKind === 'domain_write' ||
             step.stepKind === 'aggregate_read') &&
@@ -883,7 +915,9 @@ export function createFlowExecutor(
       ...(skipped && { skipReason: `upstream step failed: ${failedStep}` }),
       errored: failureDetails !== undefined,
       durationMs: skipped ? 0 : Math.round(performance.now() - started),
-      assertions,
+      assertions: advisoryAssertions
+        ? assertions.concat(advisoryAssertions)
+        : assertions,
       ...(failureDetails && { failureDetails }),
       ...(drift.length && { driftIssues: drift }),
       body: observed?.body,

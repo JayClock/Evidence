@@ -1,12 +1,6 @@
 import { writeFileSync } from 'node:fs';
-import { generateAcceptancePlanSchema } from '../dist/acceptancePlanSchema.js';
-import { generateImplementationSliceSchema } from '../dist/implementationSliceSchema.js';
+import { generateSchemaArtifacts } from '../dist/schemaArtifacts.js';
 
-writeFileSync(
-  new URL('../schemas/acceptance-plan.v1.schema.json', import.meta.url),
-  `${JSON.stringify(generateAcceptancePlanSchema(), null, 2)}\n`,
-);
-writeFileSync(
-  new URL('../schemas/implementation-slice.v1.schema.json', import.meta.url),
-  `${JSON.stringify(generateImplementationSliceSchema(), null, 2)}\n`,
-);
+for (const [file, content] of Object.entries(generateSchemaArtifacts())) {
+  writeFileSync(new URL(`../schemas/${file}`, import.meta.url), content);
+}

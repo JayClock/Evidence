@@ -1,0 +1,382 @@
+{
+  "$id": "https://jayclock.dev/evidence/semantic-result/v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "SemanticResult"
+    },
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "workspace"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "live"
+            },
+            "generation": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "generation",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "published"
+            },
+            "artifactDigest": {
+              "$ref": "#/$defs/__schema1"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "artifactDigest"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "data": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "found"
+            },
+            "target": {
+              "$ref": "#/$defs/__schema2"
+            },
+            "explanation": {
+              "type": "string"
+            },
+            "location": {
+              "$ref": "#/$defs/__schema6"
+            },
+            "coverage": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "partial",
+                "not-analyzed"
+              ]
+            },
+            "reads": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "entityRef": {
+                    "$ref": "#/$defs/__schema4"
+                  },
+                  "attribute": {
+                    "$ref": "#/$defs/__schema4"
+                  },
+                  "binding": {
+                    "$ref": "#/$defs/__schema4"
+                  }
+                },
+                "required": [
+                  "entityRef",
+                  "attribute",
+                  "binding"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "unknownReads": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "alias": {
+                    "$ref": "#/$defs/__schema4"
+                  },
+                  "entityId": {
+                    "$ref": "#/$defs/__schema4"
+                  }
+                },
+                "required": [
+                  "alias"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "writes": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema5"
+              }
+            },
+            "relationships": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "relationshipId": {
+                    "$ref": "#/$defs/__schema4"
+                  },
+                  "kind": {
+                    "$ref": "#/$defs/__schema4"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "to": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "location": {
+                    "$ref": "#/$defs/__schema6"
+                  }
+                },
+                "required": [
+                  "relationshipId",
+                  "kind",
+                  "from",
+                  "to",
+                  "location"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "omittedRelationships": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "status",
+            "target",
+            "explanation",
+            "location",
+            "coverage",
+            "reads",
+            "unknownReads",
+            "writes",
+            "relationships",
+            "omittedRelationships"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "missing"
+            },
+            "target": {
+              "$ref": "#/$defs/__schema2"
+            },
+            "code": {
+              "type": "string",
+              "const": "SEMANTIC_TARGET_MISSING"
+            }
+          },
+          "required": [
+            "status",
+            "target",
+            "code"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "ambiguous"
+            },
+            "target": {
+              "$ref": "#/$defs/__schema2"
+            },
+            "code": {
+              "type": "string",
+              "const": "SEMANTIC_TARGET_AMBIGUOUS"
+            }
+          },
+          "required": [
+            "status",
+            "target",
+            "code"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [
+    "kind",
+    "schemaVersion",
+    "source",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "__schema2": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/__schema3"
+        },
+        {
+          "$ref": "#/$defs/__schema5"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "rule"
+            },
+            "ruleId": {
+              "$ref": "#/$defs/__schema4"
+            }
+          },
+          "required": [
+            "kind",
+            "ruleId"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema3": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "object"
+        },
+        "entityId": {
+          "$ref": "#/$defs/__schema4"
+        }
+      },
+      "required": [
+        "kind",
+        "entityId"
+      ],
+      "additionalProperties": false
+    },
+    "__schema4": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema5": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "field"
+        },
+        "entityId": {
+          "$ref": "#/$defs/__schema4"
+        },
+        "attribute": {
+          "$ref": "#/$defs/__schema4"
+        }
+      },
+      "required": [
+        "kind",
+        "entityId",
+        "attribute"
+      ],
+      "additionalProperties": false
+    },
+    "__schema6": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^(?:(?!\\.{1,2}\\/)[^/:\\\\]+\\/)*[^/:\\\\]+\\.json$"
+        },
+        "pointer": {
+          "type": "string",
+          "pattern": "^#(?:\\/(?:[^~%\\s]|~[01]|%[0-9a-fA-F]{2})*)?$"
+        }
+      },
+      "required": [
+        "file",
+        "pointer"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

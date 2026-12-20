@@ -1,6 +1,10 @@
 import {
   acceptanceObligationPrefix,
   buildImplementationContext,
+  buildValidationReport,
+  buildVerificationPlan,
+  verificationPlanDigest,
+  type ValidationReport,
   implementationOccurrenceKey,
   readVersionedContract,
   validateAcceptancePlan,
@@ -32,10 +36,12 @@ import {
 } from './implementationManifest.js';
 import {
   projectBrunoImplementation,
-  validateBrunoBindingFiles,
   validateBrunoToolBinding,
-  type BrunoImplementationProjection,
 } from './renderers/bruno/brunoToolBinding.js';
+import {
+  readProjectionResult,
+  type ProjectionResult,
+} from './renderers/bruno/projectionResult.js';
 import type { BrunoOccurrenceBinding } from './renderers/bruno/brunoToolBindingSchema.js';
 import {
   packedBrunoStep,
@@ -67,22 +73,6 @@ export interface ImplementationArtifactReader {
   readBruno(file: string): string | Uint8Array | undefined;
   readOpenApi(file: string): string | Uint8Array | undefined;
   listImplementation?(): readonly string[];
-}
-
-export interface ImplementationAssetDiagnostic {
-  code: string;
-  file: string;
-  message: string;
-}
-export interface ImplementationAssetReport {
-  kind: 'ValidationReport';
-  schemaVersion: 1;
-  source: ImplementationManifest['source'];
-  data: {
-    status: 'valid' | 'invalid';
-    diagnostics: ImplementationAssetDiagnostic[];
-    assetsChecked: number;
-  };
 }
 
 export const implementationByteDigest = (value: string | Uint8Array) =>
@@ -157,15 +147,16 @@ function brunoPrefixCommand(
 /** Assemble in-memory artifacts for an explicit consumer. The default publisher keeps its existing layout. */
 export function projectImplementationArtifacts(
   input: ImplementationContextInput,
-  tool?: BrunoImplementationProjection,
+  tool?: ProjectionResult,
 ): ImplementationArtifacts {
   const plan = validateAcceptancePlan(input.plan, input.expectedSource);
   const context = buildImplementationContext({ ...input, plan });
-  const bruno = tool ?? projectBrunoImplementation(plan, input.delivery);
+  const { data: bruno } = tool
+    ? readProjectionResult(tool, plan)
+    : projectBrunoImplementation(plan, input.delivery);
   const binding = tool
-    ? validateBrunoToolBinding(tool.binding, plan, input.delivery)
+    ? validateBrunoToolBinding(bruno.binding, plan, input.delivery)
     : bruno.binding;
-  if (tool) validateBrunoBindingFiles(binding, tool.files);
   const { flows: toolFlows, ...brunoMetadata } = binding.data;
   type CaseBinding = {
     flow: PackedBrunoFlow;
@@ -778,17 +769,31 @@ export function readPublishedImplementation(
 export function verifyImplementationArtifacts(
   input: ImplementationContextInput,
   reader: ImplementationArtifactReader,
-): ImplementationAssetReport {
+): ValidationReport {
+  const startedAt = new Date().toISOString();
   const expected = projectImplementationArtifacts(input);
-  const diagnostics: ImplementationAssetDiagnostic[] = [];
-  let assetsChecked = 0;
+  const taskId = 'implementation-assets';
+  const findings: ValidationReport['data']['findings'] = [];
+  const candidate = {
+    source: expected.manifest.source,
+    inputDigest: expected.manifest.data.planDigest,
+  };
+  const verification = buildVerificationPlan(
+    {
+      stage: 'implementation-assets',
+      candidate,
+      baselineRequired: false,
+      scope: { selectionDigest: digestOf(expected.manifest) },
+      policy: { allowPending: false, strictDrift: true, concurrency: 1 },
+    },
+    { candidate, authorizedTargets: new Set() },
+  );
   function check(
     file: string,
     expectedBytes: string,
     read: () => string | Uint8Array | undefined,
     validate?: (value: unknown) => unknown,
   ) {
-    assetsChecked++;
     try {
       const bytes = read();
       if (bytes === undefined)
@@ -809,7 +814,12 @@ export function verifyImplementationArtifacts(
       throw new Error(`IMPLEMENTATION_ASSET_BYTES: ${file}`);
     } catch (error) {
       const message = String(error instanceof Error ? error.message : error);
-      diagnostics.push({ code: message.split(':')[0]!, file, message });
+      findings.push({
+        code: message.split(':')[0]!,
+        file,
+        taskId,
+        reason: message,
+      });
     }
   }
   for (const [file, bytes] of Object.entries(expected.files)) {
@@ -849,10 +859,11 @@ export function verifyImplementationArtifacts(
   }
   for (const file of reader.listImplementation?.() ?? []) {
     if (Object.hasOwn(expected.files, file)) continue;
-    diagnostics.push({
+    findings.push({
       code: 'IMPLEMENTATION_ASSET_UNEXPECTED',
       file,
-      message: `Unexpected implementation asset ${file}`,
+      taskId,
+      reason: `Unexpected implementation asset ${file}`,
     });
   }
   for (const [file, bytes] of Object.entries(expected.brunoFiles))
@@ -860,14 +871,44 @@ export function verifyImplementationArtifacts(
   check('openapi.json', expected.openApi, () =>
     reader.readOpenApi('openapi.json'),
   );
-  return {
-    kind: 'ValidationReport',
-    schemaVersion: 1,
-    source: expected.manifest.source,
-    data: {
-      status: diagnostics.length ? 'invalid' : 'valid',
-      diagnostics,
-      assetsChecked,
-    },
-  };
+  const obligationId = 'implementation-assets-current';
+  const runId = crypto.randomUUID();
+  const observation = findings.length
+    ? ('failed' as const)
+    : ('passed' as const);
+  const reason = findings.length
+    ? 'Implementation assets differ from the expected publication'
+    : 'Implementation assets match the expected publication';
+  return buildValidationReport(verification, {
+    validatorId: 'implementation-assets',
+    implementationVersion: '1',
+    runId,
+    startedAt,
+    endedAt: new Date().toISOString(),
+    completion: 'complete',
+    items: [
+      {
+        taskId,
+        obligationId,
+        observation,
+        code: findings.length
+          ? 'IMPLEMENTATION_ASSETS_INVALID'
+          : 'IMPLEMENTATION_ASSETS_CURRENT',
+        evidenceId: obligationId,
+      },
+    ],
+    findings,
+    evidence: [
+      {
+        taskId,
+        obligationId,
+        observation,
+        evidenceId: obligationId,
+        planDigest: verificationPlanDigest(verification),
+        runId,
+        executedSide: 'candidate',
+      },
+    ],
+    disposition: { allowContinue: !findings.length, reason },
+  });
 }

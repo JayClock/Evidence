@@ -21,6 +21,18 @@ export {
 } from './primitives/valueTypes.js';
 export { HTTP_VALUE_SCHEMAS } from './primitives/httpValueSchemas.js';
 export {
+  contractDigestSchema,
+  contractSourceSchema,
+  createContractSourceSchema,
+  freezeContractData,
+  generateContractSchema,
+  readVersionedContract,
+  requireContractJson,
+  versionedSchemaArtifacts,
+  type ContractSource,
+  type ContractSnapshot,
+} from './contracts/contractJson.js';
+export {
   equalJsonData,
   isJsonValue,
   isRecord,

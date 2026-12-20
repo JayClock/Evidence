@@ -127,7 +127,20 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
     const saved = JSON.parse(
       await readFile(path.join(root, '.evidence/reports/dod.json'), 'utf8'),
     );
-    expect(saved).toMatchObject({ passed: false, pending: true });
+    expect(saved).toMatchObject({
+      passed: false,
+      pending: true,
+      suites: [
+        {
+          validation: {
+            data: {
+              conclusion: 'failed',
+              disposition: { allowContinue: true },
+            },
+          },
+        },
+      ],
+    });
     expect(
       await readFile(path.join(root, '.evidence/reports/dod.xml'), 'utf8'),
     ).toContain('<failure');
@@ -171,11 +184,47 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
       ),
     ).toBe(1);
     expect(await dispatch([...args, '--allow-drift', '--json'], context)).toBe(
-      0,
+      1,
+    );
+    const drift = JSON.parse(output.pop()!);
+    expect(drift).toMatchObject({
+      passed: false,
+      pending: false,
+      suites: [
+        {
+          passed: true,
+          validation: {
+            data: {
+              conclusion: 'failed',
+              disposition: { allowContinue: false },
+            },
+          },
+        },
+      ],
+    });
+    expect(drift.suites[0].steps[0].driftIssues).toContainEqual(
+      expect.objectContaining({ path: '/extra' }),
+    );
+    expect(drift.suites[0].validation.data.items).toContainEqual(
+      expect.objectContaining({
+        observation: 'failed',
+        obligationId: expect.stringMatching(/schema/),
+      }),
     );
     expect(
-      JSON.parse(output.pop()!).suites[0].steps[0].driftIssues,
-    ).toContainEqual(expect.objectContaining({ path: '/extra' }));
+      await dispatch(
+        [...args, '--allow-drift', '--report', 'markdown'],
+        context,
+      ),
+    ).toBe(1);
+    const markdown = output.pop();
+    expect(markdown).toContain('Verification: failed');
+    expect(markdown).toContain('**FAILED**');
+    expect(markdown).not.toContain('**PASSED**');
+    expect(
+      await dispatch([...args, '--allow-drift', '--report', 'junit'], context),
+    ).toBe(1);
+    expect(output.pop()).toContain('<failure message="failed">');
     expect(
       await dispatch(
         [
@@ -190,7 +239,7 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
         ],
         context,
       ),
-    ).toBe(0);
+    ).toBe(1);
     expect(JSON.parse(output.pop()!).suites[0].tiers.smoke).toEqual({
       passed: 1,
       failed: 0,
@@ -201,6 +250,27 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
       await dispatch([...base, '--tier', 'rule_counterexample'], context),
     ).toBe(0);
     expect(output.pop()).toContain('No acceptance flows in the selected tiers');
+    expect(
+      await dispatch(
+        [...base, '--tier', 'rule_counterexample', '--json'],
+        context,
+      ),
+    ).toBe(0);
+    expect(JSON.parse(output.pop()!)).toMatchObject({
+      passed: false,
+      pending: false,
+      suites: [
+        {
+          steps: [],
+          validation: {
+            data: {
+              conclusion: 'incomplete',
+              disposition: { allowContinue: true },
+            },
+          },
+        },
+      ],
+    });
     await writeWorkspaceConfig(root, {
       delivery: { auth: { scheme: 'header' } },
       acceptance: {
@@ -213,8 +283,10 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
     expect(await dispatch([...args, '--json'], context)).toBe(1);
     expect(JSON.parse(output.pop()!).error).toContain('ACCEPTANCE_INPUT_STALE');
     await deliverWorkspace(root, { openapi: false, tests: true });
-    expect(await dispatch(args, context)).toBe(0);
+    expect(await dispatch(args, context)).toBe(1);
     expect(await dispatch([...args, '--no-allow-drift'], context)).toBe(1);
+    extra = false;
+    expect(await dispatch(args, context)).toBe(0);
     amount = 501;
     expect(await dispatch(args, context)).toBe(1);
     expect(await dispatch([...args, '--gate', 'dod'], context)).toBe(0);

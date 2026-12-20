@@ -3,6 +3,9 @@ import { build } from 'esbuild';
 const contracts = {
   'libs/evidence-schema': 'src/schemaArtifacts.ts',
   'libs/evidence-api': 'src/schemas/schemaArtifacts.ts',
+  'libs/evidence-model-core': 'src/schemaArtifacts.ts',
+  'libs/evidence-acceptance-compiler': 'src/schemaArtifacts.ts',
+  'libs/evidence-acceptance': 'src/schemaArtifacts.ts',
 };
 
 export default async function syncSchemas(tree) {

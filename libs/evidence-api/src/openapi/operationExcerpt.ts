@@ -9,7 +9,7 @@ export function openApiOperationPointer(path: string, method: string) {
   return `#/paths/${encodeUriJsonPointerSegment(path)}/${method.toLowerCase()}`;
 }
 
-function pointerTarget(document: unknown, pointer: string): unknown {
+export function pointerTarget(document: unknown, pointer: string): unknown {
   if (!pointer.startsWith('#/'))
     throw new Error(`SLICE_OPENAPI_REF: ${pointer}`);
   try {

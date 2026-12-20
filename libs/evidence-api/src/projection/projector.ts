@@ -1,5 +1,7 @@
 import {
   strictValidateDomainModel,
+  DEFAULT_WORKSPACE_CONFIG,
+  type ContractSnapshot,
   type DeliveryProjectionPolicy,
   type DomainModelDocument,
 } from '@evidence/schema';
@@ -19,7 +21,12 @@ import {
   type DeliveryRoute,
 } from './routes.js';
 import { ruleDiagnostics } from './ruleDiagnostics.js';
-import { generateDeliveryContract } from '../openapi/contractBuilder.js';
+import {
+  generateDeliveryContract,
+  projectApiOpenApi,
+} from '../openapi/contractBuilder.js';
+import { apiContractOf, type ApiContract } from '../openapi/apiContract.js';
+import { applyRoutePolicies } from './routePolicies.js';
 import {
   errorDiagnostic,
   normalizeDiagnostics,
@@ -145,12 +152,14 @@ function projectRoutes(
 /** Reuse the selected topology when examples depend on a rehearsal of the contract. */
 export function buildDeliveryWithExamples<T>(
   document: DomainModelDocument,
-  options: Pick<BuildProjectionInput, 'policy'>,
+  options: Pick<BuildProjectionInput, 'policy'> & {
+    contractSnapshot?: ContractSnapshot;
+  },
   rehearse: (preview: EvidenceApiSnapshot) => {
     value: T;
     includeExample: NonNullable<BuildProjectionInput['includeExample']>;
   },
-): { value: T; delivery: EvidenceApiSnapshot } {
+): { value: T; delivery: EvidenceApiSnapshot; apiContract?: ApiContract } {
   const { index } = loadModelFromDocument(document);
   const candidates = buildDeliveryRoutes(
     index!.document,
@@ -164,14 +173,36 @@ export function buildDeliveryWithExamples<T>(
   const { value, includeExample } = rehearse(structuredClone(projection));
   // Apply the filter to all declared examples in candidate order.
   const examples = exampleRoutes(candidates, includeExample);
-  const contract = generateDeliveryContract(
+  const routes = resolveEffectiveRoutes(
     index!.document,
-    resolveEffectiveRoutes(index!.document, examples).effectiveRoutes,
-    { links: projection.hypermedia, affordances: projection.affordances },
-    options.policy,
-  );
+    examples,
+  ).effectiveRoutes;
+  const policy = options.policy ?? DEFAULT_WORKSPACE_CONFIG.delivery;
+  const apiContract =
+    options.contractSnapshot &&
+    apiContractOf(
+      index!.document,
+      {
+        ...projection,
+        routes: applyRoutePolicies(index!.document, routes, policy),
+      },
+      policy,
+      options.contractSnapshot,
+    );
+  const contract = apiContract
+    ? {
+        routes: apiContract.data.routes,
+        openapi: projectApiOpenApi(apiContract),
+      }
+    : generateDeliveryContract(
+        index!.document,
+        routes,
+        { links: projection.hypermedia, affordances: projection.affordances },
+        policy,
+      );
   return {
     value,
+    ...(apiContract && { apiContract }),
     delivery: {
       ...projection,
       ...contract,

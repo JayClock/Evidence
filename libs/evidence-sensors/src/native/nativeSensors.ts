@@ -10,6 +10,7 @@ import { checkNativeApiSensor } from './nativeApiSensor.js';
 import {
   buildSensorReport,
   finalizeSensorReport,
+  modelCheckOf,
   type KeyDataAuditReport,
 } from '@evidence/model-core';
 import type { SensorOutcome } from '../sensorsEngine.js';
@@ -173,6 +174,7 @@ export const runNativeSensors = async (
   return {
     report: storyRehearsals ? { ...report, storyRehearsals } : report,
     fmCheck,
+    modelCheck: modelCheckOf(fmCheck, sources.model.manifest.id),
     ...(keyData === undefined
       ? {}
       : { keyData: keyData as KeyDataAuditReport }),

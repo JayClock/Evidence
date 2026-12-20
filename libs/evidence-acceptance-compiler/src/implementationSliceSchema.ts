@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { digestOf } from '@evidence/model-core';
-import { equalJsonData } from '@evidence/schema';
 import { excerptOpenApiOperation } from '@evidence/api/delivery';
 import { acceptanceObligationId } from './acceptancePlan.js';
 import {
@@ -9,9 +8,10 @@ import {
 } from './acceptancePlanSchema.js';
 import {
   contractDigestSchema,
+  equalJsonData,
   generateContractSchema,
   readVersionedContract,
-} from './contractJson.js';
+} from '@evidence/schema';
 import { entryPath, name } from './suiteProtocol.js';
 import { domainSeedResourceId } from './pathValues.js';
 

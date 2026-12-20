@@ -4,6 +4,7 @@ import {
   buildFmCheckReport,
   compiledDocument,
   pendingAssumptionsOf,
+  modelCheckOf,
 } from '@evidence/model-core';
 import {
   compactCanonicalJson,
@@ -35,7 +36,11 @@ export function checkModel(model: DomainModelDocument, scopeRefs?: string[]) {
     model,
     ...(scopeRefs ? { scopeRefs } : {}),
   });
-  return { report, pendingAssumptions: pendingAssumptionsOf(model) };
+  return {
+    report,
+    modelCheck: modelCheckOf(report, model.manifest.id),
+    pendingAssumptions: pendingAssumptionsOf(model),
+  };
 }
 export function projectModel(
   model: DomainModelDocument,

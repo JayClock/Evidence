@@ -1,0 +1,142 @@
+import {
+  contractSourceSchema,
+  equalJsonData,
+  generateContractSchema,
+  readVersionedContract,
+} from '@evidence/schema';
+import { z } from 'zod';
+import {
+  acceptanceObligationPrefix,
+  acceptancePlanDigest,
+  implementationOccurrenceKey,
+  type AcceptanceObligation,
+  type AcceptancePlan,
+} from '@evidence/acceptance-compiler';
+import {
+  brunoAssetPathSchema,
+  brunoCommonFiles,
+} from './brunoToolBindingSchema.js';
+import { brunoToolBindingSchema } from './packedBrunoBindings.js';
+
+/** Bruno assets and their existing occurrence-to-request and expression-coverage map. */
+export const projectionResultSchema = z.strictObject({
+  kind: z.literal('ProjectionResult'),
+  schemaVersion: z.literal(1),
+  source: contractSourceSchema,
+  data: z.strictObject({
+    format: z.literal('bruno'),
+    formatVersion: z.literal(1),
+    binding: brunoToolBindingSchema,
+    files: z.record(brunoAssetPathSchema, z.string()),
+    diagnostics: z.array(
+      z.strictObject({ code: z.string().min(1), message: z.string().min(1) }),
+    ),
+  }),
+});
+export type ProjectionResult = z.infer<typeof projectionResultSchema>;
+
+export function brunoObligationCoverage(
+  obligations: readonly AcceptanceObligation[],
+  flowId: string,
+  occurrenceId: string,
+  available: boolean,
+) {
+  const prefix = acceptanceObligationPrefix(flowId, occurrenceId);
+  const suffix = ({ obligationId }: AcceptanceObligation) =>
+    obligationId.slice(prefix.length);
+  return {
+    obligations: obligations.map(suffix).sort(),
+    unsupported: obligations
+      .filter(
+        ({ requires }) =>
+          !available ||
+          requires.includes('response.poll') ||
+          requires.includes('response.schema'),
+      )
+      .map(suffix)
+      .sort(),
+  };
+}
+
+export function readProjectionResult(
+  input: unknown,
+  plan: AcceptancePlan,
+): ProjectionResult {
+  const result = readVersionedContract(
+    projectionResultSchema,
+    input,
+    'PROJECTION_RESULT_SHAPE',
+  );
+  const { binding, files } = result.data;
+  if (
+    binding.data.planDigest !== acceptancePlanDigest(plan) ||
+    !equalJsonData(binding.source, result.source) ||
+    !equalJsonData(plan.source, result.source)
+  )
+    throw new Error(
+      'PROJECTION_RESULT_SOURCE: projection belongs to a different plan or source',
+    );
+  const names = new Set<string>();
+  for (const file of Object.keys(files)) {
+    const lower = file.toLowerCase();
+    if (
+      names.has(lower) ||
+      file
+        .split('/')
+        .some(
+          (segment) =>
+            segment.endsWith('.') ||
+            /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(segment),
+        )
+    )
+      throw new Error(
+        `PROJECTION_RESULT_PATH: invalid or conflicting asset ${file}`,
+      );
+    names.add(lower);
+  }
+  const required = new Set<string>(brunoCommonFiles);
+  const obligations = Map.groupBy(
+    plan.data.obligations,
+    implementationOccurrenceKey,
+  );
+  if (binding.data.flows.length !== plan.data.flows.length)
+    throw new Error('BRUNO_BINDING_OCCURRENCE: flow inventory differs');
+  for (const [
+    flowIndex,
+    { entry, flowId, steps },
+  ] of binding.data.flows.entries()) {
+    const expected = plan.data.flows[flowIndex]!;
+    if (flowId !== expected.id || steps.length !== expected.steps.length)
+      throw new Error(`BRUNO_BINDING_OCCURRENCE: ${flowId}`);
+    for (const [index, step] of steps.entries()) {
+      const { occurrenceId } = expected.steps[index]!;
+      if (step.occurrenceId !== occurrenceId)
+        throw new Error(
+          `BRUNO_BINDING_OCCURRENCE: ${flowId}/${step.occurrenceId}`,
+        );
+      const key = implementationOccurrenceKey({ flowId, occurrenceId });
+      const coverage = brunoObligationCoverage(
+        obligations.get(key) ?? [],
+        flowId,
+        occurrenceId,
+        entry.status === 'available',
+      );
+      if (
+        !equalJsonData(step.obligations, coverage.obligations) ||
+        !equalJsonData(step.unsupported, coverage.unsupported)
+      )
+        throw new Error(`BRUNO_BINDING_OBLIGATION: ${flowId}/${occurrenceId}`);
+    }
+    if (entry.status !== 'available') continue;
+    for (const file of entry.configFiles) required.add(file);
+    for (const file of entry.requestFiles)
+      required.add(`${entry.folder}/${file}`);
+  }
+  for (const file of required)
+    if (!Object.hasOwn(files, file) || !files[file]?.length)
+      throw new Error(`BRUNO_BINDING_FILE: ${file}`);
+  return result;
+}
+
+export const generateProjectionResultSchema = () =>
+  generateContractSchema('projection-result', projectionResultSchema);

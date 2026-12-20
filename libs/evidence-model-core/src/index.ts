@@ -158,9 +158,32 @@ export {
 export {
   buildFmCheckReport,
   evaluateFmCheckContract,
+  evaluateModelCheck,
+  modelCheckOf,
   type FmCheckReport,
 } from './validation/fmCheck.js';
+export {
+  modelCheckSchema,
+  modelCheckEvaluationSchema,
+  readModelCheck,
+  readModelCheckEvaluation,
+  generateModelCheckSchema,
+  generateModelCheckEvaluationSchema,
+  type ModelCheck,
+  type ModelCheckEvaluation,
+} from './validation/fmCheckSchema.js';
 
+export {
+  generateSemanticResultSchema,
+  readSemanticResult,
+  semanticQueryOf,
+  semanticResultSchema,
+  semanticTermKey,
+  semanticTermSchema,
+  type SemanticResult,
+  type SemanticMatch,
+  type SemanticTerm,
+} from './model/semanticResult.js';
 export { storyIssueLocation } from './validation/storyIssueLocation.js';
 export { digestOf } from './validation/modelDigest.js';
 

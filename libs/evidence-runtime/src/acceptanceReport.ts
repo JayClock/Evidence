@@ -17,7 +17,16 @@ export function reportPlanDigest({
   suites,
 }: AcceptanceReport): string | undefined {
   const digest = suites[0]?.planDigest;
-  if (suites.some(({ planDigest }) => planDigest !== digest))
+  const verification = suites[0]?.validation?.data;
+  if (
+    suites.some(
+      ({ planDigest, validation }) =>
+        planDigest !== digest ||
+        validation?.data.planDigest !== verification?.planDigest ||
+        validation?.data.executedSide !== verification?.executedSide ||
+        validation?.data.target !== verification?.target,
+    )
+  )
     throw new Error('Cannot combine acceptance evidence from different plans');
   return digest;
 }

@@ -1,6 +1,11 @@
 import { z } from 'zod';
-import { AttributeSourceSchema, workspaceConfigSchema } from '@evidence/schema';
-import { contractDigestSchema as digest } from './contractJson.js';
+import {
+  AttributeSourceSchema,
+  contractDigestSchema as digest,
+  createContractSourceSchema,
+  workspaceConfigSchema,
+  type ContractSource,
+} from '@evidence/schema';
 import {
   name,
   suiteFlowSchema,
@@ -13,40 +18,14 @@ export const acceptancePlanVersion = 1;
 export const acceptancePlanSchemaId =
   'https://jayclock.dev/evidence/acceptance-plan/v1.schema.json';
 
-const sourceFields = {
-  modelId: name,
-  modelDigest: digest,
-  policyDigest: digest,
-};
-const source = z.discriminatedUnion('kind', [
-  z.strictObject({ ...sourceFields, kind: z.literal('workspace') }),
-  z.strictObject({
-    ...sourceFields,
-    kind: z.literal('live'),
-    generation: name,
-    revision: z.int().nonnegative(),
-  }),
-  z.strictObject({
-    ...sourceFields,
-    kind: z.literal('published'),
-    artifactDigest: digest,
-  }),
-]);
+const source = createContractSourceSchema(name);
+type SourceFields = 'modelId' | 'modelDigest' | 'policyDigest';
 
-export type AcceptancePlanSource = z.infer<typeof source>;
+export type AcceptancePlanSource = ContractSource;
 export type AcceptanceSnapshot =
-  | Omit<
-      Extract<AcceptancePlanSource, { kind: 'workspace' }>,
-      keyof typeof sourceFields
-    >
-  | Omit<
-      Extract<AcceptancePlanSource, { kind: 'live' }>,
-      keyof typeof sourceFields
-    >
-  | Omit<
-      Extract<AcceptancePlanSource, { kind: 'published' }>,
-      keyof typeof sourceFields
-    >;
+  | Omit<Extract<AcceptancePlanSource, { kind: 'workspace' }>, SourceFields>
+  | Omit<Extract<AcceptancePlanSource, { kind: 'live' }>, SourceFields>
+  | Omit<Extract<AcceptancePlanSource, { kind: 'published' }>, SourceFields>;
 
 const callFrame = z.strictObject({
   parentStoryId: name,

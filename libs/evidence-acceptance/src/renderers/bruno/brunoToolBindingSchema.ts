@@ -7,6 +7,11 @@ import {
 } from '@evidence/acceptance-compiler';
 
 export const brunoEnvironment = 'test';
+export const brunoCommonFiles = [
+  'bruno.json',
+  'collection.bru',
+  `environments/${brunoEnvironment}.bru`,
+] as const;
 
 const name = z.string().min(1);
 export const brunoAssetPathSchema = z

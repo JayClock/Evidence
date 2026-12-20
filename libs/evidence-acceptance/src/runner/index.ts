@@ -3,6 +3,10 @@ import {
   acceptanceTiers,
   acceptancePlanDigest,
   AcceptancePlanError,
+  buildVerificationPlan,
+  verificationPlanDigest,
+  type ValidationReport,
+  type VerificationPlan,
   consumeAcceptancePlan,
   readCompiledAcceptancePlan,
   type CompiledAcceptancePlan,
@@ -25,6 +29,7 @@ import { sliceFlow } from './flowIsolation.js';
 import type { StubContract } from './stubs/stubContract.js';
 import { webUrl } from './webUrl.js';
 import { authHeaders, type AuthProfiles } from './authProfiles.js';
+import { acceptanceValidationReport } from './acceptanceValidationReport.js';
 export {
   authProfilesEnv,
   parseAuthProfiles,
@@ -39,7 +44,7 @@ export interface AcceptanceRunOptions extends Omit<SuiteSelection, 'baseline'> {
   readonly baseline?: AcceptanceSide;
   readonly signal?: AbortSignal;
   readonly strictDrift?: boolean;
-  /** Runtime applies this policy to the DoD verdict after execution. */
+  /** Permit eligible DoD failures to continue without changing the verdict. */
   readonly allowPending?: boolean;
   /** Display label for reports only. Execution never opens this path. */
   readonly suitePath: string;
@@ -92,6 +97,7 @@ interface TierCounts {
 export interface AcceptanceRunReport {
   readonly suitePath: string;
   readonly planDigest?: string;
+  readonly validation?: ValidationReport;
   readonly targetUrl: string;
   readonly passed: boolean;
   readonly totalDurationMs: number;
@@ -147,6 +153,21 @@ export interface PreparedAcceptance {
   readonly selectionDigest: string;
   execute(): Promise<AcceptanceRunReport>;
 }
+
+export interface PreparedPlanAcceptance extends PreparedAcceptance {
+  readonly verificationPlan: VerificationPlan;
+  execute(): Promise<
+    AcceptanceRunReport & { readonly validation: ValidationReport }
+  >;
+}
+
+interface PreparedSuite extends PreparedAcceptance {
+  readonly flows: SuiteProjection['flows'];
+  readonly targetUrl: string;
+  readonly delegatedTargets: ReadonlyMap<string, string>;
+  readonly strictDrift: boolean;
+  readonly concurrency: number;
+}
 interface AcceptancePlanSide extends Omit<AcceptanceSide, 'suite'> {
   readonly plan: AcceptancePlan;
   readonly expectedSource?: AcceptancePlanSource;
@@ -156,7 +177,7 @@ function nativeAssertionPath({
   kind,
   target,
   expected,
-}: AcceptanceObligation['assertion']): string | undefined {
+}: AcceptanceObligation['assertion']): string {
   switch (kind) {
     case 'status':
       return 'res.status';
@@ -193,7 +214,7 @@ function nativeAssertionPath({
         ? 'poll.res.status'
         : `result.ev:result[${target}].res.status`;
     case 'if-match':
-      return undefined;
+      return 'request.If-Match';
   }
 }
 
@@ -207,7 +228,7 @@ export interface AcceptancePlanRunOptions
  * transport and authentication supplied separately. */
 export async function prepareAcceptancePlan(
   options: AcceptancePlanRunOptions,
-): Promise<PreparedAcceptance> {
+): Promise<PreparedPlanAcceptance> {
   options.signal?.throwIfAborted();
   const adopt = ({
     plan,
@@ -235,7 +256,7 @@ export async function prepareCompiledAcceptancePlan(
     readonly current: CompiledPlanSide;
     readonly baseline?: CompiledPlanSide;
   },
-): Promise<PreparedAcceptance> {
+): Promise<PreparedPlanAcceptance> {
   options.signal?.throwIfAborted();
   const adopt = ({ compiled, openApi, stubSource }: CompiledPlanSide) => ({
     ...readCompiledAcceptancePlan(compiled),
@@ -253,7 +274,15 @@ async function preparePlan(
   options: Omit<AcceptancePlanRunOptions, 'current' | 'baseline'>,
   current: AcceptanceSide & { readonly plan: AcceptancePlan },
   baseline?: AcceptanceSide & { readonly plan: AcceptancePlan },
-): Promise<PreparedAcceptance> {
+): Promise<PreparedPlanAcceptance> {
+  if (
+    baseline &&
+    (!options.gate ||
+      baseline.plan.source.modelId !== current.plan.source.modelId)
+  )
+    throw new Error(
+      'VERIFICATION_PLAN_BASELINE: baseline must describe the candidate model and requires a gate',
+    );
   function bindSide(
     side: AcceptanceSide & { readonly plan: AcceptancePlan },
   ): AcceptanceSide {
@@ -277,22 +306,89 @@ async function preparePlan(
   for (const { flowId, occurrenceId, obligationId, assertion } of plan.data
     .obligations) {
     const path = nativeAssertionPath(assertion);
-    if (!path) continue;
     const key = JSON.stringify([flowId, occurrenceId]);
     const checks = assertions.get(key) ?? new Map<string, string>();
     checks.set(path, obligationId);
     assertions.set(key, checks);
   }
+  const { scope, filter, exactFlowId, gate, bail, allowPending } = options;
+  const tiers = options.tiers?.slice();
+  const rules = options.rules?.slice();
+  const tags = options.tags?.slice();
   const prepared = await prepareAcceptanceSuite({
     ...options,
+    tiers,
+    rules,
+    tags,
     current: currentSide,
     baseline: baselineSide,
   });
+  const selected = new Map(
+    prepared.flows.map(({ id, steps }) => [
+      id,
+      new Set(steps.map(({ ref }) => ref)),
+    ]),
+  );
+  const obligations = plan.data.obligations.filter(({ flowId, occurrenceId }) =>
+    selected.get(flowId)?.has(occurrenceId),
+  );
+  const candidate = {
+    source: current.plan.source,
+    inputDigest: acceptancePlanDigest(current.plan),
+  };
+  const previous = baseline && {
+    source: baseline.plan.source,
+    inputDigest: acceptancePlanDigest(baseline.plan),
+  };
+  const verificationPlan = buildVerificationPlan(
+    {
+      stage: gate ?? 'acceptance',
+      candidate,
+      ...(previous && { baseline: previous }),
+      baselineRequired: false,
+      target: prepared.targetUrl,
+      ...(prepared.delegatedTargets.size && {
+        delegatedTargets: Object.fromEntries(prepared.delegatedTargets),
+      }),
+      scope: {
+        selectionDigest: `sha256:${prepared.selectionDigest}`,
+        ...(scope && { contextRef: scope }),
+        ...(tiers && { tiers }),
+        ...(rules && { rules }),
+        ...(filter && { filter }),
+        ...(tags && { tags }),
+        ...(exactFlowId && { exactFlowId }),
+      },
+      policy: {
+        allowPending:
+          gate === 'dod' &&
+          (allowPending ?? current.suite.execution.acceptance.allowPending),
+        strictDrift: prepared.strictDrift,
+        concurrency: prepared.concurrency,
+        ...(bail !== undefined && { bail }),
+      },
+    },
+    {
+      candidate,
+      baseline: previous,
+      authorizedTargets: new Set([
+        prepared.targetUrl,
+        ...prepared.delegatedTargets.values(),
+      ]),
+      acceptanceObligations: obligations.map(
+        ({ obligationId }) => obligationId,
+      ),
+    },
+  );
+  const verificationDigest = verificationPlanDigest(verificationPlan);
   return {
     selectionDigest: prepared.selectionDigest,
+    verificationPlan,
     async execute() {
+      const runId = crypto.randomUUID();
+      const startedAt = new Date().toISOString();
       const report = await prepared.execute();
-      return {
+      const bound = {
         ...report,
         planDigest,
         steps: report.steps.map((step) => {
@@ -310,10 +406,28 @@ async function preparePlan(
                         assertion.initiatingOccurrenceId,
                       ]),
                     );
-              const obligationId = owner?.get(assertion.path);
+              const missingResult =
+                !assertion.passed &&
+                /^poll\._links\.ev:result\[(.+)\]\.href$/.exec(assertion.path);
+              const obligationId =
+                owner?.get(assertion.path) ??
+                (missingResult
+                  ? owner?.get(
+                      `result.ev:result[${missingResult[1]}].res.status`,
+                    )
+                  : undefined);
               return obligationId ? { ...assertion, obligationId } : assertion;
             }),
           };
+        }),
+      };
+      return {
+        ...bound,
+        validation: acceptanceValidationReport(verificationPlan, obligations, {
+          verificationDigest,
+          runId,
+          startedAt,
+          report: bound,
         }),
       };
     },
@@ -323,7 +437,7 @@ async function preparePlan(
 /** Resolve every executable input, including validators, before the caller's last revision check. */
 export async function prepareAcceptanceSuite(
   options: AcceptanceRunOptions,
-): Promise<PreparedAcceptance> {
+): Promise<PreparedSuite> {
   options.signal?.throwIfAborted();
   const { suitePath, signal, preflight } = options;
   const current = options.current.suite;
@@ -432,9 +546,20 @@ export async function prepareAcceptanceSuite(
       })),
     }),
   );
-  if (!selectedFlowCount)
+  const prepared = {
+    selectionDigest,
+    flows: projection.flows,
+    targetUrl,
+    delegatedTargets: stubMap,
+    strictDrift,
+    concurrency,
+  };
+  if (!selectedFlowCount) {
+    const emptyReason = options.tiers?.length
+      ? 'No acceptance flows in the selected tiers.'
+      : 'No incremental flows; baseline and current acceptance requirements are identical.';
     return {
-      selectionDigest,
+      ...prepared,
       execute: async () => ({
         ...summary,
         passed: true,
@@ -442,11 +567,10 @@ export async function prepareAcceptanceSuite(
         steps: [],
         tiers,
         origins,
-        emptyReason: options.tiers?.length
-          ? 'No acceptance flows in the selected tiers.'
-          : 'No incremental flows; baseline and current acceptance requirements are identical.',
+        emptyReason,
       }),
     };
+  }
   if (
     asOf !== undefined &&
     projection.execution.acceptance.clockHeader === null
@@ -524,7 +648,7 @@ export async function prepareAcceptanceSuite(
   });
   let startedOnce = false;
   return {
-    selectionDigest,
+    ...prepared,
     async execute() {
       if (startedOnce) throw Error('Acceptance execution already started');
       startedOnce = true;

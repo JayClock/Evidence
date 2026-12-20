@@ -25,6 +25,7 @@ import {
   assertOpenApiContract,
   releaseFilesOf,
 } from '@evidence/api';
+import { bindOpenApiOperations } from '@evidence/api/delivery';
 import {
   compileAcceptancePlan,
   buildImplementationContext,
@@ -91,10 +92,17 @@ export async function projectDeliverables(
   options: ProjectionOptions,
 ) {
   const previewsOnly = options.isolatePrefixes && !options.openapi;
-  const { value: projection, delivery } = buildDeliveryWithExamples(
+  const {
+    value: projection,
+    delivery,
+    apiContract,
+  } = buildDeliveryWithExamples(
     model,
     {
       policy: options.effectiveConfig?.delivery,
+      ...(!previewsOnly && {
+        contractSnapshot: options.acceptanceSource ?? { kind: 'workspace' },
+      }),
     },
     (candidate) => {
       if (!previewsOnly) validatedDelivery(candidate);
@@ -139,7 +147,17 @@ export async function projectDeliverables(
           options.effectiveConfig?.delivery,
         )
       : undefined;
-  return { projection, compiledAcceptance, delivery, contract, split };
+  const operationBindings =
+    apiContract && bindOpenApiOperations(apiContract, contract);
+  return {
+    projection,
+    compiledAcceptance,
+    delivery,
+    contract,
+    split,
+    apiContract,
+    operationBindings,
+  };
 }
 
 /** Explicit versioned contract projection for live queries and staged publication consumers. */
@@ -169,8 +187,14 @@ export async function renderDeliverables(
   model: DomainModelDocument,
   options: ProjectionOptions & { rulePaths?: ReadonlyMap<string, string> },
 ) {
-  const { projection, compiledAcceptance, delivery, contract, split } =
-    await projectDeliverables(model, options);
+  const {
+    projection,
+    compiledAcceptance,
+    delivery,
+    contract,
+    split,
+    operationBindings,
+  } = await projectDeliverables(model, options);
   const files: Record<string, string> = {};
   const pendingAssumptions = pendingAssumptionsOf(model);
   const releaseFiles = options.openapi
@@ -236,10 +260,12 @@ export async function renderDeliverables(
     agentsEntryBlock: renderAgentsEntryBlock(),
     contexts: delivery.contexts,
     warnings,
-    endpointCount: Object.values(contract.paths).reduce(
-      (count, methods) => count + Object.keys(methods).length,
-      0,
-    ),
+    endpointCount:
+      operationBindings?.data.operations.length ??
+      Object.values(contract.paths).reduce(
+        (count, methods) => count + Object.keys(methods).length,
+        0,
+      ),
     storyReadiness: projection.storyReadiness,
     flowCount: options.tests ? projection.flows.length : 0,
     authoredFlowCount: options.tests

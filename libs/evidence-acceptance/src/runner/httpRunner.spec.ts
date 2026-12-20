@@ -1047,6 +1047,7 @@ it('polls HAL and reads the named result after confirmation', async () => {
         actual: false,
         expected: true,
         passed: false,
+        initiatingOccurrenceId: 'receipt',
       });
       wrongMediaType = true;
       const wrongType = await runAcceptanceSuite(options);

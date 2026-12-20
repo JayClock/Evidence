@@ -5,6 +5,7 @@ import {
   DEFAULT_WORKSPACE_CONFIG,
   escapeJsonPointerSegment,
   equalJsonData,
+  freezeContractData,
   isRecord,
   problemTypeUri,
   workspaceConfigSchema,
@@ -26,7 +27,7 @@ import {
 import { validateSuiteReferences } from './suiteProtocol.js';
 import { matchesNegativeExecution } from './negativePlanBindings.js';
 import { openApiResponseDigests } from './openApiResponses.js';
-import { requireContractJson } from './contractJson.js';
+import { requireContractJson } from '@evidence/schema';
 import type {
   AcceptanceProjection,
   SuiteProjection,
@@ -289,8 +290,8 @@ export function compileAcceptancePlan(
     ...buildPlan(...args),
     [compiledBrand]: true as const,
   });
-  freezeData(compiled.plan);
-  freezeData(compiled.suite);
+  freezeContractData(compiled.plan);
+  freezeContractData(compiled.suite);
   compiledPlans.add(compiled);
   return compiled;
 }
@@ -304,12 +305,6 @@ export function readCompiledAcceptancePlan(
       'Expected a compiled acceptance plan',
     );
   return compiled;
-}
-
-function freezeData(value: unknown): void {
-  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return;
-  Object.freeze(value);
-  for (const child of Object.values(value)) freezeData(child);
 }
 
 // Zod owns the parsed tree. Preserve canonical key order for renderers and

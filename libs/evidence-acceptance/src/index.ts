@@ -13,7 +13,6 @@ export * from './implementationContracts.js';
 export {
   projectBrunoImplementation,
   validateBrunoToolBinding,
-  type BrunoImplementationProjection,
 } from './renderers/bruno/brunoToolBinding.js';
 export {
   implementationByteDigest,
@@ -45,6 +44,7 @@ export {
   type AcceptancePlanRunOptions,
   type AcceptanceRunReport,
   type PreparedAcceptance,
+  type PreparedPlanAcceptance,
   type StubContract,
 } from './runner/index.js';
 export {

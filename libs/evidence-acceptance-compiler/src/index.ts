@@ -38,6 +38,8 @@ export {
   type CompiledAcceptancePlan,
 } from './acceptancePlan.js';
 export { openApiResponseDigests } from './openApiResponses.js';
+export * from './verificationPlan.js';
+export * from './validationReport.js';
 export {
   acceptanceCapabilities,
   acceptancePlanKind,
@@ -82,7 +84,7 @@ export {
   contractDigestSchema,
   generateContractSchema,
   readVersionedContract,
-} from './contractJson.js';
+} from '@evidence/schema';
 export {
   generateImplementationSliceSchema,
   implementationOccurrenceKey,

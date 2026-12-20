@@ -728,10 +728,8 @@ it('supports repeated operation instances, stable case-safe keys, and real depen
   expect(repeated.map(({ occurrenceId }) => occurrenceId)).toEqual([
     ...new Set(repeated.map(({ occurrenceId }) => occurrenceId)),
   ]);
-  const binding = projectBrunoImplementation(
-    input.plan,
-    input.delivery,
-  ).binding;
+  const binding = projectBrunoImplementation(input.plan, input.delivery).data
+    .binding;
   const repeatedFiles = repeated.map(({ flowId, occurrenceId }) => {
     const flow = binding.data.flows.find((item) => item.flowId === flowId)!;
     const step = flow.steps.find((item) => item.occurrenceId === occurrenceId)!;
@@ -866,8 +864,8 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
 it('rejects wrong precise reference, wrong tool instance, reordered prefix and a missing card even with refreshed digests', () => {
   const reader = memoryReader(artifacts);
   expect(verifyImplementationArtifacts(input, reader).data).toMatchObject({
-    status: 'valid',
-    diagnostics: [],
+    conclusion: 'passed',
+    findings: [],
   });
   const card = readPublishedImplementation(reader, direct);
   const { bindings: _bindings, ...slice } = structuredClone(card);
@@ -881,7 +879,7 @@ it('rejects wrong precise reference, wrong tool instance, reordered prefix and a
   const rawBinding = JSON.parse(artifacts.files['bruno-tool-binding.json']!);
   const binding = validateBrunoToolBinding(rawBinding, plan, input.delivery);
   expect(binding).toEqual(
-    projectBrunoImplementation(plan, input.delivery).binding,
+    projectBrunoImplementation(plan, input.delivery).data.binding,
   );
   const bad = structuredClone(binding);
   const source = bad.data.flows.find(({ flowId }) => flowId === direct.flowId)!;
@@ -900,7 +898,7 @@ it('rejects wrong precise reference, wrong tool instance, reordered prefix and a
     ...reader,
     readBruno: (file) => (file === prefix ? undefined : reader.readBruno(file)),
   });
-  expect(missingPrefix.data.diagnostics).toContainEqual(
+  expect(missingPrefix.data.findings).toContainEqual(
     expect.objectContaining({
       file: prefix,
       code: 'IMPLEMENTATION_ASSET_MISSING',
@@ -972,7 +970,7 @@ it('rejects wrong precise reference, wrong tool instance, reordered prefix and a
   }
   expect(
     verifyImplementationArtifacts(input, memoryReader({ ...artifacts, files }))
-      .data.diagnostics,
+      .data.findings,
   ).toContainEqual(
     expect.objectContaining({
       file: entry.file,
@@ -986,7 +984,7 @@ it('rejects wrong precise reference, wrong tool instance, reordered prefix and a
   files['manifest.json'] = prettyCanonicalJson(manifest);
   expect(
     verifyImplementationArtifacts(input, memoryReader({ ...artifacts, files }))
-      .data.diagnostics,
+      .data.findings,
   ).toContainEqual(
     expect.objectContaining({
       file: entry.file,
@@ -1096,7 +1094,7 @@ it('tracks a request-only OpenAPI change without changing unrelated operational 
 
 it('reports verification changes for every user of a shared prefix and keeps formatting drift separate', () => {
   const tool = projectBrunoImplementation(input.plan, input.delivery);
-  const flow = tool.binding.data.flows.find(
+  const flow = tool.data.binding.data.flows.find(
     ({ flowId }) => flowId === direct.flowId,
   )!;
   const step = flow.steps.find(
@@ -1105,7 +1103,7 @@ it('reports verification changes for every user of a shared prefix and keeps for
   if (flow.entry.status !== 'available' || step.requestCount === undefined)
     throw new Error('expected executable direct order');
   const file = `${flow.entry.folder}/${flow.entry.requestFiles[step.requestCount - 1]}`;
-  tool.files[file] += '\n';
+  tool.data.files[file] += '\n';
   const changed = projectImplementationArtifacts(input, tool);
   const impact = compareImplementationImpact(
     artifacts.manifest,
@@ -1127,7 +1125,7 @@ it('reports verification changes for every user of a shared prefix and keeps for
   };
   expect(
     verifyImplementationArtifacts(input, memoryReader({ ...artifacts, files }))
-      .data.diagnostics,
+      .data.findings,
   ).toContainEqual(
     expect.objectContaining({ code: 'IMPLEMENTATION_ASSET_BYTES' }),
   );

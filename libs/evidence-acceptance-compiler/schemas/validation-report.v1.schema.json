@@ -1,0 +1,439 @@
+{
+  "$id": "https://jayclock.dev/evidence/validation-report/v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "ValidationReport"
+    },
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "workspace"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "live"
+            },
+            "generation": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "generation",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "published"
+            },
+            "artifactDigest": {
+              "$ref": "#/$defs/__schema1"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "artifactDigest"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "validatorId": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "implementationVersion": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "runId": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "planDigest": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "executedSide": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "target": {
+          "type": "string",
+          "format": "uri"
+        },
+        "scope": {
+          "type": "object",
+          "properties": {
+            "contextRef": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "tiers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "smoke",
+                  "happy",
+                  "rule_counterexample",
+                  "derived_negative"
+                ]
+              }
+            },
+            "filter": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema4"
+              }
+            },
+            "rules": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema4"
+              }
+            },
+            "exactFlowId": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "selectionDigest": {
+              "$ref": "#/$defs/__schema1"
+            }
+          },
+          "required": [
+            "selectionDigest"
+          ],
+          "additionalProperties": false
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+        },
+        "endedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+        },
+        "completion": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "aborted",
+            "error"
+          ]
+        },
+        "conclusion": {
+          "type": "string",
+          "enum": [
+            "error",
+            "failed",
+            "incomplete",
+            "passed"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "taskId": {
+                "$ref": "#/$defs/__schema5"
+              },
+              "obligationId": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "observation": {
+                "type": "string",
+                "enum": [
+                  "passed",
+                  "failed",
+                  "error",
+                  "skipped",
+                  "missing"
+                ]
+              },
+              "occurrence": {
+                "$ref": "#/$defs/__schema6"
+              },
+              "code": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "evidenceId": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "reason": {
+                "$ref": "#/$defs/__schema2"
+              }
+            },
+            "required": [
+              "taskId",
+              "obligationId",
+              "observation",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "required": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "executed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "passed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "required",
+            "executed",
+            "passed"
+          ],
+          "additionalProperties": false
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "taskId": {
+                "$ref": "#/$defs/__schema5"
+              },
+              "reason": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "file": {
+                "$ref": "#/$defs/__schema2"
+              }
+            },
+            "required": [
+              "code",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "evidenceId": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "planDigest": {
+                "$ref": "#/$defs/__schema1"
+              },
+              "runId": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "executedSide": {
+                "$ref": "#/$defs/__schema3"
+              },
+              "taskId": {
+                "$ref": "#/$defs/__schema5"
+              },
+              "obligationId": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "observation": {
+                "type": "string",
+                "enum": [
+                  "passed",
+                  "failed",
+                  "error"
+                ]
+              },
+              "occurrence": {
+                "$ref": "#/$defs/__schema6"
+              }
+            },
+            "required": [
+              "evidenceId",
+              "planDigest",
+              "runId",
+              "executedSide",
+              "taskId",
+              "obligationId",
+              "observation"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "disposition": {
+          "type": "object",
+          "properties": {
+            "allowContinue": {
+              "type": "boolean"
+            },
+            "reason": {
+              "$ref": "#/$defs/__schema2"
+            }
+          },
+          "required": [
+            "allowContinue",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "validatorId",
+        "implementationVersion",
+        "runId",
+        "planDigest",
+        "executedSide",
+        "scope",
+        "startedAt",
+        "endedAt",
+        "completion",
+        "conclusion",
+        "items",
+        "coverage",
+        "findings",
+        "evidence",
+        "disposition"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "schemaVersion",
+    "source",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "__schema2": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema3": {
+      "type": "string",
+      "enum": [
+        "candidate",
+        "baseline"
+      ]
+    },
+    "__schema4": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema5": {
+      "type": "string",
+      "enum": [
+        "model-check",
+        "managed-artifacts",
+        "api-compatibility",
+        "acceptance",
+        "contract-fuzz",
+        "implementation-assets",
+        "report"
+      ]
+    },
+    "__schema6": {
+      "type": "object",
+      "properties": {
+        "flowId": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "occurrenceId": {
+          "$ref": "#/$defs/__schema2"
+        }
+      },
+      "required": [
+        "flowId",
+        "occurrenceId"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -19,6 +19,7 @@ pnpm-lock.yaml
 /libs/evidence-acceptance-compiler/schemas/
 /libs/evidence-acceptance/schemas/
 /libs/evidence-api/schemas/
+/libs/evidence-model-core/schemas/
 /libs/evidence-schema/schemas/
 
 # Evidence exports are verified against their renderers (including byte digests).

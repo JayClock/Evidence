@@ -1,6 +1,5 @@
 import type { DeliveryBundle } from '@evidence/api';
 import {
-  acceptanceObligationPrefix,
   acceptancePlanDigest,
   acceptanceTiers,
   consumeAcceptancePlan,
@@ -9,6 +8,7 @@ import {
   type AcceptancePlan,
   type AcceptancePlanSource,
   type AcceptanceTier,
+  type SuiteProjection,
 } from '@evidence/acceptance-compiler';
 import { equalJsonData } from '@evidence/schema';
 import { validatePlanOpenApi } from '../../suite/planOpenApi.js';
@@ -20,6 +20,7 @@ import {
   renderBruno,
 } from './brunoRenderer.js';
 import { brunoCommand, indexPaths } from './contractIndexProtocol.js';
+import { brunoCommonFiles } from './brunoToolBindingSchema.js';
 
 import {
   brunoToolBindingSchema,
@@ -27,33 +28,27 @@ import {
   type PackedBrunoFlow,
 } from './packedBrunoBindings.js';
 
-export interface BrunoImplementationProjection {
-  binding: BrunoToolBinding;
-  files: Record<string, string>;
-}
+import {
+  brunoObligationCoverage,
+  readProjectionResult,
+  type ProjectionResult,
+} from './projectionResult.js';
 
 type BrunoDelivery = Pick<
   DeliveryBundle,
   'modelId' | 'digests' | 'routes' | 'openapi'
 >;
-const commonConfig = [
-  'bruno.json',
-  'collection.bru',
-  `environments/${brunoEnvironment}.bru`,
-];
 
-function buildBrunoProjection(
-  raw: unknown,
-  delivery: BrunoDelivery,
-  expectedSource?: AcceptancePlanSource,
-) {
-  const { plan, suite } = consumeAcceptancePlan(raw, expectedSource);
+function assertBrunoDelivery(plan: AcceptancePlan, delivery: BrunoDelivery) {
   if (
     plan.source.modelId !== delivery.modelId ||
     plan.source.modelDigest !== delivery.digests.model
   )
     throw new Error('BRUNO_BINDING_SOURCE: delivery does not match the plan');
   validatePlanOpenApi(plan, delivery.openapi);
+}
+
+function buildBrunoProjection(plan: AcceptancePlan, suite: SuiteProjection) {
   const projection = brunoProjectionOf(suite);
   const layout = layoutBrunoFlows(projection.flows);
   const layouts = new Map(layout.map((entry) => [entry.flow.id, entry]));
@@ -75,9 +70,6 @@ function buildBrunoProjection(
         obligations.get(
           implementationOccurrenceKey({ flowId: flow.id, occurrenceId }),
         ) ?? [];
-      const prefix = acceptanceObligationPrefix(flow.id, occurrenceId);
-      const suffix = ({ obligationId }: (typeof checked)[number]) =>
-        obligationId.slice(prefix.length);
       const negative =
         step.provenance.purpose === 'negative'
           ? (flow.derivation ?? flow.counterexample)
@@ -94,16 +86,7 @@ function buildBrunoProjection(
             occurrenceId: negative.sourceStepRef,
           },
         }),
-        obligations: checked.map(suffix).sort(),
-        unsupported: checked
-          .filter(
-            ({ requires }) =>
-              !rendered ||
-              requires.includes('response.poll') ||
-              requires.includes('response.schema'),
-          )
-          .map(suffix)
-          .sort(),
+        ...brunoObligationCoverage(checked, flow.id, occurrenceId, !!rendered),
         ...(rendered && { requestCount }),
       };
     });
@@ -119,7 +102,7 @@ function buildBrunoProjection(
               file.slice(rendered.folder.length + 1),
             ),
             configFiles: [
-              ...commonConfig,
+              ...brunoCommonFiles,
               `${brunoStages[flow.tier].folder}/folder.bru`,
               `${rendered.folder}/folder.bru`,
             ],
@@ -185,31 +168,50 @@ export function projectBrunoImplementation(
   plan: unknown,
   delivery: BrunoDelivery,
   expectedSource?: AcceptancePlanSource,
-): BrunoImplementationProjection {
-  const { binding, projection, layout } = buildBrunoProjection(
-    plan,
-    delivery,
-    expectedSource,
-  );
+): ProjectionResult {
+  const consumed = consumeAcceptancePlan(plan, expectedSource);
+  assertBrunoDelivery(consumed.plan, delivery);
+  return renderBrunoPlan(consumed.plan, consumed.suite, delivery).result;
+}
+
+/** Both publication consumers use the same renderer and binding inventory. */
+export function renderBrunoPlan(
+  plan: AcceptancePlan,
+  suite: SuiteProjection,
+  delivery?: Pick<BrunoDelivery, 'routes' | 'openapi'>,
+) {
+  const { binding, projection, layout } = buildBrunoProjection(plan, suite);
   const files = renderBruno(
     projection,
     {
       delivery,
       cacheByPath: new Map(
-        delivery.routes.flatMap(({ method, path, cacheContract }) =>
+        (
+          delivery?.routes ??
+          suite.flows.flatMap(({ steps }) => steps.map(({ route }) => route))
+        ).flatMap(({ method, path, cacheContract }) =>
           method === 'GET' && cacheContract ? [[path, cacheContract]] : [],
         ),
       ),
     },
     layout,
   );
-  const validated = readVersionedContract(
-    brunoToolBindingSchema,
-    binding,
-    'BRUNO_BINDING_SHAPE',
+  const result = readProjectionResult(
+    {
+      kind: 'ProjectionResult',
+      schemaVersion: 1,
+      source: binding.source,
+      data: {
+        format: 'bruno',
+        formatVersion: 1,
+        binding,
+        files,
+        diagnostics: [],
+      },
+    },
+    plan,
   );
-  validateBrunoBindingFiles(validated, files);
-  return { binding: validated, files };
+  return { result, projection, layout };
 }
 
 export function validateBrunoToolBinding(
@@ -222,7 +224,12 @@ export function validateBrunoToolBinding(
     input,
     'BRUNO_BINDING_SHAPE',
   );
-  const { binding: expected } = buildBrunoProjection(plan, delivery);
+  const consumed = consumeAcceptancePlan(plan);
+  assertBrunoDelivery(consumed.plan, delivery);
+  const { binding: expected } = buildBrunoProjection(
+    consumed.plan,
+    consumed.suite,
+  );
   if (
     !equalJsonData(binding.source, expected.source) ||
     binding.data.planDigest !== expected.data.planDigest
@@ -240,20 +247,4 @@ export function validateBrunoToolBinding(
       'BRUNO_BINDING_CONFIGURATION: collection or gate identity differs',
     );
   return binding;
-}
-
-export function validateBrunoBindingFiles(
-  binding: BrunoToolBinding,
-  files: Readonly<Record<string, string | Uint8Array>>,
-): void {
-  const required = new Set(commonConfig);
-  for (const { entry } of binding.data.flows)
-    if (entry.status === 'available') {
-      for (const file of entry.configFiles) required.add(file);
-      for (const file of entry.requestFiles)
-        required.add(`${entry.folder}/${file}`);
-    }
-  for (const file of required)
-    if (!Object.hasOwn(files, file) || !files[file]?.length)
-      throw new Error(`BRUNO_BINDING_FILE: ${file}`);
 }

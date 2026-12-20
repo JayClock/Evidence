@@ -82,19 +82,27 @@ function tagsFor(
   }
 }
 
-export function buildOpenApiTagMetadata(
+export function compensationRequestsOf(
   document: DomainModelDocument,
+): string[] {
+  return [
+    ...new Set(
+      document.relationships
+        .filter(
+          (edge) =>
+            edge.kind === 'references' &&
+            edge.flowKind === 'breach_compensation',
+        )
+        .map((edge) => edge.sourceRef),
+    ),
+  ].sort();
+}
+
+export function buildOpenApiTagMetadata(
+  compensation: ReadonlySet<string>,
   routes: readonly DeliveryRoute[],
   includeRoot: boolean,
 ) {
-  const compensation = new Set(
-    document.relationships
-      .filter(
-        (edge) =>
-          edge.kind === 'references' && edge.flowKind === 'breach_compensation',
-      )
-      .map((edge) => edge.sourceRef),
-  );
   const byRoute = new Map(
     routes.map((route) => [route.id, tagsFor(route, compensation)]),
   );

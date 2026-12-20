@@ -1,6 +1,8 @@
 import {
   buildKeyDataLedger,
-  resolveRuleFieldReads,
+  semanticQueryOf,
+  semanticTermKey as termKey,
+  type SemanticTerm as TermRef,
   type DiagnosticIndex,
   type DomainGraph,
   type FlowScenarioTrace,
@@ -21,10 +23,7 @@ import {
   type RuleAST,
 } from '@evidence/schema';
 
-export type TermRef =
-  | { kind: 'object'; entityId: string }
-  | { kind: 'field'; entityId: string; attribute: string }
-  | { kind: 'rule'; ruleId: string };
+export { termKey, type TermRef };
 
 type FieldRef = Extract<TermRef, { kind: 'field' }>;
 
@@ -54,17 +53,6 @@ export type GlossaryOccurrence = {
   prerequisiteAlias?: string;
   actTitle?: string;
   sample?: { value: unknown; source: 'authored' | 'assertion' | 'preview' };
-};
-
-export const termKey = (term: TermRef): string => {
-  switch (term.kind) {
-    case 'object':
-      return JSON.stringify([term.kind, term.entityId]);
-    case 'field':
-      return JSON.stringify([term.kind, term.entityId, term.attribute]);
-    case 'rule':
-      return JSON.stringify([term.kind, term.ruleId]);
-  }
 };
 
 interface TermBase<Kind extends TermRef['kind']> {
@@ -293,20 +281,16 @@ function projectFields(
 
 function projectRules(graph: DomainGraph) {
   const rules = new Map<string, GlossaryRule>();
+  const query = semanticQueryOf(graph);
   for (const rule of graph.rules()) {
-    const { reads, unknownReads } = resolveRuleFieldReads(graph, rule);
+    const { data } = query(ruleRef(rule.id));
+    if (data.status !== 'found') continue;
+    const { reads, unknownReads, writes } = data;
     const fields = new Map<string, FieldRef>();
     for (const input of reads) {
       const ref = fieldRef(input.entityRef, input.attribute);
       fields.set(termKey(ref), ref);
     }
-    const target =
-      rule.target &&
-      graph.attribute(rule.target.entityRef, rule.target.attribute);
-    const writes =
-      rule.target && target?.derivedByRuleRef === rule.id && !target.source
-        ? [fieldRef(rule.target.entityRef, rule.target.attribute)]
-        : [];
     const context = graph.getEntity(rule.contextRef);
     rules.set(rule.id, {
       kind: 'rule',

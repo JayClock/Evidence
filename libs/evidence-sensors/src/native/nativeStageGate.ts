@@ -39,6 +39,7 @@ export const checkNativeStageGate = (
     requireComplete: true,
   });
   errors.push(...fm.errors);
+  if (fm.stale && !fm.errors.length) errors.push('FM check evidence is stale');
 
   return {
     passed: errors.length === 0,

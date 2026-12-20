@@ -105,7 +105,7 @@ export async function testCommand(
   });
   context.stdout(
     values.json
-      ? JSON.stringify(report, null, 2)
+      ? JSON.stringify(report)
       : format === 'markdown'
         ? markdownReport(report)
         : format === 'junit'
@@ -115,5 +115,5 @@ export async function testCommand(
               verbose: values.verbose === true,
             }),
   );
-  return report.passed || report.pending ? 0 : 1;
+  return report.suites[0].validation.data.disposition.allowContinue ? 0 : 1;
 }

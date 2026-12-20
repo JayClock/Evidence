@@ -4,6 +4,7 @@ import {
   isContractDependency,
 } from '../model/contextMap.js';
 import { createDomainGraph } from '../model/graph.js';
+import type { FmCheckReport } from './fmCheckSchema.js';
 
 /**
  * Non-blocking modelling advice.
@@ -12,20 +13,8 @@ import { createDomainGraph } from '../model/graph.js';
  * shortcut in a board a business person has to review. The check report keeps
  * them apart from `errors` so a consistent model can still carry advice.
  */
-export type ModelAdvisoryCode =
-  | 'ROLE_DOMAIN_NAME_NOT_ANTHROPOMORPHIC'
-  | 'ATTRIBUTE_SOURCE_UNVERIFIED'
-  | 'UNPAIRED_FULFILLMENT_REQUEST'
-  | 'CONTRACT_CONTEXT_ISOLATED';
-
-export interface ModelAdvisory {
-  code: ModelAdvisoryCode;
-  /** Object the advice is about. */
-  entityId: string;
-  message: string;
-  /** An action the modeler can take to address the finding. */
-  suggestion?: string;
-}
+export type ModelAdvisory = FmCheckReport['advisories'][number];
+export type ModelAdvisoryCode = ModelAdvisory['code'];
 
 /** Endings for roles such as 计价员 and 资格检查器. */
 const ANTHROPOMORPHIC_SUFFIXES: readonly string[] = [

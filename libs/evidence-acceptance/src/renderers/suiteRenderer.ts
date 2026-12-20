@@ -13,6 +13,7 @@ import { validatePlanOpenApi } from '../suite/planOpenApi.js';
 import { compactCanonicalJson } from '@evidence/schema';
 import { layoutBrunoFlows, renderBruno } from './bruno/brunoRenderer.js';
 import { brunoProjectionOf } from './bruno/brunoProjection.js';
+import { renderBrunoPlan } from './bruno/brunoToolBinding.js';
 import {
   renderBrunoContractIndex,
   type BrunoIndexContext,
@@ -162,7 +163,18 @@ function renderPlan(
     );
   if (indexContext?.delivery)
     validatePlanOpenApi(plan, indexContext.delivery.openapi);
-  return renderSuiteFiles(suite, canonicalNativeSuite(suite), indexContext);
+  const { result, projection, layout } = renderBrunoPlan(
+    plan,
+    suite,
+    indexContext?.delivery,
+  );
+  return suiteFiles(
+    canonicalNativeSuite(suite),
+    indexContext,
+    projection,
+    result.data.files,
+    layout,
+  );
 }
 
 function renderSuiteFiles(
@@ -193,6 +205,22 @@ function renderSuiteFiles(
     },
     layout,
   );
+  return suiteFiles(
+    canonical,
+    indexContext,
+    brunoProjection,
+    brunoFiles,
+    layout,
+  );
+}
+
+function suiteFiles(
+  canonical: object,
+  indexContext: BrunoIndexContext | undefined,
+  brunoProjection: SuiteProjection,
+  brunoFiles: Readonly<Record<string, string>>,
+  layout: Parameters<typeof renderBrunoContractIndex>[3],
+): Record<string, string> {
   return {
     ...brunoFiles,
     ...renderBrunoContractIndex(

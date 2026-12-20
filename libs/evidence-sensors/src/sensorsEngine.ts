@@ -3,6 +3,7 @@ import type { DomainModelDocument } from '@evidence/schema';
 import {
   stageGateSummaryOf,
   type FmCheckReport,
+  type ModelCheck,
   type KeyDataAuditReport,
   type SensorReport,
   type StageGateSummary,
@@ -35,6 +36,7 @@ export interface RunSensorsInput {
 export interface SensorOutcome {
   report: SensorReport;
   fmCheck?: FmCheckReport;
+  modelCheck?: ModelCheck;
   keyData?: KeyDataAuditReport;
 }
 
@@ -87,7 +89,7 @@ export const createSensorsEngine = ({
     const gate = stageGateSummaryOf(
       checkNativeStageGate({
         target: input.target,
-        fmCheck: input.fmCheck ?? fresh.fmCheck,
+        fmCheck: input.fmCheck ?? fresh.modelCheck,
         scopes:
           input.scopeRefs === 'manifest'
             ? (fresh.fmCheck?.scopeRefs ?? [])

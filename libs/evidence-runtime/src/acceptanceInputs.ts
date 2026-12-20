@@ -164,20 +164,25 @@ async function compile(
     : artifactDigest
       ? { kind: 'published', artifactDigest }
       : { kind: 'workspace' };
-  const { compiledAcceptance, delivery, split } = await projectDeliverables(
-    document,
-    {
+  const { compiledAcceptance, delivery, split, operationBindings } =
+    await projectDeliverables(document, {
       effectiveConfig,
       openapi: !!published,
       tests: true,
       published: published as unknown as DeliveryContract | undefined,
       acceptanceSource,
-    },
-  );
+    });
   if (published && contractDigest !== inputDigest(canonicalFiles(split.files)))
     stale();
-  if (!compiledAcceptance)
+  if (!compiledAcceptance || !operationBindings)
     throw new AcceptanceInputError('ACCEPTANCE_INPUT_INVALID');
+  if (
+    published &&
+    operationBindings.data.operations.some(
+      ({ path }) => !split.pathFileByPath.has(path),
+    )
+  )
+    stale();
   const suiteDigest = inputDigest(compiledAcceptance.suite);
   if (
     publishedSuiteDigest !== undefined &&
@@ -257,8 +262,9 @@ export async function acceptanceInputs(
             active();
           });
           active();
-        } catch {
+        } catch (error) {
           signal?.throwIfAborted();
+          if (error instanceof AcceptanceInputError) throw error;
           changed();
         }
       },

@@ -153,7 +153,8 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
   await inputs.verify();
   const suite = await prepared.execute();
   signal?.throwIfAborted();
-  const report: AcceptanceReport = {
+  const { conclusion, disposition } = suite.validation.data;
+  const report = {
     input: {
       version: 1,
       current: current.identity,
@@ -161,20 +162,20 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
       executedSide: gate === 'regression' && baseline ? 'baseline' : 'current',
       selectionDigest: prepared.selectionDigest,
     },
-    passed: suite.passed,
+    passed: conclusion === 'passed',
     targetUrl,
     ...(asOf === undefined ? {} : { asOf }),
     totalDurationMs: suite.totalDurationMs,
-    suites: [suite],
+    suites: [suite] as const,
     ...(gate ? { gate } : {}),
-    pending:
-      allowPending &&
-      !suite.passed &&
-      !suite.steps.some(
-        (step) => step.errored || (strictDrift && step.driftIssues?.length),
-      ),
-  };
+    pending: conclusion === 'failed' && disposition.allowContinue,
+  } satisfies AcceptanceReport;
   if (input.writeReports) {
+    const content = {
+      json: JSON.stringify(report, null, 2) + '\n',
+      md: markdownReport(report) + '\n',
+      xml: junitReport(report) + '\n',
+    };
     const directory = workspace.reports;
     const name = gate ?? 'acceptance';
     for (const extension of ['json', 'md', 'xml'])
@@ -183,23 +184,15 @@ async function runWorkspaceAcceptance(root: string, input: AcceptanceInput) {
         path.join(directory, `${name}.${extension}`),
         'file',
       );
-    await Promise.all([
-      writeWorkspaceFile(
-        workspace.root,
-        path.join(directory, `${name}.json`),
-        JSON.stringify(report, null, 2) + '\n',
+    await Promise.all(
+      Object.entries(content).map(([extension, bytes]) =>
+        writeWorkspaceFile(
+          workspace.root,
+          path.join(directory, `${name}.${extension}`),
+          bytes,
+        ),
       ),
-      writeWorkspaceFile(
-        workspace.root,
-        path.join(directory, `${name}.md`),
-        markdownReport(report) + '\n',
-      ),
-      writeWorkspaceFile(
-        workspace.root,
-        path.join(directory, `${name}.xml`),
-        junitReport(report) + '\n',
-      ),
-    ]);
+    );
   }
   return report;
 }

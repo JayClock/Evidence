@@ -593,13 +593,16 @@ it('binds response definitions and the transitive content of local references be
     suitePath: 'procurement',
     exactFlowId: 'direct-order',
     authProfiles: commodityAuthProfiles,
+    preflight,
   });
   response(mutableDocument).schema = {
     $ref: 'https://example.invalid/later.json',
   };
-  await expect(pending).resolves.toMatchObject({
-    selectionDigest: expect.any(String),
-  });
+  const prepared = await pending;
+  expect(() => {
+    prepared.verificationPlan.data.policy.concurrency++;
+  }).toThrow(TypeError);
+  expect(preflight).not.toHaveBeenCalled();
 });
 
 it('reuses compiler-owned input while public readers reject later mutations to wire plans', () => {
@@ -659,6 +662,14 @@ it('renders the same indexed suite and Bruno expectations, then runs the plan ag
       JSON.stringify(report.steps.filter(({ passed }) => !passed)),
     ).toBe(true);
     expect(report.planDigest).toBe(acceptancePlanDigest(plan));
+    expect(
+      report.validation?.data.conclusion,
+      JSON.stringify(
+        report.validation?.data.items.filter(
+          ({ observation }) => observation !== 'passed',
+        ),
+      ),
+    ).toBe('passed');
     const step = report.steps.find(
       ({ occurrenceId }) => occurrenceId === `${id}#sign`,
     )!;
@@ -678,6 +689,7 @@ it('renders the same indexed suite and Bruno expectations, then runs the plan ag
     await prepareAcceptancePlan({ ...runtime, exactFlowId: negative.id })
   ).execute();
   expect(rejected.passed).toBe(true);
+  expect(rejected.validation?.data.conclusion).toBe('passed');
   expect(rejected.steps.at(-1)).toMatchObject({
     status: 422,
     assertions: expect.arrayContaining([
@@ -705,6 +717,14 @@ it('renders the same indexed suite and Bruno expectations, then runs the plan ag
       result.passed,
       `${rule}: ${JSON.stringify(result.steps.filter(({ passed }) => !passed))}`,
     ).toBe(true);
+    expect(
+      result.validation?.data.conclusion,
+      JSON.stringify(
+        result.validation?.data.items.filter(
+          ({ observation }) => observation !== 'passed',
+        ),
+      ),
+    ).toBe('passed');
     if (rule === 'concurrency.singleton_race') {
       const checks = result.steps
         .at(-1)!
@@ -837,6 +857,13 @@ it('attributes a failed named payment read to the initiating poll obligation', a
       }),
     ]),
   });
+  expect(report.validation?.data.items).toContainEqual(
+    expect.objectContaining({
+      obligationId: obligation.obligationId,
+      observation: 'failed',
+      occurrence: { flowId: flow.id, occurrenceId: submit.ref },
+    }),
+  );
 });
 
 it('preserves async result bindings, version checks, counterexamples and skipped derivations through JSON', async () => {

@@ -12,25 +12,17 @@ import {
   auditContractContextConnectivity,
   auditDomainRoleNaming,
   auditUnpairedRequests,
-  type ModelAdvisory,
 } from './lintRules.js';
+import {
+  modelCheckPolicyDigest,
+  readModelCheck,
+  readModelCheckEvaluation,
+  type FmCheckReport,
+  type ModelCheck,
+  type ModelCheckEvaluation,
+} from './fmCheckSchema.js';
 
-export interface FmCheckReport {
-  valid: boolean;
-  consistent: boolean;
-  complete: boolean | null;
-  scopeRefs: readonly string[];
-  contextRefs: readonly string[];
-  gaps: readonly string[];
-  humanConfirmation: 'not-asserted-by-machine';
-  modelDigest: string;
-  inputChanged: boolean;
-  modelValidated: boolean;
-  /** Declared examples, not executed tests. Export/run standard scripts separately. */
-  testExampleCount: number;
-  errors: readonly string[];
-  advisories: readonly ModelAdvisory[];
-}
+export type { FmCheckReport } from './fmCheckSchema.js';
 export interface FmCheckRequest {
   model: DomainModelDocument;
   sourceIssues?: readonly string[];
@@ -62,15 +54,75 @@ const contractFields = [
 const isStringList = (value: unknown): value is readonly string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
-/** Evaluate saved evidence without treating a digest mismatch as a malformed report. */
+interface EvaluationOptions {
+  requiredScopes?: readonly string[];
+  expectedDigest?: string;
+  requireComplete?: boolean;
+  requireModelValidated?: boolean;
+}
+
+export function modelCheckOf(
+  report: FmCheckReport,
+  modelId: string,
+): ModelCheck {
+  return readModelCheck({
+    kind: 'ModelCheck',
+    schemaVersion: 1,
+    source: {
+      kind: 'workspace',
+      modelId,
+      modelDigest: report.modelDigest,
+      policyDigest: modelCheckPolicyDigest(report),
+    },
+    data: report,
+  });
+}
+
+export function evaluateModelCheck(
+  input: unknown,
+  options: EvaluationOptions = {},
+): ModelCheckEvaluation {
+  const check = readModelCheck(input);
+  const data = evaluateReport(check.data, options);
+  return readModelCheckEvaluation({
+    kind: 'ModelCheckEvaluation',
+    schemaVersion: 1,
+    source: {
+      ...check.source,
+      policyDigest: digestOf({
+        checkPolicy: check.source.policyDigest,
+        ...options,
+        requiredScopes: [...new Set(options.requiredScopes)].sort(),
+      }),
+    },
+    data,
+  });
+}
+
+/** Saved legacy reports predate the version marker. Versioned input always uses the strict reader. */
 export function evaluateFmCheckContract(
   report: unknown,
-  options: {
-    requiredScopes?: readonly string[];
-    expectedDigest?: string;
-    requireComplete?: boolean;
-    requireModelValidated?: boolean;
-  } = {},
+  options: EvaluationOptions = {},
+) {
+  if (isRecord(report) && ('kind' in report || 'schemaVersion' in report)) {
+    try {
+      return evaluateModelCheck(report, options).data;
+    } catch (error) {
+      return {
+        valid: false,
+        stale: false,
+        errors: [String(error)],
+        evidence: {},
+      };
+    }
+  }
+  return evaluateReport(report, options);
+}
+
+/** Evaluate saved evidence without treating a digest mismatch as a malformed report. */
+function evaluateReport(
+  report: unknown,
+  options: EvaluationOptions,
 ): {
   valid: boolean;
   stale: boolean;

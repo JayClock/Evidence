@@ -9,7 +9,8 @@ import {
   digestOf,
   modelSourcePaths,
   receiptCalculation,
-  resolveRuleFieldReads,
+  semanticQueryOf,
+  type SemanticMatch,
 } from '@evidence/model-core';
 import {
   compactCanonicalJson,
@@ -495,6 +496,8 @@ export function buildImplementationContext({
     ...model.journeys,
   ];
   const paths = modelSourcePaths(items);
+  const query = semanticQueryOf(graph, plan.source);
+  const ruleSemantics = new Map<string, SemanticMatch>();
   const details = routes.filter(
     ({ method, responseShape }) => method === 'GET' && responseShape === 'item',
   );
@@ -666,10 +669,18 @@ export function buildImplementationContext({
       ),
     ]).map((id) => {
       const definition = modelRules.get(id);
-      const path = paths.get(id);
-      if (!definition || !path) throw new Error(`SLICE_RULE: ${id}`);
-      const analysis = resolveRuleFieldReads(graph, definition);
-      return { id, source: indexedSource(path), definition, ...analysis };
+      if (!definition) throw new Error(`SLICE_RULE: ${id}`);
+      const data =
+        ruleSemantics.get(id) ?? query({ kind: 'rule', ruleId: id }).data;
+      if (data.status !== 'found') throw new Error(data.code);
+      ruleSemantics.set(id, data);
+      return {
+        id,
+        source: data.location,
+        definition,
+        reads: data.reads,
+        unknownReads: data.unknownReads,
+      };
     });
     const seams = asyncSeams.filter((seam) =>
       [

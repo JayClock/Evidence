@@ -44,7 +44,10 @@ export {
   fuzzReadinessOf,
   type DeliveryFuzzReadiness,
 } from './projection/deliveryMeta.js';
-export type { DeliveryContract } from './openapi/contractBuilder.js';
+export {
+  projectApiOpenApi,
+  type DeliveryContract,
+} from './openapi/contractBuilder.js';
 export {
   excerptOpenApiOperation,
   openApiOperationPointer,
@@ -86,3 +89,13 @@ export {
 } from './projection/entityApiView.js';
 
 export { synthesizeReadStories } from './projection/synthesizeReads.js';
+export {
+  apiContractSchema,
+  apiContractOf,
+  bindOpenApiOperations,
+  openApiOperationBindingsSchema,
+  readApiContract,
+  readOpenApiOperationBindings,
+  type ApiContract,
+  type OpenApiOperationBindings,
+} from './openapi/apiContract.js';

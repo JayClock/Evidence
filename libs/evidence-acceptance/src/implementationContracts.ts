@@ -1,5 +1,11 @@
 /** Browser-safe wire contracts for implementation manifest, cards and Bruno bindings. */
 export {
+  generateProjectionResultSchema,
+  projectionResultSchema,
+  readProjectionResult,
+  type ProjectionResult,
+} from './renderers/bruno/projectionResult.js';
+export {
   brunoToolBindingSchema,
   generateBrunoToolBindingSchema,
   type BrunoToolBinding,
