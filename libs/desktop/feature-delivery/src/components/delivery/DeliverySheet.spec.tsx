@@ -314,7 +314,7 @@ describe('DeliverySheet', () => {
       undefined,
       { kind: 'synced', flows: 2 },
     );
-    const hub = screen.getByRole('dialog', { name: '交付' });
+    const hub = screen.getByRole('dialog', { name: '交付中心' });
     const views = within(
       within(hub).getByRole('tablist', { name: '交付视图' }),
     );
@@ -645,7 +645,7 @@ it('promotes a generated read when restricting a role and generates a 403 check'
   expect(screen.getByText(`GET ${route.path}`)).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '返回故事与接口' }));
   const roles = within(
-    screen.getByRole('group', { name: '查阅角色 · AI 生成' }),
+    screen.getByRole('group', { name: '查阅权限 · AI 生成' }),
   );
   const label = document.entities.find((e) => e.id === detail.actorRef)!.label;
   fireEvent.click(roles.getByRole('checkbox', { name: label }));
@@ -665,4 +665,114 @@ it('promotes a generated read when restricting a role and generates a 403 check'
   ).toBe(true);
   expect(session.undo()).toBe(true);
   expect(session.getDocument()).toEqual(document);
+});
+
+it('opens and refocuses preflight without losing the previous artifact', () => {
+  const props = {
+    open: true,
+    tab: 'bruno' as const,
+    hub: controller(),
+    pendingPersistence: false,
+    externalChange: false,
+    onOpenChange: vi.fn(),
+    onTabChange: vi.fn(),
+    stories: [
+      {
+        id: 'one',
+        title: '采购',
+        total: 3,
+        exampleReady: 3,
+        routeCount: 3,
+        compiled: 1,
+        blocked: true,
+      },
+    ],
+  };
+  const { rerender } = render(<DeliverySheet {...props} checkRequest={1} />);
+  const check = screen.getByRole('button', { name: '交付前检查' });
+  expect(check).toHaveFocus();
+  expect(screen.getByText('示例 3 / 3 步')).toBeVisible();
+  expect(screen.getByText('已编译 1 / 3')).toBeVisible();
+  const clickArtifact = () => {
+    const tab = screen.getByRole('tab', { name: 'Bruno 黑盒验收' });
+    fireEvent.mouseDown(tab, { button: 0 });
+    fireEvent.mouseUp(tab, { button: 0 });
+    fireEvent.click(tab);
+    expect(props.onTabChange).toHaveBeenCalledExactlyOnceWith('bruno');
+  };
+  clickArtifact();
+  expect(
+    screen.getByRole('tab', { name: 'Bruno 黑盒验收', selected: true }),
+  ).toBeVisible();
+  props.onTabChange.mockClear();
+  rerender(<DeliverySheet {...props} checkRequest={2} checkCurrent={false} />);
+  expect(check).toHaveFocus();
+  expect(screen.getByText('待校验')).toBeVisible();
+  expect(props.onTabChange).not.toHaveBeenCalled();
+  clickArtifact();
+  expect(
+    screen.getByRole('tab', { name: 'Bruno 黑盒验收', selected: true }),
+  ).toBeVisible();
+});
+
+it('opens a requested route while the contract is already open', () => {
+  const props = {
+    open: true,
+    tab: 'openapi' as const,
+    hub: controller(),
+    pendingPersistence: false,
+    externalChange: false,
+    onOpenChange: vi.fn(),
+    onTabChange: vi.fn(),
+  };
+  const { rerender } = render(<DeliverySheet {...props} />);
+  chooseOption(
+    screen.getByRole('combobox', { name: '上下文边界' }),
+    '采购服务',
+  );
+  rerender(<DeliverySheet {...props} openTarget={{ routeId: ship.id }} />);
+  expect(
+    screen.getByRole('button', { name: 'POST /ship', pressed: true }),
+  ).toHaveFocus();
+  expect(screen.getByRole('heading', { name: '发起发货' })).toBeVisible();
+});
+
+it('returns to the same Bruno filter and exact negative case after handoff', () => {
+  const hub = controller({ analysis: flowReviewPreview() });
+  const debug = vi.fn();
+  const show = (open: boolean) => (
+    <DeliverySheet
+      open={open}
+      tab="bruno"
+      hub={hub}
+      onOpenChange={vi.fn()}
+      onTabChange={vi.fn()}
+      pendingPersistence={false}
+      externalChange={false}
+      onDebugStep={debug}
+    />
+  );
+  const { rerender } = render(show(true));
+  fireEvent.click(screen.getByRole('radio', { name: '异常分支' }));
+  const inspector = () =>
+    within(screen.getByRole('region', { name: '契约边界审核' }));
+  fireEvent.click(screen.getByRole('button', { name: /发起退款/ }));
+  const negative = { name: /规则反例 退款时效已过 REFUND_CLOSED/ };
+  fireEvent.click(inspector().getByRole('button', negative));
+  fireEvent.click(inspector().getByRole('button', { name: /复测反例/ }));
+  const entry = hub.analysis!.preview.negativeDefenses.refund![0]!;
+  expect(debug).toHaveBeenCalledWith('late', {
+    mode: 'negative',
+    stepRef: 'late#1',
+    sequence: 3,
+    routeId: 'refund',
+    caseId: entry.id,
+  });
+  rerender(show(false));
+  rerender(show(true));
+  expect(screen.getByRole('radio', { name: '异常分支' })).toBeChecked();
+  expect(inspector().getByRole('button', negative)).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });

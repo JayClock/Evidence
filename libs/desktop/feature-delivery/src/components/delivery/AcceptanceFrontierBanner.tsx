@@ -62,10 +62,14 @@ export function AcceptanceFrontierBanner({
                       : ''}
                   </strong>
                   {gap && (
-                    <Badge variant="warning">{gapLabels[gap.category]}</Badge>
+                    <Badge variant="warning">
+                      {gap.kind === 'rule_failure'
+                        ? '规则校验失败'
+                        : gapLabels[gap.category]}
+                    </Badge>
                   )}
                   <span className="text-muted-foreground tabular-nums">
-                    {report.compiledPrefixLength}/{report.totalSteps} 步已就绪
+                    {report.compiledPrefixLength}/{report.totalSteps} 步已编译
                   </span>
                 </div>
                 {gap && (

@@ -1,4 +1,4 @@
-import { Button } from '@evidence/desktop-ui-kit';
+import { Button, toast } from '@evidence/desktop-ui-kit';
 import { useCallback, useMemo, useRef } from 'react';
 import { AgentComposer } from '@evidence/desktop-feature-agent';
 import {
@@ -98,8 +98,13 @@ export const EditorAiComposer = ({
       : undefined;
   const receiptId = step?.entityId;
   const explicitFocus = useMemo(
-    () => whatIfFocus ?? variationDraft ?? focusOfSelection(state.selection),
-    [state.selection, variationDraft, whatIfFocus],
+    () =>
+      whatIfFocus ??
+      variationDraft ??
+      (composerDraft?.intent
+        ? composerDraft.focus
+        : focusOfSelection(state.selection)),
+    [state.selection, variationDraft, whatIfFocus, composerDraft],
   );
   const activeFocus = useMemo(
     () =>
@@ -194,7 +199,22 @@ export const EditorAiComposer = ({
       label={label}
       emptyModel={!state.document.entities.length}
       suggestions={suggestions}
-      dispatchIntent={dispatchIntent}
+      dispatchIntent={(intent) => {
+        const draft =
+          composerDraft?.intent && activeFocus === composerDraft.focus
+            ? composerDraft
+            : undefined;
+        if (!draft || review.subject) return dispatchIntent(intent);
+        if (draft.revision !== state.session.revision()) {
+          modeling.dismissComposerDraft();
+          toast.info('模型已更新，请重新检查后准备修复草稿。');
+          return Promise.resolve(false);
+        }
+        return dispatchIntent({ ...intent, ...draft.intent }).then((sent) => {
+          if (sent) modeling.dismissComposerDraft();
+          return sent;
+        });
+      }}
       retryLastTurn={retryLastTurn}
       error={dock.error}
       modelActionsBlocked={modelActionsBlocked || reviewBlocked}
@@ -211,9 +231,11 @@ export const EditorAiComposer = ({
             ? () => dismissWhatIfFocus(whatIfFocus)
             : variationDraft
               ? modeling.dismissComposerDraft
-              : state.selection.kind !== 'none'
-                ? () => state.session.clearSelection()
-                : undefined
+              : composerDraft?.intent
+                ? modeling.dismissComposerDraft
+                : state.selection.kind !== 'none'
+                  ? () => state.session.clearSelection()
+                  : undefined
       }
       checkpoints={checkpoints}
       onOpenStory={surfaces.enterStoryReview}

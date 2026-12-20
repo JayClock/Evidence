@@ -5,7 +5,7 @@ import {
   FlowActiveBanner,
   gapSlotPrompt,
 } from '@evidence/desktop-feature-canvas';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeftRight,
@@ -26,6 +26,7 @@ import {
 import {
   projectBoundaryIndependence,
   rehearsalPrefixPrompt,
+  rehearsalRangeOf,
   resolveStoryTraces,
   zoomableContextForStep,
   type SensorIssue,
@@ -180,13 +181,12 @@ const EditorWorkspace = ({
   const [commentListOpen, setCommentListOpen] = useState(false);
   const [storyToolsOpenCount, setStoryToolsOpenCount] = useState(0);
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
-  const [preflightInitiallyExpanded, setPreflightInitiallyExpanded] =
-    useState(false);
-  const [deliveryReadTarget, setDeliveryReadTarget] = useState<{
-    id: string;
+  const [deliveryTarget, setDeliveryTarget] = useState<{
+    storyId?: string;
     routeId?: string;
   }>();
   const deliveryHandoff = useRef(false);
+  const [returnToBruno, setReturnToBruno] = useState(false);
   useLayoutEffect(() => {
     if (isDeliveryOpen) deliveryHandoff.current = false;
   }, [isDeliveryOpen]);
@@ -445,7 +445,7 @@ const EditorWorkspace = ({
   const { revealOnGraph, focusNode, focusIssue, resolveIssueTarget } =
     navigation;
   const { sensors, diagnosticsStale, diagnostics, syncStatus, artifacts } =
-    useEditorDiagnostics(state, liveModel.revision);
+    useEditorDiagnostics(state, liveModel.revision, ai?.settingsRevision ?? 0);
   useMcpBridge();
   const { persistence } = state;
   const pendingPersistence = persistence.kind !== 'persisted';
@@ -465,7 +465,7 @@ const EditorWorkspace = ({
   );
   const engineering = surfaces.canvasLens === 'engineering';
   const currentAnalysis =
-    !delivery.stale && delivery.analysis?.revision === state.persistenceRevision
+    !delivery.stale && delivery.analysis?.revision === liveModel.revision
       ? delivery.analysis
       : null;
   const [announcement, setAnnouncement] = useState('');
@@ -525,6 +525,7 @@ const EditorWorkspace = ({
     fallbackSelector?: string,
   ) => {
     if (externalConflict) return;
+    if (!surfaces.chainDebugOpen) setReturnToBruno(false);
     modeling.closeCanvasAi(false);
     setChainMode(mode);
     surfaces.openChainDebug(
@@ -538,10 +539,21 @@ const EditorWorkspace = ({
     fallbackSelector?: string,
   ) => {
     if (externalConflict || !currentAnalysis) return;
-    if (domainStories.some(({ id }) => id === flowId)) {
-      const domainStory = domainStories.find(({ id }) => id === flowId);
-      const step = domainStory?.steps[intent.sequence - 1];
+    const binding = currentAnalysis.storyFlows
+      .find(({ storyId }) => storyId === flowId)
+      ?.steps.find(
+        ({ ref, sequence }) =>
+          ref === intent.stepRef && sequence === intent.sequence,
+      );
+    if (binding && binding.routeId !== intent.routeId) return;
+    const domainStory = state.document.domainStories?.find(
+      ({ id }) => id === flowId,
+    );
+    if (domainStory) {
+      const step = domainStory.steps[intent.sequence - 1];
       if (!step || `${flowId}#${step.id}` !== intent.stepRef) return;
+      if (domain?.contextRef !== domainStory.contextRef)
+        surfaces.openDomain(domainStory.contextRef, flowId);
       surfaces.selectDomainStep(flowId, step.entityRef, intent.stepRef);
     } else {
       const step = playback.localFlows
@@ -572,6 +584,7 @@ const EditorWorkspace = ({
       version: (previous?.version ?? 0) + 1,
     }));
     openChain(intent.mode, fallbackSelector);
+    return true;
   };
   const openChainDebug = () => {
     const fallback = '[data-workbench-trigger="commands"]';
@@ -693,7 +706,7 @@ const EditorWorkspace = ({
     });
   };
 
-  const { findings, findingsByStep, blockers, routeLabels } =
+  const { findings, findingsByStep, blockers, routeLabels, storyProgress } =
     useDeliveryFindings({
       graph: state.graph,
       validation: state.validation,
@@ -776,9 +789,9 @@ const EditorWorkspace = ({
     state.document.readStories,
   ]);
   const openReadStory = (id: string, routeId?: string) => {
-    setDeliveryReadTarget({ id, routeId });
+    setDeliveryTarget({ storyId: id, routeId });
     setDeliveryTab('openapi');
-    showDelivery();
+    surfaces.showDeliveryWorkspace();
   };
   const openSearchResult = (
     { destination }: StorySearchResult,
@@ -795,6 +808,17 @@ const EditorWorkspace = ({
     }
   };
   const checking = sensors.loading || delivery.loading;
+  const checkError =
+    sensors.error ??
+    (sensors.report?.unavailableSensors.length
+      ? '部分检查未能完成，请重新检查。'
+      : null);
+  const checkCurrent =
+    !diagnosticsStale &&
+    !checkError &&
+    sensors.report?.passed === true &&
+    artifacts?.delivery.kind !== 'running' &&
+    artifacts?.acceptance.kind !== 'running';
   const checkAgain = () => {
     if (checking) return;
     void sensors.refresh();
@@ -1003,16 +1027,40 @@ const EditorWorkspace = ({
     if (!isDeliveryOpen && diagnosticFocus) setDiagnosticFocus(undefined);
   }, [diagnosticFocus, isDeliveryOpen]);
   const openStepDiagnostics = () => {
-    setPreflightInitiallyExpanded(true);
-    setDeliveryReadTarget(undefined);
     if (selectedFlowId)
       setDiagnosticFocus({
         flowId: selectedFlowId,
         sequence: story.step?.sequence,
       });
-    setDeliveryTab('openapi');
     showDelivery();
   };
+  const focusedDeliveryFlow = currentAnalysis?.storyFlows.find(
+    ({ storyId }) => storyId === diagnosticFocus?.flowId,
+  );
+  const focusedDeliveryProgress =
+    diagnosticFocus && flowProgress.get(diagnosticFocus.flowId);
+  const firstDeliveryGap = focusedDeliveryProgress?.frontierStepSequence;
+  const focusedDeliveryStep = diagnosticFocus?.sequence;
+  const focusedStepFindings =
+    (diagnosticFocus && focusedDeliveryStep !== undefined
+      ? findingsByStep.get(diagnosticFocus.flowId)?.get(focusedDeliveryStep)
+      : undefined) ?? [];
+  const focusedDeliveryTitle =
+    focusedDeliveryFlow?.title ??
+    (diagnosticFocus
+      ? playback.localFlows.find(
+          ({ flowId }) => flowId === diagnosticFocus.flowId,
+        )?.flowTitle
+      : undefined);
+  const { showDeliveryWorkspace } = surfaces;
+  const openDeliveryArtifact = useCallback(
+    (tab: DeliveryTab) => {
+      setDeliveryTab(tab);
+      setDeliveryTarget({});
+      showDeliveryWorkspace();
+    },
+    [showDeliveryWorkspace],
+  );
   const {
     commands,
     commandTargets,
@@ -1030,6 +1078,7 @@ const EditorWorkspace = ({
     {
       checkAgain,
       checking,
+      openDeliveryArtifact,
       openNextTriage: nextInInbox
         ? () => openTriageItem(nextInInbox)
         : undefined,
@@ -1050,10 +1099,40 @@ const EditorWorkspace = ({
             : undefined,
     },
   );
-  const tellAi = (findings: readonly HealthFinding[], bulk = false) => {
-    if (modelActionsBlocked) return;
-    const intent = repairIntent(findings, bulk);
-    if (intent) void modeling.dispatchIntent(intent);
+  const stageRepair = (items: readonly HealthFinding[], bulk = false) => {
+    if (modelActionsBlocked || externalConflict) return;
+    const intent = repairIntent(items, bulk);
+    if (!intent) return;
+    const first = items[0];
+    const target = first?.story;
+    const range =
+      target && selectedFlowId === target.flowId && !story.stale
+        ? rehearsalRangeOf(story.projection?.prefixProgress)
+        : undefined;
+    const rehearsal =
+      !bulk && first?.repair === 'example' && target
+        ? {
+            flowId: target.flowId,
+            fromStep:
+              range &&
+              target.sequence >= range.fromStep &&
+              target.sequence <= range.toStep
+                ? range.fromStep
+                : target.sequence,
+            toStep: target.sequence,
+          }
+        : undefined;
+    modeling.stageComposerDraft(
+      {
+        ...intent,
+        ...(rehearsal && {
+          rehearsal,
+          prompt: `${rehearsalPrefixPrompt(rehearsal.flowId, rehearsal.fromStep, rehearsal.toStep)}
+${intent.prompt}`,
+        }),
+      },
+      true,
+    );
   };
   const focusEngineeringEntity = (entityId: string, stepOnly = false) => {
     const target =
@@ -1089,8 +1168,6 @@ const EditorWorkspace = ({
         finding?.entityId ?? (target?.kind === 'node' ? target.id : undefined);
       if (entityId && focusEngineeringEntity(entityId, true)) return;
     }
-    setPreflightInitiallyExpanded(true);
-    setDeliveryTab('openapi');
     showDelivery();
   };
   const openCentralContract = () => {
@@ -1130,6 +1207,10 @@ const EditorWorkspace = ({
     closeDelivery();
   };
   const handleHealthAction = (action: HealthAction, item: HealthFinding) => {
+    if (externalConflict || state.session.revision() !== liveModel.revision)
+      return;
+    if (action === 'repair' && item.repair !== 'retry' && modelActionsBlocked)
+      return;
     if (action === 'restore') {
       if (
         !currentAnalysis ||
@@ -1140,17 +1221,27 @@ const EditorWorkspace = ({
       )
         return;
       closeDeliveryForAction();
-      void modeling.dispatchIntent({
-        focus: item.entityId
-          ? { kind: 'entities', nodeIds: [item.entityId] }
-          : { kind: 'canvas' },
-        prompt: `请为 ${item.routeIds.join('、')} 补齐可执行的故事和前置步骤，并检查交付结果。`,
-        sketch: false,
-      });
+      modeling.stageComposerDraft(
+        {
+          focus: item.entityId
+            ? { kind: 'entities', nodeIds: [item.entityId] }
+            : { kind: 'canvas' },
+          prompt: `请复核裁剪断链的交付路由 ${item.routeIds.join('、')}，提出恢复必要路由及前置依赖的修订草稿，供我确认。`,
+          sketch: false,
+        },
+        true,
+      );
     } else if (action === 'locate') {
       closeDeliveryForAction();
       surfaces.giveUpChainFocus();
-      if (item.story) {
+      const assumption =
+        item.assumptionId &&
+        inbox.find(
+          ({ kind, id }) => kind === 'assumption' && id === item.assumptionId,
+        );
+      if (assumption) {
+        openTriageItem(assumption);
+      } else if (item.story) {
         openStep(
           item.story.flowId,
           item.story.sequence,
@@ -1172,9 +1263,13 @@ const EditorWorkspace = ({
       if (story.openAtEntityExample(item.entityId)) surfaces.openWhatIf();
     } else if (item.repair === 'retry') {
       checkAgain();
+    } else if (item.repair === 'inquiry') {
+      closeDeliveryForAction();
+      const intent = repairIntent([item]);
+      if (intent) void modeling.dispatchIntent(intent);
     } else {
       closeDeliveryForAction();
-      tellAi([item]);
+      stageRepair([item]);
     }
   };
 
@@ -1189,9 +1284,8 @@ const EditorWorkspace = ({
         surfaces={surfaces}
         healthBlocks={blockers.length}
         deliveryReady={
-          !!delivery.analysis &&
-          !delivery.stale &&
-          !delivery.error &&
+          !!currentAnalysis &&
+          checkCurrent &&
           !pendingPersistence &&
           !externalConflict
         }
@@ -1208,8 +1302,9 @@ const EditorWorkspace = ({
           />
         }
         deliveryProgress={
-          story.projection?.prefixProgress?.totalCount
-            ? `${story.projection.prefixProgress.compiledCount}/${story.projection.prefixProgress.totalCount}`
+          selectedFlowId &&
+          storyProgress.get(selectedFlowId)?.exampleReady !== undefined
+            ? `${storyProgress.get(selectedFlowId)?.exampleReady}/${storyProgress.get(selectedFlowId)?.total}`
             : undefined
         }
         checking={checking}
@@ -1250,7 +1345,7 @@ const EditorWorkspace = ({
               }
               flowProgress={flowProgress}
               terminalWorkObjectRefs={terminalWorkObjectRefs}
-              coverage={delivery.analysis?.storyFlows}
+              coverage={currentAnalysis?.storyFlows}
               stories={state.document.stories}
               journeys={journeys}
               contextLabels={contextLabels}
@@ -1703,6 +1798,14 @@ const EditorWorkspace = ({
               }
               onFieldDraft={modeling.stageComposerDraft}
               onOpenDiagnostics={openStepDiagnostics}
+              onOpenDeliveryRoute={(routeId) => {
+                setDeliveryTarget({ routeId });
+                setDeliveryTab('openapi');
+                showDeliveryWorkspace();
+              }}
+              exampleProgress={
+                selectedFlowId ? storyProgress.get(selectedFlowId) : undefined
+              }
               onDiscussWhatIf={(focus) => {
                 review.exit(false);
                 state.session.clearSelection();
@@ -1890,6 +1993,25 @@ const EditorWorkspace = ({
                   : undefined
               }
               nextTriage={nextInStory}
+              stepBlockLabel={(sequence) => {
+                const items = selectedFlowId
+                  ? findingsByStep.get(selectedFlowId)?.get(sequence)
+                  : undefined;
+                if (
+                  items?.some(
+                    ({ blocking, category }) => blocking && category === 'rule',
+                  )
+                )
+                  return '规则校验失败';
+                if (
+                  items?.some(
+                    ({ blocking, category }) =>
+                      blocking && category === 'example',
+                  )
+                )
+                  return '示例缺口';
+                return undefined;
+              }}
               renderDiagnostics={({ stepIndex }, blocking) => {
                 const items = selectedFlowId
                   ? findingsByStep
@@ -2152,19 +2274,26 @@ const EditorWorkspace = ({
           }}
           onJumpToStep={surfaces.selectFlowStep}
           onOpenCentralContract={chainTarget ? openCentralContract : undefined}
+          onReturnToBruno={
+            returnToBruno
+              ? () => {
+                  surfaces.suspendChainDebug();
+                  setReturnToBruno(false);
+                  showDeliveryWorkspace();
+                }
+              : undefined
+          }
           onDiagnostics={(ref) => {
             if (!chainFlowId) return;
             const diagnosticStep = chainTargets.find(
               (step) => step.ref === ref,
             );
             surfaces.suspendChainDebug();
-            setPreflightInitiallyExpanded(true);
-            setDeliveryReadTarget(undefined);
+
             setDiagnosticFocus({
               flowId: chainFlowId,
               sequence: diagnosticStep?.sequence,
             });
-            setDeliveryTab('openapi');
             showDelivery();
           }}
           onGenerateScenario={
@@ -2196,8 +2325,6 @@ const EditorWorkspace = ({
         onOpenChange={surfaces.setDeliveryOpen}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          setDeliveryReadTarget(undefined);
-          setPreflightInitiallyExpanded(false);
           if (!deliveryHandoff.current)
             surfaces.restoreSurfaceFocus(event, 'delivery');
           deliveryHandoff.current = false;
@@ -2217,11 +2344,74 @@ const EditorWorkspace = ({
                 });
               }
         }
-        initialStoryId={deliveryReadTarget?.id ?? selectedFlowId}
-        initialRouteId={
-          deliveryReadTarget?.routeId ??
-          (diagnosticFocus ? (stepRouteId ?? undefined) : undefined)
+        initialStoryId={selectedFlowId}
+        openTarget={deliveryTarget}
+        checkRequest={surfaces.deliveryCheckRequest}
+        checkCurrent={checkCurrent}
+        checkError={checkError}
+        checkContext={
+          diagnosticFocus &&
+          focusedDeliveryTitle && (
+            <section
+              aria-label="当前流程交付诊断"
+              className="mb-2 rounded-lg border border-border p-2.5 text-[13px]"
+            >
+              <h2 className="font-semibold">
+                {focusedDeliveryTitle}
+                {focusedDeliveryStep === undefined
+                  ? ''
+                  : ` · 第 ${focusedDeliveryStep} 步`}
+              </h2>
+              {focusedDeliveryStep !== undefined && (
+                <p className="mt-1 text-muted-foreground">
+                  {focusedStepFindings.some(
+                    ({ category, blocking }) => blocking && category === 'rule',
+                  )
+                    ? '本步未通过规则校验。'
+                    : focusedStepFindings.some(
+                          ({ category }) => category === 'example',
+                        )
+                      ? '本步示例有缺口。'
+                      : focusedStepFindings.some(({ blocking }) => blocking)
+                        ? '本步有交付阻断。'
+                        : firstDeliveryGap !== undefined &&
+                            firstDeliveryGap < focusedDeliveryStep
+                          ? `本步等待前序第 ${firstDeliveryGap} 步通过。`
+                          : currentAnalysis
+                            ? '本步没有局部校验阻断。'
+                            : '正在核对本步。'}
+                </p>
+              )}
+              {firstDeliveryGap !== undefined && (
+                <div className="mt-1 flex items-center gap-2">
+                  <span>流程验收前沿在第 {firstDeliveryGap} 步</span>
+                  {currentAnalysis && !externalConflict && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => {
+                        closeDeliveryForAction();
+                        openStep(
+                          diagnosticFocus.flowId,
+                          firstDeliveryGap,
+                          undefined,
+                          false,
+                        );
+                      }}
+                    >
+                      定位前沿
+                    </Button>
+                  )}
+                </div>
+              )}
+            </section>
+          )
         }
+        stories={[...storyProgress.values()].filter(
+          ({ id }) =>
+            !currentAnalysis?.storyFlows.find(({ storyId }) => storyId === id)
+              ?.journey,
+        )}
         sync={deliverySync}
         acceptance={artifacts?.acceptance ?? null}
         findings={
@@ -2249,12 +2439,30 @@ const EditorWorkspace = ({
         checking={checking}
         onCheck={checkAgain}
         onHealthAction={handleHealthAction}
-        preflightInitiallyExpanded={preflightInitiallyExpanded}
-        busy={modelActionsBlocked}
+        busy={modelActionsBlocked || externalConflict}
         canLocate={(finding) =>
-          !!finding.story ||
-          (!!finding.sensor && resolveIssueTarget(finding.sensor) !== null) ||
-          (!!finding.entityId && state.layout.nodeById.has(finding.entityId))
+          !externalConflict &&
+          (finding.assumptionId
+            ? inbox.some(
+                ({ kind, id, stepKey }) =>
+                  kind === 'assumption' &&
+                  id === finding.assumptionId &&
+                  !!stepKey,
+              )
+            : finding.story
+              ? playback.localFlows.some(
+                  ({ flowId, steps }) =>
+                    flowId === finding.story?.flowId &&
+                    steps.some(
+                      ({ sequence, stepId }) =>
+                        sequence === finding.story?.sequence &&
+                        stepId === finding.story.stepId,
+                    ),
+                )
+              : (!!finding.sensor &&
+                  resolveIssueTarget(finding.sensor) !== null) ||
+                (!!finding.entityId &&
+                  state.layout.nodeById.has(finding.entityId)))
         }
         canRestore={
           !delivery.loading &&
@@ -2266,8 +2474,9 @@ const EditorWorkspace = ({
           !blockers.length
             ? undefined
             : () => {
+                if (modelActionsBlocked || externalConflict) return;
                 closeDeliveryForAction();
-                tellAi(blockers, true);
+                stageRepair(blockers, true);
               }
         }
         pendingPersistence={pendingPersistence}
@@ -2285,8 +2494,19 @@ const EditorWorkspace = ({
           }
         }}
         onDebugStep={(id, intent) => {
-          deliveryHandoff.current = true;
-          openStepDebug(intent, id, '[data-workbench-trigger="delivery"]');
+          if (!currentAnalysis || externalConflict || pendingPersistence)
+            return;
+          const revision = currentAnalysis.revision;
+          surfaces.handoffModal(() => {
+            if (state.session.revision() !== revision) return;
+            setReturnToBruno(
+              !!openStepDebug(
+                intent,
+                id,
+                '[data-workbench-trigger="delivery"]',
+              ),
+            );
+          });
         }}
         renderScenarioAction={(storyId) => (
           <Button

@@ -184,7 +184,7 @@ describe('StoryDrawer', () => {
     expect(
       timeline.querySelectorAll('[data-story-step] [data-story-step-index]'),
     ).toHaveLength(0);
-    expect(screen.getByText('示例就绪', { exact: false })).toBeVisible();
+    expect(screen.getByText('已编译', { exact: false })).toBeVisible();
     expect(screen.queryByLabelText('业务检查器')).toBeNull();
     expect(
       screen.queryByText(/争议待举证核对|这条业务流尚无争议考题/),
@@ -280,8 +280,8 @@ describe('StoryDrawer', () => {
         ],
       },
     });
-    expect(screen.getByText('示例就绪', { exact: false })).toHaveTextContent(
-      '示例就绪 1/3 步',
+    expect(screen.getByText('已编译', { exact: false })).toHaveTextContent(
+      '已编译 1/3 步',
     );
     fireEvent.click(
       screen.getByRole('button', { name: '聚焦待补充（第 2 步）' }),

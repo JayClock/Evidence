@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { PreflightStoryProgress } from '../components/delivery/DeliveryPreflightBar';
 import type { FlowScenarioTrace, SensorIssue } from '@evidence/model-core';
 import {
   indexFindingsByStep,
@@ -50,5 +51,40 @@ export function useDeliveryFindings({
     () => findings.filter(({ blocking }) => blocking),
     [findings],
   );
-  return { findings, findingsByStep, blockers, routeLabels };
+  const storyProgress = useMemo(() => {
+    const progress = new Map<string, PreflightStoryProgress>();
+    const readiness = new Map(
+      analysis?.storyReadiness?.map((report) => [report.storyId, report]),
+    );
+    for (const flow of analysis?.storyFlows ?? []) {
+      const report = readiness.get(flow.storyId);
+      if (report?.template) continue;
+      const own = findingsByStep.get(flow.storyId);
+      progress.set(flow.storyId, {
+        id: flow.storyId,
+        title: flow.title,
+        total: report?.totalSteps ?? flow.steps.length,
+        exampleReady:
+          report?.steps.length === report?.totalSteps && report
+            ? report.totalSteps -
+              new Set(
+                report.steps
+                  .filter(({ ownGaps }) =>
+                    ownGaps.some(({ category }) => category === 'example'),
+                  )
+                  .map(({ stepSequence }) => stepSequence),
+              ).size
+            : undefined,
+        routeCount: flow.steps.filter(({ routeId }) => routeId !== null).length,
+        compiled: report?.compiledPrefixLength,
+        blocked:
+          !!own &&
+          [...own.values()].some((items) =>
+            items.some(({ blocking }) => blocking),
+          ),
+      });
+    }
+    return progress;
+  }, [analysis, findingsByStep]);
+  return { findings, findingsByStep, blockers, routeLabels, storyProgress };
 }

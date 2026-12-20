@@ -10,6 +10,7 @@ import {
   multiContractReviewPreview,
   reviewRoute,
 } from '@evidence/desktop-testing/liveDelivery';
+import type { FlowFilter } from '../../model/filterFlowSpine';
 import { FlowReviewWorkspace } from './FlowReviewWorkspace';
 
 function show(
@@ -24,9 +25,21 @@ function show(
     const [step, setStep] = useState<string>();
     const [story, setStory] = useState<string | null>(null);
     const [focusSelectedRoute, setFocusSelectedRoute] = useState(false);
+    const [filter, setFilter] = useState<FlowFilter>('all');
+    const [mode, setMode] = useState('routes');
+    const [negative, setNegative] = useState<string>();
+    const [reads, setReads] = useState<boolean>();
     return (
       <FlowReviewWorkspace
         analysis={analysis}
+        filter={filter}
+        onFilter={setFilter}
+        mode={mode}
+        onMode={setMode}
+        selectedNegativeId={negative}
+        onSelectNegative={setNegative}
+        showReads={reads}
+        onShowReads={setReads}
         activeStoryId={story}
         onSelectStory={setStory}
         selectedRouteId={id}

@@ -166,8 +166,8 @@ export function buildStorySearchIndex({
           ? '等待上游'
           : step.acceptanceStatus === 'compiled' ||
               (prefix && index < prefix.compiledCount)
-            ? '已就绪'
-            : '就绪未知');
+            ? '已编译'
+            : '编译状态未知');
       const detail = [
         actLabel,
         step.instanceLabel,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { rootEntries } from '@evidence/api/delivery';
 import { auditUnpairedRequests } from '@evidence/model-core';
 import { type EditorClient } from '@evidence/model-session/view';
@@ -23,6 +23,9 @@ type Props = {
   onFilter: (id: string | undefined) => void;
   disabled: boolean;
   selectedId: string | null;
+  context?: string;
+  onContext: (id: string | undefined) => void;
+  focusSelection?: boolean;
   onInspect: (id: string) => void;
   onSelectStory: (id: string) => void;
   onOpenReview: (routeId?: string, negativeId?: string) => void;
@@ -51,6 +54,9 @@ export function StoryGapRadar({
   analysis,
   disabled,
   selectedId,
+  context,
+  onContext: setContext,
+  focusSelection,
   onInspect,
   onSelectStory,
   onOpenReview,
@@ -62,7 +68,7 @@ export function StoryGapRadar({
     id: string;
     document: DomainModelDocument;
   }>();
-  const [context, setContext] = useState<string>();
+
   const contexts = analysis.preview.contexts;
   const activeContext = contexts.some(({ id }) => id === context)
     ? context
@@ -98,6 +104,13 @@ export function StoryGapRadar({
     : missing;
   const current = visible.find((r) => r.id === selectedId) ?? visible[0];
   const inspected = current && tree.byRouteId.get(current.id);
+  const routeButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!focusSelection || !selectedId || selectedId !== current?.id) return;
+    routeButton.current?.scrollIntoView?.({ block: 'nearest' });
+    routeButton.current?.focus({ preventScroll: true });
+  }, [focusSelection, selectedId, current?.id]);
+
   const action = (entity: string, text: string) => (
     <Button
       variant="outline"
@@ -236,6 +249,7 @@ export function StoryGapRadar({
             aria-label={`${route.method} ${route.path}`}
             aria-pressed={current === route}
             className="block w-full border-t border-border px-3 py-2.5 text-left hover:bg-muted aria-pressed:bg-accent"
+            ref={current === route ? routeButton : undefined}
             onClick={() => onInspect(route.id)}
           >
             <span className="flex items-baseline gap-2">

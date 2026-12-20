@@ -124,6 +124,8 @@ export function acceptanceGapKind(kind: string): FlowGapKind {
     case 'missing_causal_dependency':
     case 'unresolvable_derivation':
       return kind;
+    case 'rule_failure':
+      return 'unresolvable_derivation';
     case 'missing_required_input':
     case 'missing_required_observation':
       return 'missing_required_value';

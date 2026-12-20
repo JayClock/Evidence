@@ -86,6 +86,7 @@ export const StoryReviewStage = ({
   favorite,
   onToggleFavorite,
   nextTriage,
+  stepBlockLabel,
   renderDiagnostics,
   triageCount,
   onSelectTriageItem,
@@ -111,6 +112,8 @@ export const StoryReviewStage = ({
   quickMutate,
   onOpenChainDebug,
   onOpenDiagnostics,
+  onOpenDeliveryRoute,
+  exampleProgress,
   onFieldDraft,
   engineeringReadOnly,
   engineeringIssues,
@@ -165,6 +168,7 @@ export const StoryReviewStage = ({
   favorite?: boolean;
   onToggleFavorite?: () => void;
   nextTriage?: TriageItem;
+  stepBlockLabel?: (sequence: number) => string | undefined;
   renderDiagnostics: (scene: StoryScene, blocking: boolean) => ReactNode;
   triageCount: number;
   onSelectTriageItem: (item: TriageItem) => void;
@@ -192,6 +196,8 @@ export const StoryReviewStage = ({
   quickMutate?: CanvasQuickMutatorActions;
   onOpenChainDebug?: (intent: ChainStepOpenIntent) => void;
   onOpenDiagnostics?: () => void;
+  onOpenDeliveryRoute?: (routeId: string) => void;
+  exampleProgress?: { exampleReady?: number; total: number };
   onFieldDraft?: (intent: FieldRevisionDraftIntent) => void;
   engineeringReadOnly?: boolean;
   engineeringIssues?: readonly SensorIssue[];
@@ -366,7 +372,10 @@ export const StoryReviewStage = ({
   return (
     <StoryDrawer
       engineering={engineering}
+      stepBlockLabel={stepBlockLabel}
       renderDiagnostics={renderDiagnostics}
+      exampleProgress={exampleProgress}
+      hasDeliverySummary
       renderEngineering={(scene, navigation) => {
         const ref = scene.stepRef ?? `${scene.storyId}#${scene.stepId}`;
         const structural =
@@ -434,6 +443,7 @@ export const StoryReviewStage = ({
             onDraft={onFieldDraft}
             onOpenDebug={onOpenChainDebug}
             onOpenDiagnostics={onOpenDiagnostics}
+            onOpenDeliveryRoute={onOpenDeliveryRoute}
             onOpenDomain={domainOpen ? undefined : openDomain}
           />
         );

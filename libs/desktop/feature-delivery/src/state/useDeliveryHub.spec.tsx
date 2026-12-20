@@ -24,8 +24,16 @@ const setup = () => {
   );
   api.projects.deliveryLivePreview = request;
   const client = editorClientForTest(session);
-  const hook = renderHook(() =>
-    useDeliveryHub(api.projects, '/models/test', client, base),
+  const hook = renderHook(
+    ({ settingsRevision }) =>
+      useDeliveryHub(
+        api.projects,
+        '/models/test',
+        client,
+        base,
+        settingsRevision,
+      ),
+    { initialProps: { settingsRevision: 0 } },
   );
   const edit = (label: string) =>
     session.dispatch(
@@ -74,11 +82,16 @@ describe('live delivery subscription', () => {
     await tick();
     expect(request).toHaveBeenCalledOnce();
     expect(request.mock.calls[0]![0].baseDocument).toBe(base);
+    expect(
+      hook.result.current.modelDiff?.summary.modifiedCount,
+    ).toBeGreaterThan(0);
     act(() => session.select('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'));
     await tick();
     expect(request).toHaveBeenCalledOnce();
     act(() => session.undo());
+    act(() => session.undo());
     await tick();
+    expect(hook.result.current.modelDiff?.summary.modifiedCount).toBe(0);
     act(() => session.redo());
     await tick();
     expect(request).toHaveBeenCalledTimes(3);
@@ -104,6 +117,35 @@ describe('live delivery subscription', () => {
       resolvers[1]!({ success: true, analysis: liveDeliveryPreview(revision) });
     });
     expect(hook.result.current.analysis?.revision).toBe(revision);
+  });
+
+  it('invalidates a late response after delivery settings change and requires a current retry on failure', async () => {
+    const { request, hook } = setup();
+    let resolveOld: (result: LiveDeliveryResult) => void = () => undefined;
+    request.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOld = resolve;
+        }),
+    );
+    await tick();
+    hook.rerender({ settingsRevision: 1 });
+    await act(async () =>
+      resolveOld({ success: true, analysis: liveDeliveryPreview(0) }),
+    );
+    expect(hook.result.current.analysis).toBeNull();
+    expect(hook.result.current.stale).toBe(true);
+    request.mockResolvedValueOnce({
+      success: true,
+      analysis: liveDeliveryPreview(99),
+    });
+    await tick();
+    expect(hook.result.current.error).toBe('API 预览版本不匹配。');
+    expect(hook.result.current.stale).toBe(true);
+    act(() => hook.result.current.refresh?.());
+    await tick();
+    expect(hook.result.current.analysis?.revision).toBe(0);
+    expect(hook.result.current.stale).toBe(false);
   });
 
   it('clears the preview on failures and cancels timers at unmount', async () => {

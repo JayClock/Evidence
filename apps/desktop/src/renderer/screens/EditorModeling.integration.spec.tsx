@@ -1167,7 +1167,7 @@ describe('Editor modeling and patch review', () => {
     openDelivery();
     selectWorkbenchTab('Bruno 黑盒验收');
     fireEvent.click(screen.getByRole('button', { name: 'AI 生成验收场景' }));
-    expect(screen.queryByRole('dialog', { name: '交付' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '交付中心' })).toBeNull();
     await screen.findByRole('region', { name: '本轮模型修改' });
     const script = within(
       await screen.findByRole('region', { name: '业务故事' }),
@@ -1247,7 +1247,7 @@ describe('Editor modeling and patch review', () => {
     );
     openDelivery();
     const delivery = within(
-      await screen.findByRole('dialog', { name: '交付' }),
+      await screen.findByRole('dialog', { name: '交付中心' }),
     );
     selectWorkbenchTab('OpenAPI 3.1 契约');
     fireEvent.click(
@@ -1932,9 +1932,9 @@ describe('Editor modeling and patch review', () => {
 
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
     const delivery = await screen.findByRole('dialog', {
-      name: '交付',
+      name: '交付中心',
     });
-    closeWorkbenchDialog('交付');
+    closeWorkbenchDialog('交付中心');
     await waitFor(() => expect(delivery).not.toBeInTheDocument());
     if (!screen.queryByRole('region', { name: '画布 AI 对话' }))
       fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
@@ -1981,9 +1981,10 @@ describe('Editor modeling and patch review', () => {
         ),
       );
       const dialog = within(
-        await screen.findByRole('dialog', { name: '交付' }),
+        await screen.findByRole('dialog', { name: '交付中心' }),
       );
-      fireEvent.click(dialog.getByRole('button', { name: '展开检查清单' }));
+      const expand = dialog.queryByRole('button', { name: '展开检查清单' });
+      if (expand) fireEvent.click(expand);
       return dialog;
     };
     let drawer = await radar();

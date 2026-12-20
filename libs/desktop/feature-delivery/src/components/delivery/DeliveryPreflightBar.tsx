@@ -1,5 +1,11 @@
-import { useId, useState } from 'react';
-import { ArrowUpRight, ChevronDown, RefreshCw, Sparkles } from 'lucide-react';
+import { useId, useLayoutEffect, useState, type ReactNode } from 'react';
+import {
+  ArrowUpRight,
+  ChevronDown,
+  CircleCheck,
+  CircleAlert,
+  Sparkles,
+} from 'lucide-react';
 import { Button, DisclosureContent, cn } from '@evidence/desktop-ui-kit';
 
 export type PreflightAction = 'locate' | 'restore' | 'repair';
@@ -8,9 +14,21 @@ export interface PreflightFinding {
   id: string;
   label: string;
   blocking: boolean;
-  story?: { sequence: number };
+  story?: { sequence: number; flowId?: string };
+  category?: 'example' | 'rule' | 'assumption';
+  detail?: string;
   routeIds?: readonly string[];
   repair?: 'example' | 'rule' | 'retry' | 'inquiry' | 'simulate';
+}
+
+export interface PreflightStoryProgress {
+  id: string;
+  title: string;
+  total: number;
+  exampleReady?: number;
+  routeCount: number;
+  compiled?: number;
+  blocked: boolean;
 }
 
 const repairLabels = {
@@ -26,6 +44,10 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
   checking,
   ready,
   initiallyExpanded,
+  expandRequest,
+  stories,
+  error,
+  context,
   busy,
   onCheck,
   onRepairBlockers,
@@ -37,6 +59,10 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
   checking: boolean;
   ready: boolean;
   initiallyExpanded?: boolean;
+  expandRequest?: number;
+  stories?: readonly PreflightStoryProgress[];
+  error?: string | null;
+  context?: ReactNode;
   busy?: boolean;
   onCheck: () => void;
   onRepairBlockers?: () => void;
@@ -44,35 +70,120 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
   canLocate?: (finding: Finding) => boolean;
   canRestore?: boolean;
 }) {
-  const [expanded, setExpanded] = useState(initiallyExpanded ?? false);
+  const [expanded, setExpanded] = useState(
+    initiallyExpanded ?? expandRequest !== undefined,
+  );
+  // A fresh check entry opens its list, while subsequent toggles stay local.
+  useLayoutEffect(() => {
+    if (expandRequest !== undefined) setExpanded(true);
+  }, [expandRequest]);
   const listId = useId();
   const blockers = findings.filter(({ blocking }) => blocking);
   const suggestions = findings.filter(({ blocking }) => !blocking);
-  const summary = blockers.length
-    ? `${blockers.length} 项阻断交付`
-    : checking
-      ? '正在检查…'
+  const summary = checking
+    ? '正在检查…'
+    : blockers.length
+      ? `${blockers.length} 项阻断交付`
       : ready
         ? '未发现交付阻断'
         : '待校验';
+  const assumptionCount = blockers.filter(
+    ({ category }) => category === 'assumption',
+  ).length;
+  const exampleCount = new Set(
+    blockers
+      .filter(({ category }) => category === 'example')
+      .map(({ story, id }) =>
+        story?.flowId ? `${story.flowId}#${story.sequence}` : id,
+      ),
+  ).size;
+  const ruleCount = blockers.filter(
+    ({ category }) => category === 'rule',
+  ).length;
   return (
     <section
       aria-label="交付前检查"
-      className="border-b border-border bg-surface px-[18px] py-2.5 text-xs"
+      className={cn(
+        'px-[22px] pt-2 text-xs',
+        stories ? 'pb-9' : 'border-b border-border pb-2',
+      )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-          <span
-            aria-hidden="true"
-            className={cn(
-              'size-2 rounded-full',
-              blockers.length
-                ? 'bg-destructive'
-                : ready && !checking
-                  ? 'bg-success'
-                  : 'bg-warning',
+      {context}
+      {stories ? (
+        <>
+          <div className="min-h-[82px] space-y-2 rounded-lg bg-muted/60 p-2.5">
+            <h2 className="text-[13px] font-semibold" role="status">
+              {summary}
+            </h2>
+            <p className="text-[13px] text-muted-foreground">
+              {assumptionCount} 条待确认口径 · {exampleCount} 项示例缺口 ·{' '}
+              {ruleCount} 项规则问题
+            </p>
+            {error && (
+              <p role="alert" className="text-destructive">
+                {error}
+              </p>
             )}
-          />
+          </div>
+          <ul className="mt-2 divide-y divide-border border-t border-border">
+            {stories.map(
+              ({
+                id,
+                title,
+                total,
+                exampleReady,
+                routeCount,
+                compiled,
+                blocked,
+              }) => {
+                const complete =
+                  ready && !checking && !blocked && compiled === total;
+                const Icon = complete ? CircleCheck : CircleAlert;
+                return (
+                  <li
+                    key={id}
+                    className="flex min-h-14 flex-wrap items-center justify-between gap-2 py-2 tabular-nums"
+                  >
+                    <span className="flex items-center gap-2 text-[13px] font-semibold">
+                      <Icon
+                        className="size-3.5 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      {title}
+                    </span>
+                    <span className="flex flex-wrap gap-x-2 text-muted-foreground">
+                      <span>
+                        {exampleReady === undefined
+                          ? '示例待检查'
+                          : `示例 ${exampleReady} / ${total} 步`}
+                      </span>
+                      {(!complete || routeCount !== total) && (
+                        <span>
+                          路由 {routeCount} / {total}
+                        </span>
+                      )}
+                      {!complete && compiled !== undefined && (
+                        <span>
+                          已编译 {compiled} / {total}
+                        </span>
+                      )}
+                      {complete && (
+                        <span className="font-medium text-success">已就绪</span>
+                      )}
+                      {blocked && (
+                        <span className="font-medium text-warning">
+                          有待处理项
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                );
+              },
+            )}
+          </ul>
+        </>
+      ) : (
+        <h2 className="text-sm font-semibold">
           交付前检查{' '}
           <span
             role="status"
@@ -81,45 +192,50 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
             {summary}
           </span>
         </h2>
-        <div className="flex flex-wrap items-center gap-1.5">
+      )}
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <Button
+          size="xs"
+          variant="outline"
+          onClick={onCheck}
+          disabled={checking}
+        >
+          重新检查
+        </Button>
+        {blockers.length > 0 && onRepairBlockers && (
           <Button
             size="xs"
             variant="outline"
-            onClick={onCheck}
-            disabled={checking}
+            onClick={onRepairBlockers}
+            disabled={busy}
           >
-            <RefreshCw aria-hidden="true" /> 重新检查
+            <Sparkles aria-hidden="true" /> 一键 AI 修复全部阻断
           </Button>
-          {blockers.length > 0 && onRepairBlockers && (
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={onRepairBlockers}
-              disabled={busy}
-            >
-              <Sparkles aria-hidden="true" /> 一键 AI 修复全部阻断
-            </Button>
-          )}
-          {findings.length > 0 && (
-            <Button
-              size="xs"
-              variant="ghost"
-              aria-expanded={expanded}
-              aria-controls={listId}
-              onClick={() => setExpanded(!expanded)}
-            >
-              {expanded ? '收起检查清单' : '展开检查清单'}{' '}
-              <ChevronDown
-                aria-hidden="true"
-                className={cn(
-                  'motion-safe:transition-[rotate] duration-(--duration-disclosure) ease-(--ease-enter)',
-                  expanded && 'rotate-180',
-                )}
-              />
-            </Button>
-          )}
-        </div>
+        )}
+        {findings.length > 0 && (
+          <Button
+            size="xs"
+            variant="ghost"
+            aria-expanded={expanded}
+            aria-controls={listId}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? '收起检查清单' : '展开检查清单'}
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                'motion-safe:transition-[rotate] duration-(--duration-disclosure) ease-(--ease-enter)',
+                expanded && 'rotate-180',
+              )}
+            />
+          </Button>
+        )}
       </div>
+      {stories && (
+        <p className="mt-2 text-muted-foreground">
+          复查当前项目的模型和交付预览。
+        </p>
+      )}
       {findings.length > 0 && (
         <DisclosureContent id={listId} open={expanded}>
           {[
@@ -144,6 +260,17 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
                       >
                         <p className="min-w-0 flex-1 wrap-anywhere">
                           {item.label}
+                          {item.detail && (
+                            <span className="block text-muted-foreground">
+                              {item.detail}
+                            </span>
+                          )}
+                          {item.category === 'assumption' &&
+                            !canLocate?.(item) && (
+                              <span className="block text-muted-foreground">
+                                这条口径没有可定位的故事步骤。
+                              </span>
+                            )}
                         </p>
                         {onAction && (
                           <div className="flex flex-wrap gap-1">

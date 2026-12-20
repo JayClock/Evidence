@@ -1,3 +1,4 @@
+import type { ModelDiff } from '@evidence/model-core';
 import { useState, type ReactNode } from 'react';
 import { Badge, Button } from '@evidence/desktop-ui-kit';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
@@ -15,11 +16,13 @@ const operation = (method: string | undefined, path: string | undefined) =>
 
 export const IncrementalDiffPanel = ({
   analysis,
+  modelDiff,
   stale,
   heading,
   onFocusEntity,
 }: {
   analysis: LiveDeliveryPreview;
+  modelDiff?: ModelDiff;
   stale: boolean;
   heading?: ReactNode;
   onFocusEntity?: (entityRef: string) => void;
@@ -67,6 +70,30 @@ export const IncrementalDiffPanel = ({
     ownedIssues.has(issueId),
   );
 
+  const groups = modelDiff && [
+    { label: '业务边界', items: modelDiff.contexts },
+    { label: '业务对象', items: modelDiff.entities },
+    { label: '业务关系', items: modelDiff.relationships },
+    { label: '业务规则', items: modelDiff.rules },
+    { label: '故事与流程', items: modelDiff.stories },
+  ];
+  const modelChanges = groups?.flatMap(({ label, items }) =>
+    items.flatMap((item) =>
+      item.changeType === 'unchanged'
+        ? []
+        : [
+            {
+              id: item.id,
+              name: 'title' in item ? item.title : item.label,
+              category: label,
+              change: { added: '新增', removed: '删除', modified: '修改' }[
+                item.changeType
+              ],
+              fields: item.fields,
+            },
+          ],
+    ),
+  );
   return (
     <section
       aria-label="API 增量变更"
@@ -108,6 +135,32 @@ export const IncrementalDiffPanel = ({
           <code>{analysis.baseModelDigest?.slice(0, 20) ?? '不可用'}</code> →
           当前 <code>{analysis.modelDigest.slice(0, 20)}</code>
         </p>
+        {modelChanges && (
+          <section aria-label="会话模型变更" className="grid gap-2">
+            <h3 className="font-semibold">会话模型变更</h3>
+            {modelChanges.length ? (
+              <ul className="divide-y divide-border rounded-md border border-border">
+                {modelChanges.map(({ id, name, category, change, fields }) => (
+                  <li
+                    key={`${category}:${id}`}
+                    className="flex flex-wrap items-baseline gap-x-2 px-3 py-2"
+                  >
+                    <Badge variant="outline">{change}</Badge>
+                    <span className="text-muted-foreground">{category}</span>
+                    <strong className="font-medium">{name}</strong>
+                    {fields?.length ? (
+                      <code className="text-muted-foreground">
+                        {fields.join('、')}
+                      </code>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>无业务对象、规则或故事变更。</p>
+            )}
+          </section>
+        )}
         {diff?.hasBreakingChanges ? (
           <p
             role="alert"

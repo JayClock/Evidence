@@ -154,3 +154,45 @@ it('keeps inquiries read-only and scopes bulk repairs to the whole model', () =>
   });
   expect(bulk).not.toHaveProperty('readOnly');
 });
+
+it('includes global pending decisions once, including decisions without a story target', () => {
+  const document = createProcurementModel();
+  document.assumptions = ['one', 'two'].map((name) => ({
+    type: 'assumption',
+    id: `assumption.${name}`,
+    category: 'pre_contract_boundary',
+    status: 'ai_assumed',
+    impact: 'high',
+    summary: '需确认交付条款',
+    currentChoice: '当前条款',
+    rationale: '合同尚未明确',
+    targetRefs: [],
+    alternatives: [],
+  }));
+  const analysis = liveDeliveryPreview();
+  const issues = [
+    {
+      issueId: 'rule-report',
+      severity: 'block',
+      source: 'audit_api',
+      code: 'cel.unknownAttribute',
+      message: 'missing attribute',
+      targetNodeId: document.rules[0]!.id,
+    },
+  ] as const;
+  const findings = modelHealthFindings({
+    graph: createDomainGraph(document),
+    validation: { valid: true, issues: [] },
+    analysis: { ...analysis, issues },
+    sensorIssues: issues,
+    sync: null,
+    acceptance: null,
+  });
+  expect(findings.filter(({ category }) => category === 'assumption')).toEqual([
+    expect.objectContaining({ assumptionId: 'assumption.one', blocking: true }),
+    expect.objectContaining({ assumptionId: 'assumption.two', blocking: true }),
+  ]);
+  expect(findings.filter(({ category }) => category === 'rule')).toHaveLength(
+    1,
+  );
+});

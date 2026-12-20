@@ -37,6 +37,8 @@ const sheetVariants = cva(
         left: 'inset-y-0 left-0 h-full w-full max-w-md border-r',
         bottom: 'inset-x-0 bottom-0 max-h-[80vh] w-full border-t',
         top: 'inset-x-0 top-0 max-h-[80vh] w-full border-b',
+        center:
+          'top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border',
       },
     },
     defaultVariants: { side: 'right' },
@@ -63,7 +65,7 @@ export const SheetContent = ({
     <SheetOverlay className={overlayClassName} />
     <DialogPrimitive.Content
       data-slot="sheet-content"
-      data-surface-motion="sheet"
+      data-surface-motion={side === 'center' ? 'dialog' : 'sheet'}
       data-side={side}
       className={cn(sheetVariants({ side }), className)}
       onEscapeKeyDown={(event) => {

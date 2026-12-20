@@ -164,6 +164,7 @@ export function RouteContractInspector({
   stale,
   onFocusEntity,
   onDebug,
+  debugLabel,
   onSelect,
   onSelectStory,
   selectedNegativeId,
@@ -175,6 +176,7 @@ export function RouteContractInspector({
   stale: boolean;
   onFocusEntity?: ((ref: string) => void) | undefined;
   onDebug?: (() => void) | undefined;
+  debugLabel?: string;
   onSelect: (id: string) => void;
   onSelectStory: (storyId: string, role: FlowSegmentRole) => void;
   selectedNegativeId?: string | undefined;
@@ -238,7 +240,7 @@ export function RouteContractInspector({
               disabled={stale}
               onClick={onDebug}
             >
-              在工程视角原位联调 →
+              {debugLabel ?? '在工程视角原位联调'} →
             </Button>
           )}
           {onFocusEntity ? (

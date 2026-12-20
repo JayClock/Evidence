@@ -65,7 +65,13 @@ export type StoryReadinessGapKind =
   | 'missing_required_input'
   | 'missing_required_observation'
   | 'invalid_example_attribute'
-  | 'unresolvable_derivation';
+  | 'unresolvable_derivation'
+  | 'rule_failure';
+
+export interface AcceptanceRuleFailure {
+  ruleId: string;
+  values?: { actual: unknown; expected: unknown };
+}
 
 export class AcceptanceCompileError extends Error {
   constructor(
@@ -74,6 +80,7 @@ export class AcceptanceCompileError extends Error {
     readonly kind: StoryReadinessGapKind,
     readonly fieldName?: string,
     readonly callStack?: readonly StoryCallFrame[],
+    readonly ruleFailure?: AcceptanceRuleFailure,
   ) {
     const calls = callStack
       ?.map(({ parentStoryId, slotStepId }) => `${parentStoryId}#${slotStepId}`)
@@ -160,6 +167,7 @@ export function projectStory(...args: Parameters<typeof projectStoryInternal>) {
           error.kind,
           error.fieldName,
           calls,
+          error.ruleFailure,
         );
     }
     throw error;
@@ -509,13 +517,31 @@ function projectStoryInternal(
       if (
         Object.hasOwn(assertions, path) &&
         !equalJsonData(assertions[path], value)
-      )
+      ) {
+        const field = route.derived.find(
+          ({ name }) => fieldPath(name) === path,
+        );
+        const rule = field && resolveDerivationRule(graph, route, field);
+        if (rule) {
+          throw new AcceptanceCompileError(
+            ref,
+            `conflicting assertion '${path}'`,
+            'rule_failure',
+            field.name,
+            undefined,
+            {
+              ruleId: rule.id,
+              values: { actual: value, expected: assertions[path] },
+            },
+          );
+        }
         compilerFail(
           ref,
           `conflicting assertion '${path}'`,
           'invalid_example_attribute',
           path,
         );
+      }
       assertions[path] = value;
     }
     runtime.advanceClock(test.asOf);
@@ -609,11 +635,21 @@ function projectStoryInternal(
         injectedCapabilityResults: capabilityResults,
         expectedBreachRuleRef,
       });
-      if (!call.ok)
-        return compilerFail(
-          ref,
-          `Runtime rejected with ${call.status} ${call.code}: ${call.message}${call.failedRuleRef && call.code !== 'state.conflict' ? ` (${call.ruleOutcomes.some(({ error }) => error) ? 'Rule evaluation failed' : 'Rule not satisfied'}: ${call.failedRuleRef}; asOf ${test.asOf})` : ''}`,
-        );
+      if (!call.ok) {
+        const ruleId =
+          call.code !== 'state.conflict' ? call.failedRuleRef : undefined;
+        const message = `Runtime rejected with ${call.status} ${call.code}: ${call.message}${ruleId ? ` (${call.ruleOutcomes.some(({ error }) => error) ? 'Rule evaluation failed' : 'Rule not satisfied'}: ${ruleId}; asOf ${test.asOf})` : ''}`;
+        if (ruleId)
+          throw new AcceptanceCompileError(
+            ref,
+            message,
+            'rule_failure',
+            undefined,
+            undefined,
+            { ruleId },
+          );
+        return compilerFail(ref, message);
+      }
       // An ingress without a readable owner (for example a delegated callback)
       // is an explicit entry. An advertised transition must never fall back to it.
       if (hasReader && !discovered)

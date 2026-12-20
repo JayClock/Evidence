@@ -112,6 +112,7 @@ export function ChainStepDrawer({
   onRehearsalPrefix,
   onOpenCentralContract,
   onDiagnostics,
+  onReturnToBruno,
   deliveryError,
   opening,
   openingVersion,
@@ -140,6 +141,7 @@ export function ChainStepDrawer({
   onRehearsalPrefix?: ChainGuidance['onRehearsalPrefix'];
   onOpenCentralContract?: () => void;
   onDiagnostics?: (ref: string) => void;
+  onReturnToBruno?: () => void;
   deliveryError?: string | null;
   opening?: ChainStepOpenIntent;
   openingVersion?: number;
@@ -167,7 +169,7 @@ export function ChainStepDrawer({
     snapshot: chain.snapshot,
   });
   const prefixLabel =
-    progress && `已就绪 ${progress.compiledCount} / ${progress.totalCount} 步`;
+    progress && `已编译 ${progress.compiledCount} / ${progress.totalCount} 步`;
   const status =
     readinessKind === 'structural_only'
       ? '自动推导流程 · 尚无验收故事'
@@ -202,6 +204,7 @@ export function ChainStepDrawer({
   const index = targets.findIndex(
     ({ ref, sequence }) => ref === target?.ref && sequence === target.sequence,
   );
+  const starting = chain.busy && !chain.snapshot;
   const retry =
     report?.stop &&
     !chain.busy &&
@@ -253,6 +256,16 @@ export function ChainStepDrawer({
           链式联调
         </SheetTitle>
         <ChainTargetSwitch chain={chain} />
+        {onReturnToBruno && (
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            onClick={onReturnToBruno}
+          >
+            返回 Bruno 验收
+          </Button>
+        )}
         <Button
           type="button"
           size="xs"
@@ -355,7 +368,7 @@ export function ChainStepDrawer({
               )}
             </div>
           )}
-        {mode !== 'sample' && chain.busy && !chain.snapshot && (
+        {mode !== 'sample' && starting && (
           <p role="status" className="text-muted-foreground">
             正在启动联调会话…
           </p>
@@ -383,7 +396,7 @@ export function ChainStepDrawer({
             运行与重跑可能写入测试后端。切换环境或重置不会回滚。
           </p>
         )}
-        {mode === 'sample' ? (
+        {mode !== 'sample' && starting ? null : mode === 'sample' ? (
           target && routeId ? (
             <ChainStepSample
               target={{

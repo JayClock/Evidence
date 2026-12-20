@@ -178,11 +178,16 @@ export const useEditorSurfaces = (
     setLedgerOpen(true);
   }, [closeDelivery, rememberFocus]);
   const { showDelivery: showDeliverySheet } = lens;
-  const showDelivery = useCallback(() => {
+  const [deliveryCheckRequest, requestDeliveryCheck] = useState(0);
+  const showDeliveryWorkspace = useCallback(() => {
     rememberFocus('delivery');
     setLedgerOpen(false);
     showDeliverySheet();
   }, [rememberFocus, showDeliverySheet]);
+  const showDelivery = useCallback(() => {
+    requestDeliveryCheck((request) => request + 1);
+    showDeliveryWorkspace();
+  }, [showDeliveryWorkspace]);
   const toggleDelivery = lens.deliveryOpen ? closeDelivery : showDelivery;
   const closeLedger = useCallback(() => setLedgerOpen(false), []);
   const handoffModal = (run: () => void) => {
@@ -403,6 +408,8 @@ export const useEditorSurfaces = (
   return {
     ...lens,
     showDelivery,
+    showDeliveryWorkspace,
+    deliveryCheckRequest,
     toggleDelivery,
     chainDebugOpen,
     chainSessionOpen,

@@ -363,7 +363,7 @@ function StoryTree({
               {...item?.getProps()}
               key={id}
               type="button"
-              aria-label={`${badge.label} · ${story.title}${counts ? ` · 验收覆盖 ${counts.bound}/${counts.total}` : ''}${flowProgress?.get(id) ? ` · 已就绪 ${flowProgress.get(id)?.compiledCount}/${flowProgress.get(id)?.totalCount}` : ''}`}
+              aria-label={`${badge.label} · ${story.title}${counts ? ` · 验收覆盖 ${counts.bound}/${counts.total}` : ''}${flowProgress?.get(id) ? ` · 已编译 ${flowProgress.get(id)?.compiledCount}/${flowProgress.get(id)?.totalCount}` : ''}`}
               aria-selected={isSelected}
               aria-owns={isFolder && expanded ? branchGroupId : undefined}
               title={[story.title, summary].filter(Boolean).join(' · ')}

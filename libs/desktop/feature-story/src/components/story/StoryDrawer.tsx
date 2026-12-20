@@ -150,6 +150,9 @@ interface StoryDrawerProps {
     scene: StoryScene,
     navigation: StoryEngineeringNavigation,
   ) => ReactNode;
+  exampleProgress?: { exampleReady?: number; total: number };
+  hasDeliverySummary?: boolean;
+  stepBlockLabel?: (sequence: number) => string | undefined;
   renderDiagnostics?: (scene: StoryScene, blocking: boolean) => ReactNode;
   reviewStrip?: ReactNode;
   stageActions?: ReactNode;
@@ -213,7 +216,10 @@ export const StoryDrawer = ({
   busy = false,
   engineering = false,
   renderEngineering,
+  stepBlockLabel,
   renderDiagnostics,
+  exampleProgress,
+  hasDeliverySummary,
   stageActions,
   commentListOpen: controlledCommentList,
   onCommentListClose,
@@ -891,21 +897,32 @@ export const StoryDrawer = ({
                   />
                 </Button>
               )}
-              {progress && (
+              {(hasDeliverySummary || progress) && (
                 <span
                   role="status"
                   className="ms-auto flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground"
                 >
-                  示例就绪{' '}
-                  <strong className="font-semibold text-foreground">
-                    {progress.compiledCount}/{progress.totalCount}
-                  </strong>{' '}
-                  步
-                  {progress.compiledCount === progress.totalCount && (
-                    <CircleCheck
-                      aria-hidden="true"
-                      className="ms-1 size-3.5 text-success"
-                    />
+                  {hasDeliverySummary ? '示例就绪' : '已编译'}{' '}
+                  {exampleProgress?.exampleReady === undefined &&
+                  hasDeliverySummary ? (
+                    <span>待检查</span>
+                  ) : (
+                    <>
+                      <strong className="font-semibold text-foreground">
+                        {exampleProgress?.exampleReady ??
+                          progress?.compiledCount}
+                        /{exampleProgress?.total ?? progress?.totalCount}
+                      </strong>{' '}
+                      步
+                      {exampleProgress?.exampleReady !== undefined &&
+                        exampleProgress.exampleReady ===
+                          exampleProgress.total && (
+                          <CircleCheck
+                            aria-hidden="true"
+                            className="ms-1 size-3.5 text-success"
+                          />
+                        )}
+                    </>
                   )}
                 </span>
               )}
@@ -1093,6 +1110,7 @@ export const StoryDrawer = ({
               busy={busy}
               engineering={engineering}
               renderEngineering={renderEngineering}
+              stepBlockLabel={stepBlockLabel}
               renderDiagnostics={renderDiagnostics}
               onRename={onRename}
               onDispute={onDispute}

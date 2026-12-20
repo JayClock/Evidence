@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { SensorReport } from '@evidence/model-core';
 
@@ -26,21 +26,25 @@ export const useSensorsState = (rootPath: string): SensorsController => {
     error: null,
   });
 
+  const generation = useRef(0);
   const refresh = useCallback(async () => {
-    setState((current) => ({ ...current, loading: true }));
+    const ticket = ++generation.current;
+    setState({ report: null, loading: true, error: null });
 
     try {
       const report = await window.evidenceAPI.agent.triggerSensors({
         rootPath,
       });
 
-      setState({ report, loading: false, error: null });
+      if (ticket === generation.current)
+        setState({ report, loading: false, error: null });
     } catch (error) {
-      setState((current) => ({
-        ...current,
+      if (ticket !== generation.current) return;
+      setState({
+        report: null,
         loading: false,
         error: error instanceof Error ? error.message : '无法运行检查器。',
-      }));
+      });
     }
   }, [rootPath]);
 
@@ -51,7 +55,17 @@ export const useSensorsState = (rootPath: string): SensorsController => {
     const unsubscribe = window.evidenceAPI.agent.onReport((payload) => {
       if (active && payload.rootPath === rootPath) {
         seen = true;
-        setState({ report: payload.report, loading: false, error: null });
+        setState((current) => {
+          if (current.loading) return current;
+          const previous = current.report?.documentRevision;
+          const incoming = payload.report.documentRevision;
+          if (
+            previous !== undefined &&
+            (incoming === undefined || incoming < previous)
+          )
+            return current;
+          return { report: payload.report, loading: false, error: null };
+        });
       }
     });
 
@@ -59,12 +73,17 @@ export const useSensorsState = (rootPath: string): SensorsController => {
       .latestReport({ rootPath })
       .then((report) => {
         if (active && !seen && report !== null)
-          setState({ report, loading: false, error: null });
+          setState((current) =>
+            current.loading || current.report || current.error
+              ? current
+              : { report, loading: false, error: null },
+          );
       })
       .catch(() => undefined);
 
     return () => {
       active = false;
+      generation.current++;
       unsubscribe();
     };
   }, [rootPath]);

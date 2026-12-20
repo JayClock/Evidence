@@ -286,13 +286,13 @@ export const WorkbenchTopBar = ({
           aria-label={
             healthBlocks
               ? `交付 · ${healthBlocks} 项阻断`
-              : deliveryProgress
-                ? `交付就绪 ${deliveryProgress} 步`
+              : deliveryReady && !checking
+                ? '交付就绪'
                 : '交付'
           }
           title={
             deliveryProgress
-              ? `当前流程已就绪 ${deliveryProgress} 步`
+              ? `当前流程示例就绪 ${deliveryProgress} 步`
               : '打开交付中心'
           }
           aria-expanded={surfaces.deliveryOpen}

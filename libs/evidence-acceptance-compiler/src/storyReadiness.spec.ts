@@ -350,3 +350,25 @@ it('compiles the full story before and after an assumption is confirmed', () => 
     fullyReady: true,
   });
 });
+
+it('reports a wrong derived assertion as a rule failure with a complete example', () => {
+  const model = createAcceptanceModel();
+  const story = model.stories[0]!;
+  story.steps[2]!.expect = { '$["total_amount"]': 440 };
+  const report = projectAcceptanceTests(model, undefined, story.id)
+    .storyReadiness[0]!;
+  expect(report.compiledPrefixLength).toBe(2);
+  expect(
+    report.steps.every(({ ownGaps }) =>
+      ownGaps.every(({ category }) => category !== 'example'),
+    ),
+  ).toBe(true);
+  expect(report.steps[2]?.ownGaps[0]).toMatchObject({
+    kind: 'rule_failure',
+    fieldName: 'total_amount',
+    ruleFailure: {
+      ruleId: 'rule.total-amount',
+      values: { actual: 440, expected: 500 },
+    },
+  });
+});

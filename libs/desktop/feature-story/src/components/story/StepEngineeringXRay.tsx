@@ -55,6 +55,7 @@ export function StepEngineeringXRay({
   onOpenDebug,
   onOpenDomain,
   onOpenDiagnostics,
+  onOpenDeliveryRoute,
   ...actions
 }: ContractFieldActions & {
   scene: Pick<
@@ -80,6 +81,7 @@ export function StepEngineeringXRay({
   onOpenDebug?: (intent: ChainStepOpenIntent) => void;
   onOpenDomain?: (contextRef: string) => void;
   onOpenDiagnostics?: () => void;
+  onOpenDeliveryRoute?: (routeId: string) => void;
 }) {
   const [tab, setTab] = useState('fields');
   const [rulesVisited, setRulesVisited] = useState(false);
@@ -586,6 +588,16 @@ export function StepEngineeringXRay({
             onClick={() => actions.onBackToReceipt?.(selectedField)}
           >
             <BookOpen aria-hidden="true" className="size-3.5" /> 业务凭证
+          </Button>
+        )}
+        {route && onOpenDeliveryRoute && (
+          <Button
+            size="xs"
+            variant="ghost"
+            className="text-primary"
+            onClick={() => onOpenDeliveryRoute(route.id)}
+          >
+            OpenAPI 契约
           </Button>
         )}
         {onOpenDebug && (

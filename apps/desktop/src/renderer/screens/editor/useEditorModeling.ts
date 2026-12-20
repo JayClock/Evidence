@@ -187,9 +187,11 @@ export const useEditorModeling = (
   const [composerDraft, setComposerDraft] = useState<{
     text: string;
     focus: CanvasAiIntent['focus'];
+    intent?: Pick<CanvasAiIntent, 'readOnly' | 'rehearsal' | 'sketch'>;
+    revision?: number;
   }>();
   const stageComposerDraft = useCallback(
-    ({ focus, prompt }: CanvasAiIntent) => {
+    ({ focus, prompt, ...options }: CanvasAiIntent, bindRevision = false) => {
       const text = prompt?.trim();
       if (!text || running || !allowModelAction()) return;
       const graph = session.getGraph();
@@ -205,7 +207,11 @@ export const useEditorModeling = (
       if (focus.kind === 'what_if') setDismissedWhatIfFocus(null);
       if (focus.kind === 'canvas' && focus.reviewRequest?.kind === 'variation')
         session.clearSelection();
-      setComposerDraft({ text, focus });
+      setComposerDraft({
+        text,
+        focus,
+        ...(bindRevision && { intent: options, revision: session.revision() }),
+      });
       focusComposer();
     },
     [allowModelAction, focusComposer, running, session],

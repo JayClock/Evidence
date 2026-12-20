@@ -1,27 +1,30 @@
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import { Button } from '@evidence/desktop-ui-kit';
-import { useState } from 'react';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 
 export function DeliveryAcceptancePreview({
   analysis,
   storyId,
   standaloneTitle,
+  expanded: expandedOverride,
+  onExpanded,
   onDebugStep,
 }: {
   analysis: LiveDeliveryPreview;
   storyId: string | null;
   standaloneTitle?: string;
+  expanded?: boolean;
+  onExpanded: (expanded: boolean) => void;
   onDebugStep?: (storyId: string, intent: ChainStepOpenIntent) => void;
 }) {
-  const [expanded, setExpanded] = useState(!!standaloneTitle);
+  const expanded = expandedOverride ?? !!standaloneTitle;
   const flows = analysis.acceptanceFlows;
   if (!flows) return null;
   const visible = storyId ? flows.filter(({ id }) => id === storyId) : flows;
   return (
     <details
       open={expanded}
-      onToggle={(event) => setExpanded(event.currentTarget.open)}
+      onToggle={(event) => onExpanded(event.currentTarget.open)}
       className="m-2 rounded-md border border-border bg-surface px-3 py-2 text-xs"
     >
       <summary className="cursor-pointer font-medium">

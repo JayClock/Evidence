@@ -15,7 +15,7 @@ export function PictogramSentenceRow({
   open,
   contentId,
   needsDecision,
-  blocked,
+  blockLabel,
   changed,
   disputeCount,
   buttonRef,
@@ -27,7 +27,7 @@ export function PictogramSentenceRow({
   open: boolean;
   contentId: string;
   needsDecision?: boolean;
-  blocked?: boolean;
+  blockLabel?: string;
   changed?: boolean;
   disputeCount?: number;
   buttonRef?: Ref<HTMLButtonElement>;
@@ -55,8 +55,17 @@ export function PictogramSentenceRow({
         editActivity={editActivity}
         timeline
       />
-      {blocked ? (
-        <Badge variant="warning">交付阻断</Badge>
+      {blockLabel ? (
+        <Badge variant="warning">{blockLabel}</Badge>
+      ) : needsDecision ? (
+        <Badge
+          variant="outline"
+          className="border-warning-border bg-warning-subtle text-warning"
+        >
+          待拍板
+        </Badge>
+      ) : disputeCount ? (
+        <Badge variant="warning">争议 {disputeCount}</Badge>
       ) : acceptanceStatus === 'compiled' ? (
         <span className="shrink-0 text-success" title={status?.label}>
           <CircleCheck aria-hidden="true" className="size-3.5" />
@@ -65,16 +74,7 @@ export function PictogramSentenceRow({
       ) : (
         status && <Badge variant={status.variant}>{status.label}</Badge>
       )}
-      {needsDecision && (
-        <Badge
-          variant="outline"
-          className="border-warning-border bg-warning-subtle text-warning"
-        >
-          待拍板
-        </Badge>
-      )}
       {changed && <Badge variant="outline">本轮变化</Badge>}
-      {!!disputeCount && <Badge variant="warning">争议 {disputeCount}</Badge>}
       <ChevronDown
         aria-hidden="true"
         className={cn(

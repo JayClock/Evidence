@@ -133,7 +133,14 @@ export function FlowReviewWorkspace({
   focusSelectedRoute = false,
   onSelectRoute,
   onReturnToStories,
-  initialNegativeId,
+  selectedNegativeId,
+  onSelectNegative: setSelectedNegativeId,
+  filter,
+  onFilter: setFilter,
+  mode,
+  onMode: setMode,
+  showReads: readsPreference,
+  onShowReads: setShowReads,
   stale,
   onFocusEntity,
   onDebugStep,
@@ -146,22 +153,24 @@ export function FlowReviewWorkspace({
   focusSelectedRoute?: boolean | undefined;
   onSelectRoute: (id: string | null, stepRef?: string, focus?: boolean) => void;
   onReturnToStories: () => void;
-  initialNegativeId?: string | undefined;
+  selectedNegativeId?: string;
+  onSelectNegative: (id?: string) => void;
+  filter: FlowFilter;
+  onFilter: (filter: FlowFilter) => void;
+  mode: string;
+  onMode: (mode: string) => void;
+  showReads?: boolean;
+  onShowReads: (show: boolean) => void;
   stale: boolean;
   onFocusEntity?: ((ref: string) => void) | undefined;
   onDebugStep?:
     | ((storyId: string, intent: ChainStepOpenIntent) => void)
     | undefined;
 }) {
-  const [filter, setFilter] = useState<FlowFilter>('all');
-  const [mode, setMode] = useState('routes');
-  const [selectedNegativeId, setSelectedNegativeId] =
-    useState(initialNegativeId);
   const tree = useMemo(() => buildFlowReviewTree(analysis), [analysis]);
-  const [showReads, setShowReads] = useState(
-    () =>
-      selectedRouteId !== null && revealsAttachedReads(tree, selectedRouteId),
-  );
+  const showReads =
+    readsPreference ??
+    (selectedRouteId !== null && revealsAttachedReads(tree, selectedRouteId));
   const result = useMemo(
     () => filterFlowSpine(tree, filter, activeStoryId),
     [tree, filter, activeStoryId],
@@ -183,6 +192,47 @@ export function FlowReviewWorkspace({
   const negativeCase = selected?.negativeCases.find(
     ({ id }) => id === selectedNegativeId,
   );
+  const negativeSource =
+    negativeCase?.origin === 'derived'
+      ? negativeCase.derivation
+      : negativeCase?.counterexample;
+  const negativeStep = analysis.storyFlows
+    .find(({ storyId }) => storyId === negativeSource?.sourceFlowId)
+    ?.steps.find(
+      ({ ref, routeId }) =>
+        ref === negativeSource?.sourceStepRef && routeId === selectedId,
+    );
+  const executable = (flowId: string, ref: string) =>
+    analysis.storyReadiness === undefined ||
+    analysis.acceptanceFlows?.some(
+      ({ id, steps }) =>
+        id === flowId && steps.some((step) => step.ref === ref),
+    );
+  const debug =
+    !stale && onDebugStep && selectedId
+      ? negativeCase
+        ? negativeStep &&
+          negativeSource &&
+          executable(negativeSource.sourceFlowId, negativeStep.ref) &&
+          (() =>
+            onDebugStep(negativeSource.sourceFlowId, {
+              mode: 'negative',
+              caseId: negativeCase.id,
+              stepRef: negativeStep.ref,
+              sequence: negativeStep.sequence,
+              routeId: selectedId,
+            }))
+        : result.story &&
+          selectedStep?.routeId === selectedId &&
+          executable(result.story.storyId, selectedStep.ref) &&
+          (() =>
+            onDebugStep(result.story!.storyId, {
+              mode: 'positive',
+              stepRef: selectedStep.ref,
+              sequence: selectedStep.sequence,
+              routeId: selectedId,
+            }))
+      : undefined;
   const selectStep = (step: DeliveryStoryStepBinding) => {
     setSelectedNegativeId(undefined);
     onSelectRoute(step.routeId, step.ref);
@@ -406,37 +456,8 @@ export function FlowReviewWorkspace({
                   )
                 }
                 onFocusEntity={onFocusEntity}
-                onDebug={
-                  onDebugStep &&
-                  !stale &&
-                  result.story &&
-                  selectedStep?.routeId === selectedId
-                    ? () => {
-                        const stepRef = selectedStep.ref;
-                        const routeId = selected.route.id;
-                        const sequence = selectedStep.sequence;
-                        const origin =
-                          negativeCase?.origin === 'derived'
-                            ? negativeCase.derivation
-                            : negativeCase?.counterexample;
-                        const flowId = result.story!.storyId;
-                        onDebugStep(
-                          flowId,
-                          negativeCase &&
-                            origin?.sourceFlowId === flowId &&
-                            origin.sourceStepRef === stepRef
-                            ? {
-                                mode: 'negative',
-                                caseId: negativeCase.id,
-                                stepRef,
-                                sequence,
-                                routeId,
-                              }
-                            : { mode: 'positive', stepRef, sequence, routeId },
-                        );
-                      }
-                    : undefined
-                }
+                onDebug={debug || undefined}
+                debugLabel={negativeCase ? '复测反例' : undefined}
                 selectedNegativeId={negativeCase?.id}
                 onSelectNegative={setSelectedNegativeId}
               />

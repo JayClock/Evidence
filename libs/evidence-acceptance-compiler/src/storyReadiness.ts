@@ -11,6 +11,7 @@ import {
 } from '@evidence/model-core';
 import {
   AcceptanceCompileError,
+  type AcceptanceRuleFailure,
   acceptanceDependenciesOf,
   resolveDerivationRule,
   storyStepValueIssues,
@@ -51,6 +52,7 @@ export interface StoryReadinessGap {
   readonly kind: StoryReadinessGapKind;
   readonly category: StoryGapCategory;
   readonly message: string;
+  readonly ruleFailure?: AcceptanceRuleFailure;
 }
 
 export interface StoryStepReadiness {
@@ -278,8 +280,8 @@ export function compileStoryPrefix(
     const { error } = failure;
     if (!(error instanceof AcceptanceCompileError)) throw error;
     const step = story.steps[compiledPrefixLength]!;
-    gaps[compiledPrefixLength]!.push(
-      gapOf(
+    gaps[compiledPrefixLength]!.push({
+      ...gapOf(
         story.storyId,
         step,
         error.kind,
@@ -288,7 +290,8 @@ export function compileStoryPrefix(
         error.callStack ??
           story.steps.find(({ ref }) => ref === error.ref)?.callStack,
       ),
-    );
+      ...(error.ruleFailure && { ruleFailure: error.ruleFailure }),
+    });
   }
   const steps = story.steps.map(
     (step, index): StoryStepReadiness => ({

@@ -59,6 +59,7 @@ export function StoryScriptView({
   busy,
   engineering,
   renderEngineering,
+  stepBlockLabel,
   renderDiagnostics,
   onRename,
   onDispute,
@@ -108,6 +109,7 @@ export function StoryScriptView({
     scene: StoryScene,
     navigation: StoryEngineeringNavigation,
   ) => ReactNode;
+  stepBlockLabel?: (sequence: number) => string | undefined;
   renderDiagnostics?: (scene: StoryScene, blocking: boolean) => ReactNode;
 }) {
   const contentId = useId();
@@ -191,9 +193,13 @@ export function StoryScriptView({
         const frontier = projection.prefixProgress.frontierStepSequence;
         const act = actByStep.get(scene.stepIndex);
         const previousAct = actByStep.get(scenes[index - 1]?.stepIndex);
+        const blockingDiagnostics = renderDiagnostics?.(scene, true);
         const modelingGaps =
-          scene.gapSlots?.filter(({ category }) => category === 'modeling') ??
-          [];
+          scene.gapSlots?.filter(
+            ({ category, kind }) =>
+              category === 'modeling' &&
+              !(kind === 'unresolvable_derivation' && blockingDiagnostics),
+          ) ?? [];
         const open = expandedStep === scene.stepIndex;
         const id = `${contentId}-${scene.stepIndex}`;
         const selectedField =
@@ -234,7 +240,6 @@ export function StoryScriptView({
           onComment: onComment && ((field) => onComment(scene, field)),
           onDispute: onDispute && ((field) => onDispute(scene, field)),
         };
-        const blockingDiagnostics = renderDiagnostics?.(scene, true);
         const needsDecision = assumptionsByScene
           .get(scene)
           ?.some(({ status }) => status === 'ai_assumed');
@@ -312,7 +317,10 @@ export function StoryScriptView({
                     open={open}
                     contentId={id}
                     needsDecision={needsDecision}
-                    blocked={!!blockingDiagnostics}
+                    blockLabel={
+                      stepBlockLabel?.(scene.stepIndex) ??
+                      (blockingDiagnostics ? '交付阻断' : undefined)
+                    }
                     changed={
                       diff?.addedStepKeys.has(key) ||
                       diff?.modifiedSteps.has(key)
@@ -337,7 +345,8 @@ export function StoryScriptView({
                       {renderDisputes?.(scene)}
                       {frontier !== undefined &&
                         scene.acceptanceStatus === 'waiting_upstream' &&
-                        !scene.gapSlots?.length && (
+                        !scene.gapSlots?.length &&
+                        !blockingDiagnostics && (
                           <p className="text-muted-foreground">
                             本步已就绪，等待前序第 {frontier}{' '}
                             步补齐后即可一并交付。

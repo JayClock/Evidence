@@ -12,11 +12,13 @@ import type { EditorSessionController } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
+import type { DeliveryTab } from '@evidence/desktop-feature-delivery';
 import type { EditorPlayback } from './useEditorPlayback';
 
 interface WorkspaceCommandPorts {
   checkAgain: () => void;
   checking: boolean;
+  openDeliveryArtifact: (tab: DeliveryTab) => void;
   openNextTriage?: () => void;
   openChainDebug?: () => void;
   searchFlows: () => void;
@@ -36,6 +38,7 @@ export const useWorkspaceCommands = (
   const {
     checkAgain,
     checking,
+    openDeliveryArtifact,
     openNextTriage,
     openChainDebug,
     searchFlows,
@@ -158,8 +161,24 @@ export const useWorkspaceCommands = (
         keywords: ['Pi', '模型', 'provider'],
         perform: ai.openSettings,
       });
+    commands.push(
+      ...(
+        [
+          ['openapi', 'OpenAPI 3.1 契约'],
+          ['diff', '会话变更 (Diff)'],
+          ['bruno', 'Bruno 黑盒验收'],
+        ] as const
+      ).map(
+        ([tab, title]): CommandItem => ({
+          id: `delivery.${tab}`,
+          title,
+          category: 'delivery',
+          perform: () => openDeliveryArtifact(tab),
+        }),
+      ),
+    );
     return commands;
-  }, [registeredCommands, ai]);
+  }, [registeredCommands, ai, openDeliveryArtifact]);
 
   const available = (id: string) => {
     const command = commands.find((item) => item.id === id);

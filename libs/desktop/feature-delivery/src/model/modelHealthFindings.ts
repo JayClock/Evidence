@@ -1,6 +1,8 @@
 import type { CanvasAiIntent } from '@evidence/desktop-contracts/canvas';
 import {
   inspectModelHealth,
+  formatBusinessQuantity,
+  pendingAssumptionsOf,
   type DomainGraph,
   type SensorIssue,
   type FlowScenarioTrace,
@@ -16,6 +18,9 @@ export type HealthFinding = {
   id: string;
   label: string;
   detail?: string;
+  category?: 'example' | 'rule' | 'assumption';
+  assumptionId?: string;
+  gapKind?: string;
   blocking: boolean;
   entityId?: string;
   story?: {
@@ -96,8 +101,12 @@ export function modelHealthFindings({
   acceptance: AcceptanceSyncStatus | null | undefined;
 }): HealthFinding[] {
   const findings = new Map<string, HealthFinding>();
+  const seenIds = new Set<string>();
   const add = (issue: HealthFinding) => {
+    if (seenIds.has(issue.id)) return;
+    seenIds.add(issue.id);
     const key = JSON.stringify([
+      issue.assumptionId,
       issue.story?.flowId,
       issue.story?.sequence,
       issue.entityId,
@@ -127,6 +136,16 @@ export function modelHealthFindings({
     });
   }
 
+  for (const { id, summary, impact } of pendingAssumptionsOf(graph.document)) {
+    add({
+      id: `assumption-${id}`,
+      assumptionId: id,
+      label: summary,
+      detail: impact,
+      category: 'assumption',
+      blocking: true,
+    });
+  }
   const network = analysis?.preview.network;
   const routes = new Map(network?.nodes.map((node) => [node.id, node]));
   const cutEdges =
@@ -154,6 +173,7 @@ export function modelHealthFindings({
 
   for (const issue of [...(analysis?.issues ?? []), ...sensorIssues]) {
     if (
+      issue.code === 'ASSUMPTION_UNRESOLVED' ||
       (issue.severity === 'info' && !issue.negativeCoverage) ||
       (cutEdges.length && issue.code === 'API_OVERLAY_BROKEN_CHAIN') ||
       (validation.issues.length &&
@@ -182,7 +202,7 @@ export function modelHealthFindings({
       label,
       blocking: issue.severity === 'block',
       entityId: entity?.id,
-      ...(cel && { ruleId: rule?.id, repair: 'rule' }),
+      ...(cel && { ruleId: rule?.id, repair: 'rule', category: 'rule' }),
       ...(issue.negativeCoverage && {
         repair: 'rule',
         ruleId: issue.negativeCoverage.ruleRef,
@@ -204,6 +224,7 @@ export function modelHealthFindings({
     unbound_route: '找不到支持这一步的交付接口。',
     invalid_model_dependency: '本步使用的业务对象或关系需要修正。',
     unresolvable_derivation: '无法从前置单据算出本步的业务数据。',
+    rule_failure: '示例未通过业务规则校验。',
   } as const;
   for (const flow of analysis?.storyReadiness ?? []) {
     if (flow.template) continue;
@@ -218,7 +239,19 @@ export function modelHealthFindings({
         const field = graph
           .getEntity(gap.entityId)
           ?.attributes?.find(({ name }) => name === gap.fieldName);
-        const reason = gaps[gap.kind];
+        const rule = gap.ruleFailure && graph.getRule(gap.ruleFailure.ruleId);
+        const values = gap.ruleFailure?.values;
+        const reason = rule
+          ? `规则「${rule.label}」校验失败。`
+          : gaps[gap.kind];
+        const format = (value: unknown) =>
+          (field && formatBusinessQuantity(field, value, 'symbol')) ??
+          JSON.stringify(value);
+        const detail = values
+          ? `示例断言 ${format(values.actual)}，按规则计算为 ${format(values.expected)}。`
+          : gap.kind === 'rule_failure'
+            ? gap.message
+            : reason;
         add({
           id: `${flow.storyId}-${gap.stepSequence}-${gap.kind}-${gap.fieldName ?? ''}`,
           label: `「${storyLabel(flow.storyId)}」第 ${gap.stepSequence} 步${field ? `的「${field.label}」` : ''} ${reason}`,
@@ -229,31 +262,34 @@ export function modelHealthFindings({
             ownerId,
           },
           entityId: gap.entityId,
-          detail: `${field ? `「${field.label}」：` : ''}${reason}`,
+          detail: `${field ? `「${field.label}」 · ` : ''}${detail}`,
+          gapKind: gap.kind,
+          category:
+            gap.kind === 'rule_failure'
+              ? 'rule'
+              : gap.category === 'example'
+                ? 'example'
+                : undefined,
+          ruleId: gap.ruleFailure?.ruleId,
           blocking: true,
-          repair: [
-            'missing_as_of',
-            'missing_required_input',
-            'missing_required_observation',
-            'invalid_example_attribute',
-            'missing_causal_dependency',
-            'unbound_route',
-          ].includes(gap.kind)
-            ? 'example'
-            : undefined,
+          repair:
+            gap.category === 'example'
+              ? 'example'
+              : gap.kind === 'rule_failure' && rule
+                ? 'rule'
+                : undefined,
         });
       }
   }
-  const entries = [...findings.values()];
-  if (
-    !entries.some(({ blocking }) => blocking) &&
-    [sync?.kind, acceptance?.kind].some(
-      (kind) => kind === 'blocked' || kind === 'failed',
-    )
-  ) {
+  for (const [key, label, status] of [
+    ['openapi', '契约产物', sync],
+    ['bruno', '验收产物', acceptance],
+  ] as const) {
+    if (status?.kind !== 'blocked' && status?.kind !== 'failed') continue;
     add({
-      id: 'sync',
-      label: '交付产物校验失败，请重新校验。',
+      id: `sync-${key}`,
+      label: `${label}${status.kind === 'failed' ? '校验失败' : '同步受阻'}`,
+      detail: status.error,
       blocking: true,
       repair: 'retry',
     });
@@ -280,6 +316,7 @@ export function repairIntent(
   const targets = findings.map((item) =>
     [
       item.label,
+      item.detail,
       item.prompt,
       item.routeIds?.length && `路由 ${item.routeIds.join('、')}`,
       item.ruleId && `规则 ID ${item.ruleId}`,
@@ -292,9 +329,11 @@ export function repairIntent(
   const prompt =
     !bulk && first.repair === 'example'
       ? '核对所选步骤对应的业务凭证、路由和因果引用，补齐模拟演练单据，保留已确认口径。'
-      : !bulk && first.repair === 'inquiry'
-        ? '先复核当前模型，再用业务问题请我澄清。'
-        : '请复核并修复以下交付阻断。业务事实不足时登记待确认口径，修复后运行 run_sensors。';
+      : !bulk && first.repair === 'rule'
+        ? '请核对规则定义、依据和样例断言，区分业务事实录入与规则定义有误。说明差异并提出修订草稿供我确认。'
+        : !bulk && first.repair === 'inquiry'
+          ? '先复核当前模型，再用业务问题请我澄清。'
+          : '请复核并修复以下交付阻断。业务事实不足时登记待确认口径，修复后运行 run_sensors。';
   return {
     focus:
       !bulk && first.entityId

@@ -57,7 +57,7 @@ export const openChainWorkbench = async () => {
   return within(await screen.findByRole('dialog', { name: '链式联调' }));
 };
 
-export const closeWorkbenchDialog = (name: '交付' | '实体总台账') =>
+export const closeWorkbenchDialog = (name: '交付中心' | '实体总台账') =>
   fireEvent.click(
     within(screen.getByRole('dialog', { name })).getByRole('button', {
       name: '关闭',

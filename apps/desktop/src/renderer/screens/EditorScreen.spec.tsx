@@ -566,7 +566,7 @@ describe('EditorScreen', () => {
     await readyCanvas();
     fireEvent.click(screen.getByRole('button', { name: /^交付(?:就绪|$)/ }));
     selectWorkbenchTab('Bruno 黑盒验收');
-    const hub = within(screen.getByRole('dialog', { name: '交付' }));
+    const hub = within(screen.getByRole('dialog', { name: '交付中心' }));
     fireEvent.click(hub.getByRole('button', { name: 'AI 生成验收场景' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(
@@ -621,7 +621,7 @@ describe('EditorScreen', () => {
     });
     fireEvent.click(selected);
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
-    const hub = screen.getByRole('dialog', { name: '交付' });
+    const hub = screen.getByRole('dialog', { name: '交付中心' });
     fireEvent.keyDown(hub, { key: 'e', metaKey: true });
     expect(hub).not.toBeInTheDocument();
     expect(
@@ -728,7 +728,7 @@ describe('EditorScreen', () => {
         ).toHaveTextContent('0/3 待补齐'),
       );
       expect(drawer.getByRole('tabpanel', { name: '正向联调' })).toBeVisible();
-      expect(drawer.getByRole('status')).toHaveTextContent('已就绪 0 / 3 步');
+      expect(drawer.getByRole('status')).toHaveTextContent('已编译 0 / 3 步');
       expect(
         drawer.getByRole('button', { name: /配置联调环境/ }),
       ).toBeEnabled();
@@ -779,7 +779,7 @@ describe('EditorScreen', () => {
     expect(await drawer.findByLabelText('请求 URL')).toBeVisible();
     fireEvent.click(drawer.getByRole('button', { name: '下一步' }));
     expect(
-      await drawer.findByText('已就绪 1 / 3 步，当前步骤位于验收前沿之后'),
+      await drawer.findByText('已编译 1 / 3 步，当前步骤位于验收前沿之后'),
     ).toBeVisible();
     expect(drawer.getByRole('button', { name: '重置会话' })).toBeEnabled();
     fireEvent.keyDown(drawer.getByRole('tab', { name: '正向联调' }), {
@@ -939,7 +939,15 @@ describe('EditorScreen', () => {
     const request = story.steps[1]!;
     const stepRef = `${story.id}#${request.id}`;
     const routeId = `route.request.${request.workObjectRef}`;
-    const caseId = forbiddenRoleDefense.id;
+    const defense = {
+      ...forbiddenRoleDefense,
+      derivation: {
+        ...forbiddenRoleDefense.derivation,
+        sourceFlowId: story.id,
+        sourceStepRef: stepRef,
+      },
+    };
+    const caseId = defense.id;
     const receipt: CallReceipt = {
       id: 'demo/1',
       flow: story.id,
@@ -1026,6 +1034,7 @@ describe('EditorScreen', () => {
               ...analysis.reviewRoutes.filter(({ id }) => id !== routeId),
               reviewRoute(routeId, 'request', {
                 path: '/requests',
+                summary: '提交交付请求',
                 allowedPartyRoleRefs: [request.actorRef],
                 allowedCallbackRoleRefs: [story.steps[2]!.actorRef],
                 fields: [
@@ -1053,7 +1062,7 @@ describe('EditorScreen', () => {
             ],
             preview: {
               ...analysis.preview,
-              negativeDefenses: { [routeId]: [forbiddenRoleDefense] },
+              negativeDefenses: { [routeId]: [defense] },
             },
           },
         };
@@ -1173,6 +1182,47 @@ describe('EditorScreen', () => {
       expect(api.chainDebug.stopSession).toHaveBeenCalledTimes(1),
     );
     expect(screen.queryByRole('region', { name: '链式联调' })).toBeNull();
+    const runCount = vi.mocked(api.chainDebug.invoke).mock.calls.length;
+    fireEvent.keyDown(window, { key: 'e', metaKey: true });
+    const delivery = await screen.findByRole('dialog', { name: '交付中心' });
+    selectWorkbenchTab('Bruno 黑盒验收');
+    const pane = within(delivery);
+    fireEvent.click(
+      await pane.findByRole('button', { name: /提交交付请求.*POST/ }),
+    );
+    const inspector = within(
+      pane.getByRole('region', { name: '契约边界审核' }),
+    );
+    const negative = { name: /无权角色尝试调用/ };
+    fireEvent.click(inspector.getByRole('button', negative));
+    fireEvent.click(inspector.getByRole('button', { name: /复测反例/ }));
+    const reopened = within(
+      await screen.findByRole('dialog', { name: '链式联调' }),
+    );
+    expect(
+      await reopened.findByRole('tab', {
+        name: '负向用例 (1)',
+        selected: true,
+      }),
+    ).toBeVisible();
+    expect(api.chainDebug.invoke).toHaveBeenCalledTimes(runCount);
+    fireEvent.click(reopened.getByRole('button', { name: '▶ 运行全部' }));
+    await waitFor(() =>
+      expect(api.chainDebug.invoke).toHaveBeenLastCalledWith(
+        expect.objectContaining({ caseId, stepRef }),
+      ),
+    );
+    fireEvent.click(reopened.getByRole('button', { name: '返回 Bruno 验收' }));
+    const returned = within(
+      await screen.findByRole('dialog', { name: '交付中心' }),
+    );
+    expect(
+      returned.getByRole('tab', { name: 'Bruno 黑盒验收', selected: true }),
+    ).toBeVisible();
+    expect(returned.getByRole('button', negative)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it.each([
@@ -1550,11 +1600,11 @@ describe('EditorScreen', () => {
       top.queryByRole('button', { name: /模型检查|重新检查|待确认/ }),
     ).toBeNull();
     fireEvent.click(top.getByRole('button', { name: /^交付/ }));
-    const delivery = await screen.findByRole('dialog', { name: '交付' });
+    const delivery = await screen.findByRole('dialog', { name: '交付中心' });
     expect(
       within(delivery).getByRole('region', { name: '交付前检查' }),
     ).toBeVisible();
-    closeWorkbenchDialog('交付');
+    closeWorkbenchDialog('交付中心');
     expect(
       screen.getByRole('radio', { name: '业务视角', checked: true }),
     ).toBeVisible();
@@ -1610,12 +1660,11 @@ describe('EditorScreen', () => {
     fireEvent.click(
       within(diagnostics).getByRole('button', { name: 'AI 修复规则' }),
     );
-    await waitFor(() =>
-      expect(api.calls.prompt[0]).toMatchObject({
-        focus: { kind: 'entities', nodeIds: [request.workObjectRef] },
-        text: expect.stringContaining('rule.delivery-guard'),
-      }),
+    const draft = await screen.findByRole('textbox', { name: '业务场景' });
+    expect((draft as HTMLTextAreaElement).value).toContain(
+      'rule.delivery-guard',
     );
+    expect(api.calls.prompt).toEqual([]);
     expect(screen.queryByRole('dialog', { name: '模型检查' })).toBeNull();
   });
 
@@ -1895,13 +1944,11 @@ describe('EditorScreen', () => {
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'e', metaKey: true });
 
-    const hub = await screen.findByRole('dialog', { name: '交付' });
+    const hub = await screen.findByRole('dialog', { name: '交付中心' });
     expect(
-      within(hub).getByRole('tab', {
-        name: 'OpenAPI 3.1 契约',
-        selected: true,
-      }),
+      within(hub).getByRole('region', { name: '交付前检查' }),
     ).toBeVisible();
+    selectWorkbenchTab('OpenAPI 3.1 契约');
     expect(
       await within(hub).findByRole('region', { name: '故事与接口' }),
     ).toHaveTextContent('签署采购协议');
@@ -1928,8 +1975,8 @@ describe('EditorScreen', () => {
     expect(
       within(hub).queryByRole('button', { name: '导出当前草稿' }),
     ).toBeNull();
-    closeWorkbenchDialog('交付');
-    expect(screen.queryByRole('dialog', { name: '交付' })).toBeNull();
+    closeWorkbenchDialog('交付中心');
+    expect(screen.queryByRole('dialog', { name: '交付中心' })).toBeNull();
     expect(screen.queryByText('已保存')).not.toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'K', ctrlKey: true });
     const palette = await screen.findByRole('dialog', { name: '快速命令' });
@@ -1940,10 +1987,10 @@ describe('EditorScreen', () => {
       within(palette).getByRole('option', { name: /打开交付中心/ }),
     );
     const reopened = await screen.findByRole('dialog', {
-      name: '交付',
+      name: '交付中心',
     });
     fireEvent.keyDown(reopened, { code: 'Digit2', altKey: true });
-    closeWorkbenchDialog('交付');
+    closeWorkbenchDialog('交付中心');
     expect(
       screen.getByRole('radio', { name: '业务视角', checked: true }),
     ).toBeInTheDocument();
@@ -1984,6 +2031,42 @@ describe('EditorScreen', () => {
 });
 
 describe('EditorScreen sensors', () => {
+  it('announces delivery readiness after a check for the current revision', async () => {
+    const api = readyProject();
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    let finish!: (report: ReturnType<typeof healthyReport>) => void;
+    vi.spyOn(api.agent, 'triggerSensors').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const entry = screen.getByRole('button', { name: '交付' });
+    fireEvent.click(entry);
+    const preflight = within(
+      await screen.findByRole('region', { name: '交付前检查' }),
+    );
+    const recheck = preflight.getByRole('button', { name: '重新检查' });
+    await waitFor(() => expect(recheck).toBeEnabled());
+    fireEvent.click(recheck);
+    expect(entry).toHaveAccessibleName('交付');
+    expect(preflight.getByText('正在检查…')).toBeVisible();
+    await act(async () => finish(healthyReport({ documentRevision: 99 })));
+    expect(entry).toHaveAccessibleName('交付');
+    await waitFor(() => expect(recheck).toBeEnabled());
+    fireEvent.click(recheck);
+    await act(async () => finish(healthyReport({ documentRevision: 0 })));
+    await waitFor(() => expect(entry).toHaveAccessibleName('交付就绪'));
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
   it('shows the persisted verdict, opens the drawer and jumps to the finding', async () => {
     const api = readyProject();
     const report = healthyReport({
@@ -2023,7 +2106,6 @@ describe('EditorScreen sensors', () => {
     const preflight = within(
       await screen.findByRole('region', { name: '交付前检查' }),
     );
-    fireEvent.click(preflight.getByRole('button', { name: '展开检查清单' }));
     expect(
       preflight.getByRole('region', { name: '阻断交付' }),
     ).toHaveTextContent('采购协议缺少确认端');
@@ -2155,7 +2237,7 @@ describe('EditorScreen sensors', () => {
     expect(screen.getByLabelText('业务总台账')).toBeVisible();
     closeWorkbenchDialog('实体总台账');
     fireEvent.click(screen.getByRole('button', { name: /^交付(?:就绪|$)/ }));
-    const delivery = await screen.findByRole('dialog', { name: '交付' });
+    const delivery = await screen.findByRole('dialog', { name: '交付中心' });
     await stageFromMcp('交付期间修改');
     expect(delivery).toBeVisible();
     expect(api.calls.persistence).toHaveLength(2);
@@ -2245,7 +2327,7 @@ describe('EditorScreen sensors', () => {
     fireEvent.click(
       await screen.findByRole('option', { name: /打开交付中心/ }),
     );
-    const delivery = await screen.findByRole('dialog', { name: '交付' });
+    const delivery = await screen.findByRole('dialog', { name: '交付中心' });
     expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
     await waitFor(() =>
       expect(delivery).toContainElement(document.activeElement as HTMLElement),
