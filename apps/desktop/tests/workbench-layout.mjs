@@ -219,6 +219,21 @@ async function checkStoryLenses(page, review, width) {
   );
 }
 
+function referenceColumns(width) {
+  switch (width) {
+    case 1180:
+      return [254, 596, 330];
+    case 1279:
+      return [254, 680, 345];
+    case 1280:
+      return [254, 680, 346];
+    case 1440:
+      return [274, 777, 389];
+    default:
+      throw new Error(`Missing reference dimensions at ${width}px`);
+  }
+}
+
 // Use the same authored story as 02a/02b, not the generated template flow.
 export async function checkDirectOrder(editor, context, temp) {
   const sample = path.join(temp, 'direct-order');
@@ -241,9 +256,9 @@ export async function checkDirectOrder(editor, context, temp) {
   const search = rail.getByRole('searchbox', { name: '搜索流程或步骤' });
   const unready = rail.getByRole('button', { name: '仅未就绪' });
   const type = rail.getByRole('combobox', { name: '流程类型' });
-  await checkControl(search, 'sm');
-  await checkControl(unready, 'xs');
-  await checkControl(type, 'sm');
+  await checkControl(search, 'md');
+  for (const filter of [type, unready])
+    assert.equal((await filter.boundingBox()).height, 30);
   await checkControl(
     rail.getByRole('button', { name: '折叠全部' }),
     'xs',
@@ -253,6 +268,8 @@ export async function checkDirectOrder(editor, context, temp) {
   await rail.getByText('没有匹配的业务流').waitFor();
   await search.fill('直接签约');
   await search.press('Tab');
+  assert(await type.evaluate((el) => el === document.activeElement));
+  await type.press('Tab');
   assert(await unready.evaluate((el) => el === document.activeElement));
   await unready.press('Space');
   await rail.getByRole('button', { name: '仅未就绪', pressed: true }).waitFor();
@@ -275,7 +292,7 @@ export async function checkDirectOrder(editor, context, temp) {
   const delivery = page
     .getByRole('banner', { name: '工作台顶栏' })
     .getByRole('button', { name: /^交付就绪/ });
-  await checkControl(delivery, 'sm');
+  await checkControl(delivery, 'md');
   for (const [width, height] of [
     [1180, 760],
     [1440, 900],
@@ -290,8 +307,21 @@ export async function checkDirectOrder(editor, context, temp) {
     const before = await bounds();
     assert.deepEqual(
       before.map((r) => r.width),
-      [264, width - 724, 460],
+      referenceColumns(width),
     );
+    await lensGeometry(review);
+    if (width === 1440) {
+      const scroller = review.locator('[data-story-scroll]');
+      const port = await scroller.boundingBox();
+      const headings = await scroller.locator('[data-story-step-toggle]').all();
+      for (const heading of headings.slice(0, 4)) {
+        const rect = await heading.boundingBox();
+        assert(
+          rect.y >= port.y && rect.y + rect.height <= port.y + port.height,
+          JSON.stringify({ port, rect }),
+        );
+      }
+    }
     await snapshot(page, `direct-${width}`);
     await checkStoryLenses(page, review, width);
     assert.deepEqual(await bounds(), before);
@@ -363,7 +393,7 @@ export async function checkBreakpoints(editor) {
     const before = await bounds();
     assert.deepEqual(
       before.map((r) => r.width),
-      [264, width - 724, 460],
+      referenceColumns(width),
     );
     for (const checked of [true, false]) {
       await editor.keyboard.press('Shift+D');
@@ -375,7 +405,7 @@ export async function checkBreakpoints(editor) {
     await editor.keyboard.press('ControlOrMeta+E');
     await sheet.waitFor();
     const box = await sheet.boundingBox();
-    assert.equal(box.y, 44);
+    assert.equal(box.y, 56);
     assert(
       Math.abs(
         box.width - Math.min(width * (width < 1280 ? 0.94 : 0.84), 1180),
@@ -413,7 +443,7 @@ export async function checkBreakpoints(editor) {
     await button('关闭临时伴随图').waitFor();
     await editor.keyboard.press('Escape');
     await button('展开伴随图').waitFor();
-    const railWidth = width < 920 ? 0 : 264;
+    const railWidth = width < 920 ? 0 : 254;
     assert.deepEqual(
       (await bounds()).map((box) => box.width),
       [railWidth, width - railWidth, 0],
@@ -439,9 +469,9 @@ export async function checkBreakpoints(editor) {
     await openChainCommand(editor);
     await chain.waitFor();
     const rect = await chain.boundingBox();
-    assert.equal(rect.y, 44);
+    assert.equal(rect.y, 56);
     assert.equal(rect.width, 760);
-    const expectedRail = width === 1359 ? 0 : 264;
+    const expectedRail = width === 1359 ? 0 : 258;
     await editor.waitForFunction(
       (w) =>
         document.querySelector('#flow-navigator').getBoundingClientRect()

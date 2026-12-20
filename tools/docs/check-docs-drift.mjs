@@ -917,7 +917,6 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
         ...checkDesignTokens(
           designContract(design),
           css + '\n' + read('libs/desktop/ui-kit/src/tokens/dev-mode.css'),
-          read('apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts'),
           pencil.variables,
         ),
       );

@@ -29,8 +29,10 @@ async function inspect(d, title, expand) {
   if (expand) {
     await d.hold(2200);
     const more = button(sheet, '展开核对');
-    if (await more.count()) await d.click(more);
-    await button(sheet, '收起').waitFor();
+    if (await more.count()) {
+      await d.click(more);
+      await button(sheet, '收起').waitFor();
+    }
   }
   await sheet.scrollIntoViewIfNeeded();
   return sheet.innerText();
@@ -150,7 +152,8 @@ async function record(runId, id) {
           return text;
         }),
       );
-      const confirm = button(page, '确认当前口径 · ' + target.currentChoice);
+      const card = page.locator(`[data-assumption-id=${JSON.stringify(id)}]`);
+      const confirm = button(card, '沿用当前口径');
       await d.take(cues[5], async () => {
         await d.click(
           page
@@ -169,7 +172,9 @@ async function record(runId, id) {
       await d.take(cues[6], async () => {
         await d.hold(2000);
         await d.click(confirm);
-        await button(page, '已拍板 · ' + target.currentChoice).waitFor();
+        await card
+          .getByText('已拍板 · ' + target.currentChoice, { exact: true })
+          .waitFor();
         await page.screenshot({
           path: path.join(runDir, 'evidence/confirmed.png'),
         });

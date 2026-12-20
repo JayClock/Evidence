@@ -1,4 +1,5 @@
 import { parse } from 'yaml';
+import { workspacePaneWidths } from '../../apps/desktop/src/renderer/state/workspacePaneWidths.ts';
 import {
   CATEGORY_TOKENS,
   EDGE_STYLES,
@@ -82,7 +83,7 @@ export function designContract(design) {
   return { spec, variables, metrics };
 }
 
-export function checkDesignTokens(contract, css, layout, variables) {
+export function checkDesignTokens(contract, css, variables) {
   const { spec, metrics } = contract;
   const errors = [];
   const theme = declarations(css, '@theme static', errors);
@@ -174,17 +175,13 @@ export function checkDesignTokens(contract, css, layout, variables) {
       )
         errors.push(`${scope} --${key}: missing role in DESIGN.md`);
   }
+  const reference = workspacePaneWidths(1440);
   const panes = {
-    'spacing-flow-rail-width': 'DEFAULT_NAVIGATOR_WIDTH',
-    'spacing-companion-width': 'DEFAULT_COMPANION_WIDTH',
+    'spacing-flow-rail-width': reference.navigator,
+    'spacing-companion-width': reference.companion,
   };
   for (const [key, value] of Object.entries(metrics)) {
-    if (panes[key])
-      compare(
-        panes[key],
-        new RegExp(`const ${panes[key]}\\s*=\\s*(\\d+);`).exec(layout)?.[1],
-        String(value),
-      );
+    if (Object.hasOwn(panes, key)) compare(key, panes[key], value);
     else compare(`--${key}`, theme.get(key), `${value}px`);
   }
   compare(

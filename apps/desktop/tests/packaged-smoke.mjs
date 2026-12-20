@@ -311,7 +311,7 @@ async function checkAssumptionMotion(editor, context) {
       page
         .getByRole('banner', { name: '工作台顶栏' })
         .getByRole('button', { name: /^交付就绪/ }),
-      'sm',
+      'md',
     );
     await pending.click();
     const confirm = review.getByRole('button', { name: '沿用当前口径' });

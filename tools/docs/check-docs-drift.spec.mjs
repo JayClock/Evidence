@@ -508,12 +508,7 @@ test('compares semantic alias targets and scoped overrides, not only resolved co
     '\n' +
     read('libs/desktop/ui-kit/src/tokens/dev-mode.css');
   const check = (value) =>
-    checkDesignTokens(
-      contract,
-      value,
-      read('apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts'),
-      contract.variables,
-    );
+    checkDesignTokens(contract, value, contract.variables);
   assert.deepEqual(check(css), []);
   assert.match(
     check(

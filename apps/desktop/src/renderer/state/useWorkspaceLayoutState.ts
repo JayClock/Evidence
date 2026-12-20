@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { workspacePaneWidths } from './workspacePaneWidths';
 
 const COMPANION_BREAKPOINT = 1180;
 const NAVIGATOR_BREAKPOINT = 920;
@@ -44,10 +45,9 @@ export const useWorkspaceLayoutState = (chainDebugOpen = false) => {
   const [overlay, setOverlay] = useState<Side | null>(null);
   const [navigatorOverride, setNavigatorWidth] = useState<number>();
   const [companionOverride, setCompanionWidth] = useState<number>();
-  const navigatorWidth =
-    navigatorOverride ?? Math.round(Math.max(254, Math.min(width * 0.19, 300)));
-  const companionWidth =
-    companionOverride ?? Math.round(Math.max(330, Math.min(width * 0.27, 480)));
+  const defaults = workspacePaneWidths(width);
+  const navigatorWidth = navigatorOverride ?? defaults.navigator;
+  const companionWidth = companionOverride ?? defaults.companion;
   const [navigatorPinned, setNavigatorPinned] = useState(true);
   const [companionPinned, setCompanionPinned] = useState(true);
 
