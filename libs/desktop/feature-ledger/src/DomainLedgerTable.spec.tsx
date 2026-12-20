@@ -31,7 +31,7 @@ const renderLedger = (diagnostics: DiagnosticIndex | null = null) => {
   const reveal = vi.fn();
   const Ledger = () => (
     <DomainLedgerTable
-      ledger={useEntityLedger(createDomainGraph(model), diagnostics, true)}
+      ledger={useEntityLedger(createDomainGraph(model), diagnostics, true, [])}
       selectedNodeId="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"
       onRevealOnGraph={reveal}
     />
@@ -221,5 +221,52 @@ describe('DomainLedgerTable', () => {
     expect(reveal).toHaveBeenCalledExactlyOnceWith(
       '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     );
+  });
+
+  it('preserves category, query and manual column choice while bindings refresh and the sheet reopens', () => {
+    const route = {
+      entityRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      method: 'GET',
+      path: '/contracts',
+    };
+    const graph = createDomainGraph(model);
+    const props = {
+      onClose: vi.fn(),
+      onCloseAutoFocus: (event: Event) => event.preventDefault(),
+      graph,
+      diagnostics: null,
+      projectName: '采购',
+      selectedNodeId: null,
+      onRevealOnGraph: vi.fn(),
+    };
+    const view = render(<EntityLedgerSheet {...props} open routes={[route]} />);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '已绑定接口 (1)' }), {
+      button: 0,
+    });
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: '采购协议' },
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: '显示技术列' }));
+    view.rerender(<EntityLedgerSheet {...props} open={false} />);
+    view.rerender(
+      <EntityLedgerSheet {...props} open returnRowId={route.entityRef} />,
+    );
+    expect(screen.getByRole('searchbox')).toHaveValue('采购协议');
+    expect(screen.getByRole('checkbox', { name: '显示技术列' })).toBeChecked();
+    expect(screen.getByRole('tab', { name: '已绑定接口 (—)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByText('正在确认接口绑定，当前状态未知。')).toBeVisible();
+    expect(screen.getByRole('button', { name: '导出 CSV' })).toBeDisabled();
+    view.rerender(
+      <EntityLedgerSheet
+        {...props}
+        open
+        routes={[route]}
+        returnRowId={route.entityRef}
+      />,
+    );
+    expect(rowFor(route.entityRef)).toHaveFocus();
   });
 });

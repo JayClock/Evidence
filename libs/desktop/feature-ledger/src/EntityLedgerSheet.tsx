@@ -29,6 +29,7 @@ interface EntityLedgerSheetProps {
   initiallyTechnical?: boolean;
   renderStoryAction?: (entityId: string) => ReactNode;
   selectedNodeId: string | null;
+  returnRowId?: string;
   onRevealOnGraph: (id: string) => void;
 }
 
@@ -44,6 +45,7 @@ export function EntityLedgerSheet({
   initiallyTechnical,
   renderStoryAction,
   selectedNodeId,
+  returnRowId,
   onRevealOnGraph,
 }: EntityLedgerSheetProps) {
   const entityLedger = useEntityLedger(
@@ -66,16 +68,15 @@ export function EntityLedgerSheet({
         data-workbench-ledger=""
         className="flex h-[min(80vh,720px)] max-w-[min(94vw,var(--spacing-ledger-dialog-max-width))] flex-col"
         onOpenAutoFocus={(event) => {
-          const search =
-            event.target instanceof HTMLElement
-              ? event.target.querySelector<HTMLInputElement>(
-                  'input[type="search"]',
-                )
-              : null;
-          if (search) {
-            event.preventDefault();
+          const content = event.target;
+          if (!(content instanceof HTMLElement)) return;
+          const search = content.querySelector<HTMLInputElement>(
+            'input[type="search"]',
+          );
+          if (!search) return;
+          event.preventDefault();
+          if (!returnRowId || !content.contains(document.activeElement))
             search.focus();
-          }
         }}
         onCloseAutoFocus={onCloseAutoFocus}
       >
@@ -99,7 +100,9 @@ export function EntityLedgerSheet({
             </Button>
           </div>
           <p id={exportDescriptionId} className="text-xs text-muted-foreground">
-            {entityLedger.rows.length} 行 · CSV 包含全部 10 列（含技术列）
+            {entityLedger.rows.length
+              ? `${entityLedger.rows.length} 行 · CSV 包含全部 10 列（含技术列）`
+              : '当前无可导出的行。'}
           </p>
           <DialogDescription className="sr-only">
             查看实体、诊断和对应接口
@@ -109,6 +112,7 @@ export function EntityLedgerSheet({
           <DomainLedgerTable
             ledger={entityLedger}
             selectedNodeId={selectedNodeId}
+            returnRowId={returnRowId}
             onRevealOnGraph={onRevealOnGraph}
             renderStoryAction={renderStoryAction}
           />

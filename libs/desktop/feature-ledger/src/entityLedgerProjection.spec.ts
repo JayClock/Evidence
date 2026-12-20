@@ -1,6 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 
 import { createDesktopFixture } from '@evidence/desktop-testing';
+import { storyFlow } from '@evidence/desktop-testing/story';
 import type { DomainModelDocument, RuleAST } from '@evidence/schema';
 import { createDomainGraph, type DiagnosticIndex } from '@evidence/model-core';
 
@@ -61,8 +62,7 @@ const fixture = () => {
   return model;
 };
 
-const rowIds = (rows: ReturnType<typeof projectEntityLedger>) =>
-  rows.map(({ id }) => id);
+const rowIds = (rows: readonly { id: string }[]) => rows.map(({ id }) => id);
 
 describe('entity ledger projection', () => {
   it('projects only business entities and counts fields, categories and context references', () => {
@@ -159,6 +159,56 @@ describe('entity ledger projection', () => {
     expect(
       rowIds(filterEntityLedger(rows, 'bound_route', '/receipts')),
     ).toEqual(['9f790b4d-f91f-59f1-afa0-5408679f49dd']);
+  });
+
+  it('finds field names, context names and exact story instances without adding context rows', () => {
+    const model = fixture();
+    const contract = model.entities.find(
+      ({ key }) => key === 'evidence.contract',
+    )!;
+    if (!('contextRef' in contract))
+      throw new Error('Missing contract context');
+    const context = model.entities.find(
+      ({ id }) => id === contract.contextRef,
+    )!;
+    const field = contract.attributes![0]!;
+    field.name = 'signedAt_Governance';
+    field.label = '履约审签日期';
+    const flow = storyFlow();
+    const rows = projectRows(
+      createDomainGraph(model),
+      null,
+      [],
+      [
+        {
+          ...flow,
+          flowTitle: '春季直接签约',
+          steps: [
+            {
+              ...flow.steps[0]!,
+              entityId: contract.id,
+              instanceLabel: '春季首幕',
+              narration: '合同现场审签',
+            },
+          ],
+        },
+      ],
+    );
+    for (const query of [
+      'SIGNEDAT_governance',
+      '履约审签日期',
+      '春季直接签约',
+      '春季首幕',
+      '合同现场审签',
+    ]) {
+      expect(rowIds(filterEntityLedger(rows, 'evidence', query))).toEqual([
+        contract.id,
+      ]);
+    }
+    expect(rowIds(filterEntityLedger(rows, 'all', context.name))).toContain(
+      contract.id,
+    );
+    expect(rowIds(rows)).not.toContain(context.id);
   });
 
   it('distinguishes an unverified revision from a scan with no findings and preserves diagnostic severity', () => {

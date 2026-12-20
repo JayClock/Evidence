@@ -32,7 +32,7 @@ export const serializeLedgerCsv = (
     row.name,
     row.responsible,
     row.derivedCount,
-    row.routes.join('\n'),
+    row.routes?.join('\n') ?? '待确认',
   ]);
   const csv = Papa.unparse(
     { fields: HEADERS, data },

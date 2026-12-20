@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import type {
   DiagnosticIndex,
@@ -24,9 +24,6 @@ export const useEntityLedger = (
   const [category, setCategory] = useState<LedgerCategory>('all');
   const [query, setQuery] = useState('');
   const [technical, setShowTechnical] = useState<boolean>();
-  useLayoutEffect(() => {
-    if (active) setShowTechnical((value) => value ?? initiallyTechnical);
-  }, [active, initiallyTechnical]);
   const showTechnical = technical ?? initiallyTechnical;
   const projected = useMemo(
     () =>
@@ -47,5 +44,6 @@ export const useEntityLedger = (
     rows,
     showTechnical,
     setShowTechnical,
+    bindingsKnown: routes !== undefined,
   };
 };

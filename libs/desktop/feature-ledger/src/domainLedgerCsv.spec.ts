@@ -42,6 +42,12 @@ describe('ledger CSV export', () => {
     },
   );
 
+  it('preserves an unknown route projection in the existing route column', () => {
+    expect(serializeLedgerCsv([{ ...row, routes: undefined }])).toMatch(
+      /,"待确认"\r\n$/u,
+    );
+  });
+
   it('downloads an attached Blob link with a safe filename and releases it after navigation starts', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-19T12:00:00Z'));

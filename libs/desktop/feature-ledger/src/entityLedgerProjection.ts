@@ -25,14 +25,15 @@ export interface LedgerEntityRow {
   contextLabel: string | null;
   fieldCount: number;
   derivedCount: number;
-  routes: string[];
-  storyTerms?: readonly string[];
+  routes?: readonly string[];
   responsible: string;
   invariants: readonly { id: string; label: string; expression: string }[];
   gate: LedgerGate;
 }
 
 export type LedgerRoute = { entityRef: string; method: string; path: string };
+
+type SearchableLedgerRow = LedgerEntityRow & { searchTerms: readonly string[] };
 
 export const LEDGER_CATEGORY_LABELS: Record<
   LedgerEntityRow['category'],
@@ -47,11 +48,11 @@ export const LEDGER_CATEGORY_LABELS: Record<
 export const projectEntityLedger = (
   graph: DomainGraph,
   diagnostics: DiagnosticIndex | null,
-  routes: readonly LedgerRoute[] = [],
+  routes?: readonly LedgerRoute[],
   flows: readonly FlowScenarioTrace[] = [],
-): LedgerEntityRow[] => {
+): SearchableLedgerRow[] => {
   const routesByEntity = new Map<string, Set<string>>();
-  for (const route of routes) {
+  for (const route of routes ?? []) {
     const captions = routesByEntity.get(route.entityRef) ?? new Set<string>();
     captions.add(`${route.method} ${route.path}`);
     routesByEntity.set(route.entityRef, captions);
@@ -60,7 +61,26 @@ export const projectEntityLedger = (
   for (const flow of flows) {
     for (const step of flow.steps) {
       const terms = storyTerms.get(step.entityId) ?? new Set<string>();
-      for (const id of [step.actorRef, step.targetActorRef, step.contextRef]) {
+      for (const term of [
+        flow.flowTitle,
+        flow.flowId,
+        step.ref,
+        step.stepId,
+        step.activity,
+        step.narration,
+        step.instanceLabel,
+        step.prerequisiteAlias,
+        `第 ${step.sequence} 步`,
+        `${flow.flowTitle} · 第 ${step.sequence} 步 · ${step.entityLabel}`,
+      ]) {
+        if (term) terms.add(term);
+      }
+      for (const id of [
+        step.actorRef,
+        step.targetActorRef,
+        step.responsibleRoleRef,
+        step.contextRef,
+      ]) {
         if (!id) continue;
         const entity = graph.getEntity(id);
         if (entity) {
@@ -72,30 +92,26 @@ export const projectEntityLedger = (
       storyTerms.set(step.entityId, terms);
     }
   }
-  const rows: LedgerEntityRow[] = [];
+  const rows: SearchableLedgerRow[] = [];
   for (const entity of graph.entities()) {
     if (entity.category === 'context') continue;
     const contextId = entity.contextRef ?? null;
-    rows.push({
+    const context = contextId ? graph.getEntity(contextId) : undefined;
+    const roleRefs =
+      entity.category === 'evidence'
+        ? (entity.roleRefs ??
+          (entity.responsibleRoleRef ? [entity.responsibleRoleRef] : []))
+        : [];
+    const roles = roleRefs.map((ref) => graph.getEntity(ref));
+    const row: LedgerEntityRow = {
       id: entity.id,
       name: entity.name,
       label: entity.label,
       category: entity.category,
       contextId,
-      contextLabel:
-        contextId === null ? null : (graph.getEntity(contextId)?.label ?? null),
-      responsible:
-        entity.category === 'evidence'
-          ? (
-              entity.roleRefs ??
-              (entity.responsibleRoleRef ? [entity.responsibleRoleRef] : [])
-            )
-              .map((ref) => graph.getEntity(ref)?.label)
-              .filter(Boolean)
-              .join('、')
-          : '',
-      routes: [...(routesByEntity.get(entity.id) ?? [])],
-      storyTerms: [...(storyTerms.get(entity.id) ?? [])],
+      contextLabel: context?.label ?? null,
+      responsible: roles.flatMap((role) => role?.label ?? []).join('、'),
+      routes: routes && [...(routesByEntity.get(entity.id) ?? [])],
       derivedCount:
         entity.attributes?.filter((field) => field.derivedByRuleRef).length ??
         0,
@@ -108,6 +124,31 @@ export const projectEntityLedger = (
         diagnostics === null
           ? 'unchecked'
           : (diagnostics.get(entity.id)?.severity ?? 'clear'),
+    };
+    rows.push({
+      ...row,
+      searchTerms: [
+        row.id,
+        row.name,
+        row.label,
+        row.contextId,
+        row.contextLabel,
+        context?.name,
+        row.responsible,
+        ...roleRefs,
+        ...roles.map((role) => role?.name),
+        ...(row.routes ?? []),
+        ...(storyTerms.get(row.id) ?? []),
+        ...(entity.attributes ?? []).flatMap(({ name, label }) => [
+          name,
+          label,
+        ]),
+        ...row.invariants.flatMap(({ id, label, expression }) => [
+          id,
+          label,
+          expression,
+        ]),
+      ].flatMap((term) => (term ? [term.toLowerCase()] : [])),
     });
   }
   return rows;
@@ -123,38 +164,22 @@ export const countLedgerCategories = (
   };
   for (const row of rows) {
     if (row.category === 'evidence') counts.evidence += 1;
-    if (row.routes.length > 0) counts.bound_route += 1;
+    if (row.routes?.length) counts.bound_route += 1;
   }
   return counts;
 };
 
 export const filterEntityLedger = (
-  rows: readonly LedgerEntityRow[],
+  rows: readonly SearchableLedgerRow[],
   category: LedgerCategory,
   query: string,
 ): LedgerEntityRow[] => {
   const needle = query.trim().toLowerCase();
-  const matches = (value: string | null) =>
-    value?.toLowerCase().includes(needle);
   return rows.filter((row) => {
-    if (category === 'bound_route' && row.routes.length === 0) return false;
+    if (category === 'bound_route' && !row.routes?.length) return false;
     if (category === 'evidence' && row.category !== 'evidence') return false;
     return (
-      needle === '' ||
-      [
-        row.id,
-        row.name,
-        row.label,
-        row.contextId,
-        row.contextLabel,
-        row.responsible,
-      ].some(matches) ||
-      row.routes.some(matches) ||
-      row.storyTerms?.some(matches) ||
-      row.invariants.some(
-        ({ id, label, expression }) =>
-          matches(id) || matches(label) || matches(expression),
-      )
+      needle === '' || row.searchTerms.some((term) => term.includes(needle))
     );
   });
 };

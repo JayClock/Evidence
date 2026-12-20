@@ -36,6 +36,7 @@ const ROW_HEIGHT = 38;
 interface DomainLedgerTableProps {
   ledger: ReturnType<typeof useEntityLedger>;
   selectedNodeId: string | null;
+  returnRowId?: string;
   onRevealOnGraph: (entityId: string) => void;
   renderStoryAction?: (entityId: string) => ReactNode;
 }
@@ -43,6 +44,7 @@ interface DomainLedgerTableProps {
 export const DomainLedgerTable = ({
   ledger,
   selectedNodeId,
+  returnRowId,
   onRevealOnGraph,
   renderStoryAction,
 }: DomainLedgerTableProps) => {
@@ -55,6 +57,7 @@ export const DomainLedgerTable = ({
     rows,
     showTechnical,
     setShowTechnical,
+    bindingsKnown,
   } = ledger;
   const scrollRef = useRef<HTMLDivElement>(null);
   const columns = useMemo(
@@ -89,7 +92,8 @@ export const DomainLedgerTable = ({
     overscan: 10,
     initialRect: { width: 1200, height: 640 },
   });
-  const selectedIndex = rows.findIndex(({ id }) => id === selectedNodeId);
+  const anchorId = returnRowId ?? selectedNodeId;
+  const selectedIndex = rows.findIndex(({ id }) => id === anchorId);
   useEffect(() => {
     if (selectedIndex >= 0)
       virtualizer.scrollToIndex(selectedIndex, { align: 'auto' });
@@ -97,6 +101,21 @@ export const DomainLedgerTable = ({
   }, [category, query, selectedIndex, virtualizer]);
 
   const items = virtualizer.getVirtualItems();
+  const restoredRow = useRef<string>(undefined);
+  useEffect(() => {
+    if (!returnRowId) {
+      restoredRow.current = undefined;
+      return;
+    }
+    if (restoredRow.current === returnRowId || selectedIndex < 0) return;
+    const row = Array.from(
+      scrollRef.current?.querySelectorAll<HTMLElement>('[data-ledger-row]') ??
+        [],
+    ).find(({ dataset }) => dataset.ledgerRow === returnRowId);
+    if (!row) return;
+    restoredRow.current = returnRowId;
+    row.focus({ preventScroll: true });
+  }, [items, returnRowId, selectedIndex]);
   const before = (items[0]?.start ?? HEADER_HEIGHT) - HEADER_HEIGHT;
   const after =
     virtualizer.getTotalSize() - (items.at(-1)?.end ?? HEADER_HEIGHT);
@@ -120,7 +139,7 @@ export const DomainLedgerTable = ({
           <Input
             type="search"
             aria-label="筛选业务对象"
-            placeholder="筛选名称、ID、接口、角色或领域…"
+            placeholder="筛选名称、ID、字段、接口、角色、领域或故事…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             className="h-[30px] w-full ps-8"
@@ -135,7 +154,11 @@ export const DomainLedgerTable = ({
                   value={value}
                   className="whitespace-nowrap"
                 >
-                  {label} ({counts[value]})
+                  {label} (
+                  {value === 'bound_route' && !bindingsKnown
+                    ? '—'
+                    : counts[value]}
+                  )
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -151,6 +174,19 @@ export const DomainLedgerTable = ({
             显示技术列
           </label>
         </div>
+
+        {!bindingsKnown && (
+          <p role="status" className="text-xs text-muted-foreground">
+            正在确认接口绑定，当前状态未知。
+          </p>
+        )}
+        {returnRowId &&
+          selectedIndex === -1 &&
+          (bindingsKnown || category !== 'bound_route') && (
+            <p role="status" className="text-xs text-muted-foreground">
+              原对象已移除或不在当前筛选结果中。
+            </p>
+          )}
 
         <TabsContent
           value={category}
@@ -206,13 +242,14 @@ export const DomainLedgerTable = ({
               {items.map((item) => {
                 const row = bodyRows[item.index];
                 if (row === undefined) return null;
-                const selected = row.id === selectedNodeId;
+                const selected = row.id === anchorId;
                 return (
                   <tr
                     key={row.id}
                     aria-rowindex={item.index + 2}
                     data-ledger-row={row.id}
                     data-selected={selected || undefined}
+                    tabIndex={row.id === returnRowId ? -1 : undefined}
                     className={cn(
                       selected
                         ? 'bg-accent'
@@ -252,7 +289,8 @@ export const DomainLedgerTable = ({
               <SpacerRow height={after} columns={leaves.length} />
             </tbody>
           </table>
-          {rows.length === 0 ? (
+          {rows.length === 0 &&
+          (bindingsKnown || category !== 'bound_route') ? (
             <p className="px-4 py-8 text-center text-xs text-muted-foreground">
               {query.trim()
                 ? '未找到匹配的业务对象。'

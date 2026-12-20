@@ -64,9 +64,14 @@ export const createLedgerColumns = (
   }),
   column.accessor('routes', {
     header: '关联接口',
-    cell: ({ getValue }) => (
-      <span title={getValue().join('\n')}>{getValue().join(' · ') || '—'}</span>
-    ),
+    cell: ({ getValue }) => {
+      const routes = getValue();
+      return (
+        <span title={routes?.join('\n')}>
+          {routes ? routes.join(' · ') || '—' : '待确认'}
+        </span>
+      );
+    },
   }),
   column.accessor('derivedCount', { header: '派生字段数' }),
   column.accessor('fieldCount', {
@@ -128,7 +133,7 @@ export const createLedgerColumns = (
   column.display({
     id: 'actions',
     header: '操作',
-    size: renderStoryAction ? 200 : 100,
+    size: renderStoryAction ? 285 : 100,
     cell: ({ row }) => (
       <div className="flex items-center gap-1">
         <Button
