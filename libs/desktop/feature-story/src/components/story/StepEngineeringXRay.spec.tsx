@@ -170,7 +170,7 @@ it('keeps unbound domain facts available and describes actual GET parameters and
   );
   expect(screen.getByText('待绑定 API 路由')).toBeVisible();
   expect(screen.getByRole('button', { name: '联调此步' })).toBeDisabled();
-  const route = reviewRoute('read', 'resource', {
+  const route = reviewRoute('read', 'read', {
     method: 'GET',
     entityRef: scene.activity.workObject.entityId,
     parameterEntityRefs: { resourceId: scene.activity.workObject.entityId },

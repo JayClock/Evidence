@@ -308,6 +308,9 @@ export async function checkDirectOrder(editor, context, temp) {
     .getByRole('banner', { name: '工作台顶栏' })
     .getByRole('button', { name: /^交付就绪/ });
   await checkControl(delivery, 'md');
+  await review
+    .getByText('订单总价 = 3 件 × ¥15.00 = ¥45.00', { exact: true })
+    .waitFor();
   for (const [width, height] of [
     [1180, 760],
     [1440, 900],
@@ -388,6 +391,10 @@ export async function checkDirectOrder(editor, context, temp) {
   await delivery.click();
   const sheet = page.getByRole('dialog', { name: '交付' });
   await sheet.waitFor();
+  await sheet
+    .getByRole('region', { name: '交付前检查' })
+    .getByText('直接签约', { exact: true })
+    .waitFor();
   await snapshot(page, 'delivery-1440');
   await sheet.getByRole('tab', { name: 'Bruno 黑盒验收' }).click();
   const routes = sheet.getByRole('tab', { name: '按接口浏览' });
@@ -416,6 +423,13 @@ export async function checkDirectOrder(editor, context, temp) {
   await chain
     .getByRole('button', { name: '配置联调环境：内置 Stub' })
     .waitFor();
+  const body = chain.getByLabel('请求体 JSON', { exact: true });
+  await body.waitFor();
+  assert.deepEqual(JSON.parse(await body.textContent()), {
+    sku: 'cotton-01',
+    quantity: 3,
+    unit_price_minor: 1500,
+  });
   await snapshot(page, 'debug-1440');
   await chain.getByTitle('运行当前步骤', { exact: false }).click();
   await chain.getByText(/^201 · /).waitFor();
@@ -425,6 +439,7 @@ export async function checkDirectOrder(editor, context, temp) {
     .getByRole('tab', { name: /断言与漂移/ })
     .innerText();
   assert.match(assertions, /([1-9]\d*)\/\1$/);
+  await snapshot(page, 'debug-executed-1440');
   await response.getByRole('tab', { name: /捕获变量 \([1-9]\d*\)/ }).waitFor();
   await chain.getByRole('tab', { name: /负向用例/ }).click();
   await chain.getByRole('radio', { name: '仅失败' }).waitFor();
@@ -466,14 +481,20 @@ export async function checkBreakpoints(editor) {
     await trigger.focus();
     await editor.keyboard.press('ControlOrMeta+E');
     await sheet.waitFor();
+    await sheet
+      .getByRole('button', { name: '交付前检查', expanded: true })
+      .waitFor();
     const box = await sheet.boundingBox();
-    assert.equal(box.y, 56);
+    assert.equal(box.width, 750);
+    assert.equal(box.x, (width - box.width) / 2);
     assert(
-      Math.abs(
-        box.width - Math.min(width * (width < 1280 ? 0.94 : 0.84), 1180),
-      ) < 0.1,
+      Math.abs(box.y - (height - box.height) / 2) < 1,
       JSON.stringify(box),
     );
+    await sheet.getByRole('tab', { name: 'OpenAPI 3.1 契约' }).click();
+    const detail = await sheet.boundingBox();
+    assert.equal(detail.width, Math.min(width - 32, 1180));
+    assert(detail.height <= height - 32);
     await editor.keyboard.press('Escape');
     await sheet.waitFor({ state: 'detached' });
     await editor.waitForFunction(() =>

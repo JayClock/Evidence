@@ -238,10 +238,10 @@ async function checkMotion(editor) {
       await sheet.waitFor();
       await expectTiming(sheet, reduced ? 0 : 240);
       const tabs = sheet.getByRole('tablist', { name: '交付视图' });
-      await expectTiming(
-        tabs.locator('[data-slot="segment-indicator"]'),
-        reduced ? 0 : 100,
-      );
+      assert.equal(await tabs.getByRole('tab').count(), 3);
+      await sheet
+        .getByRole('button', { name: '交付前检查', expanded: true })
+        .waitFor();
       // Commit the enter style before reversing; a same-frame open/close
       // can legitimately unmount without starting a CSS transition.
       if (!reduced && round < 2) await frame();
@@ -310,7 +310,7 @@ async function checkAssumptionMotion(editor, context) {
     await checkControl(
       page
         .getByRole('banner', { name: '工作台顶栏' })
-        .getByRole('button', { name: /^交付就绪/ }),
+        .getByRole('button', { name: /^交付 · [1-9]\d* 项阻断$/ }),
       'md',
     );
     await pending.click();
@@ -588,7 +588,7 @@ async function run() {
   await editor.keyboard.press('ControlOrMeta+E');
   const deliveryView = editor.getByRole('dialog', { name: '交付' });
   await deliveryView
-    .getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true })
+    .getByRole('button', { name: '交付前检查', expanded: true })
     .waitFor();
   assert.deepEqual(await canvas.boundingBox(), canvasBounds);
   assert.equal(
@@ -607,6 +607,10 @@ async function run() {
         includeHidden: true,
       })
       .waitFor();
+  await deliveryView.getByRole('tab', { name: 'OpenAPI 3.1 契约' }).click();
+  await deliveryView
+    .getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true })
+    .waitFor();
   await deliveryView.getByRole('tab', { name: '会话变更 (Diff)' }).click();
   await deliveryView.getByRole('region', { name: 'API 增量变更' }).waitFor();
   await deliveryView.getByRole('tab', { name: 'Bruno 黑盒验收' }).click();

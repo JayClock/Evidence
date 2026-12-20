@@ -21,7 +21,10 @@ it('A3 preserves invalid, newly added and edited comments when a batch settles',
       comment: '已失效意见',
     });
   });
-  const { resolve, promise } = Promise.withResolvers<boolean>();
+  let resolve!: (value: boolean) => void;
+  const promise = new Promise<boolean>((complete) => {
+    resolve = complete;
+  });
   const send = vi.fn(() => promise);
   const submitted = result.current.submit(
     result.current.queue,

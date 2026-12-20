@@ -1195,7 +1195,6 @@ describe('EditorScreen', () => {
     fireEvent.click(pane.getByText(/^Bruno 已编译验收步骤/));
     const compiledStory = await pane.findByRole('heading', {
       name: story.title,
-      exact: true,
     });
     const requestRow = within(compiledStory.closest('li')!).getByText(
       `${compiledRequest!.method} ${compiledRequest!.path}`,

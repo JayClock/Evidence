@@ -20,7 +20,7 @@
         "{workspaceRoot}/**/*.md",
         "{workspaceRoot}/tools/docs/*.mjs",
         "{workspaceRoot}/apps/desktop/src/renderer/styles.css",
-        "{workspaceRoot}/apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts",
+        "{workspaceRoot}/apps/desktop/src/renderer/state/workspacePaneWidths.ts",
         "{workspaceRoot}/libs/desktop/ui-kit/src/tokens/**/*",
         "{workspaceRoot}/docs/ui.lib.pen",
         "{workspaceRoot}/docs/workbench.pen",

@@ -363,7 +363,7 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
   - Text selection, cursor focus, and inline numeric counter ticks (`tabular-nums`).
 - **Emerge from Trigger & Confirm In-Place**:
   - `EditorAiComposer` expands upward from its pinned bottom bar (`transform-origin: bottom`); modals enter with subtle scale (`0.98 → 1`, never `scale(0)`).
-  - Confirm actions on the control that triggered them (e.g., assumption confirm button transitions in-place to `✓ 已拍板` while the TopBar delivery meter updates); reserve corner toasts strictly for detached background or clipboard events.
+  - Confirm actions in place. A confirmed assumption shows its decision under `已拍板` and offers `重新审阅`. Reserve corner toasts for detached background or clipboard events.
 
 ### 7.3 Easing Intent, Interruptibility & Performance
 
@@ -377,7 +377,7 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 ## 8. Interaction States & Keyboard Shortcuts
 
 - **Draft**: an unconfigured composer opens an unsent local draft with the original text. Only explicit saving invokes the system directory picker.
-- **Independent indicators**: hide successful autosaves. `待确认 N` counts pending assumptions only, alongside delivery progress. Hide the button at zero; disputes live independently in the inbox. Story-local `待拍板` remains valid.
+- **Independent indicators**: hide successful autosaves. `待确认 N` counts navigable pending assumptions and hides at zero. The review inbox includes disputes and remains available when empty. Delivery preflight checks the whole project.
 - **Focus Ring**: `2px solid rgb(47 93 143 / 35%)` (`--color-ring`) with `focus-visible` only.
 - **Paired States**: If an element has hover motion or tint, provide matching `focus-visible` and `:active` feedback (`active:scale-[0.985]` only on tactile primary CTAs, never on dense list rows or cards).
 - **Canonical Keyboard Shortcuts**:

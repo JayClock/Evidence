@@ -292,9 +292,7 @@ it('I5 I6 W3 keeps IME, ordinary and target drafts isolated and treats late repl
     });
   };
   const input = screen.getByRole('textbox', { name: '业务场景' });
-  const reading = within(
-    screen.getByRole('region', { name: '业务故事', exact: true }),
-  );
+  const reading = within(screen.getByRole('region', { name: '业务故事' }));
   const originalStep = await reading.findByRole('button', {
     name: /采购方.*《商品订单合同》/,
   });

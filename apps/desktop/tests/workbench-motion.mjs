@@ -291,9 +291,10 @@ export async function checkDeliveryFocus(page, sheet, reduced) {
   await sheet.waitFor();
   for (const fraction of [0.3, 0.7]) {
     await settle(sheet);
-    const tab = sheet
-      .getByRole('tablist', { name: '交付视图' })
-      .getByRole('tab', { selected: true });
+    const tab = sheet.getByRole('button', {
+      name: '交付前检查',
+      expanded: true,
+    });
     await tab.focus();
     const node = await sheet.elementHandle();
     if (!reduced)
