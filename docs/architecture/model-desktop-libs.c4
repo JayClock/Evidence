@@ -201,6 +201,7 @@ model {
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-delivery 'Mounts the delivery hub and chain session'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-ledger 'Opens the entity ledger'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-story 'Mounts story playback, What-If, and step contracts'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-chat 'Renders proposal reviews and draft recovery'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-kit 'Renders shell controls & tokens'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-agent 'Imports browser-safe agent types'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-api 'Checks read story generation in integration tests'

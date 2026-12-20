@@ -338,11 +338,11 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "49600a4ac13b1dd6ab91230227098d04389e8809e3c6f3c51c454ad0bc253277",
+    "i18n.zh-CN.json": "7a916f1dd44058d2f8cc3a145d2da4d54ff1c4184504ff1b87d9da7857f0fd7e",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "994654af74eddfd516fec3732985434b79a5782c8e20f9a2d8a561d33c71724d",
     "model-core-libs.c4": "9c66ef2c071ea503fe1146b8688c9f1afca8aefc51f1baa986dcdc263158d545",
-    "model-desktop-libs.c4": "41e047a64f535b945552bbe3b7ad6e97fa7d743b17c0a22d99f923525d1b14f1",
+    "model-desktop-libs.c4": "cd369c73f34700af98c74b7eaeae3a2b83d4d957e468a07833a7478731eb24e2",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "8f8c9a2bc49fef49e9419ebf42e07b9940c328dfca2f072be7d51e3bb79a3ffe",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -462,6 +462,7 @@
     "Renders controls and theme tokens",
     "Renders delivery hub UI",
     "Renders ledger table controls",
+    "Renders proposal reviews and draft recovery",
     "Renders review controls",
     "Renders shell controls & tokens",
     "Renders the manifest and optional Bruno files",
@@ -538,8 +539,8 @@
     "containers-zh.svg": "418354736b167d6aa4a5c99e4b1b30287ad94de4e5d002bccd82704dc3d88b7a",
     "core-pipeline-en.svg": "528bd9c1fbc3ae0de229c42ce0773e098407b8cbc51f5ed09078087cb6c59018",
     "core-pipeline-zh.svg": "c62bc7e1a73d35234bff0b42561c7d75569a53e450cb299559b08b705b744146",
-    "desktop-workbench-en.svg": "bbcdb26b9426b852ebb9b5f88dc8c2c671faf47fe94619e3e13e4ab952d2c5b8",
-    "desktop-workbench-zh.svg": "7c5023989d14e4a4597f66786726f019d176c6efde5781e1c6fe11ab996b62ec",
+    "desktop-workbench-en.svg": "4375bffd0088225a390ebfd5889f9101ab6a4b23f7bb47b78bfb6b6a3f24b97d",
+    "desktop-workbench-zh.svg": "5753dd0f43abba81ca729d2c1dfaee17f0e14b1a4943c3ee66286a960d2ad83c",
     "flow-desktop-mcp-write-en.svg": "d1e525275187d2c07da353abaeb54cce1a19e66977bb1698ff708fbb3e4d250b",
     "flow-desktop-mcp-write-zh.svg": "01dd61d37cc122c02b12641a104234c6e67b8040bbaa942bc53d7066b737fa1c",
     "flow-schema-to-acceptance-en.svg": "33decc635acdcbecb8980cc1fbc63788d9ff5c0debb7360943bbb451d2233f30",
@@ -1314,6 +1315,12 @@
       "target": "evidence.libs.desktop-testing",
       "kind": "testdep",
       "title": "Renderer integration test harness"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-ui-chat",
+      "kind": "inproc",
+      "title": "Renders proposal reviews and draft recovery"
     },
     {
       "source": "evidence.desktop-renderer",
