@@ -664,6 +664,73 @@ describe('ACP editor runtime', () => {
     parts: [{ type: 'text', text }],
   });
 
+  it('returns only explicit story citations validated against the original flow and revision', async () => {
+    const { document } = await loadStoryLensScenario('decisions');
+    const revision = 2;
+    const { runtime, fake, emit, patches, token } = setup(
+      {},
+      { document, revision },
+    );
+    const origin = { storyId: directOrderId, stepId: 'bill', sequence: 2 };
+    const source = {
+      storyId: directOrderId,
+      stepId: 'pay',
+      sequence: 3,
+      fieldName: 'asOf',
+    };
+    const storyQuestion = { flowId: directOrderId, origin, revision };
+    const focus = {
+      kind: 'canvas',
+      readOnly: true,
+      storyQuestion,
+    } satisfies AgentTurnFocus;
+    const answer = (ref: unknown) =>
+      '以流程记录中的凭证为依据。\n\n```evidence-story\n' +
+      JSON.stringify(ref) +
+      '\n```\n';
+    try {
+      fake.prompt.mockImplementationOnce(async (prompt) => {
+        expect(prompt).toContain('付款申请');
+        expect(prompt).toContain('只读探问');
+        expect(
+          await runtime.requestSessionPatch(
+            commandPatch(document, {
+              operator: 'update_model_manifest',
+              input: { name: 'unauthorized' },
+            }),
+            token(),
+          ),
+        ).toMatchObject({ success: false });
+        emit(finishReview(answer(source)));
+      });
+      await expect(
+        runtime.prompt('下一步凭证何时提交？', focus, revision),
+      ).resolves.toEqual({
+        storyAnswerSource: { ...storyQuestion, source },
+      });
+
+      for (const text of [
+        '第 3 步 pay 的 asOf 是已知字段。',
+        answer({ ...source, fieldName: 'unknown' }),
+        answer({ ...source, sequence: 2 }),
+        answer(source) + answer(source),
+      ]) {
+        fake.prompt.mockImplementationOnce(async () =>
+          emit(finishReview(text)),
+        );
+        await expect(
+          runtime.prompt('下一步凭证何时提交？', focus, revision),
+        ).resolves.toBeUndefined();
+      }
+      await expect(
+        runtime.prompt('过时的问题', focus, revision + 1),
+      ).rejects.toThrow('版本');
+      expect(patches).toHaveLength(0);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
   it.each(['complete', 'cancel'] as const)(
     'runs the combined business review through a saved workspace (%s)',
     async (outcome) => {

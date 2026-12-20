@@ -2,6 +2,7 @@ import {
   AgentTurnFocusSchema,
   CanvasSelectionSchema,
   ReviewProposalSchema,
+  StoryAnswerSourceSchema,
 } from './agent.js';
 import { z } from 'zod';
 
@@ -303,6 +304,16 @@ export const event = z
     }),
   })
   .refine(({ params: { type, data, taskId, revision } }) => {
+    if ('storyAnswerSource' in data) {
+      const source = StoryAnswerSourceSchema.safeParse(data.storyAnswerSource);
+      if (
+        type !== 'completed' ||
+        !taskId ||
+        !source.success ||
+        source.data.revision !== revision
+      )
+        return false;
+    }
     if ('reviewProposal' in data) {
       const proposal = ReviewProposalSchema.safeParse(data.reviewProposal);
       if (

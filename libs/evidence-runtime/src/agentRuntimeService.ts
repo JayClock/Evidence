@@ -13,6 +13,7 @@ import {
   type LiveModelInput,
   type PatchTransaction,
   type ReviewProposal,
+  type StoryAnswerSource,
 } from '@evidence/protocol/agent';
 import {
   createAcpAgentSession,
@@ -52,6 +53,7 @@ import {
   prepareReviewDiscussion,
   type Rewrite,
 } from './reviewTurn.js';
+import { prepareStoryQuestion } from './storyQuestion.js';
 import { createLocalConfig } from './localConfig.js';
 
 import type {
@@ -130,7 +132,7 @@ type Turn = {
   reviewWriteApplied?: boolean;
   reviewWriteRejected?: boolean;
   rewrite?: Rewrite;
-  discussion?: { lastMessage: string; blockCount: number };
+  discussion?: { lastMessage: string; blockCount: number; marker: string };
   providerAborted?: boolean;
   providerIncomplete?: boolean;
   controller: AbortController;
@@ -368,7 +370,7 @@ export const createAgentRuntime = ({
           .join('');
         turn.discussion.lastMessage = message.length <= 65536 ? message : '';
         turn.discussion.blockCount +=
-          message.match(/```evidence-review/g)?.length ?? 0;
+          message.split(turn.discussion.marker).length - 1;
       }
       transport.publishEvent(event);
     });
@@ -563,6 +565,7 @@ export const createAgentRuntime = ({
     ): Promise<
       | {
           reviewProposal?: ReviewProposal;
+          storyAnswerSource?: StoryAnswerSource;
           proofOutcome?: 'unchanged' | 'incomplete' | 'ready';
         }
       | undefined
@@ -578,6 +581,13 @@ export const createAgentRuntime = ({
       const authorization = canvasFocus?.reviewExecution;
       const discussion = canvasFocus?.reviewDiscussion;
       const before = model.snapshot();
+      const storyQuestion = canvasFocus?.storyQuestion;
+      if (storyQuestion && storyQuestion.revision !== before?.revision)
+        throw new Error('问题所依据的业务版本已变化，请重新提问。');
+      const preparedQuestion =
+        storyQuestion &&
+        before &&
+        prepareStoryQuestion(resolvedRoot, before.document, storyQuestion);
       if (
         (discussion || authorization) &&
         (!before || (discussion ?? authorization)?.revision !== before.revision)
@@ -635,9 +645,16 @@ export const createAgentRuntime = ({
         whatIf,
         reviewRequest: review,
         rewrite,
-        discussion: preparedDiscussion
-          ? { lastMessage: '', blockCount: 0 }
-          : undefined,
+        discussion:
+          preparedDiscussion || preparedQuestion
+            ? {
+                lastMessage: '',
+                blockCount: 0,
+                marker: preparedDiscussion
+                  ? '```evidence-review'
+                  : '```evidence-story',
+              }
+            : undefined,
         storyReviewFocus:
           focus?.kind === 'canvas' ? focus.storyReviewFocus : undefined,
         controller: new AbortController(),
@@ -691,21 +708,23 @@ export const createAgentRuntime = ({
                 original: text,
               }),
             ].join('\n')
-          : rewrite
-            ? `只使用 mutate_rules 保存已确认的规则原样（upsert 使用 {ruleId,patch:{expression}}），然后使用 resolve_assumptions 写入唯一决议。不要编辑样本或其他对象。已确认内容：${compactCanonicalJson(
-                {
-                  resolution: rewrite.resolution,
-                  upsert: [...rewrite.expressions].map(
-                    ([ruleId, expression]) => ({
-                      ruleId,
-                      patch: { expression },
-                    }),
-                  ),
-                },
-              )}`
-            : review?.kind === 'dispute'
-              ? '只用 upsert_dispute_playbacks 记录所选争议。补证只追加可回查的真实字段与实际值，原主张、证据及其引用值均保持。缺值或不同请直接说明。'
-              : '';
+          : preparedQuestion
+            ? preparedQuestion.instructions
+            : rewrite
+              ? `只使用 mutate_rules 保存已确认的规则原样（upsert 使用 {ruleId,patch:{expression}}），然后使用 resolve_assumptions 写入唯一决议。不要编辑样本或其他对象。已确认内容：${compactCanonicalJson(
+                  {
+                    resolution: rewrite.resolution,
+                    upsert: [...rewrite.expressions].map(
+                      ([ruleId, expression]) => ({
+                        ruleId,
+                        patch: { expression },
+                      }),
+                    ),
+                  },
+                )}`
+              : review?.kind === 'dispute'
+                ? '只用 upsert_dispute_playbacks 记录所选争议。补证只追加可回查的真实字段与实际值，原主张、证据及其引用值均保持。缺值或不同请直接说明。'
+                : '';
         const instructions =
           '在 Evidence 画布中问询和建模。通过 evidence-mcp 读取当前选区和领域模型，所有模型修改均使用 evidence-mcp 工具。禁止直接写入 .evidence/model。';
         const needsModelingFallback =
@@ -727,11 +746,15 @@ export const createAgentRuntime = ({
                 }
               : undefined,
           );
-          if (settleReview || preparedDiscussion) {
+          if (settleReview || preparedDiscussion || preparedQuestion) {
             turn.controller.signal.throwIfAborted();
             if (turn.providerAborted) throw new Error(cancelledMessage);
             if (turn.providerIncomplete)
-              throw new Error('审阅回合未完整结束，已保留原业务版本。');
+              throw new Error(
+                preparedQuestion
+                  ? '故事问答未完整结束，请重试。'
+                  : '审阅回合未完整结束，已保留原业务版本。',
+              );
           }
           if (turn.reviewWriteRejected)
             throw new Error('审阅写入未通过授权校验，已保留原业务版本。');
@@ -769,6 +792,16 @@ export const createAgentRuntime = ({
             );
             pendingRewrite = result?.rewrite;
             if (result) return { reviewProposal: result.proposal };
+          }
+          if (
+            preparedQuestion &&
+            turn.discussion?.blockCount === 1 &&
+            storyQuestion.revision === model.snapshot()?.revision
+          ) {
+            const storyAnswerSource = preparedQuestion.finish(
+              turn.discussion.lastMessage,
+            );
+            if (storyAnswerSource) return { storyAnswerSource };
           }
           if (review?.kind === 'dispute' && before && staged) {
             const proofOutcome = disputeResult(before.document, staged, review);

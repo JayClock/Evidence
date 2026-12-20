@@ -1,10 +1,17 @@
 import { z } from 'zod';
 import { CanvasSelectionSchema } from '@evidence/protocol/agent';
-import type { AgentTurnFocus, ReviewProposal } from '@evidence/protocol/agent';
+import type {
+  AgentTurnFocus,
+  ReviewProposal,
+  StoryAnswerSource,
+} from '@evidence/protocol/agent';
 export {
   AgentTurnFocusSchema,
   WhatIfFocusSchema,
   ReviewProposalSchema,
+  StoryAnswerSourceSchema,
+  type StoryAnswerSource,
+  type StoryQuestion,
   type ReviewProposal,
   type ReviewDiscussion,
   type ReviewExecution,
@@ -76,6 +83,7 @@ export type AgentActionResult =
 export type AgentPromptResult = AgentActionResult & {
   events?: readonly AgentStreamEvent[];
   reviewProposal?: ReviewProposal;
+  storyAnswerSource?: StoryAnswerSource;
   proofOutcome?: 'unchanged' | 'incomplete' | 'ready';
   checkpointId?: string;
 };

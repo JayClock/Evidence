@@ -1,3 +1,8 @@
+import {
+  StoryAnswerSourceSchema,
+  type StoryQuestion,
+} from '@evidence/desktop-contracts/agentIpc';
+import { equalJsonData } from '@evidence/schema';
 import type {
   EvidenceAgentApi,
   AgentPromptResult,
@@ -33,6 +38,7 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
         usage?: AgentStreamEvent;
         revision?: number;
         discussion?: ReviewDiscussion;
+        storyQuestion?: StoryQuestion;
         original?: string;
         resolve: (value: AgentPromptResult) => void;
       }
@@ -98,8 +104,20 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
           ? candidate
           : undefined;
       const { proofOutcome, checkpointId } = data;
+      const parsed = StoryAnswerSourceSchema.safeParse(data.storyAnswerSource);
+      const storyAnswerSource =
+        parsed.success &&
+        turn.storyQuestion &&
+        parsed.data.revision === message.revision &&
+        current.revision <= parsed.data.revision &&
+        parsed.data.revision === turn.storyQuestion.revision &&
+        parsed.data.flowId === turn.storyQuestion.flowId &&
+        equalJsonData(parsed.data.origin, turn.storyQuestion.origin)
+          ? parsed.data
+          : undefined;
       settle({
         success: true,
+        ...(storyAnswerSource && { storyAnswerSource }),
         ...(proposal && { reviewProposal: proposal }),
         ...((proofOutcome === 'unchanged' ||
           proofOutcome === 'incomplete' ||
@@ -149,6 +167,8 @@ export function agentClient(bridge: ReturnType<typeof workspaceBridge>) {
           id: taskId,
           revision,
           discussion,
+          storyQuestion:
+            focus?.kind === 'canvas' ? focus.storyQuestion : undefined,
           original: discussion ? text.trim() : undefined,
           resolve,
         };

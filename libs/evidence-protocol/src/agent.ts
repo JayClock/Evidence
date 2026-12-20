@@ -93,10 +93,28 @@ const storyReviewFocus = z.strictObject({
     .readonly(),
 }) satisfies z.ZodType<StoryReviewFocus>;
 
+const storyReceiptRef = z.strictObject({
+  sequence: z.int().positive(),
+  storyId: DomainIdSchema,
+  stepId: StoryStepIdSchema,
+  fieldName: z.string().min(1).max(256).optional(),
+});
+const storyQuestion = z.strictObject({
+  flowId: DomainIdSchema,
+  origin: storyReceiptRef,
+  revision: z.int().nonnegative(),
+});
+export type StoryQuestion = z.infer<typeof storyQuestion>;
+export const StoryAnswerSourceSchema = storyQuestion.extend({
+  source: storyReceiptRef,
+});
+export type StoryAnswerSource = z.infer<typeof StoryAnswerSourceSchema>;
+
 export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
   z
     .object({
       kind: z.literal('canvas'),
+      storyQuestion: storyQuestion.optional(),
       storyReviewFocus: storyReviewFocus.optional(),
       reviewRequest: StoryReviewRequestSchema.optional(),
       reviewDiscussion: ReviewDiscussionSchema.optional(),
@@ -107,6 +125,13 @@ export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
     .strict()
     .refine(
       (focus) =>
+        (!focus.storyQuestion ||
+          (focus.readOnly === true &&
+            !focus.reviewDiscussion &&
+            !focus.reviewExecution &&
+            !focus.reviewRequest &&
+            !focus.storyReviewFocus &&
+            !focus.rehearsal)) &&
         (!focus.reviewDiscussion ||
           (focus.readOnly === true &&
             !focus.reviewRequest &&
