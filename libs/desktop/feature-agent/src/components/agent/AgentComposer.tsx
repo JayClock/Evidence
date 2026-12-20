@@ -92,7 +92,7 @@ export type ScopedComposerDrafts = ReadonlyMap<
 
 interface AgentComposerProps
   extends AgentThreadOptions,
-    Omit<EvidenceAgentThreadProps, 'conversation'> {
+    Omit<EvidenceAgentThreadProps, 'conversation' | 'renderQuestionAction'> {
   commandBarRef: RefObject<HTMLDivElement | null>;
   renderDock: (
     id: string,
@@ -328,35 +328,30 @@ function ScopedAgentComposer(
                 `${panelId}-body`,
                 <EvidenceAgentThread
                   conversation={agent}
-                  renderAssistantMessageFooter={(id) => {
+                  renderAssistantMessageFooter={
+                    props.renderAssistantMessageFooter
+                  }
+                  renderQuestionAction={(id) => {
                     const question = questions.get(id + ':user');
+                    if (!question) return null;
                     return (
-                      <>
-                        {props.renderAssistantMessageFooter?.(id)}
-                        {question && (
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="ghost"
-                            disabled={agent.running || modelActionsBlocked}
-                            onClick={() => {
-                              const draft = aui.composer().getState().text;
-                              if (
-                                draft.trim() &&
-                                draft !== question &&
-                                !savedDraft
-                              )
-                                setSaved((previous) =>
-                                  new Map(previous).set(scope, draft),
-                                );
-                              replaceQuestion(question);
-                            }}
-                          >
-                            <Pencil aria-hidden />
-                            编辑问题
-                          </Button>
-                        )}
-                      </>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        disabled={agent.running || modelActionsBlocked}
+                        onClick={() => {
+                          const draft = aui.composer().getState().text;
+                          if (draft.trim() && draft !== question && !savedDraft)
+                            setSaved((previous) =>
+                              new Map(previous).set(scope, draft),
+                            );
+                          replaceQuestion(question);
+                        }}
+                      >
+                        <Pencil className="size-3.5" aria-hidden />
+                        编辑问题
+                      </Button>
                     );
                   }}
                   engineeringLens={engineeringLens}

@@ -45,6 +45,7 @@ export interface EvidenceAgentThreadProps {
   >;
 
   renderAssistantMessageFooter?: ThreadComponents['renderAssistantMessageFooter'];
+  renderQuestionAction?: ThreadComponents['renderAssistantActionBarExtra'];
   canLocateMessage?: (messageId: string) => boolean;
   onLocateMessage?: (messageId: string) => void;
   resolveFocusLabel?: (focus: AgentTurnFocus) => string;
@@ -59,6 +60,7 @@ export interface EvidenceAgentThreadProps {
 export const EvidenceAgentThread = ({
   conversation,
   renderAssistantMessageFooter,
+  renderQuestionAction,
 
   canLocateMessage,
   onLocateMessage,
@@ -84,18 +86,24 @@ export const EvidenceAgentThread = ({
       ToolCard: EvidenceToolCard,
       summarizeToolGroup: summarizeEvidenceToolGroup,
       toolResultNeedsAttention,
-      renderAssistantActionBarExtra: (messageId) =>
-        onLocateMessage && canLocateMessage?.(messageId) ? (
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            onClick={() => onLocateMessage(messageId)}
-          >
-            <Crosshair aria-hidden="true" className="size-3.5" />
-            定位变更
-          </Button>
-        ) : null,
+      renderAssistantActionBarExtra: (messageId) => {
+        const edit = renderQuestionAction?.(messageId);
+        if (!onLocateMessage || !canLocateMessage?.(messageId)) return edit;
+        return (
+          <>
+            {edit}
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              onClick={() => onLocateMessage(messageId)}
+            >
+              <Crosshair aria-hidden="true" className="size-3.5" />
+              定位变更
+            </Button>
+          </>
+        );
+      },
       renderUserMessageHeader: (messageId) => {
         const focus = focusByMessageId.get(messageId);
         if (!focus) return null;
@@ -138,6 +146,7 @@ export const EvidenceAgentThread = ({
     }),
     [
       renderAssistantMessageFooter,
+      renderQuestionAction,
       canLocateMessage,
       onLocateMessage,
 
