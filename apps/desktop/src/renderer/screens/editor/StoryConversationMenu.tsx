@@ -19,12 +19,14 @@ export function StoryConversationMenu({
   trigger,
   rows,
   currentScope,
+  status,
   onSelect,
 }: {
   label: string;
   trigger: ReactNode;
   rows: readonly ConversationMenuRow[];
   currentScope?: string;
+  status?: string;
   onSelect: (scope: string) => void;
 }) {
   const selected = useRef<string>(undefined);
@@ -47,6 +49,9 @@ export function StoryConversationMenu({
         <DropdownMenuLabel>{label}</DropdownMenuLabel>
         {!rows.length && (
           <DropdownMenuLabel>还没有对话或草稿。</DropdownMenuLabel>
+        )}
+        {status && (
+          <DropdownMenuLabel role="status">{status}</DropdownMenuLabel>
         )}
         {rows.map(({ scope, label, summary }) => (
           <DropdownMenuItem

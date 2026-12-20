@@ -322,8 +322,10 @@ export const EditorAiComposer = ({
       settings={
         <>
           {review.subject && (
-            <div className="w-full space-y-1 text-xs">
-              <p className="font-medium">{label}</p>
+            <div className="w-full min-w-0 space-y-1 wrap-anywhere text-xs">
+              {!storyConversation.context && (
+                <p className="font-medium">{label}</p>
+              )}
               <p className="text-muted-foreground">
                 关闭工作区会丢弃本次讨论的原话和未发草稿。
               </p>
@@ -397,7 +399,7 @@ export const EditorAiComposer = ({
           }
           context={
             storyConversation.context && (
-              <div className="shrink-0 border-b border-border px-2 py-1">
+              <div className="min-w-0 shrink-0 border-b border-border px-2 py-1">
                 <StoryConversationMenu
                   label="选择讨论对象"
                   trigger={
@@ -408,15 +410,16 @@ export const EditorAiComposer = ({
                       aria-label="选择讨论对象"
                       aria-describedby={contextId}
                       title={storyConversation.context}
-                      className="w-full justify-between"
+                      className="w-full min-w-0 justify-between"
                     >
                       <span id={contextId} className="min-w-0 truncate">
                         {storyConversation.context}
                       </span>
-                      <ChevronDown aria-hidden />
+                      <ChevronDown aria-hidden className="shrink-0" />
                     </Button>
                   }
                   rows={storyConversation.choices}
+                  status={storyConversation.fieldNotice}
                   currentScope={storyConversation.currentScope}
                   onSelect={storyConversation.selectChoice}
                 />

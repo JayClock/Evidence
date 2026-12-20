@@ -113,7 +113,7 @@ export function CanvasConversationDock({
             <Bot aria-hidden className="size-4 text-primary" />
             画布 AI 对话
           </h2>
-          {focusLabel ? (
+          {context ? null : focusLabel ? (
             <Badge
               variant={whatIf ? 'warning' : 'info'}
               className="min-w-0 shrink"

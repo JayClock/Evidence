@@ -55,7 +55,14 @@ export function useStoryConversation({
       ({ sequence, origin }) =>
         sequence === activeFlowStep && (flow.journey || origin === 'local'),
     );
-  const scene = playback.story.scene;
+  const { scene, loading, stale } = playback.story;
+  const fieldsReady =
+    scene &&
+    step &&
+    !stale &&
+    scene.storyId === step.storyId &&
+    scene.stepId === step.stepId &&
+    scene.stepIndex === step.sequence;
   const reviewIndex = useMemo(
     () =>
       state.document.assumptions?.length
@@ -109,13 +116,7 @@ export function useStoryConversation({
         },
       });
     }
-    if (
-      scene &&
-      !playback.story.stale &&
-      scene.storyId === step.storyId &&
-      scene.stepId === step.stepId &&
-      scene.stepIndex === step.sequence
-    ) {
+    if (fieldsReady) {
       const { submittedFields, systemFields } = scene.documentCard;
       const fields = new Map(
         [...submittedFields, ...systemFields].map(({ name, label }) => [
@@ -286,6 +287,12 @@ export function useStoryConversation({
     context:
       (current && titleOf(current)) ||
       (receipt && [titleOf(receipt), otherLabel].join(' / ')),
+    fieldNotice:
+      receipt && !fieldsReady
+        ? loading
+          ? '正在加载字段选项…'
+          : '暂无法读取本步字段选项。'
+        : undefined,
     choices: choices.map((target) => ({
       scope: scopeOf(target),
       label: target.label,
