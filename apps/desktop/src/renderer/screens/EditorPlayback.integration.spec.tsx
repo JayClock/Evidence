@@ -729,6 +729,19 @@ describe('Editor playback', () => {
     await readyCanvas();
     expect(screen.getByText('暂无业务流')).toBeVisible();
     expect(api.story.load).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    const palette = within(
+      await screen.findByRole('dialog', { name: '快速命令' }),
+    );
+    for (const name of ['故事工具', '修改意见', '假设违约或超时'])
+      expect(palette.getByRole('option', { name })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    expect(
+      palette.getByRole('option', { name: '待确认收件箱 · 口径与争议' }),
+    ).toHaveAttribute('aria-disabled', 'false');
   });
 
   it('walks a structure with no authored story and simulates a missing confirmation without writing', async () => {

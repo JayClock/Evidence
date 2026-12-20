@@ -2,6 +2,7 @@ import {
   Activity,
   GitBranch,
   Inbox,
+  ListFilter,
   MessageSquare,
   Network,
   Redo2,
@@ -90,6 +91,8 @@ export interface CommandHandlers {
   openChainDebug?: () => void;
   openTriageInbox?: () => void;
   openComments?: () => void;
+  openWhatIf?: () => void;
+  openStoryTools?: () => void;
   openNextTriage?: () => void;
   toggleCanvasLens: () => void;
   toggleSidebar: () => void;
@@ -199,6 +202,40 @@ export const buildCommands = (
       perform: () => handlers.openComments?.(),
     },
     {
+      id: 'story.what-if',
+      title: '假设违约或超时',
+      category: 'view',
+      icon: GitBranch,
+      keywords: ['what if', '如果违约或超时', '异常推演'],
+      disabled: !handlers.openWhatIf,
+      perform: () => handlers.openWhatIf?.(),
+    },
+    {
+      id: 'story.tools',
+      title: '故事工具',
+      category: 'view',
+      icon: ListFilter,
+      keywords: ['story tools'],
+      disabled: !handlers.openStoryTools,
+      perform: () => handlers.openStoryTools?.(),
+    },
+    {
+      id: 'view.compare',
+      title: '对比故事变化点',
+      category: 'view',
+      keywords: ['compare', '双例同屏对照', '双例对照', '对比变化点'],
+      disabled: !handlers.openComparison,
+      perform: () => handlers.openComparison?.(),
+    },
+    {
+      id: 'view.lifecycle',
+      title: '查看当前领域生命周期',
+      category: 'view',
+      keywords: ['lifecycle', '聚合生命周期', '领域边界'],
+      disabled: !handlers.openLifecycle,
+      perform: () => handlers.openLifecycle?.(),
+    },
+    {
       id: 'triage.next',
       title: '处理下一项待确认（假设 / 争议）',
       category: 'view',
@@ -266,25 +303,12 @@ export const buildCommands = (
           'view',
         ],
         [
-          'view.compare',
-          '对比故事变化点',
-          undefined,
-          handlers.openComparison,
-          'view',
-        ],
-        [
-          'view.lifecycle',
-          '查看当前领域生命周期',
-          undefined,
-          handlers.openLifecycle,
-          'view',
-        ],
-        [
           'view.shortcuts',
           '查看工作台快捷键',
           undefined,
           handlers.showShortcuts,
           'view',
+          ['键盘快捷键'],
         ],
         [
           'view.settings',
@@ -294,8 +318,8 @@ export const buildCommands = (
           'agent',
         ],
       ] as const
-    ).flatMap(([id, title, shortcut, perform, category]) =>
-      perform ? [{ id, title, shortcut, perform, category }] : [],
+    ).flatMap(([id, title, shortcut, perform, category, keywords]) =>
+      perform ? [{ id, title, shortcut, perform, category, keywords }] : [],
     ),
   ];
 };

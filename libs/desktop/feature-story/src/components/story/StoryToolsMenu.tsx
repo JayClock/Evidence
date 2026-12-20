@@ -24,21 +24,33 @@ export function StoryToolsMenu({
   stepLabel,
   evidence,
   actions,
-  onOpen,
+  open,
+  disabled,
+  onOpenChange,
+  restoreFocus,
 }: {
   flowTitle: string;
   stepLabel?: string;
   evidence?: string;
   actions: readonly StoryToolAction[];
-  onOpen: () => void;
+  open: boolean;
+  disabled: boolean;
+  onOpenChange: (open: boolean) => void;
+  restoreFocus: () => void;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const next = useRef<(() => void) | null>(null);
   return (
-    <DropdownMenu onOpenChange={(open) => open && onOpen()}>
+    <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
-        <Button ref={trigger} size="xs" variant="ghost" data-story-tools="">
+        <Button
+          ref={trigger}
+          size="xs"
+          variant="ghost"
+          disabled={disabled}
+          data-story-tools=""
+        >
           <ListFilter aria-hidden="true" data-icon="inline-start" />
           故事工具
         </Button>
@@ -48,7 +60,13 @@ export function StoryToolsMenu({
         className="max-h-(--radix-dropdown-menu-content-available-height) w-64 max-w-(--radix-dropdown-menu-content-available-width) overflow-y-auto"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          trigger.current?.focus({ preventScroll: true });
+          if (
+            trigger.current?.isConnected &&
+            !trigger.current.disabled &&
+            !trigger.current.closest('[hidden], [inert]')
+          )
+            trigger.current.focus({ preventScroll: true });
+          else if (document.activeElement === document.body) restoreFocus();
           const action = next.current;
           next.current = null;
           action?.();

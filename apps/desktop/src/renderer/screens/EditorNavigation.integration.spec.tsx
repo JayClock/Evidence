@@ -104,7 +104,79 @@ describe('EditorScreen stage navigation', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('T2 locates the request from the receipt and stages a contextual draft without sending', async () => {
+  it('pauses rehearsal when quick commands hand off to story tools and cancels back to the story', async () => {
+    readyProject(createDesktopStoryFixture());
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const play = await screen.findByRole('button', { name: '开始演练' });
+    await waitFor(() => expect(play).toBeEnabled());
+    fireEvent.click(play);
+    expect(screen.getByRole('button', { name: '暂停演练' })).toBeEnabled();
+
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    const input = await screen.findByLabelText('搜索命令或业务对象');
+    fireEvent.change(input, { target: { value: '故事工具' } });
+    await screen.findByRole('option', { name: '故事工具' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    const menu = await screen.findByRole('menu');
+    expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
+    await waitFor(() =>
+      expect(menu).toContainElement(document.activeElement as HTMLElement),
+    );
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '故事工具' })).toHaveFocus(),
+    );
+    expect(menu).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '开始演练' })).toBeEnabled();
+  });
+
+  it.each([
+    ['双例同屏对照', '对比故事变化点', '双例同屏对照'],
+    ['聚合生命周期', '查看当前领域生命周期', '领域生命周期'],
+  ])(
+    'finds %s and disables story commands while viewing it',
+    async (query, command, region) => {
+      readyProject(createDesktopStoryFixture());
+      render(<EditorScreen rootPath="/models/procurement" />);
+      await readyCanvas();
+      await screen.findByRole('button', { name: '故事工具' });
+      const trigger = screen.getByRole('button', { name: '打开快速命令' });
+      trigger.focus();
+      fireEvent.click(trigger);
+      const input = await screen.findByLabelText('搜索命令或业务对象');
+      fireEvent.change(input, { target: { value: query } });
+      fireEvent.click(await screen.findByRole('option', { name: command }));
+      const view = await screen.findByRole('region', { name: region });
+      await waitFor(() =>
+        expect(view).toContainElement(document.activeElement as HTMLElement),
+      );
+
+      trigger.focus();
+      fireEvent.click(trigger);
+      const palette = await screen.findByRole('dialog', { name: '快速命令' });
+      for (const name of ['故事工具', '修改意见', '假设违约或超时', command]) {
+        expect(within(palette).getByRole('option', { name })).toHaveAttribute(
+          'aria-disabled',
+          'true',
+        );
+      }
+      const search = within(palette).getByLabelText('搜索命令或业务对象');
+      fireEvent.change(search, { target: { value: '故事工具' } });
+      fireEvent.keyDown(search, { key: 'Enter' });
+      expect(palette).toBeVisible();
+      expect(screen.queryByRole('menu')).toBeNull();
+      fireEvent.keyDown(search, { key: 'Escape' });
+      fireEvent.keyDown(search, { key: 'Escape' });
+      await waitFor(() => expect(trigger).toHaveFocus());
+      fireEvent.click(
+        within(view).getByRole('button', { name: /返回全景履约故事/ }),
+      );
+      await waitFor(() => expect(trigger).toHaveFocus());
+    },
+  );
+
+  it('T2 locates the request from the receipt through quick commands and stages a contextual draft without sending', async () => {
     const model = createDesktopStoryFixture();
     const api = readyProject(model);
     const simulate = vi.spyOn(api.story, 'simulate');
@@ -115,10 +187,18 @@ describe('EditorScreen stage navigation', () => {
     fireEvent.click(
       await stage.findByRole('button', { name: /^采购方确认《交付确认》$/ }),
     );
-    fireEvent.click(
-      await stage.findByRole('button', { name: '如果违约或超时' }),
-    );
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    const commandInput = await screen.findByLabelText('搜索命令或业务对象');
+    fireEvent.change(commandInput, { target: { value: '假设违约或超时' } });
+    fireEvent.keyDown(commandInput, { key: 'Enter' });
     const trial = await stage.findByRole('region', { name: '如果违约或超时' });
+    await waitFor(() =>
+      expect(
+        stage.getByRole('button', { name: '如果违约或超时' }),
+      ).toHaveFocus(),
+    );
+    expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
+    expect(simulate).not.toHaveBeenCalled();
     expect(stage.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付请求',
     );

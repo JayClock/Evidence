@@ -21,6 +21,8 @@ interface WorkspaceCommandPorts {
   openDeliveryArtifact: (tab: DeliveryTab) => void;
   openTriageInbox: () => void;
   openComments?: () => void;
+  openWhatIf?: () => void;
+  openStoryTools?: () => void;
   openNextTriage?: () => void;
   openChainDebug?: () => void;
   searchFlows: () => void;
@@ -43,6 +45,8 @@ export const useWorkspaceCommands = (
     openDeliveryArtifact,
     openTriageInbox,
     openComments,
+    openWhatIf,
+    openStoryTools,
     openNextTriage,
     openChainDebug,
     searchFlows,
@@ -117,6 +121,8 @@ export const useWorkspaceCommands = (
       openChainDebug,
       openTriageInbox,
       openComments,
+      openWhatIf,
+      openStoryTools,
       openNextTriage,
       toggleCanvasLens,
       toggleSidebar,
@@ -136,6 +142,8 @@ export const useWorkspaceCommands = (
       openChainDebug,
       openTriageInbox,
       openComments,
+      openWhatIf,
+      openStoryTools,
       openNextTriage,
       focusComposer,
       showDelivery,

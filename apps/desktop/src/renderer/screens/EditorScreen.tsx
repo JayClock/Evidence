@@ -180,6 +180,7 @@ const EditorWorkspace = ({
   const reviewComments = useStoryReviewComments();
   const [commentListOpen, setCommentListOpen] = useState(false);
   const [storyToolsOpenCount, setStoryToolsOpenCount] = useState(0);
+  const [storyToolsOwner, setStoryToolsOwner] = useState<string>();
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
   const [deliveryTarget, setDeliveryTarget] = useState<{
     storyId?: string;
@@ -883,14 +884,16 @@ const EditorWorkspace = ({
   }>();
   const getStoryScroll = () =>
     workspaceRef.current?.querySelector<HTMLElement>('[data-story-scroll]');
+  const inStoryStage = surfaces.stageView.kind === 'story';
+  const readingStory = inStoryStage && !!activeStory;
   const openComparison =
-    selectedFlowId && activeStory?.source === 'authored'
+    readingStory && !activeOverlay && activeStory.source === 'authored'
       ? () => {
           story.resetSceneTrial();
           setComparisonReturn(undefined);
           comparisonOrigin.current = {
             location: {
-              flowId: selectedFlowId,
+              flowId: activeStory.flowId,
               stepKey: activeStory.steps.find(
                 ({ sequence }) => sequence === surfaces.activeFlowStep,
               )?.ref,
@@ -904,7 +907,7 @@ const EditorWorkspace = ({
             lens: surfaces.canvasLens,
             scroll: getStoryScroll()?.scrollTop ?? 0,
           };
-          surfaces.openVariationComparison(selectedFlowId);
+          surfaces.openVariationComparison(activeStory.flowId);
         }
       : undefined;
   const [comparisonScroll, setComparisonScroll] = useState<{
@@ -977,9 +980,21 @@ const EditorWorkspace = ({
         )
       : [];
   const lifecycleContext = stepContext ?? activeStory?.primaryContextRef;
-  const canOpenLifecycle =
-    !!lifecycleContext &&
-    isContextEntity(state.graph.getEntity(lifecycleContext));
+  const availableLifecycleContext =
+    readingStory &&
+    lifecycleContext &&
+    isContextEntity(state.graph.getEntity(lifecycleContext))
+      ? lifecycleContext
+      : selectedContext &&
+          state.document.domainStories?.some(
+            ({ contextRef }) => contextRef === selectedContext,
+          )
+        ? selectedContext
+        : undefined;
+  const openLifecycle =
+    inStoryStage && !activeOverlay && availableLifecycleContext
+      ? () => surfaces.openDomain(availableLifecycleContext)
+      : undefined;
   const stepRouteId = currentAnalysis?.storyFlows
     .find(({ storyId }) => storyId === selectedFlowId)
     ?.steps.find(({ ref }) => ref === story.step?.ref)?.routeId;
@@ -1053,15 +1068,42 @@ const EditorWorkspace = ({
           ({ flowId }) => flowId === diagnosticFocus.flowId,
         )?.flowTitle
       : undefined);
-  const readingStory = surfaces.stageView.kind === 'story' && !!activeStory;
-  const openComments =
+  const liveStoryProjection =
     readingStory &&
-    story.projection?.flowId === selectedFlowId &&
-    story.projection?.source === 'authored' &&
+    !externalConflict &&
     !story.stale &&
-    !story.loading
+    !story.loading &&
+    story.projection?.flowId === selectedFlowId
+      ? story.projection
+      : undefined;
+  const openComments =
+    !activeOverlay && liveStoryProjection?.source === 'authored'
       ? () => setCommentListOpen(true)
       : undefined;
+  const openWhatIf =
+    liveStoryProjection && story.step && story.scene && !layout.companionOverlay
+      ? () => {
+          showLocatedStory();
+          surfaces.openWhatIf();
+        }
+      : undefined;
+  const storyToolsFlowId =
+    readingStory && !activeOverlay ? activeStory.flowId : undefined;
+  const openStoryTools = storyToolsFlowId
+    ? () => {
+        setStoryToolsOwner(storyToolsFlowId);
+        setStoryToolsOpenCount((count) => count + 1);
+      }
+    : undefined;
+  const storyToolsOpen =
+    !!storyToolsFlowId && storyToolsOwner === storyToolsFlowId;
+  useLayoutEffect(() => {
+    if (!storyToolsOpen && storyToolsOwner) setStoryToolsOwner(undefined);
+  }, [storyToolsOpen, storyToolsOwner]);
+  const focusCommandTrigger = () =>
+    workspaceRef.current
+      ?.querySelector<HTMLElement>('[data-workbench-trigger="commands"]')
+      ?.focus({ preventScroll: true });
   const openNextTriage = nextInInbox
     ? () => openTriageItem(nextInInbox)
     : undefined;
@@ -1094,6 +1136,8 @@ const EditorWorkspace = ({
       openDeliveryArtifact,
       openTriageInbox,
       openComments,
+      openWhatIf,
+      openStoryTools,
       openNextTriage,
       openChainDebug: externalConflict ? undefined : openChainDebug,
       searchFlows: () => {
@@ -1101,15 +1145,7 @@ const EditorWorkspace = ({
         setSearchRequest((request) => request + 1);
       },
       openComparison,
-      openLifecycle:
-        selectedContext &&
-        state.document.domainStories?.some(
-          ({ contextRef }) => contextRef === selectedContext,
-        )
-          ? () => surfaces.openDomain(selectedContext)
-          : canOpenLifecycle
-            ? () => surfaces.openDomain(lifecycleContext)
-            : undefined,
+      openLifecycle,
     },
   );
   const stageRepair = (items: readonly HealthFinding[], bulk = false) => {
@@ -1366,14 +1402,7 @@ ${intent.prompt}`,
               domainStories={state.document.domainStories}
               readStories={state.document.readStories}
               onOpenReadStory={openReadStory}
-              onOpenWhatIf={
-                story.projection && !externalConflict && !story.stale
-                  ? () => {
-                      showLocatedStory();
-                      surfaces.openWhatIf();
-                    }
-                  : undefined
-              }
+              onOpenWhatIf={openWhatIf}
               searchIndex={storySearchIndex}
               detailsLoading={delivery.loading || delivery.stale}
               onOpenSearchResult={(result) =>
@@ -1793,7 +1822,7 @@ ${intent.prompt}`,
               openDomain={surfaces.openDomain}
               domainOpen={!!domain}
               focusWhatIf={surfaces.focusWhatIf}
-              openWhatIf={surfaces.openWhatIf}
+              openWhatIf={openWhatIf}
               clearWhatIfFocus={surfaces.clearWhatIfFocus}
               aiConfigured={ai?.aiConfigured}
               onConfigureAi={ai?.openSettings}
@@ -1898,9 +1927,13 @@ ${intent.prompt}`,
                         `第 ${story.scene.localStepIndex ?? story.scene.stepIndex} 步`
                       }
                       evidence={story.scene?.activity.workObject.entityLabel}
-                      onOpen={() =>
-                        setStoryToolsOpenCount((count) => count + 1)
-                      }
+                      open={storyToolsOpen}
+                      disabled={!openStoryTools}
+                      onOpenChange={(open) => {
+                        if (open) openStoryTools?.();
+                        else setStoryToolsOwner(undefined);
+                      }}
+                      restoreFocus={focusCommandTrigger}
                       actions={[
                         ...(story.scene &&
                         story.projection?.source === 'authored'
@@ -1937,12 +1970,10 @@ ${intent.prompt}`,
                         {
                           label: '聚合生命周期',
                           icon: Activity,
-                          unavailable: canOpenLifecycle
+                          unavailable: openLifecycle
                             ? undefined
                             : '当前故事没有可追溯的领域关联。',
-                          run: () =>
-                            lifecycleContext &&
-                            surfaces.openDomain(lifecycleContext),
+                          run: () => openLifecycle?.(),
                         },
                         {
                           label: '交付诊断',
@@ -2615,11 +2646,7 @@ ${intent.prompt}`,
           revealOnGraph(id);
           setAnnouncement(`已定位「${target.label}」`);
         }}
-        restoreFocus={() => {
-          workspaceRef.current
-            ?.querySelector<HTMLElement>('[data-workbench-trigger="commands"]')
-            ?.focus({ preventScroll: true });
-        }}
+        restoreFocus={focusCommandTrigger}
       />
       {shortcutsOpen && (
         <WorkbenchShortcutHelp onClose={() => setShortcutsOpen(false)} />
