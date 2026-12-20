@@ -411,20 +411,18 @@ export function VariationComparisonView({
       </div>
       <footer className="sticky bottom-0 z-10 flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-3 py-2 @min-[480px]:min-h-14 @min-[480px]:px-5">
         <div className="flex flex-wrap gap-2">
-          {examples.length === 0 && (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() =>
-                onDraft(
-                  '请起草可对照的第二例，明确改变的输入及其与主例共用的履约事实。',
-                )
-              }
-            >
-              补写第二例
-            </Button>
-          )}
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              onDraft(
+                '请起草可对照的第二例，明确改变的输入及其与主例共用的履约事实。',
+              )
+            }
+          >
+            补写第二例
+          </Button>
           {(variantId || invalidCandidate) && (
             <Button size="sm" variant="outline" onClick={onBack}>
               暂不抽象

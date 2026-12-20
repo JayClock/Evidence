@@ -47,7 +47,7 @@ const originLabels = {
   referenced: '引用带入',
 };
 const sides = ['base', 'variant'] as const;
-const pairLayout = 'grid grid-cols-2';
+const pairLayout = 'grid grid-cols-1 @min-[480px]:grid-cols-2';
 
 function FieldValue({ field }: { field: DocumentCardField }) {
   return field.rawValue === null
@@ -103,7 +103,9 @@ function ComparisonField({
               )}
             </div>
             <div className="flex min-w-0 flex-col items-start @min-[480px]:items-end @min-[480px]:text-right">
-              <span className="sr-only">{titles[side]}</span>
+              <span className="text-muted-foreground @min-[480px]:sr-only">
+                {titles[side]}
+              </span>
               {!record ? (
                 <span className="text-muted-foreground">—</span>
               ) : record.status !== 'recorded' || !field ? (
@@ -326,17 +328,20 @@ export function VariationComparisonRow({
                             {item?.technicalName && ` · ${item.technicalName}`}
                           </p>
                         )}
-                        {scene.engineeringXRay?.rules.map(
-                          ({ id, label, description, expression }) => (
-                            <div key={id}>
-                              <p>
-                                {label}
-                                {description && ` · ${description}`}
-                              </p>
-                              {engineering && <code>{expression}</code>}
-                            </div>
-                          ),
-                        )}
+                        {(engineering || row.reasons.includes('rules')) &&
+                          scene.engineeringXRay?.rules.map(
+                            ({ id, label, description, expression }) => (
+                              <div key={id}>
+                                <p>
+                                  {label}
+                                  {description &&
+                                    label !== description &&
+                                    ' · ' + description}
+                                </p>
+                                {engineering && <code>{expression}</code>}
+                              </div>
+                            ),
+                          )}
                         {!item?.target && (
                           <p className="text-muted-foreground">
                             步骤已无法定位
