@@ -347,8 +347,7 @@ describe('EditorScreen stage navigation', () => {
     const quotedRow = await comparison.findByRole('button', {
       name: /单侧步骤.*商品订单合同.*经询价报价签约/,
     });
-    if (quotedRow.getAttribute('aria-expanded') === 'false')
-      fireEvent.click(quotedRow);
+    expect(quotedRow).toHaveAttribute('aria-expanded', 'true');
     expect(await field('经询价报价签约', '订购数量')).toHaveTextContent('12');
     expect(await field('直接签约', '每件单价')).toHaveTextContent('15.00');
     const price = await field('经询价报价签约', '每件单价');

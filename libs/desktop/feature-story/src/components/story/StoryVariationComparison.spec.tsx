@@ -205,7 +205,12 @@ it('restores filters, expansion, local engineering, row offset and the exact vis
   const quotedStep = row.getByRole('button', {
     name: /单侧步骤.*采购协议.*报价签约/,
   });
+  expect(quotedStep).toHaveAttribute('aria-expanded', 'true');
+  fireEvent.click(quotedStep);
   expect(quotedStep).toHaveAttribute('aria-expanded', 'false');
+  expect(
+    within(rows[0]!).getByRole('button', { name: /单侧步骤/ }),
+  ).toHaveAttribute('aria-expanded', 'true');
   fireEvent.click(quotedStep);
   expect(row.getByText('amount > 0')).toBeVisible();
   fireEvent.click(row.getByRole('button', { name: /系统字段/ }));

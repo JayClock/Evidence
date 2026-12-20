@@ -1,4 +1,5 @@
 import {
+  receiptCalculation,
   storyProjectionStepKey,
   type DocumentCardField,
   type FlowScenarioTrace,
@@ -92,6 +93,7 @@ export interface VariationComparisonField {
 
 interface ComparedStep {
   readonly scene: StoryScene;
+  readonly calculation?: string;
   readonly stepRef: string;
   readonly target?: StepTarget;
   readonly route?: Route;
@@ -240,9 +242,26 @@ export function projectVariationComparison({
       ...scene.documentCard.submittedFields,
       ...scene.documentCard.systemFields,
     ];
+    const derived = scene.documentCard.systemFields.find(
+      ({ origin }) => origin === 'derived',
+    );
+    const ruleRef =
+      derived &&
+      attributes.find(({ name }) => name === derived.name)?.derivedByRuleRef;
+    const calculation =
+      scene.documentCard.calculation ??
+      (step && derived && ruleRef
+        ? receiptCalculation(
+            document.rules.find(({ id }) => id === ruleRef),
+            step.entityId,
+            derived,
+            scene.documentCard.submittedFields,
+          )
+        : undefined);
     return {
       side: {
         scene,
+        ...(calculation && { calculation }),
         stepRef,
         target: step && { flowId: flow.flowId, stepRef },
         route: step && bound?.length === 1 ? bound[0]?.route : undefined,

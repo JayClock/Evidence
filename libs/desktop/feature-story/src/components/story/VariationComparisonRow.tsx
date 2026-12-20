@@ -59,12 +59,14 @@ function FieldValue({ field }: { field: DocumentCardField }) {
 
 function ComparisonField({
   pair,
+  independent,
   row,
   titles,
   engineering,
   onVisit,
 }: {
   pair: VariationComparisonField;
+  independent: boolean;
   row: Row;
   titles: Record<VariationComparisonSide, string>;
   engineering: boolean;
@@ -75,12 +77,13 @@ function ComparisonField({
       role="group"
       aria-label={pair.label}
       className={cn(
-        pairLayout,
+        !independent && pairLayout,
         'border-t border-border text-xs',
         pair.differences.length > 0 && 'bg-info-subtle',
       )}
     >
       {sides.map((side) => {
+        if (independent && !row[side]) return null;
         const record = pair[side];
         const field = record?.field;
         const showOrigin = engineering || pair.differences.includes('origin');
@@ -91,7 +94,7 @@ function ComparisonField({
           >
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-muted-foreground">
               <span aria-hidden="true">{pair.label}</span>
-              {side === 'base' && (
+              {(independent || side === 'base') && (
                 <>
                   {engineering && <code>{pair.name}</code>}
                   {pair.differences.map((kind) => (
@@ -168,6 +171,7 @@ export function VariationComparisonRow({
   row,
   titles,
   source,
+  independent,
   engineering,
   expanded,
   systemExpanded,
@@ -179,6 +183,7 @@ export function VariationComparisonRow({
   row: Row;
   titles: Record<VariationComparisonSide, string>;
   source: boolean;
+  independent: boolean;
   engineering: boolean;
   expanded: boolean;
   systemExpanded: boolean;
@@ -197,6 +202,7 @@ export function VariationComparisonRow({
     <ComparisonField
       key={pair.key}
       pair={pair}
+      independent={independent}
       row={row}
       titles={titles}
       engineering={engineering}
@@ -248,9 +254,10 @@ export function VariationComparisonRow({
                 ].join(' · ')}
               </p>
             )}
-            <div className={pairLayout}>
+            <div className={independent ? undefined : pairLayout}>
               {sides.map((side) => {
                 const item = row[side];
+                if (independent && !item) return null;
                 const scene = item?.scene;
                 return (
                   <div
@@ -259,6 +266,11 @@ export function VariationComparisonRow({
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                       <h3 className="font-semibold">{titles[side]}</h3>
+                      {independent && (
+                        <span className="text-muted-foreground">
+                          无对应步骤
+                        </span>
+                      )}
                       {item?.target && (
                         <Button
                           size="xs"
@@ -315,9 +327,9 @@ export function VariationComparisonRow({
                               ` · ${scene.expectation.deadlineNotice}`}
                           </p>
                         )}
-                        {scene.documentCard.calculation && (
-                          <p className="tabular-nums">
-                            {scene.documentCard.calculation}
+                        {item.calculation && (
+                          <p className="font-semibold tabular-nums">
+                            {item.calculation}
                           </p>
                         )}
                         {engineering && (

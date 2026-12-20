@@ -33,6 +33,33 @@ const rowElements = (viewport: HTMLElement) =>
 const toggleKey = (keys: readonly string[], key: string, add: boolean) =>
   add ? [...keys, key] : keys.filter((item) => item !== key);
 
+// A fork is the run between two aligned steps. Render its independent lists
+// in their own columns without inventing any matches between their items.
+function comparisonSections(rows: readonly Row[]) {
+  const sections: (
+    | { row: Row }
+    | { key: string; base: Row[]; variant: Row[] }
+  )[] = [];
+  let fork: Row[] = [];
+  const flush = () => {
+    const base = fork.filter((row) => row.base);
+    const variant = fork.filter((row) => row.variant);
+    if (base.length && variant.length)
+      sections.push({ key: fork[0].key, base, variant });
+    else for (const row of fork) sections.push({ row });
+    fork = [];
+  };
+  for (const row of rows) {
+    if (row.kind === 'variation_fork') fork.push(row);
+    else {
+      flush();
+      sections.push({ row });
+    }
+  }
+  flush();
+  return sections;
+}
+
 export function VariationComparisonView({
   baseStoryId,
   baseTitle,
@@ -99,15 +126,33 @@ export function VariationComparisonView({
     setRestoreMessage(undefined);
   }
 
-  const sourceKey = rows.find(
-    ({ base }) => base?.stepRef === originStepRef,
-  )?.key;
+  const sourceKey =
+    originStepRef &&
+    rows.find(({ base }) => base?.stepRef === originStepRef)?.key;
   const firstKey = sourceKey ?? rows[0]?.key;
-  const openRows = expanded.rows ?? (firstKey ? [firstKey] : []);
-  const visible =
-    filter === 'all'
-      ? rows
-      : rows.filter(({ classification }) => classification === filter);
+  const allSections = comparisonSections(rows);
+  const sections = allSections.filter(
+    (section) =>
+      filter === 'all' ||
+      ('row' in section ? section.row.classification : 'single') === filter,
+  );
+  const initial = allSections.find((section) =>
+    'row' in section
+      ? section.row.key === firstKey
+      : [...section.base, ...section.variant].some(
+          (row) => row.key === firstKey,
+        ),
+  );
+  const openRows =
+    expanded.rows ??
+    (initial && !('row' in initial)
+      ? [initial.base, initial.variant].map(
+          (column) =>
+            (column.find((row) => row.key === firstKey) ?? column[0]).key,
+        )
+      : firstKey
+        ? [firstKey]
+        : []);
   const ready = !!variantId && !loading && !error;
   const unverifiedCount = rows.filter(
     ({ classification }) => classification === 'unverified',
@@ -214,6 +259,33 @@ export function VariationComparisonView({
     )
       setVisitError(selected);
   };
+
+  const renderRow = (row: Row, independent = false) => (
+    <VariationComparisonRow
+      key={row.key}
+      row={row}
+      independent={independent}
+      titles={titles}
+      source={row.key === sourceKey}
+      engineering={localEngineering}
+      expanded={openRows.includes(row.key)}
+      systemExpanded={expanded.system.includes(row.key)}
+      visitError={visitError?.rowKey === row.key ? visitError : undefined}
+      onExpand={(open) =>
+        setExpanded((state) => ({
+          ...state,
+          rows: toggleKey(openRows, row.key, open),
+        }))
+      }
+      onExpandSystem={(open) =>
+        setExpanded((state) => ({
+          ...state,
+          system: toggleKey(state.system, row.key, open),
+        }))
+      }
+      onVisit={(side, fieldName) => visit(row, side, fieldName)}
+    />
+  );
 
   return (
     <section
@@ -369,32 +441,22 @@ export function VariationComparisonView({
             <EmptyTitle>暂无可对照的第二例</EmptyTitle>
           </Empty>
         )}
-        {visible.map((row) => (
-          <VariationComparisonRow
-            key={row.key}
-            row={row}
-            titles={titles}
-            source={row.key === sourceKey}
-            engineering={localEngineering}
-            expanded={openRows.includes(row.key)}
-            systemExpanded={expanded.system.includes(row.key)}
-            visitError={visitError?.rowKey === row.key ? visitError : undefined}
-            onExpand={(open) =>
-              setExpanded((state) => ({
-                ...state,
-                rows: toggleKey(openRows, row.key, open),
-              }))
-            }
-            onExpandSystem={(open) =>
-              setExpanded((state) => ({
-                ...state,
-                system: toggleKey(state.system, row.key, open),
-              }))
-            }
-            onVisit={(side, fieldName) => visit(row, side, fieldName)}
-          />
-        ))}
-        {ready && visible.length === 0 && (
+        {sections.map((section) => {
+          if ('row' in section) return renderRow(section.row);
+          return (
+            <div
+              key={section.key}
+              className="grid grid-cols-1 gap-2 @min-[640px]:grid-cols-2"
+            >
+              {[section.base, section.variant].map((column) => (
+                <div key={column[0].key} className="min-w-0 space-y-2">
+                  {column.map((row) => renderRow(row, true))}
+                </div>
+              ))}
+            </div>
+          );
+        })}
+        {ready && sections.length === 0 && (
           <Empty>
             <EmptyTitle>此范围没有对应步骤</EmptyTitle>
             {filter !== 'all' && (

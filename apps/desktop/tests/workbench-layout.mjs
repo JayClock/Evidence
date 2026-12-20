@@ -374,14 +374,19 @@ export async function checkDirectOrder(editor, context, temp) {
     await comparison
       .getByRole('button', { name: '直接签约 · 每件单价 · 查看字段' })
       .waitFor();
-    await snapshot(page, 'comparison-initial-' + width);
-    await comparison
-      .getByRole('button', { name: /单侧步骤.*商品订单合同.*经询价报价签约/ })
-      .click();
     const price = comparison.getByRole('button', {
       name: '经询价报价签约 · 每件单价 · 查看字段',
     });
     assert.match(await price.innerText(), /12\.50/);
+    const first = await comparison.getByRole('article').nth(0).boundingBox();
+    const second = await comparison.getByRole('article').nth(1).boundingBox();
+    if (width >= 1180) {
+      assert.equal(first.y, second.y);
+      assert(first.x + first.width <= second.x);
+    } else {
+      assert(first.y + first.height <= second.y);
+    }
+    await snapshot(page, 'comparison-initial-' + width);
     assert(
       await comparison.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     );
