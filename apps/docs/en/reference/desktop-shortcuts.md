@@ -43,6 +43,8 @@ Double-click a domain title to inspect the aggregate and its lifecycle. Press `E
 | `Cmd/Ctrl+Z`                            | Undo kept edit                  | Undo the last kept AI turn or manual model edit.                                   |
 | `Cmd/Ctrl+Shift+Z` / `Cmd/Ctrl+Y`       | Redo edit                       | Reapply the last undone AI turn or manual model edit.                              |
 
+In the composer, press `Enter` to send or `Shift+Enter` for a new line. In **最近对话** or **选择讨论对象**, press `Esc` to return to the menu button. Press it again to collapse the conversation. Switching subjects keeps the draft unsent.
+
 ## Canvas Navigation & Direct Manipulation
 
 | Gesture / Key                            | Behavior                                                                                 |

@@ -26,6 +26,8 @@ Open a story in the left rail. Journeys group steps by act. Select a receipt val
 - **Disputes** pair a claim with the rehearsal evidence. Check the amount or time against the referenced receipt. If evidence is missing, review the gap and authorize a follow-up before accepting the new evidence.
 - **Story tools** let you compare two examples, explore exceptions and inspect the lifecycle of the current domain.
 
+Press `Cmd/Ctrl+L` and use **选择讨论对象** to switch between the current receipt, a field, a pending assumption or a dispute. Switching subjects invalidates the previous proposal. Use **最近对话** to return to the original step and resume its draft. Unsent drafts last only for the current workspace session.
+
 ## Review assumptions before release
 
 Open an assumption from the inbox. Choose **沿用当前口径** to accept it locally. To change the terms, choose **补充意图** and describe the conditions. Check the assistant’s proposal and example values before confirming a revision. If a condition is unclear, continue the discussion. You can stop or reject the proposal.
