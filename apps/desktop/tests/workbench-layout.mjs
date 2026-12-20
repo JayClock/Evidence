@@ -374,6 +374,7 @@ export async function checkDirectOrder(editor, context, temp) {
     await comparison
       .getByRole('button', { name: '直接签约 · 每件单价 · 查看字段' })
       .waitFor();
+    await snapshot(page, 'comparison-initial-' + width);
     await comparison
       .getByRole('button', { name: /单侧步骤.*商品订单合同.*经询价报价签约/ })
       .click();
@@ -477,8 +478,52 @@ export async function checkDirectOrder(editor, context, temp) {
     .getByRole('region', { name: '交付前检查' })
     .getByText('直接签约', { exact: true })
     .waitFor();
+  const browser = sheet.getByRole('region', { name: '故事与接口' });
+  await browser.getByRole('radio', { name: '按故事', checked: true }).waitFor();
+  assert.equal(await browser.getByLabel('筛选故事').innerText(), '直接签约');
+  await browser
+    .getByText('订单总价 = 3 件 × ¥15.00 = ¥45.00', { exact: true })
+    .waitFor();
   await snapshot(page, 'delivery-1440');
+  await sheet
+    .getByRole('button', { name: '交付前检查', expanded: true })
+    .click();
+  await sheet.getByRole('tab', { name: 'OpenAPI 3.1 契约' }).click();
+  await browser.getByText('按接口', { exact: true }).click();
+  await browser.getByRole('searchbox', { name: '搜索契约' }).fill('支付');
+  await browser
+    .getByRole('button', {
+      name: 'POST /commodity-orders/{contractId}/payment/confirmation',
+      exact: true,
+    })
+    .click();
+  await browser
+    .getByRole('region', { name: '调用实例' })
+    .getByRole('button', {
+      name: /^经询价报价签约 .*order-from-quotation#pay$/,
+    })
+    .click();
+  await browser.getByLabel('HAL 响应体').filter({ hasText: '15000' }).waitFor();
+  await snapshot(page, 'delivery-openapi-1440');
+  await sheet.getByRole('tab', { name: '会话变更' }).click();
+  await sheet.getByRole('region', { name: 'API 增量变更' }).waitFor();
+  await snapshot(page, 'delivery-diff-1440');
   await sheet.getByRole('tab', { name: 'Bruno 黑盒验收' }).click();
+  await sheet.getByRole('list', { name: '验收用例' }).waitFor();
+  await snapshot(page, 'delivery-bruno-1440');
+  assert.equal(await sheet.getByLabel('验收流程').innerText(), '直接签约');
+  const generate = sheet.getByRole('button', { name: 'AI 生成验收场景' });
+  assert(
+    await generate.evaluate((button) => {
+      const rect = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        rect.x + rect.width / 2,
+        rect.y + rect.height / 2,
+      );
+      return button.contains(hit);
+    }),
+    'Bruno scenario action must be visible above the fold',
+  );
   await sheet.getByText('流程与接口详情', { exact: true }).click();
   const routes = sheet.getByRole('tab', { name: '按接口浏览' });
   const focus = sheet.getByRole('button', { name: '定位到画布实体' });
@@ -777,15 +822,26 @@ export async function checkBreakpoints(editor) {
       .getByRole('button', { name: '交付前检查', expanded: true })
       .waitFor();
     const box = await sheet.boundingBox();
-    assert.equal(box.width, 750);
+    assert.equal(box.width, Math.min(width - 32, 1180));
+    const selected = sheet
+      .getByRole('tablist', { name: '交付视图' })
+      .getByRole('tab', { selected: true });
+    const artifact = await selected.innerText();
+    await sheet
+      .getByRole('tabpanel', { name: artifact, exact: true })
+      .waitFor();
     assert.equal(box.x, (width - box.width) / 2);
     assert(
       Math.abs(box.y - (height - box.height) / 2) < 1,
       JSON.stringify(box),
     );
     await sheet.getByRole('tab', { name: 'OpenAPI 3.1 契约' }).click();
+    await sheet.getByRole('region', { name: '故事与接口' }).waitFor();
+    await sheet
+      .getByRole('button', { name: '交付前检查', expanded: false })
+      .waitFor();
     const detail = await sheet.boundingBox();
-    assert.equal(detail.width, Math.min(width - 32, 1180));
+    assert.equal(detail.width, box.width);
     assert(detail.height <= height - 32);
     await editor.keyboard.press('Escape');
     await sheet.waitFor({ state: 'detached' });
