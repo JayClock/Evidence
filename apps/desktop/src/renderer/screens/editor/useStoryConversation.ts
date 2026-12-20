@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { indexStoryReview } from '@evidence/model-core';
 import type { ScopedComposerDrafts } from '@evidence/desktop-feature-agent';
+import type { StoryQuestion } from '@evidence/desktop-contracts/agentIpc';
+import { equalJsonData } from '@evidence/schema';
 import {
   disputeStepIn,
   type TriageItem,
@@ -163,6 +165,18 @@ export function useStoryConversation({
       ? receipt
       : undefined;
   const currentScope = current && scopeOf(current);
+  const question: StoryQuestion | undefined =
+    ordinary && !subject && receipt && step
+      ? {
+          flowId: receipt.flowId,
+          origin: {
+            storyId: step.storyId,
+            stepId: step.stepId,
+            sequence: step.sequence,
+          },
+          revision: state.persistenceRevision,
+        }
+      : undefined;
   const targets = useRef(new Map<string, StoryConversationTarget>());
   useLayoutEffect(() => {
     if (current && currentScope) targets.current.set(currentScope, current);
@@ -281,7 +295,74 @@ export function useStoryConversation({
     }
     return rows.sort((a, b) => b.updatedAt - a.updatedAt);
   };
+  const answerSource = (messageId: string) => {
+    const userId = messageId + ':user';
+    const source = modeling.agent.storyAnswerSources.get(messageId);
+    const focus = modeling.agent.focusByMessageId.get(userId);
+    if (
+      !source ||
+      focus?.kind !== 'canvas' ||
+      !focus.storyQuestion ||
+      source.revision !== state.persistenceRevision ||
+      source.revision !== state.session.revision() ||
+      state.persistence.kind === 'conflict' ||
+      state.reloadError ||
+      !equalJsonData(focus.storyQuestion, {
+        flowId: source.flowId,
+        origin: source.origin,
+        revision: source.revision,
+      })
+    )
+      return;
+    const flow = playback.localFlows.find(
+      ({ flowId, source: kind }) =>
+        flowId === source.flowId && kind === 'authored',
+    );
+    const findStep = (ref: StoryQuestion['origin']) =>
+      flow?.steps.find(
+        (step) =>
+          step.sequence === ref.sequence &&
+          step.storyId === ref.storyId &&
+          step.stepId === ref.stepId &&
+          (flow.journey || step.origin === 'local'),
+      );
+    const receipt = findStep(source.source);
+    const origin = findStep(source.origin);
+    if (!flow || !receipt || !origin) return;
+    const { fieldName } = source.source;
+    const attribute = state.graph
+      .attributesOf(receipt.entityId)
+      .find(({ name }) => name === fieldName);
+    if (
+      fieldName &&
+      !(fieldName === 'asOf'
+        ? receipt.asOf
+        : attribute ||
+          Object.hasOwn(receipt.values, fieldName) ||
+          Object.hasOwn(receipt.derivedAssertions ?? {}, fieldName))
+    )
+      return;
+    const label =
+      (fieldName === 'asOf' ? '演练时点' : attribute?.label) ||
+      fieldName ||
+      receipt.entityLabel;
+    return {
+      flowId: flow.flowId,
+      stepKey: receipt.ref,
+      fieldName,
+      label: '第 ' + receipt.sequence + ' 步 · ' + label,
+      source: 'receipt' as const,
+    };
+  };
   return {
+    question,
+    answerSource,
+    hasFields:
+      !!fieldsReady &&
+      choices.some(
+        ({ subject }) =>
+          subject?.target.kind === 'step' && !!subject.target.fieldName,
+      ),
     currentScope,
     receiptScope: receipt && scopeOf(receipt),
     context:

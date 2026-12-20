@@ -106,9 +106,11 @@ export const EvidenceAgentThread = ({
         const caption =
           focus.kind === 'canvas' && focus.reviewDiscussion
             ? `只读审阅 · ${label}`
-            : readOnly
-              ? `只读体检 · ${label}`
-              : label;
+            : focus.kind === 'canvas' && focus.storyQuestion
+              ? `只读提问 · ${label}`
+              : readOnly
+                ? `只读体检 · ${label}`
+                : label;
         const variant =
           readOnly || focus.kind === 'what_if'
             ? 'warning'

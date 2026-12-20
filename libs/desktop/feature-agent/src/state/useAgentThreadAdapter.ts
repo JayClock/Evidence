@@ -28,7 +28,7 @@ export interface AgentThreadOptions {
 
 const stripProtocol = (text: string) =>
   stripStorySuggestions(text).replace(
-    /^\s*```evidence-review[^\n]*(?:\n[\s\S]*?(?:^\s*```\s*$|$(?![\s\S])))?/gm,
+    /^\s*```evidence-(?:review|story)[^\n]*(?:\n[\s\S]*?(?:^\s*```\s*$|$(?![\s\S])))?/gm,
     '',
   );
 
@@ -65,13 +65,14 @@ export function useAgentThreadAdapter({
         const focus = agent.focusByMessageId.get(`${message.id}:user`);
         return convertMessage(
           message,
-          focus?.kind === 'canvas' && !!focus.reviewDiscussion,
+          focus?.kind === 'canvas' &&
+            !!(focus.reviewDiscussion || focus.storyQuestion),
         );
       },
       isRunning: agent.running,
       isDisabled: modelActionsBlocked && !agent.running,
       isSendDisabled: modelActionsBlocked || unconfigured,
-      suggestions: sendReview ? [] : suggestions,
+      suggestions,
       onNew: async (message) => {
         const prompt = message.content
           .filter((part) => part.type === 'text')

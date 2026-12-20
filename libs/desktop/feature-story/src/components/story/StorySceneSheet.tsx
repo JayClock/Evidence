@@ -328,21 +328,15 @@ export const StorySceneSheet = ({
             {timing.rawIso && (
               <div
                 data-story-field={timeFieldName}
+                data-story-field-alias={timingField ? 'asOf' : undefined}
                 tabIndex={-1}
                 aria-current={
-                  selectedField === timeFieldName ? 'true' : undefined
+                  selectedField === timeFieldName || selectedField === 'asOf'
+                    ? 'true'
+                    : undefined
                 }
                 className="ms-auto text-muted-foreground tabular-nums"
               >
-                {timingField && (
-                  <span
-                    data-story-field="asOf"
-                    tabIndex={-1}
-                    className="sr-only"
-                  >
-                    演练时点
-                  </span>
-                )}
                 {onSelectField ? (
                   <Button
                     size="xs"

@@ -121,6 +121,7 @@ async function setup(
     readOnly?: boolean;
     projectGap?: boolean;
     scenario?: Parameters<typeof loadStoryLensScenario>[0];
+    waitForStory?: Promise<void>;
   } = {},
 ) {
   const scenario = await loadStoryLensScenario(options.scenario ?? 'decisions');
@@ -129,14 +130,17 @@ async function setup(
     : scenario.document;
   options.prepare?.(document);
   const api = readyProject(document);
-  api.story.load = async ({ document: live, preferredFlowId }) => ({
-    ...(await loadStorySnapshot({
-      rootPath: commodityRfpRoot,
-      document: live ?? document,
-      preferredFlowId: preferredFlowId ?? directOrderId,
-    })),
-    snapshotId: crypto.randomUUID(),
-  });
+  api.story.load = async ({ document: live, preferredFlowId }) => {
+    await options.waitForStory;
+    return {
+      ...(await loadStorySnapshot({
+        rootPath: commodityRfpRoot,
+        document: live ?? document,
+        preferredFlowId: preferredFlowId ?? directOrderId,
+      })),
+      snapshotId: crypto.randomUUID(),
+    };
+  };
   if (options.projectGap) {
     api.projects.deliveryLivePreview = async (input) => ({
       success: true,
@@ -860,6 +864,170 @@ async function selectConversation(
     expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveFocus(),
   );
 }
+
+it.each(['loaded', 'unavailable'])(
+  'explains deferred field options and updates the open menu when the projection is %s',
+  async (outcome) => {
+    let resolve!: () => void;
+    let reject!: (error: Error) => void;
+    const waitForStory = new Promise<void>((done, fail) => {
+      resolve = done;
+      reject = fail;
+    });
+    await setup({ waitForStory });
+    fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
+    const menu = await openConversationMenu('选择讨论对象');
+    expect(within(menu).getByRole('status')).toHaveTextContent(
+      '正在加载字段选项',
+    );
+    expect(
+      within(menu).getByRole('menuitem', { name: '本步凭证' }),
+    ).toBeVisible();
+    expect(
+      within(menu).queryByRole('menuitem', { name: '演练时点' }),
+    ).toBeNull();
+    if (outcome === 'loaded') {
+      resolve();
+      expect(
+        await within(menu).findByRole('menuitem', { name: '演练时点' }),
+      ).toBeVisible();
+      expect(within(menu).queryByRole('status')).toBeNull();
+    } else {
+      reject(Error('故事投影不可读'));
+      await waitFor(() =>
+        expect(within(menu).getByRole('status')).toHaveTextContent(
+          '暂无法读取本步字段选项',
+        ),
+      );
+      expect(
+        within(menu).getByRole('menuitem', { name: '本步凭证' }),
+      ).toBeVisible();
+    }
+  },
+);
+
+it('keeps the draft when sending a follow-up on the active review item', async () => {
+  const { api } = await setup();
+  const input = await discuss();
+  expect(screen.queryByText(/当前焦点 · 口径/)).toBeNull();
+  fireEvent.change(input, { target: { value: '尚未发出的业务条件' } });
+  fireEvent.click(screen.getByRole('button', { name: '为什么需要确认？' }));
+  await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
+  expect(api.calls.prompt[0]?.focus).toMatchObject({
+    kind: 'canvas',
+    readOnly: true,
+    reviewDiscussion: { target: { kind: 'assumption', id: paymentDecisionId } },
+  });
+  expect(input).toHaveValue('尚未发出的业务条件');
+  expect(api.calls.persistence).toHaveLength(0);
+});
+
+it('returns a read-only answer to its cited field, contract and checks, then retires its old source', async () => {
+  const { api } = await setup();
+  const prompt = api.agent.prompt;
+  let resolve!: () => void;
+  const pending = new Promise<void>((done) => {
+    resolve = done;
+  });
+  api.agent.prompt = async (request) => {
+    const result = await prompt(request);
+    const question =
+      request.focus?.kind === 'canvas' && request.focus.storyQuestion;
+    if (question) await pending;
+    return {
+      ...result,
+      events: [
+        {
+          type: 'assistant-message',
+          done: true,
+          parts: [
+            {
+              type: 'text',
+              text: question ? '请核对付款申请的演练时点。' : '普通建模答复。',
+            },
+          ],
+        },
+      ],
+      storyAnswerSource: {
+        ...(question || {
+          flowId: directOrderId,
+          revision: request.revision ?? 0,
+          origin: { ...bill, sequence: 2 },
+        }),
+        source: { ...bill, sequence: 2, fieldName: 'asOf' },
+      },
+    };
+  };
+  await card(delivery);
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  const expand = () =>
+    fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
+  const dock = () =>
+    within(screen.getByRole('region', { name: '画布 AI 对话' }));
+  const cite = () => screen.getByRole('button', { name: '第 2 步 · 演练时点' });
+  expand();
+  send(input, '修改当前步骤的旁白');
+  await screen.findByText('普通建模答复。');
+  expect(api.calls.prompt[0]?.focus).not.toHaveProperty('storyQuestion');
+  expect(api.calls.prompt[0]?.focus).not.toHaveProperty('readOnly');
+  expect(dock().queryByRole('button', { name: '查看契约' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '只读提问' }));
+  send(input, '付款申请什么时候发出？');
+  await waitFor(() => expect(api.calls.prompt).toHaveLength(2));
+  expect(api.calls.prompt[1]?.focus).toMatchObject({
+    kind: 'canvas',
+    readOnly: true,
+    storyQuestion: {
+      flowId: directOrderId,
+      origin: { storyId: directOrderId },
+    },
+  });
+  expect(api.calls.prompt[1]?.focus).not.toMatchObject({
+    storyQuestion: { origin: bill },
+  });
+  await card(payment);
+  await card(delivery);
+  resolve();
+  await screen.findByRole('button', { name: '第 2 步 · 演练时点' });
+  fireEvent.click(cite());
+  expect(screen.getByRole('button', { name: '展开对话' })).toBeVisible();
+  await waitFor(() =>
+    expect(
+      document.querySelector(
+        '[data-story-step="2"] [data-story-lens="business"] [data-story-field-alias="asOf"][aria-current="true"]',
+      ),
+    ).toHaveFocus(),
+  );
+  expand();
+  fireEvent.click(dock().getByRole('button', { name: '查看契约' }));
+  await waitFor(() =>
+    expect(
+      document.querySelector(
+        '[data-story-step="2"] [data-engineering-contract]',
+      ),
+    ).toHaveFocus(),
+  );
+  expand();
+  fireEvent.click(screen.getByRole('button', { name: '交付检查' }));
+  const sheet = await screen.findByRole('dialog', { name: '交付中心' });
+  expect(
+    within(sheet).getByRole('button', { name: '交付前检查', expanded: true }),
+  ).toHaveFocus();
+  expect(api.calls.prompt).toHaveLength(2);
+  expect(api.calls.persistence).toHaveLength(0);
+  fireEvent.keyDown(sheet, { key: 'Escape' });
+  await waitFor(() => expect(sheet).not.toBeInTheDocument());
+  const assumption = await card();
+  fireEvent.click(assumption.getByRole('button', { name: '沿用当前口径' }));
+  await assumption.findByText(/已拍板/);
+  expand();
+  expect(screen.getByText('请核对付款申请的演练时点。')).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: '第 2 步 · 演练时点' }),
+  ).toBeNull();
+  expect(dock().queryByRole('button', { name: '查看契约' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '交付检查' })).toBeNull();
+});
 
 it('switches story conversation targets and returns to the right receipt, field and drafts from recents', async () => {
   const { api } = await setup({ scenario: 'combined' });

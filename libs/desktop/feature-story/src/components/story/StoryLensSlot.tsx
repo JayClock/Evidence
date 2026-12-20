@@ -7,7 +7,8 @@ function fieldIn(root: HTMLElement, name?: string) {
     root.querySelectorAll<HTMLElement>('[data-story-field]'),
   ).find(
     (field) =>
-      field.dataset.storyField === name &&
+      (field.dataset.storyField === name ||
+        field.dataset.storyFieldAlias === name) &&
       !field.closest('[aria-hidden="true"]'),
   );
 }

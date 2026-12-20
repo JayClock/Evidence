@@ -319,7 +319,11 @@ export function useEditorReview(
       sequence,
       revision,
     };
-    setDraftText((current) => new Map(current).set(key, ''));
+    setDraftText((current) =>
+      current.get(key)?.trim() === original
+        ? new Map(current).set(key, '')
+        : current,
+    );
     setInputs((current) =>
       new Map(current).set(key, [...previous, original].slice(-8)),
     );

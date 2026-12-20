@@ -1,7 +1,7 @@
 import { Button, toast } from '@evidence/desktop-ui-kit';
-import { ChevronDown, History } from 'lucide-react';
+import { ChevronDown, FileText, History } from 'lucide-react';
 import type { TriageItem } from '@evidence/desktop-feature-story';
-import { useCallback, useId, useMemo, useRef } from 'react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { AgentComposer } from '@evidence/desktop-feature-agent';
 import {
   type AgentTurnFocus,
@@ -55,6 +55,7 @@ export const EditorAiComposer = ({
 }) => {
   const dockRef = useRef<HTMLElement>(null);
   const contextId = useId();
+  const [readOnlyScope, setReadOnlyScope] = useState<string>();
   const { focusInquiry } = navigation;
   const { canvasLens } = surfaces;
   const {
@@ -166,6 +167,62 @@ export const EditorAiComposer = ({
         explicitFocus.nodeIds.length === 1 &&
         explicitFocus.nodeIds[0] === receiptId),
   });
+  const storyQuestion = storyConversation.question;
+  const readOnlyStory =
+    !!storyQuestion && readOnlyScope === storyConversation.currentScope;
+  const reviewTarget = review.subject?.target;
+  const discussionSuggestions = reviewTarget
+    ? [
+        {
+          title: '查看凭证依据',
+          prompt:
+            '请只读核对这项审阅的凭证及字段依据，说明已知事实和仍需核实的条件。',
+        },
+        reviewTarget.kind === 'assumption'
+          ? {
+              title: '为什么需要确认？',
+              prompt:
+                '为什么这条业务口径需要确认？当前采用什么条件，哪些条件仍待核实？',
+            }
+          : {
+              title: '核对举证',
+              prompt: '请只读说明当前举证能支持什么，以及还需要哪些凭证。',
+            },
+      ]
+    : storyQuestion
+      ? [
+          {
+            title: '解释这一步',
+            prompt: '请解释这一步的业务目的、经办角色与凭证。',
+          },
+          ...(storyConversation.hasFields
+            ? [
+                {
+                  title: '查看字段来源',
+                  prompt:
+                    '请说明本步凭证主要字段的值和来源，区分录入、引用与计算。',
+                },
+              ]
+            : []),
+          {
+            title: '核对业务规则',
+            prompt: '请核对这一步现行的业务规则及其凭证依据。',
+          },
+          {
+            title: '下一步',
+            prompt: '按当前故事，这一步之后由谁做什么？请引用下一步凭证。',
+          },
+          {
+            title: '查看接口',
+            prompt: '请说明本步的接口契约、请求和生成的凭证字段。',
+          },
+          {
+            title: '检查本流程',
+            prompt:
+              '请根据当前流程记录说明就绪情况与交付缺口，仅查看已有结果。',
+          },
+        ].map((suggestion) => ({ ...suggestion, readOnly: true as const }))
+      : [];
   const focusForMessage = useCallback(
     (messageId: string): InquiryFocus | undefined => {
       const targets = changedTargetsByMessageId.get(messageId);
@@ -192,6 +249,25 @@ export const EditorAiComposer = ({
   );
   const resolveLabel = useCallback(
     (focus: AgentTurnFocus) => {
+      if (focus.kind === 'canvas' && focus.storyQuestion) {
+        const { flowId, origin } = focus.storyQuestion;
+        const flow = playback.localFlows.find(
+          (entry) => entry.flowId === flowId,
+        );
+        const step = flow?.steps.find(
+          ({ sequence, storyId, stepId }) =>
+            sequence === origin.sequence &&
+            storyId === origin.storyId &&
+            stepId === origin.stepId,
+        );
+        return [
+          flow?.flowTitle,
+          '第 ' + origin.sequence + ' 步',
+          step?.entityLabel,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+      }
       const discussion = focus.kind === 'canvas' && focus.reviewDiscussion;
       if (!discussion) return canvasFocusLabel(state.graph, focus);
       const { target, sequence } = discussion;
@@ -204,7 +280,7 @@ export const EditorAiComposer = ({
             : '业务步骤';
       return `${label ?? '业务审阅'}${sequence ? ` · 第 ${sequence} 步` : ''}`;
     },
-    [state.document, state.graph],
+    [state.document, state.graph, playback.localFlows],
   );
   const selectFocus = useCallback(
     (focus: AgentTurnFocus) => {
@@ -220,12 +296,31 @@ export const EditorAiComposer = ({
       activeFocus={review.subject ? canvasFocus : activeFocus}
       label={label}
       emptyModel={!state.document.entities.length}
-      suggestions={suggestions}
+      suggestions={
+        reviewTarget || (storyQuestion && readOnlyStory)
+          ? discussionSuggestions
+          : [...discussionSuggestions, ...suggestions]
+      }
       dispatchIntent={(intent) => {
         const draft =
           composerDraft?.intent && activeFocus === composerDraft.focus
             ? composerDraft
             : undefined;
+        if (
+          storyQuestion &&
+          !draft &&
+          !intent.rehearsal &&
+          (readOnlyStory || intent.readOnly)
+        )
+          return dispatchIntent(
+            {
+              ...intent,
+              focus: { kind: 'canvas', readOnly: true, storyQuestion },
+              readOnly: true,
+            },
+            '',
+            storyConversation.currentScope,
+          );
         if (!draft || review.subject)
           return dispatchIntent(intent, '', storyConversation.currentScope);
         if (draft.revision !== state.session.revision()) {
@@ -291,6 +386,56 @@ export const EditorAiComposer = ({
       onReviewDraftEdit={review.subject ? review.editDraft : undefined}
       renderAssistantMessageFooter={(messageId) => {
         const receipt = review.receipts.get(messageId);
+        const source = storyConversation.answerSource(messageId);
+        if (source) {
+          const go = (destination: 'receipt' | 'contract' | 'delivery') => {
+            if (!storyConversation.answerSource(messageId)) return;
+            if (
+              !playback.locate({
+                flowId: source.flowId,
+                stepKey: source.stepKey,
+                source: source.source,
+                engineering: destination === 'contract',
+                fieldName:
+                  destination === 'receipt' ? source.fieldName : undefined,
+              })
+            )
+              return;
+            closeCanvasAi(false);
+            if (destination === 'delivery') surfaces.showDelivery();
+          };
+          return (
+            <div className="flex min-w-0 flex-wrap items-center gap-1">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                title={source.label}
+                className="min-w-0"
+                onClick={() => go('receipt')}
+              >
+                <FileText aria-hidden />{' '}
+                <span className="truncate">{source.label}</span>
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                onClick={() => go('contract')}
+              >
+                查看契约
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                onClick={() => go('delivery')}
+              >
+                交付检查
+              </Button>
+            </div>
+          );
+        }
         return (
           receipt && (
             <EditorReviewProposal
@@ -321,6 +466,21 @@ export const EditorAiComposer = ({
       onConfigureExternal={ai?.openExternalSettings}
       settings={
         <>
+          {storyQuestion && (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              aria-pressed={readOnlyStory}
+              onClick={() =>
+                setReadOnlyScope(
+                  readOnlyStory ? undefined : storyConversation.currentScope,
+                )
+              }
+            >
+              只读提问
+            </Button>
+          )}
           {review.subject && (
             <div className="w-full min-w-0 space-y-1 wrap-anywhere text-xs">
               {!storyConversation.context && (
@@ -371,6 +531,7 @@ export const EditorAiComposer = ({
             onClear: () => {
               clearDrafts();
               storyConversation.clear();
+              setReadOnlyScope(undefined);
               modeling.dismissComposerDraft();
               review.clear();
               agent.reset();

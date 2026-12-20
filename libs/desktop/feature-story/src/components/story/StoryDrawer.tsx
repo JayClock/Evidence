@@ -516,7 +516,9 @@ export const StoryDrawer = ({
         scene?.querySelectorAll<HTMLElement>('[data-story-field]') ?? [],
       ).find(
         (element) =>
-          element.dataset.storyField === field && !element.closest('[inert]'),
+          (element.dataset.storyField === field ||
+            element.dataset.storyFieldAlias === field) &&
+          !element.closest('[inert]'),
       );
       if (target?.closest('[data-story-lens="engineering"]'))
         revealContractField(target);

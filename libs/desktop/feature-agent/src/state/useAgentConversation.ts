@@ -4,6 +4,7 @@ import type {
   AgentPromptResult,
   AgentTurnFocus,
   EvidenceAgentApi,
+  StoryAnswerSource,
 } from '@evidence/desktop-contracts/agentIpc';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AgentTurnMessages } from './agentTurnMessages';
@@ -17,11 +18,13 @@ type Status = NonNullable<ThreadMessageLike['status']>;
 interface Transcript {
   messages: readonly ThreadMessageLike[];
   focusByMessageId: ReadonlyMap<string, AgentTurnFocus>;
+  storyAnswerSources: ReadonlyMap<string, StoryAnswerSource>;
 }
 
 const emptyTranscript: Transcript = {
   messages: [],
   focusByMessageId: new Map(),
+  storyAnswerSources: new Map(),
 };
 
 /** One in-flight IPC turn per editor, with its original canvas focus. */
@@ -100,6 +103,7 @@ export const useAgentConversation = (
       setStopError(null);
       const userId = `${turn.id}:user`;
       setTranscript((current) => ({
+        ...current,
         messages: [
           ...current.messages,
           {
@@ -175,6 +179,16 @@ export const useAgentConversation = (
         discardPreview();
       if (settled.interrupted) return { success: false, error: '本轮已取消。' };
       if (!result.success) return result;
+      if (error === null && result.storyAnswerSource) {
+        const source = result.storyAnswerSource;
+        setTranscript((current) => ({
+          ...current,
+          storyAnswerSources: new Map(current.storyAnswerSources).set(
+            turn.id,
+            source,
+          ),
+        }));
+      }
       return error === null
         ? { ...result, turnId: turn.id }
         : { success: false, error };

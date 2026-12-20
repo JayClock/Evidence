@@ -153,8 +153,8 @@ export const useEditorPlayback = (
         enterStoryReview(
           target.flowId,
           step?.sequence ?? null,
-          location.engineering ||
-            (!location.item && canvasLens === 'engineering')
+          (location.engineering ??
+            (!location.item && canvasLens === 'engineering'))
             ? 'engineering'
             : 'business',
           request,
