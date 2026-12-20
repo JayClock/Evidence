@@ -1,4 +1,5 @@
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
+import { groupDefinedBy } from '@evidence/schema';
 import type {
   DeliveryAcceptanceFlow,
   DeliveryStoryStepBinding,
@@ -290,6 +291,12 @@ export function acceptanceCasesOf(
       });
     }
   }
+  const byStep = groupDefinedBy(negatives, ({ selection }) =>
+    acceptanceCaseKey({
+      storyId: selection.storyId,
+      stepRef: selection.stepRef,
+    }),
+  );
   return {
     flows: [...flowIds].map((id) => ({
       id,
@@ -302,7 +309,10 @@ export function acceptanceCasesOf(
     },
     cases:
       filter === 'all'
-        ? [...positives, ...negatives]
+        ? positives.flatMap((item) => [
+            item,
+            ...(byStep.get(acceptanceCaseKey(item.selection)) ?? []),
+          ])
         : filter === 'positive'
           ? positives
           : negatives,

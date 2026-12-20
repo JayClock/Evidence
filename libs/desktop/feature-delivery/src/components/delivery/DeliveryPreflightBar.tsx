@@ -1,4 +1,4 @@
-import { useId, type ReactNode, type Ref } from 'react';
+import { useId, useState, type ReactNode, type Ref } from 'react';
 import {
   ArrowUpRight,
   ChevronDown,
@@ -76,6 +76,7 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
   canRestore?: boolean;
 }) {
   const listId = useId();
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const blockers = findings.filter(({ blocking }) => blocking);
   const suggestions = findings.filter(({ blocking }) => !blocking);
   const summary = checking
@@ -103,7 +104,7 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
   return (
     <section
       aria-label="交付前检查"
-      className="border-b border-border px-3 pb-3 text-xs @lg/delivery-main:px-5"
+      className="border-b border-border px-3 pt-1.5 pb-3 text-xs @lg/delivery-main:px-5"
     >
       <div className="rounded-lg border border-border bg-muted/40 px-3">
         <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 py-2">
@@ -118,11 +119,7 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
             {summary}
           </span>
           <Button
-            ref={(node) => {
-              if (typeof triggerRef === 'function') triggerRef(node);
-              else if (triggerRef) triggerRef.current = node;
-              if (node && expanded) node.focus({ preventScroll: true });
-            }}
+            ref={triggerRef}
             size="xs"
             variant="ghost"
             aria-expanded={expanded}
@@ -160,6 +157,21 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
               {assumptionCount} 条待确认口径 · {exampleCount} 项示例缺口 ·{' '}
               {ruleCount} 项规则问题
             </span>
+            {suggestions.length > 0 && (
+              <Button
+                size="xs"
+                variant="ghost"
+                className="text-primary"
+                aria-expanded={showSuggestions}
+                onClick={() => setShowSuggestions(!showSuggestions)}
+              >
+                建议完善 · {suggestions.length}
+                <ChevronDown
+                  aria-hidden="true"
+                  className={cn(showSuggestions && 'rotate-180')}
+                />
+              </Button>
+            )}
             {blockers.length > 0 && onRepairBlockers && (
               <Button
                 size="xs"
@@ -228,7 +240,7 @@ export function DeliveryPreflightBar<Finding extends PreflightFinding>({
           )}
           {[
             { title: '阻断交付', items: blockers },
-            { title: '建议完善', items: suggestions },
+            { title: '建议完善', items: showSuggestions ? suggestions : [] },
           ].map(
             ({ title, items }) =>
               items.length > 0 && (

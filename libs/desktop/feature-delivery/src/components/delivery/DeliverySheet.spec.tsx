@@ -763,6 +763,16 @@ it('opens and refocuses preflight without losing the previous artifact', () => {
   const { rerender } = render(<DeliverySheet {...props} checkRequest={1} />);
   const check = screen.getByRole('button', { name: '交付前检查' });
   expect(check).toHaveFocus();
+  expect(
+    screen.getByRole('tab', { name: 'Bruno 黑盒验收', selected: true }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole('tabpanel', { name: 'Bruno 黑盒验收' }),
+  ).toBeVisible();
+  const recheck = screen.getByRole('button', { name: '重新检查' });
+  recheck.focus();
+  rerender(<DeliverySheet {...props} checkRequest={1} checkCurrent={false} />);
+  expect(recheck).toHaveFocus();
   expect(screen.getByText('示例 3 / 3 步')).toBeVisible();
   expect(screen.getByText('可联调前缀 1 / 3')).toBeVisible();
   const clickArtifact = () => {

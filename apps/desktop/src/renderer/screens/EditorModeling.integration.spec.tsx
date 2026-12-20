@@ -2064,8 +2064,12 @@ describe('Editor modeling and patch review', () => {
       const dialog = within(
         await screen.findByRole('dialog', { name: '交付中心' }),
       );
-      const expand = dialog.queryByRole('button', { name: '展开检查清单' });
-      if (expand) fireEvent.click(expand);
+      fireEvent.click(
+        await dialog.findByRole('button', {
+          name: /^建议完善/,
+          expanded: false,
+        }),
+      );
       return dialog;
     };
     let drawer = await radar();

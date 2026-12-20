@@ -1,4 +1,7 @@
 import path from 'node:path';
+import { useState, type ComponentProps } from 'react';
+import { chooseOption } from '@evidence/desktop-testing/select';
+import { createModelSession } from '@evidence/model-session';
 
 import {
   fireEvent,
@@ -22,6 +25,7 @@ import type { DomainModelDocument } from '@evidence/schema';
 
 import { EditorScreen } from './EditorScreen';
 import {
+  editorClientForTest,
   installDesktopApi,
   projectSummary,
 } from '@evidence/desktop-testing/desktopApi';
@@ -154,7 +158,7 @@ describe('EditorScreen with product-procurement', () => {
 });
 
 describe('DeliverySheet with commodity-rfp', () => {
-  it('uses both procurement payment instances and copies the full projected contract', async () => {
+  async function procurementHub() {
     const { index, diagnostics } = await loadModel(
       path.resolve(
         import.meta.dirname,
@@ -165,14 +169,109 @@ describe('DeliverySheet with commodity-rfp', () => {
     const { projection } = buildProjection({ index });
     const routes = projectCandidateReviewRoutes(index.graph, projection);
     const storyFlows = bindStoryFlowsToRoutes(index.document, routes).map(
-      (flow) => ({
+      ({ steps, ...flow }) => ({
         ...flow,
-        steps: flow.steps.map((step) => ({
+        steps: steps.map(({ route, ...step }) => ({
           ...step,
-          routeId: step.route?.id ?? null,
+          routeId: route?.id ?? null,
         })),
       }),
     );
+    return {
+      loading: false,
+      stale: false,
+      error: null,
+      session: editorClientForTest(
+        createModelSession({ document: index.document }),
+      ),
+      analysis: {
+        ...liveDeliveryPreview(),
+        openapi: projection.openapi,
+        candidateRoutes: routes,
+        reviewRoutes: routes,
+        storyFlows,
+      },
+    };
+  }
+
+  it('uses the latest editor story on first open and preserves independent filters on reopen', async () => {
+    const hub = await procurementHub();
+    function Harness({
+      open,
+      initialStoryId,
+    }: {
+      open: boolean;
+      initialStoryId: string | null;
+    }) {
+      const [tab, setTab] =
+        useState<ComponentProps<typeof DeliverySheet>['tab']>('openapi');
+      return (
+        <DeliverySheet
+          open={open}
+          initialStoryId={initialStoryId}
+          hub={hub}
+          tab={tab}
+          onTabChange={setTab}
+          onOpenChange={vi.fn()}
+          pendingPersistence={false}
+          externalChange={false}
+        />
+      );
+    }
+    const sheet = (open: boolean, initialStoryId: string | null = null) => (
+      <Harness open={open} initialStoryId={initialStoryId} />
+    );
+    const { rerender } = render(sheet(false));
+    rerender(sheet(false, 'direct-order'));
+    expect(screen.queryByRole('dialog', { name: '交付中心' })).toBeNull();
+
+    rerender(sheet(true, 'direct-order'));
+    const contractStory = () =>
+      screen.getByRole('combobox', { name: '筛选故事' });
+    const contractList = () => within(screen.getByLabelText('契约列表'));
+    const acceptanceFlow = () =>
+      screen.getByRole('combobox', { name: '验收流程' });
+    const openTab = (name: string) =>
+      fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
+    expect(screen.getByRole('radio', { name: '按故事' })).toBeChecked();
+    expect(contractStory()).toHaveTextContent(/^直接签约$/);
+    expect(screen.getByRole('region', { name: '契约来源' })).toHaveTextContent(
+      '订单总价 = 3 件 × ¥15.00 = ¥45.00',
+    );
+    expect(
+      contractList().getByRole('button', { name: /direct-order#sign/ }),
+    ).toBeVisible();
+    expect(
+      contractList().queryByRole('button', {
+        name: /order-from-quotation#sign/,
+      }),
+    ).toBeNull();
+    chooseOption(contractStory(), '经询价报价签约');
+
+    openTab('Bruno 黑盒验收');
+    expect(acceptanceFlow()).toHaveTextContent(/^直接签约$/);
+    chooseOption(acceptanceFlow(), '全部流程');
+    openTab('OpenAPI 3.1 契约');
+    expect(contractStory()).toHaveTextContent(/^经询价报价签约$/);
+
+    rerender(sheet(false, 'direct-order'));
+    expect(screen.queryByRole('dialog', { name: '交付中心' })).toBeNull();
+    rerender(sheet(true, 'direct-order'));
+    expect(screen.getByRole('radio', { name: '按故事' })).toBeChecked();
+    expect(contractStory()).toHaveTextContent(/^经询价报价签约$/);
+    expect(
+      contractList().getByRole('button', { name: /order-from-quotation#sign/ }),
+    ).toBeVisible();
+    expect(
+      contractList().queryByRole('button', { name: /direct-order#sign/ }),
+    ).toBeNull();
+    openTab('Bruno 黑盒验收');
+    expect(acceptanceFlow()).toHaveTextContent(/^全部流程$/);
+  });
+
+  it('uses both procurement payment instances and copies the full projected contract', async () => {
+    const hub = await procurementHub();
+    const { storyFlows, reviewRoutes: routes, openapi } = hub.analysis;
     const direct = storyFlows
       .find(({ storyId }) => storyId === 'direct-order')
       ?.steps.find(({ ref }) => ref === 'direct-order#pay');
@@ -186,7 +285,7 @@ describe('DeliverySheet with commodity-rfp', () => {
     const route = routes.find(({ id }) => id === direct.routeId);
     assert(route, 'Expected the shared payment route');
     expect(route.method).toBe('POST');
-    const operation = projection.openapi.paths[route.path]?.post;
+    const operation = openapi.paths[route.path]?.post;
     const namedExamples = Object.values(
       operation?.responses?.[String(direct.expectedStatus)]?.content?.[
         'application/hal+json'
@@ -200,7 +299,7 @@ describe('DeliverySheet with commodity-rfp', () => {
       )
         return example;
       const name = example.$ref.split('/').at(-1);
-      return name && projection.openapi.components.examples[name];
+      return name && openapi.components.examples[name];
     });
     expect(namedExamples).toEqual(
       expect.arrayContaining([
@@ -223,18 +322,7 @@ describe('DeliverySheet with commodity-rfp', () => {
           tab="openapi"
           onOpenChange={vi.fn()}
           onTabChange={vi.fn()}
-          hub={{
-            loading: false,
-            stale: false,
-            error: null,
-            analysis: {
-              ...liveDeliveryPreview(),
-              openapi: projection.openapi,
-              candidateRoutes: routes,
-              reviewRoutes: routes,
-              storyFlows,
-            },
-          }}
+          hub={hub}
           pendingPersistence={false}
           externalChange={false}
           openTarget={{ routeId: route.id }}
@@ -247,6 +335,9 @@ describe('DeliverySheet with commodity-rfp', () => {
       ).toHaveLength(1);
       const calls = within(screen.getByRole('region', { name: '调用实例' }));
       fireEvent.click(calls.getByRole('button', { name: /direct-order#pay/ }));
+      const summary = screen.getByLabelText('调用字段');
+      expect(summary).toHaveTextContent('¥45.00');
+      expect(summary).toHaveTextContent('direct-order-payment-trace');
       expect(screen.getByLabelText('请求体')).toHaveTextContent(
         'direct-order-payment-trace',
       );
@@ -258,6 +349,9 @@ describe('DeliverySheet with commodity-rfp', () => {
         'order-from-quotation-payment-trace',
       );
       expect(screen.getByLabelText('HAL 响应体')).toHaveTextContent('15000');
+      expect(summary).toHaveTextContent('¥150.00');
+      expect(summary).toHaveTextContent('order-from-quotation-payment-trace');
+      expect(summary).not.toHaveTextContent('direct-order-payment-trace');
       fireEvent.change(screen.getByRole('searchbox', { name: '搜索契约' }), {
         target: { value: 'POST paid_minor 渠道支付凭证编号' },
       });
@@ -265,7 +359,7 @@ describe('DeliverySheet with commodity-rfp', () => {
       fireEvent.click(screen.getByRole('button', { name: '复制 OpenAPI' }));
       await waitFor(() =>
         expect(writeText).toHaveBeenCalledExactlyOnceWith(
-          JSON.stringify(projection.openapi, null, 2),
+          JSON.stringify(openapi, null, 2),
         ),
       );
     } finally {

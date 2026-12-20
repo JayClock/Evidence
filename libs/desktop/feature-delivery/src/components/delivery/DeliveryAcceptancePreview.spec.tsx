@@ -144,6 +144,38 @@ it('filters by flow and case type, counts repeated invocations, and exposes comp
   expect(screen.getByRole('radio', { name: '全部 · 3' })).toBeChecked();
 });
 
+it('opens a counterexample next to its own step without first selecting the row', () => {
+  const debug = vi.fn();
+  render(
+    <DeliveryAcceptancePreview
+      analysis={acceptanceFixture()}
+      storyId="late"
+      expanded
+      onExpanded={vi.fn()}
+      onDebugStep={debug}
+    />,
+  );
+  const list = within(screen.getByRole('list', { name: '验收用例' }));
+  const rows = list.getAllByRole('listitem');
+  const row = list
+    .getByRole('button', { name: /规则反例.*退款时效已过/, pressed: false })
+    .closest('li')!;
+  const previous = rows[rows.indexOf(row) - 1]!;
+  expect(
+    within(previous).getByRole('button', { name: /正向 · 第 3 步/ }),
+  ).toBeVisible();
+  expect(debug).not.toHaveBeenCalled();
+  fireEvent.click(within(row).getByRole('button', { name: /^打开联调/ }));
+  expect(debug).toHaveBeenCalledExactlyOnceWith('late', {
+    mode: 'negative',
+    stepRef: 'late#1',
+    sequence: 3,
+    routeId: 'refund',
+    caseId: authorCase.id,
+  });
+  expect(within(row).getByRole('button', { pressed: true })).toBeVisible();
+});
+
 it('preserves the exact case and expanded evidence across remount and rejects a removed case', () => {
   const initial: DeliveryAcceptanceCaseState = {
     filter: 'negative',

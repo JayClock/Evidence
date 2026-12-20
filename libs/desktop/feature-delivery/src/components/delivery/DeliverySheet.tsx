@@ -118,10 +118,8 @@ function DeliverySurface({
   open,
   onOpenChange,
   onCloseAutoFocus,
-  narrow,
   children,
 }: Pick<DeliverySheetProps, 'open' | 'onOpenChange' | 'onCloseAutoFocus'> & {
-  narrow: boolean;
   children: ReactNode;
 }) {
   const content = useRef<HTMLDivElement>(null);
@@ -172,12 +170,7 @@ function DeliverySurface({
         }}
         data-workbench-delivery=""
         side="center"
-        className={cn(
-          narrow
-            ? 'max-w-[750px]'
-            : 'h-[min(calc(100dvh-3rem),60rem)] max-w-(--spacing-delivery-sheet-max-width)',
-          'overflow-hidden',
-        )}
+        className="h-[min(calc(100dvh-3rem),60rem)] max-w-(--spacing-delivery-sheet-max-width) overflow-hidden"
         onCloseAutoFocus={(event) => {
           // FocusScope dispatches after unmount, possibly after a new open.
           if (event.target !== closing.current) {
@@ -243,7 +236,11 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   const initialReadId = model?.readStories.find(
     (s) => s.id === initialStoryId,
   )?.id;
-  const defaultMode: ContractBrowseMode = initialReadId ? 'stories' : 'routes';
+  const defaultMode: ContractBrowseMode =
+    !initialRouteId &&
+    (initialReadId || model?.stories.some(({ id }) => id === initialStoryId))
+      ? 'stories'
+      : 'routes';
   const [contractMode, setContractMode] =
     useState<ContractBrowseMode>(defaultMode);
   const [contractViews, setContractViews] = useState<
@@ -277,6 +274,13 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     preflightInitiallyExpanded ?? false,
   );
   const checkButton = useRef<HTMLButtonElement>(null);
+  const attachCheckButton = useCallback(
+    (node: HTMLButtonElement | null) => {
+      checkButton.current = node;
+      if (node && checksExpanded) node.focus({ preventScroll: true });
+    },
+    [checksExpanded],
+  );
   const checkHandled = useRef<number>(undefined);
   const targetHandled = useRef<typeof openTarget>(undefined);
   const [flowFilter, setFlowFilter] = useState<FlowFilter>('all');
@@ -288,6 +292,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   });
   const [diffExpanded, setDiffExpanded] = useState<string[]>([]);
   const previousSession = useRef(hub.session);
+  const opened = useRef(open);
   const scrollRoot = useRef<HTMLDivElement>(null);
   const scrollPositions = useRef<
     Partial<Record<DeliveryTab | 'check', number>>
@@ -301,7 +306,11 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     [open, view],
   );
   useLayoutEffect(() => {
-    if (previousSession.current === hub.session) return;
+    // The editor mounts the sheet before the user has selected a story.
+    // Seed both browsers on the first open, then preserve their independent state.
+    if (previousSession.current === hub.session && (!open || opened.current))
+      return;
+    opened.current = open;
     previousSession.current = hub.session;
     setActiveStoryId(initialStoryId ?? null);
     setSelection({ routeId: initialRouteId ?? null });
@@ -328,6 +337,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     setCaseState({ filter: 'all' });
     setDiffExpanded([]);
   }, [
+    open,
     hub.session,
     initialStoryId,
     initialRouteId,
@@ -347,7 +357,6 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     setChecksExpanded(true);
     if (scrollRoot.current) scrollRoot.current.scrollTop = 0;
     checkButton.current?.focus({ preventScroll: true });
-    queueMicrotask(() => checkButton.current?.focus({ preventScroll: true }));
   }, [open, checkRequest]);
   useLayoutEffect(() => {
     if (
@@ -443,7 +452,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
       !pendingPersistence,
     expanded: checksExpanded,
     onExpandedChange: setChecksExpanded,
-    triggerRef: checkButton,
+    triggerRef: attachCheckButton,
     stories,
     onAcceptance: current
       ? (storyId: string) => {
@@ -516,14 +525,11 @@ export function DeliverySheet<Finding extends PreflightFinding>({
     </>
   );
   return (
-    <DeliverySurface
-      {...{ open, onOpenChange, onCloseAutoFocus }}
-      narrow={checksExpanded}
-    >
+    <DeliverySurface {...{ open, onOpenChange, onCloseAutoFocus }}>
       <Tabs
         aria-label="交付中枢"
         activationMode="manual"
-        value={checksExpanded ? '' : tab}
+        value={tab}
         onValueChange={(key) => {
           if (key !== 'openapi' && key !== 'diff' && key !== 'bruno') return;
           setSelection((value) =>
@@ -537,26 +543,31 @@ export function DeliverySheet<Finding extends PreflightFinding>({
           <SheetTitle className="flex h-[52px] items-center border-b border-border px-5 text-[17px] font-semibold">
             交付中心
           </SheetTitle>
-          <div className="flex min-h-12 items-center gap-5 border-b border-border px-5">
+          <div className="flex min-h-12 flex-wrap items-center gap-x-5 gap-y-1 px-3 @lg/delivery-main:px-5">
             <TabsList
               aria-label="交付视图"
               variant="underline"
-              className="h-12 max-w-full overflow-x-auto border-b-0"
+              className="h-12 max-w-full gap-3 overflow-x-auto border-b-0 @lg/delivery-main:gap-5"
+              onClick={() => setChecksExpanded(false)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ')
+                  setChecksExpanded(false);
+              }}
             >
               <TabsTrigger
-                className="h-11 px-1 text-xs @lg/delivery-main:text-sm"
+                className="h-12 shrink-0 px-0 text-xs @lg/delivery-main:text-sm"
                 value="openapi"
               >
                 OpenAPI 3.1 契约
               </TabsTrigger>
               <TabsTrigger
-                className="h-11 px-1 text-xs @lg/delivery-main:text-sm"
+                className="h-12 shrink-0 px-0 text-xs @lg/delivery-main:text-sm"
                 value="diff"
               >
                 会话变更
               </TabsTrigger>
               <TabsTrigger
-                className="h-11 px-1 text-xs @lg/delivery-main:text-sm"
+                className="h-12 shrink-0 px-0 text-xs @lg/delivery-main:text-sm"
                 value="bruno"
               >
                 Bruno 黑盒验收
@@ -570,9 +581,6 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                   aria-label={`交付状态，${status}`}
                   className={cn(
                     'ms-auto px-0 text-xs text-muted-foreground tabular-nums',
-                    allowDebug &&
-                      sync?.kind === 'synced' &&
-                      'border-success-border bg-success-subtle text-success',
                     !current &&
                       'border-warning-border bg-warning-subtle text-warning',
                   )}
@@ -604,7 +612,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
           onScroll={(event) =>
             (scrollPositions.current[view] = event.currentTarget.scrollTop)
           }
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          className="min-h-0 flex-1 scroll-pb-16 overflow-y-auto overscroll-contain"
           data-delivery-scroll
         >
           {findings && !fallbackFindings.length ? (
@@ -735,6 +743,11 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                 )}
                 <DeliveryAcceptancePreview
                   key={standalone?.id}
+                  scenarioAction={
+                    allowDebug
+                      ? renderScenarioAction?.(activeStoryId)
+                      : undefined
+                  }
                   analysis={analysis}
                   storyId={activeStoryId}
                   standaloneTitle={standalone?.title}

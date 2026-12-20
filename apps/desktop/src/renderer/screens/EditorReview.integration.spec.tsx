@@ -799,7 +799,9 @@ it('projects the combined invoice gap and only submits its scoped draft on user 
   const delivery = () =>
     within(screen.getByRole('dialog', { name: '交付中心' }));
   await screen.findByRole('dialog', { name: '交付中心' });
-  fireEvent.click(delivery().getByRole('button', { name: '交付前检查' }));
+  expect(
+    delivery().getByRole('button', { name: '交付前检查', expanded: true }),
+  ).toHaveFocus();
   const gap = async () => {
     const action = await delivery().findByRole('button', {
       name: 'AI 补全示例单据',

@@ -7,7 +7,8 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@evidence/desktop-ui-kit';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import {
   acceptanceCaseKey,
   acceptanceCasesOf,
@@ -63,8 +64,10 @@ export function DeliveryAcceptancePreview({
   domainSteps,
   stale = false,
   onDebugStep,
+  scenarioAction,
 }: {
   analysis: LiveDeliveryPreview;
+  scenarioAction?: ReactNode;
   storyId: string | null;
   standaloneTitle?: string | undefined;
   expanded?: boolean | undefined;
@@ -114,7 +117,12 @@ export function DeliveryAcceptancePreview({
     update({ filter: state.filter });
     onSelectStory?.(id);
   };
-  const target = active?.target;
+  const readiness = analysis.storyReadiness?.find(
+    (flow) => flow.storyId === storyId,
+  );
+  const compiledCount = analysis.acceptanceFlows?.find(
+    (flow) => flow.id === storyId,
+  )?.steps.length;
   const routeLabel = (item: AcceptanceCase) =>
     item.route && `${item.route.method} ${item.route.path}`;
   return (
@@ -124,22 +132,24 @@ export function DeliveryAcceptancePreview({
         if (event.target === event.currentTarget)
           onExpanded(event.currentTarget.open);
       }}
-      className="m-2 rounded-md border border-border bg-surface px-3 py-2 text-xs"
+      className="relative mx-3 min-h-16 pt-3 text-xs @lg/delivery-main:mx-5"
     >
-      <summary className="cursor-pointer font-medium">
+      <summary className="cursor-pointer py-2 text-muted-foreground @min-[44rem]/delivery-main:absolute @min-[44rem]/delivery-main:top-5 @min-[44rem]/delivery-main:right-0">
         Bruno 验收用例 · {counts.all} 项
       </summary>
       {expanded && (
-        <div className="mt-3 grid gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-h-12 flex-wrap items-center gap-2 @min-[44rem]/delivery-main:pe-40">
             {standaloneTitle ? (
               <h3 className="font-medium wrap-anywhere">{standaloneTitle}</h3>
             ) : onSelectStory ? (
               <div className="flex min-w-0 items-center gap-2">
-                <label htmlFor={flowSelectId}>验收流程</label>
+                <label className="sr-only" htmlFor={flowSelectId}>
+                  验收流程
+                </label>
                 <SelectField
                   id={flowSelectId}
-                  size="xs"
+                  size="sm"
                   value={
                     storyId === null
                       ? allFlowsValue
@@ -152,7 +162,7 @@ export function DeliveryAcceptancePreview({
                         : value.slice(flowOptionPrefix.length),
                     )
                   }
-                  className="min-w-0 max-w-60"
+                  className="w-56 max-w-full min-w-0"
                 >
                   <SelectItem value={allFlowsValue}>全部流程</SelectItem>
                   {flows.map(({ id, title }) => (
@@ -175,7 +185,7 @@ export function DeliveryAcceptancePreview({
                 )
                   selectFilter(value);
               }}
-              className="flex-wrap"
+              className="flex-wrap bg-transparent"
             >
               {(['all', 'positive', 'negative'] as const).map((filter) => (
                 <ToggleGroupItem key={filter} value={filter}>
@@ -184,51 +194,193 @@ export function DeliveryAcceptancePreview({
               ))}
             </ToggleGroup>
           </div>
-          <div className="grid gap-3 @min-[48rem]/delivery-main:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className="min-w-0">
             {cases.length ? (
               <ul
                 aria-label="验收用例"
-                className="grid min-w-0 content-start divide-y divide-border"
+                className="divide-y divide-border border-b border-border"
               >
-                {cases.map((item) => (
-                  <li key={acceptanceCaseKey(item.selection)}>
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      aria-pressed={item === active}
-                      className="h-auto w-full flex-col items-start whitespace-normal wrap-anywhere py-1.5 text-start aria-pressed:bg-accent"
-                      onClick={() => {
-                        if (item !== active || !state.selection)
-                          update({
-                            filter: state.filter,
-                            selection: item.selection,
-                          });
-                      }}
-                    >
-                      <span>
-                        {caseTypeLabel(item)} ·{' '}
-                        {item.sequence !== undefined &&
-                          `第 ${item.sequence} 步 · `}
-                        {item.title}
-                      </span>
-                      <span className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground">
-                        {storyId === null && (
-                          <span>{flowTitles.get(item.selection.storyId)}</span>
-                        )}
-                        {item.route && <code>{routeLabel(item)}</code>}
-                        {item.expectedStatus !== undefined && (
-                          <span>预期 HTTP {item.expectedStatus}</span>
-                        )}
-                        <span>本次联调 · {receiptLabel(item)}</span>
-                      </span>
-                      {item.unavailableReason && (
-                        <span className="text-muted-foreground">
-                          {item.unavailableReason}
-                        </span>
+                {cases.map((item, index) => {
+                  const selected = item === active;
+                  const target = item.target;
+                  const select = () => {
+                    if (!selected || !state.selection)
+                      update({
+                        filter: state.filter,
+                        selection: item.selection,
+                      });
+                  };
+                  return (
+                    <li key={acceptanceCaseKey(item.selection)}>
+                      <div className="flex min-h-[68px] flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                        <button
+                          type="button"
+                          aria-pressed={selected}
+                          aria-label={[
+                            storyId === null &&
+                              flowTitles.get(item.selection.storyId),
+                            caseTypeLabel(item),
+                            item.sequence !== undefined &&
+                              '第 ' + item.sequence + ' 步',
+                            item.title,
+                            routeLabel(item),
+                            item.expectedStatus !== undefined &&
+                              '预期 HTTP ' + item.expectedStatus,
+                            '本次联调 ' + receiptLabel(item),
+                            item.unavailableReason,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                          className="grid min-w-0 flex-1 basis-48 gap-2 rounded text-left wrap-anywhere hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                          onClick={select}
+                        >
+                          <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px]">
+                            <span
+                              className="font-semibold tabular-nums"
+                              aria-hidden="true"
+                            >
+                              {String(index + 1).padStart(2, '0')}
+                            </span>
+                            <strong
+                              className={
+                                selected && state.selection
+                                  ? 'text-primary'
+                                  : undefined
+                              }
+                            >
+                              {item.title}
+                            </strong>
+                            <span className="text-muted-foreground">
+                              {caseTypeLabel(item)}
+                            </span>
+                            {storyId === null && (
+                              <span>
+                                {flowTitles.get(item.selection.storyId)}
+                              </span>
+                            )}
+                            <span className="text-muted-foreground">
+                              {item.expectedStatus !== undefined
+                                ? '预期 HTTP ' + item.expectedStatus
+                                : '预期未生成'}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {receiptLabel(item)}
+                            </span>
+                          </span>
+                          {item.route && (
+                            <span className="text-muted-foreground">
+                              {routeLabel(item)}
+                            </span>
+                          )}
+                          {item.unavailableReason && (
+                            <span className="text-muted-foreground">
+                              {item.unavailableReason}
+                            </span>
+                          )}
+                        </button>
+                        <div className="ms-auto flex flex-wrap items-center gap-2">
+                          {selected &&
+                            (item.type === 'negative' || item.compiled) && (
+                              <Button
+                                size="xs"
+                                variant="ghost"
+                                aria-expanded={state.expanded ?? false}
+                                onClick={() =>
+                                  update({
+                                    ...state,
+                                    selection: item.selection,
+                                    expanded: !state.expanded,
+                                  })
+                                }
+                              >
+                                {state.expanded ? '收起详情' : '查看详情'}
+                              </Button>
+                            )}
+                          {!stale && target && onDebugStep && (
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              className="text-primary"
+                              aria-label={
+                                selected
+                                  ? '打开联调'
+                                  : '打开联调 · 用例 ' + (index + 1)
+                              }
+                              onClick={() => {
+                                select();
+                                onDebugStep(target.storyId, target.intent);
+                              }}
+                            >
+                              打开联调 <ArrowUpRight aria-hidden="true" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                      {selected && (
+                        <div
+                          className={
+                            state.expanded
+                              ? 'grid min-w-0 gap-3 rounded-md bg-muted/40 p-3'
+                              : 'sr-only'
+                          }
+                        >
+                          <div className="grid grid-cols-2 gap-3">
+                            <section aria-label="预期结果">
+                              <h4 className="font-medium">预期结果</h4>
+                              <p>
+                                {active.expectedStatus !== undefined
+                                  ? `HTTP ${active.expectedStatus}`
+                                  : '未生成'}
+                                {' · '}
+                                {active.type === 'negative'
+                                  ? caseTypeLabel(active)
+                                  : active.compiled
+                                    ? '编译投影'
+                                    : '故事声明'}
+                              </p>
+                            </section>
+                            <section aria-label="本次联调">
+                              <h4 className="font-medium">本次联调</h4>
+                              <p>{receiptLabel(active)}</p>
+                            </section>
+                          </div>
+                          {state.expanded &&
+                            (active.type === 'negative' ? (
+                              <NegativeCaseEvidence
+                                key={acceptanceCaseKey(active.selection)}
+                                item={active.evidence}
+                                stale={stale}
+                                prerequisitesExpanded={
+                                  state.prerequisitesExpanded ?? false
+                                }
+                                onPrerequisitesExpanded={(
+                                  prerequisitesExpanded,
+                                ) =>
+                                  update({
+                                    ...state,
+                                    selection: active.selection,
+                                    prerequisitesExpanded,
+                                  })
+                                }
+                              />
+                            ) : (
+                              active.compiled && (
+                                <pre
+                                  aria-label="编译验收请求"
+                                  tabIndex={0}
+                                  className="whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2"
+                                >
+                                  <code>
+                                    {JSON.stringify(active.compiled, null, 2)}
+                                  </code>
+                                </pre>
+                              )
+                            ))}
+                        </div>
                       )}
-                    </Button>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <div className="flex flex-wrap items-start gap-2 text-muted-foreground">
@@ -249,95 +401,25 @@ export function DeliveryAcceptancePreview({
                 )}
               </div>
             )}
-            {active ? (
-              <div className="grid min-w-0 content-start gap-2 border-border @min-[48rem]/delivery-main:border-s @min-[48rem]/delivery-main:ps-3">
-                <h3 className="font-semibold wrap-anywhere">{active.title}</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <section aria-label="预期结果">
-                    <h4 className="font-medium">预期结果</h4>
-                    <p>
-                      {active.expectedStatus !== undefined
-                        ? `HTTP ${active.expectedStatus}`
-                        : '未生成'}
-                      {' · '}
-                      {active.type === 'negative'
-                        ? caseTypeLabel(active)
-                        : active.compiled
-                          ? '编译投影'
-                          : '故事声明'}
-                    </p>
-                  </section>
-                  <section aria-label="本次联调">
-                    <h4 className="font-medium">本次联调</h4>
-                    <p>{receiptLabel(active)}</p>
-                  </section>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {(active.type === 'negative' || active.compiled) && (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      aria-expanded={state.expanded ?? false}
-                      onClick={() =>
-                        update({
-                          ...state,
-                          selection: active.selection,
-                          expanded: !state.expanded,
-                        })
-                      }
-                    >
-                      {state.expanded ? '收起详情' : '查看详情'}
-                    </Button>
-                  )}
-                  {!stale && target && onDebugStep && (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      onClick={() => {
-                        if (!state.selection)
-                          update({ ...state, selection: active.selection });
-                        onDebugStep(target.storyId, target.intent);
-                      }}
-                    >
-                      打开联调
-                    </Button>
-                  )}
-                </div>
-                {state.expanded &&
-                  (active.type === 'negative' ? (
-                    <NegativeCaseEvidence
-                      key={acceptanceCaseKey(active.selection)}
-                      item={active.evidence}
-                      stale={stale}
-                      prerequisitesExpanded={
-                        state.prerequisitesExpanded ?? false
-                      }
-                      onPrerequisitesExpanded={(prerequisitesExpanded) =>
-                        update({
-                          ...state,
-                          selection: active.selection,
-                          prerequisitesExpanded,
-                        })
-                      }
-                    />
-                  ) : (
-                    active.compiled && (
-                      <pre
-                        aria-label="编译验收请求"
-                        tabIndex={0}
-                        className="whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2"
-                      >
-                        <code>{JSON.stringify(active.compiled, null, 2)}</code>
-                      </pre>
-                    )
-                  ))}
-              </div>
-            ) : selectedKey ? (
+            {!active && selectedKey && (
               <p role="status" className="text-muted-foreground">
                 所选验收用例已失效，请重新选择。
               </p>
-            ) : null}
+            )}
           </div>
+          <footer className="sticky bottom-0 flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-border bg-surface py-2 font-medium tabular-nums">
+            <span>
+              {[
+                compiledCount !== undefined &&
+                  '已编译 ' + compiledCount + ' 步',
+                readiness &&
+                  '可执行前缀 ' + readiness.compiledPrefixLength + ' 步',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+            {scenarioAction}
+          </footer>
         </div>
       )}
     </details>
