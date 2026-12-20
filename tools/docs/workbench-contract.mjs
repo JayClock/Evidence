@@ -205,7 +205,13 @@ export function checkWorkbench(canvas, library) {
     const { board, part, row, instance, fail } = area;
     const shell = instance(board, 'Workbench', 'Workbench');
     const [toolbar] = row(part(shell, 'Bar'), 'Workbench/Bar', 'Toolbar');
-    const prototype = ['FCNn1', 'l31VsX', 'DLhc4', 'gsmUC'].includes(id);
+    const prototype = [
+      'FCNn1',
+      'l31VsX',
+      'DLhc4',
+      'gsmUC',
+      'storyFirst417',
+    ].includes(id);
     if (prototype) {
       const actions = row(
         part(toolbar, 'Actions'),
