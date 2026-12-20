@@ -1,5 +1,4 @@
 // Synthetic receipts only. Keep the answer key out of model input and blind review.
-export const questionPromptVersion = 'receipt-followups-3';
 interface Sample {
   id: string;
   target: string;
