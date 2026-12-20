@@ -4,9 +4,15 @@ import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
 import { fingerprintFlow, selectAcceptanceFlows } from '../suite/selection.js';
 import { createAcceptanceModel } from '@evidence/api/testing';
-import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
+import {
+  projectAcceptanceTests,
+  type SuiteFlow,
+} from '@evidence/acceptance-compiler';
 import { parseSuite, suiteManifest } from '../suite/schema.js';
-import { renderAcceptanceSuite } from './suiteRenderer.js';
+import {
+  nativeAcceptanceSuite,
+  renderAcceptanceSuite,
+} from './suiteRenderer.js';
 import { renderBruno } from './bruno/brunoRenderer.js';
 
 // Readiness is live projection metadata, not part of the persisted runner protocol.
@@ -202,7 +208,7 @@ it('refuses template injection in literal example data', () => {
   expect(() => renderBruno(projection)).toThrow('TEST_TEMPLATE_UNSUPPORTED');
 });
 
-it('round-trips derived rejections and selects them without running their parent flow', async () => {
+async function projectColumnSubscription() {
   const { document } = await readModelDirectory(
     fileURLToPath(
       new URL(
@@ -212,12 +218,11 @@ it('round-trips derived rejections and selects them without running their parent
     ),
   );
   const { routes, openapi } = buildDelivery(document);
-  const projection = projectAcceptanceTests(
-    document,
-    routes,
-    undefined,
-    openapi,
-  );
+  return projectAcceptanceTests(document, routes, undefined, openapi);
+}
+
+it('round-trips derived rejections and selects them without running their parent flow', async () => {
+  const projection = await projectColumnSubscription();
   const files = renderAcceptanceSuite(projection);
   const parsed = parseSuite(files[suiteManifest]!);
   const flows = selectAcceptanceFlows(parsed, {
@@ -249,6 +254,102 @@ it('round-trips derived rejections and selects them without running their parent
     negatives.map(
       ({ id }) => `30-derived-neg/${encodeURIComponent(id)}/folder.bru`,
     ),
+  );
+}, 15_000);
+
+it('validates negative provenance within the named authored flow in both manifest formats', async () => {
+  const { canonical, parsed } = nativeAcceptanceSuite(
+    await projectColumnSubscription(),
+  );
+  const read = parsed.flows.find(
+    ({ id }) => id === 'read.context-content-subscription-7a9541634335',
+  )!;
+  const derived = parsed.flows.find(
+    ({ derivation }) => derivation && derivation.sourceFlowId !== read.id,
+  )!;
+  const checked = parsed.flows.find(
+    ({ counterexample }) =>
+      counterexample?.sourceFlowId === 'journey-subscribe-prepaid',
+  )!;
+  const derivation = derived.derivation!;
+  const counterexample = checked.counterexample!;
+  const source = parsed.flows.find(({ id }) => id === derivation.sourceFlowId)!;
+  const journey = parsed.flows.find(
+    ({ id }) => id === counterexample.sourceFlowId,
+  )!;
+  for (const { steps } of [journey, read]) {
+    expect(
+      steps.filter(({ ref }) => ref === counterexample.sourceStepRef),
+    ).toHaveLength(1);
+  }
+  const sourceRefs = new Set(source.steps.map(({ ref }) => ref));
+  const foreignRef = read.steps.find(({ ref }) => !sourceRefs.has(ref))!.ref;
+  const invalidMetadata = 'Invalid acceptance provenance metadata';
+  const invalidTier = 'Invalid acceptance origin for tier';
+  const mismatchedParent = 'must match parent flow';
+  const unknownStep = 'Unknown acceptance source step';
+  const invalidCases: [SuiteFlow, Partial<SuiteFlow>, string][] = [
+    [source, { derivation }, invalidMetadata],
+    [source, { counterexample }, invalidMetadata],
+    [derived, { derivation: undefined }, invalidMetadata],
+    [checked, { counterexample: undefined }, invalidMetadata],
+    [derived, { derivation: undefined, counterexample }, invalidMetadata],
+    [checked, { derivation }, invalidMetadata],
+    [derived, { origin: 'authored', derivation: undefined }, invalidTier],
+    [
+      checked,
+      { origin: 'derived', counterexample: undefined, derivation },
+      invalidTier,
+    ],
+    [derived, { parentFlowId: undefined }, mismatchedParent],
+    [
+      derived,
+      { derivation: { ...derivation, sourceFlowId: read.id } },
+      mismatchedParent,
+    ],
+    [
+      checked,
+      { counterexample: { ...counterexample, sourceStepRef: 'missing' } },
+      unknownStep,
+    ],
+    [
+      derived,
+      { derivation: { ...derivation, sourceStepRef: foreignRef } },
+      unknownStep,
+    ],
+    [
+      derived,
+      {
+        parentFlowId: checked.id,
+        derivation: {
+          ...derivation,
+          sourceFlowId: checked.id,
+          sourceStepRef: checked.steps[0]!.ref,
+        },
+      },
+      `Acceptance source flow '${checked.id}' must be authored`,
+    ],
+  ];
+  for (const manifest of [canonical, { projection: parsed }]) {
+    const invalid = structuredClone(manifest) as {
+      projection: { flows: { id: string }[] };
+    };
+    for (const [flow, changes, error] of invalidCases) {
+      const index = invalid.projection.flows.findIndex(
+        ({ id }) => id === flow.id,
+      );
+      const original = invalid.projection.flows[index]!;
+      invalid.projection.flows[index] = { ...original, ...changes };
+      expect(() => parseSuite(JSON.stringify(invalid))).toThrow(error);
+      invalid.projection.flows[index] = original;
+    }
+  }
+  const duplicate = source.steps.find(
+    ({ ref }) => ref === derivation.sourceStepRef,
+  )!;
+  source.steps.push({ ...duplicate, captures: {} });
+  expect(() => parseSuite(JSON.stringify({ projection: parsed }))).toThrow(
+    `Invalid step reference in ${duplicate.ref}`,
   );
 }, 15_000);
 

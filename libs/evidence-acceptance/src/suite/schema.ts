@@ -262,12 +262,16 @@ export function parseSuite(text: string): SuiteProjection {
 
 export function validateSuiteManifest(raw: unknown): SuiteProjection {
   const projection = readProjection(raw);
-  const seenFlows = new Set<string>();
+  // Keep step indexes only for validated authored flows, which can be sources.
+  const seenFlows = new Map<string, ReadonlyMap<string, number> | undefined>();
   let previousTier = -1;
   for (const {
     id,
+    origin,
     tier,
     parentFlowId,
+    derivation,
+    counterexample,
     steps,
     domainSeeds,
   } of projection.flows) {
@@ -278,7 +282,36 @@ export function validateSuiteManifest(raw: unknown): SuiteProjection {
       throw new Error(`Duplicate acceptance flow ID: ${id}`);
     if (parentFlowId !== undefined && !seenFlows.has(parentFlowId))
       throw new Error(`Parent flow '${parentFlowId}' must precede '${id}'`);
-    seenFlows.add(id);
+    if (
+      (derivation !== undefined) !== (origin === 'derived') ||
+      (counterexample !== undefined) !== (origin === 'rule_counterexample')
+    )
+      throw new Error(`Invalid acceptance provenance metadata in ${id}`);
+    const expectedOrigin =
+      tier === 'derived_negative'
+        ? 'derived'
+        : tier === 'rule_counterexample'
+          ? 'rule_counterexample'
+          : 'authored';
+    if (origin !== expectedOrigin)
+      throw new Error(`Invalid acceptance origin for tier '${tier}' in ${id}`);
+    const source = derivation ?? counterexample;
+    if (source) {
+      const { sourceFlowId, sourceStepRef } = source;
+      if (parentFlowId !== sourceFlowId)
+        throw new Error(
+          `Acceptance source flow '${sourceFlowId}' must match parent flow in ${id}`,
+        );
+      const sourceSteps = seenFlows.get(sourceFlowId);
+      if (!sourceSteps)
+        throw new Error(
+          `Acceptance source flow '${sourceFlowId}' must be authored in ${id}`,
+        );
+      if (!sourceSteps.has(sourceStepRef))
+        throw new Error(
+          `Unknown acceptance source step '${sourceStepRef}' in flow '${sourceFlowId}' for ${id}`,
+        );
+    }
     previousTier = rank;
     const seen = new Set<string>();
     const captures = new Map<string, number>();
@@ -408,6 +441,7 @@ export function validateSuiteManifest(raw: unknown): SuiteProjection {
         ...Object.values(step.captures),
       ].forEach(parseResponsePath);
     }
+    seenFlows.set(id, origin === 'authored' ? indexes : undefined);
   }
   return projection;
 }

@@ -352,29 +352,56 @@ it('enforces stage barriers and prunes the full selected lineage after a failure
       id,
       tier,
       parentFlowId,
-      origin: tier === 'derived_negative' ? 'derived' : 'authored',
-      storyKind:
-        tier === 'rule_counterexample'
-          ? 'breach_branch'
-          : parentFlowId
-            ? 'breach_branch'
-            : 'primary',
+      origin:
+        tier === 'derived_negative'
+          ? 'derived'
+          : tier === 'rule_counterexample'
+            ? 'rule_counterexample'
+            : 'authored',
+      ...(parentFlowId &&
+        tier === 'rule_counterexample' && {
+          counterexample: {
+            ruleRef: 'rule.rejection',
+            counterexampleId: 'rejection',
+            title: 'Rejection',
+            sourceFlowId: parentFlowId,
+            sourceStepRef: 'receipt',
+          },
+        }),
+      ...(parentFlowId &&
+        tier === 'derived_negative' && {
+          derivation: {
+            rule: 'resource.missing',
+            distinguishingKey: id,
+            sourceFlowId: parentFlowId,
+            sourceStepRef: 'receipt',
+          },
+        }),
+      storyKind: parentFlowId ? 'breach_branch' : 'primary',
       domainSeeds: [],
       steps: [request({ route: { method: 'GET', path: `/${id}` } })],
     };
   }
   const flows = [
     flow('smoke', 'smoke'),
+    flow('baseline', 'smoke'),
     flow('root', 'happy'),
     flow('branch', 'happy', 'root'),
     flow('rejection', 'rule_counterexample', 'branch'),
     flow('defense-root', 'derived_negative', 'branch'),
-    flow('independent', 'derived_negative'),
+    flow('independent', 'derived_negative', 'baseline'),
   ];
   const hits: string[] = [];
   let smokeFails = true;
   await fixture(
-    { modelId: 'stages', execution, stages, flows },
+    {
+      modelId: 'stages',
+      execution,
+      stages: stages.map((stage) =>
+        stage.tier === 'smoke' ? { ...stage, maxConcurrency: 1 } : stage,
+      ),
+      flows,
+    },
     (req, res) => {
       const path = req.url!;
       hits.push(`start ${path}`);
@@ -400,7 +427,7 @@ it('enforces stage barriers and prunes the full selected lineage after a failure
         skipped: 2,
         total: 2,
       });
-      expect(bailed.steps[1]).toMatchObject({
+      expect(bailed.steps.find(({ flow }) => flow === 'root')).toMatchObject({
         skipped: true,
         skipReason: 'stage smoke failed: smoke',
       });
@@ -409,6 +436,8 @@ it('enforces stage barriers and prunes the full selected lineage after a failure
       expect(hits.splice(0)).toEqual([
         'start /smoke',
         'end /smoke',
+        'start /baseline',
+        'end /baseline',
         'start /root',
         'end /root',
         'start /independent',
