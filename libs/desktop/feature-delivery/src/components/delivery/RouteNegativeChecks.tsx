@@ -23,21 +23,32 @@ function CaseLabel({ item }: { item: RouteNegativeCase }) {
 export function NegativeCaseEvidence({
   item,
   stale,
+  prerequisitesExpanded,
+  onPrerequisitesExpanded,
 }: {
   item: RouteNegativeCase;
   stale: boolean;
+  prerequisitesExpanded?: boolean;
+  onPrerequisitesExpanded?: (expanded: boolean) => void;
 }) {
+  const source =
+    item.origin === 'rule_counterexample'
+      ? item.counterexample
+      : item.derivation;
+  const rule =
+    item.origin === 'rule_counterexample'
+      ? item.counterexample?.ruleRef
+      : item.derivation?.rule;
   return (
     <div className="flex min-w-0 flex-col gap-3 wrap-anywhere">
       <div className="flex flex-wrap items-center gap-1.5">
         <CaseLabel item={item} />
       </div>
-      {item.origin === 'rule_counterexample' ? (
+      {source?.sourceStepRef && (
         <p className="text-muted-foreground">
-          <code>{item.counterexample.ruleRef}</code> ·{' '}
-          <code>{item.counterexample.sourceStepRef}</code>
+          <code>{rule}</code> · <code>{source.sourceStepRef}</code>
         </p>
-      ) : null}
+      )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1">
         <dt>预期状态</dt>
         <dd>HTTP {item.status}</dd>
@@ -47,7 +58,14 @@ export function NegativeCaseEvidence({
         <dd>{item.reusedSteps.length} 步</dd>
       </dl>
       {item.reusedSteps.length > 0 ? (
-        <details className="rounded-md border border-border px-2 py-1.5">
+        <details
+          open={prerequisitesExpanded}
+          onToggle={(event) => {
+            const { open } = event.currentTarget;
+            if (open !== prerequisitesExpanded) onPrerequisitesExpanded?.(open);
+          }}
+          className="rounded-md border border-border px-2 py-1.5"
+        >
           <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">
             查看前置步骤
           </summary>

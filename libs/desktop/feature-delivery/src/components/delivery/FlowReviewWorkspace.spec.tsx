@@ -69,6 +69,58 @@ function show(
 }
 afterEach(() => vi.unstubAllGlobals());
 
+it('does not substitute another occurrence or a positive intent for an invalid explicit selection', () => {
+  const analysis = flowReviewPreview();
+  const onDebugStep = vi.fn();
+  const step = {
+    ref: 'late#1',
+    method: 'POST' as const,
+    path: '/refund',
+    status: 202,
+    navigation: { kind: 'entry' as const, path: '/refund' },
+    inputs: {},
+    assertions: {},
+    captures: {},
+  };
+  const projected = {
+    ...analysis,
+    acceptanceFlows: [{ id: 'late', steps: [step] }],
+  };
+  const show = (stepRef: string, caseId?: string) => (
+    <FlowReviewWorkspace
+      analysis={projected}
+      filter="all"
+      onFilter={vi.fn()}
+      mode="routes"
+      onMode={vi.fn()}
+      selectedNegativeId={caseId}
+      onSelectNegative={vi.fn()}
+      onShowReads={vi.fn()}
+      activeStoryId="late"
+      onSelectStory={vi.fn()}
+      selectedRouteId="refund"
+      selectedStepRef={stepRef}
+      onReturnToStories={vi.fn()}
+      onSelectRoute={vi.fn()}
+      stale={false}
+      onDebugStep={onDebugStep}
+    />
+  );
+  const { rerender } = render(show('late#1', 'removed-case'));
+  const debug = () => screen.queryByRole('button', { name: /联调|复测反例/ });
+  expect(debug()).toBeNull();
+  rerender(show('late#deleted'));
+  expect(debug()).toBeNull();
+  rerender(show('late#1'));
+  fireEvent.click(debug()!);
+  expect(onDebugStep).toHaveBeenCalledExactlyOnceWith('late', {
+    mode: 'positive',
+    stepRef: 'late#1',
+    sequence: 3,
+    routeId: 'refund',
+  });
+});
+
 it('hides entity navigation for a selected route without a focus callback', () => {
   const { inspector } = show('refund', false, flowReviewPreview(), false);
   expect(

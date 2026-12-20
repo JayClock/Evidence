@@ -19,6 +19,8 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@evidence/desktop-ui-kit';
+import { resolveAcceptanceTarget } from '../../model/acceptanceCases';
+import type { AcceptanceReceipts } from '../../model/acceptanceReceipts';
 import {
   buildFlowReviewTree,
   type FlowReviewTree,
@@ -142,6 +144,7 @@ export function FlowReviewWorkspace({
   showReads: readsPreference,
   onShowReads: setShowReads,
   stale,
+  acceptanceReceipts,
   onFocusEntity,
   onDebugStep,
 }: {
@@ -162,6 +165,7 @@ export function FlowReviewWorkspace({
   showReads?: boolean;
   onShowReads: (show: boolean) => void;
   stale: boolean;
+  acceptanceReceipts?: AcceptanceReceipts | null | undefined;
   onFocusEntity?: ((ref: string) => void) | undefined;
   onDebugStep?:
     | ((storyId: string, intent: ChainStepOpenIntent) => void)
@@ -192,46 +196,27 @@ export function FlowReviewWorkspace({
   const negativeCase = selected?.negativeCases.find(
     ({ id }) => id === selectedNegativeId,
   );
-  const negativeSource =
-    negativeCase?.origin === 'derived'
-      ? negativeCase.derivation
-      : negativeCase?.counterexample;
-  const negativeStep = analysis.storyFlows
-    .find(({ storyId }) => storyId === negativeSource?.sourceFlowId)
-    ?.steps.find(
-      ({ ref, routeId }) =>
-        ref === negativeSource?.sourceStepRef && routeId === selectedId,
-    );
-  const executable = (flowId: string, ref: string) =>
-    analysis.storyReadiness === undefined ||
-    analysis.acceptanceFlows?.some(
-      ({ id, steps }) =>
-        id === flowId && steps.some((step) => step.ref === ref),
-    );
+  const debugTarget =
+    !stale &&
+    onDebugStep &&
+    selectedId &&
+    (selectedRouteId === null || selectedRouteId === selectedId) &&
+    (selectedStepRef === undefined || selectedStep?.ref === selectedStepRef)
+      ? resolveAcceptanceTarget(
+          analysis,
+          selectedNegativeId !== undefined
+            ? { routeId: selectedId, caseId: selectedNegativeId }
+            : {
+                routeId: selectedId,
+                storyId: result.story?.storyId,
+                stepRef: selectedStep?.ref,
+              },
+          acceptanceReceipts,
+        ).target
+      : undefined;
   const debug =
-    !stale && onDebugStep && selectedId
-      ? negativeCase
-        ? negativeStep &&
-          negativeSource &&
-          executable(negativeSource.sourceFlowId, negativeStep.ref) &&
-          (() =>
-            onDebugStep(negativeSource.sourceFlowId, {
-              mode: 'negative',
-              caseId: negativeCase.id,
-              stepRef: negativeStep.ref,
-              sequence: negativeStep.sequence,
-              routeId: selectedId,
-            }))
-        : result.story &&
-          selectedStep?.routeId === selectedId &&
-          executable(result.story.storyId, selectedStep.ref) &&
-          (() =>
-            onDebugStep(result.story!.storyId, {
-              mode: 'positive',
-              stepRef: selectedStep.ref,
-              sequence: selectedStep.sequence,
-              routeId: selectedId,
-            }))
+    debugTarget && onDebugStep
+      ? () => onDebugStep(debugTarget.storyId, debugTarget.intent)
       : undefined;
   const selectStep = (step: DeliveryStoryStepBinding) => {
     setSelectedNegativeId(undefined);
@@ -456,7 +441,7 @@ export function FlowReviewWorkspace({
                   )
                 }
                 onFocusEntity={onFocusEntity}
-                onDebug={debug || undefined}
+                onDebug={debug}
                 debugLabel={negativeCase ? '复测反例' : undefined}
                 selectedNegativeId={negativeCase?.id}
                 onSelectNegative={setSelectedNegativeId}

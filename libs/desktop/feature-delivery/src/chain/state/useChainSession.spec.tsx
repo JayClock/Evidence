@@ -181,6 +181,57 @@ it('ignores receipts from the old target and clears role choices on reset', asyn
   expect(hook.result.current.roleOf(step)).toBe('default');
 });
 
+it('keeps a negative receipt only for the current revision and session until reset', async () => {
+  const { api, initial, render } = setup();
+  const caseId = 'rule.case';
+  const current = { ...empty, steps: [{ ...step, caseIds: [caseId] }] };
+  const receipt = {
+    ...failed,
+    flow: caseId,
+    status: 403,
+    expectedStatus: 403,
+    passed: true,
+  };
+  const response = {
+    receipt,
+    snapshot: { ...current, caseReceipts: { [caseId]: receipt } },
+  };
+  const late = deferred<typeof response>();
+  api.startSession.mockResolvedValue(current);
+  api.resetSession.mockResolvedValue(current);
+  api.invoke.mockReturnValueOnce(late.promise).mockResolvedValue(response);
+  const hook = render();
+  await waitFor(() => expect(hook.result.current.snapshot).toEqual(current));
+  const request = { stepRef: step.ref, caseId };
+  act(() => hook.result.current.invoke([request]));
+  hook.rerender({ request: { ...initial, revision: 2 } });
+  expect(hook.result.current.snapshot).toBeUndefined();
+  await waitFor(() =>
+    expect(api.startSession).toHaveBeenLastCalledWith(
+      expect.objectContaining({ revision: 2 }),
+    ),
+  );
+  await act(async () => late.resolve(response));
+  expect(hook.result.current.snapshot?.caseReceipts).toEqual({});
+
+  await act(async () => hook.result.current.invoke([request]));
+  expect(hook.result.current.snapshot?.caseReceipts).toEqual({
+    [caseId]: receipt,
+  });
+  expect(hook.result.current.snapshot?.steps[0]?.receipt).toBeUndefined();
+  await act(async () => hook.result.current.reset());
+  expect(hook.result.current.snapshot?.caseReceipts).toEqual({});
+  hook.rerender({
+    request: { ...initial, revision: 2, rootPath: '/other-model' },
+  });
+  expect(hook.result.current.snapshot).toBeUndefined();
+  await waitFor(() => expect(hook.result.current.snapshot).toEqual(current));
+  expect(api.invoke).toHaveBeenCalledTimes(2);
+  expect(api.invoke.mock.calls[0]![0].id).not.toBe(
+    api.invoke.mock.calls[1]![0].id,
+  );
+});
+
 it('retains the instructed target and marks unattempted downstream steps after failure', async () => {
   const { api, focusEntity, render } = setup();
   const target = { ...stepOf('purchase#target'), dependencies: [step.ref] };

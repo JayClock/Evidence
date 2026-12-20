@@ -7,6 +7,10 @@ export { ChainStepDrawer } from './chain/components/ChainStepDrawer';
 export { useDeliveryChain } from './chain/state/useDeliveryChain';
 export { useDeliveryFindings } from './state/useDeliveryFindings';
 export {
+  acceptanceReceipts,
+  type AcceptanceReceipts,
+} from './model/acceptanceReceipts';
+export {
   repairIntent,
   type HealthAction,
   type HealthFinding,
