@@ -21,15 +21,16 @@ Paste a rough description, contract clauses, or a service blueprint on the Evide
 
 A business description is enough to start. The assistant models the mainline with roles and records, then composes a Journey when multiple stages or parties hand work off to one another. Simulated dates, amounts, and other values make the steps concrete. Narration explains who acted, what record they produced, and how it connects to earlier steps. Ask to discuss before making edits for a read-only turn.
 
-Open the story review drawer. Journeys show their acts in order. Scrolling the script highlights the current record on the canvas.
+Open a story in the left rail. Journeys group steps by act. Select a receipt value to inspect its source. Press `Shift+D` to see the raw value, field source and applicable rules in the same step. Use the controls by the story title to rehearse the steps in order.
 
-- **Full script** shows the choice used in the draft, the reason for it, and alternatives with their business effects. Confirm the current choice locally, or select an alternative and ask the assistant to update the affected records, values, and narration. Open a value's provenance from the receipt.
-- **Dispute evidence** shows a party’s claim alongside the rehearsal evidence in the associated step. Inspect each receipt, confirm the chain, or request help filling a gap from available facts.
-- **Second example** lets you add a negotiation before signing or rehearse another way to fulfill the same obligation. Open the resulting short story on its own for review.
+- **Disputes** pair a claim with the rehearsal evidence. Check the amount or time against the referenced receipt. If evidence is missing, review the gap and authorize a follow-up before accepting the new evidence.
+- **Story tools** let you compare two examples, explore exceptions and inspect the lifecycle of the current domain.
 
-## Review assumptions without stopping delivery
+## Review assumptions before release
 
-Pending assumptions do not cut off OpenAPI or Bruno generation. Confirm the current choice locally, or use **Confirm all current choices** when the story has multiple pending assumptions. Selecting an alternative or entering a custom choice asks the main conversation to revise the affected model and rehearsal; the card shows progress even when the conversation is closed. Strict checks and release gates require all assumptions to be resolved.
+Open an assumption from the inbox. Choose **沿用当前口径** to accept it locally. To change the terms, choose **补充意图** and describe the conditions. Check the assistant’s proposal and example values before confirming a revision. If a condition is unclear, continue the discussion. You can stop or reject the proposal.
+
+In the story checklist, select the assumptions you have verified and confirm that selection. Disputes require individual review. Open the history to revisit a decision. OpenAPI and Bruno generation can continue with pending assumptions. Strict checks and release gates require all assumptions to be resolved.
 
 The Delivery button shows real modeling blockers or the current flow’s ready-step count. Use the pending count in the top bar to jump to the next assumption, or open an assumption or dispute from the left inbox. Press `Shift+D` to inspect contract details and negative cases. Ready steps appear in the OpenAPI rehearsal examples and Bruno collection.
 
@@ -37,7 +38,7 @@ The Delivery button shows real modeling blockers or the current flow’s ready-s
 
 - Add a comment to a step or select a receipt field to attach a precise comment. You can also send a single field revision immediately.
 - Submit the collected comments to revise the relevant records, rules, values, and narration in one turn.
-- AI changes apply when the turn settles. View story changes to see added and removed steps and old and new values. Revert the turn or choose an earlier checkpoint from history. The restore itself can be undone with `Cmd/Ctrl+Z`.
+- Ordinary modeling edits apply when the turn settles. View story changes to see added and removed steps and old and new values. Revert the turn or choose an earlier checkpoint from history. The restore itself can be undone with `Cmd/Ctrl+Z`.
 
 When the draft is ready, use **Save to Local Project…** in the editor header and choose a directory or code repository. Choose another directory if it already contains an Evidence workspace. Use the engineering lens (`Shift+D`) and Delivery Center for modeling gaps, CEL, API contracts, and negative cases such as 422 or 409 responses.
 

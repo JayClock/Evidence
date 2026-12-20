@@ -24,11 +24,13 @@ Double-click a domain title to inspect the aggregate and its lifecycle. Press `E
 | `Cmd/Ctrl+O`                | Open local project                     | Select a local workspace folder containing `.evidence/` from the start screen.                                        |
 | `Cmd/Ctrl+1`                | Entity ledger                          | Open or close the entity ledger. The companion graph toolbar also opens it.                                           |
 | `Cmd/Ctrl+B`                | Toggle flow navigation                 | Show or hide the flow tree on the left.                                                                               |
-| `Shift+D`                   | Toggle business and engineering lenses | Keep the canvas position, zoom and selection.                                                                         |
+| `Shift+D`                   | Toggle business and engineering lenses | Keep the selected field, reading position and graph viewport in the same step.                                        |
 | `Cmd/Ctrl+E`                | Toggle the delivery center             | Review preflight checks, the OpenAPI contract, session changes, and Bruno acceptance.                                 |
 | `Cmd/Ctrl+I` / `Cmd/Ctrl+\` | Toggle the companion graph             | Show or hide the graph on the right without leaving the central story.                                                |
 | `Cmd/Ctrl+,`                | Open settings                          | Configure shared delivery and acceptance in a workspace. The dashboard opens AI, CLI assistant and local preferences. |
-| `Cmd/Ctrl+K`                | Command palette                        | Search workbench actions or jump directly to a business object.                                                       |
+| `Cmd/Ctrl+K`                | Command palette                        | Find a flow, step or field directly, or run the search command to focus the left rail.                                |
+| `←` / `→`                   | Previous or next step                  | Use in the story reading area. Trees and tab groups use their own arrow navigation.                                   |
+| `Cmd/Ctrl+Enter`            | Run through the selected step          | Focus the positive run panel outside a text field. This sends requests to the selected environment.                   |
 
 ## AI Collaboration, Review & Persistence
 

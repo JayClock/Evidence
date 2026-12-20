@@ -28,13 +28,14 @@ the local installer, version preview and GitHub release commands.
 
 ## Editor navigation
 
-- The top bar groups **交付**, the companion graph toggle, search and settings. The left rail keeps search and **仅未就绪** in view and shows a **待确认收件箱** only when high-impact assumptions or disputes need a decision. The current story also offers **下一项** to jump to the next review card.
-- **Shift+D** switches between **业务视角** and **工程视角** without moving the story stage or resetting the companion graph. **Cmd/Ctrl+B** toggles the flow navigator; **Cmd/Ctrl+I** toggles the companion graph. The navigator closes automatically below 1180 px, or when chain debugging opens below 1360 px. You can reopen it manually.
+- Search for a story, step or field in the left rail or with **Cmd/Ctrl+K**. Open a result to jump to its step, then use the star to save the story for this session. **待确认收件箱** lists assumptions and disputes. **下一项** moves to the next item.
+- Select **沿用当前口径** for local confirmation. For a different outcome, use **补充意图** to discuss it with the assistant. Check the proposed values, conditions and evidence before authorizing a revision. The story checklist lets you confirm selected assumptions and revisit earlier decisions.
+- **Shift+D** switches between **业务视角** and **工程视角** in the same step, keeping the selected field, scroll position and camera. **Cmd/Ctrl+B** toggles the navigator and **Cmd/Ctrl+I** toggles the companion graph. The graph opens as an overlay below 1180 px and the navigator below 920 px. Opening chain debugging below 1360 px closes the navigator until you reopen it.
 - Select a story step to open its receipt. Step diagnostics show missing examples and rule errors where they occur, with repair or retry actions. In **工程视角**, **工程契约 X 光** also shows the route, exposure, roles, field sources and CEL rules.
 - **台账** in the graph toolbar or **Cmd/Ctrl+1** opens the entity ledger with filtering and CSV export. Direct canvas edits offer **撤回** for four seconds.
 - **交付** or **Cmd/Ctrl+E** opens the delivery center. Its preflight lists blockers and links to their story steps or graph objects. **Cmd/Ctrl+Shift+R** reruns checks. The three tabs are **OpenAPI 3.1 契约** with context filtering and read-only JSON preview, **会话变更 (Diff)**, and **Bruno 黑盒验收**.
 - **Cmd/Ctrl+K** searches commands and business objects. **Cmd/Ctrl+L** opens and focuses the AI composer. Clicking the story or graph leaves the conversation open. Close it explicitly or press **Esc**; the latest checkpoint still offers **撤回本轮** above the input. Drag during playback to take over the camera, then choose **重新跟随** to resume tracking.
-- At a fulfillment request, **如果这一步没按约定发生？** offers the exceptions
+- At a fulfillment request, **如果违约或超时** offers the exceptions
   the model can establish locally. These include overdue non-delivery (**到期未交**),
   late confirmation (**超时确认**), a quantity or payment shortfall (**量额不足**),
   a failed result (**结果不达标**), and a confirmation lacking supporting evidence
@@ -53,13 +54,12 @@ the local installer, version preview and GitHub release commands.
   document confirms the outcome. The current step anchors the branch. Use
   **配置大模型** to set up the agent if needed. You can question a rule, propose
   compensation or a terminal handoff, and review changes in the same conversation.
-  Turns apply automatically. Use the checkpoint summary to revert the turn or restore a previous version.
+  Ordinary modeling turns apply when they settle. Use the checkpoint summary to revert the turn or restore a previous version.
   **Esc** closes the active AI thread or focuses the current canvas selection.
   Opening **总台账** pauses playback and the selected step remains available
   when you return to review.
-- Open **链式联调** from the stage, **联调此步** from the central contract,
-  or **在工程视角原位联调** from a step in delivery. Use **运行至此** on a
-  downstream node or in its drawer to run
+- Open **链式联调** from **故事工具**, **联调此步** from the central contract,
+  or **在工程视角原位联调** from a step in delivery. Inspect the example before sending any requests. Use **运行至此** or press **Cmd/Ctrl+Enter** in the positive run panel to run
   just the unpassed prerequisites and stop after that node. If a prerequisite
   fails, the drawer shows its receipt and no further steps run. Requests still
   need matching HAL links or Location headers; enable optional routes in the
@@ -292,7 +292,7 @@ carry the same selection. **Cmd/Ctrl+Shift+K** opens the conversation for a
 selection or the single-line canvas command when there is no selection. The
 empty canvas offers a business-scenario guide. Review a turn with **保留** or
 **撤销修改** before editing the model again. For a breach finding in **体检**, choose
-**在画布中推演** to focus **如果这一步没按约定发生？** at the request's declared scenario step.
+**在画布中推演** to focus **如果违约或超时** at the request's declared scenario step.
 If the request has no flow example yet, use **定位** to find its card and add
 an example to a business flow to enable playback for that request.
 
