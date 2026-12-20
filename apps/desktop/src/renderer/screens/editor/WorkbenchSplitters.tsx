@@ -1,24 +1,17 @@
 import { Separator } from '@evidence/desktop-ui-kit';
 import { useRef } from 'react';
-import {
-  DEFAULT_COMPANION_WIDTH,
-  DEFAULT_NAVIGATOR_WIDTH,
-} from '../../state/useWorkspaceLayoutState';
-
 type Side = 'navigator' | 'companion';
-const limits = {
-  navigator: { min: 190, defaultWidth: DEFAULT_NAVIGATOR_WIDTH },
-  companion: { min: 260, defaultWidth: DEFAULT_COMPANION_WIDTH },
-};
 
 export function WorkbenchSplitter({
   side,
   width,
   onResize,
+  onReset,
 }: {
   side: Side;
   width: number;
   onResize: (width: number) => void;
+  onReset: () => void;
 }) {
   const resizeWithoutMotion = (element: HTMLElement, action: () => void) => {
     const grid = element.parentElement;
@@ -34,7 +27,7 @@ export function WorkbenchSplitter({
   };
   const drag = useRef<{ x: number; width: number }>(null);
   const left = side === 'navigator';
-  const { min, defaultWidth } = limits[side];
+  const min = left ? 190 : 260;
   const resize = (element: HTMLElement, next: number) => {
     const grid = element.parentElement;
     const other = grid?.querySelector(
@@ -57,9 +50,9 @@ export function WorkbenchSplitter({
       aria-controls={left ? 'flow-navigator' : 'workbench-canvas'}
       aria-valuemin={min}
       aria-valuenow={width}
-      className={`z-10 row-start-1 cursor-col-resize touch-none justify-self-end bg-border hover:bg-primary focus-visible:bg-primary data-[orientation=vertical]:w-[3px] ${left ? 'col-start-1 translate-x-1/2' : 'col-start-2 translate-x-1/2'}`}
+      className={`z-10 row-start-1 cursor-col-resize touch-none justify-self-end bg-transparent hover:bg-primary focus-visible:bg-primary data-[orientation=vertical]:w-[5px] ${left ? 'col-start-1 translate-x-1/2' : 'col-start-2 translate-x-1/2'}`}
       onDoubleClick={(event) =>
-        resizeWithoutMotion(event.currentTarget, () => onResize(defaultWidth))
+        resizeWithoutMotion(event.currentTarget, onReset)
       }
       onPointerDown={(event) => {
         if (event.button !== 0) return;
@@ -88,9 +81,7 @@ export function WorkbenchSplitter({
       onKeyDown={(event) => {
         if (event.key === 'Home') {
           event.preventDefault();
-          resizeWithoutMotion(event.currentTarget, () =>
-            onResize(defaultWidth),
-          );
+          resizeWithoutMotion(event.currentTarget, onReset);
         } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
           event.preventDefault();
           const direction = event.key === 'ArrowRight' ? 1 : -1;

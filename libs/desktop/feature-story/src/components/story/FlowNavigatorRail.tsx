@@ -20,10 +20,18 @@ import {
 import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
 import { useTree } from '@headless-tree/react';
 import {
+  BookOpen,
   ChevronRight,
   ChevronsDown,
   ChevronsUp,
   ListFilter,
+  ListTree,
+  FileSearch,
+  Folder,
+  GitBranch,
+  Route,
+  Search,
+  Workflow,
 } from 'lucide-react';
 import {
   Badge,
@@ -41,10 +49,11 @@ import {
 } from '@evidence/desktop-ui-kit';
 
 const filters = {
-  all: '全部',
+  all: '全部类型',
   journeys: STORY_ROLE_BADGES.journey.label,
   stories: FLOW_SECTION_LABELS.stories,
   breach: STORY_ROLE_BADGES.breach.label,
+  reads: '查阅故事',
 } as const;
 type Filter = keyof typeof filters;
 
@@ -67,6 +76,7 @@ type FlowNavigatorRailProps = {
   domainStories?: readonly AggregateStory[];
   readStories?: readonly { id: string; title: string }[];
   onOpenWhatIf?: () => void;
+  onAskStep?: () => void;
   onOpenReadStory?: (id: string) => void;
   activeDomainRef?: string;
   activeDomainStoryId?: string;
@@ -97,7 +107,7 @@ const chevronClass =
 const selectionClass =
   'border-primary/20 bg-accent font-semibold text-primary hover:bg-accent';
 const headingClass =
-  'px-1.5 pt-2 pb-0.5 text-[11px] font-semibold text-muted-foreground';
+  'px-2 py-2 text-[11px] font-semibold text-muted-foreground';
 
 function JourneyActs({
   trace,
@@ -226,6 +236,7 @@ function StoryTree({
   disclosure,
   followSelection,
   instant,
+  selectedSteps,
   ...controls
 }: FlowControls & {
   rows: readonly TreeRow[];
@@ -236,6 +247,7 @@ function StoryTree({
   disclosure?: Disclosure;
   followSelection: boolean;
   instant: boolean;
+  selectedSteps: React.ReactNode;
 }) {
   const { byId, children } = useMemo(() => {
     const byId = new Map(rows.map((row) => [row.story.id, row]));
@@ -252,6 +264,7 @@ function StoryTree({
   const { selectedStoryId } = controls;
   const [keyboardChange, setKeyboardChange] = useState(false);
   const previousDisclosure = useRef(disclosure);
+  const [stepsReopened, setStepsReopened] = useState<Disclosure>();
   const groupId = useId();
   const rootId = selectedStoryId
     ? byId.get(selectedStoryId)?.branch?.rootStoryId
@@ -272,7 +285,10 @@ function StoryTree({
       getChildren: (id) => children.get(id) ?? [],
     },
     features: [syncDataLoaderFeature, hotkeysCoreFeature],
-    onPrimaryAction: (item) => controls.onSelectFlow(item.getId()),
+    onPrimaryAction: (item) => {
+      setStepsReopened(disclosure);
+      controls.onSelectFlow(item.getId());
+    },
     hotkeys: {
       expandOrDown: {
         hotkey: 'ArrowRight',
@@ -312,6 +328,11 @@ function StoryTree({
   }, [tree, disclosure, children]);
   const visible = new Map(tree.getItems().map((item) => [item.getId(), item]));
   const immediate = instant || keyboardChange;
+  const renderSteps = (id: string) =>
+    id === selectedStoryId &&
+    (disclosure?.expanded !== false || stepsReopened === disclosure)
+      ? selectedSteps
+      : null;
   return (
     <div
       {...tree.getContainerProps(`${FLOW_SECTION_LABELS.stories}列表`)}
@@ -362,15 +383,32 @@ function StoryTree({
               }}
               className={cn(
                 rowClass,
-                'flex min-h-6 w-auto min-w-0 items-center gap-1 border border-transparent',
+                'group flex min-h-9 w-auto min-w-0 items-center gap-2 border border-transparent text-[13px]',
                 id !== root && 'ms-1.5',
                 isSelected && selectionClass,
               )}
             >
-              <FlowStatusDot progress={flowProgress?.get(id)} />
+              <span
+                aria-hidden="true"
+                className="relative shrink-0 text-muted-foreground"
+              >
+                {row.branch || row.draft ? (
+                  <GitBranch className="size-3.5" />
+                ) : (
+                  <BookOpen className="size-3.5" />
+                )}
+                {flowProgress?.get(id) && (
+                  <span className="absolute -right-0.5 -bottom-0.5 flex rounded-full bg-surface">
+                    <FlowStatusDot progress={flowProgress.get(id)} />
+                  </span>
+                )}
+              </span>
               <span className="min-w-0 flex-1 truncate">{story.title}</span>
               {!isFolder && (
-                <Badge variant={badge.variant} className="shrink-0 px-1.5">
+                <Badge
+                  variant={badge.variant}
+                  className="shrink-0 rounded bg-muted px-1 text-[10px] group-aria-selected:bg-surface"
+                >
                   {badge.label}
                 </Badge>
               )}
@@ -391,6 +429,7 @@ function StoryTree({
         return (
           <div key={root} className="grid min-w-0">
             {renderRow(root)}
+            {renderSteps(root)}
             {branchIds.length > 0 && (
               <DisclosureContent
                 id={branchGroupId}
@@ -399,7 +438,12 @@ function StoryTree({
                 instant={immediate}
               >
                 <div className="grid gap-0.5 pt-0.5">
-                  {branchIds.map(renderRow)}
+                  {branchIds.map((id) => (
+                    <div key={id} className="grid min-w-0">
+                      {renderRow(id)}
+                      {renderSteps(id)}
+                    </div>
+                  ))}
                 </div>
               </DisclosureContent>
             )}
@@ -430,6 +474,7 @@ export function FlowNavigatorRail({
   readStories = [],
   onOpenReadStory,
   onOpenWhatIf,
+  onAskStep,
   activeDomainRef,
   activeDomainStoryId,
   onOpenDomain,
@@ -514,7 +559,9 @@ export function FlowNavigatorRail({
         (browseFilter === 'breach' ? breach : type === browseFilter)),
   );
   const visibleReads =
-    browseFilter === 'all' && onOpenReadStory ? readStories : [];
+    (browseFilter === 'all' || browseFilter === 'reads') && onOpenReadStory
+      ? readStories
+      : [];
   const supportingDomains = [...(contextKinds ?? [])].flatMap(([id, kind]) =>
     kind === 'domain' && browseFilter === 'all'
       ? [
@@ -549,7 +596,7 @@ export function FlowNavigatorRail({
       rows.push(row);
       byContext.set(story.primaryContextRef, rows);
     };
-    if (browseFilter !== 'journeys') {
+    if (browseFilter !== 'journeys' && browseFilter !== 'reads') {
       for (const { root, branches, isOrphanDraft, lineageStatus } of groups) {
         addStory({
           story: root,
@@ -562,7 +609,7 @@ export function FlowNavigatorRail({
     return byContext;
   }, [browseFilter, groups]);
   const visibleJourneys =
-    browseFilter === 'stories'
+    browseFilter === 'stories' || browseFilter === 'reads'
       ? []
       : journeys.filter(
           ({ kind, exception }) =>
@@ -575,7 +622,7 @@ export function FlowNavigatorRail({
     journeys.length ||
     structuralFlows.length ||
     readStories.length ||
-    supportingDomains.length
+    [...(contextKinds?.values() ?? [])].includes('domain')
   );
   const clearFilters = () => {
     setQuery('');
@@ -586,14 +633,63 @@ export function FlowNavigatorRail({
   };
   const followSelection =
     !location || location.source === 'initial' || location.source === 'tree';
-  const selectedVisible =
-    visibleJourneys.some(({ flowId }) => flowId === controls.selectedStoryId) ||
-    visibleStructural.some(
-      ({ flowId }) => flowId === controls.selectedStoryId,
-    ) ||
-    [...byContext.values()].some((rows) =>
-      rows.some(({ story }) => story.id === controls.selectedStoryId),
-    );
+  const selectedSteps = steps.length > 0 && (
+    <section
+      aria-label="当前流程步骤"
+      className="ms-3 mt-1 mb-1 grid gap-px border-s border-border ps-1.5"
+    >
+      {steps.map(({ id, label, detail, step, unready, destination }, index) => {
+        if (!step || destination.kind !== 'flow') return null;
+        return (
+          <button
+            key={id}
+            type="button"
+            className={cn(
+              rowClass,
+              'flex min-h-7 min-w-0 items-center gap-2 py-1 text-muted-foreground aria-[current=step]:bg-primary/8 aria-[current=step]:font-semibold aria-[current=step]:text-primary',
+            )}
+            aria-current={step.sequence === activeStep ? 'step' : undefined}
+            title={[label, detail].filter(Boolean).join(' · ')}
+            onClick={() =>
+              onLocate?.({ ...destination.location, source: 'tree' })
+            }
+          >
+            <span
+              aria-hidden="true"
+              className="shrink-0 text-[10px] font-normal tabular-nums"
+            >
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <span className="min-w-0 truncate">
+              {step.entityLabel ?? label}
+              {detail && <span className="sr-only"> · {detail}</span>}
+            </span>
+            {unready && (
+              <span
+                aria-hidden="true"
+                className="ms-auto size-1.5 shrink-0 rounded-full bg-warning"
+              />
+            )}
+          </button>
+        );
+      })}
+      {onOpenWhatIf && activeStep != null && (
+        <Button
+          variant="ghost"
+          size="xs"
+          className="w-fit"
+          onClick={onOpenWhatIf}
+        >
+          如果违约或超时
+        </Button>
+      )}
+    </section>
+  );
+  const renderSteps = (id: string) =>
+    controls.selectedStoryId === id &&
+    (disclosure?.expanded !== false || reopened === id)
+      ? selectedSteps
+      : null;
   const toggleAll = () => {
     const expanded = disclosure?.expanded === false;
     setDisclosure({ expanded });
@@ -622,10 +718,8 @@ export function FlowNavigatorRail({
       aria-label="业务流"
       className="flex h-full w-full min-w-0 flex-col border-r border-border bg-surface"
     >
-      <div className="flex h-[38px] shrink-0 items-center justify-between gap-1 px-3">
-        <h2 className="min-w-0 truncate text-xs font-semibold text-muted-foreground">
-          流程导航
-        </h2>
+      <div className="flex h-[52px] shrink-0 items-center justify-between gap-1 px-5">
+        <h2 className="min-w-0 truncate text-sm font-semibold">流程导航</h2>
         <div className="flex shrink-0 items-center gap-1">
           <Button
             type="button"
@@ -639,9 +733,9 @@ export function FlowNavigatorRail({
             onClick={toggleAll}
           >
             {disclosure?.expanded === false ? (
-              <ChevronsDown aria-hidden="true" />
+              <ChevronsDown size={14} aria-hidden="true" />
             ) : (
-              <ChevronsUp aria-hidden="true" />
+              <ChevronsUp size={14} aria-hidden="true" />
             )}
           </Button>
           {closeOverlay}
@@ -649,87 +743,97 @@ export function FlowNavigatorRail({
       </div>
       <div
         data-no-motion=""
-        className="flex shrink-0 items-center gap-1 px-2 pb-1"
+        className="grid shrink-0 gap-3 border-b border-border px-3.5 pt-0.5 pb-3.5"
       >
-        <Input
-          ref={searchRef}
-          data-workbench-flow-search=""
-          type="search"
-          aria-label="搜索流程或步骤"
-          placeholder="搜索流程…"
-          className="min-w-0 flex-1"
-          value={query}
-          aria-controls={showingResults ? resultsId : undefined}
-          aria-activedescendant={
-            activeResult ? `${resultsId}-${activeResultIndex}` : undefined
-          }
-          onKeyDown={(event) => {
-            if (
-              event.nativeEvent.isComposing ||
-              event.nativeEvent.keyCode === 229 ||
-              event.repeat
-            )
-              return;
-            if (event.key === 'Escape' && query) {
-              event.preventDefault();
-              setQuery('');
-              if (!onlyUnready) setBrowseFilter(filter);
-              setActiveResultId(undefined);
-            } else if (event.key === 'Enter' && activeResult) {
-              event.preventDefault();
-              onOpenSearchResult?.(activeResult);
-            } else if (
-              activeResult &&
-              (event.key === 'ArrowDown' || event.key === 'ArrowUp')
-            ) {
-              event.preventDefault();
-              const index = Math.max(
-                0,
-                Math.min(
-                  orderedResults.length - 1,
-                  activeResultIndex + (event.key === 'ArrowDown' ? 1 : -1),
-                ),
-              );
-              setActiveResultId(orderedResults[index]?.id);
-              revealResult(index);
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-2.5 my-auto size-3.5 text-muted-foreground"
+          />
+          <Input
+            ref={searchRef}
+            data-workbench-flow-search=""
+            type="search"
+            aria-label="搜索流程或步骤"
+            placeholder="搜索流程、步骤或字段"
+            size="md"
+            className="w-full border-border bg-muted/50 pl-8"
+            value={query}
+            aria-controls={showingResults ? resultsId : undefined}
+            aria-activedescendant={
+              activeResult ? `${resultsId}-${activeResultIndex}` : undefined
             }
-          }}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setActiveResultId(undefined);
-          }}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          className="shrink-0 aria-pressed:bg-accent aria-pressed:text-primary"
-          aria-pressed={onlyUnready}
-          onClick={() => {
-            setOnlyUnready((value) => !value);
-            setActiveResultId(undefined);
-          }}
-        >
-          <ListFilter aria-hidden="true" />
-          仅未就绪
-        </Button>
-        <SelectField
-          aria-label="流程类型"
-          value={filter}
-          size="sm"
-          className="max-w-20 shrink-0 px-1"
-          onValueChange={(value) => {
-            setFilter(value as Filter);
-            if (!showingResults) setBrowseFilter(value as Filter);
-            setActiveResultId(undefined);
-          }}
-        >
-          {(Object.keys(filters) as Filter[]).map((key) => (
-            <SelectItem key={key} value={key}>
-              {filters[key]}
-            </SelectItem>
-          ))}
-        </SelectField>
+            onKeyDown={(event) => {
+              if (
+                event.nativeEvent.isComposing ||
+                event.nativeEvent.keyCode === 229 ||
+                event.repeat
+              )
+                return;
+              if (event.key === 'Escape' && query) {
+                event.preventDefault();
+                setQuery('');
+                if (!onlyUnready) setBrowseFilter(filter);
+                setActiveResultId(undefined);
+              } else if (event.key === 'Enter' && activeResult) {
+                event.preventDefault();
+                onOpenSearchResult?.(activeResult);
+              } else if (
+                activeResult &&
+                (event.key === 'ArrowDown' || event.key === 'ArrowUp')
+              ) {
+                event.preventDefault();
+                const index = Math.max(
+                  0,
+                  Math.min(
+                    orderedResults.length - 1,
+                    activeResultIndex + (event.key === 'ArrowDown' ? 1 : -1),
+                  ),
+                );
+                setActiveResultId(orderedResults[index]?.id);
+                revealResult(index);
+              }
+            }}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActiveResultId(undefined);
+            }}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <SelectField
+            aria-label="流程类型"
+            value={filter}
+            size="sm"
+            className="h-[30px] border-border"
+            onValueChange={(value) => {
+              setFilter(value as Filter);
+              if (!showingResults) setBrowseFilter(value as Filter);
+              setActiveResultId(undefined);
+            }}
+          >
+            {(Object.keys(filters) as Filter[]).map((key) => (
+              <SelectItem key={key} value={key}>
+                {filters[key]}
+              </SelectItem>
+            ))}
+          </SelectField>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-[30px] whitespace-nowrap aria-pressed:bg-accent aria-pressed:text-primary"
+            aria-pressed={onlyUnready}
+            onClick={() => {
+              if (onlyUnready && !query.trim()) setBrowseFilter(filter);
+              setOnlyUnready((value) => !value);
+              setActiveResultId(undefined);
+            }}
+          >
+            <ListFilter size={14} aria-hidden="true" />
+            仅未就绪
+          </Button>
+        </div>
       </div>
       {filtered && (
         <div className="flex shrink-0 justify-end px-2 pb-1">
@@ -740,7 +844,7 @@ export function FlowNavigatorRail({
       )}
       <div
         ref={listRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-2 [scrollbar-gutter:stable]"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pt-2.5 pb-2"
       >
         {onSelectTriageItem && (
           <TriageInboxSection
@@ -749,6 +853,7 @@ export function FlowNavigatorRail({
             collapseCount={inboxCollapseCount}
             activeItem={activeTriageItem ?? location?.item}
             controls={triageControls}
+            onAskStep={onAskStep}
           />
         )}
         {showingResults && (
@@ -847,9 +952,13 @@ export function FlowNavigatorRail({
             <section
               data-no-motion={filtered || undefined}
               aria-label={FLOW_SECTION_LABELS.journeys}
-              className="mb-2 border-b border-border pb-2"
+              className="mb-2"
             >
-              <h3 className={headingClass}>{FLOW_SECTION_LABELS.journeys}</h3>
+              <h3 className={cn(headingClass, 'flex items-center gap-2')}>
+                <ListTree aria-hidden="true" className="size-3" />
+                <span className="flex-1">{FLOW_SECTION_LABELS.journeys}</span>
+                <span className="tabular-nums">{visibleJourneys.length}</span>
+              </h3>
               {visibleJourneys.map((trace) => {
                 const selected = controls.selectedStoryId === trace.flowId;
                 const actCount = new Set(trace.steps.map(storyActKeyOf)).size;
@@ -868,7 +977,7 @@ export function FlowNavigatorRail({
                         title={trace.flowTitle}
                         className={cn(
                           rowClass,
-                          'flex min-h-7 items-center gap-1.5 border border-transparent tabular-nums',
+                          'flex min-h-9 items-center gap-2 border border-transparent text-[13px] tabular-nums',
                           selected && selectionClass,
                         )}
                         aria-pressed={selected}
@@ -880,13 +989,14 @@ export function FlowNavigatorRail({
                           controls.onSelectFlow(trace.flowId);
                         }}
                       >
-                        <FlowStatusDot
-                          progress={flowProgress?.get(trace.flowId)}
+                        <Route
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0 text-muted-foreground"
                         />
                         <span className="min-w-0 flex-1 truncate">
                           {trace.flowTitle}
                         </span>
-                        <span className="shrink-0 text-[10px] text-muted-foreground">
+                        <span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">
                           {actCount} 幕
                         </span>
                       </button>
@@ -910,6 +1020,7 @@ export function FlowNavigatorRail({
                         />
                       </Button>
                     </div>
+                    {renderSteps(trace.flowId)}
                     <DisclosureContent open={open} instant={filtered}>
                       <JourneyActs
                         trace={trace}
@@ -938,7 +1049,16 @@ export function FlowNavigatorRail({
               data-no-motion={filtered || undefined}
               aria-label={`${FLOW_SECTION_LABELS.stories}导航`}
             >
-              <h3 className={headingClass}>{FLOW_SECTION_LABELS.stories}</h3>
+              <h3 className={cn(headingClass, 'flex items-center gap-2')}>
+                <ListTree aria-hidden="true" className="size-3" />
+                <span className="flex-1">{FLOW_SECTION_LABELS.stories}</span>
+                <span className="tabular-nums">
+                  {[...byContext.values()].reduce(
+                    (sum, rows) => sum + rows.length,
+                    0,
+                  )}
+                </span>
+              </h3>
               {[...byContext].map(([id, rows], index) => {
                 const label = contextLabels?.get(id) ?? id;
                 const selected = rows.some(
@@ -960,7 +1080,7 @@ export function FlowNavigatorRail({
                       aria-controls={contentId}
                       className={cn(
                         rowClass,
-                        'flex min-h-6 items-center gap-1 text-muted-foreground',
+                        'flex min-h-9 items-center gap-2 ps-4 text-[13px] font-semibold',
                       )}
                       onClick={() =>
                         setContextOverrides((current) =>
@@ -972,6 +1092,10 @@ export function FlowNavigatorRail({
                         aria-hidden="true"
                         className={cn(chevronClass, expanded && 'rotate-90')}
                       />
+                      <Folder
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                      />
                       <span className="min-w-0 flex-1 truncate">{label}</span>
                       <span className="shrink-0 tabular-nums">
                         {rows.length}
@@ -981,10 +1105,12 @@ export function FlowNavigatorRail({
                       id={contentId}
                       open={expanded}
                       instant={filtered}
+                      className="ms-6 border-s border-border ps-1.5"
                     >
                       <StoryTree
                         {...controls}
                         rows={rows}
+                        selectedSteps={selectedSteps}
                         coverage={countsByFlow}
                         flowProgress={flowProgress}
                         contextKind={contextKinds?.get(id)}
@@ -1009,13 +1135,24 @@ export function FlowNavigatorRail({
                 <div key={trace.flowId}>
                   <button
                     type="button"
-                    className={cn(rowClass, 'truncate aria-pressed:bg-accent')}
+                    className={cn(
+                      rowClass,
+                      'flex items-center gap-2 aria-pressed:bg-accent',
+                    )}
                     title={trace.flowTitle}
                     aria-pressed={controls.selectedStoryId === trace.flowId}
-                    onClick={() => controls.onSelectFlow(trace.flowId)}
+                    onClick={() => {
+                      setReopened(trace.flowId);
+                      controls.onSelectFlow(trace.flowId);
+                    }}
                   >
-                    {trace.flowTitle}
+                    <Workflow
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                    />
+                    <span className="min-w-0 truncate">{trace.flowTitle}</span>
                   </button>
+                  {renderSteps(trace.flowId)}
                 </div>
               ))}
             </section>
@@ -1074,69 +1211,18 @@ export function FlowNavigatorRail({
                 <button
                   key={id}
                   type="button"
-                  className={rowClass}
+                  className={cn(rowClass, 'flex items-center gap-2')}
                   onClick={() => onOpenReadStory?.(id)}
                 >
-                  {title}
+                  <FileSearch
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                  />
+                  <span className="min-w-0 truncate">{title}</span>
                 </button>
               ))}
             </section>
           )}
-          {selectedVisible &&
-            steps.length > 0 &&
-            (disclosure?.expanded !== false ||
-              reopened === controls.selectedStoryId) && (
-              <section
-                aria-label="当前流程步骤"
-                className="mt-2 border-t border-border"
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <h3 className={headingClass}>当前流程步骤</h3>
-                  {onOpenWhatIf && activeStep != null && (
-                    <Button variant="ghost" size="xs" onClick={onOpenWhatIf}>
-                      如果违约或超时
-                    </Button>
-                  )}
-                </div>
-                {steps.map(
-                  ({ id, label, detail, step, destination }) =>
-                    destination.kind === 'flow' && (
-                      <button
-                        key={id}
-                        type="button"
-                        className={cn(
-                          rowClass,
-                          'block aria-[current=step]:bg-accent',
-                        )}
-                        aria-current={
-                          step?.sequence === activeStep ? 'step' : undefined
-                        }
-                        onClick={() =>
-                          onLocate?.({
-                            ...destination.location,
-                            source: 'tree',
-                          })
-                        }
-                      >
-                        <span
-                          className="block truncate tabular-nums"
-                          title={label}
-                        >
-                          {label}
-                        </span>
-                        {detail && (
-                          <span
-                            className="block truncate text-[10px] text-muted-foreground"
-                            title={detail}
-                          >
-                            {detail}
-                          </span>
-                        )}
-                      </button>
-                    ),
-                )}
-              </section>
-            )}
           {!byContext.size &&
             !visibleJourneys.length &&
             !visibleStructural.length &&

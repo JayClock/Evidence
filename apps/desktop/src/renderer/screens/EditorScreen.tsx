@@ -1208,6 +1208,7 @@ const EditorWorkspace = ({
         checking={checking}
         modelActionsBlocked={modelActionsBlocked}
         openCommands={() => setPaletteOpen(true)}
+        openShortcuts={() => setShortcutsOpen(true)}
         recheckCommand={recheckCommand}
       />
       <div
@@ -1290,6 +1291,11 @@ const EditorWorkspace = ({
                   : undefined,
               }}
               activeStep={surfaces.activeFlowStep}
+              onAskStep={
+                activeStory?.source === 'authored'
+                  ? openStepDiscussion
+                  : undefined
+              }
               onSelectTriageItem={openTriageItem}
               selectedStoryId={selectedFlowId}
               onSelectFlow={playback.selectFlow}
@@ -1302,6 +1308,7 @@ const EditorWorkspace = ({
             side="navigator"
             width={layout.navigatorWidth}
             onResize={layout.setNavigatorWidth}
+            onReset={() => layout.setNavigatorWidth(undefined)}
           />
         )}
         <StoryFirstStage
@@ -1891,6 +1898,7 @@ const EditorWorkspace = ({
             side="companion"
             width={layout.companionWidth}
             onResize={layout.setCompanionWidth}
+            onReset={() => layout.setCompanionWidth(undefined)}
           />
         )}
         <CompanionGraphPane

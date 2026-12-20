@@ -8,7 +8,12 @@ import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
 import type { StoryLocation } from './storyLocation';
 import type { TriageItem } from './triageItems';
 
-export type StorySearchFilter = 'all' | 'journeys' | 'stories' | 'breach';
+export type StorySearchFilter =
+  | 'all'
+  | 'journeys'
+  | 'stories'
+  | 'breach'
+  | 'reads';
 
 export interface StorySearchResult {
   id: string;
@@ -21,7 +26,13 @@ export interface StorySearchResult {
   unready?: boolean;
   terms: readonly string[];
   fieldTerms?: readonly string[];
-  step?: { key: string; sequence: number; label: string; detail?: string };
+  step?: {
+    key: string;
+    sequence: number;
+    label: string;
+    entityLabel?: string;
+    detail?: string;
+  };
   destination:
     | { kind: 'flow'; location: Omit<StoryLocation, 'source'> }
     | { kind: 'read'; id: string; routeId?: string }
@@ -170,6 +181,7 @@ export function buildStorySearchIndex({
         key: step.ref,
         sequence: step.sequence,
         label,
+        entityLabel: step.entityLabel,
         detail,
       };
       const location = { flowId, stepKey: step.ref };
@@ -305,7 +317,7 @@ export function buildStorySearchIndex({
   for (const { id, title, terms, routes: readRoutes } of reads ?? []) {
     const story: StorySearchResult = {
       id: JSON.stringify(['read', id]),
-      type: 'all',
+      type: 'reads',
       group: '查阅故事',
       groupId: 'read',
       label: title,

@@ -1462,9 +1462,7 @@ describe('Editor modeling and patch review', () => {
     };
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    const input = screen.getByPlaceholderText(
-      '描述业务变化或提问，AI 将辅助建模…',
-    );
+    const input = screen.getByRole('textbox', { name: '业务场景' });
     expect(input).not.toHaveFocus();
     expect(
       screen.queryByRole('heading', { name: '从业务场景起草领域故事' }),
@@ -1597,10 +1595,12 @@ describe('Editor modeling and patch review', () => {
     ).toBeVisible();
     expect(within(dock).queryByText('核对交付期限')).toBeNull();
     expect(within(dock).getByText('当前焦点 · 交付请求')).toBeVisible();
-    expect(input).toHaveAttribute(
-      'placeholder',
-      '围绕「交付请求」提问或描述修改…',
-    );
+    expect(
+      within(screen.getByRole('region', { name: 'AI 指令' })).getByRole(
+        'button',
+        { name: '移除对话对象' },
+      ),
+    ).toBeVisible();
     expect(api.calls.persistence).toHaveLength(0);
   });
 
@@ -1814,8 +1814,7 @@ describe('Editor modeling and patch review', () => {
     });
     fireEvent.click(request);
     fireEvent.keyDown(request, { key: '/' });
-    const input =
-      screen.getByPlaceholderText('围绕「交付请求」提问或描述修改…');
+    const input = screen.getByRole('textbox', { name: '业务场景' });
     expect(input).toHaveFocus();
     expect(screen.getByRole('region', { name: '画布 AI 对话' })).toBeVisible();
     fireEvent.change(input, { target: { value: '谁应交付？' } });

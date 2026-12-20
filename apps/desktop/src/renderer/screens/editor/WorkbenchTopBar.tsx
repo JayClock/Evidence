@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import {
-  ArrowUpRight,
+  BookOpen,
+  CircleHelp,
+  CodeXml,
   Ellipsis,
   PanelLeft,
   PanelRight,
+  Package,
   Search,
 } from 'lucide-react';
 import {
@@ -12,7 +15,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  KbdChord,
+  Separator,
+  cn,
   ToggleGroup,
   ToggleGroupItem,
   toast,
@@ -23,7 +27,7 @@ import { SettingsButton } from '../../components/settings/SettingsButton';
 import type { EditorSurfaces } from './useEditorSurfaces';
 
 const lensTabClass =
-  'rounded-md px-2 @min-[390px]/workspace:px-3 data-[state=on]:font-semibold data-[state=on]:text-foreground';
+  'h-8 gap-1.5 rounded-md px-2 text-[13px] @min-[390px]/workspace:px-4 data-[state=on]:font-semibold data-[state=on]:text-primary';
 
 export const WorkbenchTopBar = ({
   state,
@@ -37,6 +41,7 @@ export const WorkbenchTopBar = ({
   checking,
   modelActionsBlocked,
   openCommands,
+  openShortcuts,
   recheckCommand,
 }: {
   state: EditorSessionState;
@@ -50,6 +55,7 @@ export const WorkbenchTopBar = ({
   checking: boolean;
   modelActionsBlocked: boolean;
   openCommands: () => void;
+  openShortcuts: () => void;
   recheckCommand: CommandItem;
 }) => {
   const [saving, setSaving] = useState(false);
@@ -75,6 +81,7 @@ export const WorkbenchTopBar = ({
   };
   const { layout } = surfaces;
   const { companionGraphOpen } = layout;
+  const isMac = window.evidenceAPI.system.platform === 'darwin';
   return (
     <header
       data-workbench-chrome=""
@@ -88,9 +95,36 @@ export const WorkbenchTopBar = ({
           return;
         void window.evidenceAPI.system.toggleWindowMaximize();
       }}
-      className="evidence-drag-region grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 border-b border-border bg-surface px-1 @min-[760px]/workspace:h-topbar-height @min-[760px]/workspace:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[760px]/workspace:pr-3.5 @min-[760px]/workspace:pl-[var(--evidence-traffic-light-space)]"
+      className="evidence-drag-region grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 border-b border-border bg-surface px-2 @min-[760px]/workspace:h-topbar-height @min-[760px]/workspace:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[760px]/workspace:px-[18px]"
     >
-      <div className="col-span-2 flex min-w-0 items-center gap-1 @max-[760px]/workspace:min-h-topbar-height @max-[760px]/workspace:pl-[var(--evidence-traffic-light-space)] @min-[760px]/workspace:col-span-1 @min-[920px]/workspace:gap-2">
+      <div
+        className={cn(
+          'col-span-2 flex min-w-0 items-center gap-1 @max-[760px]/workspace:min-h-topbar-height @min-[760px]/workspace:col-span-1',
+          isMac &&
+            'pl-[calc(var(--evidence-traffic-light-space)-8px)] @min-[760px]/workspace:pl-[calc(var(--evidence-traffic-light-space)-18px)]',
+        )}
+      >
+        <span className="flex shrink-0 items-center gap-2 text-[17px] font-bold tracking-tight">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 28 28"
+            fill="currentColor"
+            className="size-7 text-primary"
+          >
+            <path d="M2 7 14 1l12 6-12 6zM2 11l12 6 12-6v5l-12 6L2 16zM2 20l12 6 12-6v2L14 28 2 22z" />
+          </svg>
+          <span className="hidden @min-[390px]/workspace:inline">Evidence</span>
+        </span>
+        <Separator
+          orientation="vertical"
+          className="mx-3 hidden data-[orientation=vertical]:h-5 @min-[920px]/workspace:block"
+        />
+        <span
+          className="min-w-0 truncate text-[13px] font-semibold"
+          title={state.project.name}
+        >
+          {state.project.name}
+        </span>
         <Button
           type="button"
           variant="ghost"
@@ -99,17 +133,10 @@ export const WorkbenchTopBar = ({
           aria-controls="flow-navigator"
           aria-expanded={layout.sidebarOpen}
           data-workbench-trigger="navigator"
-          className="aria-expanded:bg-accent aria-expanded:text-primary"
           onClick={layout.toggleSidebar}
         >
-          <PanelLeft aria-hidden="true" className="size-4" />
+          <PanelLeft size={14} aria-hidden="true" />
         </Button>
-        <span
-          className="min-w-0 truncate text-[13px] font-semibold select-none"
-          title={state.project.name}
-        >
-          {state.project.name}
-        </span>
         {saveStatus}
         {state.project.draft && (
           <Button
@@ -131,6 +158,7 @@ export const WorkbenchTopBar = ({
         aria-keyshortcuts="Shift+D"
         value={surfaces.canvasLens}
         className="evidence-no-drag rounded-lg"
+        title={`切换工作台视角（${CHORDS.canvasLens}）`}
         onValueChange={(value) => {
           if (value === 'business' || value === 'engineering')
             surfaces.setCanvasLens(value);
@@ -141,6 +169,7 @@ export const WorkbenchTopBar = ({
           aria-label="业务视角"
           className={lensTabClass}
         >
+          <BookOpen size={14} aria-hidden="true" />
           <span>
             业务<span className="@max-[390px]/workspace:hidden">视角</span>
           </span>
@@ -148,65 +177,15 @@ export const WorkbenchTopBar = ({
         <ToggleGroupItem
           value="engineering"
           aria-label="工程视角"
-          className={lensTabClass}
+          className={cn(lensTabClass, 'data-[state=on]:text-dev-accent')}
         >
+          <CodeXml size={14} aria-hidden="true" />
           <span>
             工程<span className="@max-[390px]/workspace:hidden">视角</span>
-          </span>
-          <span
-            className="hidden @min-[1280px]/workspace:inline"
-            aria-hidden="true"
-          >
-            <KbdChord chord={CHORDS.canvasLens} />
           </span>
         </ToggleGroupItem>
       </ToggleGroup>
       <div className="flex min-w-0 items-center justify-end gap-0.5 @min-[920px]/workspace:gap-1.5">
-        <Button
-          type="button"
-          size="sm"
-          variant="delivery"
-          aria-haspopup="dialog"
-          aria-label={
-            healthBlocks
-              ? `交付 · ${healthBlocks} 项阻断`
-              : deliveryProgress
-                ? `交付就绪 ${deliveryProgress} 步`
-                : '交付'
-          }
-          title={
-            deliveryProgress ? '当前流程已就绪的步骤数 / 总步骤数' : undefined
-          }
-          aria-expanded={surfaces.deliveryOpen}
-          data-workbench-trigger="delivery"
-          onClick={surfaces.showDelivery}
-        >
-          <span
-            aria-hidden="true"
-            className={`size-1.5 rounded-full ${healthBlocks ? 'bg-destructive' : deliveryReady && !checking ? 'bg-success' : 'bg-warning'}`}
-          />
-          <span className="hidden @min-[920px]/workspace:inline">
-            {healthBlocks
-              ? `交付 · ${healthBlocks} 项阻断`
-              : deliveryProgress
-                ? '交付就绪'
-                : '交付'}
-          </span>
-          {healthBlocks > 0 && (
-            <span
-              aria-hidden="true"
-              className="tabular-nums @min-[920px]/workspace:hidden"
-            >
-              {healthBlocks}
-            </span>
-          )}
-          {!healthBlocks && deliveryProgress && (
-            <span className="hidden rounded bg-primary-foreground/15 px-1 tabular-nums @min-[920px]/workspace:inline">
-              {deliveryProgress} 步
-            </span>
-          )}
-          <ArrowUpRight aria-hidden="true" className="size-3.5" />
-        </Button>
         {pendingAssumptionCount > 0 && (
           <Button
             type="button"
@@ -223,27 +202,36 @@ export const WorkbenchTopBar = ({
           type="button"
           size="icon"
           variant="ghost"
-          aria-label={companionGraphOpen ? '收起伴随图' : '展开伴随图'}
-          aria-controls="workbench-canvas"
-          aria-expanded={companionGraphOpen}
-          data-workbench-trigger="companion"
-          onClick={layout.toggleCompanionGraph}
-        >
-          <PanelRight aria-hidden="true" className="size-4" />
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
           onClick={openCommands}
           aria-label="打开快速命令"
           data-workbench-trigger="commands"
           title="搜索命令与业务对象"
         >
-          <Search aria-hidden="true" className="size-3.5" />
-          <span className="hidden @min-[1280px]/workspace:inline">
-            <KbdChord chord={CHORDS.palette} />
-          </span>
+          <Search size={14} aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-haspopup="dialog"
+          aria-label="工作台快捷键"
+          title="工作台快捷键"
+          onClick={openShortcuts}
+        >
+          <CircleHelp size={14} aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label={companionGraphOpen ? '收起伴随图' : '展开伴随图'}
+          aria-controls="workbench-canvas"
+          aria-expanded={companionGraphOpen}
+          data-workbench-trigger="companion"
+          className="size-control-md aria-expanded:bg-accent aria-expanded:text-primary"
+          onClick={layout.toggleCompanionGraph}
+        >
+          <PanelRight size={14} aria-hidden="true" />
         </Button>
         <SettingsButton />
         <DropdownMenu>
@@ -258,7 +246,7 @@ export const WorkbenchTopBar = ({
                   : '@min-[920px]/workspace:hidden'
               }
             >
-              <Ellipsis aria-hidden="true" />
+              <Ellipsis size={14} aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -286,6 +274,50 @@ export const WorkbenchTopBar = ({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <Separator
+          orientation="vertical"
+          className="mx-1 hidden data-[orientation=vertical]:h-5 @min-[920px]/workspace:block"
+        />
+        <Button
+          type="button"
+          size="md"
+          variant="delivery"
+          aria-haspopup="dialog"
+          aria-label={
+            healthBlocks
+              ? `交付 · ${healthBlocks} 项阻断`
+              : deliveryProgress
+                ? `交付就绪 ${deliveryProgress} 步`
+                : '交付'
+          }
+          title={
+            deliveryProgress
+              ? `当前流程已就绪 ${deliveryProgress} 步`
+              : '打开交付中心'
+          }
+          aria-expanded={surfaces.deliveryOpen}
+          data-workbench-trigger="delivery"
+          onClick={surfaces.showDelivery}
+        >
+          <Package size={14} aria-hidden="true" data-icon="inline-start" />
+          <span className="hidden @min-[480px]/workspace:inline">交付</span>
+          {healthBlocks > 0 && (
+            <span aria-hidden="true" className="tabular-nums">
+              {healthBlocks}
+            </span>
+          )}
+          <span
+            aria-hidden="true"
+            className={cn(
+              'size-1.5 rounded-full',
+              healthBlocks
+                ? 'bg-destructive'
+                : deliveryReady && !checking
+                  ? 'bg-success'
+                  : 'bg-warning',
+            )}
+          />
+        </Button>
       </div>
     </header>
   );

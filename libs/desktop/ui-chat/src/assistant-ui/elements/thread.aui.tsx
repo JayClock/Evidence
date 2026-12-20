@@ -232,6 +232,7 @@ export type ThreadComposerProps = Pick<
   | 'placeholder'
 > & {
   ComposerExtra?: ComponentType;
+  beforeSend?: ReactNode;
   formLabel?: string;
   compact?: boolean;
   multiline?: boolean;
@@ -422,6 +423,7 @@ const ThreadWelcome: FC = () => {
 
 export const ThreadComposer: FC<ThreadComposerProps> = ({
   ComposerExtra,
+  beforeSend,
   formLabel,
   compact = false,
   placeholder = '输入消息',
@@ -457,7 +459,7 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
             placeholder={placeholder}
             className={cn(
               'aui-composer-input caret-primary placeholder:text-muted-foreground w-full min-w-0 resize-none bg-transparent py-1 outline-none',
-              compact ? 'max-h-7 px-1 text-xs' : 'max-h-28 px-2 text-sm',
+              compact ? 'max-h-7 px-0.5 text-[13px]' : 'max-h-28 px-2 text-sm',
             )}
             minRows={multiline ? 3 : 1}
             rows={multiline ? 3 : 1}
@@ -480,7 +482,11 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
             aria-label={label}
             aria-describedby={error || hint ? hintId : undefined}
           />
-          <ComposerAction ComposerExtra={ComposerExtra} disabled={disabled} />
+          <ComposerAction
+            ComposerExtra={ComposerExtra}
+            beforeSend={beforeSend}
+            disabled={disabled}
+          />
         </div>
       </ComposerPrimitive.AttachmentDropzone>
       {(error || hint) && (
@@ -500,8 +506,8 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
 };
 
 const ComposerAction: FC<
-  Pick<ThreadComposerProps, 'ComposerExtra' | 'disabled'>
-> = ({ ComposerExtra, disabled }) => {
+  Pick<ThreadComposerProps, 'ComposerExtra' | 'beforeSend' | 'disabled'>
+> = ({ ComposerExtra, beforeSend, disabled }) => {
   // The stop control only cancels the send while no run it could stop is going.
   const isSending = useAuiState(
     (s) =>
@@ -515,6 +521,7 @@ const ComposerAction: FC<
         <ComposerAddAttachment />
       </AuiIf>
       {ComposerExtra && <ComposerExtra />}
+      {beforeSend}
       <div className="ms-auto flex items-center gap-1.5">
         <AuiIf
           condition={(s) =>

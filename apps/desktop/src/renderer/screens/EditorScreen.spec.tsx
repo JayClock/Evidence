@@ -65,7 +65,7 @@ function stubChainStep(
 }
 
 describe('EditorScreen', () => {
-  it('omits the pending review entries for a historical project with a business story', async () => {
+  it('shows an empty review inbox with a question action for an active story', async () => {
     readyProject(createDesktopStoryFixture());
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -77,12 +77,38 @@ describe('EditorScreen', () => {
         pending,
       ),
     ).toBeNull();
+    const inbox = within(screen.getByRole('region', { name: '待确认收件箱' }));
+    expect(inbox.getByRole('status')).toHaveTextContent('暂无待确认项');
+    fireEvent.click(
+      inbox.getByRole('button', { name: '向 AI 提出本步骤疑问' }),
+    );
+    const composer = within(screen.getByRole('region', { name: 'AI 指令' }));
     expect(
-      within(screen.getByRole('complementary', { name: '业务流' })).queryByRole(
-        'button',
-        pending,
-      ),
-    ).toBeNull();
+      await composer.findByRole('button', { name: '退出审阅讨论' }),
+    ).toBeVisible();
+  });
+
+  it('dismisses the AI dock target and keeps the story open', async () => {
+    readyProject();
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
+    const composer = within(screen.getByRole('region', { name: 'AI 指令' }));
+    const dismiss = await composer.findByRole('button', {
+      name: '移除对话对象',
+    });
+    fireEvent.change(composer.getByRole('textbox', { name: '业务场景' }), {
+      target: { value: '核对报价' },
+    });
+    fireEvent.click(dismiss);
+    expect(composer.queryByRole('button', { name: '移除对话对象' })).toBeNull();
+    expect(composer.getByRole('textbox', { name: '业务场景' })).toHaveValue(
+      '核对报价',
+    );
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
   });
 
   const modelWithContextRole = () => {
@@ -1587,20 +1613,30 @@ describe('EditorScreen', () => {
     expect(story).toBeVisible();
   });
 
-  it('resizes both workbench separators and restores their defaults', async () => {
+  it('resizes both workbench separators and restores responsive defaults', async () => {
+    vi.stubGlobal('innerWidth', 1440);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const left = screen.getByRole('separator', { name: '调整流程导航宽度' });
     const right = screen.getByRole('separator', { name: '调整伴随图宽度' });
+    expect(left).toHaveAttribute('aria-valuenow', '274');
+    expect(right).toHaveAttribute('aria-valuenow', '389');
     fireEvent.keyDown(left, { key: 'ArrowLeft' });
-    expect(left).toHaveAttribute('aria-valuenow', '252');
+    expect(left).toHaveAttribute('aria-valuenow', '262');
     fireEvent.keyDown(right, { key: 'ArrowRight' });
-    expect(right).toHaveAttribute('aria-valuenow', '448');
+    expect(right).toHaveAttribute('aria-valuenow', '377');
+    vi.stubGlobal('innerWidth', 1180);
+    fireEvent.resize(window);
+    expect(left).toHaveAttribute('aria-valuenow', '262');
+    expect(right).toHaveAttribute('aria-valuenow', '377');
     fireEvent.doubleClick(left);
-    fireEvent.doubleClick(right);
-    expect(left).toHaveAttribute('aria-valuenow', '264');
-    expect(right).toHaveAttribute('aria-valuenow', '460');
+    fireEvent.keyDown(right, { key: 'Home' });
+    expect(left).toHaveAttribute('aria-valuenow', '254');
+    expect(right).toHaveAttribute('aria-valuenow', '330');
   });
 
   it('preserves a collapsed companion graph when switching both lenses', async () => {

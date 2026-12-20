@@ -194,7 +194,9 @@ export const EditorAiComposer = ({
             ? () => dismissWhatIfFocus(whatIfFocus)
             : variationDraft
               ? modeling.dismissComposerDraft
-              : undefined
+              : state.selection.kind !== 'none'
+                ? () => state.session.clearSelection()
+                : undefined
       }
       checkpoints={checkpoints}
       onOpenStory={surfaces.enterStoryReview}

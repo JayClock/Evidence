@@ -190,11 +190,7 @@ export function AgentComposer(props: AgentComposerProps) {
       ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
       : activeFocus.kind === 'what_if'
         ? '讲出接下来的异常故事，或说明为何不算违约…'
-        : activeFocus.kind === 'canvas'
-          ? '描述业务变化或提问，AI 将辅助建模…'
-          : activeFocus.kind === 'entities' && activeFocus.nodeIds.length > 1
-            ? `围绕${label}继续提问…`
-            : `围绕「${label}」提问或描述修改…`;
+        : '询问 AI，或描述修改意见…';
   const [dismissedPatch, setDismissedPatch] = useState<string>();
   const patch = checkpoints.latest;
   const latestResponse = agent.messages.findLast(
@@ -230,7 +226,7 @@ export function AgentComposer(props: AgentComposerProps) {
         aria-label="AI 指令"
         data-region="editor-ai-composer"
         ref={commandBarRef}
-        className="relative mx-auto flex w-full max-w-3xl flex-col items-center"
+        className="relative mx-auto flex w-full flex-col items-center"
       >
         <div
           ref={panel}
@@ -299,7 +295,7 @@ export function AgentComposer(props: AgentComposerProps) {
         )}
         <div
           className={cn(
-            'pointer-events-auto flex h-11 w-full min-w-0 items-center gap-2 rounded-full border border-border bg-surface pr-2 pl-3 shadow-hud focus-within:border-primary',
+            'pointer-events-auto flex h-11 w-full min-w-0 items-center gap-1.5 rounded-full border border-input bg-surface pr-1.5 pl-3 shadow-hud focus-within:border-primary',
             engineeringLens && 'border-dev-border',
           )}
         >
@@ -310,8 +306,8 @@ export function AgentComposer(props: AgentComposerProps) {
           {(reviewScope ||
             props.draftScope ||
             activeFocus.kind !== 'canvas') && (
-            <div className="flex min-h-6 min-w-0 shrink-0 items-center rounded-full bg-accent text-xs font-medium text-primary">
-              <span title={label} className="max-w-[6rem] truncate px-2">
+            <div className="flex min-h-6 max-w-[38%] min-w-0 shrink-0 items-center rounded-full bg-accent text-xs font-medium text-primary">
+              <span title={label} className="max-w-28 truncate px-2">
                 {label}
               </span>
               {onDismissFocus && (
@@ -319,13 +315,14 @@ export function AgentComposer(props: AgentComposerProps) {
                   type="button"
                   size="icon-xs"
                   variant="ghost"
+                  className="-ms-1 shrink-0"
                   aria-label={reviewScope ? '退出审阅讨论' : '移除对话对象'}
                   onClick={() => {
                     onDismissFocus();
                     if (!reviewScope) focusComposer();
                   }}
                 >
-                  <X aria-hidden="true" />
+                  <X size={12} aria-hidden="true" />
                 </Button>
               )}
             </div>
@@ -340,23 +337,25 @@ export function AgentComposer(props: AgentComposerProps) {
             disabled={modelActionsBlocked && !agent.running}
             onFocus={openCanvasAi}
             onChange={(event) => onReviewDraftEdit?.(event.currentTarget.value)}
+            beforeSend={
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={threadOpen ? '收起对话' : '展开对话'}
+                title={threadOpen ? '收起对话' : '展开对话'}
+                aria-controls={panelId}
+                aria-expanded={threadOpen}
+                data-canvas-thread-toggle=""
+                onPointerDown={(event) => {
+                  if (threadOpen) event.preventDefault();
+                }}
+                onClick={threadOpen ? closeCanvasAi : expandConversation}
+              >
+                <MessageSquare size={14} aria-hidden="true" />
+              </Button>
+            }
           />
-          <Button
-            type="button"
-            size="icon-xs"
-            variant="ghost"
-            aria-label={threadOpen ? '收起对话' : '展开对话'}
-            title={threadOpen ? '收起对话' : '展开对话'}
-            aria-controls={panelId}
-            aria-expanded={threadOpen}
-            data-canvas-thread-toggle=""
-            onPointerDown={(event) => {
-              if (threadOpen) event.preventDefault();
-            }}
-            onClick={threadOpen ? closeCanvasAi : expandConversation}
-          >
-            <MessageSquare aria-hidden="true" className="size-3.5" />
-          </Button>
         </div>
       </div>
     </ExternalThreadProvider>

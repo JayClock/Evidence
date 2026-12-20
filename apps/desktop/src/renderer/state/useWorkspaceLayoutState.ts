@@ -1,8 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
-export const DEFAULT_NAVIGATOR_WIDTH = 274;
-export const DEFAULT_COMPANION_WIDTH = 389;
-
 const COMPANION_BREAKPOINT = 1180;
 const NAVIGATOR_BREAKPOINT = 920;
 const CHAIN_BREAKPOINT = 1360;
@@ -45,8 +42,12 @@ export const useWorkspaceLayoutState = (chainDebugOpen = false) => {
   const companionTemporary = width < COMPANION_BREAKPOINT;
   const narrowWithChain = width < CHAIN_BREAKPOINT && chainDebugOpen;
   const [overlay, setOverlay] = useState<Side | null>(null);
-  const [navigatorWidth, setNavigatorWidth] = useState(DEFAULT_NAVIGATOR_WIDTH);
-  const [companionWidth, setCompanionWidth] = useState(DEFAULT_COMPANION_WIDTH);
+  const [navigatorOverride, setNavigatorWidth] = useState<number>();
+  const [companionOverride, setCompanionWidth] = useState<number>();
+  const navigatorWidth =
+    navigatorOverride ?? Math.round(Math.max(254, Math.min(width * 0.19, 300)));
+  const companionWidth =
+    companionOverride ?? Math.round(Math.max(330, Math.min(width * 0.27, 480)));
   const [navigatorPinned, setNavigatorPinned] = useState(true);
   const [companionPinned, setCompanionPinned] = useState(true);
 

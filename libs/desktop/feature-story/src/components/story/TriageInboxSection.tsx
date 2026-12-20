@@ -1,5 +1,10 @@
 import { useId, useState } from 'react';
-import { ArrowUpRight, Check, ChevronRight } from 'lucide-react';
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronRight,
+  Sparkles,
+} from 'lucide-react';
 import {
   Button,
   DisclosureContent,
@@ -19,11 +24,13 @@ export function TriageInboxSection({
   collapseCount,
   activeItem,
   controls,
+  onAskStep,
 }: {
   items: readonly TriageItem[];
   onSelect: (item: TriageItem) => void;
   collapseCount: number;
   activeItem?: Pick<TriageItem, 'kind' | 'id'>;
+  onAskStep?: () => void;
   controls?: {
     filter: TriageFilter;
     onFilter: (filter: TriageFilter) => void;
@@ -68,7 +75,7 @@ export function TriageInboxSection({
   const visibleCount = items.filter(
     ({ kind }) => filter === 'all' || kind === filter,
   ).length;
-  if (!listState.seen) return null;
+  if (!listState.seen && !onAskStep) return null;
   const hasMore = rows.length > 4;
   const clear = items.length === 0;
   const showEmpty = clear && rows.length === 0;
@@ -142,7 +149,7 @@ export function TriageInboxSection({
   return (
     <section
       aria-label="待确认收件箱"
-      className="mb-2 rounded-md border border-border bg-muted/40 p-1.5"
+      className="mb-2 rounded-lg border border-border bg-surface px-2.5 py-1.5"
     >
       <h3>
         <button
@@ -150,22 +157,20 @@ export function TriageInboxSection({
           aria-expanded={open}
           aria-controls={contentId}
           onClick={() => setDisclosure({ collapseCount, open: !open, more })}
-          className={cn(
-            'flex w-full items-center gap-1 rounded px-1 py-1 text-start text-xs font-semibold focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary',
-            clear && 'text-success',
-          )}
+          className="flex min-h-6 w-full items-center gap-2 rounded text-start text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary"
         >
           <ChevronRight
             aria-hidden="true"
             className={cn(chevron, open && 'rotate-90')}
           />
           <span className="flex-1">待确认收件箱</span>
-          {clear && <Check aria-hidden="true" className="size-3" />}
-          <span className="tabular-nums">{items.length}</span>
+          <span className="rounded bg-muted/60 px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+            {items.length}
+          </span>
         </button>
       </h3>
       <DisclosureContent id={contentId} open={open}>
-        {controls && (
+        {controls && !clear && (
           <div className="flex flex-wrap items-center gap-1 py-1">
             <ToggleGroup
               type="single"
@@ -219,18 +224,35 @@ export function TriageInboxSection({
           </>
         )}
         <DisclosureContent open={showEmpty}>
-          <p role="status" className="px-1 py-1 text-[11px] text-success">
+          <p
+            role="status"
+            className="flex min-h-8 items-center gap-1.5 px-1 text-xs text-success"
+          >
+            <CheckCircle2 aria-hidden="true" className="size-3.5" />
             暂无待确认项
           </p>
+          {(onAskStep || controls) && (
+            <Button
+              size="xs"
+              variant="ghost"
+              className="mb-1 px-1 text-primary"
+              onClick={onAskStep ?? controls?.onDiscuss}
+            >
+              <Sparkles size={14} aria-hidden="true" data-icon="inline-start" />
+              向 AI 提出本步骤疑问
+            </Button>
+          )}
         </DisclosureContent>
-        {controls && (
+        {controls && listState.seen && (
           <div className="flex flex-wrap gap-1">
             <Button size="xs" variant="ghost" onClick={controls.onList}>
               完整清单
             </Button>
-            <Button size="xs" variant="ghost" onClick={controls.onDiscuss}>
-              {visibleCount ? '和 AI 审阅' : '向 AI 提问'}
-            </Button>
+            {!clear && (
+              <Button size="xs" variant="ghost" onClick={controls.onDiscuss}>
+                {visibleCount ? '和 AI 审阅' : '向 AI 提问'}
+              </Button>
+            )}
           </div>
         )}
       </DisclosureContent>

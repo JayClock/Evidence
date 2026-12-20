@@ -56,9 +56,7 @@ describe('FlowNavigatorRail', () => {
       const button = within(tree).getByRole('treeitem', {
         name: new RegExp(name),
       });
-      const dot = button.querySelector('span[aria-hidden="true"]');
-      expect(dot).toHaveClass('size-1.5');
-      expect(dot).toHaveClass('bg-neutral-dot');
+      expect(button.querySelector('svg')).toBeInTheDocument();
       expect(button.children.length).toBeLessThanOrEqual(3);
     }
     const branchButton = within(tree).getByRole('treeitem', {
@@ -312,6 +310,44 @@ describe('FlowNavigatorRail', () => {
     chooseOption(screen.getByRole('combobox', { name: '流程类型' }), '违约');
     expect(screen.queryByRole('region', { name: '支撑故事' })).toBeNull();
     expect(screen.getByRole('region', { name: '违约故事' })).toBeVisible();
+  });
+
+  it('places the active steps directly after their story and locates by step key', () => {
+    const doc = createDesktopStoryFixture();
+    const main = doc.stories[0]!;
+    const sibling = { ...main, id: 'another', title: '后续业务故事' };
+    const trace = storyFlow(main.id);
+    const onLocate = vi.fn();
+    render(
+      <FlowNavigatorRail
+        stories={[main, sibling]}
+        searchIndex={buildStorySearchIndex({
+          flows: [trace],
+          graph: createDomainGraph(doc),
+          progress: new Map(),
+          diagnostics: new Map(),
+          inbox: [],
+          contexts: new Map(),
+        })}
+        selectedStoryId={main.id}
+        activeStep={trace.steps[0]!.sequence}
+        onSelectFlow={vi.fn()}
+        onLocate={onLocate}
+        onPreviewStep={vi.fn()}
+      />,
+    );
+    const selected = screen.getByRole('treeitem', { selected: true });
+    const steps = screen.getByRole('region', { name: '当前流程步骤' });
+    expect(selected.nextElementSibling).toBe(steps);
+    const [first, second] = within(steps).getAllByRole('button');
+    expect(first).toHaveAttribute('aria-current', 'step');
+    expect(first).toHaveTextContent(trace.steps[0]!.entityLabel);
+    fireEvent.click(second!);
+    expect(onLocate).toHaveBeenCalledWith({
+      flowId: main.id,
+      stepKey: trace.steps[1]!.ref,
+      source: 'tree',
+    });
   });
 
   it('opens the thirtieth match by its qualified journey step key', () => {
