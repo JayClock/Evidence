@@ -91,6 +91,7 @@ export const StoryReviewStage = ({
   onSelectTriageItem,
   reviewedCount,
   otherTriageCount,
+  onOpenReviewList,
   analysis,
   stageActions,
   commentListOpen,
@@ -168,6 +169,7 @@ export const StoryReviewStage = ({
   onSelectTriageItem: (item: TriageItem) => void;
   reviewedCount: number;
   otherTriageCount: number;
+  onOpenReviewList: () => void;
   analysis: LiveDeliveryPreview | null;
   stageActions?: ReactNode;
   commentListOpen?: boolean;
@@ -482,10 +484,24 @@ export const StoryReviewStage = ({
       reviewStrip={
         <div className="flex flex-wrap items-center gap-1">
           {triageCount + reviewedCount > 0 && (
-            <span className="tabular-nums text-muted-foreground">
+            <Button
+              size="xs"
+              variant="ghost"
+              className="tabular-nums"
+              onClick={onOpenReviewList}
+            >
+              <span
+                aria-hidden="true"
+                className="grid size-4 place-items-center rounded-full"
+                style={{
+                  background: `conic-gradient(var(--color-primary) ${(reviewedCount / (triageCount + reviewedCount)) * 100}%, var(--color-border) 0)`,
+                }}
+              >
+                <span className="size-3 rounded-full bg-surface" />
+              </span>
               已审阅 {reviewedCount}/{triageCount + reviewedCount} ·
               本故事待确认 {triageCount} 项
-            </span>
+            </Button>
           )}
           {nextTriage && (
             <Button

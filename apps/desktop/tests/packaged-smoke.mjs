@@ -23,6 +23,7 @@ import {
   checkControl,
   checkDraft,
   checkDirectOrder,
+  openChainCommand,
 } from './workbench-layout.mjs';
 import {
   checkDeliveryFocus,
@@ -356,7 +357,10 @@ async function checkAssumptionMotion(editor, context) {
         '0s',
       );
     }
-    await confirmed.click();
+    if (reducedMotion === 'reduce') {
+      await review.getByRole('button', { name: '故事工具' }).click();
+      await page.getByRole('menuitem', { name: '审阅记录' }).click();
+    } else await confirmed.click();
     const records = page.getByRole('dialog', { name: '本故事审阅清单' });
     await records.getByRole('heading', { name: '审阅记录' }).waitFor();
     await records.getByRole('button', { name: '定位' }).click();
@@ -558,7 +562,7 @@ async function run() {
   await review.waitFor();
   await review.getByRole('region', { name: '工程契约 X 光' }).first().waitFor();
   await review.getByRole('region', { name: '字段契约与来源锁' }).waitFor();
-  await review.getByRole('button', { name: '链式联调' }).click();
+  await openChainCommand(editor);
   const chain = editor.getByRole('dialog', { name: '链式联调' });
   const modes = chain.getByRole('tablist', { name: '联调用例' });
   await modes.getByRole('tab', { name: '正向联调', selected: true }).waitFor();

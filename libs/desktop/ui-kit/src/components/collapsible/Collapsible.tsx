@@ -1,12 +1,14 @@
 import * as Primitive from '@radix-ui/react-collapsible';
 import {
   createContext,
+  memo,
   useContext,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
+  type ReactNode,
 } from 'react';
 import { cn } from '../../utils';
 
@@ -54,6 +56,13 @@ type DisclosureContentProps = ComponentProps<'div'> & {
   /** When supplied, use the surface-exit token and notify after the row leaves. */
   onExited?: () => void;
 };
+
+// A row can lose its active-step controls in the same render that closes it.
+// Keep its last open contents until the grid has finished collapsing.
+const DisclosureBody = memo(
+  ({ children }: { children: ReactNode; closing: boolean }) => <>{children}</>,
+  (_, next) => next.closing,
+);
 
 export function DisclosureContent({
   open,
@@ -112,7 +121,11 @@ export function DisclosureContent({
       aria-hidden={!open || undefined}
     >
       <div data-slot="disclosure-clip">
-        {!unmount || open || retained ? children : null}
+        {unmount
+          ? (open || retained) && (
+              <DisclosureBody closing={!open}>{children}</DisclosureBody>
+            )
+          : children}
       </div>
     </div>
   );

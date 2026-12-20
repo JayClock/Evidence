@@ -318,7 +318,8 @@ export async function checkDirectOrder(editor, context, temp) {
   await story.click();
   await page.keyboard.press('Shift+D');
   await review.getByRole('region', { name: '工程契约 X 光' }).first().waitFor();
-  await review.getByRole('button', { name: '链式联调' }).click();
+  await review.getByRole('button', { name: '故事工具' }).click();
+  await page.getByRole('menuitem', { name: '链式联调' }).click();
   const chain = page.getByRole('dialog', { name: '链式联调' });
   // Never run a request until the UI confirms the bundled Stub is active.
   await chain
@@ -336,6 +337,14 @@ export async function checkDirectOrder(editor, context, temp) {
   await chain.getByRole('tab', { name: /负向用例/ }).click();
   await chain.getByRole('radio', { name: '仅失败' }).waitFor();
   await page.close();
+}
+
+export async function openChainCommand(editor) {
+  await editor.keyboard.press('ControlOrMeta+K');
+  const commands = editor.getByRole('dialog', { name: '快速命令' });
+  await commands.getByRole('combobox').fill('打开链式联调');
+  await commands.getByRole('option', { name: /打开链式联调/ }).click();
+  await commands.waitFor({ state: 'detached' });
 }
 
 export async function checkBreakpoints(editor) {
@@ -427,7 +436,7 @@ export async function checkBreakpoints(editor) {
   const chain = editor.locator('[data-workbench-chain-debug]');
   for (const width of [1360, 1359]) {
     await editor.setViewportSize({ width, height: 760 });
-    await editor.getByRole('button', { name: '链式联调', exact: true }).click();
+    await openChainCommand(editor);
     await chain.waitFor();
     const rect = await chain.boundingBox();
     assert.equal(rect.y, 44);

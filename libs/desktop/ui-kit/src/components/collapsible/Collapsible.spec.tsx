@@ -11,7 +11,7 @@ it('disables a closing disclosure immediately and cancels removal on reversal', 
       onExited={exited}
       data-slot="chat-tools"
     >
-      <button>Tool</button>
+      {open && <button>Tool</button>}
     </DisclosureContent>
   );
   const { rerender } = render(row(true));

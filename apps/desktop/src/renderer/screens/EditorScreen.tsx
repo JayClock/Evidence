@@ -1726,6 +1726,9 @@ const EditorWorkspace = ({
               reviewedCount={
                 storyTriage?.filter(({ processed }) => processed).length ?? 0
               }
+              onOpenReviewList={() =>
+                setReviewList({ flowId: activeStory?.flowId })
+              }
               otherTriageCount={otherInStory}
               commentListOpen={commentListOpen}
               onCommentListClose={() => setCommentListOpen(false)}
