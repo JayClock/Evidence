@@ -26843,10 +26843,10 @@
                               "id": "nd6lE",
                               "type": "ref",
                               "ref": "ui:TabActive",
-                              "name": "全部 7",
+                              "name": "全部 8",
                               "descendants": {
                                 "ui:TabActiveLabel": {
-                                  "content": "全部 9"
+                                  "content": "全部 8"
                                 }
                               }
                             },
@@ -26854,10 +26854,10 @@
                               "id": "ZRNp2",
                               "type": "ref",
                               "ref": "ui:Tab",
-                              "name": "变化点 1",
+                              "name": "变化点 0",
                               "descendants": {
                                 "ui:TabLabel": {
-                                  "content": "变化点 1"
+                                  "content": "变化点 0"
                                 }
                               }
                             },
@@ -26876,7 +26876,7 @@
                               "id": "nZvyB",
                               "type": "ref",
                               "ref": "ui:Tab",
-                              "name": "单侧步骤 0",
+                              "name": "单侧步骤 2",
                               "descendants": {
                                 "ui:TabLabel": {
                                   "content": "单侧步骤 2"
@@ -26887,65 +26887,28 @@
                         },
                         {
                           "type": "frame",
-                          "id": "mM8vk",
-                          "name": "前置磋商",
-                          "width": "fill_container",
-                          "gap": 10,
-                          "padding": [
-                            4,
-                            8
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "xspva",
-                              "name": "›   商品询价单、商品报价单",
-                              "width": "fill_container",
-                              "fill": "$ui:foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 13,
-                              "fontWeight": "500",
-                              "lineHeight": 1.45,
-                              "content": "›   商品询价单、商品报价单",
-                              "textGrowth": "fixed-width"
-                            },
-                            {
-                              "type": "text",
-                              "id": "h0b1sh",
-                              "name": "仅右例 · 2 个单侧步骤",
-                              "fill": "$ui:muted-foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 12,
-                              "fontWeight": "normal",
-                              "lineHeight": 1.45,
-                              "content": "仅右例 · 2 个单侧步骤"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "f9bY0",
-                          "name": "签约责任变化",
+                          "id": "wt7nn",
+                          "name": "单侧步骤 · 直接签约",
                           "width": "fill_container",
                           "stroke": "$ui:border",
                           "strokeWidth": 1,
+                          "fill": "$ui:surface",
                           "cornerRadius": 8,
                           "layout": "vertical",
                           "gap": 6,
-                          "padding": 14,
+                          "padding": 10,
                           "children": [
                             {
                               "type": "frame",
-                              "id": "E6at72",
-                              "name": "变化点",
+                              "id": "Du3xU",
+                              "name": "标题",
                               "width": "fill_container",
                               "gap": 10,
                               "alignItems": "center",
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "uVFgB",
+                                  "id": "aRSfy",
                                   "name": "商品订单合同",
                                   "fill": "$ui:foreground",
                                   "fontFamily": "Inter",
@@ -26956,84 +26919,18 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "LyF9v",
-                                  "name": "变化点",
+                                  "id": "fRCHV",
+                                  "name": "单侧步骤",
                                   "fill": "$ui:primary",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
                                   "fontWeight": "normal",
                                   "lineHeight": 1.45,
-                                  "content": "变化点"
+                                  "content": "单侧步骤"
                                 },
                                 {
                                   "type": "text",
-                                  "id": "j2Rd7L",
-                                  "name": "签约角色与渠道不同",
-                                  "width": "fill_container",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "签约角色与渠道不同",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "id": "vp2Vv",
-                                  "type": "ref",
-                                  "ref": "ui:ButtonXs",
-                                  "name": "查看左例",
-                                  "descendants": {
-                                    "ui:ButtonXsLabel": {
-                                      "content": "查看左例"
-                                    }
-                                  }
-                                },
-                                {
-                                  "id": "m11Sm",
-                                  "type": "ref",
-                                  "ref": "ui:ButtonXs",
-                                  "name": "查看右例",
-                                  "descendants": {
-                                    "ui:ButtonXsLabel": {
-                                      "content": "查看右例"
-                                    }
-                                  }
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "g3EMt",
-                              "name": "凭证字段",
-                              "width": "fill_container",
-                              "stroke": "$ui:border",
-                              "strokeWidth": {
-                                "bottom": 1
-                              },
-                              "gap": 10,
-                              "padding": [
-                                8,
-                                4
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "B2fCpI",
-                                  "name": "凭证字段",
-                                  "width": 140,
-                                  "fill": "$ui:muted-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "normal",
-                                  "lineHeight": 1.45,
-                                  "content": "凭证字段",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "uS0yb",
+                                  "id": "FqaRG",
                                   "name": "直接签约",
                                   "width": "fill_container",
                                   "fill": "$ui:foreground",
@@ -27043,10 +26940,235 @@
                                   "lineHeight": 1.45,
                                   "content": "直接签约",
                                   "textGrowth": "fixed-width"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "NOTot",
+                              "name": "按例查看",
+                              "width": "fill_container",
+                              "gap": 10,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "EXEXH",
+                                  "name": "直接签约",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 10,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "d8AasH",
+                                      "name": "签约方",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "Jo77V",
+                                          "name": "采购方 · 供货方",
+                                          "width": "fill_container",
+                                          "fill": "$ui:foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 13,
+                                          "fontWeight": "500",
+                                          "lineHeight": 1.45,
+                                          "content": "采购方 · 供货方",
+                                          "textGrowth": "fixed-width"
+                                        },
+                                        {
+                                          "id": "gdHLl",
+                                          "type": "ref",
+                                          "ref": "ui:ButtonXs",
+                                          "name": "查看这一步",
+                                          "descendants": {
+                                            "ui:ButtonXsLabel": {
+                                              "content": "查看这一步"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "k9KVE7",
+                                      "name": "订购数量",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "NrIoK",
+                                          "name": "订购数量",
+                                          "fill": "$ui:muted-foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 12,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.45,
+                                          "content": "订购数量"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "KnPRC",
+                                          "name": "3 件",
+                                          "width": "fill_container",
+                                          "fill": "$ui:foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 13,
+                                          "fontWeight": "500",
+                                          "lineHeight": 1.45,
+                                          "content": "3 件",
+                                          "textGrowth": "fixed-width"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "IggRV",
+                                          "name": "每件单价",
+                                          "fill": "$ui:muted-foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 12,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.45,
+                                          "content": "每件单价"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "MmHep",
+                                          "name": "¥15.00",
+                                          "width": "fill_container",
+                                          "fill": "$ui:foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 13,
+                                          "fontWeight": "500",
+                                          "lineHeight": 1.45,
+                                          "content": "¥15.00",
+                                          "textGrowth": "fixed-width"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "rBIJI",
+                                      "name": "系统字段",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "G7qk7g",
+                                          "name": "⌄   订单总价  ¥45.00",
+                                          "width": "fill_container",
+                                          "fill": "$ui:foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 13,
+                                          "fontWeight": "500",
+                                          "lineHeight": 1.45,
+                                          "content": "⌄   订单总价  ¥45.00",
+                                          "textGrowth": "fixed-width"
+                                        },
+                                        {
+                                          "id": "rN7Oh",
+                                          "type": "ref",
+                                          "ref": "ui:ButtonXs",
+                                          "name": "查看字段",
+                                          "descendants": {
+                                            "ui:ButtonXsLabel": {
+                                              "content": "查看字段"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "lbeve",
+                                      "name": "规则计算 · 订购数量 × 每件单价",
+                                      "fill": "$ui:muted-foreground",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.45,
+                                      "content": "规则计算 · 订购数量 × 每件单价"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "pxl6g",
+                                  "name": "缺侧",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 10,
+                                  "padding": 10,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "nZ3XH",
+                                      "name": "无对应步骤",
+                                      "fill": "$ui:muted-foreground",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.45,
+                                      "content": "无对应步骤"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ERHhy",
+                          "name": "单侧步骤 · 经询价报价签约",
+                          "width": "fill_container",
+                          "stroke": "$ui:border",
+                          "strokeWidth": 1,
+                          "fill": "$ui:surface",
+                          "cornerRadius": 8,
+                          "layout": "vertical",
+                          "gap": 6,
+                          "padding": 10,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "UxJXS",
+                              "name": "标题",
+                              "width": "fill_container",
+                              "gap": 10,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "M1Q76",
+                                  "name": "商品订单合同",
+                                  "fill": "$ui:foreground",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 15,
+                                  "fontWeight": "600",
+                                  "lineHeight": 1.45,
+                                  "content": "商品订单合同"
                                 },
                                 {
                                   "type": "text",
-                                  "id": "HufUQ",
+                                  "id": "OjIgl",
+                                  "name": "单侧步骤",
+                                  "fill": "$ui:primary",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.45,
+                                  "content": "单侧步骤"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "euAsR",
                                   "name": "经询价报价签约",
                                   "width": "fill_container",
                                   "fill": "$ui:foreground",
@@ -27056,346 +27178,186 @@
                                   "lineHeight": 1.45,
                                   "content": "经询价报价签约",
                                   "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "WEyXb",
-                                  "name": "差异依据",
-                                  "width": 92,
-                                  "fill": "$ui:primary",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 12,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "差异依据",
-                                  "textGrowth": "fixed-width"
                                 }
                               ]
                             },
                             {
                               "type": "frame",
-                              "id": "s4e0O",
-                              "name": "签约双方",
-                              "width": "fill_container",
-                              "stroke": "$ui:border",
-                              "strokeWidth": {
-                                "bottom": 1
-                              },
-                              "gap": 10,
-                              "padding": [
-                                8,
-                                4
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "pNdTZ",
-                                  "name": "签约双方",
-                                  "width": 140,
-                                  "fill": "$ui:muted-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "normal",
-                                  "lineHeight": 1.45,
-                                  "content": "签约双方",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "SiEHz",
-                                  "name": "采购方 · 供货方",
-                                  "width": "fill_container",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "采购方 · 供货方",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "dHN0L",
-                                  "name": "询价方 · 报价方",
-                                  "width": "fill_container",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "询价方 · 报价方",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "gCmFE",
-                                  "name": "责任变化",
-                                  "width": 92,
-                                  "fill": "$ui:primary",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 12,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "责任变化",
-                                  "textGrowth": "fixed-width"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "evgXT",
-                              "name": "订购数量",
-                              "width": "fill_container",
-                              "stroke": "$ui:border",
-                              "strokeWidth": {
-                                "bottom": 1
-                              },
-                              "gap": 10,
-                              "padding": [
-                                8,
-                                4
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "qlKzj",
-                                  "name": "订购数量",
-                                  "width": 140,
-                                  "fill": "$ui:muted-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "normal",
-                                  "lineHeight": 1.45,
-                                  "content": "订购数量",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "IPjCE",
-                                  "name": "3 件",
-                                  "width": "fill_container",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "3 件",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "ReMqt",
-                                  "name": "12 件",
-                                  "width": "fill_container",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "12 件",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "tL8fi",
-                                  "name": "值不同",
-                                  "width": 92,
-                                  "fill": "$ui:primary",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 12,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "值不同",
-                                  "textGrowth": "fixed-width"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "Ty6ai",
-                              "name": "每件单价",
-                              "width": "fill_container",
-                              "stroke": "$ui:border",
-                              "strokeWidth": {
-                                "bottom": 1
-                              },
-                              "gap": 10,
-                              "padding": [
-                                8,
-                                4
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "IGB5P",
-                                  "name": "每件单价",
-                                  "width": 140,
-                                  "fill": "$ui:muted-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "normal",
-                                  "lineHeight": 1.45,
-                                  "content": "每件单价",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "QKDON",
-                                  "name": "¥15.00",
-                                  "width": "fill_container",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "¥15.00",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "cKw6i",
-                                  "name": "¥12.50",
-                                  "width": "fill_container",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "¥12.50",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "oUj65",
-                                  "name": "值不同",
-                                  "width": 92,
-                                  "fill": "$ui:primary",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 12,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "值不同",
-                                  "textGrowth": "fixed-width"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "TpLaH",
-                              "name": "系统字段",
+                              "id": "I7lsJ",
+                              "name": "按例查看",
                               "width": "fill_container",
                               "gap": 10,
-                              "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "text",
-                                  "id": "YFhaw",
-                                  "name": "⌄  系统字段 · 1 项差异",
+                                  "type": "frame",
+                                  "id": "cDnND",
+                                  "name": "缺侧",
                                   "width": "fill_container",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "⌄  系统字段 · 1 项差异",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "id": "BsZYc",
-                                  "type": "ref",
-                                  "ref": "ui:ButtonXs",
-                                  "name": "查看右例总价",
-                                  "descendants": {
-                                    "ui:ButtonXsLabel": {
-                                      "content": "查看右例总价"
+                                  "layout": "vertical",
+                                  "gap": 10,
+                                  "padding": 10,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "H6NoF",
+                                      "name": "无对应步骤",
+                                      "fill": "$ui:muted-foreground",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.45,
+                                      "content": "无对应步骤"
                                     }
-                                  }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "XtlaI",
+                                  "name": "经询价报价签约",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 10,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "eRvEe",
+                                      "name": "签约方",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "vCg00",
+                                          "name": "询价方 · 报价方",
+                                          "width": "fill_container",
+                                          "fill": "$ui:foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 13,
+                                          "fontWeight": "500",
+                                          "lineHeight": 1.45,
+                                          "content": "询价方 · 报价方",
+                                          "textGrowth": "fixed-width"
+                                        },
+                                        {
+                                          "id": "Tv6x0",
+                                          "type": "ref",
+                                          "ref": "ui:ButtonXs",
+                                          "name": "查看这一步",
+                                          "descendants": {
+                                            "ui:ButtonXsLabel": {
+                                              "content": "查看这一步"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "uVNDH",
+                                      "name": "订购数量",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "FK30y",
+                                          "name": "订购数量",
+                                          "fill": "$ui:muted-foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 12,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.45,
+                                          "content": "订购数量"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "fvI8d",
+                                          "name": "12 件",
+                                          "width": "fill_container",
+                                          "fill": "$ui:foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 13,
+                                          "fontWeight": "500",
+                                          "lineHeight": 1.45,
+                                          "content": "12 件",
+                                          "textGrowth": "fixed-width"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "MmVWA",
+                                          "name": "每件单价",
+                                          "fill": "$ui:muted-foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 12,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.45,
+                                          "content": "每件单价"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "KAam2",
+                                          "name": "¥12.50",
+                                          "width": "fill_container",
+                                          "fill": "$ui:foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 13,
+                                          "fontWeight": "500",
+                                          "lineHeight": 1.45,
+                                          "content": "¥12.50",
+                                          "textGrowth": "fixed-width"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "JPNcJ",
+                                      "name": "系统字段",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "rpfbY",
+                                          "name": "⌄   订单总价  ¥150.00",
+                                          "width": "fill_container",
+                                          "fill": "$ui:foreground",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 13,
+                                          "fontWeight": "500",
+                                          "lineHeight": 1.45,
+                                          "content": "⌄   订单总价  ¥150.00",
+                                          "textGrowth": "fixed-width"
+                                        },
+                                        {
+                                          "id": "I1azMo",
+                                          "type": "ref",
+                                          "ref": "ui:ButtonXs",
+                                          "name": "查看字段",
+                                          "descendants": {
+                                            "ui:ButtonXsLabel": {
+                                              "content": "查看字段"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "k36JC",
+                                      "name": "规则计算 · 订购数量 × 每件单价",
+                                      "fill": "$ui:muted-foreground",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.45,
+                                      "content": "规则计算 · 订购数量 × 每件单价"
+                                    }
+                                  ]
                                 }
                               ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "VeJXM",
-                              "name": "订单总价",
-                              "width": "fill_container",
-                              "stroke": "$ui:border",
-                              "strokeWidth": {
-                                "bottom": 1
-                              },
-                              "gap": 10,
-                              "padding": [
-                                8,
-                                4
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "x9IQj",
-                                  "name": "订单总价",
-                                  "width": 140,
-                                  "fill": "$ui:muted-foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "normal",
-                                  "lineHeight": 1.45,
-                                  "content": "订单总价",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "KingI",
-                                  "name": "¥45.00",
-                                  "width": "fill_container",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "¥45.00",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "ljksk",
-                                  "name": "¥150.00",
-                                  "width": "fill_container",
-                                  "fill": "$ui:foreground",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "¥150.00",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "qm0GH",
-                                  "name": "值不同",
-                                  "width": 92,
-                                  "fill": "$ui:primary",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 12,
-                                  "fontWeight": "500",
-                                  "lineHeight": 1.45,
-                                  "content": "值不同",
-                                  "textGrowth": "fixed-width"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "LKhKa",
-                              "name": "规则计算  ·  订单总价按合同数量乘每件单价计算",
-                              "fill": "$ui:muted-foreground",
-                              "fontFamily": "Inter",
-                              "fontSize": 12,
-                              "fontWeight": "normal",
-                              "lineHeight": 1.45,
-                              "content": "规则计算  ·  订单总价按合同数量乘每件单价计算"
                             }
                           ]
                         },
