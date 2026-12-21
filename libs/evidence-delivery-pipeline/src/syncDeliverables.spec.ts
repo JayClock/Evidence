@@ -1,4 +1,5 @@
 import {
+  copyFile,
   mkdir,
   mkdtemp,
   readFile,
@@ -9,14 +10,21 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   initializeWorkspace,
   readModelRoot,
+  readPublishedDocumentation,
   verifyDirectoryOutput,
   workspacePaths,
 } from '@evidence/model-io';
-import { createEmptyDomainModel, type Assumption } from '@evidence/schema';
+import {
+  createEmptyDomainModel,
+  digestBytes,
+  type Assumption,
+} from '@evidence/schema';
+import { createScalarDocumentationProjector } from './documentationProjector.js';
 import { parseSuite, readPublishedImplementation } from '@evidence/acceptance';
 import { readImplementationContext } from '@evidence/acceptance-compiler';
 import { buildDelivery } from '@evidence/api';
@@ -77,6 +85,213 @@ it('exposes the versioned implementation projection to both readers without publ
     expect.objectContaining({ binding: expect.objectContaining(target) }),
   );
   expect(await readdir(workspace.root)).toEqual([]);
+});
+
+it('publishes, verifies, and repairs documentation against the same release snapshot', async () => {
+  const { document } = await readFixture();
+  await initializeWorkspace(workspace.root, document);
+  const options = {
+    openapi: true,
+    tests: true,
+  };
+  const first = await planWorkspaceDeliverables(workspace, document, options);
+  await commitWorkspaceDeliverables(workspace, first);
+  const verify = () =>
+    planWorkspaceDeliverables(workspace, document, {
+      ...options,
+      verify: true,
+    });
+  expect(verifyWorkspaceDeliverables(workspace, await verify())).toEqual([]);
+  expect(await readFile(workspace.index, 'utf8')).toContain(
+    '.evidence/delivery/docs/index.html',
+  );
+  const testsOnly = await planWorkspaceDeliverables(workspace, document, {
+    openapi: false,
+    tests: true,
+    verify: true,
+  });
+  expect(verifyWorkspaceDeliverables(workspace, testsOnly)).toEqual([]);
+  const before = await readFile(
+    path.join(workspace.documentation, 'index.html'),
+    'utf8',
+  );
+  const openapi = first.releaseFiles!['openapi.json']!;
+  const embedded = before.match(/id="openapi">([^]*?)<\/script>/u)?.[1];
+  expect(JSON.parse(embedded!)).toEqual(JSON.parse(openapi));
+  const [operationPath, methods] = Object.entries<{
+    get?: { operationId?: string };
+  }>(JSON.parse(openapi).paths).find(([, value]) => value.get?.operationId)!;
+  const identity = {
+    method: 'GET',
+    path: operationPath,
+    operationId: methods.get!.operationId!,
+    modelDigest: JSON.parse(first.releaseFiles!['delivery-status.json']!)
+      .modelDigest,
+    openApiDigest: digestBytes(openapi),
+  };
+  expect(
+    readPublishedDocumentation(workspace.root, identity).matchesCurrentModel,
+  ).toBe(true);
+  expect(
+    readPublishedDocumentation(workspace.root, {
+      ...identity,
+      openApiDigest: '0'.repeat(64),
+    }).matchesCurrentModel,
+  ).toBe(false);
+  expect(
+    readPublishedDocumentation(workspace.root, {
+      ...identity,
+      modelDigest: `sha256:${'0'.repeat(64)}`,
+    }).matchesCurrentModel,
+  ).toBe(false);
+  expect(() =>
+    readPublishedDocumentation(workspace.root, { ...identity, method: 'POST' }),
+  ).toThrow('没有所选操作');
+  const asset = path.join(workspace.documentation, 'scalar.js');
+  await rm(asset);
+  expect(verifyWorkspaceDeliverables(workspace, await verify())).toContainEqual(
+    {
+      kind: 'missing',
+      path: '.evidence/delivery/docs/scalar.js',
+    },
+  );
+  await expect(readFile(asset)).rejects.toMatchObject({ code: 'ENOENT' });
+  await rm(path.join(workspace.release, 'delivery-status.json'));
+  await commitWorkspaceDeliverables(
+    workspace,
+    await planWorkspaceDeliverables(workspace, document, options),
+  );
+  expect(verifyWorkspaceDeliverables(workspace, await verify())).toEqual([]);
+  await writeFile(asset, 'user edit');
+  expect(() => readPublishedDocumentation(workspace.root, identity)).toThrow(
+    '已修改',
+  );
+  await expect(commitWorkspaceDeliverables(workspace, first)).rejects.toThrow(
+    'DOCUMENTATION_UNOWNED',
+  );
+  expect(await readFile(asset, 'utf8')).toBe('user edit');
+  expect(
+    await readFile(path.join(workspace.documentation, 'index.html'), 'utf8'),
+  ).toBe(before);
+});
+
+it('rejects older documentation even with matching documentation digests and operation IDs', async () => {
+  const { document } = await readFixture();
+  await initializeWorkspace(workspace.root, document);
+  const options = { openapi: true };
+  const first = await planWorkspaceDeliverables(workspace, document, options);
+  await commitWorkspaceDeliverables(workspace, first);
+  const draft = structuredClone(document);
+  draft.manifest.name += ' successor';
+  await expect(
+    planWorkspaceDeliverables(workspace, draft, {
+      ...options,
+      documentationProjector: () => first.documentationFiles!,
+    }),
+  ).rejects.toThrow('DOCUMENTATION_RELEASE_MISMATCH');
+  const entry = path.join(workspace.release, 'openapi.json');
+  expect(await readFile(entry, 'utf8')).toBe(
+    first.releaseFiles!['openapi.json'],
+  );
+
+  const next = await planWorkspaceDeliverables(workspace, draft, options);
+  await commitWorkspaceDeliverables(workspace, next);
+  const contract = next.releaseFiles!['openapi.json']!;
+  const status = JSON.parse(next.releaseFiles!['delivery-status.json']!);
+  const [operationPath, methods] = Object.entries<{
+    get?: { operationId?: string };
+  }>(JSON.parse(contract).paths).find(([, value]) => value.get?.operationId)!;
+  const identity = {
+    path: operationPath,
+    method: 'GET',
+    operationId: methods.get!.operationId!,
+    modelDigest: status.modelDigest,
+    openApiDigest: digestBytes(contract),
+  };
+  expect(
+    readPublishedDocumentation(workspace.root, identity).matchesCurrentModel,
+  ).toBe(true);
+  const stale = first.documentationFiles!['index.html']!;
+  await writeFile(path.join(workspace.documentation, 'index.html'), stale);
+  status.documentation['index.html'] = digestBytes(stale);
+  await writeFile(
+    path.join(workspace.release, 'delivery-status.json'),
+    JSON.stringify(status),
+  );
+  expect(() => readPublishedDocumentation(workspace.root, identity)).toThrow(
+    '离线 API 文档与已发布 OpenAPI 不一致',
+  );
+  expect(
+    verifyWorkspaceDeliverables(
+      workspace,
+      await planWorkspaceDeliverables(workspace, draft, {
+        ...options,
+        verify: true,
+      }),
+    ),
+  ).toContainEqual({
+    kind: 'modified',
+    path: '.evidence/delivery/docs/index.html',
+  });
+  expect(
+    await readFile(path.join(workspace.documentation, 'index.html'), 'utf8'),
+  ).toBe(stale);
+});
+
+it('blocks missing and corrupted installed Scalar resources without modifying the prior release', async () => {
+  const { document } = await readFixture();
+  const options = { openapi: true };
+  const first = await planWorkspaceDeliverables(workspace, document, options);
+  await commitWorkspaceDeliverables(workspace, first);
+  const directory = path.join(workspace.root, 'installed-scalar') + path.sep;
+  await mkdir(directory);
+  const script = path.join(directory, 'scalar.js');
+  await copyFile(new URL('../scalar/scalar.js', import.meta.url), script);
+  const project = (verify: boolean) =>
+    planWorkspaceDeliverables(workspace, document, {
+      ...options,
+      verify,
+      documentationProjector: createScalarDocumentationProjector(
+        pathToFileURL(directory),
+      ),
+    });
+  await expect(project(false)).rejects.toThrow(
+    'DOCUMENTATION_ASSETS_MISSING: Scalar scalar.LICENSE.txt',
+  );
+  await writeFile(script, 'modified asset');
+  await expect(project(true)).rejects.toThrow(
+    'DOCUMENTATION_ASSET_INTEGRITY: Scalar scalar.js',
+  );
+  expect(verifyWorkspaceDeliverables(workspace, first)).toEqual([]);
+});
+
+it('aborts the release if documentation changes while replacement is staged', async () => {
+  const { document } = await readFixture();
+  const options = {
+    openapi: true,
+  };
+  const first = await planWorkspaceDeliverables(workspace, document, options);
+  await commitWorkspaceDeliverables(workspace, first);
+  const release = path.join(workspace.release, 'openapi.json');
+  const original = await readFile(release);
+  const nextDocument = structuredClone(document);
+  nextDocument.manifest.name += ' changed';
+  const next = await planWorkspaceDeliverables(
+    workspace,
+    nextDocument,
+    options,
+  );
+  const extra = path.join(workspace.documentation, 'notes.txt');
+  await expect(
+    commitWorkspaceDeliverables(workspace, next, {
+      async publish(commit) {
+        await writeFile(extra, 'keep my notes');
+        return commit();
+      },
+    }),
+  ).rejects.toThrow('DELIVERY_OUTPUT_CHANGED');
+  expect(await readFile(extra, 'utf8')).toBe('keep my notes');
+  expect(await readFile(release)).toEqual(original);
 });
 
 it('represents an empty selected implementation scope explicitly', async () => {

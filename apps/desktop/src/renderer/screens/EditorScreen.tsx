@@ -36,6 +36,8 @@ import {
   canonicalStepRef,
   isContextEntity,
   equalJsonData,
+  digestBytes,
+  prettyCanonicalJson,
   type Assumption,
 } from '@evidence/schema';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
@@ -3031,6 +3033,28 @@ ${intent.prompt}`,
               }
         }
         initialStoryId={selectedFlowId}
+        openDocumentation={
+          state.runtimeConnected &&
+          state.persistenceId &&
+          currentAnalysis &&
+          !externalConflict
+            ? async (target) => {
+                if (state.session.revision() !== currentAnalysis.revision)
+                  throw Error('接口预览已过期，请重新打开当前接口。');
+                const result =
+                  await window.evidenceAPI.projects.openDocumentation({
+                    ...target,
+                    handle: state.persistenceId!,
+                    revision: currentAnalysis.revision,
+                    modelDigest: currentAnalysis.modelDigest,
+                    openApiDigest: digestBytes(
+                      prettyCanonicalJson(currentAnalysis.openapi),
+                    ),
+                  });
+                if (!result.success) throw Error(result.error);
+              }
+            : undefined
+        }
         openTarget={deliveryTarget}
         checkRequest={surfaces.deliveryCheckRequest}
         checkCurrent={checkCurrent}

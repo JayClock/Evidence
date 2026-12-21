@@ -102,7 +102,10 @@ it('selects individual artifacts without stale mixed generations', async () => {
   expect(
     await dispatch(['export', '--tests', '--format', 'bruno'], context()),
   ).toBe(1);
+  const documentation = path.join(paths.documentation, 'index.html');
+  const before = statSync(documentation).mtimeMs;
   expect(await dispatch(['export', '--tests'], context())).toBe(0);
+  expect(statSync(documentation).mtimeMs).toBe(before);
   expect(readFileSync(index, 'utf8')).toContain(
     'This export did not publish openapi.json.',
   );
@@ -222,6 +225,10 @@ it('verifies current default files one by one without repairing them or requesti
       '.evidence/delivery/release/topology.json',
       '.evidence/delivery/release/interaction-map.json',
       '.evidence/delivery/release/delivery-status.json',
+      '.evidence/delivery/docs/index.html',
+      '.evidence/delivery/docs/reference.js',
+      '.evidence/delivery/docs/scalar.js',
+      '.evidence/delivery/docs/scalar.LICENSE.txt',
       '.evidence/stories/story.md',
       '.evidence/stories/journeys.md',
       '.evidence/acceptance/evidence-acceptance.json',
@@ -256,7 +263,6 @@ it('verifies current default files one by one without repairing them or requesti
     expect(
       existsSync(path.join(root, '.evidence/delivery/implementation')),
     ).toBe(false);
-    expect(existsSync(path.join(root, '.evidence/delivery/docs'))).toBe(false);
     expect(existsSync(paths.reports)).toBe(false);
     expect(fetch).not.toHaveBeenCalled();
   } finally {

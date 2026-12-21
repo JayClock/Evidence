@@ -122,6 +122,47 @@ const controller = (
   ...overrides,
 });
 
+it('opens the selected published operation while preserving the workbench on failure', async () => {
+  const openDocumentation = vi.fn(async () => {
+    throw Error('已发布版本没有所选操作。');
+  });
+  const hub = controller({
+    analysis: {
+      ...analysis,
+      openapi: {
+        ...analysis.openapi,
+        paths: {
+          [ship.path]: {
+            post: { operationId: ship.operationId, responses: {} },
+          },
+        },
+      },
+    },
+  });
+  const props = {
+    hub,
+    initialRouteId: ship.id,
+    pendingPersistence: true,
+    externalChange: false,
+    openDocumentation,
+  };
+  const { rerender } = render(<DeliveryHarness {...props} />);
+  const button = screen.getByRole('button', { name: '打开已发布 API 文档' });
+  fireEvent.click(button);
+  expect(openDocumentation).toHaveBeenCalledExactlyOnceWith({
+    operationId: ship.operationId,
+    method: 'POST',
+    path: ship.path,
+  });
+  expect(await screen.findByText('已发布版本没有所选操作。')).toBeVisible();
+  expect(screen.getByText('模型尚未写入磁盘 · 内存预览')).toBeVisible();
+  expect(screen.getByText('发起发货', { selector: 'h2' })).toBeVisible();
+  rerender(<DeliveryHarness {...props} hub={{ ...hub, stale: true }} />);
+  expect(
+    screen.queryByRole('button', { name: '打开已发布 API 文档' }),
+  ).toBeNull();
+});
+
 it('browses exception evidence in OpenAPI and copies the ready contract command', async () => {
   const writeText = vi.fn(async () => undefined);
   vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });

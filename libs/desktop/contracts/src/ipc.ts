@@ -1,7 +1,11 @@
 import type { EvidenceChainDebugApi } from './chainDebug.js';
 import type { EvidenceAiConfigApi } from './aiConfig.js';
 import type { EvidenceSettingsApi } from './settings.js';
-import type { LiveDeliveryResult, ArtifactStatus } from './delivery.js';
+import type {
+  LiveDeliveryResult,
+  ArtifactStatus,
+  OpenDocumentationInput,
+} from './delivery.js';
 import type { EvidenceAgentApi } from './agentIpc.js';
 import type { EvidenceMcpApi } from './mcpIpc.js';
 import type { EvidenceStoryApi } from './story.js';
@@ -45,6 +49,7 @@ export const EVIDENCE_IPC_CHANNELS = {
   toggleWindowMaximize: 'evidence:window:toggle-maximize',
 
   artifactStatus: 'evidence:project:artifact-status',
+  openDocumentation: 'evidence:project:open-documentation',
 } as const;
 
 /** Identifies a read against the workspace currently bound to this window. */
@@ -101,6 +106,10 @@ export interface EvidenceDesktopApi {
     deliveryLivePreview: (
       input: WorkspaceRevisionQuery,
     ) => Promise<LiveDeliveryResult>;
+
+    openDocumentation: (
+      input: OpenDocumentationInput,
+    ) => Promise<PersistenceResult>;
 
     readArtifactStatus: (
       persistenceId: string,

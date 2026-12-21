@@ -13,14 +13,17 @@ import {
   checkManagedFiles,
   checkWorkspacePath,
   entryAt,
+  offlineDocumentationPage,
   readWorkspaceFile,
   readWorkspaceJson,
+  readOfflineDocumentationDigests,
   verifyDirectoryOutput,
   withStagedOutputs,
   type workspacePaths,
 } from '@evidence/model-io';
 import {
   digestBytes,
+  equalJsonData,
   isRecord,
   prettyCanonicalJson,
   type DomainModelDocument,
@@ -41,6 +44,10 @@ import {
   verifyManagedSection,
 } from './publication/managedSections.js';
 import { renderDeliverables } from './renderDeliverables.js';
+import {
+  documentationDigests,
+  type DocumentationProjector,
+} from './documentationProjector.js';
 import {
   renderAgentsEntryBlock,
   renderWorkspaceIndex,
@@ -87,6 +94,7 @@ interface PlanOptions extends ResolveEffectiveConfigOptions {
   inputs?: Inputs;
   rulePaths?: ReadonlyMap<string, string>;
   render?: typeof renderDeliverables;
+  documentationProjector?: DocumentationProjector;
   renderWorkflows?: typeof renderGithubWorkflows;
 }
 
@@ -101,6 +109,7 @@ export interface WorkspaceDeliverablesPlan {
   referencedRelease?: ReferencedRelease;
   restoreReleaseStatusOnly?: boolean;
   storyFiles?: Files;
+  documentationFiles?: Files;
   acceptanceFiles?: Files;
   workflows?: Files;
   products: readonly ExportProduct[];
@@ -146,7 +155,11 @@ function releaseBaseline(
   };
 }
 
-function partialRelease(workspace: Workspace, modelId: string) {
+function partialRelease(
+  workspace: Workspace,
+  modelId: string,
+  verify: boolean,
+) {
   let contract: ReturnType<typeof readPublishedOpenApi>;
   try {
     contract = readPublishedOpenApi(workspace.root, modelId);
@@ -156,13 +169,25 @@ function partialRelease(workspace: Workspace, modelId: string) {
   }
   if (!contract) return undefined;
   let topology: Buffer | undefined;
+  let documentation = false;
   try {
     topology = readWorkspaceFile(
       workspace.root,
       path.join(workspace.release, topologyFile),
     );
+    if (verify && topology) {
+      const status = readWorkspaceJson(
+        workspace.root,
+        path.join(workspace.release, deliveryStatusFile),
+      );
+      documentation =
+        isRecord(status) &&
+        isRecord(status.outputs) &&
+        status.outputs[openApiEntry] === contract.digest &&
+        !!readOfflineDocumentationDigests(status.documentation);
+    }
   } catch {
-    // An unavailable topology does not invalidate the verified OpenAPI file.
+    // An unavailable topology or status does not invalidate the verified OpenAPI file.
   }
   const topologyDigest = topology && digestBytes(topology);
   const topologyOwned = topologyDigest === contract.outputs[topologyFile];
@@ -170,6 +195,7 @@ function partialRelease(workspace: Workspace, modelId: string) {
     ...contract,
     topology: topologyOwned ? topology : undefined,
     topologyDigest: topologyOwned ? topologyDigest : undefined,
+    documentation,
   };
 }
 
@@ -208,7 +234,7 @@ export async function planWorkspaceDeliverables(
     );
   const existingRelease =
     tests && !openapi
-      ? partialRelease(workspace, document.manifest.id)
+      ? partialRelease(workspace, document.manifest.id, verify)
       : undefined;
   const rendered =
     openapi || tests
@@ -222,6 +248,7 @@ export async function planWorkspaceDeliverables(
             | undefined,
           existingRelease,
           removal: options.removal,
+          documentationProjector: options.documentationProjector,
         })
       : undefined;
   if (tests) {
@@ -238,6 +265,7 @@ export async function planWorkspaceDeliverables(
   const plan: WorkspaceDeliverablesPlan = {
     storyFiles: rendered?.storyFiles,
     releaseFiles: openapi ? rendered?.releaseFiles : undefined,
+    documentationFiles: openapi ? rendered?.documentationFiles : undefined,
     releaseBaselineDigest: published && digestBytes(published.bytes),
     referencedRelease:
       existingRelease && rendered?.publishedTargets.openapi
@@ -281,6 +309,13 @@ export async function planWorkspaceDeliverables(
         ? {
             workspaceIndex: renderWorkspaceIndex(
               !!document.domainStories?.length,
+              {
+                openapi: true,
+                tests: true,
+                documentation:
+                  !!rendered?.documentationFiles ||
+                  existingRelease?.documentation,
+              },
             ),
             agentEntryBlock: renderAgentsEntryBlock(),
           }
@@ -302,6 +337,7 @@ export async function planWorkspaceDeliverables(
     ...plan,
     requiredReleaseFiles: rendered?.requiredReleaseFiles,
   });
+  checkDocumentationPlan(plan);
   checkOutputs(workspace, plan, !verify);
   agentEntriesOf(workspace, plan.agentEntryBlock, !verify);
   return plan;
@@ -311,6 +347,11 @@ function outputsOf(workspace: Workspace, plan: WorkspaceDeliverablesPlan) {
   const outputs: { directory: string; files: Files }[] = [];
   if (plan.releaseFiles)
     outputs.push({ directory: workspace.release, files: plan.releaseFiles });
+  if (plan.documentationFiles)
+    outputs.push({
+      directory: workspace.documentation,
+      files: plan.documentationFiles,
+    });
   if (plan.acceptanceFiles)
     outputs.push({
       directory: workspace.acceptance,
@@ -538,6 +579,7 @@ export async function commitWorkspaceDeliverables(
 ): Promise<boolean> {
   const { root } = workspace;
   if (hooks.beforeCommit && !(await hooks.beforeCommit())) return false;
+  checkDocumentationPlan(plan);
   checkOutputs(workspace, plan, true);
   const outputs = outputsOf(workspace, plan);
   const initial = outputs.map(inspectOutput);
@@ -559,6 +601,7 @@ export async function commitWorkspaceDeliverables(
       plan.releaseFiles,
       plan.restoreReleaseStatusOnly,
     );
+    checkDocumentationOutput(workspace, plan);
   }
   const changed = outputs.flatMap((output, i) => {
     const { synchronized, missingFiles, staleFiles } = initial[i]!;
@@ -601,6 +644,7 @@ export async function commitWorkspaceDeliverables(
               `DELIVERY_OUTPUT_CHANGED: ${path.relative(root, file)} changed during staging`,
             );
         }
+        checkDocumentationPlan(plan);
         if (plan.referencedRelease)
           checkReferencedRelease(workspace, plan.referencedRelease);
         if (changed.length || changedFiles.length) swap();
@@ -609,6 +653,62 @@ export async function commitWorkspaceDeliverables(
       return hooks.publish ? hooks.publish(commit) : commit();
     },
   );
+}
+
+function checkDocumentationPlan(plan: WorkspaceDeliverablesPlan) {
+  const { documentationFiles, releaseFiles } = plan;
+  if (!releaseFiles) {
+    if (documentationFiles)
+      throw Error('DOCUMENTATION_RELEASE_MISMATCH: OpenAPI release required');
+    return;
+  }
+  const statusBytes = releaseFiles[deliveryStatusFile];
+  const status: unknown = statusBytes && JSON.parse(statusBytes);
+  const contract = releaseFiles[openApiEntry];
+  if (
+    !contract ||
+    !documentationFiles ||
+    documentationFiles['index.html'] !== offlineDocumentationPage(contract) ||
+    !isRecord(status) ||
+    !isRecord(status.outputs) ||
+    status.outputs[openApiEntry] !== digestBytes(contract) ||
+    !equalJsonData(
+      status.documentation,
+      documentationDigests(documentationFiles),
+    )
+  )
+    throw Error(
+      'DOCUMENTATION_RELEASE_MISMATCH: documentation does not match the release plan',
+    );
+}
+
+function checkDocumentationOutput(
+  workspace: Workspace,
+  plan: WorkspaceDeliverablesPlan,
+) {
+  const { root, release, documentation } = workspace;
+  const status = readWorkspaceJson(
+    root,
+    path.join(release, deliveryStatusFile),
+  );
+  const prior = isRecord(status) && status.documentation;
+  const digests = readOfflineDocumentationDigests(prior);
+  const next = plan.documentationFiles;
+  if (digests && !next)
+    throw Error(
+      'DOCUMENTATION_ASSETS_MISSING: existing offline documentation requires its projector',
+    );
+  if (!next && !prior) return;
+  checkWorkspacePath(root, documentation, 'directory');
+  const diff = verifyDirectoryOutput(documentation, digests ?? next ?? {}, {
+    ...(digests && { encode: digestBytes }),
+  });
+  // A missing file can be rebuilt. Surviving files require prior ownership or
+  // an exact match with the newly projected bytes during status recovery.
+  if (diff.staleFiles.length || diff.extraFiles.length || (prior && !digests))
+    throw Error(
+      'DOCUMENTATION_UNOWNED: preserve edited or unmanaged documentation before regenerating',
+    );
 }
 
 /** Recheck the ownership and bytes of the release files linked by a partial export. */

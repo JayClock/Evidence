@@ -25,6 +25,10 @@ export {
   resolveEffectiveWorkspaceConfig,
   type ResolveEffectiveConfigOptions,
 } from './workspaceConfig.js';
+export {
+  createScalarDocumentationProjector,
+  type DocumentationProjector,
+} from './documentationProjector.js';
 export { renderGithubWorkflows } from './githubWorkflows.js';
 export {
   renderWorkspaceIndex,

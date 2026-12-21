@@ -7,6 +7,12 @@ import {
   projectModelStories,
 } from '@evidence/model-core';
 import { renderStoryReports } from './storyReferences.js';
+import {
+  createScalarDocumentationProjector,
+  documentationDigests,
+  type DocumentationFiles,
+  type DocumentationProjector,
+} from './documentationProjector.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import {
   digestBytes,
@@ -65,6 +71,12 @@ const registeredStoryReports = bindDefaultProduct(
   'story.reports',
   'pipeline.renderStoryReports',
   renderStoryReports,
+);
+const renderRegisteredDocumentation = bindDefaultProduct(
+  'export',
+  'documentation.offline',
+  'pipeline.documentationProjector',
+  createScalarDocumentationProjector(),
 );
 const renderDeliveryStatus = bindDefaultProduct(
   'export',
@@ -238,7 +250,10 @@ function matchesPublishedOpenApi(
 /** Compile everything before the caller atomically publishes a single output tree. */
 export async function renderDeliverables(
   model: DomainModelDocument,
-  options: ProjectionOptions & { rulePaths?: ReadonlyMap<string, string> },
+  options: ProjectionOptions & {
+    rulePaths?: ReadonlyMap<string, string>;
+    documentationProjector?: DocumentationProjector;
+  },
 ) {
   const {
     projection,
@@ -250,15 +265,22 @@ export async function renderDeliverables(
   const files: Record<string, string> = {};
   const pendingAssumptions = pendingAssumptionsOf(model);
   const releaseFiles: Record<string, string> = {};
+  let documentationFiles: DocumentationFiles | undefined;
   if (options.openapi) {
     const outputs = registeredReleaseFiles(delivery, contract);
     for (const { path, content } of outputs) releaseFiles[path] = content;
+    documentationFiles = (
+      options.documentationProjector ?? renderRegisteredDocumentation
+    )(releaseFiles[openApiEntry]!);
     releaseFiles[deliveryStatusFile] = renderDeliveryStatus({
       status: 'synced',
       modelId: delivery.modelId,
       modelDigest: delivery.digests.model,
       issues: delivery.diagnostics,
       pendingAssumptions,
+      ...(documentationFiles && {
+        documentation: documentationDigests(documentationFiles),
+      }),
       outputs: Object.fromEntries(
         outputs.map(({ path, content }) => [path, digestBytes(content)]),
       ),
@@ -304,6 +326,7 @@ export async function renderDeliverables(
   return {
     files,
     releaseFiles,
+    documentationFiles,
     requiredReleaseFiles: options.openapi ? [openApiEntry] : [],
     publishedTargets,
     acceptanceInput: compiledAcceptance && {
@@ -323,7 +346,10 @@ export async function renderDeliverables(
       : undefined,
     workspaceIndex: {
       path: indexPaths.workspaceIndexFile,
-      content: renderWorkspaceIndex(!!model.domainStories?.length, options),
+      content: renderWorkspaceIndex(!!model.domainStories?.length, {
+        ...options,
+        documentation: documentationFiles !== undefined,
+      }),
     },
     agentsEntryBlock: renderAgentsEntryBlock(options),
     contexts: delivery.contexts,

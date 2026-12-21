@@ -79,6 +79,19 @@ export interface LiveDeliveryPreview {
   reviewRoutes: readonly DeliveryReviewRoute[];
 }
 
+export interface DocumentationOperation {
+  operationId: string;
+  method: string;
+  path: string;
+}
+
+export interface OpenDocumentationInput extends DocumentationOperation {
+  handle: string;
+  revision: number;
+  modelDigest: string;
+  openApiDigest: string;
+}
+
 export type LiveDeliveryResult =
   | { success: true; analysis: LiveDeliveryPreview }
   | { success: false; revision: number; error: string };

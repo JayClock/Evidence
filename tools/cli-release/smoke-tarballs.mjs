@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import {
   access,
@@ -8,6 +8,7 @@ import {
   mkdir,
   mkdtemp,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -18,6 +19,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { version as oasdiffVersion } from '../oasdiff/platforms.mjs';
+import scalarAssets from '../../libs/evidence-delivery-pipeline/src/scalarAssets.json' with { type: 'json' };
 import {
   cliName,
   cliVersion,
@@ -266,6 +268,16 @@ log: { type: stdout, format: pretty, level: warn }
   await evidence('story');
   const exportArgs = ['export', '--no-github', '--no-agents-md'];
   await evidence(...exportArgs);
+  for (const [filename, digest] of Object.entries(scalarAssets.files)) {
+    const bundled = await readFile(
+      path.join(globalModules, cliName, 'scalar', filename),
+    );
+    assert.equal(createHash('sha256').update(bundled).digest('hex'), digest);
+    const generated = await readFile(
+      path.join(project, '.evidence/delivery/docs', filename),
+    );
+    assert.deepEqual(generated, bundled);
+  }
   await evidence(...exportArgs, '--verify');
   const contract = '.evidence/delivery/release/openapi.json';
   await evidence('diff', contract, contract);

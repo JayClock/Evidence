@@ -36,6 +36,7 @@ import {
   motionEvidence,
 } from './workbench-motion.mjs';
 import pkg from '../package.json' with { type: 'json' };
+import { verifyHost } from '../../../tools/cli-release/host-bundle.mjs';
 
 const {
   values: {
@@ -406,6 +407,7 @@ async function run() {
     verbatimSymlinks: true,
     mode: constants.COPYFILE_FICLONE,
   });
+  await verifyHost(path.join(resources, 'cli-host'), platform, arch);
   await mkdir(workspace);
   await mkdir(path.join(temp, '.cursor'));
   const claude = mac
@@ -1071,10 +1073,10 @@ async function run() {
         ({ kind, after }) =>
           new Promise((resolve) => {
             const unsubscribe = window.evidenceAPI.projects.onArtifactStatus(
-              ({ revision, delivery }) => {
+              ({ persistenceId, revision, delivery }) => {
                 if (revision <= after || delivery.kind !== kind) return;
                 unsubscribe();
-                resolve({ revision, delivery });
+                resolve({ persistenceId, revision, delivery });
               },
             );
           }),
@@ -1160,6 +1162,46 @@ async function run() {
     'signing story redone and delivery synced at revision ' + restored.revision,
   );
   assert.deepEqual(await readStatus(), signed);
+  for (const name of ['scalar.js', 'scalar.LICENSE.txt']) {
+    const published = await readFile(path.join(delivery, '..', 'docs', name));
+    const packaged = await readFile(
+      path.join(resources, 'cli-host', 'scalar', name),
+    );
+    assert(
+      published.equals(packaged),
+      `Desktop exported different ${name} bytes`,
+    );
+  }
+  const operation = openapi.paths['/procurements'].post;
+  const [documentation] = await Promise.all([
+    context.waitForEvent('page'),
+    editor
+      .evaluate(
+        (target) => window.evidenceAPI.projects.openDocumentation(target),
+        {
+          handle: restored.persistenceId,
+          revision: restored.revision,
+          modelDigest: signed.modelDigest,
+          openApiDigest: signed.outputs['openapi.json'],
+          operationId: operation.operationId,
+          method: 'POST',
+          path: '/procurements',
+        },
+      )
+      .then((opened) => assert(opened.success, opened.error)),
+  ]);
+  await documentation
+    .getByRole('heading', { name: operation.summary, exact: true })
+    .waitFor();
+  assert.match(documentation.url(), /#.*operation-/);
+  assert.equal(
+    await documentation.evaluate(() => typeof window.evidenceAPI),
+    'undefined',
+  );
+  await documentation.close();
+  checkpoint(
+    'Offline Scalar opened at the selected operation in the packaged viewer',
+  );
   assert.deepEqual(errors, []);
   checkpoint('Live delivery, bundled oasdiff and persisted manifests passed');
   // Quit Electron explicitly instead of relying on the last window closing.

@@ -29,6 +29,7 @@ import {
 import type { ChainStepOpenIntent } from '@evidence/desktop-contracts/chainDebug';
 import type {
   DeliveryReviewRoute,
+  DocumentationOperation,
   LiveDeliveryPreview,
 } from '@evidence/desktop-contracts/delivery';
 import {
@@ -96,6 +97,7 @@ type Props = {
     ...args: Parameters<DeliveryConceptLookup>
   ) => void;
   onGenerate?: (ref: string, capability: string) => void;
+  openDocumentation?: (target: DocumentationOperation) => Promise<void>;
   actions?: ReactNode;
 };
 
@@ -112,6 +114,38 @@ function storyGroups(document?: DomainModelDocument) {
     { name: '领域生命周期', items: document?.domainStories ?? [] },
     { name: '查阅故事', items: document?.readStories ?? [] },
   ];
+}
+
+function OpenDocumentationButton({ open }: { open: () => Promise<void> }) {
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState<string>();
+  return (
+    <div>
+      <Button
+        variant="outline"
+        size="xs"
+        disabled={opening}
+        onClick={async () => {
+          setOpening(true);
+          setError(undefined);
+          try {
+            await open();
+          } catch (error) {
+            setError(error instanceof Error ? error.message : String(error));
+          } finally {
+            setOpening(false);
+          }
+        }}
+      >
+        打开已发布 API 文档
+      </Button>
+      {error && (
+        <p role="alert" className="mt-1 text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
 }
 
 function ContractListItem({
@@ -372,6 +406,7 @@ export function StoryGapRadar({
   onFocusEntity,
   onViewConcept,
   onGenerate,
+  openDocumentation,
   actions,
 }: Props) {
   const document = session?.getDocument();
@@ -649,6 +684,20 @@ export function StoryGapRadar({
     analysis.openapi.paths[route.path]?.[
       route.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete'
     ];
+  const documentationTarget = current?.root
+    ? {
+        method: 'GET',
+        path: '/',
+        operationId: analysis.openapi.paths['/']?.get?.operationId,
+      }
+    : route && !selectedCallMissing
+      ? {
+          method: route.method,
+          path: route.path,
+          operationId: operation?.operationId,
+        }
+      : undefined;
+  const detailOperationId = documentationTarget?.operationId;
   const allowedRoles =
     route &&
     (occurrences.candidates.get(route.id)?.allowedRoleLabels.join(' / ') ||
@@ -1166,6 +1215,19 @@ export function StoryGapRadar({
                 </>
               )}
             </section>
+          )}
+          {openDocumentation && documentationTarget && detailOperationId && (
+            <div className="px-4 py-2">
+              <OpenDocumentationButton
+                key={`${analysis.revision}:${detailOperationId}`}
+                open={() =>
+                  openDocumentation({
+                    ...documentationTarget,
+                    operationId: detailOperationId,
+                  })
+                }
+              />
+            </div>
           )}
           {node && !selectedCallMissing && (
             <RouteEvidencePane

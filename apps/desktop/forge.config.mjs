@@ -62,6 +62,7 @@ const config = {
     asar: true,
     executableName: 'evidence-modeling',
     icon: asset('icon'),
+    // The CLI host projects documentation and carries the pinned Scalar assets.
     extraResource: [stagedOasdiff, windowIcon, host],
     // Ship the main/renderer bundles and the JSON seeds read relative to the app root.
     ignore: (file) =>

@@ -84,7 +84,9 @@ it('freezes the independently maintained product inventory at its cutover bounda
   ).toEqual(expected);
   for (const product of products) {
     expect(product.availability, product.id).toBe(
-      product.cutover === 'K2.1' || product.id === 'openapi.single'
+      product.cutover === 'K2.1' ||
+        product.id === 'openapi.single' ||
+        product.id === 'documentation.offline'
         ? 'current'
         : 'planned',
     );
@@ -118,7 +120,9 @@ it('freezes the independently maintained product inventory at its cutover bounda
     byId.get('documentation.offline')?.resources.map(({ path }) => path),
   ).toEqual([
     '.evidence/delivery/docs/index.html',
-    '.evidence/delivery/docs/<local-assets>',
+    '.evidence/delivery/docs/reference.js',
+    '.evidence/delivery/docs/scalar.js',
+    '.evidence/delivery/docs/scalar.LICENSE.txt',
   ]);
   expect(
     byId.get('github.native-workflows')?.resources.map(({ path }) => path),

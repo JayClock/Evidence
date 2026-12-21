@@ -11,7 +11,7 @@ import { EVIDENCE_MCP_IPC_CHANNELS as MCP } from '@evidence/desktop-contracts/mc
 
 vi.mock('electron', () => ({
   contextBridge: { exposeInMainWorld: vi.fn() },
-  ipcRenderer: new EventEmitter(),
+  ipcRenderer: Object.assign(new EventEmitter(), { invoke: vi.fn() }),
   webUtils: {},
 }));
 
@@ -25,6 +25,26 @@ const exposed = vi.mocked(contextBridge.exposeInMainWorld);
 const api = exposed.mock.calls[0]?.[1] as EvidenceDesktopApi;
 
 describe('sandboxed preload bridge', () => {
+  it('opens the published operation using the editor handle and revision', async () => {
+    const input = {
+      handle: 'editor-session',
+      revision: 4,
+      modelDigest: `sha256:${'a'.repeat(64)}`,
+      openApiDigest: 'b'.repeat(64),
+      operationId: 'read-order',
+      method: 'GET',
+      path: '/orders/{id}',
+    };
+    vi.mocked(ipcRenderer.invoke).mockResolvedValueOnce({ success: true });
+    await expect(api.projects.openDocumentation(input)).resolves.toEqual({
+      success: true,
+    });
+    expect(ipcRenderer.invoke).toHaveBeenCalledExactlyOnceWith(
+      WORKSPACE.openDocumentation,
+      input,
+    );
+  });
+
   it('does not expose managed installation or progress to the renderer', () => {
     expect(api.aiConfig).not.toHaveProperty('installAgent');
     expect(api.aiConfig).not.toHaveProperty('uninstallAgent');

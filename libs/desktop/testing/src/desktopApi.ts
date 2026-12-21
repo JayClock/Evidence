@@ -702,6 +702,10 @@ export const installDesktopApi = ({
           calls.importedSource.push(initialPrompt);
       },
 
+      openDocumentation: async () => ({
+        success: false,
+        error: '未找到完整的已发布离线 API 文档。',
+      }),
       deliveryLivePreview: async (input) => {
         calls.deliveryLivePreview.push(input.rootPath);
         return deliveryPreviewResult.success

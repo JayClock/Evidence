@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { BrowserWindow, dialog, ipcMain, type WebContents } from 'electron';
 import type { Method } from '@evidence/protocol';
 import type { EditorSnapshot } from '@evidence/model-session';
-import type { ProjectCatalog } from '@evidence/desktop-native/projects';
+import {
+  readPublishedDocumentation,
+  type ProjectCatalog,
+} from '@evidence/desktop-native/projects';
+import { z } from 'zod';
+import { openDocumentationWindow } from './documentationWindow';
 import type { WorkspaceSettingsUpdate } from '@evidence/desktop-contracts/settings';
 import type {
   CreateProjectInput,
@@ -32,6 +37,26 @@ type Binding = {
 const failure = (e: unknown) => ({
   success: false as const,
   error: e instanceof Error ? e.message : String(e),
+});
+
+const digest = z.string().regex(/^[0-9a-f]{64}$/);
+const documentationInput = z.strictObject({
+  handle: z.string().min(1),
+  revision: z.number().int().nonnegative(),
+  modelDigest: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+  openApiDigest: digest,
+  operationId: z.string().min(1),
+  method: z.enum([
+    'GET',
+    'POST',
+    'PUT',
+    'PATCH',
+    'DELETE',
+    'HEAD',
+    'OPTIONS',
+    'TRACE',
+  ]),
+  path: z.string().startsWith('/'),
 });
 
 /** Only the native window registry can bind a writable session. */
@@ -265,6 +290,30 @@ export function createWorkspaceWindows(
       return failure(error);
     }
   }
+  ipcMain.handle(
+    channels.openDocumentation,
+    async ({ sender, senderFrame }, input: unknown) => {
+      try {
+        if (!senderFrame || senderFrame !== sender.mainFrame)
+          throw Error('INVALID_WORKSPACE_HANDLE');
+        const target = documentationInput.parse(input);
+        const binding = owner(sender, target.handle);
+        if (target.revision !== binding.revision)
+          throw Error('接口预览已过期，请重新打开当前接口。');
+        const parent = BrowserWindow.fromWebContents(sender);
+        if (!parent) throw Error('WINDOW_UNAVAILABLE');
+        const publication = readPublishedDocumentation(binding.root, target);
+        await openDocumentationWindow({
+          parent,
+          operationId: target.operationId,
+          ...publication,
+        });
+        return { success: true as const };
+      } catch (error) {
+        return failure(error);
+      }
+    },
+  );
   ipcMain.handle(
     runtimeChannels.invoke,
     (

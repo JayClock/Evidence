@@ -1,2 +1,5 @@
 # Preserve verification log bytes so recorded SHA-256 digests remain valid.
 /.evidence/checks/guides/**/*.log -text -whitespace
+
+# Preserve the npm distribution and license bytes on every checkout.
+/libs/evidence-delivery-pipeline/scalar/* -text -whitespace

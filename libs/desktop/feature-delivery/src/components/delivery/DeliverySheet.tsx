@@ -48,6 +48,7 @@ import {
 } from '../../model/conceptNavigation';
 import type { HealthAction } from '../../model/modelHealthFindings';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
+import type { DocumentationOperation } from '@evidence/desktop-contracts/delivery';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
 import { DeliveryStatusDetails } from './DeliveryStatusDetails';
 import { StoryGapRadar } from './StoryGapRadar';
@@ -104,6 +105,7 @@ export interface DeliverySheetProps<
   onTabChange: (tab: DeliveryTab) => void;
   hub: DeliveryHubController;
   onGenerateStory?: (entityId: string, capability: string) => void;
+  openDocumentation?: (target: DocumentationOperation) => Promise<void>;
   initialStoryId?: string | null;
   initialRouteId?: string;
   openTarget?: DeliveryOpenTarget;
@@ -236,6 +238,7 @@ export function DeliverySheet<Finding extends PreflightFinding>({
   checkContext,
   hub,
   onGenerateStory,
+  openDocumentation,
   tab,
   onTabChange,
   initialStoryId,
@@ -788,6 +791,9 @@ export function DeliverySheet<Finding extends PreflightFinding>({
                 listPositions={contractPositions.current}
                 session={hub.session}
                 onGenerate={onGenerateStory}
+                openDocumentation={
+                  allowLocation ? openDocumentation : undefined
+                }
                 analysis={analysis}
                 stale={!current}
                 disabled={!allowDebug}

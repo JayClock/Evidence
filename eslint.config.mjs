@@ -116,6 +116,8 @@ export default [
       '**/out-tsc',
       '**/.vitepress/cache',
       '**/.vitepress/dist',
+      '**/evidence-delivery-pipeline/scalar/**',
+      'scalar/**',
       '**/vite.config.*.timestamp*',
       '**/vitest.config.*.timestamp*',
     ],

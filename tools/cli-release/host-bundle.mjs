@@ -2,33 +2,53 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { cp, readFile, writeFile, stat, rm } from 'node:fs/promises';
 import path from 'node:path';
+import scalarAssets from '../../libs/evidence-delivery-pipeline/src/scalarAssets.json' with { type: 'json' };
 import { root, readJson } from './packages.mjs';
 const templates = [
   'blank',
   'procurement',
   'service_blueprint',
   'subscription',
-].map((id) => 'starter-models/' + id + '.json');
-const hash = async (file) =>
-  createHash('sha256')
-    .update(await readFile(file))
+].map((id) => `dist/starter-models/${id}.json`);
+// The npm package's dist/browser/standalone.js and LICENSE ship beside dist/.
+const scalarDigests = new Map(
+  Object.entries(scalarAssets.files).map(([name, digest]) => [
+    `scalar/${name}`,
+    digest,
+  ]),
+);
+export const scalarFiles = [...scalarDigests.keys()];
+const hostFiles = ['dist/cli.js', ...templates, ...scalarFiles];
+
+async function resourceDigest(dir, file) {
+  const digest = createHash('sha256')
+    .update(await readFile(path.join(dir, file)))
     .digest('hex');
+  const pinned = scalarDigests.get(file);
+  if (pinned !== undefined && digest !== pinned)
+    throw Error('HOST_RESOURCE_MISMATCH: ' + file);
+  return digest;
+}
+
 export async function buildManifest(dir, version, protocol) {
-  const dist = path.join(dir, 'dist');
   for (const file of templates)
     await cp(
       path.join(root, 'apps/desktop/starter-models', path.basename(file)),
-      path.join(dist, file),
+      path.join(dir, file),
+    );
+  for (const file of scalarFiles)
+    await cp(
+      path.join(root, 'libs/evidence-delivery-pipeline', file),
+      path.join(dir, file),
     );
   const files = {};
-  for (const file of ['cli.js', ...templates])
-    files[file] = await hash(path.join(dist, file));
+  for (const file of hostFiles) files[file] = await resourceDigest(dir, file);
   const metadata = { version, protocol, files };
   const buildId = createHash('sha256')
     .update(JSON.stringify(metadata))
     .digest('hex');
   await writeFile(
-    path.join(dist, 'host.json'),
+    path.join(dir, 'dist/host.json'),
     JSON.stringify({ ...metadata, buildId }, null, 2) + '\n',
   );
   return buildId;
@@ -38,15 +58,16 @@ export async function verifyHost(
   platform = process.platform,
   arch = process.arch,
 ) {
-  const dist = path.join(dir, 'dist');
-  const { buildId, ...metadata } = await readJson(path.join(dist, 'host.json'));
+  const { buildId, ...metadata } = await readJson(
+    path.join(dir, 'dist/host.json'),
+  );
   if (
     createHash('sha256').update(JSON.stringify(metadata)).digest('hex') !==
     buildId
   )
     throw Error('HOST_MANIFEST_MISMATCH');
-  for (const file of ['cli.js', ...templates])
-    if ((await hash(path.join(dist, file))) !== metadata.files[file])
+  for (const file of hostFiles)
+    if ((await resourceDigest(dir, file)) !== metadata.files[file])
       throw Error('HOST_RESOURCE_MISMATCH: ' + file);
   const deployment = await readJson(path.join(dir, 'deployment.json'));
   if (

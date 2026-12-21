@@ -409,19 +409,24 @@ export const defaultProductInventory = freezeContractData({
       ['acceptance.plan', 'bruno.handoff'],
       'P4',
     ),
-    deliver(
-      'documentation.offline',
-      'openapi',
-      'pipeline.documentationProjector',
-      [api, v('OpenAPI', '3.1')],
-      v('OfflineDocumentation'),
-      [
-        file('.evidence/delivery/docs/index.html'),
-        file('.evidence/delivery/docs/<local-assets>', 'from-input'),
-      ],
-      ['openapi.single'],
-      'P5',
-    ),
+    {
+      ...deliver(
+        'documentation.offline',
+        'openapi',
+        'pipeline.documentationProjector',
+        [v('OpenAPI', '3.1')],
+        v('OfflineDocumentation'),
+        [
+          file('.evidence/delivery/docs/index.html'),
+          file('.evidence/delivery/docs/reference.js'),
+          file('.evidence/delivery/docs/scalar.js'),
+          file('.evidence/delivery/docs/scalar.LICENSE.txt'),
+        ],
+        ['openapi.single'],
+        'P5',
+      ),
+      availability: 'current',
+    },
     deliver(
       'github.workflows',
       'github',

@@ -496,7 +496,7 @@
       "scope": "tests"
     },
     {
-      "availability": "planned",
+      "availability": "current",
       "cutover": "P5",
       "id": "documentation.offline",
       "implementation": {
@@ -504,10 +504,6 @@
         "version": "1"
       },
       "inputs": [
-        {
-          "kind": "ApiContract",
-          "version": "1"
-        },
         {
           "kind": "OpenAPI",
           "version": "3.1"
@@ -527,8 +523,16 @@
           "when": "always"
         },
         {
-          "path": ".evidence/delivery/docs/<local-assets>",
-          "when": "from-input"
+          "path": ".evidence/delivery/docs/reference.js",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/delivery/docs/scalar.js",
+          "when": "always"
+        },
+        {
+          "path": ".evidence/delivery/docs/scalar.LICENSE.txt",
+          "when": "always"
         }
       ],
       "scope": "openapi"

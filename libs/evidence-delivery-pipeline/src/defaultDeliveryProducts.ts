@@ -69,8 +69,13 @@ export function renderDefaultWorkflows(
   return files;
 }
 
-const { releaseDir, acceptanceDir, storiesDir, workflowsDir } =
-  WORKSPACE_RELATIVE_PATHS;
+const {
+  releaseDir,
+  documentationDir,
+  acceptanceDir,
+  storiesDir,
+  workflowsDir,
+} = WORKSPACE_RELATIVE_PATHS;
 
 export function assertDeliveryProducts(
   products: readonly ExportProduct[],
@@ -78,6 +83,7 @@ export function assertDeliveryProducts(
     releaseFiles,
     storyFiles,
     acceptanceFiles,
+    documentationFiles,
     workflows,
     workspaceIndex,
     agentEntryBlock,
@@ -86,6 +92,7 @@ export function assertDeliveryProducts(
     releaseFiles?: Files;
     storyFiles?: Files;
     acceptanceFiles?: Files;
+    documentationFiles?: Files;
     workflows?: Files;
     workspaceIndex?: { path: string; content: string };
     agentEntryBlock?: string;
@@ -96,6 +103,7 @@ export function assertDeliveryProducts(
     [releaseDir]: releaseFiles,
     [storiesDir]: storyFiles,
     [acceptanceDir]: acceptanceFiles,
+    [documentationDir]: documentationFiles,
     [workflowsDir]: workflows,
   };
   const present = (content: string | undefined) =>

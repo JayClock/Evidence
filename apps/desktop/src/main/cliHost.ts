@@ -53,12 +53,14 @@ export async function launchCli(options: CliOptions) {
   )
     throw Error('HOST_INCOMPATIBLE');
   for (const name of [
-    'cli.js',
+    'dist/cli.js',
     ...['blank', 'procurement', 'subscription', 'service_blueprint'].map(
-      (id) => 'starter-models/' + id + '.json',
+      (id) => `dist/starter-models/${id}.json`,
     ),
+    'scalar/scalar.js',
+    'scalar/scalar.LICENSE.txt',
   ])
-    if (digest(file('dist/' + name)) !== metadata.files[name])
+    if (digest(file(name)) !== metadata.files[name])
       throw Error('HOST_RESOURCE_MISMATCH');
   const env: NodeJS.ProcessEnv = {
     ELECTRON_RUN_AS_NODE: '1',

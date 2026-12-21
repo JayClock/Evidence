@@ -40,6 +40,10 @@ const runtimeAccess = {
 };
 const modelAccess = {
   [catalog]: ['modelDirectoryExists', 'workspacePaths'],
+  'projects/index.ts': [
+    'offlineDocumentationPolicy',
+    'readPublishedDocumentation',
+  ],
   [registration]: ['readRegularFile', 'writeFileAtomically'],
 };
 const normalize = (file) => file.replaceAll(String.fromCharCode(92), '/');

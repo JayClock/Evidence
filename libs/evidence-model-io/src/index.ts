@@ -77,3 +77,11 @@ export {
 } from './workspaceConfig.js';
 
 export { watchModelSource, type ModelWatcher } from './watchModelSource.js';
+export {
+  offlineDocumentationFiles,
+  offlineDocumentationPage,
+  offlineDocumentationPolicy,
+  readOfflineDocumentationDigests,
+  readPublishedDocumentation,
+  type PublishedDocumentationTarget,
+} from './publishedDocumentation.js';

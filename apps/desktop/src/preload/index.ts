@@ -113,6 +113,7 @@ const api: EvidenceDesktopApi = {
         startAiDraft,
       ),
     deliveryLivePreview: queries.preview,
+    openDocumentation: request(WORKSPACE.openDocumentation),
     readArtifactStatus: (handle) => status(handle, 'artifacts'),
     onArtifactStatus: subscribe(WORKSPACE.artifactStatus),
   },

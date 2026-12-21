@@ -1,6 +1,6 @@
 import { it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, cp } from 'node:fs/promises';
+import { mkdtemp, rm, cp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -69,6 +69,15 @@ it('boots the verified host outside the repository and rejects incompatible or i
     await assert.rejects(verifyHost(dir, 'wrong'), /HOST_PLATFORM_MISMATCH/);
     await rm(path.join(dir, 'dist/starter-models/blank.json'));
     await assert.rejects(verifyHost(dir), /ENOENT/);
+    await cp(
+      path.join(root, 'dist/cli-host/dist/starter-models/blank.json'),
+      path.join(dir, 'dist/starter-models/blank.json'),
+    );
+    await writeFile(path.join(dir, 'scalar/scalar.js'), 'altered script');
+    await assert.rejects(
+      verifyHost(dir),
+      /HOST_RESOURCE_MISMATCH: scalar\/scalar\.js/,
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

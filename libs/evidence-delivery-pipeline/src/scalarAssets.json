@@ -1,0 +1,8 @@
+{
+  "version": "1.89.0",
+  "source": "https://registry.npmjs.org/@scalar/api-reference/-/api-reference-1.89.0.tgz",
+  "files": {
+    "scalar.js": "022dce79c4b43771ac3cc1e2e258c6c6267eab683aaa00369e9a358aa7ba1ecd",
+    "scalar.LICENSE.txt": "380cd0a6ad700e1f821f2a509f0dd9ff835041cee2d43daf5dedc1adb2bcc620"
+  }
+}

@@ -37,5 +37,8 @@ pnpm-lock.yaml
 **/.github/workflows/evidence-contract-gate.yml
 /libs/evidence-api/tests/fixtures/full-lifecycle/openapi.json
 
+# Published Scalar distribution and license are verified byte for byte.
+/libs/evidence-delivery-pipeline/scalar/
+
 # Nx scratch state
 .nx/self-healing

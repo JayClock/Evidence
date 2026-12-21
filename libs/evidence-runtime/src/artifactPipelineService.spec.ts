@@ -61,6 +61,9 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
   const manifest = path.join(workspace.acceptance, 'evidence-acceptance.json');
   const aggregate = path.join(workspace.release, 'openapi.json');
   const baseline = await readFile(aggregate);
+  const license = path.join(workspace.documentation, 'scalar.LICENSE.txt');
+  const before = await readFile(license);
+  await rm(license);
   editor.enqueue({ persistenceId: 'editor', revision: 1, document });
   expect(await readFile(aggregate)).toEqual(baseline);
   await expect(readFile(manifest)).rejects.toMatchObject({ code: 'ENOENT' });
@@ -77,6 +80,7 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
     }),
   );
   const previous = await readFile(manifest);
+  expect(await readFile(license)).toEqual(before);
   expect((await deliverWorkspace(root, { verify: true })).differences).toEqual(
     [],
   );

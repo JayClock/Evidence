@@ -13,6 +13,7 @@ import {
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import type { renderDeliverables } from './renderDeliverables.js';
 import type { renderGithubWorkflows } from './githubWorkflows.js';
+import type { DocumentationProjector } from './documentationProjector.js';
 
 type Workspace = ReturnType<typeof workspacePaths>;
 type Inputs = ReturnType<typeof readWorkspaceDeliverableInputs>;
@@ -55,6 +56,7 @@ export type WorkspaceDeliverySync =
 
 export type WorkspacePipelineTools = {
   render?: typeof renderDeliverables;
+  documentationProjector?: DocumentationProjector;
   renderWorkflows?: typeof renderGithubWorkflows;
 };
 
@@ -95,6 +97,7 @@ export async function syncWorkspacePipeline({
         clearAcceptance: true,
         rulePaths,
         render: tools.render,
+        documentationProjector: tools.documentationProjector,
         renderWorkflows: tools.renderWorkflows,
       });
     } catch (error) {

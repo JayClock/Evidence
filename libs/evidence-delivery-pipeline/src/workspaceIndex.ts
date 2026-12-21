@@ -2,18 +2,25 @@ import { indexPaths } from '@evidence/acceptance';
 import { bindDefaultProduct } from '@evidence/acceptance-compiler';
 import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
 
-const { evidenceDir, modelDir, deliveryDir, cacheDir, storiesDir } =
-  WORKSPACE_RELATIVE_PATHS;
+const {
+  evidenceDir,
+  modelDir,
+  deliveryDir,
+  cacheDir,
+  storiesDir,
+  documentationDir,
+} = WORKSPACE_RELATIVE_PATHS;
 
 interface NavigationScope {
   openapi: boolean;
   tests: boolean;
+  documentation?: boolean;
 }
 const fullScope = { openapi: true, tests: true };
 
 function workspaceIndex(
   hasDomainStories = false,
-  { openapi, tests }: NavigationScope = fullScope,
+  { openapi, tests, documentation }: NavigationScope = fullScope,
 ) {
   if (!openapi || !tests) {
     const entries = [
@@ -21,6 +28,9 @@ function workspaceIndex(
       ...(openapi
         ? [
             `- OpenAPI: \`${indexPaths.openapiEntryFile}\``,
+            ...(documentation
+              ? [`- Offline API reference: \`${documentationDir}/index.html\``]
+              : []),
             `- Business topology: \`${indexPaths.topologyFile}\``,
             `- Story and journey reports: \`${storiesDir}/story.md\` and \`${storiesDir}/journeys.md\``,
           ]
@@ -47,7 +57,7 @@ ${hasDomainStories ? `Domain lifecycles are defined in \`${modelDir}/domain-stor
 | Need | Read First (paths from the project root) | Avoid Preloading |
 | --- | --- | --- |
 | OpenAPI entry or business async seams and variation points | \`${indexPaths.openapiEntryFile}\` or \`${indexPaths.topologyFile}\` | Unrelated Path Items and schemas |
-| Role entry points, state-dependent HAL actions and problem categories | \`${indexPaths.releaseDir}/interaction-map.json\` | Inferring permissions from examples |
+${documentation ? `| Browse the published API offline | \`${documentationDir}/index.html\` | Running a server |\n` : ''}| Role entry points, state-dependent HAL actions and problem categories | \`${indexPaths.releaseDir}/interaction-map.json\` | Inferring permissions from examples |
 | End-to-end journeys, handoffs and operation IDs | \`${storiesDir}/journeys.md\` → \`${storiesDir}/story.md\` | Unrelated stories and acceptance flows |
 | Endpoint contract, rules and Bruno commands | \`${indexPaths.manifestFile}\` → one \`index/slices/<sliceKey>.json\` → its \`refs\` | All slice cards at once |
 | Scope incremental API changes (C ∪ D) | Compare \`slices[].digest\` and follow reverse \`dependsOn\` edges; use \`evidence diff\` for API compatibility | Full Bruno on every edit |
