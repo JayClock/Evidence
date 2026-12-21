@@ -143,6 +143,28 @@ it('keeps diagnostics visible when the contracts cannot be compared', () => {
   ).toBeDisabled();
 });
 
+it('shows the blocked published baseline and disables copying a comparison', () => {
+  const value = analysis();
+  value.diff = null;
+  value.baseModelDigest = null;
+  value.issues = [
+    {
+      issueId: 'audit_api:OPENAPI_BASELINE_BLOCKED',
+      source: 'audit_api',
+      severity: 'block',
+      code: 'OPENAPI_BASELINE_BLOCKED',
+      message:
+        'OPENAPI_SPLIT_OBSOLETE: Rebuild openapi.json from the published model version.',
+    },
+  ];
+  render(<IncrementalDiffPanel analysis={value} stale={false} />);
+  expect(screen.getByRole('alert')).toHaveTextContent('Rebuild openapi.json');
+  expect(screen.getByText('契约变化 不可用')).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: '复制 Markdown 变更日志' }),
+  ).toBeDisabled();
+});
+
 it('reports clipboard failure instead of claiming success', async () => {
   vi.stubGlobal('navigator', {
     clipboard: {

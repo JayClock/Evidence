@@ -1,4 +1,3 @@
-import { readPublishedContract } from '@evidence/api';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { text } from 'node:stream/consumers';
@@ -108,7 +107,7 @@ export async function runScopedStubFixture(
         },
       }),
       ...options,
-      current: { suite, openApi: readPublishedContract(options.workspaceRoot) },
+      current: { suite, openApi: { ...contracts.document } },
       scope,
       targetUrl: address(scope),
       stubMap: Object.fromEntries(

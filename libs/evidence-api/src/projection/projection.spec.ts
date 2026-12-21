@@ -1,7 +1,6 @@
 import { readModelRoot } from '@evidence/model-io';
 import { fullLifecycle } from '../testing/fixtures.js';
 import { fixtureContract } from '../testing/contract.js';
-import { splitOpenApiContract } from '../openapi/splitContract.js';
 import { releaseFilesOf } from '../publish/releaseFiles.js';
 import { validateProjection } from '../testing/validateProjection.js';
 import { loadModelFromDocument } from '../model/modelIndex.js';
@@ -74,8 +73,7 @@ describe('model-driven snapshots', () => {
     expect(current.openapi.paths[route.path]?.post).toMatchObject({
       summary: route.summary,
     });
-    const files = splitOpenApiContract(current.openapi).files;
-    await assertOpenApiContract(files);
+    await assertOpenApiContract(current.openapi);
     expect(validateProjection(current)).toEqual([]);
   });
   it('uses the same contract for memory, indexed projection and delivery exports', async () => {
@@ -106,7 +104,13 @@ describe('model-driven snapshots', () => {
     expect(Object.keys(JSON.parse(openapi.content).paths)).toEqual(
       Object.keys(memory.openapi.paths).sort(),
     );
-    await assertOpenApiContract(splitOpenApiContract(memory.openapi).files);
+    expect(outputs.map(({ path }) => path)).toEqual([
+      'openapi.json',
+      'interaction-map.json',
+      'topology.json',
+    ]);
+    expect(JSON.parse(openapi.content)).toEqual(memory.openapi);
+    await assertOpenApiContract(JSON.parse(openapi.content));
     expect(releaseFilesOf(projected)).toEqual(outputs);
   });
 

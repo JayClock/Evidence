@@ -1,11 +1,11 @@
 import path from 'node:path';
 import { MODEL_MANIFEST_PATH } from '@evidence/model-core';
+import { openApiEntry, publishedOpenApiPath } from '@evidence/api';
 import {
   checkWorkspacePath,
   entryAt,
   openWorkspace,
   readRegularFile,
-  readWorkspaceJson,
   resolveWorkspaceDirectory,
   verifyContainedPath,
   workspacePaths,
@@ -29,15 +29,6 @@ const openApiTarget = (
   kind: 'openapi',
   path: file,
   workspaceRoot: workspace.root,
-  modelId:
-    identifier(
-      readWorkspaceJson(
-        workspace.root,
-        path.join(workspace.release, 'topology.json'),
-      ),
-      'modelId',
-    ) ??
-    identifier(readWorkspaceJson(workspace.root, workspace.manifest), 'id'),
 });
 
 const modelTarget = (directory: string): DiffTarget => {
@@ -60,7 +51,7 @@ export function resolveDiffTarget(cwd: string, operand: string): DiffTarget {
   const absolute = path.resolve(cwd, operand);
   if (absolute.endsWith('.json') && !entryAt(absolute)?.isDirectory()) {
     const workspace = workspacePaths(path.resolve(absolute, '../../../..'));
-    if (absolute === path.join(workspace.release, 'openapi.json')) {
+    if (absolute === path.join(workspace.release, openApiEntry)) {
       checkWorkspacePath(workspace.root, absolute, 'file');
       return openApiTarget(workspace, absolute);
     }
@@ -68,10 +59,9 @@ export function resolveDiffTarget(cwd: string, operand: string): DiffTarget {
   }
   if (entryAt(workspacePaths(absolute).evidence)) {
     const workspace = workspacePaths(resolveWorkspaceDirectory(absolute));
-    const release = path.join(workspace.release, 'openapi.json');
-    checkWorkspacePath(workspace.root, release, 'file');
+    const release = publishedOpenApiPath(workspace.root);
     // Published contracts can be compared independently of workspace config.
-    if (entryAt(release)) return openApiTarget(workspace, release);
+    if (release) return openApiTarget(workspace, release);
     return modelTarget(openWorkspace(workspace.root).model);
   }
   return modelTarget(absolute);

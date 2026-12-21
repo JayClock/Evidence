@@ -242,15 +242,23 @@ export function renderGithubWorkflows({
           checkout(),
           checkout({ ref: base, path: '.evidence-baseline' }),
           {
+            name: 'Require the published OpenAPI baseline',
+            run: lines(
+              `if [[ ! -f '.evidence-baseline/${contract}' ]]; then`,
+              '  echo "OPENAPI_BASELINE_MISSING: Rebuild openapi.json from the published model version." >&2',
+              '  exit 1',
+              'fi',
+            ),
+          },
+          {
             name: 'Compare the published OpenAPI contract',
-            if: `hashFiles('.evidence-baseline/${contract}') != ''`,
             uses: 'oasdiff/oasdiff-action/breaking@v0',
             with: {
               base: `.evidence-baseline/${contract}`,
               revision: contract,
               'fail-on': 'WARN',
               review: false,
-              'allow-external-refs': true,
+              'allow-external-refs': false,
             },
           },
         ],

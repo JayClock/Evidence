@@ -27,8 +27,8 @@ import { digestOf } from '@evidence/model-core';
 import { apiProjectionSchema } from '../schemas/apiProjectionSchema.js';
 import { apiRootRoute } from '../projection/routes.js';
 import type { EvidenceApiSnapshot } from '../types.js';
-import { mapContractReferences } from './contractReferences.js';
-import { openApiOperationPointer, pointerTarget } from './operationExcerpt.js';
+import { assertLocalOpenApiDocument } from './contractDocument.js';
+import { openApiOperationPointer } from './operationExcerpt.js';
 import { compensationRequestsOf } from './tagGroups.js';
 
 const id = z.string().min(1);
@@ -344,19 +344,13 @@ function expectedBindings(contract: ApiContract, document: object) {
     throw new Error(
       'OPENAPI_BINDINGS_FORMAT: expected an OpenAPI 3.1.0 paths object',
     );
-  const resolved = new Set<string>();
-  mapContractReferences(document, 'oas', (reference) => {
-    if (!resolved.has(reference)) {
-      try {
-        const target = pointerTarget(document, reference);
-        if (!isRecord(target) && typeof target !== 'boolean') throw new Error();
-      } catch {
-        throw new Error(`OPENAPI_BINDINGS_REFERENCE: ${reference}`);
-      }
-      resolved.add(reference);
-    }
-    return reference;
-  });
+  try {
+    assertLocalOpenApiDocument(document);
+  } catch (error) {
+    throw new Error(`OPENAPI_BINDINGS_REFERENCE: ${(error as Error).message}`, {
+      cause: error,
+    });
+  }
   const routes = new Map(
     contract.data.routes.map((route) => [route.operationId, route]),
   );

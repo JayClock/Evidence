@@ -217,7 +217,7 @@ if (process.argv[2] === 'topology') {
     { readModelRoot, openWorkspace },
     { strictValidateDomainModel },
     { buildFmCheckReport },
-    { assertOpenApiContract, buildDelivery, splitOpenApiContract },
+    { assertOpenApiContract, buildDelivery },
     { projectAcceptanceTests },
   ] = await Promise.all([
     library('model-io'),
@@ -250,7 +250,6 @@ if (process.argv[2] === 'topology') {
         selection,
         effectiveConfig.delivery,
       );
-      const { files } = splitOpenApiContract(snapshot.openapi);
       for (const [stage, run] of [
         [
           'complete',
@@ -272,7 +271,7 @@ if (process.argv[2] === 'topology') {
               effectiveConfig,
             }),
         ],
-        ['validate', () => assertOpenApiContract(files)],
+        ['validate', () => assertOpenApiContract(snapshot.openapi)],
       ]) {
         const { elapsedMs, result } = await measure(run, 3, 6);
         console.log(

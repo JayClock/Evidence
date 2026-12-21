@@ -1,19 +1,22 @@
-import { encodeUriJsonPointerSegment } from '@evidence/schema';
+import { encodeUriJsonPointerSegment, isRecord } from '@evidence/schema';
 
-export type JsonObject = Record<string, unknown>;
 export type Position =
   | 'oas'
   | 'map'
   | 'schema'
   | 'schemaMap'
   | 'example'
-  | 'exampleMap';
+  | 'exampleMap'
+  | 'link'
+  | 'linkMap';
+
 const schemaMaps = new Set([
   'properties',
   '$defs',
   'definitions',
   'patternProperties',
   'dependentSchemas',
+  'dependencies',
 ]);
 const schemaLists = new Set(['allOf', 'anyOf', 'oneOf', 'prefixItems']);
 const schemaChildren = new Set([
@@ -35,7 +38,6 @@ const oasMaps = new Set([
   'responses',
   'content',
   'headers',
-  'links',
   'webhooks',
   'callbacks',
   'encoding',
@@ -45,68 +47,93 @@ const oasMaps = new Set([
   'securitySchemes',
 ]);
 
-/** Walk generated OAS 3.1 reference positions, never instance data such as example values. */
-export function mapContractReferences(
+/** Visit OpenAPI reference positions without traversing literal example or schema instance data. */
+export function visitContractReferences(
   input: unknown,
   position: Position,
-  rewrite: (ref: string) => string,
-  hoist?: (example: JsonObject, name: string, location: string) => JsonObject,
-  location = '',
-): unknown {
-  if (Array.isArray(input))
-    return input.map((item, i) =>
-      mapContractReferences(
-        item,
-        position,
-        rewrite,
-        hoist,
-        hoist ? `${location}/${i}` : '',
-      ),
-    );
-  if (!input || typeof input !== 'object') return input;
-  const obj = input as JsonObject;
-  return Object.fromEntries(
-    Object.entries(obj).map(([key, value]) => {
-      const next = hoist
-        ? `${location}/${encodeUriJsonPointerSegment(key)}`
-        : '';
-      const visit = (child: Position) =>
-        mapContractReferences(value, child, rewrite, hoist, next);
-      if (position === 'schemaMap') return [key, visit('schema')];
-      if (position === 'map') return [key, visit('oas')];
-      if (position === 'exampleMap')
-        return [
-          key,
-          hoist && value && typeof value === 'object' && !('$ref' in value)
-            ? hoist(value as JsonObject, key, next)
-            : visit('example'),
-        ];
+  visit: (ref: string, position: Position) => void,
+): void {
+  if (Array.isArray(input)) {
+    for (const item of input) visitContractReferences(item, position, visit);
+    return;
+  }
+  if (!input || typeof input !== 'object') return;
+  for (const [key, value] of Object.entries(input)) {
+    let child: Position;
+    if (position === 'schemaMap') child = 'schema';
+    else if (position === 'map') child = 'oas';
+    else if (position === 'exampleMap') child = 'example';
+    else if (position === 'linkMap') child = 'link';
+    else {
       if (
-        (key === '$ref' || (position === 'schema' && key === '$dynamicRef')) &&
-        typeof value === 'string'
-      )
-        return [key, rewrite(value)];
-      if (position === 'schema') {
-        if (schemaMaps.has(key)) return [key, visit('schemaMap')];
-        if (schemaLists.has(key) || schemaChildren.has(key))
-          return [key, visit('schema')];
-        return [key, value];
+        key === '$ref' ||
+        (position === 'schema' &&
+          (key === '$dynamicRef' || key === '$recursiveRef'))
+      ) {
+        if (typeof value !== 'string')
+          throw new Error(`OPENAPI_INVALID: ${key} must be a string`);
+        visit(value, position);
+        continue;
       }
-      if (
-        position === 'example' ||
-        key.startsWith('x-') ||
-        key === 'example' ||
-        key === 'default'
-      )
-        return [key, value];
-      if (key === 'schema') return [key, visit('schema')];
-      if (key === 'schemas') return [key, visit('schemaMap')];
-      if (key === 'examples')
-        return [key, Array.isArray(value) ? value : visit('exampleMap')];
-      return [
-        key,
-        visit(oasMaps.has(key) && !Array.isArray(value) ? 'map' : 'oas'),
-      ];
-    }),
-  );
+      if (position === 'example') {
+        if (key === 'externalValue')
+          throw new Error(
+            'OPENAPI_INVALID: external reference in Example.externalValue',
+          );
+        continue;
+      }
+      if (position === 'link') {
+        if (key === 'operationRef') {
+          if (typeof value !== 'string')
+            throw new Error('OPENAPI_INVALID: operationRef must be a string');
+          visit(value, 'oas');
+        }
+        continue;
+      }
+      if (position === 'schema') {
+        if (key === '$id' && typeof value === 'string')
+          throw new Error(
+            'OPENAPI_INVALID: embedded schema identifiers change the reference base',
+          );
+        if (
+          key === 'discriminator' &&
+          isRecord(value) &&
+          isRecord(value.mapping)
+        ) {
+          for (const ref of Object.values(value.mapping)) {
+            if (typeof ref !== 'string')
+              throw new Error(
+                'OPENAPI_INVALID: discriminator mapping must name a schema',
+              );
+            visit(
+              /^[\w.-]+$/.test(ref)
+                ? `#/components/schemas/${encodeUriJsonPointerSegment(ref)}`
+                : ref,
+              'schema',
+            );
+          }
+        }
+        if (schemaMaps.has(key)) child = 'schemaMap';
+        else if (schemaLists.has(key) || schemaChildren.has(key))
+          child = 'schema';
+        else continue;
+      } else {
+        if (
+          key.startsWith('x-') ||
+          key === 'example' ||
+          key === 'default' ||
+          key === 'security'
+        )
+          continue;
+        if (key === 'schema') child = 'schema';
+        else if (key === 'schemas') child = 'schemaMap';
+        else if (key === 'examples') {
+          if (Array.isArray(value)) continue;
+          child = 'exampleMap';
+        } else if (key === 'links') child = 'linkMap';
+        else child = oasMaps.has(key) && !Array.isArray(value) ? 'map' : 'oas';
+      }
+    }
+    visitContractReferences(value, child, visit);
+  }
 }

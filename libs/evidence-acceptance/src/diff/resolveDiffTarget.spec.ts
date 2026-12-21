@@ -41,19 +41,16 @@ it('selects the model from an unpublished workspace or a model directory', async
   });
 });
 
-it('prefers the published contract and its topology ID despite obsolete workspace config', async () => {
+it('selects the published contract despite obsolete workspace config', async () => {
   const workspace = await initialize();
   const contract = path.join(workspace.release, 'openapi.json');
-  const topology = path.join(workspace.release, 'topology.json');
   await mkdir(workspace.release, { recursive: true });
   await writeFile(contract, '{}');
-  await writeFile(topology, '{"modelId":"published"}');
   await writeFile(workspace.config, '{"obsoleteOption":true}');
 
   const expected = {
     kind: 'openapi',
     path: contract,
-    modelId: 'published',
     workspaceRoot: workspace.root,
   };
   expect(resolveDiffTarget(workspace.root, '.')).toEqual(expected);
@@ -62,11 +59,6 @@ it('prefers the published contract and its topology ID despite obsolete workspac
   ).toEqual(expected);
   expect(resolveDiffTarget(workspace.root, contract)).toEqual(expected);
 
-  await rm(topology);
-  expect(resolveDiffTarget(workspace.root, '.')).toEqual({
-    ...expected,
-    modelId: 'source',
-  });
   await rm(contract);
   expect(() => resolveDiffTarget(workspace.root, '.')).toThrow(
     'WORKSPACE_CONFIG_INVALID',

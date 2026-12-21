@@ -20,6 +20,7 @@ import {
   projectContractFlows,
   projectDomainContexts,
   projectDeliveryTopologySummary,
+  assertOpenApiContract,
   readPublishedContract,
   projectCandidateReviewRoutes,
 } from '@evidence/api';
@@ -46,11 +47,20 @@ export async function previewDelivery(input: {
       isolatePrefixes: true,
     },
   );
+  let publishedContract: Record<string, unknown> | undefined;
+  let baselineError: string | undefined;
+  try {
+    publishedContract = readPublishedContract(input.rootPath);
+    if (publishedContract) await assertOpenApiContract(publishedContract);
+  } catch (error) {
+    baselineError = error instanceof Error ? error.message : String(error);
+    publishedContract = undefined;
+  }
   const outcome = await checkNativeApiSensor({
     currentDocument: input.document,
-    publishedContract: readPublishedContract(input.rootPath),
+    publishedContract,
     policy: delivery,
-    baseDocument: input.baseDocument,
+    baseDocument: baselineError ? undefined : input.baseDocument,
     includeExample: compiled ? projectCompiledExample(compiled) : () => false,
   });
   const diff = outcome.diff;
@@ -95,8 +105,20 @@ export async function previewDelivery(input: {
     revision: input.revision,
     modelDigest: outcome.snapshot.digests.model,
     baseModelDigest: diff?.baseModelDigest ?? null,
-    changeLog: diff?.changelog ?? '当前模型与会话基线无法比较。',
-    issues: outcome.issues,
+    changeLog:
+      diff?.changelog ?? baselineError ?? '当前模型与会话基线无法比较。',
+    issues: baselineError
+      ? [
+          ...outcome.issues,
+          {
+            issueId: 'audit_api:OPENAPI_BASELINE_BLOCKED',
+            source: 'audit_api' as const,
+            severity: 'block' as const,
+            code: 'OPENAPI_BASELINE_BLOCKED',
+            message: baselineError,
+          },
+        ]
+      : outcome.issues,
     preview: {
       ...projectDeliveryTopologySummary(outcome.snapshot),
       network: outcome.snapshot.network,

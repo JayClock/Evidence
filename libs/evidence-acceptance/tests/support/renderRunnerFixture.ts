@@ -1,13 +1,15 @@
 import {
   buildDelivery,
+  deliveryStatusFile,
   releaseFilesOf,
-  splitOpenApiContract,
 } from '@evidence/api';
 import {
   compileAcceptancePlan,
   projectAcceptanceTests,
 } from '@evidence/acceptance-compiler';
 import {
+  digestBytes,
+  prettyCanonicalJson,
   workspaceConfigSchema,
   type DomainModelDocument,
 } from '@evidence/schema';
@@ -23,7 +25,6 @@ export const fixtureExecution = {
 };
 export function renderRunnerFixture(document: DomainModelDocument) {
   const delivery = buildDelivery(document, fixtureConfig.delivery);
-  const split = splitOpenApiContract(delivery.openapi);
   const projection = projectAcceptanceTests(
     document,
     delivery.routes,
@@ -31,14 +32,21 @@ export function renderRunnerFixture(document: DomainModelDocument) {
     delivery.openapi,
     { delivery, execution: fixtureExecution },
   );
+  const outputs = releaseFilesOf(delivery);
+  const releaseFiles = Object.fromEntries(
+    outputs.map(({ path, content }) => [path, content]),
+  );
+  releaseFiles[deliveryStatusFile] = prettyCanonicalJson({
+    status: 'synced',
+    modelId: delivery.modelId,
+    modelDigest: delivery.digests.model,
+    outputs: Object.fromEntries(
+      outputs.map(({ path, content }) => [path, digestBytes(content)]),
+    ),
+  });
   return {
     delivery,
-    releaseFiles: Object.fromEntries(
-      releaseFilesOf(delivery, split).map(({ path, content }) => [
-        path,
-        content,
-      ]),
-    ),
+    releaseFiles,
     files: renderCompiledAcceptancePlan(
       compileAcceptancePlan(
         document,
@@ -46,7 +54,7 @@ export function renderRunnerFixture(document: DomainModelDocument) {
         undefined,
         fixtureConfig.delivery,
       ),
-      { delivery, model: document, split },
+      { delivery, model: document },
     ),
   };
 }

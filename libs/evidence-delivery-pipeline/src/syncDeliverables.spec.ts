@@ -13,11 +13,16 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   initializeWorkspace,
   readModelRoot,
+  verifyDirectoryOutput,
   workspacePaths,
 } from '@evidence/model-io';
 import { createEmptyDomainModel, type Assumption } from '@evidence/schema';
 import { parseSuite, readPublishedImplementation } from '@evidence/acceptance';
 import { readImplementationContext } from '@evidence/acceptance-compiler';
+import { buildDelivery } from '@evidence/api';
+import { pointerTarget } from '@evidence/api/delivery';
+import { projectModelStories } from '@evidence/model-core';
+import { renderStoryReports } from './storyReferences.js';
 import {
   projectDeliverables,
   projectWorkspaceImplementation,
@@ -471,6 +476,37 @@ it('does not turn static prerequisites into implicit journeys', async () => {
   expect(storyFiles?.['story.md']).not.toContain('journeys.md#');
 });
 
+it('resolves an escaped story link to POST on a Path Item shared with GET', async () => {
+  const { document } = await readModelRoot(
+    path.resolve(
+      import.meta.dirname,
+      '../../../examples/workflows/order-evolution/v1/.evidence/model',
+    ),
+  );
+  const snapshot = buildDelivery(document);
+  const escaped = '/archive/~orders(1)';
+  const item = snapshot.openapi.paths['/orders']!;
+  delete snapshot.openapi.paths['/orders'];
+  snapshot.openapi.paths[escaped] = item;
+  const reports = renderStoryReports(
+    document,
+    {
+      ...snapshot,
+      routes: snapshot.routes.map((route) =>
+        route.path === '/orders' ? { ...route, path: escaped } : route,
+      ),
+    },
+    projectModelStories(document, { allFlows: true }).projections,
+  );
+  const output = Object.values(reports).join('\n');
+  const pointer = '#/paths/~1archive~1~0orders%281%29/post';
+  expect(item.get).toBeDefined();
+  expect(output).toContain(
+    `[\`${item.post!.operationId}\`](../delivery/release/openapi.json${pointer})`,
+  );
+  expect(pointerTarget(snapshot.openapi, pointer)).toBe(item.post);
+});
+
 it('publishes expanded journey and story links, verifies both reports and preserves source files', async () => {
   const example = workspacePaths(
     path.resolve(import.meta.dirname, '../../../examples/column-subscription'),
@@ -587,3 +623,75 @@ it('preserves changes made to a previously generated contract while its replacem
   expect(await readFile(contract, 'utf8')).toBe('changed during stage');
   expect(await readFile(suite)).toEqual(original);
 });
+
+it.each(['topology.json', 'openapi.json', 'delivery-status.json'] as const)(
+  'rejects tests-only publication when %s changes after planning',
+  async (changedFile) => {
+    const { document } = await readFixture();
+    const previous = await planWorkspaceDeliverables(workspace, document, {
+      tests: true,
+    });
+    await commitWorkspaceDeliverables(workspace, previous);
+    const release = await planWorkspaceDeliverables(workspace, document, {
+      openapi: true,
+    });
+    await commitWorkspaceDeliverables(workspace, release);
+    const next = await planWorkspaceDeliverables(workspace, document, {
+      tests: true,
+    });
+    const manifest = 'index/manifest.json';
+    expect(previous.acceptanceFiles![manifest]).not.toContain(
+      'openapiEntryFile',
+    );
+    expect(next.acceptanceFiles![manifest]).toContain('openapiEntryFile');
+    expect(next.acceptanceFiles![manifest]).toContain('topologyFile');
+    const index = path.join(workspace.evidence, 'INDEX.md');
+    const agents = path.join(workspace.root, 'AGENTS.md');
+    const previousIndex = await readFile(index);
+    const previousAgents = await readFile(agents);
+    const expectedRelease = { ...release.releaseFiles! };
+
+    if (changedFile === 'topology.json') {
+      delete expectedRelease[changedFile];
+    } else if (changedFile === 'openapi.json') {
+      const draft = structuredClone(document);
+      draft.manifest.name = 'New published version';
+      const replacement = await planWorkspaceDeliverables(workspace, draft, {
+        openapi: true,
+      });
+      Object.assign(expectedRelease, replacement.releaseFiles);
+      expect(expectedRelease[changedFile]).not.toBe(
+        release.releaseFiles![changedFile],
+      );
+    } else {
+      const status = JSON.parse(expectedRelease[changedFile]!);
+      status.modelId = 'different-model';
+      expectedRelease[changedFile] = JSON.stringify(status);
+    }
+
+    await expect(
+      commitWorkspaceDeliverables(workspace, next, {
+        async publish(commit) {
+          if (changedFile === 'topology.json') {
+            await rm(path.join(workspace.release, changedFile));
+          } else {
+            for (const [name, content] of Object.entries(expectedRelease)) {
+              if (content !== release.releaseFiles![name])
+                await writeFile(path.join(workspace.release, name), content);
+            }
+          }
+          return commit();
+        },
+      }),
+    ).rejects.toThrow(`DELIVERY_OUTPUT_CHANGED: ${changedFile}`);
+    expect(
+      verifyDirectoryOutput(workspace.acceptance, previous.acceptanceFiles!)
+        .synchronized,
+    ).toBe(true);
+    expect(await readFile(index)).toEqual(previousIndex);
+    expect(await readFile(agents)).toEqual(previousAgents);
+    expect(
+      verifyDirectoryOutput(workspace.release, expectedRelease).synchronized,
+    ).toBe(true);
+  },
+);

@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { writeFileAtomically } from './adapters/atomicIo.js';
-import { existsSync, lstatSync, realpathSync, readFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  opendirSync,
+  realpathSync,
+  readFileSync,
+} from 'node:fs';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MODEL_MANIFEST_PATH } from '@evidence/model-core';
@@ -79,6 +85,15 @@ export function configForModelDirectory(modelDirectory: string) {
 
 export const entryAt = (file: string) =>
   lstatSync(file, { throwIfNoEntry: false });
+
+export function directoryHasEntries(directory: string): boolean {
+  const entries = opendirSync(directory);
+  try {
+    return entries.readSync() !== null;
+  } finally {
+    entries.closeSync();
+  }
+}
 
 /** Require real directories and regular files below the selected root. Missing
  * entries are allowed for writes; callers requiring an input check for it. */

@@ -1,13 +1,10 @@
 import { hash } from 'node:crypto';
+import { allowedCallerRoleRefs, type DeliveryBundle } from '@evidence/api';
 import {
-  allowedCallerRoleRefs,
-  type DeliveryBundle,
-  contractReferenceTarget,
-  mapUnitReferences,
-  splitOpenApiContract,
-  type SplitOpenApiContract,
-} from '@evidence/api';
-import { HAL_MEDIA_TYPE, type DeliveryRoute } from '@evidence/api/delivery';
+  excerptOpenApiOperation,
+  HAL_MEDIA_TYPE,
+  type DeliveryRoute,
+} from '@evidence/api/delivery';
 import { modelSourcePaths } from '@evidence/model-core';
 import {
   implementationDomainReads,
@@ -24,6 +21,7 @@ import {
 } from '@evidence/acceptance-compiler';
 import {
   compactCanonicalJson,
+  compareText,
   digestBytes,
   type DomainModelDocument,
 } from '@evidence/schema';
@@ -59,7 +57,7 @@ export interface BrunoIndexContext {
   > &
     Partial<Pick<DeliveryBundle, 'digests'>>;
   model?: Pick<DomainModelDocument, 'rules'>;
-  split?: SplitOpenApiContract;
+  publishedTargets?: { openapi: boolean; topology: boolean };
   rulePaths?: ReadonlyMap<string, string>;
 }
 
@@ -106,8 +104,6 @@ function collectDomainSeeds(
   };
 }
 
-const releasePath = (file: string) => indexPaths.releaseDir + '/' + file;
-
 function fileHashes(read: (file: string) => string) {
   const hashes = new Map<string, string>();
   return (file: string) => {
@@ -144,59 +140,43 @@ function runtimeOf(route: DeliveryRoute) {
   };
 }
 
-function contractNavigator(split?: SplitOpenApiContract) {
-  const files = new Map(
-    split?.files.map(({ path, content }) => [path, content]),
-  );
-  const units = new Map(
-    [...files].map(([file, content]) => [
-      file,
-      JSON.parse(content) as Record<string, unknown>,
-    ]),
-  );
-  const hashOf = fileHashes((file) => files.get(file)!);
-  const fileReferences = new Map<string, string[]>();
-  const referencesOf = (owner: string, object: unknown) => {
-    const targets: string[] = [];
-    mapUnitReferences(owner, object, (ref) => {
-      targets.push(contractReferenceTarget(owner, ref).file);
-      return ref;
-    });
-    return targets;
-  };
-  function locate({ method, path, id }: DeliveryRoute) {
-    const file = split?.pathFileByPath.get(path);
-    if (!file) {
-      if (split) throw new Error('OpenAPI Path Item missing for ' + id);
-      return null;
-    }
-    const verb = method.toLowerCase();
-    const operation = units.get(file)?.[verb];
-    if (!operation) throw new Error('OpenAPI operation missing for ' + id);
-    const seen = new Set([file]);
-    const pending = referencesOf(file, operation);
-    for (const target of pending) {
-      if (seen.has(target)) continue;
-      const unit = units.get(target);
-      if (!unit) throw new Error('OpenAPI unit missing: ' + target);
-      seen.add(target);
-      let targets = fileReferences.get(target);
-      if (!targets)
-        fileReferences.set(target, (targets = referencesOf(target, unit)));
-      for (const next of targets) pending.push(next);
-    }
+function contractNavigator(
+  document: DeliveryBundle['openapi'] | undefined,
+  published: boolean,
+) {
+  const inputs = new Map<string, string>();
+  function locate(route: DeliveryRoute) {
+    if (!document) return null;
+    const { pointer, operation, parameters, references } =
+      excerptOpenApiOperation(document, route);
+    const dependencies = Object.entries(references)
+      .sort(([a], [b]) => compareText(a, b))
+      .map(([ref, target]) => {
+        let digest = inputs.get(ref);
+        if (digest === undefined) {
+          digest = digestBytes(compactCanonicalJson(target));
+          inputs.set(ref, digest);
+        }
+        return [ref, digest] as const;
+      });
     return {
       refs: {
-        routeId: id,
-        operation: releasePath(file) + '#/' + verb,
-        schemas: [...seen]
-          .filter((file) => file.startsWith('components/schemas/'))
-          .sort()
-          .map(releasePath),
+        routeId: route.id,
+        operationId: route.operationId,
+        pointer,
+        operation: published ? indexPaths.openapiEntryFile + pointer : null,
+        schemas: published
+          ? dependencies.flatMap(([ref]) =>
+              ref.startsWith('#/components/schemas/')
+                ? [indexPaths.openapiEntryFile + ref]
+                : [],
+            )
+          : [],
       },
-      dependencies: [...seen]
-        .sort()
-        .map((file) => [releasePath(file), hashOf(file)]),
+      dependencies: [
+        [pointer, digestBytes(compactCanonicalJson([operation, parameters]))],
+        ...dependencies,
+      ],
     };
   }
   const operations = new Map<string, ReturnType<typeof locate>>();
@@ -332,7 +312,7 @@ function sliceKeys(routes: ReadonlyMap<string, SuiteStep['route']>) {
 
 function buildContractIndex(
   projection: SuiteProjection,
-  { delivery, model, split, rulePaths }: BrunoIndexContext,
+  { delivery, model, publishedTargets, rulePaths }: BrunoIndexContext,
   brunoFiles: Readonly<Record<string, string>>,
   flows: readonly IndexFlow[],
   gates: BrunoToolBinding['data']['gates'],
@@ -348,9 +328,9 @@ function buildContractIndex(
   for (const route of delivery?.routes ?? [])
     byOperation.set(routeKey(route), route);
   const routes = delivery?.routes ?? [...byOperation.values()];
-  const operationOf = contractNavigator(
-    split ?? (delivery && splitOpenApiContract(delivery.openapi)),
-  );
+  const openapiPublished = publishedTargets?.openapi ?? !!delivery;
+  const topologyPublished = publishedTargets?.topology ?? !!delivery;
+  const operationOf = contractNavigator(delivery?.openapi, openapiPublished);
   const sourceRules = new Map(model?.rules.map((rule) => [rule.id, rule]));
   const sourcePaths = rulePaths ?? modelSourcePaths(model?.rules ?? []);
   const derivedById = new Map(derived.map((entry) => [entry.flow.id, entry]));
@@ -562,7 +542,7 @@ function buildContractIndex(
           rules,
           topology: delivery
             ? {
-                file: indexPaths.topologyFile,
+                file: topologyPublished ? indexPaths.topologyFile : undefined,
                 asyncSeamIds: relatedSeams.map(({ id }) => id),
                 variationPointIds: relatedVariations.map(({ id }) => id),
               }
@@ -758,7 +738,17 @@ function buildContractIndex(
   };
   return {
     'index/manifest.json': {
-      paths: indexPaths,
+      paths: {
+        ...indexPaths,
+        releaseDir:
+          openapiPublished || topologyPublished
+            ? indexPaths.releaseDir
+            : undefined,
+        openapiEntryFile: openapiPublished
+          ? indexPaths.openapiEntryFile
+          : undefined,
+        topologyFile: topologyPublished ? indexPaths.topologyFile : undefined,
+      },
       activatedByStories: [
         ...new Set(routes.flatMap((route) => route.activatedByStories ?? [])),
       ].sort(),
@@ -785,6 +775,7 @@ function buildContractIndex(
         projection.execution.auth,
         projection.execution.acceptance,
         projection.execution.curieHrefTemplate,
+        topologyPublished,
       ),
       domainResources,
       slices: slices.sort((a, b) =>

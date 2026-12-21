@@ -33,6 +33,11 @@ it('preserves released operations until the exact diff is confirmed or deprecate
   expect(
     protectStoryRemovals(previous, next, policy, { confirm: digest }),
   ).toBe(next);
+  expect(() =>
+    protectStoryRemovals(previous, next, policy, {
+      sunset: '2000-01-01T00:00:00Z',
+    }),
+  ).toThrow('Sunset must be an ISO date after deprecation');
   const kept = protectStoryRemovals(previous, next, policy, {
     sunset: '2099-01-01T00:00:00Z',
   });

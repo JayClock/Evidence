@@ -9,6 +9,7 @@ import {
 import { renderStoryReports } from './storyReferences.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import {
+  digestBytes,
   prettyCanonicalJson,
   type DomainModelDocument,
 } from '@evidence/schema';
@@ -18,12 +19,15 @@ import {
   type DeliveryContract,
   type RemovalDecision,
   buildDeliveryWithExamples,
-  splitOpenApiContract,
+  deliveryStatusFile,
+  openApiEntry,
+  openApiFile,
   type Diagnostic,
   type EvidenceApiSnapshot,
   hasErrors,
   assertOpenApiContract,
   releaseFilesOf,
+  releaseTopologyFile,
 } from '@evidence/api';
 import { bindOpenApiOperations } from '@evidence/api/delivery';
 import {
@@ -47,7 +51,7 @@ import {
 
 const registeredReleaseFiles = bindDefaultProduct(
   'export',
-  'openapi.split',
+  'openapi.single',
   'api.releaseFilesOf',
   bindDefaultProduct(
     'export',
@@ -107,6 +111,11 @@ interface ProjectionOptions {
   effectiveConfig?: ResolvedWorkspaceConfig;
   isolatePrefixes?: boolean;
   published?: DeliveryContract;
+  existingRelease?: {
+    document: Record<string, unknown>;
+    bytes: Buffer;
+    topology?: Buffer;
+  };
   removal?: RemovalDecision;
   acceptanceSource?: AcceptanceSnapshot;
 }
@@ -152,6 +161,7 @@ export async function projectDeliverables(
     },
   );
   if (!previewsOnly) validatedDelivery(delivery);
+  if (options.published) await assertOpenApiContract(options.published);
   const contract =
     options.published && options.effectiveConfig
       ? protectStoryRemovals(
@@ -161,8 +171,7 @@ export async function projectDeliverables(
           options.removal,
         )
       : delivery.openapi;
-  const split = splitOpenApiContract(contract);
-  if (!previewsOnly) await assertOpenApiContract(split.files);
+  if (!previewsOnly) await assertOpenApiContract(contract);
   const compiledAcceptance =
     options.tests && !previewsOnly
       ? compileAcceptancePlan(
@@ -179,7 +188,6 @@ export async function projectDeliverables(
     compiledAcceptance,
     delivery,
     contract,
-    split,
     apiContract,
     operationBindings,
   };
@@ -207,6 +215,26 @@ export async function projectWorkspaceImplementation(
     : { kind: 'live' as const, context: buildImplementationContext(input) };
 }
 
+function matchesPublishedOpenApi(
+  current: DeliveryContract,
+  { existingRelease, effectiveConfig }: ProjectionOptions,
+) {
+  if (!existingRelease || !effectiveConfig) return false;
+  try {
+    const withRetiredOperations = protectStoryRemovals(
+      existingRelease.document as unknown as DeliveryContract,
+      current,
+      effectiveConfig.delivery,
+    );
+    return existingRelease.bytes.equals(
+      Buffer.from(openApiFile(withRetiredOperations).content),
+    );
+  } catch {
+    // A release that would require removal approval cannot supply current links.
+    return false;
+  }
+}
+
 /** Compile everything before the caller atomically publishes a single output tree. */
 export async function renderDeliverables(
   model: DomainModelDocument,
@@ -217,35 +245,45 @@ export async function renderDeliverables(
     compiledAcceptance,
     delivery,
     contract,
-    split,
     operationBindings,
   } = await projectDeliverables(model, options);
   const files: Record<string, string> = {};
   const pendingAssumptions = pendingAssumptionsOf(model);
-  const releaseFiles = options.openapi
-    ? Object.fromEntries(
-        [
-          ...registeredReleaseFiles(delivery, split),
-          {
-            path: 'delivery-status.json',
-            content: renderDeliveryStatus({
-              status: 'synced',
-              modelId: delivery.modelId,
-              modelDigest: delivery.digests.model,
-              issues: delivery.diagnostics,
-              pendingAssumptions,
-            }),
-          },
-        ].map(({ path, content }) => [path, content]),
-      )
-    : {};
+  const releaseFiles: Record<string, string> = {};
+  if (options.openapi) {
+    const outputs = registeredReleaseFiles(delivery, contract);
+    for (const { path, content } of outputs) releaseFiles[path] = content;
+    releaseFiles[deliveryStatusFile] = renderDeliveryStatus({
+      status: 'synced',
+      modelId: delivery.modelId,
+      modelDigest: delivery.digests.model,
+      issues: delivery.diagnostics,
+      pendingAssumptions,
+      outputs: Object.fromEntries(
+        outputs.map(({ path, content }) => [path, digestBytes(content)]),
+      ),
+    });
+  }
+  const openapiPublished =
+    options.openapi ||
+    (!!compiledAcceptance &&
+      matchesPublishedOpenApi(delivery.openapi, options));
+  const publishedTargets = {
+    openapi: openapiPublished,
+    topology:
+      options.openapi ||
+      (openapiPublished &&
+        options.existingRelease?.topology?.equals(
+          Buffer.from(releaseTopologyFile(delivery).content),
+        ) === true),
+  };
   if (compiledAcceptance)
     Object.assign(
       files,
       renderCompiledAcceptancePlan(compiledAcceptance, {
         delivery,
         model,
-        split,
+        publishedTargets,
         rulePaths: options.rulePaths,
       }),
     );
@@ -266,9 +304,8 @@ export async function renderDeliverables(
   return {
     files,
     releaseFiles,
-    requiredReleaseFiles: options.openapi
-      ? split.files.map(({ path }) => path)
-      : [],
+    requiredReleaseFiles: options.openapi ? [openApiEntry] : [],
+    publishedTargets,
     acceptanceInput: compiledAcceptance && {
       compiled: compiledAcceptance,
       routes: delivery.routes,
@@ -282,7 +319,6 @@ export async function renderDeliverables(
             allFlows: true,
             readiness: projection.storyReadiness,
           }).projections,
-          { split },
         )
       : undefined,
     workspaceIndex: {

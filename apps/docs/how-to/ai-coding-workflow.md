@@ -57,9 +57,9 @@ covers:
 
 ### 前馈输入：一张切片卡就够了
 
-以 `examples/commodity-rfp/.evidence/acceptance/index/slices/signContractCommodityOrder.json` 为例，编码助手实现 `POST /commodity-orders` 只需要打开这一张 JSON 及其 `refs` 指向的局部文件：
+在重新导出的 `commodity-rfp` 工作区中，打开 `.evidence/acceptance/index/slices/signContractCommodityOrder.json`，再根据其 `refs` 定位实现 `POST /commodity-orders` 所需的资料。
 
-- **接口与 Schema**：`refs.post.operation`（`paths/commodity-orders.json#/post`）与 `refs.get.operation`（含 HAL 响应、错误体与故事样例）；
+- **接口与 Schema**：`refs.post.operation` 指向 `openapi.json#/paths/~1commodity-orders/post`，`refs.get.operation` 定位相应的 GET。文档中包含 HAL 响应、错误体与故事样例。
 - **原始业务规则**：`refs.rules`（如 `.evidence/model/rules/rule--order-total.json`），明确 `total_amount_minor` 怎么算；
 - **服务端自管字段**：`runtime.forbiddenFields` 明确列出 `id`（`service-id`）、`signed_at`（`service-time`）和 `total_amount_minor`（`derived`）——这些字段绝不能放进允许客户端提交的列表；
 - **超媒体导航**：`navigation.outgoingLinks` 列出响应里必须带出的 `_links`（`self`、`curies`、`ev:request-delivery`、`ev:request-invoice`、`ev:proposal`、`ev:request-payment`）；

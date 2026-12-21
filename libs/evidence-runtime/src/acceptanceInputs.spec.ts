@@ -2,28 +2,31 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import {
   mkdtempSync,
+  mkdirSync,
   cpSync,
   rmSync,
   writeFileSync,
   readFileSync,
   appendFileSync,
-  readdirSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
-import { openWorkspace, writeDirectoryAtomically } from '@evidence/model-io';
+import { openWorkspace } from '@evidence/model-io';
+import { digestBytes, prettyCanonicalJson } from '@evidence/schema';
 import { readAcceptanceSuite, suiteManifest } from '@evidence/acceptance';
 import {
   readPublishedContract,
-  splitOpenApiContract,
+  deliveryStatusFile,
+  openApiEntry,
+  openApiFile,
   type DeliveryContract,
 } from '@evidence/api';
 import { acceptWorkspace } from './acceptance.js';
 import { acceptanceInputs } from './acceptanceInputs.js';
-import { deliverySource } from './delivery.js';
+import { deliverySource, deliverWorkspace } from './delivery.js';
 
-function fixture(mode: 'full' | 'tests' | 'model' = 'full') {
+async function fixture(mode: 'full' | 'tests' | 'model' = 'full') {
   const root = mkdtempSync(resolve(tmpdir(), 'acceptance-source-'));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   const copy = (relative: string) =>
@@ -38,12 +41,17 @@ function fixture(mode: 'full' | 'tests' | 'model' = 'full') {
     );
   copy('model');
   if (mode !== 'model') copy('acceptance/' + suiteManifest);
-  if (mode === 'full') copy('delivery/release');
+  if (mode === 'full')
+    await deliverWorkspace(root, {
+      openapi: true,
+      tests: false,
+      overrides: { githubWorkflows: false },
+    });
   return openWorkspace(root);
 }
 
-it('checks the actual executable suite and referenced OpenAPI units, never Bruno files or a digest sidecar', async () => {
-  const w = fixture();
+it('checks the actual executable suite and single OpenAPI, independently of Bruno files or a digest sidecar', async () => {
+  const w = await fixture();
 
   const manifest = resolve(w.acceptance, suiteManifest);
   const current = await acceptanceInputs(w.root);
@@ -72,30 +80,26 @@ it('checks the actual executable suite and referenced OpenAPI units, never Bruno
     'ACCEPTANCE_INPUT_STALE',
   );
   writeFileSync(manifest, equivalent);
-  const file = resolve(
-    w.release,
-    'paths',
-    readdirSync(resolve(w.release, 'paths'))[0]!,
-  );
-  writeFileSync(
-    file,
-    JSON.stringify({
-      ...JSON.parse(readFileSync(file, 'utf8')),
-      description: 'edited',
-    }),
-  );
+  const file = resolve(w.release, 'openapi.json');
+  const edited = JSON.parse(readFileSync(file, 'utf8'));
+  edited.info.description = 'edited';
+  writeFileSync(file, JSON.stringify(edited));
   await expect(acceptanceInputs(w.root)).rejects.toThrow(
     'ACCEPTANCE_INPUT_STALE',
   );
-  rmSync(resolve(w.release, 'openapi.json'));
+  edited.paths = { '/orders': { $ref: './paths/orders.json' } };
+  writeFileSync(file, JSON.stringify(edited));
   await expect(acceptanceInputs(w.root)).rejects.toThrow(
-    'ACCEPTANCE_INPUT_STALE',
+    'OPENAPI_SPLIT_OBSOLETE',
+  );
+  rmSync(file);
+  await expect(acceptanceInputs(w.root)).rejects.toThrow(
+    'OPENAPI_BASELINE_MISSING',
   );
 }, 20000);
 
 it('detects input changes between capture and handoff, including model-only baselines and tests-only workspaces', async () => {
-  const w = fixture('tests'),
-    base = fixture('model');
+  const [w, base] = await Promise.all([fixture('tests'), fixture('model')]);
   const inputs = await acceptanceInputs(w.root, base.root);
   expect(inputs.current.identity.contractMode).toBe('manifest');
   expect(inputs.baseline?.identity.contractMode).toBe('manifest');
@@ -115,7 +119,7 @@ it('detects input changes between capture and handoff, including model-only base
 }, 20000);
 
 it('checks generation under a second short read section before the first request', async () => {
-  const w = fixture();
+  const w = await fixture();
   const { sourceDigest } = await deliverySource(w.root);
   let generation = 0;
   const inputs = await acceptanceInputs(w.root, undefined, {
@@ -135,8 +139,7 @@ it('checks generation under a second short read section before the first request
 }, 20000);
 
 it('never sends HEAD if the final check sees replaced files, an expired session, or cancellation', async () => {
-  const w = fixture(),
-    base = fixture('model');
+  const [w, base] = await Promise.all([fixture(), fixture('model')]);
   const { sourceDigest } = await deliverySource(w.root);
   const suite = await readAcceptanceSuite(w.acceptance);
   const methods: string[] = [];
@@ -196,6 +199,17 @@ it('never sends HEAD if the final check sees replaced files, an expired session,
       },
     });
   };
+  mkdirSync(base.release, { recursive: true });
+  writeFileSync(
+    resolve(base.release, 'openapi.json'),
+    JSON.stringify({
+      openapi: '3.1.0',
+      info: { title: 'Previous', version: '1' },
+      paths: { '/orders': { $ref: './paths/orders.json' } },
+    }),
+  );
+  await expect(run(() => undefined)).rejects.toThrow('OPENAPI_SPLIT_OBSOLETE');
+  rmSync(base.release, { recursive: true });
   for (const file of [
     resolve(w.release, 'openapi.json'),
     base.manifest,
@@ -237,9 +251,12 @@ it('never sends HEAD if the final check sees replaced files, an expired session,
 }, 30000);
 
 it('preserves released deprecated operations for validation only and refuses unreviewed removals', async () => {
-  const w = fixture();
+  const w = await fixture();
   const document = readPublishedContract(w.root) as unknown as DeliveryContract;
   const retired = '/retired';
+  const entry = resolve(w.release, openApiEntry);
+  const statusPath = resolve(w.release, deliveryStatusFile);
+  const status = JSON.parse(readFileSync(statusPath, 'utf8'));
   const publish = (deprecated: boolean) => {
     document.paths[retired] = {
       get: {
@@ -248,15 +265,10 @@ it('preserves released deprecated operations for validation only and refuses unr
         responses: { 200: { description: 'Previous endpoint' } },
       },
     };
-    writeDirectoryAtomically(
-      w.release,
-      Object.fromEntries(
-        splitOpenApiContract(document).files.map(({ path, content }) => [
-          path,
-          content,
-        ]),
-      ),
-    );
+    const { content } = openApiFile(document);
+    writeFileSync(entry, content);
+    status.outputs[openApiEntry] = digestBytes(content);
+    writeFileSync(statusPath, prettyCanonicalJson(status));
   };
   publish(false);
   await expect(acceptanceInputs(w.root)).rejects.toThrow(
@@ -268,7 +280,6 @@ it('preserves released deprecated operations for validation only and refuses unr
     paths: { [retired]: { get: { deprecated: true } } },
   });
   expect(current.stubSource!.document.paths[retired]).toBeUndefined();
-  const entry = resolve(w.release, 'openapi.json');
   const json = JSON.parse(readFileSync(entry, 'utf8'));
   json.paths[retired].$ref = 'https://example.invalid/remote.json';
   writeFileSync(entry, JSON.stringify(json));

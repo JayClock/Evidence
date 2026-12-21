@@ -1,17 +1,9 @@
 import { interactionProjection } from './interactionProjection.js';
 import type { EvidenceApiSnapshot } from '../types.js';
 import { prettyCanonicalJson as canonicalJson } from '@evidence/schema';
-import {
-  splitOpenApiContract,
-  type SplitOpenApiContract,
-  type DeliveryFile,
-} from '../openapi/splitContract.js';
+import { openApiFile, type DeliveryFile } from '../openapi/contractDocument.js';
 
-/** Publish one contract graph and its logical business topology. */
-export function releaseFilesOf(
-  bundle: EvidenceApiSnapshot,
-  split: SplitOpenApiContract = splitOpenApiContract(bundle.openapi),
-): DeliveryFile[] {
+export function releaseTopologyFile(bundle: EvidenceApiSnapshot): DeliveryFile {
   const {
     modelId,
     modelName,
@@ -21,23 +13,31 @@ export function releaseFilesOf(
     variationPoints,
     limitations,
   } = bundle;
+  return {
+    path: 'topology.json',
+    content: canonicalJson({
+      modelId,
+      modelName,
+      contexts,
+      links,
+      asyncSeams,
+      variationPoints,
+      limitations,
+    }),
+  };
+}
+
+/** Publish one contract graph and its logical business topology. */
+export function releaseFilesOf(
+  bundle: EvidenceApiSnapshot,
+  contract = bundle.openapi,
+): DeliveryFile[] {
   return [
-    ...split.files,
+    openApiFile(contract),
     {
       path: 'interaction-map.json',
       content: canonicalJson(interactionProjection(bundle)),
     },
-    {
-      path: 'topology.json',
-      content: canonicalJson({
-        modelId,
-        modelName,
-        contexts,
-        links,
-        asyncSeams,
-        variationPoints,
-        limitations,
-      }),
-    },
+    releaseTopologyFile(bundle),
   ];
 }

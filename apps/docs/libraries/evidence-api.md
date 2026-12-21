@@ -36,7 +36,7 @@ covers:
 独立消费者可将一套契约写入专用目录；出现阻断时只更新状态并保留上次有效契约。生成工作区的 OpenAPI 与验收产物请使用 `evidence export`。
 
 ```ts
-import { assertOpenApiContract, buildDelivery, planDelivery, splitOpenApiContract, writeDelivery } from '@evidence/api';
+import { assertOpenApiContract, buildDelivery, planDelivery, writeDelivery } from '@evidence/api';
 import { openWorkspace, readModelRoot } from '@evidence/model-io';
 import { resolve } from 'node:path';
 
@@ -44,7 +44,7 @@ const workspace = openWorkspace(process.cwd());
 const { document, issues } = await readModelRoot(workspace.model);
 if (issues.length) throw new Error(JSON.stringify(issues));
 const snapshot = buildDelivery(document);
-await assertOpenApiContract(splitOpenApiContract(snapshot.openapi).files);
+await assertOpenApiContract(snapshot.openapi);
 const plan = await planDelivery(document);
 await writeDelivery(resolve('contract-output'), plan, workspace.model);
 ```
@@ -70,8 +70,8 @@ await writeDelivery(resolve('contract-output'), plan, workspace.model);
 ### 3.2 拓扑与契约同步
 
 - **`buildDeliveryTopology`** 输出上下文、跨上下文连接、异步缝隙 `asyncSeams` 和能力插槽/渠道变化点 `variationPoints`，区分业务异步与 HTTP 202。
-- **`splitOpenApiContract`** 输出单点入口、Path Item / Schema / Example 单元及路径映射；**`assertOpenApiContract`** 校验整棵引用树。
-- **`planDelivery` / `writeDelivery`** 在专用目录暂存契约并更新摘要清单及状态；**`releaseFilesOf`** 在发布入口旁加入 `topology.json`。**`readPublishedContract`** 为需要单对象的工具在内存聚合引用。
+- **`assertOpenApiContract`** 校验单文件 OpenAPI 3.1、文档内引用和 GET 读取策略。遇到旧拆分发布物时，先保留原文件，在独立工作区从对应的已发布模型版本重新导出基线，再比较或发布。
+- **`planDelivery` / `writeDelivery`** 在专用目录暂存契约并更新摘要清单及状态。**`releaseFilesOf`** 一并提供 `topology.json` 和 `interaction-map.json`。**`readPublishedContract`** 仅读取已发布的 `openapi.json`。
 
 ### 3.3 超媒体网络与运行时分发（`@evidence/api`）
 

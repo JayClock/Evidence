@@ -14,10 +14,7 @@ import {
   normalizeDiagnostics,
   type Diagnostic,
 } from '../diagnostics.js';
-import {
-  splitOpenApiContract,
-  type DeliveryFile,
-} from '../openapi/splitContract.js';
+import { openApiFile, type DeliveryFile } from '../openapi/contractDocument.js';
 import { assertOpenApiContract } from '../openapi/validateContract.js';
 import { loadModelFromDocument } from '../model/modelIndex.js';
 import {
@@ -78,8 +75,8 @@ export async function planDelivery(
     modelDigest = snapshot.digests.model;
     diagnostics.push(...snapshot.diagnostics);
     if (hasErrors(diagnostics)) return blocked();
-    const { files } = splitOpenApiContract(snapshot.openapi);
-    await assertOpenApiContract(files);
+    await assertOpenApiContract(snapshot.openapi);
+    const files = [openApiFile(snapshot.openapi)];
     return {
       modelId,
       modelDigest,

@@ -154,6 +154,10 @@ export const IncrementalDiffPanel = ({
 }) => {
   const [showDetails, setShowDetails] = useState(false);
   const { diff } = analysis;
+  const baselineIssue =
+    diff === null
+      ? analysis.issues.find(({ code }) => code === 'OPENAPI_BASELINE_BLOCKED')
+      : undefined;
   const changes = (diff?.changes ?? []).map((change) => ({
     change,
     kind: changeKind(change.id),
@@ -189,7 +193,10 @@ export const IncrementalDiffPanel = ({
     ),
   );
   const unownedIssues = analysis.issues.filter(
-    ({ code, issueId }) => code !== 'API_ALIGNED' && !ownedIssues.has(issueId),
+    ({ code, issueId }) =>
+      code !== 'API_ALIGNED' &&
+      !ownedIssues.has(issueId) &&
+      issueId !== baselineIssue?.issueId,
   );
   const routeIssues = analysis.issues.filter(({ issueId }) =>
     ownedIssues.has(issueId),
@@ -234,13 +241,15 @@ export const IncrementalDiffPanel = ({
         </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-3 py-3 @lg/delivery-main:px-5">
-        {!diff && (
+        {baselineIssue ? (
+          <p role="alert">{baselineIssue.message}</p>
+        ) : !diff ? (
           <p>
             {analysis.baseModelDigest
               ? '当前模型与会话基线无法比较。'
               : '尚无会话基线，无法比较契约。'}
           </p>
-        )}
+        ) : null}
         {modelChanges && (
           <section aria-label="会话模型变更">
             <h3 className="sr-only">会话模型变更</h3>

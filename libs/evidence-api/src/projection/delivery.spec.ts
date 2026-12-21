@@ -6,6 +6,7 @@ import { API_FIXTURES } from '../testing/fixtures.js';
 import { buildDeliveryContract } from './modelDelivery.js';
 import { fixtureContract } from '../testing/contract.js';
 import { releaseFilesOf } from '../publish/releaseFiles.js';
+import { pointerTarget } from '../openapi/operationExcerpt.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { buildDeliveryRoutes } from './routes.js';
 import { componentName } from '../shared/primitives.js';
@@ -381,19 +382,21 @@ describe('buildDelivery', () => {
   });
 
   it('serializes the bundle into the files a hand-off writes', async () => {
-    const files = releaseFilesOf(fixtureContract(await model()));
-
-    const paths = files.map((file) => file.path);
-    expect(paths.filter((file) => !file.includes('/'))).toEqual([
+    const bundle = fixtureContract(await model());
+    const files = releaseFilesOf(bundle);
+    expect(files.map((file) => file.path)).toEqual([
       'openapi.json',
       'interaction-map.json',
       'topology.json',
     ]);
-    expect(paths).toContain('paths/product-procurements.json');
-    expect(paths.some((file) => file.startsWith('components/schemas/'))).toBe(
-      true,
-    );
-    expect(paths.some((file) => file.startsWith('contexts/'))).toBe(false);
+    const published = JSON.parse(files[0]!.content);
+    expect(published).toEqual(bundle.openapi);
+    expect(
+      pointerTarget(published, '#/paths/~1product-procurements/post'),
+    ).toMatchObject({
+      operationId: expect.any(String),
+    });
+    expect(Object.keys(published.components.schemas).length).toBeGreaterThan(0);
     expect(files.every((file) => file.content.endsWith('\n'))).toBe(true);
   });
 

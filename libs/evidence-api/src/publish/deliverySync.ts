@@ -5,7 +5,10 @@ import {
   prettyCanonicalJson as canonicalJson,
 } from '@evidence/schema';
 import type { DeliveryPlan } from './deliveryPlan.js';
-import { isOpenApiUnit } from '../openapi/splitContract.js';
+import {
+  assertLocalOpenApiDocument,
+  openApiEntry,
+} from '../openapi/contractDocument.js';
 
 export interface DeliverySyncResult {
   directory: string;
@@ -93,7 +96,11 @@ function obsoleteFiles(
       /^contexts\/[a-z0-9][a-z0-9._-]*\/(?:openapi\.json|README\.md|\.context-manifest\.json)$/i.test(
         relative,
       );
-    if (next.has(relative) || (!legacy && !isOpenApiUnit(relative))) return [];
+    const oldUnit =
+      /^(?:paths|components\/(?:schemas|examples))\/[a-z0-9_.-]+\.json$/i.test(
+        relative,
+      );
+    if (next.has(relative) || (!legacy && !oldUnit)) return [];
     const content = readRegular(relative);
     return content && digestBytes(content) === entry?.sha256 ? [relative] : [];
   });
@@ -122,8 +129,12 @@ export async function writeDelivery(
     directory: out,
     files,
     lockName: '.delivery-sync.lock',
-    checkOwner: (readRegular) =>
-      checkOwner(readRegular, plan.modelId, sourceKey),
+    checkOwner: (readRegular) => {
+      checkOwner(readRegular, plan.modelId, sourceKey);
+      const previous = readRegular(openApiEntry);
+      if (plan.status === 'synced' && previous)
+        assertLocalOpenApiDocument(JSON.parse(previous.toString('utf8')));
+    },
     obsoletePaths: ({ readRegular }) => obsoleteFiles(readRegular, plan, files),
     beforeCommit,
   });

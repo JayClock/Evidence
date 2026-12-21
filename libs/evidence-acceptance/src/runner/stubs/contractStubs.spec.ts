@@ -17,11 +17,7 @@ import {
   initializeWorkspace,
 } from '@evidence/model-io';
 import { workspaceConfigSchema } from '@evidence/schema';
-import {
-  buildDelivery,
-  releaseFilesOf,
-  splitOpenApiContract,
-} from '@evidence/api';
+import { buildDelivery, releaseFilesOf } from '@evidence/api';
 import { loadStubFixture } from '../../../tests/support/loadStubFixture.js';
 import { prepareStubContract, startContractStubs } from './stubServer.js';
 import { parseNavigation } from '../httpNavigation.js';
@@ -332,9 +328,7 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
     const delivery = buildDelivery(document);
     const routes = delivery.routes;
     const releaseFiles = Object.fromEntries(
-      releaseFilesOf(delivery, splitOpenApiContract(delivery.openapi)).map(
-        ({ path, content }) => [path, content],
-      ),
+      releaseFilesOf(delivery).map(({ path, content }) => [path, content]),
     );
     await mkdir(workspace.delivery, { recursive: true });
 

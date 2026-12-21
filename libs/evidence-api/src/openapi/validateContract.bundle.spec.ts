@@ -31,21 +31,12 @@ it('validates OpenAPI from a standalone CommonJS bundle', async () => {
       paths: {},
     };
     await assertOpenApiContract(contract);
-    await assertOpenApiContract([
-      {
-        path: 'openapi.json',
-        content: JSON.stringify({
-          ...contract,
-          paths: { '/orders': { $ref: './paths/orders.json' } },
-        }),
-      },
-      {
-        path: 'paths/orders.json',
-        content: JSON.stringify({
-          get: { responses: { '200': { description: 'OK' } } },
-        }),
-      },
-    ]);
+    const item = { get: { responses: { '200': { description: 'OK' } } } };
+    await assertOpenApiContract({
+      ...contract,
+      paths: { '/orders': { $ref: '#/components/pathItems/Orders' } },
+      components: { pathItems: { Orders: item } },
+    });
     for (const [patch, error] of [
       [{ info: { version: '1' } }, /^OPENAPI_INVALID: .*title/],
       [
@@ -64,11 +55,7 @@ it('validates OpenAPI from a standalone CommonJS bundle', async () => {
     ] as const) {
       const invalid = { ...contract, ...patch };
       const original = structuredClone(invalid);
-      for (const input of [
-        invalid,
-        [{ path: 'openapi.json', content: JSON.stringify(invalid) }],
-      ])
-        await expect(assertOpenApiContract(input)).rejects.toThrow(error);
+      await expect(assertOpenApiContract(invalid)).rejects.toThrow(error);
       expect(invalid).toEqual(original);
     }
   } finally {

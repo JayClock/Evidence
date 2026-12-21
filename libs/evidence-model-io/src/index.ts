@@ -49,6 +49,7 @@ export {
   findWorkspace,
   initializeWorkspace,
   entryAt,
+  directoryHasEntries,
   readWorkspaceFile,
   writeWorkspaceFile,
 } from './workspace.js';

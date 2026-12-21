@@ -34,7 +34,6 @@ it('rejects a current verifier bound to the wrong production entry', () => {
 // The release checklist comes from the delivery and verification requirements.
 // Keep it independent of resolver output and registered implementations.
 const expected = {
-  'openapi.split': 'K2.1',
   'openapi.single': 'P2',
   'api.relationships': 'K2.1',
   'delivery.status': 'K2.1',
@@ -85,7 +84,9 @@ it('freezes the independently maintained product inventory at its cutover bounda
   ).toEqual(expected);
   for (const product of products) {
     expect(product.availability, product.id).toBe(
-      product.cutover === 'K2.1' ? 'current' : 'planned',
+      product.cutover === 'K2.1' || product.id === 'openapi.single'
+        ? 'current'
+        : 'planned',
     );
     for (const dependency of product.requires) {
       expect(

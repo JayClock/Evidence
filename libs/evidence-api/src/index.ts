@@ -23,7 +23,10 @@ export {
 export { prettyCanonicalJson as canonicalJson } from '@evidence/schema';
 
 export {
-  readOpenApiContractFiles,
+  deliveryStatusFile,
+  readOpenApiContract,
+  publishedOpenApiPath,
+  readPublishedOpenApi,
   readPublishedContract,
 } from './model/publishedContract.js';
 
@@ -42,7 +45,7 @@ export {
   interactionProjection,
   operationRelsOf,
 } from './publish/interactionProjection.js';
-export { releaseFilesOf } from './publish/releaseFiles.js';
+export { releaseFilesOf, releaseTopologyFile } from './publish/releaseFiles.js';
 
 export {
   buildDeliveryTopology,
@@ -61,14 +64,10 @@ export type { EvidenceApiSnapshot as DeliveryBundle } from './types.js';
 
 export { assertOpenApiContract } from './openapi/validateContract.js';
 export {
-  splitOpenApiContract,
-  hoistOpenApiExamples,
-  bundleOpenApiContract,
-  contractReferenceTarget,
-  mapUnitReferences,
+  openApiEntry,
+  openApiFile,
   type DeliveryFile,
-  type SplitOpenApiContract,
-} from './openapi/splitContract.js';
+} from './openapi/contractDocument.js';
 
 export { bindStoryFlowsToRoutes } from './projection/storyBinding.js';
 

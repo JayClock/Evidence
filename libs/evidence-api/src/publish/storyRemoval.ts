@@ -5,7 +5,8 @@ import {
   type DeliveryProjectionPolicy,
 } from '@evidence/schema';
 import { lifecycleHeaders } from '../hypermedia/discovery.js';
-import { mapUnitReferences } from '../openapi/splitContract.js';
+import { resolveOpenApiPathItem } from '../openapi/contractDocument.js';
+import { visitContractReferences } from '../openapi/contractReferences.js';
 import type { DeliveryContract } from '../openapi/contractBuilder.js';
 import type { OperationObject } from 'openapi3-ts/oas31';
 
@@ -20,19 +21,42 @@ function retainComponents(
   next: DeliveryContract,
   operation: OperationObject,
 ) {
-  const retain = (ref: string): string => {
-    const [, , kind, name] = ref.split('/');
-    if ((kind === 'schemas' || kind === 'examples') && name) {
-      const key = decodeUriJsonPointerSegment(name);
-      const source = previous.components[kind]?.[key];
-      if (source && !Object.hasOwn(next.components[kind], key)) {
-        Object.assign(next.components[kind], { [key]: source });
-        mapUnitReferences(`components/${kind}/unit.json`, source, retain);
-      }
-    }
-    return ref;
+  const retain = (ref: string) => {
+    const match = /^#\/components\/([^/]+)\/([^/]+)/.exec(ref);
+    if (!match) return;
+    const kind = decodeUriJsonPointerSegment(match[1]!);
+    const key = decodeUriJsonPointerSegment(match[2]!);
+    const previousComponents = previous.components as
+      | Record<string, Record<string, unknown>>
+      | undefined;
+    if (!previousComponents || !Object.hasOwn(previousComponents, kind)) return;
+    const source = previousComponents[kind];
+    if (!source || !Object.hasOwn(source, key)) return;
+    const components = next.components as Record<
+      string,
+      Record<string, unknown>
+    >;
+    const retained = (components[kind] ??= {});
+    if (Object.hasOwn(retained, key)) return;
+    Object.defineProperty(retained, key, {
+      value: source[key],
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+    visitContractReferences(
+      source[key],
+      kind === 'schemas'
+        ? 'schema'
+        : kind === 'examples'
+          ? 'example'
+          : kind === 'links'
+            ? 'link'
+            : 'oas',
+      retain,
+    );
   };
-  mapUnitReferences('paths/operation.json', operation, retain);
+  visitContractReferences(operation, 'oas', retain);
 }
 
 /** Only used at the release boundary. Draft projection always follows the current stories. */
@@ -42,13 +66,18 @@ export function protectStoryRemovals(
   policy: DeliveryProjectionPolicy,
   decision?: RemovalDecision,
 ): DeliveryContract {
-  const removed = Object.entries(previous.paths ?? {}).flatMap(([path, item]) =>
-    (['get', 'post', 'put', 'patch', 'delete'] as const).flatMap((method) => {
-      const operation = item[method];
-      return operation && !next.paths[path]?.[method]
-        ? [{ path, method, operation }]
-        : [];
-    }),
+  const removed = Object.entries(previous.paths ?? {}).flatMap(
+    ([path, item]) => {
+      const resolved = resolveOpenApiPathItem(previous, item) as typeof item;
+      return (['get', 'post', 'put', 'patch', 'delete'] as const).flatMap(
+        (method) => {
+          const operation = resolved[method];
+          return operation && !next.paths[path]?.[method]
+            ? [{ path, method, operation }]
+            : [];
+        },
+      );
+    },
   );
   const operations = removed
     .map(({ method, path }) => `${method.toUpperCase()} ${path}`)

@@ -1,4 +1,4 @@
-import { buildDelivery, loadModel, readPublishedContract } from '@evidence/api';
+import { buildDelivery, loadModel } from '@evidence/api';
 import {
   readWorkspaceConfig,
   resolveWorkspaceConfig,
@@ -13,11 +13,7 @@ export async function loadStubFixture(
   modelId: string,
 ): Promise<StubContract> {
   const { index } = await loadModel(workspacePaths(root).model);
-  if (
-    !readPublishedContract(root) ||
-    !index ||
-    index.document.manifest.id !== modelId
-  )
+  if (!index || index.document.manifest.id !== modelId)
     throw Error('Invalid fixture workspace');
   const model = index.document;
   const { delivery, acceptance } = resolveWorkspaceConfig(

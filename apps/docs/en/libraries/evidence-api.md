@@ -18,7 +18,7 @@ covers:
 
 # `evidence-api` Library
 
-`@evidence/api` is the API projection and delivery contract library of Evidence (`layer:projection`, `platform:node`, `surface:browser-safe`, `scope:api`). It deterministically projects `DomainModelDocument` inputs into **context-agnostic business routes, logical service topology, `HAL` hypermedia transition networks, extension-free OpenAPI 3.1 contracts, and a single split contract tree**.
+`@evidence/api` projects `DomainModelDocument` inputs into business routes, logical service topology, HAL transition networks, and one self-contained OpenAPI 3.1 document with local references.
 
 - **Runtime Boundary & Entrypoints**: The root `@evidence/api` entrypoint provides Node disk loaders, delivery sync, and published contract readers. Browser and Electron renderer consumers must import the `surface:browser-safe` subpath `@evidence/api/delivery`. Shared cross-library test fixtures are exposed from `@evidence/api/testing`.
 - **Source**: [`libs/evidence-api`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-api) · public entrypoints live at `.`, `./delivery`, and `./testing`.
@@ -36,7 +36,7 @@ To preserve one-way dependencies from domain modeling to API projection, this pa
 The standalone writer produces one contract tree in a dedicated directory. If validation blocks the model, it updates status and retains the last valid tree. Use `evidence export` to build the workspace OpenAPI and acceptance artifacts together.
 
 ```ts
-import { assertOpenApiContract, buildDelivery, planDelivery, splitOpenApiContract, writeDelivery } from '@evidence/api';
+import { assertOpenApiContract, buildDelivery, planDelivery, writeDelivery } from '@evidence/api';
 import { openWorkspace, readModelRoot } from '@evidence/model-io';
 import { resolve } from 'node:path';
 
@@ -44,7 +44,7 @@ const workspace = openWorkspace(process.cwd());
 const { document, issues } = await readModelRoot(workspace.model);
 if (issues.length) throw new Error(JSON.stringify(issues));
 const snapshot = buildDelivery(document);
-await assertOpenApiContract(splitOpenApiContract(snapshot.openapi).files);
+await assertOpenApiContract(snapshot.openapi);
 const plan = await planDelivery(document);
 await writeDelivery(resolve('contract-output'), plan, workspace.model);
 ```
@@ -70,8 +70,8 @@ await writeDelivery(resolve('contract-output'), plan, workspace.model);
 ### 3.2 Topology, sync and release
 
 - **`buildDeliveryTopology`** returns contexts, cross-context links, business `asyncSeams`, and capability/channel `variationPoints`. HTTP 202 is marked separately.
-- **`splitOpenApiContract`** returns the entry and its Path Item, Schema and Example units with lookup maps. **`assertOpenApiContract`** validates the complete graph.
-- **`planDelivery` / `writeDelivery`** stage the contract and update its digest manifest and status. **`releaseFilesOf`** adds `topology.json`; **`readPublishedContract`** bundles the release in memory when needed.
+- **`assertOpenApiContract`** validates the document, local references, and GET read policy. Preserve any older split release and export the corresponding published model in a separate workspace to rebuild the baseline before comparing or publishing.
+- **`planDelivery` / `writeDelivery`** stage the contract and update its digest manifest and status. **`releaseFilesOf`** adds `topology.json` and `interaction-map.json`. **`readPublishedContract`** reads the published `openapi.json`.
 
 ### 3.3 Hypermedia Network & Runtime Dispatcher (`@evidence/api`)
 

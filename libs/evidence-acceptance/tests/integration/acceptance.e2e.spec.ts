@@ -19,7 +19,6 @@ import {
   vi,
 } from 'vitest';
 import {
-  checkWorkspacePath,
   initializeWorkspace,
   readModelDirectory,
   readModelRoot,
@@ -31,10 +30,10 @@ import { executeOperator } from '@evidence/model-session';
 import {
   buildDelivery,
   synthesizeReadStories,
-  readOpenApiContractFiles,
   readPublishedContract,
   assertOpenApiContract,
 } from '@evidence/api';
+import { pointerTarget } from '@evidence/api/delivery';
 import {
   compileAcceptancePlan,
   projectAcceptanceTests,
@@ -377,11 +376,8 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
   mkdirSync(path.dirname(workspace.release), { recursive: true });
   writeDirectoryAtomically(workspace.release, releaseFiles);
   writeDirectoryAtomically(workspace.acceptance, files);
-  const split = readOpenApiContractFiles(
-    path.join(workspace.release, 'openapi.json'),
-    (file) => checkWorkspacePath(workspace.root, file, 'file'),
-  );
-  await assertOpenApiContract(split);
+  const published = readPublishedContract(workspaceRoot);
+  await assertOpenApiContract(published);
   const topology = JSON.parse(releaseFiles['topology.json']!);
   expect(topology.asyncSeams).toEqual(
     expect.arrayContaining([
@@ -404,16 +400,17 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
       readFileSync(path.join(workspaceRoot, file), 'utf8'),
     );
     for (const ref of [refs.post, refs.get].filter(Boolean)) {
-      const [operationFile, verb] = ref.operation.split('#/');
-      expect(
-        JSON.parse(
-          readFileSync(path.join(workspaceRoot, operationFile), 'utf8'),
-        )[verb],
-      ).toHaveProperty('operationId');
-      for (const schema of ref.schemas)
-        expect(
-          readFileSync(path.join(workspaceRoot, schema), 'utf8'),
-        ).toBeTruthy();
+      const [operationFile, pointer] = ref.operation.split('#');
+      expect(operationFile).toBe('.evidence/delivery/release/openapi.json');
+      expect(pointerTarget(published, `#${pointer}`)).toHaveProperty(
+        'operationId',
+        ref.operationId,
+      );
+      for (const schema of ref.schemas) {
+        const [schemaFile, schemaPointer] = schema.split('#');
+        expect(schemaFile).toBe(operationFile);
+        expect(pointerTarget(published, `#${schemaPointer}`)).toBeTruthy();
+      }
     }
     for (const { id, file: ruleFile } of refs.rules)
       expect(
@@ -432,7 +429,7 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
     suitePath: workspace.acceptance,
     current: {
       suite: await readAcceptanceSuite(workspace.acceptance),
-      openApi: readPublishedContract(workspaceRoot),
+      openApi: published,
       stubSource: {
         model: document,
         document: delivery.openapi,

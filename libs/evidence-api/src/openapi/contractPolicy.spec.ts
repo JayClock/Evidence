@@ -3,7 +3,6 @@ import { createProcurementModel } from '@evidence/model-core/testing';
 import { workspaceConfigSchema } from '@evidence/schema';
 import { fixtureContract } from '../testing/contract.js';
 import { buildDelivery } from '../projection/projector.js';
-import { splitOpenApiContract } from './splitContract.js';
 import { assertOpenApiContract } from './validateContract.js';
 
 it('supports opt-out from discovery and validates lifecycle bounds', () => {
@@ -85,6 +84,6 @@ it.each(['cursor', 'offset'] as const)(
         schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 },
       }),
     );
-    await assertOpenApiContract(splitOpenApiContract(openapi).files);
+    await assertOpenApiContract(openapi);
   },
 );

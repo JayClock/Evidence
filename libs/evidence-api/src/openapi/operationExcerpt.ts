@@ -3,7 +3,10 @@ import {
   encodeUriJsonPointerSegment,
   isRecord,
 } from '@evidence/schema';
-import { mapContractReferences, type Position } from './contractReferences.js';
+import {
+  visitContractReferences,
+  type Position,
+} from './contractReferences.js';
 
 export function openApiOperationPointer(path: string, method: string) {
   return `#/paths/${encodeUriJsonPointerSegment(path)}/${method.toLowerCase()}`;
@@ -34,6 +37,7 @@ export function pointerTarget(document: unknown, pointer: string): unknown {
 function referencePosition(ref: string): Position {
   if (ref.startsWith('#/components/schemas/')) return 'schema';
   if (ref.startsWith('#/components/examples/')) return 'example';
+  if (ref.startsWith('#/components/links/')) return 'link';
   return 'oas';
 }
 
@@ -65,10 +69,9 @@ export function excerptOpenApiOperation(
   const queue = new Set<string>();
   const collect = (ref: string) => {
     queue.add(ref);
-    return ref;
   };
-  mapContractReferences(operation, 'oas', collect);
-  if (parameters) mapContractReferences(parameters, 'oas', collect);
+  visitContractReferences(operation, 'oas', collect);
+  if (parameters) visitContractReferences(parameters, 'oas', collect);
   for (const ref of queue) {
     const target = onReference
       ? onReference(ref)
@@ -81,7 +84,7 @@ export function excerptOpenApiOperation(
     )
       throw new Error(`SLICE_OPENAPI_REF: ${ref}`);
     refs.set(ref, target);
-    mapContractReferences(target, position, collect);
+    visitContractReferences(target, position, collect);
   }
   return {
     pointer,

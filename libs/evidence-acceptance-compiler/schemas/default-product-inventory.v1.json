@@ -3,50 +3,10 @@
   "products": [
     {
       "availability": "current",
-      "cutover": "K2.1",
-      "id": "openapi.split",
-      "implementation": {
-        "id": "api.releaseFilesOf",
-        "version": "1"
-      },
-      "inputs": [
-        {
-          "kind": "ApiContract",
-          "version": "1"
-        }
-      ],
-      "output": {
-        "kind": "SplitOpenAPI",
-        "version": "3.1"
-      },
-      "phase": "export",
-      "requires": [],
-      "resources": [
-        {
-          "path": ".evidence/delivery/release/openapi.json",
-          "when": "always"
-        },
-        {
-          "path": ".evidence/delivery/release/paths/*.json",
-          "when": "from-input"
-        },
-        {
-          "path": ".evidence/delivery/release/components/schemas/*.json",
-          "when": "from-input"
-        },
-        {
-          "path": ".evidence/delivery/release/components/examples/*.json",
-          "when": "from-input"
-        }
-      ],
-      "scope": "openapi"
-    },
-    {
-      "availability": "planned",
       "cutover": "P2",
       "id": "openapi.single",
       "implementation": {
-        "id": "api.openApiProjector",
+        "id": "api.releaseFilesOf",
         "version": "1"
       },
       "inputs": [

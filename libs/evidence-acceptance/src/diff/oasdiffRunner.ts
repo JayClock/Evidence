@@ -1,12 +1,12 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { canonicalJson, type DeliveryFile } from '@evidence/api';
+import { canonicalJson } from '@evidence/api';
 
 const execute = promisify(execFile);
 export const OASDIFF_VERSION = '1.38.0';
@@ -156,8 +156,8 @@ export class OasdiffRunner {
   }
 
   async compare(
-    base: Record<string, unknown> | readonly DeliveryFile[],
-    target: Record<string, unknown> | readonly DeliveryFile[],
+    base: Record<string, unknown>,
+    target: Record<string, unknown>,
   ): Promise<OasdiffComparison> {
     const directory = await mkdtemp(path.join(tmpdir(), 'evidence-oasdiff-'));
     try {
@@ -167,32 +167,11 @@ export class OasdiffRunner {
         throw new OasdiffError(
           `Expected oasdiff ${OASDIFF_VERSION}, received ${version.trim()}. ${this.hint}`,
         );
-      async function stage(side: string, input: typeof base) {
-        const files = Array.isArray(input)
-          ? (input as readonly DeliveryFile[])
-          : [{ path: 'openapi.json', content: canonicalJson(input) }];
-        for (const file of files) {
-          if (
-            !/^(?:openapi\.json|(?:paths|components\/(?:schemas|examples))\/[a-z0-9_.-]+\.json)$/i.test(
-              file.path,
-            )
-          )
-            throw new OasdiffError('Unsafe OpenAPI unit path: ' + file.path);
-          const dest = path.join(directory, side, file.path);
-          await mkdir(path.dirname(dest), { recursive: true });
-          await writeFile(dest, file.content);
-        }
-        return side + '/openapi.json';
-      }
-      const [before, after] = await Promise.all([
-        stage('base', base),
-        stage('target', target),
-      ]);
-      const args = [
-        before,
-        after,
-        `--allow-external-refs=${Array.isArray(base) || Array.isArray(target)}`,
-      ];
+      const before = 'base.json';
+      const after = 'target.json';
+      await writeFile(path.join(directory, before), canonicalJson(base));
+      await writeFile(path.join(directory, after), canonicalJson(target));
+      const args = [before, after, '--allow-external-refs=false'];
       // Sequential execution guarantees cleanup only after each process exits.
       const changes = changesOf(
         await this.run(['changelog', ...args, '--format', 'json'], directory),

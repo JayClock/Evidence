@@ -185,7 +185,7 @@ it('refuses every missing staged resource before touching the previous delivery'
     if (initial?.kind !== 'synced')
       throw Error(`Default delivery failed: ${initial?.error}`);
     expect(initial.plan.products.map(({ id }) => id)).toEqual([
-      'openapi.split',
+      'openapi.single',
       'api.relationships',
       'delivery.status',
       'story.reports',
@@ -215,12 +215,6 @@ it('refuses every missing staged resource before touching the previous delivery'
         'files',
         Object.keys(initial.plan.acceptanceFiles!).find((key) =>
           key.startsWith('index/slices/'),
-        )!,
-      ],
-      [
-        'releaseFiles',
-        Object.keys(initial.plan.releaseFiles!).find((key) =>
-          key.startsWith('paths/'),
         )!,
       ],
     ] as const;

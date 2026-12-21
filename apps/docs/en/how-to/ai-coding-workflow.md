@@ -57,9 +57,9 @@ For each slice, run a tight loop: feed one slice card, implement, run black-box 
 
 ### Feedforward: One Slice Card Is Enough
 
-Look at `examples/commodity-rfp/.evidence/acceptance/index/slices/signContractCommodityOrder.json`. To implement `POST /commodity-orders`, the coding agent only needs that card and the files listed in `refs`:
+In a freshly exported `commodity-rfp` workspace, open `.evidence/acceptance/index/slices/signContractCommodityOrder.json` and follow its `refs` for the context needed to implement `POST /commodity-orders`.
 
-- **Operation & Schemas**: `refs.post.operation` (`paths/commodity-orders.json#/post`) and `refs.get.operation` (including HAL links, error schemas, and story-derived examples).
+- **Operation and schemas**. `refs.post.operation` points to `openapi.json#/paths/~1commodity-orders/post` and `refs.get.operation` locates the corresponding GET. The document includes HAL links, error schemas, and story examples.
 - **Source Rules**: `refs.rules` (such as `.evidence/model/rules/rule--order-total.json`) defining how `total_amount_minor` is computed.
 - **Server-Owned Fields**: `runtime.forbiddenFields` explicitly lists `id` (`service-id`), `signed_at` (`service-time`), and `total_amount_minor` (`derived`)—none of these may be accepted from callers.
 - **Hypermedia Links**: `navigation.outgoingLinks` specifies expected `_links` (`self`, `curies`, `ev:request-delivery`, `ev:request-invoice`, `ev:proposal`, `ev:request-payment`).

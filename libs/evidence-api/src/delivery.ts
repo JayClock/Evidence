@@ -51,6 +51,7 @@ export {
 export {
   excerptOpenApiOperation,
   openApiOperationPointer,
+  pointerTarget,
 } from './openapi/operationExcerpt.js';
 export { allowedCallerRoleRefs } from './projection/addressing.js';
 

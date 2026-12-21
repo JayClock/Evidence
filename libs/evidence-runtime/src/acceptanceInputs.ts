@@ -1,11 +1,5 @@
-import { readdirSync } from 'node:fs';
 import path from 'node:path';
-import {
-  bundleOpenApiContract,
-  readOpenApiContractFiles,
-  type DeliveryContract,
-  type DeliveryFile,
-} from '@evidence/api';
+import { readPublishedOpenApi, type DeliveryContract } from '@evidence/api';
 import { parseSuite, suiteManifest } from '@evidence/acceptance';
 import {
   createWorkspaceRevisionGuard,
@@ -64,28 +58,9 @@ export function inputDigest(value: unknown) {
 }
 type Workspace = ReturnType<typeof openWorkspace>;
 
-/** Capture only reachable contract files, retaining absence separately from an empty directory. */
-function releaseFiles(workspace: Workspace) {
-  const { release, root } = workspace;
-  checkWorkspacePath(root, release, 'directory');
-  if (!entryAt(release)) return undefined;
-  const entry = path.join(release, 'openapi.json');
-  if (!entryAt(entry)) {
-    if (readdirSync(release).length) stale();
-    return [];
-  }
-  return readOpenApiContractFiles(entry, (file) =>
-    checkWorkspacePath(root, file, 'file'),
-  );
-}
-function canonicalFiles(files: readonly DeliveryFile[]) {
-  return Object.fromEntries(
-    files.map((file) => [file.path, JSON.parse(file.content)]),
-  );
-}
 function artifacts(workspace: Workspace, current: boolean) {
   const configBytes = readWorkspaceFile(workspace.root, workspace.config);
-  const files = releaseFiles(workspace);
+  const contract = readPublishedOpenApi(workspace.root);
   let manifest: string | undefined;
   if (current) {
     const file = path.join(workspace.acceptance, suiteManifest);
@@ -95,19 +70,22 @@ function artifacts(workspace: Workspace, current: boolean) {
   }
   return {
     configBytes,
-    files,
+    contract,
     manifest,
     stamp: inputDigest([
       configBytes && digestBytes(configBytes),
       manifest && digestBytes(manifest),
-      files?.map((f) => [f.path, digestBytes(f.content)]),
+      contract && digestBytes(contract.bytes),
     ]),
   };
 }
 
 async function sample(root: string, current: boolean) {
   const { workspace, document, sourceDigest } = await deliverySource(root);
-  const { files, manifest, configBytes, stamp } = artifacts(workspace, current);
+  const { contract, manifest, configBytes, stamp } = artifacts(
+    workspace,
+    current,
+  );
   const config = configBytes
     ? parseWorkspaceConfig(JSON.parse(configBytes.toString('utf8')))
     : {};
@@ -120,7 +98,7 @@ async function sample(root: string, current: boolean) {
     workspace,
     document,
     sourceDigest,
-    files,
+    contract,
     manifest,
     effectiveConfig,
     configuredTarget: config.acceptance?.targetHost,
@@ -149,11 +127,9 @@ async function compile(
   baseline: boolean,
   session?: AcceptanceBinding['session'],
 ) {
-  const { document, files, effectiveConfig, sourceDigest } = source;
-  const published = files?.length ? bundleOpenApiContract(files) : undefined;
-  const contractDigest = published
-    ? inputDigest(canonicalFiles(files!))
-    : undefined;
+  const { document, contract: release, effectiveConfig, sourceDigest } = source;
+  const published = release?.document;
+  const contractDigest = published && inputDigest(published);
   const publishedSuite = baseline
     ? undefined
     : parsePublishedSuite(source.manifest!);
@@ -167,7 +143,7 @@ async function compile(
     : artifactDigest
       ? { kind: 'published', artifactDigest }
       : { kind: 'workspace' };
-  const { compiledAcceptance, delivery, split, operationBindings } =
+  const { compiledAcceptance, delivery, contract, operationBindings } =
     await projectDeliverables(document, {
       effectiveConfig,
       openapi: !!published,
@@ -175,17 +151,9 @@ async function compile(
       published: published as unknown as DeliveryContract | undefined,
       acceptanceSource,
     });
-  if (published && contractDigest !== inputDigest(canonicalFiles(split.files)))
-    stale();
+  if (published && contractDigest !== inputDigest(contract)) stale();
   if (!compiledAcceptance || !operationBindings)
     throw new AcceptanceInputError('ACCEPTANCE_INPUT_INVALID');
-  if (
-    published &&
-    operationBindings.data.operations.some(
-      ({ path }) => !split.pathFileByPath.has(path),
-    )
-  )
-    stale();
   const suiteDigest = inputDigest(compiledAcceptance.suite);
   if (
     publishedSuiteDigest !== undefined &&
@@ -294,6 +262,23 @@ export async function acceptanceInputs(
     if (error instanceof AcceptanceInputError) throw error;
     if (error instanceof Error && error.message.startsWith('SOURCE_CHANGED'))
       changed();
+    if (
+      error instanceof Error &&
+      error.message.startsWith('OPENAPI_BASELINE_MISSING:')
+    )
+      throw new AcceptanceInputError('ACCEPTANCE_INPUT_MISSING', error.message);
+    if (
+      error instanceof Error &&
+      /^(?:OPENAPI_SPLIT_OBSOLETE|OPENAPI_BASELINE_UNOWNED):/.test(
+        error.message,
+      )
+    )
+      throw new AcceptanceInputError('ACCEPTANCE_INPUT_INVALID', error.message);
+    if (
+      error instanceof Error &&
+      error.message.startsWith('OPENAPI_BASELINE_MODIFIED:')
+    )
+      throw new AcceptanceInputError('ACCEPTANCE_INPUT_STALE', error.message);
     if (
       error instanceof Error &&
       error.message.startsWith('API_CONTRACT_STORY_REMOVED:')

@@ -1,5 +1,9 @@
 import { halLinksFor } from '../hypermedia/weaver.js';
 import { releaseFilesOf } from '../publish/releaseFiles.js';
+import {
+  openApiOperationPointer,
+  pointerTarget,
+} from '../openapi/operationExcerpt.js';
 import { fixtureContract } from '../testing/contract.js';
 import {
   adaptation,
@@ -301,13 +305,12 @@ it.each([
       }),
     ]),
   });
-  const pathItemRef = JSON.parse(
+  const published = JSON.parse(
     outputs.find(({ path }) => path === 'openapi.json')!.content,
-  ).paths[signPath].$ref;
-  const pathItem = JSON.parse(
-    outputs.find(({ path }) => path === pathItemRef.slice(2))!.content,
   );
-  expect(pathItem.post.operationId).toBe(sign?.operationId);
+  expect(
+    pointerTarget(published, openApiOperationPointer(signPath, 'post')),
+  ).toEqual(sign);
 });
 
 it('allocates collection Proposal roots together while keeping their anchored entrance', () => {

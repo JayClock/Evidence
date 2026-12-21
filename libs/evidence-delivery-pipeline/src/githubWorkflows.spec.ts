@@ -17,11 +17,15 @@ describe('generated GitHub workflows', () => {
       if: "github.event_name == 'pull_request'",
       steps: expect.arrayContaining([
         expect.objectContaining({
+          name: 'Require the published OpenAPI baseline',
+          run: expect.stringMatching(/OPENAPI_BASELINE_MISSING[\s\S]*exit 1/),
+        }),
+        expect.objectContaining({
           uses: 'oasdiff/oasdiff-action/breaking@v0',
           with: {
             base: '.evidence-baseline/.evidence/delivery/release/openapi.json',
             revision: '.evidence/delivery/release/openapi.json',
-            'allow-external-refs': true,
+            'allow-external-refs': false,
             'fail-on': 'WARN',
             review: false,
           },

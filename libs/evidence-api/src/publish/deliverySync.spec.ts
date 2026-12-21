@@ -133,20 +133,23 @@ it.each([false, true])(
       modelId: 'draft-model',
       modelDigest: `revision-${revision}`,
       issues: [],
-      files: ['openapi.json', 'paths/order.json'].map((path) => ({
-        path,
-        content: `${revision}:${path}`,
-      })),
+      files: [
+        {
+          path: 'openapi.json',
+          content: JSON.stringify({
+            openapi: '3.1.0',
+            info: { title: 'Orders', version: String(revision) },
+            paths: {},
+          }),
+        },
+      ],
     });
     await writeDelivery(out, plan(1));
     const read = async () =>
       Promise.all(
-        [
-          'openapi.json',
-          'paths/order.json',
-          'manifest.json',
-          'delivery-status.json',
-        ].map((file) => readFile(path.join(out, file), 'utf8')),
+        ['openapi.json', 'manifest.json', 'delivery-status.json'].map((file) =>
+          readFile(path.join(out, file), 'utf8'),
+        ),
       );
     const baseline = await read();
     const ready = Promise.withResolvers<void>();
@@ -172,15 +175,8 @@ it.each([false, true])(
       await settled;
     }
     if (abort) expect(await read()).toEqual(baseline);
-    else
-      expect((await read()).slice(0, 2)).toEqual([
-        '2:openapi.json',
-        '2:paths/order.json',
-      ]);
+    else expect(JSON.parse((await read())[0]!).info.version).toBe('2');
     await writeDelivery(out, plan(3));
-    expect((await read()).slice(0, 2)).toEqual([
-      '3:openapi.json',
-      '3:paths/order.json',
-    ]);
+    expect(JSON.parse((await read())[0]!).info.version).toBe('3');
   },
 );

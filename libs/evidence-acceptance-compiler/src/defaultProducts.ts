@@ -257,29 +257,19 @@ export const defaultProductInventory = freezeContractData({
     autoSyncWithoutStories: 'retire-owned-acceptance-assets',
   },
   products: [
-    deliver(
-      'openapi.split',
-      'openapi',
-      'api.releaseFilesOf',
-      [api],
-      v('SplitOpenAPI', '3.1'),
-      [
-        file(`${release}/openapi.json`),
-        file(`${release}/paths/*.json`, 'from-input'),
-        file(`${release}/components/schemas/*.json`, 'from-input'),
-        file(`${release}/components/examples/*.json`, 'from-input'),
-      ],
-    ),
-    deliver(
-      'openapi.single',
-      'openapi',
-      'api.openApiProjector',
-      [api],
-      v('OpenAPI', '3.1'),
-      [file(`${release}/openapi.json`)],
-      [],
-      'P2',
-    ),
+    {
+      ...deliver(
+        'openapi.single',
+        'openapi',
+        'api.releaseFilesOf',
+        [api],
+        v('OpenAPI', '3.1'),
+        [file(`${release}/openapi.json`)],
+        [],
+        'P2',
+      ),
+      availability: 'current',
+    },
     deliver(
       'api.relationships',
       'openapi',

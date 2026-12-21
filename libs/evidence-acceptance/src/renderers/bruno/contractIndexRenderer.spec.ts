@@ -1,6 +1,7 @@
 import { exampleRoot } from '../../../tests/support/fulfillmentExamples.js';
 import { expect, it } from 'vitest';
-import { buildDelivery, splitOpenApiContract } from '@evidence/api';
+import { buildDelivery } from '@evidence/api';
+import { pointerTarget } from '@evidence/api/delivery';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { readModelDirectory } from '@evidence/model-io';
 import {
@@ -117,7 +118,9 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
   for (const [i, slice] of slicesOf(files).entries()) {
     const entry = entriesOf(files)[i]!;
     if (!slice.refs.post) {
-      expect(slice.refs.get?.operation).toMatch(/#\/get$/);
+      expect(slice.refs.get?.operation).toMatch(
+        /openapi\.json#\/paths\/.+\/get$/,
+      );
       expect(slice).toMatchObject({
         activatedByStories: expect.arrayContaining([expect.any(String)]),
       });
@@ -136,7 +139,9 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
         concurrency: { shape: post.shape },
       },
       refs: {
-        post: { operation: expect.stringMatching(/paths\/.+\.json#\/post$/) },
+        post: {
+          operation: expect.stringMatching(/openapi\.json#\/paths\/.+\/post$/),
+        },
       },
     });
   }
@@ -174,7 +179,9 @@ it('describes the shared HAL contract', () => {
   const slices = slicesOf(files);
   expect(slices.length).toBeGreaterThan(0);
   for (const slice of slices) {
-    expect(slice.refs.get?.operation).toMatch(/paths\/.+\.json#\/get$/);
+    expect(slice.refs.get?.operation).toMatch(
+      /openapi\.json#\/paths\/.+\/get$/,
+    );
   }
   expect(indexOf(files).domainResources).toEqual({
     contexts: [],
@@ -185,18 +192,14 @@ it('describes the shared HAL contract', () => {
 
 it('changes the slice digest for a referenced schema, rule or Bruno edit without changing its card', async () => {
   const { projection, context } = project();
-  const split = splitOpenApiContract(context.delivery.openapi);
   const bruno = renderBruno(projection);
-  const before = renderIndex(projection, { ...context, split }, bruno);
+  const before = renderIndex(projection, context, bruno);
   const entry = entriesOf(before).find(
     (entry) => JSON.parse(before[cardKey(entry)]!).refs.rules.length,
   )!;
   expect(entry).toBeDefined();
   const card: Slice = JSON.parse(before[cardKey(entry)]!);
-  const schema = card.refs.post.schemas[0]!.replace(
-    '.evidence/delivery/release/',
-    '',
-  );
+  const schema = card.refs.post.schemas[0]!.split('#')[1]!;
   const update = (next: Record<string, string>) => {
     expect(next[cardKey(entry)]).toBe(before[cardKey(entry)]);
     expect(
@@ -204,25 +207,21 @@ it('changes the slice digest for a referenced schema, rule or Bruno edit without
         ?.digest,
     ).not.toBe(entry.digest);
   };
-  const files = split.files.map((file) =>
-    file.path === schema
-      ? { ...file, content: file.content.replace(/\n$/, ' \n') }
-      : file,
-  );
-  update(
-    renderIndex(projection, { ...context, split: { ...split, files } }, bruno),
-  );
+  const delivery = structuredClone(context.delivery);
+  (
+    pointerTarget(delivery.openapi, `#${schema}`) as Record<string, unknown>
+  ).description = 'Changed referenced schema';
+  update(renderIndex(projection, { ...context, delivery }, bruno));
   const next = structuredClone(context.model);
   next.rules.find(({ id }) => id === card.refs.rules[0]!.id)!.expression =
     'false';
-  update(renderIndex(projection, { ...context, model: next, split }, bruno));
+  update(renderIndex(projection, { ...context, model: next }, bruno));
   const request = card.bruno.prefixFiles[0]!;
   update(
-    renderIndex(
-      projection,
-      { ...context, split },
-      { ...bruno, [request]: bruno[request] + '\n' },
-    ),
+    renderIndex(projection, context, {
+      ...bruno,
+      [request]: bruno[request] + '\n',
+    }),
   );
   const rendered = renderCompiledAcceptancePlan(
     compileAcceptancePlan(context.model, projection),
@@ -607,7 +606,8 @@ it.each([
         expect(bruno[file], file).toContain(`seq: ${i + 1}`);
         expect(slice.prefixCommand).toContain(file);
       }
-      if (refs.get) expect(refs.get.operation).toMatch(/#\/get$/);
+      if (refs.get)
+        expect(refs.get.operation).toMatch(/openapi\.json#\/paths\/.+\/get$/);
       for (const candidate of [
         ...slice.inPlaceDerived,
         ...slice.otherDerived,

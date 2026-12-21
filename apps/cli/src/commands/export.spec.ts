@@ -94,11 +94,9 @@ it('selects individual artifacts without stale mixed generations', async () => {
     '.evidence/acceptance/index/manifest.json',
   );
   expect(readdirSync(paths.release).sort()).toEqual([
-    'components',
     'delivery-status.json',
     'interaction-map.json',
     'openapi.json',
-    'paths',
     'topology.json',
   ]);
   expect(
@@ -106,10 +104,10 @@ it('selects individual artifacts without stale mixed generations', async () => {
   ).toBe(1);
   expect(await dispatch(['export', '--tests'], context())).toBe(0);
   expect(readFileSync(index, 'utf8')).toContain(
-    'This export did not publish those contract files.',
+    'This export did not publish openapi.json.',
   );
   expect(readFileSync(index, 'utf8')).not.toContain(
-    '.evidence/delivery/release/openapi.json',
+    '.evidence/delivery/release/',
   );
   expect(await dispatch(['export', '--verify'], context())).toBe(1);
   expect(await dispatch(['export'], context())).toBe(0);
@@ -135,8 +133,7 @@ it('exports and verifies HAL contracts, acceptance and the generated workflow to
     readFileSync(path.join(paths.release, 'openapi.json'), 'utf8'),
   );
   const suite = await readAcceptanceSuite(paths.acceptance);
-  const ref = contract.paths['/agreements'].$ref;
-  const item = JSON.parse(readFileSync(path.join(paths.release, ref), 'utf8'));
+  const item = contract.paths['/agreements'];
   expect(item.post.responses['201'].content).toHaveProperty([
     'application/hal+json',
   ]);
@@ -191,7 +188,9 @@ it('verifies exact artifacts without writes and diagnoses missing, changed and o
   const modified = statSync(file).mtimeMs;
   expect(await dispatch([...args, '--verify'], ctx)).toBe(0);
   expect(statSync(file).mtimeMs).toBe(modified);
-  writeFileSync(file, readFileSync(file, 'utf8').replace(/\n/g, '\r\n'));
+  const original = readFileSync(file, 'utf8');
+  const handEdit = original.replace(/\n/g, '\r\n');
+  writeFileSync(file, handEdit);
   const missing = '00-smoke/flow-001/folder.bru';
   rmSync(path.join(out, missing));
   mkdirSync(path.join(out, 'old'));
@@ -200,6 +199,10 @@ it('verifies exact artifacts without writes and diagnoses missing, changed and o
   expect(errors.pop()).toMatch(
     /MODIFIED: .*openapi.json[\s\S]*MISSING: .*folder.bru[\s\S]*EXTRA: .*orphan.hurl/,
   );
+  expect(await dispatch(args, ctx)).toBe(1);
+  expect(errors.pop()).toContain('OPENAPI_BASELINE_MODIFIED');
+  expect(readFileSync(file, 'utf8')).toBe(handEdit);
+  writeFileSync(file, original);
   expect(await dispatch(args, ctx)).toBe(0);
   expect(await dispatch([...args, '--verify'], ctx)).toBe(0);
   rmSync(file);
@@ -259,6 +262,57 @@ it('verifies current default files one by one without repairing them or requesti
   } finally {
     fetch.mockRestore();
   }
+});
+
+it('restores missing delivery status only when the whole surviving release is reproduced exactly', async () => {
+  const errors: string[] = [];
+  const ctx = {
+    ...context(),
+    stderr: (message: string) => errors.push(message),
+  };
+  expect(await dispatch(['export'], ctx)).toBe(0);
+  const status = path.join(paths.release, 'delivery-status.json');
+  const entry = path.join(paths.release, 'openapi.json');
+  const topology = path.join(paths.release, 'topology.json');
+  const suite = path.join(paths.acceptance, 'evidence-acceptance.json');
+  const previousStatus = readFileSync(status);
+  const previousOpenApi = readFileSync(entry);
+  const previousTopology = readFileSync(topology);
+  const previousSuite = readFileSync(suite);
+  rmSync(status);
+  expect(await dispatch(['export', '--verify'], ctx)).toBe(1);
+  expect(errors.pop()).toContain(
+    'MISSING: .evidence/delivery/release/delivery-status.json',
+  );
+  expect(existsSync(status)).toBe(false);
+
+  const edited = JSON.parse(previousOpenApi.toString('utf8'));
+  edited.info.description = 'user-edited contract';
+  writeFileSync(entry, JSON.stringify(edited));
+  expect(await dispatch(['export'], ctx)).toBe(1);
+  expect(errors.pop()).toContain('DELIVERY_RELEASE_UNOWNED');
+  expect(JSON.parse(readFileSync(entry, 'utf8'))).toEqual(edited);
+  expect(existsSync(status)).toBe(false);
+  writeFileSync(entry, previousOpenApi);
+
+  const notes = path.join(paths.release, 'user-notes.md');
+  writeFileSync(notes, 'keep these notes');
+  expect(await dispatch(['export'], ctx)).toBe(1);
+  expect(readFileSync(notes, 'utf8')).toBe('keep these notes');
+  expect(existsSync(status)).toBe(false);
+  rmSync(notes);
+  rmSync(topology);
+  expect(await dispatch(['export'], ctx)).toBe(1);
+  expect(existsSync(topology)).toBe(false);
+  expect(existsSync(status)).toBe(false);
+  writeFileSync(topology, previousTopology);
+
+  expect(await dispatch(['export'], ctx)).toBe(0);
+  expect(readFileSync(status)).toEqual(previousStatus);
+  expect(readFileSync(entry)).toEqual(previousOpenApi);
+  expect(readFileSync(topology)).toEqual(previousTopology);
+  expect(readFileSync(suite)).toEqual(previousSuite);
+  expect(await dispatch(['export', '--verify'], ctx)).toBe(0);
 });
 
 it('requires regenerating legacy Bruno exports and removes their retired artifacts', async () => {
@@ -545,7 +599,7 @@ it('diffs read stories independently and detects stale exported bytes', async ()
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
 });
 
-it('reports retired release artifacts as EXTRA and removes them on regeneration', async () => {
+it('reports retired release artifacts as EXTRA and preserves unowned files', async () => {
   expect(await dispatch(['export'], context())).toBe(0);
   const retired = [
     'contexts/old/openapi.json',
@@ -568,10 +622,9 @@ it('reports retired release artifacts as EXTRA and removes them on regeneration'
     expect(errors.join('\n')).toContain(
       'EXTRA: ' + path.join('.evidence/delivery/release', file),
     );
-  expect(await dispatch(['export'], context())).toBe(0);
+  expect(await dispatch(['export'], context())).toBe(1);
   for (const file of retired)
-    expect(existsSync(path.join(paths.release, file))).toBe(false);
-  expect(await dispatch(['export', '--verify'], context())).toBe(0);
+    expect(readFileSync(path.join(paths.release, file), 'utf8')).toBe('{}');
 });
 
 it('always regenerates acceptance artifacts even when workflows are disabled', async () => {
@@ -650,6 +703,133 @@ it('syncs read sources idempotently and preserves authored bytes', async () => {
   expect(readFileSync(file, 'utf8')).toBe(bytes);
 });
 
+function expectUnpublishedReleaseLinks() {
+  const index = path.join(paths.acceptance, 'index');
+  const manifest = JSON.parse(
+    readFileSync(path.join(index, 'manifest.json'), 'utf8'),
+  );
+  expect(manifest.paths).not.toHaveProperty('openapiEntryFile');
+  expect(manifest.paths).not.toHaveProperty('topologyFile');
+  expect(manifest.paths).not.toHaveProperty('releaseDir');
+  expect(JSON.stringify(manifest)).not.toMatch(
+    /delivery\/release|topology\.json/,
+  );
+  const cards = path.join(index, 'slices');
+  expect(manifest.slices.length).toBeGreaterThan(0);
+  for (const file of readdirSync(cards)) {
+    const content = readFileSync(path.join(cards, file), 'utf8');
+    const { refs } = JSON.parse(content);
+    if (refs.topology) expect(refs.topology).not.toHaveProperty('file');
+    for (const operation of [refs.post, refs.get, refs.write].filter(Boolean))
+      expect(operation).toMatchObject({
+        operationId: expect.any(String),
+        pointer: expect.stringMatching(/^#\/paths\//),
+        operation: null,
+        schemas: [],
+      });
+    expect(content).not.toContain('.evidence/delivery/release/');
+  }
+  expect(
+    readFileSync(path.join(paths.evidence, 'INDEX.md'), 'utf8'),
+  ).not.toContain('.evidence/delivery/release/');
+}
+
+it.each(['missing', 'stale'] as const)(
+  'keeps tests-only links honest when a single-document release is %s',
+  async (state) => {
+    const run = (...args: string[]) => dispatch(args, context());
+    const entry = path.join(paths.release, 'openapi.json');
+    const status = path.join(paths.release, 'delivery-status.json');
+    let previous: Buffer | undefined;
+    let recorded: Buffer | undefined;
+    let fullIndex: Buffer | undefined;
+    const index = path.join(paths.evidence, 'INDEX.md');
+    if (state === 'stale') {
+      expect(await run('export')).toBe(0);
+      previous = readFileSync(entry);
+      recorded = readFileSync(status);
+      fullIndex = readFileSync(index);
+      const { document } = await readModelDirectory(paths.model);
+      document.manifest.name += ' (revised)';
+      await writeModelDirectory(paths.model, document);
+    }
+    expect(await run('export', '--tests')).toBe(0);
+    expectUnpublishedReleaseLinks();
+    expect(await run('export', '--tests', '--verify')).toBe(0);
+    if (previous && recorded && fullIndex) {
+      expect(readFileSync(entry)).toEqual(previous);
+      expect(readFileSync(status)).toEqual(recorded);
+      const partialIndex = readFileSync(index);
+      writeFileSync(index, fullIndex);
+      expect(await run('export', '--tests', '--verify')).toBe(1);
+      expect(readFileSync(index)).toEqual(fullIndex);
+      writeFileSync(index, partialIndex);
+    } else {
+      expect(existsSync(paths.release)).toBe(false);
+    }
+  },
+);
+
+it('keeps current OpenAPI links when only the published topology was touched', async () => {
+  expect(await dispatch(['export'], context())).toBe(0);
+  const topology = path.join(paths.release, 'topology.json');
+  const handEdit = readFileSync(topology, 'utf8') + '\n';
+  writeFileSync(topology, handEdit);
+  expect(await dispatch(['export', '--tests'], context())).toBe(0);
+  const index = path.join(paths.acceptance, 'index');
+  const manifest = JSON.parse(
+    readFileSync(path.join(index, 'manifest.json'), 'utf8'),
+  );
+  expect(manifest.paths.openapiEntryFile).toBe(
+    '.evidence/delivery/release/openapi.json',
+  );
+  expect(manifest.paths).not.toHaveProperty('topologyFile');
+  const card = JSON.parse(
+    readFileSync(path.join(root, manifest.slices[0].file), 'utf8'),
+  );
+  expect((card.refs.post ?? card.refs.get).operation).toMatch(
+    /openapi\.json#\/paths\//,
+  );
+  expect(card.refs.topology).not.toHaveProperty('file');
+  expect(readFileSync(topology, 'utf8')).toBe(handEdit);
+  expect(await dispatch(['export', '--tests', '--verify'], context())).toBe(0);
+});
+
+it('blocks split releases and missing removal baselines while keeping tests-only export independent', async () => {
+  const errors: string[] = [];
+  const ctx = {
+    ...context(),
+    stderr: (message: string) => errors.push(message),
+  };
+  expect(await dispatch(['diff', '--review-removals'], ctx)).toBe(1);
+  expect(errors.pop()).toContain('OPENAPI_BASELINE_MISSING');
+
+  const entry = path.join(paths.release, 'openapi.json');
+  const unit = path.join(paths.release, 'paths/orders.json');
+  mkdirSync(path.dirname(unit), { recursive: true });
+  const legacy = JSON.stringify({
+    openapi: '3.1.0',
+    info: { title: 'Released', version: '1' },
+    paths: { '/orders': { $ref: './paths/orders.json' } },
+  });
+  writeFileSync(entry, legacy);
+  writeFileSync(unit, 'old release bytes');
+  for (const args of [
+    ['export', '--openapi'],
+    ['export', '--verify'],
+    ['diff', '--review-removals'],
+    ['export', '--confirm-removal', 'unreviewed'],
+  ]) {
+    expect(await dispatch(args, ctx)).toBe(1);
+    expect(errors.pop()).toContain('OPENAPI_SPLIT_OBSOLETE');
+  }
+  expect(await dispatch(['export', '--tests'], ctx)).toBe(0);
+  expect(await dispatch(['export', '--tests', '--verify'], ctx)).toBe(0);
+  expectUnpublishedReleaseLinks();
+  expect(readFileSync(entry, 'utf8')).toBe(legacy);
+  expect(readFileSync(unit, 'utf8')).toBe('old release bytes');
+});
+
 it('protects released order operations through deprecation and an acknowledged diff', async () => {
   const orders = fileURLToPath(
     new URL(
@@ -663,6 +843,14 @@ it('protects released order operations through deprecation and an acknowledged d
   expect(await run('export')).toBe(0);
   const published = path.join(paths.release, 'openapi.json');
   const previous = readFileSync(published, 'utf8');
+  const reports = ['story.md', 'journeys.md']
+    .map((file) => readFileSync(path.join(paths.stories, file), 'utf8'))
+    .join('\n');
+  const orderOperations = JSON.parse(previous).paths['/orders'];
+  expect(orderOperations.get.operationId).toBe('listContractOrder');
+  expect(reports).toContain(
+    `[\`${orderOperations.post.operationId}\`](../delivery/release/openapi.json#/paths/~1orders/post)`,
+  );
   document.readStories = [];
   await writeModelDirectory(paths.model, document);
   const errors: string[] = [];
@@ -675,10 +863,23 @@ it('protects released order operations through deprecation and an acknowledged d
     await run('export', '--deprecate-removed', '2099-01-01T00:00:00Z'),
   ).toBe(0);
   expect(await run('export', '--verify')).toBe(0);
+  expect(await run('export', '--tests', '--verify')).toBe(0);
+  const index = path.join(paths.acceptance, 'index/manifest.json');
+  const afterDeprecation = readFileSync(published);
+  const acceptanceIndex = readFileSync(index);
+  expect(await run('export', '--tests')).toBe(0);
+  expect(readFileSync(index)).toEqual(acceptanceIndex);
+  expect(readFileSync(published)).toEqual(afterDeprecation);
+  expect(await run('export', '--tests', '--verify')).toBe(0);
+  const status = path.join(paths.release, 'delivery-status.json');
+  const recordedStatus = readFileSync(status);
+  rmSync(status);
+  expect(await run('export')).toBe(1);
+  expect(existsSync(status)).toBe(false);
+  expect(readFileSync(published)).toEqual(afterDeprecation);
+  writeFileSync(status, recordedStatus);
   const collection = () =>
-    JSON.parse(
-      readFileSync(path.join(paths.release, 'paths/orders.json'), 'utf8'),
-    );
+    JSON.parse(readFileSync(published, 'utf8')).paths['/orders'];
   expect(collection().get).toMatchObject({
     deprecated: true,
     responses: {

@@ -4,8 +4,8 @@ import {
   buildProjection,
   diagnosticToJson,
   assertOpenApiContract,
-  bundleOpenApiContract,
-  readOpenApiContractFiles,
+  readOpenApiContract,
+  readPublishedOpenApi,
   loadModel,
 } from '@evidence/api';
 import {
@@ -15,8 +15,9 @@ import {
 import { OasdiffRunner, type OasdiffComparison } from './oasdiffRunner.js';
 import { resolveDiffTarget, type DiffTarget } from './resolveDiffTarget.js';
 import {
-  verifyContainedPath,
   configForModelDirectory,
+  entryAt,
+  verifyContainedPath,
 } from '@evidence/model-io';
 
 export interface CompareDiffTargetsOptions {
@@ -34,15 +35,20 @@ export type CompareDiffTargetsResult =
     };
 
 async function readContract(input: DiffTarget) {
-  const files = readOpenApiContractFiles(input.path, (file) =>
-    verifyContainedPath(
-      input.workspaceRoot ?? path.dirname(input.path),
-      file,
-      'file',
-    ),
-  );
-  await assertOpenApiContract(files);
-  return files;
+  const published = input.workspaceRoot
+    ? readPublishedOpenApi(input.workspaceRoot)
+    : undefined;
+  if (input.workspaceRoot && !published)
+    throw new Error(
+      `OPENAPI_BASELINE_MISSING: Missing OpenAPI file: ${input.path}`,
+    );
+  const { document } =
+    published ??
+    readOpenApiContract(input.path, (file) => {
+      if (entryAt(file)) verifyContainedPath(path.dirname(file), file, 'file');
+    });
+  await assertOpenApiContract(document);
+  return { document, modelId: published?.modelId };
 }
 
 /** Compare saved models or OpenAPI contracts without writing to either input. */
@@ -78,16 +84,12 @@ export const compareDiffTargets = bindDefaultProduct(
         readContract(beforeTarget),
         readContract(afterTarget),
       ]);
-      const runner = new OasdiffRunner();
-      // With mixed layouts, oasdiff would match an external filename against
-      // an inlined component name when comparing the same union member.
-      const mixedLayouts = base.length > 1 !== target.length > 1;
-      const diff = mixedLayouts
-        ? await runner.compare(
-            bundleOpenApiContract(base),
-            bundleOpenApiContract(target),
-          )
-        : await runner.compare(base, target);
+      if (base.modelId && target.modelId && base.modelId !== target.modelId)
+        throw new Error('API_MODEL_MISMATCH: 不能比较不同模型');
+      const diff = await new OasdiffRunner().compare(
+        base.document,
+        target.document,
+      );
       return { kind: 'compared', diff };
     }
 

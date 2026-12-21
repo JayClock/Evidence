@@ -1,20 +1,27 @@
 import path from 'node:path';
 import { assertAcceptanceDelivery } from '@evidence/acceptance';
 import {
-  readPublishedContract,
+  deliveryStatusFile,
+  openApiEntry,
+  publishedOpenApiPath,
+  readOpenApiContract,
+  readPublishedOpenApi,
   type DeliveryContract,
   type RemovalDecision,
 } from '@evidence/api';
 import {
   checkManagedFiles,
   checkWorkspacePath,
+  entryAt,
   readWorkspaceFile,
+  readWorkspaceJson,
   verifyDirectoryOutput,
   withStagedOutputs,
   type workspacePaths,
 } from '@evidence/model-io';
 import {
   digestBytes,
+  isRecord,
   prettyCanonicalJson,
   type DomainModelDocument,
 } from '@evidence/schema';
@@ -47,6 +54,7 @@ type Workspace = ReturnType<typeof workspacePaths>;
 type Files = Readonly<Record<string, string>>;
 type Rendered = Awaited<ReturnType<typeof renderDeliverables>>;
 const acceptanceDigests = 'evidence-output-digests.json';
+const topologyFile = 'topology.json';
 
 /** Record the complete tree, including index files that cannot be rebuilt from the suite alone. */
 const withAcceptanceDigests = bindDefaultProduct(
@@ -82,8 +90,16 @@ interface PlanOptions extends ResolveEffectiveConfigOptions {
   renderWorkflows?: typeof renderGithubWorkflows;
 }
 
+interface ReferencedRelease {
+  modelId: string;
+  digests: Files;
+}
+
 export interface WorkspaceDeliverablesPlan {
   releaseFiles?: Files;
+  releaseBaselineDigest?: string;
+  referencedRelease?: ReferencedRelease;
+  restoreReleaseStatusOnly?: boolean;
   storyFiles?: Files;
   acceptanceFiles?: Files;
   workflows?: Files;
@@ -103,6 +119,58 @@ export interface WorkspaceDeliverablesPlan {
     | 'ruleCounterexampleFlowCount'
     | 'derivedFlowCount'
   >;
+}
+
+function releaseBaseline(
+  { root, release }: Workspace,
+  modelId: string,
+  verify: boolean,
+  removal: RemovalDecision | undefined,
+) {
+  const entry = publishedOpenApiPath(root);
+  if (!entry) return undefined;
+  const statusMissing = !entryAt(path.join(release, deliveryStatusFile));
+  if (removal || (!verify && !statusMissing)) {
+    const published = readPublishedOpenApi(root, modelId);
+    return published && { ...published, restoreStatusOnly: false };
+  }
+  const { bytes, document } = readOpenApiContract(entry, (file) =>
+    checkWorkspacePath(root, file, 'file'),
+  );
+  // Only read-only verification can use unowned bytes to reconstruct retired
+  // operations. Recovery must reproduce every surviving release file from source.
+  return {
+    bytes,
+    document: verify ? document : undefined,
+    restoreStatusOnly: !verify,
+  };
+}
+
+function partialRelease(workspace: Workspace, modelId: string) {
+  let contract: ReturnType<typeof readPublishedOpenApi>;
+  try {
+    contract = readPublishedOpenApi(workspace.root, modelId);
+  } catch {
+    // Tests-only can render from the model without a usable release.
+    return undefined;
+  }
+  if (!contract) return undefined;
+  let topology: Buffer | undefined;
+  try {
+    topology = readWorkspaceFile(
+      workspace.root,
+      path.join(workspace.release, topologyFile),
+    );
+  } catch {
+    // An unavailable topology does not invalidate the verified OpenAPI file.
+  }
+  const topologyDigest = topology && digestBytes(topology);
+  const topologyOwned = topologyDigest === contract.outputs[topologyFile];
+  return {
+    ...contract,
+    topology: topologyOwned ? topology : undefined,
+    topologyDigest: topologyOwned ? topologyDigest : undefined,
+  };
 }
 
 /** Render and preflight all selected outputs without writing anything. */
@@ -131,6 +199,17 @@ export async function planWorkspaceDeliverables(
         document.domainStories?.length
       ),
   });
+  const published = openapi
+    ? releaseBaseline(workspace, document.manifest.id, verify, options.removal)
+    : undefined;
+  if (options.removal && !published)
+    throw new Error(
+      'OPENAPI_BASELINE_MISSING: Removal review requires the published openapi.json. Rebuild it from the corresponding published model version.',
+    );
+  const existingRelease =
+    tests && !openapi
+      ? partialRelease(workspace, document.manifest.id)
+      : undefined;
   const rendered =
     openapi || tests
       ? await render(document, {
@@ -138,11 +217,10 @@ export async function planWorkspaceDeliverables(
           tests,
           effectiveConfig,
           rulePaths: options.rulePaths,
-          published: openapi
-            ? (readPublishedContract(workspace.root) as unknown as
-                | DeliveryContract
-                | undefined)
-            : undefined,
+          published: published?.document as unknown as
+            | DeliveryContract
+            | undefined,
+          existingRelease,
           removal: options.removal,
         })
       : undefined;
@@ -160,6 +238,21 @@ export async function planWorkspaceDeliverables(
   const plan: WorkspaceDeliverablesPlan = {
     storyFiles: rendered?.storyFiles,
     releaseFiles: openapi ? rendered?.releaseFiles : undefined,
+    releaseBaselineDigest: published && digestBytes(published.bytes),
+    referencedRelease:
+      existingRelease && rendered?.publishedTargets.openapi
+        ? {
+            modelId: existingRelease.modelId,
+            digests: {
+              [openApiEntry]: existingRelease.digest,
+              ...(rendered.publishedTargets.topology &&
+                existingRelease.topologyDigest !== undefined && {
+                  [topologyFile]: existingRelease.topologyDigest,
+                }),
+            },
+          }
+        : undefined,
+    restoreReleaseStatusOnly: published?.restoreStatusOnly,
     acceptanceFiles:
       tests && rendered
         ? withAcceptanceDigests(rendered.files)
@@ -180,7 +273,11 @@ export async function planWorkspaceDeliverables(
     workspaceIndex: rendered?.workspaceIndex,
     agentEntryBlock: agents ? rendered?.agentsEntryBlock : undefined,
     fullNavigation:
-      verify && openapi !== tests
+      verify &&
+      openapi !== tests &&
+      (openapi ||
+        (rendered?.publishedTargets.openapi &&
+          rendered.publishedTargets.topology))
         ? {
             workspaceIndex: renderWorkspaceIndex(
               !!document.domainStories?.length,
@@ -444,6 +541,25 @@ export async function commitWorkspaceDeliverables(
   checkOutputs(workspace, plan, true);
   const outputs = outputsOf(workspace, plan);
   const initial = outputs.map(inspectOutput);
+  if (plan.releaseFiles) {
+    const bytes = readWorkspaceFile(
+      root,
+      path.join(workspace.release, openApiEntry),
+    );
+    const current = bytes && digestBytes(bytes);
+    if (
+      current !== plan.releaseBaselineDigest &&
+      !bytes?.equals(Buffer.from(plan.releaseFiles[openApiEntry]!))
+    )
+      throw new Error(
+        'DELIVERY_OUTPUT_CHANGED: the published OpenAPI changed during planning',
+      );
+    checkReleaseOutput(
+      workspace,
+      plan.releaseFiles,
+      plan.restoreReleaseStatusOnly,
+    );
+  }
   const changed = outputs.flatMap((output, i) => {
     const { synchronized, missingFiles, staleFiles } = initial[i]!;
     if (synchronized) return [];
@@ -485,12 +601,108 @@ export async function commitWorkspaceDeliverables(
               `DELIVERY_OUTPUT_CHANGED: ${path.relative(root, file)} changed during staging`,
             );
         }
+        if (plan.referencedRelease)
+          checkReferencedRelease(workspace, plan.referencedRelease);
         if (changed.length || changedFiles.length) swap();
         return true;
       };
       return hooks.publish ? hooks.publish(commit) : commit();
     },
   );
+}
+
+/** Recheck the ownership and bytes of the release files linked by a partial export. */
+function checkReferencedRelease(
+  { root, release }: Workspace,
+  { modelId, digests }: ReferencedRelease,
+) {
+  const ownerChanged = `DELIVERY_OUTPUT_CHANGED: ${deliveryStatusFile} no longer confirms ownership of the referenced release`;
+  let status: unknown;
+  try {
+    status = readWorkspaceJson(root, path.join(release, deliveryStatusFile));
+  } catch (error) {
+    if (error instanceof SyntaxError)
+      throw new Error(ownerChanged, { cause: error });
+    throw error;
+  }
+  if (
+    !isRecord(status) ||
+    status.status !== 'synced' ||
+    status.modelId !== modelId ||
+    !isRecord(status.outputs)
+  )
+    throw new Error(ownerChanged);
+  for (const [file, digest] of Object.entries(digests)) {
+    const bytes = readWorkspaceFile(root, path.join(release, file));
+    if (!bytes || digestBytes(bytes) !== digest)
+      throw new Error(
+        `DELIVERY_OUTPUT_CHANGED: ${file} no longer matches the referenced release`,
+      );
+    if (status.outputs[file] !== digest) throw new Error(ownerChanged);
+  }
+}
+
+/** Refuse to swap out release files whose ownership or bytes cannot be verified. */
+function checkReleaseOutput(
+  workspace: Workspace,
+  nextFiles: Files,
+  restoreStatusOnly = false,
+) {
+  const directory = workspace.release;
+  if (!restoreStatusOnly && verifyDirectoryOutput(directory, {}).synchronized)
+    return;
+  const unowned =
+    'DELIVERY_RELEASE_UNOWNED: The release contains edited or unmanaged files. Preserve the existing release and rebuild it from its corresponding model version before replacing it.';
+  const bytes = readWorkspaceFile(
+    workspace.root,
+    path.join(directory, deliveryStatusFile),
+  );
+  if (restoreStatusOnly || !bytes) {
+    const { missingFiles, staleFiles, extraFiles } = verifyDirectoryOutput(
+      directory,
+      nextFiles,
+    );
+    if (
+      missingFiles.every((file) => file === deliveryStatusFile) &&
+      !staleFiles.length &&
+      !extraFiles.length
+    )
+      return;
+    throw new Error(unowned);
+  }
+  const previous: unknown = JSON.parse(bytes.toString('utf8'));
+  const next: unknown = JSON.parse(nextFiles[deliveryStatusFile]!);
+  const previousOutputs = isRecord(previous) ? previous.outputs : undefined;
+  if (
+    isRecord(previous) &&
+    isRecord(next) &&
+    previous.modelId === next.modelId &&
+    isRecord(previousOutputs) &&
+    isRecord(next.outputs) &&
+    Object.keys(previousOutputs).length === Object.keys(next.outputs).length &&
+    Object.keys(next.outputs).every((file) =>
+      Object.hasOwn(previousOutputs, file),
+    )
+  ) {
+    const outputs = Object.fromEntries(
+      Object.entries(previousOutputs).filter(
+        ([, digest]) =>
+          typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest),
+      ),
+    );
+    if (Object.keys(outputs).length === Object.keys(next.outputs).length) {
+      const diff = verifyDirectoryOutput(
+        directory,
+        {
+          ...outputs,
+          [deliveryStatusFile]: digestBytes(prettyCanonicalJson(previous)),
+        },
+        { encode: digestBytes },
+      );
+      if (!diff.extraFiles.length && !diff.staleFiles.length) return;
+    }
+  }
+  throw new Error(unowned);
 }
 
 /** Compare the previous tree to the digests published in the same directory swap. */

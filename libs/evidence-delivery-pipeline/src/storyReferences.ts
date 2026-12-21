@@ -2,11 +2,13 @@ import { posix } from 'node:path';
 import {
   bindStoryFlowsToRoutes,
   operationRelsOf,
-  splitOpenApiContract,
+  openApiEntry,
   type DeliveryBundle,
-  type SplitOpenApiContract,
 } from '@evidence/api';
-import type { BoundStoryStep } from '@evidence/api/delivery';
+import {
+  openApiOperationPointer,
+  type BoundStoryStep,
+} from '@evidence/api/delivery';
 import type { BusinessStoryProjection } from '@evidence/model-core';
 import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
 import { canonicalStepRef, type DomainModelDocument } from '@evidence/schema';
@@ -38,11 +40,9 @@ export function renderStoryReports(
   {
     compact,
     journeyId,
-    split = splitOpenApiContract(delivery.openapi),
   }: {
     compact?: boolean;
     journeyId?: string;
-    split?: SplitOpenApiContract;
   } = {},
 ) {
   const flows = bindStoryFlowsToRoutes(model, delivery.routes);
@@ -66,11 +66,13 @@ export function renderStoryReports(
         : '待绑定旅程提供方';
     }
     if (!route) return '未绑定已发布操作';
-    const file = split.pathFileByPath.get(route.path)!;
+    const pointer = openApiOperationPointer(route.path, route.method)
+      .replaceAll('(', '%28')
+      .replaceAll(')', '%29');
     const rel = [...(rels.get(route.id) ?? [])]
       .map((name) => `\`${name}\``)
       .join(' · ');
-    return `[\`${route.operationId}\`](${release}/${file}#/${route.method.toLowerCase()})${rel ? ' · ' + rel : ' · 直接调用'}`;
+    return `[\`${route.operationId}\`](${release}/${openApiEntry}${pointer})${rel ? ' · ' + rel : ' · 直接调用'}`;
   };
   for (const flow of flows) {
     const journey = journeys.get(flow.storyId);

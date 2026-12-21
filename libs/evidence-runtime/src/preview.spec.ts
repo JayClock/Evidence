@@ -1,7 +1,9 @@
+import { buildDelivery, deliveryStatusFile, openApiFile } from '@evidence/api';
 import { synthesizeReadStories } from '@evidence/api/delivery';
+import { digestBytes } from '@evidence/schema';
 import { describe, expect, it } from 'vitest';
 import path from 'node:path';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import {
   initializeWorkspace,
@@ -43,6 +45,69 @@ const exampleInput = async (name: string) => {
 };
 
 describe('runtime delivery preview', () => {
+  it('previews the draft with its disk comparison blocked by an obsolete published baseline', async () => {
+    const value = await input();
+    const rootPath = await mkdtemp(path.join(tmpdir(), 'preview-old-release-'));
+    try {
+      const workspace = await initializeWorkspace(rootPath, value.baseDocument);
+      await mkdir(workspace.release, { recursive: true });
+      const entry = path.join(workspace.release, 'openapi.json');
+      const prior = JSON.stringify({
+        openapi: '3.1.0',
+        info: { title: 'Published', version: '1' },
+        paths: { '/orders': { $ref: './paths/orders.json' } },
+      });
+      await writeFile(entry, prior);
+      value.document.manifest.name = 'Unsaved draft';
+      const preview = await analyze({ ...value, rootPath });
+      expect(preview.diff).toBeNull();
+      expect(preview.baseModelDigest).toBeNull();
+      expect(preview.changeLog).toContain('OPENAPI_SPLIT_OBSOLETE');
+      expect(preview.openapi.info.title).toBe('Unsaved draft');
+      expect(await readFile(entry, 'utf8')).toBe(prior);
+    } finally {
+      await rm(rootPath, { recursive: true, force: true });
+    }
+  });
+  it('blocks comparison to an overwritten single-document release and keeps the draft', async () => {
+    const value = await input();
+    const rootPath = await mkdtemp(
+      path.join(tmpdir(), 'preview-modified-release-'),
+    );
+    try {
+      const workspace = await initializeWorkspace(rootPath, value.baseDocument);
+      const published = buildDelivery(value.baseDocument);
+      const { path: file, content } = openApiFile(published.openapi);
+      await mkdir(workspace.release, { recursive: true });
+      await writeFile(
+        path.join(workspace.release, deliveryStatusFile),
+        JSON.stringify({
+          status: 'synced',
+          modelId: published.modelId,
+          outputs: { [file]: digestBytes(content) },
+        }),
+      );
+      const entry = path.join(workspace.release, file);
+      const overwritten = openApiFile({
+        ...published.openapi,
+        info: { ...published.openapi.info, title: 'Overwritten release' },
+      }).content;
+      await writeFile(entry, overwritten);
+      value.document.manifest.name = 'Unsaved draft';
+      const preview = await analyze({ ...value, rootPath });
+      expect(preview.diff).toBeNull();
+      expect(preview.issues).toContainEqual(
+        expect.objectContaining({
+          code: 'OPENAPI_BASELINE_BLOCKED',
+          message: expect.stringContaining('OPENAPI_BASELINE_MODIFIED'),
+        }),
+      );
+      expect(preview.openapi.info.title).toBe('Unsaved draft');
+      expect(await readFile(entry, 'utf8')).toBe(overwritten);
+    } finally {
+      await rm(rootPath, { recursive: true, force: true });
+    }
+  });
   it('previews unsaved edits without exposing a route writer', async () => {
     const value = await input();
     value.document.entities.find(

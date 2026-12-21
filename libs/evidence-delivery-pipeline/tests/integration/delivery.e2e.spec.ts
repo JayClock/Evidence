@@ -10,7 +10,11 @@ import {
   runAcceptanceSuite,
   readAcceptanceSuite,
 } from '@evidence/acceptance';
-import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '@evidence/api/delivery';
+import {
+  EVIDENCE_CURIE,
+  HAL_MEDIA_TYPE,
+  pointerTarget,
+} from '@evidence/api/delivery';
 import { createAcceptanceModel, EXAMPLE_AS_OF } from '@evidence/api/testing';
 import {
   initializeWorkspace,
@@ -64,16 +68,22 @@ it('links the HAL release and acceptance index and runs an exported smoke flow',
     const readJson = async (file: string) =>
       JSON.parse(await readFile(path.join(root, file), 'utf8'));
     const manifest = await readJson(indexPaths.manifestFile);
+    const openApi = readPublishedContract(root);
     expect(manifest.slices.length).toBeGreaterThan(0);
     for (const { file } of manifest.slices) {
       const { refs } = await readJson(file);
       for (const ref of [refs.post, refs.get].filter(Boolean)) {
-        const [operationFile, verb] = ref.operation.split('#/');
-        expect((await readJson(operationFile))[verb]).toHaveProperty(
+        const [operationFile, pointer] = ref.operation.split('#');
+        expect(operationFile).toBe(indexPaths.openapiEntryFile);
+        expect(pointerTarget(openApi, `#${pointer}`)).toHaveProperty(
           'operationId',
+          ref.operationId,
         );
-        for (const schema of ref.schemas)
-          expect(await readJson(schema)).toBeTruthy();
+        for (const schema of ref.schemas) {
+          const [schemaFile, schemaPointer] = schema.split('#');
+          expect(schemaFile).toBe(operationFile);
+          expect(pointerTarget(openApi, `#${schemaPointer}`)).toBeTruthy();
+        }
       }
     }
     server.listen(0, '127.0.0.1');
@@ -85,7 +95,7 @@ it('links the HAL release and acceptance index and runs an exported smoke flow',
       suitePath: workspace.acceptance,
       current: {
         suite: await readAcceptanceSuite(workspace.acceptance),
-        openApi: readPublishedContract(root),
+        openApi,
       },
       targetUrl: `http://127.0.0.1:${address.port}`,
       authProfiles: {

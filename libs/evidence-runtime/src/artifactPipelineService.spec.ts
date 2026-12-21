@@ -1,11 +1,4 @@
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  realpath,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -14,7 +7,6 @@ import {
   readModelRoot,
   writeWorkspaceConfig,
 } from '@evidence/model-io';
-import { buildDelivery } from '@evidence/api';
 import { renderDeliverables } from '@evidence/delivery-pipeline';
 import { createArtifactPipeline } from './artifactPipelineService.js';
 import { createLivePersistence } from './livePersistence.js';
@@ -40,12 +32,7 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
     'libs/evidence-model-core/tests/fixtures/models/shared-evidence-performance',
   );
   const workspace = await initializeWorkspace(root, document, {});
-  const release = buildDelivery(document);
-  await mkdir(workspace.release, { recursive: true });
-  await writeFile(
-    path.join(workspace.release, 'openapi.json'),
-    JSON.stringify(release.openapi),
-  );
+  await deliverWorkspace(root, { openapi: true, tests: false });
   const digest = (await workspaceFingerprint(root))!;
   const pipeline = createArtifactPipeline({
     fingerprint: workspaceFingerprint,
@@ -236,7 +223,7 @@ it('drops the outputs of a superseded pending plan even if it completes', async 
   );
 });
 
-it('syncs the split release and workflow defaults using the same settings as CLI exports', async () => {
+it('syncs the single-file release and workflow defaults using the same settings as CLI exports', async () => {
   const document = await fixture(
     'libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
   );
@@ -295,11 +282,12 @@ it('syncs the split release and workflow defaults using the same settings as CLI
     ),
   ).toMatchObject({ projection: { flows: expect.any(Array) } });
   expect(
-    await readFile(
-      path.join(workspace.release, 'components/schemas/HALLinks.json'),
-      'utf8',
+    JSON.parse(
+      await readFile(path.join(workspace.release, 'openapi.json'), 'utf8'),
     ),
-  ).toContain('object');
+  ).toMatchObject({
+    components: { schemas: { HALLinks: { type: 'object' } } },
+  });
   expect(await readFile(bruno, 'utf8')).toBe(previousBruno);
   const gate = path.join(workspace.workflows, 'evidence-contract-gate.yml');
   const workflow = await readFile(gate, 'utf8');
