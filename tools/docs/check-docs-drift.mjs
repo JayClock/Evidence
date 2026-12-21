@@ -728,6 +728,7 @@ function walkMarkdownFiles(rootDir, relSubDir, { recursive = true } = {}) {
   if (!existsSync(startAbs)) return results;
 
   function visit(absDir, relBase) {
+    // A directory read failure must block validation of the workspace.
     for (const entry of readdirSync(absDir, { withFileTypes: true })) {
       if (SKIP_WALK_DIRS.has(entry.name)) continue;
       const rel = relBase ? path.posix.join(relBase, entry.name) : entry.name;
@@ -777,9 +778,7 @@ function collectRepoMarkdownPaths(rootDir) {
     'templates',
     '.github',
   ]) {
-    for (const rel of walkMarkdownFiles(rootDir, dir, { recursive: true })) {
-      paths.add(rel);
-    }
+    for (const rel of walkMarkdownFiles(rootDir, dir)) paths.add(rel);
   }
 
   return [...paths].sort();

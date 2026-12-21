@@ -1,6 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { diffDomainModels } from '@evidence/model-core';
 import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
+import {
+  flowReviewPreview,
   liveDeliveryPreview,
   reviewRoute,
 } from '@evidence/desktop-testing/liveDelivery';
@@ -47,6 +53,53 @@ it('shows native contract findings and model navigation', () => {
   );
   expect(onFocusEntity).toHaveBeenCalledWith(
     '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+  );
+});
+
+it('locates the changed step without marking a reordered JSON object as an edit', () => {
+  const base = createProcurementModel();
+  const story = createPaymentStory();
+  story.steps[0]!.values = { quantity: 2, reference: 'A' };
+  base.stories.push(story);
+  const target = structuredClone(base);
+  const targetStory = target.stories[0]!;
+  targetStory.steps[0]!.values = { reference: 'A', quantity: 2 };
+  targetStory.steps[1]!.activity = '重开';
+
+  const value = analysis();
+  const projected = flowReviewPreview().storyFlows[0]!;
+  value.storyFlows = [
+    {
+      ...projected,
+      storyId: story.id,
+      title: story.title,
+      steps: story.steps.slice(0, 2).map((step, index) => ({
+        ...projected.steps[index]!,
+        storyId: story.id,
+        stepId: step.id,
+        ref: `${story.id}#${step.id}`,
+        workObjectLabel: step.activity,
+      })),
+    },
+  ];
+  const onLocateStory = vi.fn();
+  render(
+    <IncrementalDiffPanel
+      analysis={value}
+      modelDiff={diffDomainModels(base, target)}
+      stale={false}
+      onLocateStory={onLocateStory}
+    />,
+  );
+  expect(screen.getByText('模型变化 1')).toBeVisible();
+  expect(screen.getByText('契约变化 1')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: /正常付款/ }));
+  expect(screen.queryByRole('button', { name: /定位到第 1 步/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /定位到第 2 步/ }));
+  expect(onLocateStory).toHaveBeenCalledWith(
+    'payment',
+    'payment#request',
+    undefined,
   );
 });
 

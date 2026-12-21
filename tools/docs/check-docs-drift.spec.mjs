@@ -1,6 +1,13 @@
-import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -905,7 +912,7 @@ test('extractVitePressSidebarLinks ignores search.options.locales and parses roo
   }
 });
 
-test('runDocsDriftCheck verifies a temporary workspace fixture end-to-end', async (t) => {
+function createDocsWorkspace(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'docs-drift-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -939,13 +946,105 @@ test('runDocsDriftCheck verifies a temporary workspace fixture end-to-end', asyn
     '---\ntitle: Concept\ndescription: Summary\ndocType: concept\n---\n',
   );
 
+  return root;
+}
+
+const fixtureOptions = { nxGraphFile: 'nx-graph.json' };
+
+test('runDocsDriftCheck verifies a temporary workspace fixture end-to-end', async (t) => {
+  const root = createDocsWorkspace(t);
   const host = path.join(root, 'apps/desktop/out/check/resources/cli-host');
   mkdirSync(host, { recursive: true });
   writeFileSync(path.join(host, 'README.md'), '# Bundled CLI');
-  const errors = await runDocsDriftCheck(root, {
-    nxGraphFile: 'nx-graph.json',
+  assert.deepEqual(await runDocsDriftCheck(root, fixtureOptions), []);
+
+  const hidden = path.join(root, 'apps/desktop/.untracked');
+  mkdirSync(hidden);
+  writeFileSync(path.join(hidden, 'stray.md'), '# Outside the allowlist');
+  writeFileSync(
+    path.join(root, 'apps/docs/concepts/a.md'),
+    '---\ntitle: [broken\n---\n',
+  );
+  const errors = await runDocsDriftCheck(root, fixtureOptions);
+  assert.ok(
+    errors.some((error) => error.includes('apps/desktop/.untracked/stray.md')),
+  );
+  assert.ok(
+    errors.some((error) => error.startsWith('apps/docs/concepts/a.md:')),
+  );
+});
+
+test('Markdown discovery ignores non-Markdown files in .md directories and finds nested hidden Markdown', async (t) => {
+  const root = createDocsWorkspace(t);
+  const guide = path.join(root, 'apps/docs/concepts/guide.md');
+  mkdirSync(guide);
+  writeFileSync(path.join(guide, 'example.json'), '{}');
+  writeFileSync(path.join(guide, 'example.MD'), '# Not a docs page');
+  assert.deepEqual(await runDocsDriftCheck(root, fixtureOptions), []);
+
+  writeFileSync(path.join(guide, '.hidden.md'), '# Missing frontmatter');
+  const errors = await runDocsDriftCheck(root, fixtureOptions);
+  assert.ok(
+    errors.some((error) =>
+      error.startsWith('apps/docs/concepts/guide.md/.hidden.md:'),
+    ),
+  );
+});
+
+test(
+  'Markdown discovery ignores file and directory symlinks inside the site',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const root = createDocsWorkspace(t);
+    const concepts = path.join(root, 'apps/docs/concepts');
+    const elsewhere = path.join(root, 'external');
+    mkdirSync(elsewhere);
+    writeFileSync(path.join(elsewhere, 'broken.md'), '# Missing frontmatter');
+    symlinkSync(
+      path.join(elsewhere, 'broken.md'),
+      path.join(concepts, 'linked.md'),
+    );
+    symlinkSync(elsewhere, path.join(concepts, 'linked-directory'));
+    symlinkSync(
+      path.join(elsewhere, 'missing.md'),
+      path.join(concepts, 'dangling.md'),
+    );
+    assert.deepEqual(await runDocsDriftCheck(root, fixtureOptions), []);
+  },
+);
+
+test(
+  'Markdown discovery rejects unreadable site and repository directories',
+  { skip: process.platform === 'win32' || process.getuid?.() === 0 },
+  async (t) => {
+    const root = createDocsWorkspace(t);
+    const directories = ['apps/docs/concepts/private', 'libs/private'];
+    for (const rel of directories) {
+      const dir = path.join(root, rel);
+      mkdirSync(dir);
+      writeFileSync(path.join(dir, 'broken.md'), '# Missing frontmatter');
+      chmodSync(dir, 0o000);
+      try {
+        await assert.rejects(runDocsDriftCheck(root, fixtureOptions), {
+          code: 'EACCES',
+          path: dir,
+        });
+      } finally {
+        chmodSync(dir, 0o700);
+        rmSync(dir, { recursive: true });
+      }
+    }
+  },
+);
+
+test('Markdown discovery rejects a file in place of a workspace directory', async (t) => {
+  const root = createDocsWorkspace(t);
+  const dir = path.join(root, 'templates');
+  writeFileSync(dir, 'Not a directory');
+  await assert.rejects(runDocsDriftCheck(root, fixtureOptions), {
+    code: 'ENOTDIR',
+    path: dir,
   });
-  assert.deepEqual(errors, []);
 });
 
 test('repository documentation passes all anti-drift checks with zero errors', async () => {

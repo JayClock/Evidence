@@ -106,20 +106,16 @@ export function sessionChanges(
       if ('title' in item && item.target) {
         const flow = flows.find((flow) => flow.storyId === item.id);
         if (flow) {
-          const base = item.base && 'steps' in item.base ? item.base.steps : [];
-          const target = 'steps' in item.target ? item.target.steps : [];
-          for (const step of target) {
-            const previous = base.find((entry) => entry.id === step.id);
-            if (JSON.stringify(previous) === JSON.stringify(step)) continue;
-            for (const binding of flow.steps.filter(
-              (s) => s.storyId === item.id && s.stepId === step.id,
-            )) {
-              locations.push({
-                flowId: item.id,
-                stepRef: binding.ref,
-                label:
-                  '第 ' + binding.sequence + ' 步 · ' + binding.workObjectLabel,
-              });
+          if (item.changedStepIds.length) {
+            const changed = new Set(item.changedStepIds);
+            for (const binding of flow.steps) {
+              if (binding.storyId === item.id && changed.has(binding.stepId)) {
+                locations.push({
+                  flowId: item.id,
+                  stepRef: binding.ref,
+                  label: `第 ${binding.sequence} 步 · ${binding.workObjectLabel}`,
+                });
+              }
             }
           }
           if (!locations.length)

@@ -81,6 +81,8 @@ export interface StoryDiff {
   title: string;
   changeType: DiffChangeType;
   fields: readonly string[];
+  /** Changed steps that still exist in the target story. */
+  changedStepIds: readonly string[];
   base?: StorySource;
   target?: StorySource;
 }
@@ -244,6 +246,14 @@ const STORY_FIELDS_BY_TYPE = {
   } satisfies Record<Exclude<keyof DomainJourneyAST, 'type' | 'id'>, true>),
 };
 
+const sameModelValue = (before: unknown, after: unknown): boolean =>
+  before === after ||
+  (before !== undefined &&
+    after !== undefined &&
+    // Equal JSON bytes already imply equal canonical JSON for model values.
+    (JSON.stringify(before) === JSON.stringify(after) ||
+      compactCanonicalJson(before) === compactCanonicalJson(after)));
+
 const changedFields = (
   base: object | undefined,
   target: object | undefined,
@@ -252,17 +262,9 @@ const changedFields = (
   if (base === undefined || target === undefined) return [];
   const previous = base as Readonly<Record<string, unknown>>;
   const next = target as Readonly<Record<string, unknown>>;
-  return fields.filter((field) => {
-    const before = previous[field];
-    const after = next[field];
-    if (before === after) return false;
-    if (before === undefined || after === undefined) return true;
-    // Equal JSON bytes already imply equal canonical JSON for model values.
-    return (
-      JSON.stringify(before) !== JSON.stringify(after) &&
-      compactCanonicalJson(before) !== compactCanonicalJson(after)
-    );
-  });
+  return fields.filter(
+    (field) => !sameModelValue(previous[field], next[field]),
+  );
 };
 
 const changeTypeOf = (
@@ -397,6 +399,35 @@ const storiesOf = (document: DomainModelDocument): StorySource[] => [
   ...(document.journeys ?? []),
 ];
 
+function changedStorySteps(
+  before: StorySource | undefined,
+  after: StorySource | undefined,
+  fields: readonly string[],
+): readonly string[] {
+  if (!after || !('steps' in after)) return [];
+  if (before?.type !== after.type) return after.steps.map(({ id }) => id);
+  if (!('steps' in before) || !fields.includes('steps')) return [];
+
+  const previous = new Map(before.steps.map((step) => [step.id, step]));
+  const targetIds = new Set(after.steps.map(({ id }) => id));
+  // Compare the order of surviving steps independently of insertions and removals.
+  const survivingOrder = before.steps.filter(({ id }) => targetIds.has(id));
+  const changed: string[] = [];
+  let position = 0;
+  for (const step of after.steps) {
+    const previousStep = previous.get(step.id);
+    if (!previousStep) {
+      changed.push(step.id);
+      continue;
+    }
+    const previousId = survivingOrder[position++]?.id;
+    if (previousId !== step.id || !sameModelValue(previousStep, step)) {
+      changed.push(step.id);
+    }
+  }
+  return changed;
+}
+
 const unionIds = (
   ...maps: readonly ReadonlyMap<string, unknown>[]
 ): string[] => {
@@ -510,6 +541,7 @@ export const diffDomainModels = (
         id,
         title: (after ?? before)!.title,
         fields,
+        changedStepIds: changedStorySteps(before, after, fields),
         changeType: changeTypeOf(before, after, fields),
         base: before,
         target: after,

@@ -28,10 +28,30 @@ describe('diffDomainModels', () => {
     target.stories[0]!.steps[0]!.activity = '复核';
     const { stories, summary } = diffDomainModels(base, target);
     expect(stories).toMatchObject([
-      { changeType: 'modified', fields: ['steps'] },
+      { changeType: 'modified', fields: ['steps'], changedStepIds: ['sign'] },
     ]);
     expect(summary.modifiedCount).toBe(1);
   });
+
+  it('returns target step identities for additions and order changes', () => {
+    const base = clone();
+    base.stories.push(createPaymentStory());
+    const [sign, request, confirm] = base.stories[0]!.steps;
+    const target = structuredClone(base);
+    const story = target.stories[0]!;
+
+    story.steps = [request!, sign!, confirm!];
+    expect(diffDomainModels(base, target).stories[0]?.changedStepIds).toEqual([
+      'request',
+      'sign',
+    ]);
+
+    story.steps = [sign!, { ...request!, id: 'amend' }, confirm!];
+    expect(diffDomainModels(base, target).stories[0]?.changedStepIds).toEqual([
+      'amend',
+    ]);
+  });
+
   it('reports no change for two copies of the same model', () => {
     const diff = diffDomainModels(clone(), clone());
 
