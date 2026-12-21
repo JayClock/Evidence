@@ -1236,7 +1236,8 @@ async function run() {
 }
 
 try {
-  await until(run(), 120000, 'packaged smoke');
+  // Motion checks also exercise both preferences and every viewport width.
+  await until(run(), motionOnly ? 180_000 : 120_000, 'packaged smoke');
 } catch (error) {
   if (lastCompleted) console.error('Last completed stage:', lastCompleted);
   throw error;
