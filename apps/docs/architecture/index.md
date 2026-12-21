@@ -36,7 +36,8 @@ Evidence 采用 **LikeC4 架构即代码（Architecture as Code）** 维护整�
 ## 1. Level 1 · 系统上下文（System Context）
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/index-zh.svg')" alt="Evidence L1 系统上下文" />
+  <img :src="withBase('/diagrams/c4/static/zh/index.png')" alt="Evidence L1 系统上下文" />
+  <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/zh/index.html#/view/index/')" target="_self">在 LikeC4 中查看系统上下文</a></div>
   <div class="ev-diagram-caption">L1 · 外部角色（建模师、后端/QA 工程师、CI 维护者）与外部系统（.evidence/ 工作区、LLM/ACP、待测服务、OTLP/Langfuse、oasdiff/Schemathesis）</div>
 </div>
 
@@ -47,7 +48,8 @@ Evidence 采用 **LikeC4 架构即代码（Architecture as Code）** 维护整�
 真正独立运行或承载持久化的 **C4 Container 只有 6 个**。共享 TypeScript 库与独立的 `evidence-evals` 评测框架在 L3 组件视图中展开，不在容器层把库画成进程。
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/containers-zh.svg')" alt="Evidence L2 运行时容器与存储" />
+  <img :src="withBase('/diagrams/c4/static/zh/containers.png')" alt="Evidence L2 运行时容器与存储" loading="lazy" />
+  <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/zh/index.html#/view/containers/')" target="_self">在 LikeC4 中查看运行时容器</a></div>
   <div class="ev-diagram-caption">L2 · Desktop Renderer、Desktop Main Host、Evidence CLI、Bilingual Docs Site、Agent Evaluation Harness 与本地缓存存储</div>
 </div>
 
@@ -73,7 +75,8 @@ Evidence 采用 **LikeC4 架构即代码（Architecture as Code）** 维护整�
 ### 4.1 建模、投影与黑盒验收主链路
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/core-pipeline-zh.svg')" alt="L3 核心流水线组件" />
+  <img :src="withBase('/diagrams/c4/static/zh/core-pipeline.png')" alt="L3 核心流水线组件" loading="lazy" />
+  <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/zh/index.html#/view/core-pipeline/')" target="_self">在 LikeC4 中查看核心流水线</a></div>
   <div class="ev-diagram-caption">L3A · 从 Schema 与建模，到 OpenAPI 投影、验收编译与工作区交付</div>
 </div>
 
@@ -82,14 +85,16 @@ CLI 将单次导出和持续同步交给 Runtime。Runtime 等待在途发布完
 ### 4.2 Agent、MCP 桥、原生传感器与离线评测
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/agent-mcp-zh.svg')" alt="L3 Agent、MCP、传感器与离线评测" />
+  <img :src="withBase('/diagrams/c4/static/zh/agent-mcp.png')" alt="L3 Agent、MCP、传感器与离线评测" loading="lazy" />
+  <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/zh/index.html#/view/agent-mcp/')" target="_self">在 LikeC4 中查看 Agent 与 MCP</a></div>
   <div class="ev-diagram-caption">L3B · desktop-native 将 MCP 请求交给对应窗口的 CLI 会话，evidence-runtime 负责模型写入、传感器检查与产物发布</div>
 </div>
 
 ### 4.3 桌面端工作台与 Typed IPC 边界
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/desktop-workbench-zh.svg')" alt="L3 桌面工作台与 Typed IPC 边界" />
+  <img :src="withBase('/diagrams/c4/static/zh/desktop-workbench.png')" alt="L3 桌面工作台与 Typed IPC 边界" loading="lazy" />
+  <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/zh/index.html#/view/desktop-workbench/')" target="_self">在 LikeC4 中查看桌面工作台</a></div>
   <div class="ev-diagram-caption">L3C · Electron Host / Renderer 通过 desktop-contracts 隔离文件系统与视图层，驱动 5 个独立 Feature 模块</div>
 </div>
 
@@ -97,7 +102,19 @@ CLI 将单次导出和持续同步交给 Runtime。Runtime 等待在途发布完
 
 ---
 
-## 5. 按核心流水线分模块阅读
+## 5. 运行时时序
+
+<div class="ev-diagram-card">
+  <img :src="withBase('/diagrams/c4/static/zh/flow-schema-to-acceptance.png')" alt="从加载和校验工作区模型，到发布 OpenAPI 并执行 HTTP 验收的时序" loading="lazy" />
+  <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/zh/index.html#/view/flow-schema-to-acceptance/')" target="_self">在 LikeC4 中查看从 Schema 到验收的时序</a></div>
+</div>
+
+<div class="ev-diagram-card">
+  <img :src="withBase('/diagrams/c4/static/zh/flow-desktop-mcp-write.png')" alt="桌面 MCP 写入转交所属 CLI 会话，保存模型并发布产物的时序" loading="lazy" />
+  <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/zh/index.html#/view/flow-desktop-mcp-write/')" target="_self">在 LikeC4 中查看桌面 MCP 写入时序</a></div>
+</div>
+
+## 6. 按核心流水线分模块阅读
 
 | 流水线阶段     | 对应文档                                                           | 核心包                                                                                                                 | 输入 → 输出                                                                                          |
 | :------------- | :----------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |

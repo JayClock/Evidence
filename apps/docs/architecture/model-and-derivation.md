@@ -50,7 +50,8 @@ import { withBase } from 'vitepress'
 ## 2. 受控变更与 UI / 外部事务双写入路径
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/flow-desktop-mcp-write-zh.svg')" alt="桌面端与 MCP 单一事务写通道" />
+  <img :src="withBase('/diagrams/c4/static/zh/flow-desktop-mcp-write.png')" alt="桌面端与 MCP 单一事务写通道" loading="lazy" />
+  <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/zh/index.html#/view/flow-desktop-mcp-write/')" target="_self">在 LikeC4 中查看桌面 MCP 写入时序</a></div>
   <div class="ev-diagram-caption">动态流 · 无论来自桌面 UI 还是内置 Pi / 外部 MCP 工具，所有模型变更都经类型化算子与宿主原子事务进入同一撤销栈</div>
 </div>
 

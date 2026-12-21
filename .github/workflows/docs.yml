@@ -25,6 +25,8 @@ on:
       - 'tsconfig*.json'
       - 'tools/eslint/**'
       - 'tools/architecture/**'
+      - 'tools/nx-plugin/**'
+      - 'tools/workspace-rules/project.json'
       - 'tools/docs/**'
       - 'tools/check-domain-naming*.mjs'
       - 'tools/check-fulfillment-actions.mjs'
@@ -52,6 +54,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm c4:check
+      - name: Install Chromium and CJK fonts for LikeC4 exports
+        run: |
+          pnpm exec playwright install --with-deps --only-shell chromium
+          sudo apt-get install -y fonts-noto-cjk
       - run: pnpm docs:check && pnpm docs:test
       - name: Test the example validators
         run: node --test tools/check-domain-naming.test.mjs tools/verify-fulfillment-examples.test.mjs
@@ -75,7 +81,7 @@ jobs:
         id: pages
         if: github.event_name == 'push'
         uses: actions/configure-pages@v5
-      - name: Build bilingual VitePress site and check internal links
+      - name: Build bilingual docs and verify official LikeC4 views and PNGs
         env:
           DOCS_BASE: ${{ github.event_name == 'push' && format('{0}/', steps.pages.outputs.base_path) || format('/{0}/', github.event.repository.name) }}
         run: pnpm docs:build

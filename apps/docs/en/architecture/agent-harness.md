@@ -46,7 +46,8 @@ Large language models are probabilistic. Stacking more natural-language instruct
 The guiding rule is simple: **determinism belongs to code and sensors, semantic inference belongs to the model, and final judgment belongs to humans (Human-in-the-Loop).**
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/agent-mcp-en.svg')" alt="L3 Agent, MCP, Sensors, and Offline Evals Architecture" />
+  <img :src="withBase('/diagrams/c4/static/en/agent-mcp.png')" alt="L3 Agent, MCP, Sensors, and Offline Evals Architecture" loading="lazy" />
+  <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/en/index.html#/view/agent-mcp/')" target="_self">Explore Agent and MCP in LikeC4</a></div>
   <div class="ev-diagram-caption">L3B · Built-in Pi and external ACP/MCP clients mutate models through the tool registry in evidence-mcp and host transactions guarded by native sensors and offline evals</div>
 </div>
 

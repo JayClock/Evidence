@@ -182,9 +182,9 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
 
 The authoritative system, container, and library dependency boundaries (all product projects under `apps/` and `libs/` and their Nx tags) live in the LikeC4 architecture model at [`docs/architecture/`](architecture/likec4.config.json) and the bilingual [Architecture Overview](../apps/docs/en/architecture/index.md).
 
-- Run `pnpm c4:check` to verify the C4 model, rendered bilingual SVGs, Nx graph/tag parity, and the external dependency inventory at Nx project roots.
+- Run `pnpm c4:check` to verify the C4 model, bilingual LikeC4 references, Nx graph/tag parity, and the external dependency inventory at Nx project roots.
 - Run `pnpm exec nx sync` after changing packages, dependency edges, the LikeC4 model or the JSON Schema contracts. Commit the generated changes together with their sources.
-- Run `npx likec4 start docs/architecture` to browse the interactive architecture views locally.
+- Run `pnpm c4:build /tmp/evidence-likec4` to build the official bilingual LikeC4 sites and PNG exports, or open the generated `en/` and `zh/` sites locally.
 
 ## Common commands
 

@@ -8,8 +8,11 @@
       "inputs": [
         "nxProjectGraph",
         "{workspaceRoot}/docs/architecture/**/*",
-        "{workspaceRoot}/apps/docs/public/diagrams/c4/*.svg",
-        "{workspaceRoot}/tools/architecture/*.mjs"
+        "{workspaceRoot}/apps/docs/architecture/*.md",
+        "{workspaceRoot}/apps/docs/en/architecture/*.md",
+        "{workspaceRoot}/README*.md",
+        "{workspaceRoot}/tools/architecture/*.mjs",
+        { "externalDependencies": ["likec4"] }
       ]
     },
     "docs-check": {

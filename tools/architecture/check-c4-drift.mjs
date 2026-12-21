@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import {
   existsSync,
   mkdtempSync,
@@ -17,13 +18,17 @@ const execute = promisify(execFile);
 export const ARCHITECTURE_DIR = 'docs/architecture';
 export const SNAPSHOT_PATH = `${ARCHITECTURE_DIR}/c4-snapshot.json`;
 export const I18N_ZH_PATH = `${ARCHITECTURE_DIR}/i18n.zh-CN.json`;
-export const DIAGRAMS_DIR = 'apps/docs/public/diagrams/c4';
+export const DIAGRAM_URL = '/diagrams/c4';
+export const LOCALES = ['en', 'zh'];
+export const likec4Version = createRequire(import.meta.url)(
+  'likec4/package.json',
+).version;
 
-export function sha256Bytes(bytes) {
+function sha256Bytes(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-/** Hash the model and the renderer so the offline check also spots tooling drift. */
+/** Hash the DSL, translations and generation inputs without recording render bytes. */
 export function computeSourceDigests(rootDir) {
   const archDir = path.join(rootDir, ARCHITECTURE_DIR);
   const entries = readdirSync(archDir, { withFileTypes: true })
@@ -43,7 +48,7 @@ export function computeSourceDigests(rootDir) {
     digests[name] = sha256Bytes(readFileSync(path.join(archDir, name)));
   }
   for (const file of [
-    'tools/architecture/render-c4-svg.mjs',
+    'tools/architecture/build-architecture.mjs',
     'tools/architecture/sync-architecture.mjs',
   ]) {
     digests[file] = sha256Bytes(readFileSync(path.join(rootDir, file)));
@@ -101,17 +106,21 @@ function parseTagMap(tags) {
 
 /**
  * Evaluate architectural drift between Nx project graph/tags, LikeC4 snapshot,
- * zh-CN localization coverage, and rendered bilingual SVGs.
+ * and zh-CN localization coverage.
  */
 export function evaluateArchitectureDrift({
   nxGraph,
   snapshot,
   sourceDigests,
-  svgDigests,
   i18nZh,
   externalDependencies = {},
 }) {
   const errors = [];
+  if (snapshot.likec4Version !== likec4Version) {
+    errors.push(
+      `LikeC4 version drift (${snapshot.likec4Version} -> ${likec4Version}). Run "pnpm exec nx sync".`,
+    );
+  }
   const expectedExternal = snapshot.externalDependencies ?? {};
   for (const project of new Set([
     ...Object.keys(expectedExternal),
@@ -138,42 +147,13 @@ export function evaluateArchitectureDrift({
     for (const file of actualSourceKeys) {
       if (sourceDigests[file] !== expectedSources[file]) {
         errors.push(
-          `LikeC4 source "${file}" was modified without regenerating snapshot/SVGs. Run "pnpm exec nx sync".`,
+          `LikeC4 source "${file}" was modified without synchronizing the snapshot. Run "pnpm exec nx sync".`,
         );
       }
     }
   }
 
-  // 2. Verify rendered bilingual SVGs match snapshot digests
-  const expectedSvgs = snapshot.svgDigests || {};
-  const actualSvgKeys = Object.keys(svgDigests).sort();
-  const expectedSvgKeys = Object.keys(expectedSvgs).sort();
-  if (JSON.stringify(actualSvgKeys) !== JSON.stringify(expectedSvgKeys)) {
-    errors.push(
-      `Rendered C4 SVG set mismatch (expected [${expectedSvgKeys.join(', ')}], found [${actualSvgKeys.join(', ')}]). Run "pnpm exec nx sync".`,
-    );
-  } else {
-    for (const svgName of actualSvgKeys) {
-      if (svgDigests[svgName] !== expectedSvgs[svgName]) {
-        errors.push(
-          `Rendered SVG "${svgName}" is out of sync with snapshot. Run "pnpm exec nx sync".`,
-        );
-      }
-    }
-  }
-
-  for (const viewId of snapshot.views || []) {
-    for (const suffix of ['zh', 'en']) {
-      const fileName = `${viewId}-${suffix}.svg`;
-      if (!svgDigests[fileName]) {
-        errors.push(
-          `Missing bilingual diagram "${fileName}" in ${DIAGRAMS_DIR}. Run "pnpm exec nx sync".`,
-        );
-      }
-    }
-  }
-
-  // 3. Verify zh-CN translation completeness when i18nZh is supplied
+  // 2. Verify zh-CN translation completeness.
   if (i18nZh) {
     for (const viewId of snapshot.views || []) {
       const entry = i18nZh.views?.[viewId];
@@ -191,16 +171,23 @@ export function evaluateArchitectureDrift({
         );
       }
     }
-    for (const label of snapshot.viewEdgeLabels || []) {
-      if (!i18nZh.edgeLabels?.[label]?.trim()) {
-        errors.push(
-          `Missing zh-CN edge label translation for "${label}" in ${I18N_ZH_PATH}.`,
-        );
+    for (const [group, labels, description] of [
+      ['edgeLabels', snapshot.viewEdgeLabels, 'edge label'],
+      ['notations', snapshot.notations, 'notation'],
+      ['technologies', snapshot.technologies, 'technology'],
+      ['project', ['title'], 'project'],
+    ]) {
+      for (const label of labels ?? []) {
+        if (!i18nZh[group]?.[label]?.trim()) {
+          errors.push(
+            `Missing zh-CN ${description} translation for "${label}" in ${I18N_ZH_PATH}.`,
+          );
+        }
       }
     }
   }
 
-  // 4. Verify Nx project coverage and tag parity
+  // 3. Verify Nx project coverage and tag parity
   const nodes = Object.fromEntries(productProjects(nxGraph));
   const dependencies = nxGraph.graph.dependencies;
   const nxProjectNames = Object.keys(nodes).sort();
@@ -251,7 +238,7 @@ export function evaluateArchitectureDrift({
     }
   }
 
-  // 5. Verify dependency edges between Nx projects match C4 model relations
+  // 4. Verify dependency edges between Nx projects match C4 model relations
   const actualEdges = new Set();
   for (const source of nxProjectNames) {
     for (const dep of dependencies[source] || []) {
@@ -306,23 +293,77 @@ export async function loadNxGraph(rootDir, graphFile) {
   }
 }
 
-export function readSvgDigests(rootDir) {
-  const dir = path.join(rootDir, DIAGRAMS_DIR);
-  if (!existsSync(dir)) return {};
-  const digests = {};
-  for (const entry of readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isFile() && e.name.endsWith('.svg'))
-    .sort((a, b) => a.name.localeCompare(b.name))) {
-    digests[entry.name] = sha256Bytes(readFileSync(path.join(dir, entry.name)));
+export function viewUrl(locale, view) {
+  return `${DIAGRAM_URL}/${locale}/index.html#/view/${view}/`;
+}
+
+export function imageUrl(locale, view) {
+  return `${DIAGRAM_URL}/static/${locale}/${view}.png`;
+}
+
+export function checkArchitectureReferences(rootDir, views) {
+  const errors = [];
+  const published = 'https://jayclock.github.io/Evidence';
+  for (const locale of LOCALES) {
+    const docsDir =
+      locale === 'en' ? 'apps/docs/en/architecture' : 'apps/docs/architecture';
+    const overview = readFileSync(
+      path.join(rootDir, docsDir, 'index.md'),
+      'utf8',
+    );
+    for (const view of views) {
+      if (
+        !overview.includes(viewUrl(locale, view)) ||
+        !overview.includes(imageUrl(locale, view))
+      ) {
+        errors.push(
+          `${docsDir}/index.md: missing ${locale} interactive link or PNG for "${view}".`,
+        );
+      }
+    }
+    for (const name of readdirSync(path.join(rootDir, docsDir)).filter((name) =>
+      name.endsWith('.md'),
+    )) {
+      const file = `${docsDir}/${name}`;
+      const text = readFileSync(path.join(rootDir, file), 'utf8');
+      const allowed = new Set(
+        views.flatMap((view) => [
+          viewUrl(locale, view),
+          imageUrl(locale, view),
+        ]),
+      );
+      for (const match of text.matchAll(/withBase\('([^']+)'\)/g)) {
+        const url = match[1];
+        if (url.startsWith(`${DIAGRAM_URL}/`) && !allowed.has(url)) {
+          errors.push(
+            `${file}: unknown or wrong-language LikeC4 URL "${url}".`,
+          );
+        }
+      }
+      for (const view of views) {
+        if (
+          text.includes(imageUrl(locale, view)) &&
+          !text.includes(viewUrl(locale, view))
+        ) {
+          errors.push(`${file}: missing interactive link for "${view}".`);
+        }
+      }
+    }
+    const readmeName = locale === 'en' ? 'README.en.md' : 'README.md';
+    const readme = readFileSync(path.join(rootDir, readmeName), 'utf8');
+    for (const url of [viewUrl(locale, 'index'), imageUrl(locale, 'index')]) {
+      if (!readme.includes(`${published}${url}`))
+        errors.push(`${readmeName}: missing LikeC4 URL "${url}".`);
+    }
   }
-  return digests;
+  return errors;
 }
 
 export async function runDriftCheck(rootDir, { nxGraphFile, graph } = {}) {
   const snapshotPath = path.join(rootDir, SNAPSHOT_PATH);
   if (!existsSync(snapshotPath)) {
     return [
-      `Missing ${SNAPSHOT_PATH}. Run "pnpm exec nx sync" to generate snapshot and C4 SVGs.`,
+      `Missing ${SNAPSHOT_PATH}. Run "pnpm exec nx sync" to generate the LikeC4 snapshot.`,
     ];
   }
   const i18nPath = path.join(rootDir, I18N_ZH_PATH);
@@ -334,12 +375,10 @@ export async function runDriftCheck(rootDir, { nxGraphFile, graph } = {}) {
   const i18nZh = JSON.parse(readFileSync(i18nPath, 'utf8'));
   const nxGraph = graph ?? (await loadNxGraph(rootDir, nxGraphFile));
   const sourceDigests = computeSourceDigests(rootDir);
-  const svgDigests = readSvgDigests(rootDir);
   return evaluateArchitectureDrift({
     nxGraph,
     snapshot,
     sourceDigests,
-    svgDigests,
     i18nZh,
     externalDependencies: collectExternalDependencies(rootDir, nxGraph),
   });
@@ -352,6 +391,12 @@ async function main() {
   const nxGraphFile = graphIdx >= 0 ? args[graphIdx + 1] : undefined;
 
   const errors = await runDriftCheck(rootDir, { nxGraphFile });
+  if (existsSync(path.join(rootDir, SNAPSHOT_PATH))) {
+    const { views } = JSON.parse(
+      readFileSync(path.join(rootDir, SNAPSHOT_PATH), 'utf8'),
+    );
+    errors.push(...checkArchitectureReferences(rootDir, views));
+  }
   if (errors.length > 0) {
     process.stderr.write(
       `FAIL: C4 architecture drift detected (${errors.length} issue${errors.length === 1 ? '' : 's'}):\n`,
@@ -366,14 +411,13 @@ async function main() {
   const snapshot = JSON.parse(
     readFileSync(path.join(rootDir, SNAPSHOT_PATH), 'utf8'),
   );
-  const svgCount = Object.keys(snapshot.svgDigests || {}).length;
   const projectCount = new Set(
     Object.values(snapshot.elements || {})
       .map((e) => e.metadata?.nxProject)
       .filter(Boolean),
   ).size;
   process.stdout.write(
-    `PASS: C4 model matches Nx graph (${projectCount} projects, ${(snapshot.views || []).length} views / ${svgCount} bilingual SVGs, 0 drift).\n`,
+    `PASS: C4 model, Nx graph and bilingual references match (${projectCount} projects, ${snapshot.views.length} views).\n`,
   );
 }
 

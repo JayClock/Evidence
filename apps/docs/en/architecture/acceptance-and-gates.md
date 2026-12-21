@@ -36,7 +36,8 @@ Three packages take a validated model and its projected contract from in-memory 
 ## 1. End-to-End Flow (Schema → Model → API → Acceptance)
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/flow-schema-to-acceptance-en.svg')" alt="Schema to Model to Acceptance Flow" />
+  <img :src="withBase('/diagrams/c4/static/en/flow-schema-to-acceptance.png')" alt="Schema to Model to Acceptance Flow" loading="lazy" />
+  <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/en/index.html#/view/flow-schema-to-acceptance/')" target="_self">Explore the schema-to-acceptance sequence in LikeC4</a></div>
   <div class="ev-diagram-caption">End-to-End Pipeline · From .evidence/model loading and validation, CEL oracle expectations, and OpenAPI 3.1 projection to black-box HTTP and contract checks</div>
 </div>
 

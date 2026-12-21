@@ -36,7 +36,8 @@ import { withBase } from 'vitepress'
 ## 1. 全链路数据流（Schema → Model → API → Acceptance）
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/flow-schema-to-acceptance-zh.svg')" alt="从 Schema 到模型再到黑盒验收数据流" />
+  <img :src="withBase('/diagrams/c4/static/zh/flow-schema-to-acceptance.png')" alt="从 Schema 到模型再到黑盒验收数据流" loading="lazy" />
+  <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/zh/index.html#/view/flow-schema-to-acceptance/')" target="_self">在 LikeC4 中查看从 Schema 到验收的时序</a></div>
   <div class="ev-diagram-caption">端到端数据流 · 从 .evidence/model 加载校验、CEL 派生预测、OpenAPI 3.1 投影到黑盒 HTTP 与契约测试执行</div>
 </div>
 

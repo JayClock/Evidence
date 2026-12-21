@@ -48,15 +48,15 @@ pnpm docs:dev           # 本地预览中英双语文档站
 
 请优先运行覆盖当前改动的窄范围测试（如 `pnpm nx test cli`），提交前按受影响范围运行对应门禁：
 
-| 命令                                                   | 验证范围                                 | 说明                                                       |
-| ------------------------------------------------------ | ---------------------------------------- | ---------------------------------------------------------- |
-| `pnpm check`                                           | 全工作区 `lint` + `typecheck`            | 修改任何 TS/TSX 文件后必跑                                 |
-| `pnpm test`                                            | 全工作区单元与集成测试                   | Nx 自动准备 `oasdiff`                                      |
-| `pnpm boundaries:drill`                                | 模块跨层边界与受禁导入校验               | 验证架构依赖边界未被破坏                                   |
-| `pnpm c4:check && pnpm c4:test`                        | LikeC4 模型、双语 SVG 与 Nx 依赖图一致性 | 新增/删除包或调整依赖后先运行 `pnpm exec nx sync` 刷新视图 |
-| `pnpm examples:verify`                                 | 7 个示例的模型、命名规范、动作与导出产物 | 修改 DSL、故事投影、API 投影或示例文档后必跑               |
-| `pnpm docs:build`                                      | VitePress 双语文档构建与内部死链检查     | 修改 `apps/docs/` 后必跑；`pnpm docs:preview` 可本地预览   |
-| `pnpm desktop:package && pnpm desktop:verify-packaged` | 打包后的桌面应用、ACP 与 MCP 冒烟验证    | 需图形显示环境；制作安装包前执行                           |
+| 命令                                                   | 验证范围                                                | 说明                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------- | ---------------------------------------------------------- |
+| `pnpm check`                                           | 全工作区 `lint` + `typecheck`                           | 修改任何 TS/TSX 文件后必跑                                 |
+| `pnpm test`                                            | 全工作区单元与集成测试                                  | Nx 自动准备 `oasdiff`                                      |
+| `pnpm boundaries:drill`                                | 模块跨层边界与受禁导入校验                              | 验证架构依赖边界未被破坏                                   |
+| `pnpm c4:check && pnpm c4:test`                        | LikeC4 模型、官方双语交互站、PNG 导出与 Nx 依赖图一致性 | 新增/删除包或调整依赖后先运行 `pnpm exec nx sync` 刷新视图 |
+| `pnpm examples:verify`                                 | 7 个示例的模型、命名规范、动作与导出产物                | 修改 DSL、故事投影、API 投影或示例文档后必跑               |
+| `pnpm docs:build`                                      | VitePress 双语文档构建与内部死链检查                    | 修改 `apps/docs/` 后必跑；`pnpm docs:preview` 可本地预览   |
+| `pnpm desktop:package && pnpm desktop:verify-packaged` | 打包后的桌面应用、ACP 与 MCP 冒烟验证                   | 需图形显示环境；制作安装包前执行                           |
 
 > [!TIP]
 > 桌面发版前可用 `pnpm release:desktop:dry-run` 预览下一个版本号、SemVer 标签（`vX.Y.Z`）及自动生成的变更条目。详见 [桌面发版指南](.agents/skills/desktop-release/SKILL.md)。

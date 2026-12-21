@@ -50,7 +50,8 @@ The three model packages share `layer:domain` and `platform:universal`. Dependen
 ## 2. Controlled Mutations & Local/External Transaction Paths
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/flow-desktop-mcp-write-en.svg')" alt="Desktop & MCP Single-Transaction Write" />
+  <img :src="withBase('/diagrams/c4/static/en/flow-desktop-mcp-write.png')" alt="Desktop & MCP Single-Transaction Write" loading="lazy" />
+  <div class="ev-diagram-caption"><a :href="withBase('/diagrams/c4/en/index.html#/view/flow-desktop-mcp-write/')" target="_self">Explore the desktop MCP write sequence in LikeC4</a></div>
   <div class="ev-diagram-caption">Dynamic Flow · Whether triggered from the UI or Pi/external MCP clients, model edits pass through guarded operators and atomic host transactions before replaying into the renderer's undo stack</div>
 </div>
 

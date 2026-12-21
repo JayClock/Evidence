@@ -48,15 +48,15 @@ Container boundaries, library rings, and dependency edges across all 32 Nx proje
 
 Run the narrowest targeted check during iteration (for example `pnpm nx test cli`), then run the relevant gate commands before opening a PR:
 
-| Command                                                | Scope                                                                   | Notes                                                                    |
-| ------------------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `pnpm check`                                           | Workspace-wide `lint` + `typecheck`                                     | Required for all TypeScript changes                                      |
-| `pnpm test`                                            | Workspace-wide unit & integration tests                                 | Nx provisions `oasdiff` automatically                                    |
-| `pnpm boundaries:drill`                                | Cross-layer dependency and forbidden-write checks                       | Verifies architectural boundaries hold                                   |
-| `pnpm c4:check && pnpm c4:test`                        | LikeC4 model, bilingual SVGs & Nx graph parity                          | Run `pnpm exec nx sync` after adding/removing packages or changing edges |
-| `pnpm examples:verify`                                 | All 7 example models, naming conventions, actions, and synced artifacts | Required when modifying DSL, projections, or examples                    |
-| `pnpm docs:build`                                      | Bilingual VitePress build and internal broken-link check                | Required when editing `apps/docs/`; preview via `pnpm docs:preview`      |
-| `pnpm desktop:package && pnpm desktop:verify-packaged` | Packaged desktop binary, ACP, and MCP smoke tests                       | Requires a display; run before building installers                       |
+| Command                                                | Scope                                                                             | Notes                                                                    |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `pnpm check`                                           | Workspace-wide `lint` + `typecheck`                                               | Required for all TypeScript changes                                      |
+| `pnpm test`                                            | Workspace-wide unit & integration tests                                           | Nx provisions `oasdiff` automatically                                    |
+| `pnpm boundaries:drill`                                | Cross-layer dependency and forbidden-write checks                                 | Verifies architectural boundaries hold                                   |
+| `pnpm c4:check && pnpm c4:test`                        | LikeC4 model, official bilingual interactive sites, PNG exports & Nx graph parity | Run `pnpm exec nx sync` after adding/removing packages or changing edges |
+| `pnpm examples:verify`                                 | All 7 example models, naming conventions, actions, and synced artifacts           | Required when modifying DSL, projections, or examples                    |
+| `pnpm docs:build`                                      | Bilingual VitePress build and internal broken-link check                          | Required when editing `apps/docs/`; preview via `pnpm docs:preview`      |
+| `pnpm desktop:package && pnpm desktop:verify-packaged` | Packaged desktop binary, ACP, and MCP smoke tests                                 | Requires a display; run before building installers                       |
 
 > [!TIP]
 > Preview the next desktop SemVer tag (`vX.Y.Z`) and release notes with `pnpm release:desktop:dry-run`. See [the desktop release workflow](.agents/skills/desktop-release/SKILL.md).

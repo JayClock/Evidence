@@ -1,6 +1,6 @@
 ---
 title: 'Living C4 & Anti-Drift Governance'
-description: 'How LikeC4 single-source modeling, deterministic bilingual SVG rendering (pnpm exec nx sync), and offline Nx graph parity checks (pnpm c4:check) prevent drift.'
+description: 'How LikeC4 single-source modeling, official bilingual interactive sites and PNG exports (pnpm docs:build), and offline Nx graph parity checks (pnpm c4:check) prevent drift.'
 docType: architecture
 nxProjects:
   - docs
@@ -16,12 +16,12 @@ covers:
 
 Hand-drawn architecture diagrams and prose specs silently rot during large refactors. Evidence treats architecture as code and enforces a **four-layer anti-drift system**, assigning each level of detail to the mechanism best suited to keep it honest:
 
-| Layer                         | Source of Truth                                                                             | Sync Trigger                                    | Automated Gate                                                                                                                       |
-| :---------------------------- | :------------------------------------------------------------------------------------------ | :---------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| **L1–L3 C4 Model & Diagrams** | `docs/architecture/*.c4` + `i18n.zh-CN.json` + `apps/docs/public/diagrams/c4/*-{zh,en}.svg` | Run `pnpm exec nx sync` on package/edge changes | `likec4 validate` checks DSL; **`pnpm c4:check` blocks CI on missing projects, tag drift, edge mismatches, or missing translations** |
-| **Examples & CLI Contracts**  | `examples/*` + `apps/docs/`                                                                 | Model, projection, or CLI edits                 | `docs.yml` verifies examples, runs reference-server acceptance, and builds the site; `ci.yml` does not repeat the example matrix     |
-| **4D Package Boundaries**     | `eslint.config.mjs` + `nx.tags`                                                             | Every PR                                        | `ci.yml` executes `pnpm boundaries:drill` and `nx lint`                                                                              |
-| **L4 Code Index**             | `openwiki/` (+ `.claims/` provenance)                                                       | After major refactors via `openwiki-update.yml` | `openwiki code --update` diffs commit history incrementally rather than duplicating file internals in user docs                      |
+| Layer                         | Source of Truth                                                | Sync Trigger                                                                 | Automated Gate                                                                                                                                                                                                            |
+| :---------------------------- | :------------------------------------------------------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **L1–L3 C4 Model & Diagrams** | `docs/architecture/*.c4` + `docs/architecture/i18n.zh-CN.json` | Run `pnpm exec nx sync` when the architecture or package dependencies change | `pnpm c4:check` detects project, tag, dependency, and translation drift. `pnpm docs:build` generates and verifies the official bilingual sites and PNGs in the ignored `apps/docs/.vitepress/dist/diagrams/c4/` directory |
+| **Examples & CLI Contracts**  | `examples/*` + `apps/docs/`                                    | Model, projection, or CLI edits                                              | `docs.yml` verifies examples, runs reference-server acceptance, and builds the site; `ci.yml` does not repeat the example matrix                                                                                          |
+| **4D Package Boundaries**     | `eslint.config.mjs` + `nx.tags`                                | Every PR                                                                     | `ci.yml` executes `pnpm boundaries:drill` and `nx lint`                                                                                                                                                                   |
+| **L4 Code Index**             | `openwiki/` (+ `.claims/` provenance)                          | After major refactors via `openwiki-update.yml`                              | `openwiki code --update` diffs commit history incrementally rather than duplicating file internals in user docs                                                                                                           |
 
 ---
 
@@ -42,14 +42,14 @@ npx likec4 start docs/architecture
 
 ---
 
-## 2. Deterministic Validation & SVG Generation (`pnpm exec nx sync`)
+## 2. Deterministic Validation, Official Interactive Sites & PNG Exports (`pnpm docs:build`)
 
-Nx invokes [the C4 sync generator](https://github.com/JayClock/Evidence/blob/main/tools/nx-plugin/sync-c4.mjs) alongside the TypeScript reference and JSON Schema generators. If the C4 artifacts are stale, it uses the pinned LikeC4 CLI to regenerate them without Playwright or a native `dot` binary:
+Nx keeps the LikeC4 model snapshot synchronized. The documentation build invokes the pinned official LikeC4 CLI and stores its output only in the ignored documentation build directory:
 
 1. Runs `likec4 validate --no-layout --max-warnings 0 --json` to enforce syntax, FQN resolution, and zero warnings;
 2. Runs `likec4 export json` using LikeC4's built-in Graphviz WASM layout engine;
-3. Renders deterministic bilingual dark-theme SVGs (`*-zh.svg` and `*-en.svg`) via [`render-c4-svg.mjs`](https://github.com/JayClock/Evidence/blob/main/tools/architecture/render-c4-svg.mjs) and [`i18n.zh-CN.json`](https://github.com/JayClock/Evidence/blob/main/docs/architecture/i18n.zh-CN.json) into `apps/docs/public/diagrams/c4/`;
-4. Checks the snapshot and SVGs against the merged Nx graph and stages the changes in the Nx tree. `pnpm exec nx sync:check` reports pending changes without writing them.
+3. `pnpm docs:build` builds hash-history interactive sites for `en/` and `zh/` using the official LikeC4 CLI.
+4. The same CLI exports every view to decodable dark-theme PNGs under `static/en/` and `static/zh/`. Playwright and CJK fonts are documentation-build tools only.
 
 ---
 
@@ -58,7 +58,7 @@ Nx invokes [the C4 sync generator](https://github.com/JayClock/Evidence/blob/mai
 [`tools/architecture/check-c4-drift.mjs`](https://github.com/JayClock/Evidence/blob/main/tools/architecture/check-c4-drift.mjs) runs offline inside both `ci.yml` and `docs.yml`, failing if any of five invariants break:
 
 1. **Source-to-Snapshot Parity**: `.c4`, `likec4.config.json`, or `i18n.zh-CN.json` files edited without running `pnpm exec nx sync`.
-2. **Bilingual SVG & Translation Parity**: Every view has matching `*-zh.svg` and `*-en.svg` files synced with `c4-snapshot.json`, and every view/element/edge label has a `zh-CN` entry.
+2. **Bilingual Model & Reference Parity**: Every view, element, relation, technology, and document language entry has a `zh-CN` translation. The docs build generates and validates official interactive and PNG output for every view.
 3. **Nx Project Coverage**: Any new `apps/*` or `libs/*` package missing from C4, or any removed package still referenced by `metadata.nxProject`.
 4. **4D Tag Parity**: Any `layer:*`, `platform:*`, `scope:*`, or `surface:*` tag mismatch between the merged Nx graph and LikeC4 `metadata`.
 5. **Bidirectional Edge Parity**: Any new or deleted dependency edge in `nx graph` not reflected in the LikeC4 model (aggregating `desktop-host` and `desktop-renderer` under `nxProject: "desktop"`).

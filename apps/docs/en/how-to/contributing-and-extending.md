@@ -44,7 +44,7 @@ pnpm exec nx sync:check
 pnpm exec nx sync
 ```
 
-> Whenever you add or remove an Nx package or change cross-package dependencies, update `docs/architecture/*.c4` and `i18n.zh-CN.json`, then run `pnpm exec nx sync` to regenerate bilingual SVGs and `c4-snapshot.json`.
+> Whenever you add or remove an Nx package or change cross-package dependencies, update `docs/architecture/*.c4` and `i18n.zh-CN.json`, then run `pnpm exec nx sync` to regenerate `c4-snapshot.json`; `pnpm docs:build` generates the official bilingual LikeC4 sites and PNGs.
 
 ## 2. Extending MCP Tools
 
@@ -92,7 +92,7 @@ Before opening a pull request, run the offline verification and anti-drift gates
 pnpm check
 pnpm boundaries:drill
 
-# 2. LikeC4 model, bilingual SVGs, and Nx graph parity
+# 2. LikeC4 model, official bilingual interactive sites, and static PNGs
 pnpm c4:check && pnpm c4:test
 
 # 3. Verify all 7 graded examples and byte-exact deliverables

@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vitepress dev",
-    "build": "vitepress build",
+    "dev": "node ../../tools/architecture/build-architecture.mjs public/diagrams/c4 && vitepress dev",
+    "build": "vitepress build && node ../../tools/architecture/build-architecture.mjs .vitepress/dist/diagrams/c4",
     "preview": "vitepress preview"
   },
   "devDependencies": {
@@ -26,7 +26,17 @@
           "{projectRoot}/**/*",
           "!{projectRoot}/.vitepress/cache/**/*",
           "!{projectRoot}/.vitepress/dist/**/*",
-          "{workspaceRoot}/docs/architecture/*.c4",
+          "{workspaceRoot}/docs/architecture/**/*",
+          "{workspaceRoot}/tools/architecture/*.mjs",
+          "{workspaceRoot}/README*.md",
+          {
+            "externalDependencies": [
+              "vitepress",
+              "likec4",
+              "playwright",
+              "vite"
+            ]
+          },
           {
             "env": "DOCS_BASE"
           }
@@ -35,7 +45,7 @@
           "{projectRoot}/.vitepress/dist"
         ],
         "options": {
-          "command": "vitepress build",
+          "command": "pnpm run build",
           "cwd": "apps/docs"
         }
       },

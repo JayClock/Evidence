@@ -1,7 +1,7 @@
 {
   "generators": {
     "c4-sync": {
-      "description": "Synchronize the LikeC4 snapshot and bilingual SVGs",
+      "description": "Synchronize the LikeC4 model snapshot",
       "implementation": "./sync-c4.mjs",
       "schema": "./schema.json"
     },

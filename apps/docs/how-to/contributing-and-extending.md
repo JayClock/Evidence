@@ -92,7 +92,7 @@ pnpm evals:regression
 pnpm check
 pnpm boundaries:drill
 
-# 2. LikeC4 架构模型、双语 SVG 与 Nx 依赖图一致性
+# 2. LikeC4 架构模型、官方双语交互站与 PNG 静态图
 pnpm c4:check && pnpm c4:test
 
 # 3. 7 个教学示例模型与导出契约逐字节核验
