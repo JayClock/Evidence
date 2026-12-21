@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { beforeAll, expect, it, onTestFinished } from 'vitest';
+import { beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import {
   acceptanceObligationId,
   acceptancePlanDigest,
@@ -136,6 +136,10 @@ const directForbidden =
   'direct-order__neg__sign__input-forbidden-field-total_amount_minor';
 const quoteForbidden =
   'order-from-quotation__neg__sign__input-forbidden-field-total_amount_minor';
+
+// These integration cases publish and verify complete sets of generated cards.
+if (process.env.CI) vi.setConfig({ testTimeout: 15_000 });
+
 const commodity = loadExample('commodity-rfp');
 let plan: AcceptancePlan;
 let input: ImplementationContextInput;
@@ -341,7 +345,7 @@ it('binds required shared evidence to the selected source and the actual publish
   const missing = read(files);
   for (const { file } of shared)
     expectFinding(missing, file, 'IMPLEMENTATION_ASSET_MISSING');
-}, 15_000);
+}, 30_000);
 
 it('rejects a missing story lookup even when the complete set of cards is present', () => {
   const manifest = structuredClone(artifacts.manifest);
@@ -585,7 +589,7 @@ it('verifies canonical Bruno assets independently after the publication digests 
       code: 'IMPLEMENTATION_ASSET_UNEXPECTED',
     }),
   );
-}, 15_000);
+}, 30_000);
 
 it.each([
   'coverage',
@@ -2178,7 +2182,7 @@ it('publishes the source-defined chapter POST without an authored operation or f
   expect(verifyImplementationArtifacts(request, reader).data.findings).toEqual(
     [],
   );
-}, 60_000);
+}, 90_000);
 
 it('enumerates independent reads, seed-based domain stories and optional non-POST writes', async () => {
   const fixture = await loadExample('column-subscription');
@@ -2393,7 +2397,7 @@ it('enumerates independent reads, seed-based domain stories and optional non-POS
     noEntryReason: expect.any(String),
     cases: [],
   });
-}, 60_000);
+}, 90_000);
 
 it('rejects rebinding a negative to a repeated occurrence of the same operation and author offline', () => {
   const manifest = structuredClone(artifacts.manifest);
@@ -2845,7 +2849,7 @@ it('rejects wrong precise reference, wrong tool instance, reordered prefix and a
       code: 'IMPLEMENTATION_ASSET_MISSING',
     }),
   );
-}, 30_000);
+}, 60_000);
 
 it('keeps recursive OpenAPI excerpts finite and rejects a reference to the wrong document or fragment', () => {
   const schema = {

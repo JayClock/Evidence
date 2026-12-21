@@ -3029,5 +3029,5 @@ describe('Editor modeling and patch review', () => {
       story.queryByRole('button', { name: '查看分支「退款请求」' }),
     ).toBeNull();
     expect(dock).toHaveTextContent(exceptionStory);
-  }, 15_000);
+  });
 });

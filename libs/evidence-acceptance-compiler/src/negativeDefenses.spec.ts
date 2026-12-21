@@ -106,7 +106,7 @@ it('preserves distinct occurrences for two calls to one route and the same autho
   );
   expect(prepaid.routeId).toBe(thirdParty.routeId);
   expect(prepaid.flowId).not.toBe(thirdParty.flowId);
-});
+}, 15_000);
 
 it('groups compiled rejections by their effective HTTP route', async () => {
   const { document } = await example();

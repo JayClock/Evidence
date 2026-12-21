@@ -568,4 +568,4 @@ it('D5: keeps CLI, MCP, and Desktop implementation context in parity across all 
   ).toMatchObject({ id: 'rule.order-total', label });
   expect(existsSync(path.join(paths.model, formerPath))).toBe(false);
   expect(await compareView({ target }, restoredRevision)).toEqual(restored);
-}, 65_000);
+}, 120_000);

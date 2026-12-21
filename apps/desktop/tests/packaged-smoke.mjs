@@ -950,11 +950,10 @@ async function run() {
         ).entity.id,
         context.id,
       );
-      assert(
-        Array.isArray(
-          (await callTool('inspect_story', { includeDrift: false })).stories,
-        ),
-      );
+      const readStories = async () =>
+        (await callTool('inspect_story', { includeDrift: false })).stories;
+      const initialStories = await readStories();
+      assert(Array.isArray(initialStories));
       assert.equal(
         (await callTool('run_sensors', { includeKeyDataDetails: true }))
           .keyDataAudit.producedBy,
@@ -1012,11 +1011,12 @@ async function run() {
           true,
           'Unexpectedly accepted values.' + field,
         );
-        assert(
-          rejected.content[0].text.includes(
-            'values.' + field + ': [story.value]',
-          ),
-          rejected.content[0].text,
+        // The app-server redacts validation details at the RPC boundary.
+        assert.match(rejected.content[0].text, /\bOPERATION_FAILED\b/);
+        assert.deepEqual(
+          await readStories(),
+          initialStories,
+          `Rejected values.${field} changed the saved stories`,
         );
       }
       checkpoint('procurement input rejections verified');

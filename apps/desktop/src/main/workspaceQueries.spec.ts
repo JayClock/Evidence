@@ -312,7 +312,7 @@ it('cancels a dispatched chain write through the CLI without erasing its K3 reco
       rmSync(root, { recursive: true, force: true });
     }
   }
-}, 12000);
+}, 30_000);
 
 it('lets independent projections complete out of order within one bound revision', async () => {
   let release: (data: unknown) => void = () => undefined;

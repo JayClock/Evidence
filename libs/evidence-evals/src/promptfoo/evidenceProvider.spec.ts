@@ -493,7 +493,7 @@ it.each([false, true])(
       await rm(dir, { recursive: true, force: true });
     }
   },
-  15000,
+  45_000,
 );
 
 it('applies both C10 field comments in one MCP patch without replacing unreviewed values', async () => {

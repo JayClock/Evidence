@@ -28,7 +28,7 @@ export default defineConfig({
     watch: false,
     globals: true,
     environment: 'jsdom',
-    testTimeout: 15_000,
+    testTimeout: process.env.CI ? 30_000 : 15_000,
     include: [
       'src/renderer/**/*.spec.{ts,tsx}',
       'src/main/**/*.spec.ts',

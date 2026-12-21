@@ -72,7 +72,7 @@ it('resolves both lab polling cases from the published manifest and their indivi
       },
     });
   }
-});
+}, 15_000);
 
 it.each([
   ['standard-test-report', 1],

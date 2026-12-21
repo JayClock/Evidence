@@ -120,11 +120,18 @@ try {
   runCli(project, 'export', '--verify', '--strict');
   assert.deepEqual(tree(project), manifest.source);
   const contract = join(project, '.evidence/delivery/release/openapi.json');
+  const original = readFileSync(contract, 'utf8');
   appendFileSync(contract, '\n');
   assert.match(
     run([cli, 'export', '--verify'], project, 1).stderr,
     /openapi\.json/,
   );
+  assert.match(
+    run([cli, 'export'], project, 1).stderr,
+    /OPENAPI_BASELINE_MODIFIED/,
+  );
+  assert.equal(readFileSync(contract, 'utf8'), original + '\n');
+  writeFileSync(contract, original);
   runCli(project, 'export');
   runCli(project, 'export', '--verify');
   assert.deepEqual(tree(project), manifest.source);
