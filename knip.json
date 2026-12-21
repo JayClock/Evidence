@@ -17,7 +17,7 @@
       ]
     },
     "apps/desktop": {
-      "entry": ["scripts/*.mjs"],
+      "entry": ["scripts/*.mjs", "tests/offline-documentation.mjs"],
       "project": [
         "src/**/*.{ts,tsx,css}!",
         "!src/**/*.spec.{ts,tsx}!",
@@ -31,9 +31,15 @@
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
     },
     "libs/evidence-acceptance": {
+      "entry": ["src/schemaArtifacts.ts!"],
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
     },
+    "libs/evidence-acceptance-compiler": {
+      "entry": ["src/schemaArtifacts.ts!"],
+      "project": ["src/**/*.{ts,tsx}!", "!src/**/*.{spec,test}.{ts,tsx}!"]
+    },
     "libs/evidence-delivery-pipeline": {
+      "ignore": ["scalar/scalar.js"],
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
     },
     "libs/evidence-api": {
@@ -50,6 +56,7 @@
       "project": ["src/**/*.{ts,tsx}!", "!src/**/*.spec.{ts,tsx}!"]
     },
     "libs/evidence-model-core": {
+      "entry": ["src/schemaArtifacts.ts!"],
       "project": [
         "src/**/*.ts!",
         "!src/**/*.spec.ts!",

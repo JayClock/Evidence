@@ -14,7 +14,6 @@ import type { FmCheckReport } from './fmCheckSchema.js';
  * them apart from `errors` so a consistent model can still carry advice.
  */
 export type ModelAdvisory = FmCheckReport['advisories'][number];
-export type ModelAdvisoryCode = ModelAdvisory['code'];
 
 /** Endings for roles such as 计价员 and 资格检查器. */
 const ANTHROPOMORPHIC_SUFFIXES: readonly string[] = [
