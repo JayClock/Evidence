@@ -1,0 +1,42 @@
+name: Roadmap item / 路线图跟踪项
+description: Track a product outcome across tasks and releases / 跟踪跨任务和版本的产品目标
+title: '[Roadmap] '
+labels: ['roadmap']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For an agreed roadmap direction. For a new idea, use [Feature Request](https://github.com/JayClock/Evidence/issues/new?template=feature_request.yml).
+        用于跟踪已有路线图方向。新想法请先提交[功能建议](https://github.com/JayClock/Evidence/issues/new?template=feature_request.yml)。
+  - type: textarea
+    id: outcome
+    attributes:
+      label: User scenario and goal / 用户场景与目标
+      description: Who is blocked and what should they be able to do? / 谁在哪一步受阻？完成后能做什么？
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and exclusions / 范围与边界
+      description: Identify existing capabilities, proposed changes and exclusions. / 说明现有基础、拟交付内容和范围外事项。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria / 验收标准
+      description: List observable outcomes as a checklist, including failure cases. / 用勾选清单列出可观察结果，包含失败场景。
+      placeholder: '- [ ] An outdated report cannot pass a new check. / 旧报告不能证明新检查已通过。'
+    validations:
+      required: true
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Open questions and decisions / 待决问题与决策
+      description: Record tradeoffs and links to examples or prior discussions. / 记录取舍和相关案例或讨论链接。
+  - type: markdown
+    attributes:
+      value: |
+        Maintainers add priority and area labels, link sub-issues and record the release before closing.
+        维护者补充优先级与领域标签，关联子任务，关闭前附上发布记录。

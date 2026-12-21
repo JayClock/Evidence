@@ -1,0 +1,32 @@
+name: Implementation task / 研发子任务
+description: Define one verifiable part of a roadmap item / 拆出可独立验证的研发任务
+title: '[Task] '
+labels: ['enhancement']
+body:
+  - type: input
+    id: parent
+    attributes:
+      label: Parent tracking issue / 父跟踪 Issue
+      description: After filing, link this task from the parent using Add existing issue. / 创建后在父项通过 Add existing issue 建立子任务关系。
+      placeholder: '#123'
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Expected change / 预期改动
+      description: Which parent criterion will this task satisfy? What stays out of scope? / 本任务满足父项的哪条验收标准？哪些内容不在本次范围内？
+    validations:
+      required: true
+  - type: textarea
+    id: prerequisites
+    attributes:
+      label: Prerequisites and blockers / 前置条件与阻塞项
+      description: Link dependencies, decisions and example workspaces. / 关联依赖任务、决策和示例工作区。
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification steps and expected results / 验证步骤与预期结果
+      description: Include a command or user flow and an observable result. / 给出命令或操作路径，说明如何判定通过。
+    validations:
+      required: true

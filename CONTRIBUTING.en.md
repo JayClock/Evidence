@@ -4,6 +4,14 @@
 
 Contributions to code, documentation, runnable examples, and modeling evaluations are welcome. If you only want to explore an existing workspace, start with the [5-Minute Quickstart](https://jayclock.github.io/Evidence/en/guide/quickstart).
 
+## From issue to pull request
+
+1. Search the [roadmap](ROADMAP.md#current-capabilities--upcoming-directions) and [tracking issues](https://github.com/JayClock/Evidence/issues?q=is%3Aissue+label%3Aroadmap). Add a reproducible scenario and expected outcome to the relevant issue. Use a [feature request](https://github.com/JayClock/Evidence/issues/new?template=feature_request.yml) for a new need and follow the [security policy](SECURITY.md) for private reports.
+2. Maintainers use the [roadmap template](.github/ISSUE_TEMPLATE/roadmap_item.yml) to describe a user outcome, scope, open questions and acceptance criteria. Apply `priority:P0` through `priority:P2` and the relevant `area:*` labels. Add the parent and its sub-issues to [Evidence Roadmap](https://github.com/users/JayClock/projects/2). Use Status for the current stage and assign a milestone once the release scope is known.
+3. Comment with your approach before picking up work. Use the [task template](.github/ISSUE_TEMPLATE/task.yml) for independently verifiable work. From the parent issue, choose **Add existing issue** to link it as a sub-issue. Record prerequisites and verification steps.
+4. For PRs targeting `main`, use `Closes #123` for a completed sub-issue and `Refs #100` for its parent, substituting the real numbers. Include commands, results and coverage gaps. Use `Refs` for partial work so the task stays open.
+5. Maintainers check the parent's acceptance criteria. After release, link the version and changelog, mark the item Shipped, close the parent and update both languages in the roadmap. If work pauses, explain why and what would allow it to resume.
+
 ---
 
 ## 1. Development Environment

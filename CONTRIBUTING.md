@@ -4,6 +4,14 @@
 
 欢迎参与 Evidence 的开发、文档完善、案例补充与模型评测。如果只是想体验现有模型或学习建模，请先阅读 [五分钟快速开始](https://jayclock.github.io/Evidence/guide/quickstart)。
 
+## 从 Issue 到 PR
+
+1. 在[产品路线图](ROADMAP.md)和[跟踪 Issue](https://github.com/JayClock/Evidence/issues?q=is%3Aissue+label%3Aroadmap)中查找已有方向。补充可复现的场景和预期结果。新需求用[功能建议](https://github.com/JayClock/Evidence/issues/new?template=feature_request.yml)提交，安全问题请按[安全策略](SECURITY.md)私下报告。
+2. 维护者用[路线图模板](.github/ISSUE_TEMPLATE/roadmap_item.yml)记录一个用户可感知的目标、范围、待决问题和验收标准。用 `priority:P0` 至 `priority:P2` 标明优先级，用 `area:*` 标明影响范围。将父项和子任务加入 [Evidence Roadmap](https://github.com/users/JayClock/projects/2)，用 Status 记录阶段，确认发布范围后再分配 Milestone。
+3. 认领前先在 Issue 留言说明方案。需要分工时，用[任务模板](.github/ISSUE_TEMPLATE/task.yml)拆出可单独验证的工作，在父 Issue 下通过 **Add existing issue** 建立子任务关系。记录前置条件和验证方法。
+4. 面向 `main` 的 PR 用 `Closes #123` 关闭已完成的子任务，用 `Refs #100` 引用父 Issue，替换为实际编号。附上验证命令、结果和未覆盖范围。单个 PR 只完成部分工作时，用 `Refs` 保留未完成的任务。
+5. 维护者核对父 Issue 的整体验收标准。发布后，附上版本和变更记录链接，将状态更新为 Shipped，关闭父 Issue 并同步中英文路线图。暂停时记录原因和恢复条件。
+
 ---
 
 ## 1. 搭建本地开发环境

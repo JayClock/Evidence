@@ -1,12 +1,16 @@
 ## Summary & Motivation / 改动摘要与动机
 
-<!-- Explain what changed, why it is needed, and link any related Issue (e.g. Closes #123). -->
-<!-- 说明改动内容、动机及关联 Issue。 -->
+<!-- Explain the change and why it matters. / 说明改动和动机。 -->
+
+## Related issues / 关联任务
+
+<!-- For a completed task targeting main, write Closes #123. Use Refs #100 for its roadmap parent or partial work. Replace the examples with actual numbers. -->
+<!-- 面向 main 的 PR 用 Closes #123 关闭已完成的子任务，用 Refs #100 引用路线图父项或未完成的任务。请替换为实际编号。 -->
 
 ## Verification / 验证记录
 
-<!-- List the exact commands executed after your final edit and their scope/results. -->
-<!-- 列出最后一次修改后实际执行的验证命令及结果。 -->
+<!-- Map results to the issue's acceptance criteria. Include commands run after the final edit and any gaps. -->
+<!-- 对照 Issue 验收标准，列出最后一次修改后的验证命令、结果和未覆盖范围。 -->
 
 ```sh
 # Examples:
