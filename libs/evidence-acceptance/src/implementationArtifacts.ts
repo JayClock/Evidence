@@ -31,12 +31,14 @@ import {
 import { digestOf } from '@evidence/model-core';
 import {
   indexImplementationOccurrences,
+  indexedImplementationOccurrence,
   matchesIndexedImplementationOccurrences,
 } from './implementationOccurrenceIndex.js';
 import {
   implementationManifestTarget,
   checkImplementationManifest,
   implementationManifestSchema,
+  implementationManifestVersion,
   implementationVerificationDigest,
   validateImplementationManifest,
   validatePublishedImplementationSlice,
@@ -104,15 +106,15 @@ export const implementationSliceProjector: Projector<
   descriptor: {
     kind: 'projector',
     id: 'implementation-slices',
-    implementationVersion: '1',
+    implementationVersion: '2',
     input: { kind: 'ImplementationContext', versions: ['1'] },
-    output: { kind: 'ImplementationContext', version: '1' },
+    output: { kind: 'ImplementationContext', version: '2' },
     capabilities: ['implementation.slice'],
     capabilityEvidence: [
       {
         capability: 'implementation.slice',
-        fixtureId: 'implementation-slices-v1',
-        fixtureVersion: '1',
+        fixtureId: 'implementation-slices-v2',
+        fixtureVersion: '2',
       },
     ],
     dependencies: [],
@@ -134,8 +136,8 @@ export const implementationSliceProjector: Projector<
       schemaVersion: 1,
       descriptor: {
         id: 'implementation-slices',
-        implementationVersion: '1',
-        output: { kind: 'ImplementationContext', version: '1' },
+        implementationVersion: '2',
+        output: { kind: 'ImplementationContext', version: '2' },
       },
       input: context.input,
       provenance: context.provenance,
@@ -361,16 +363,45 @@ function implementationSliceInventory({ data, source }: ImplementationSlice) {
     dependsOn: data.dependsOn,
     coverage: data.coverage.status,
     operations: data.operations.map(
-      ({ routeId, operationId, method, path, pointer, status }) => ({
+      ({
         routeId,
         operationId,
         method,
         path,
         pointer,
         status,
+        entityRef,
+        purpose,
+        canonicalReadRouteId,
+        allowedRoles,
+      }) => ({
+        routeId,
+        operationId,
+        method,
+        path,
+        pointer,
+        status,
+        entityRef,
+        purpose,
+        ...(canonicalReadRouteId && { canonicalReadRouteId }),
+        allowedRoles,
       }),
     ),
   };
+}
+
+function requestDecisionInventory({
+  requestLifecycles,
+}: ImplementationSlice['data']) {
+  return requestLifecycles.map(({ requestRef, transitions }) => ({
+    requestRef,
+    transitions: transitions.map(({ to, event, ruleRef, operationIds }) => ({
+      to,
+      event,
+      ruleRef,
+      operationIds,
+    })),
+  }));
 }
 
 function matchesSliceInventory(
@@ -539,6 +570,7 @@ export function assembleImplementationArtifacts(
     });
     return {
       ...implementationSliceInventory(slice),
+      requestDecisions: requestDecisionInventory(data),
       bindingDigest: digestOf(card),
       verificationDigest: implementationVerificationDigest({
         card,
@@ -557,9 +589,10 @@ export function assembleImplementationArtifacts(
   const occurrenceIndex = indexImplementationOccurrences(context.slices, plan);
   const manifest = validateImplementationManifest({
     kind: 'ImplementationManifest',
-    schemaVersion: 1,
+    schemaVersion: implementationManifestVersion,
     source: plan.source,
     data: {
+      sliceVersion: context.sliceVersion,
       planDigest: context.planDigest,
       fileBase: 'implementation-root',
       modelSourceBase: 'model-root',
@@ -777,10 +810,17 @@ export function readPublishedImplementation(
     jsonFrom(reader.readImplementation('manifest.json'), 'manifest.json'),
   );
   const index = implementationManifestTarget(manifest, target);
-  const entry = manifest.data.slices[index]!;
+  const { slices, excludedOperations, occurrenceIndex } = manifest.data;
+  const entry = slices[index]!;
   const bytes = reader.readImplementation(entry.file);
+  const publishedOperations = slices.flatMap(({ operations }) => operations);
+  const commandsByEntity = Map.groupBy(
+    publishedOperations.filter(({ method }) => method === 'POST'),
+    ({ entityRef }) => entityRef,
+  );
   const card = validatePublishedImplementationSlice(
     jsonFrom(bytes, entry.file),
+    commandsByEntity,
   );
   if (implementationByteDigest(bytes!) !== entry.byteDigest)
     throw new Error(`IMPLEMENTATION_ASSET_BYTES: ${entry.file}`);
@@ -788,19 +828,106 @@ export function readPublishedImplementation(
   if (digestOf(bindings.bruno) !== entry.bindingDigest)
     throw new Error(`IMPLEMENTATION_ASSET_INVENTORY: ${entry.file}`);
   if (
+    card.schemaVersion !== manifest.data.sliceVersion ||
     source.modelId !== manifest.source.modelId ||
     !matchesSliceInventory(entry, card) ||
-    !matchesIndexedImplementationOccurrences(
-      manifest.data.occurrenceIndex,
-      index,
-      data,
-    ) ||
+    !matchesIndexedImplementationOccurrences(occurrenceIndex, index, data) ||
     implementationVerificationDigest({
       card: bindings.bruno,
       bytes: manifest.data.bruno.byteDigests,
     }) !== entry.verificationDigest
   )
     throw new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${entry.file}`);
+  const ruleIds = new Set(data.rules.map(({ id }) => id));
+  for (const { id, sliceKeys } of manifest.data.rules)
+    if (sliceKeys.includes(data.sliceKey) && !ruleIds.delete(id))
+      throw new Error(`IMPLEMENTATION_ASSET_RULES: ${entry.file}/${id}`);
+  if (ruleIds.size)
+    throw new Error(
+      `IMPLEMENTATION_ASSET_RULES: ${entry.file}/${ruleIds.values().next().value}`,
+    );
+  if (!equalJsonData(entry.requestDecisions, requestDecisionInventory(data)))
+    throw new Error(
+      `IMPLEMENTATION_ASSET_LIFECYCLE: ${entry.file} request decisions differ`,
+    );
+  const slicesByKey = new Map(slices.map((entry) => [entry.sliceKey, entry]));
+  const operationsByRoute = new Map(
+    publishedOperations.map((op) => [op.routeId, op]),
+  );
+  for (const {
+    targetSliceKey,
+    targetRouteId,
+    kind,
+    rel,
+    hrefTemplate,
+  } of data.navigation) {
+    const targets = targetSliceKey
+      ? slicesByKey.get(targetSliceKey)?.operations
+      : excludedOperations;
+    const target = targets?.find(({ routeId }) => routeId === targetRouteId);
+    if (
+      !target ||
+      (target.method === 'GET') !== (kind === 'link') ||
+      target.path !== hrefTemplate
+    )
+      throw new Error(`SLICE_NAVIGATION: ${rel} -> ${targetRouteId}`);
+  }
+  for (const { flowId, step } of data.cases) {
+    if (!step.asyncPoll) continue;
+    const pollRoute = operationsByRoute.get(
+      step.route.id,
+    )?.canonicalReadRouteId;
+    const poll =
+      pollRoute === undefined ? undefined : operationsByRoute.get(pollRoute);
+    if (
+      poll?.method !== 'GET' ||
+      (!step.asyncPoll.omitAuth &&
+        poll.allowedRoles.length &&
+        !poll.allowedRoles.includes(step.actingRoleRef))
+    )
+      throw new Error(
+        `SLICE_POLL: ${flowId}/${step.occurrenceId} polling operation or role`,
+      );
+    for (const { name, afterStepRef, readerRoleRef, omitAuth } of step.asyncPoll
+      .results) {
+      const row = indexedImplementationOccurrence(occurrenceIndex, {
+        flowId,
+        occurrenceId: afterStepRef,
+      });
+      const confirmation =
+        row && row[3] !== null ? slices[row[1]]?.operations[row[3]] : undefined;
+      const edge = data.navigation.find(
+        (link) =>
+          link.sourceRouteId === pollRoute &&
+          link.kind === 'link' &&
+          link.rel === 'ev:result' &&
+          link.name === name,
+      );
+      const target = edge && operationsByRoute.get(edge.targetRouteId);
+      const wrongWriteResult = data.navigation.some(
+        (link) =>
+          link.sourceRouteId === step.route.id &&
+          link.kind === 'link' &&
+          link.rel === 'ev:result' &&
+          link.name === name &&
+          link.targetRouteId !== target?.routeId,
+      );
+      if (
+        confirmation?.method !== 'POST' ||
+        confirmation.purpose !== 'confirm' ||
+        target?.method !== 'GET' ||
+        target.routeId !== confirmation.canonicalReadRouteId ||
+        target.entityRef !== confirmation.entityRef ||
+        wrongWriteResult ||
+        (!omitAuth &&
+          target.allowedRoles.length &&
+          !target.allowedRoles.includes(readerRoleRef))
+      )
+        throw new Error(
+          `SLICE_POLL: ${flowId}/${step.occurrenceId}/${name} result operation or role`,
+        );
+    }
+  }
   validateBrunoCardAgainstManifest(bindings.bruno, manifest.data, index);
   return { ...card, bindings: { bruno: resolveBrunoCard(bindings.bruno) } };
 }
@@ -845,7 +972,7 @@ function sharedImplementationEvidence(
       domainResourcesSchema,
       {
         kind: 'ImplementationDomainResources',
-        schemaVersion: 1,
+        schemaVersion: 2,
         source,
         data: {
           seeds: context.domainResources.seeds,
@@ -1169,7 +1296,14 @@ function verifyImplementationArtifactsCore(
       );
     for (const entry of inventory.data.slices) {
       const expected = expectedSlices.get(entry.sliceKey);
-      if (expected && !matchesSliceInventory(entry, expected))
+      if (
+        expected &&
+        (!matchesSliceInventory(entry, expected) ||
+          !equalJsonData(
+            entry.requestDecisions,
+            requestDecisionInventory(expected.data),
+          ))
+      )
         finding(
           'manifest.json',
           new Error(

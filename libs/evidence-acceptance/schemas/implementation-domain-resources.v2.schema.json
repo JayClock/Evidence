@@ -1,5 +1,5 @@
 {
-  "$id": "https://jayclock.dev/evidence/implementation-domain-resources/v1.schema.json",
+  "$id": "https://jayclock.dev/evidence/implementation-domain-resources/v2.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -9,7 +9,7 @@
     },
     "schemaVersion": {
       "type": "number",
-      "const": 1
+      "const": 2
     },
     "source": {
       "type": "object",
@@ -153,30 +153,87 @@
               "navigation": {
                 "type": "array",
                 "items": {
-                  "type": "object",
-                  "properties": {
-                    "sourceRouteId": {
-                      "$ref": "#/$defs/__schema0"
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "sourceRouteId": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "targetRouteId": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "targetSliceKey": {
+                          "$ref": "#/$defs/__schema6"
+                        },
+                        "rel": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "hrefTemplate": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "link"
+                        },
+                        "name": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "cardinality": {
+                          "type": "string",
+                          "enum": [
+                            "single",
+                            "many"
+                          ]
+                        },
+                        "templated": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "sourceRouteId",
+                        "targetRouteId",
+                        "rel",
+                        "hrefTemplate",
+                        "kind",
+                        "cardinality",
+                        "templated"
+                      ],
+                      "additionalProperties": false
                     },
-                    "targetRouteId": {
-                      "$ref": "#/$defs/__schema0"
-                    },
-                    "rel": {
-                      "$ref": "#/$defs/__schema0"
-                    },
-                    "hrefTemplate": {
-                      "$ref": "#/$defs/__schema0"
-                    },
-                    "targetSliceKey": {
-                      "$ref": "#/$defs/__schema4"
+                    {
+                      "type": "object",
+                      "properties": {
+                        "sourceRouteId": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "targetRouteId": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "targetSliceKey": {
+                          "$ref": "#/$defs/__schema6"
+                        },
+                        "rel": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "hrefTemplate": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "action"
+                        }
+                      },
+                      "required": [
+                        "sourceRouteId",
+                        "targetRouteId",
+                        "rel",
+                        "hrefTemplate",
+                        "kind"
+                      ],
+                      "additionalProperties": false
                     }
-                  },
-                  "required": [
-                    "sourceRouteId",
-                    "targetRouteId",
-                    "rel"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             },
@@ -273,6 +330,9 @@
         "occurrenceId"
       ],
       "additionalProperties": false
+    },
+    "__schema6": {
+      "$ref": "#/$defs/__schema4"
     }
   }
 }

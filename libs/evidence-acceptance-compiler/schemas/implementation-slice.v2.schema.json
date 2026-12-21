@@ -1,5 +1,5 @@
 {
-  "$id": "https://jayclock.dev/evidence/implementation-slice/v1.schema.json",
+  "$id": "https://jayclock.dev/evidence/implementation-slice/v2.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -9,7 +9,7 @@
     },
     "schemaVersion": {
       "type": "number",
-      "const": 1
+      "const": 2
     },
     "source": {
       "type": "object",
@@ -955,28 +955,171 @@
         "navigation": {
           "type": "array",
           "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "sourceRouteId": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "targetRouteId": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "targetSliceKey": {
+                    "$ref": "#/$defs/__schema34"
+                  },
+                  "rel": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "hrefTemplate": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "link"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "cardinality": {
+                    "type": "string",
+                    "enum": [
+                      "single",
+                      "many"
+                    ]
+                  },
+                  "templated": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "sourceRouteId",
+                  "targetRouteId",
+                  "rel",
+                  "hrefTemplate",
+                  "kind",
+                  "cardinality",
+                  "templated"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "sourceRouteId": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "targetRouteId": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "targetSliceKey": {
+                    "$ref": "#/$defs/__schema34"
+                  },
+                  "rel": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "hrefTemplate": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "action"
+                  }
+                },
+                "required": [
+                  "sourceRouteId",
+                  "targetRouteId",
+                  "rel",
+                  "hrefTemplate",
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "requestLifecycles": {
+          "type": "array",
+          "items": {
             "type": "object",
             "properties": {
-              "sourceRouteId": {
+              "requestRef": {
                 "$ref": "#/$defs/__schema0"
               },
-              "rel": {
-                "$ref": "#/$defs/__schema0"
+              "stateField": {
+                "type": "string",
+                "const": "requestState"
               },
-              "targetRouteId": {
-                "$ref": "#/$defs/__schema0"
+              "initialState": {
+                "type": "string",
+                "const": "open"
               },
-              "targetSliceKey": {
-                "$ref": "#/$defs/__schema2"
+              "terminalStates": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "const": "completed"
+                  },
+                  {
+                    "type": "string",
+                    "const": "breached"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
               },
-              "hrefTemplate": {
-                "$ref": "#/$defs/__schema0"
+              "transitions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "const": "open"
+                    },
+                    "to": {
+                      "type": "string",
+                      "enum": [
+                        "completed",
+                        "breached"
+                      ]
+                    },
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "before_write",
+                        "on_write",
+                        "before_emit",
+                        "on_emit",
+                        "on_deadline"
+                      ]
+                    },
+                    "ruleRef": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "operationIds": {
+                      "$ref": "#/$defs/__schema3"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "event",
+                    "ruleRef",
+                    "operationIds"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
-              "sourceRouteId",
-              "rel",
-              "targetRouteId"
+              "requestRef",
+              "stateField",
+              "initialState",
+              "terminalStates",
+              "transitions"
             ],
             "additionalProperties": false
           }
@@ -1055,6 +1198,7 @@
         "coverage",
         "rules",
         "navigation",
+        "requestLifecycles",
         "asyncSeams",
         "variationPoints",
         "skippedDerivations"
@@ -1241,6 +1385,34 @@
                 "$ref": "#/$defs/__schema7"
               }
             },
+            "ruleRefs": {
+              "type": "object",
+              "properties": {
+                "guards": {
+                  "$ref": "#/$defs/__schema3"
+                },
+                "derivations": {
+                  "$ref": "#/$defs/__schema3"
+                },
+                "invariants": {
+                  "$ref": "#/$defs/__schema3"
+                },
+                "completions": {
+                  "$ref": "#/$defs/__schema3"
+                },
+                "breaches": {
+                  "$ref": "#/$defs/__schema3"
+                }
+              },
+              "required": [
+                "guards",
+                "derivations",
+                "invariants",
+                "completions",
+                "breaches"
+              ],
+              "additionalProperties": false
+            },
             "contractRef": {
               "anyOf": [
                 {
@@ -1325,6 +1497,7 @@
             "outputFields",
             "forbiddenFields",
             "capabilities",
+            "ruleRefs",
             "contractRef",
             "requestRef",
             "confirmationRef",
@@ -1917,6 +2090,9 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
+    },
+    "__schema34": {
+      "$ref": "#/$defs/__schema2"
     }
   }
 }

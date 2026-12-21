@@ -376,6 +376,7 @@ it('rejects well-shaped lookup, address, dependency, coverage and digest mutatio
       ([id]) => data.occurrenceIndex.occurrenceIds[id] === direct.occurrenceId,
     )!;
   occurrenceRow[1] = data.slices.indexOf(other);
+  occurrenceRow[3] = 0;
   const directFlow = data.occurrenceIndex.flows.findIndex(
     ({ id }) => id === direct.flowId,
   );
@@ -1899,6 +1900,7 @@ it('keeps the lab-testing manifest compact and rejects a step indexed under the 
   const other = multiSlice.steps.find(([, slice]) => slice !== first![1])!;
   expect(second).toBeDefined();
   first![1] = other[1];
+  first![3] = other[3];
   expect(() =>
     readPublishedImplementation(
       memoryReader({
@@ -2444,17 +2446,17 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
     [
       generateImplementationSliceSchema(),
       slice,
-      '../../../evidence-acceptance-compiler/schemas/implementation-slice.v1.schema.json',
+      '../../../evidence-acceptance-compiler/schemas/implementation-slice.v2.schema.json',
     ],
     [
       generateImplementationManifestSchema(),
       manifest,
-      '../../schemas/implementation-manifest.v1.schema.json',
+      '../../schemas/implementation-manifest.v2.schema.json',
     ],
     [
       generatePublishedImplementationSliceSchema(),
       published,
-      '../../schemas/published-implementation-slice.v1.schema.json',
+      '../../schemas/published-implementation-slice.v2.schema.json',
     ],
     [
       generateBrunoToolBindingSchema(),
@@ -2469,7 +2471,7 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
     [
       generateImplementationDomainResourcesSchema(),
       JSON.parse(artifacts.files['domain-resources.json']!),
-      '../../schemas/implementation-domain-resources.v1.schema.json',
+      '../../schemas/implementation-domain-resources.v2.schema.json',
     ],
     [
       generateImplementationTriageSchema(),
@@ -2488,7 +2490,9 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
     }).compile(schema);
     const persisted = JSON.parse(prettyCanonicalJson(sample));
     expect(validate(persisted), JSON.stringify(validate.errors)).toBe(true);
-    expect(validate({ ...persisted, schemaVersion: 2 })).toBe(false);
+    expect(validate({ ...persisted, schemaVersion: 99 })).toBe(false);
+    if (persisted.schemaVersion === 2)
+      expect(validate({ ...persisted, schemaVersion: 1 })).toBe(false);
     if (persisted.kind === 'ImplementationManifest') {
       const { negativeSources: _negativeSources, ...occurrenceIndex } =
         persisted.data.occurrenceIndex;
@@ -2507,7 +2511,7 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
     ).toBe(false);
   }
   expect(() =>
-    validateImplementationSlice({ ...slice, schemaVersion: 2 }),
+    validateImplementationSlice({ ...slice, schemaVersion: 1 }),
   ).toThrow('SLICE_SHAPE');
   expect(() =>
     validateImplementationSlice({
@@ -2517,6 +2521,15 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
   ).toThrow('SLICE_SHAPE');
   expect(() =>
     validateImplementationManifest({ ...manifest, unexpected: 1 }),
+  ).toThrow('IMPLEMENTATION_MANIFEST_SHAPE');
+  expect(() =>
+    validateImplementationManifest({ ...manifest, schemaVersion: 1 }),
+  ).toThrow('IMPLEMENTATION_MANIFEST_SHAPE');
+  expect(() =>
+    validateImplementationManifest({
+      ...manifest,
+      data: { ...manifest.data, sliceVersion: 1 },
+    }),
   ).toThrow('IMPLEMENTATION_MANIFEST_SHAPE');
   const { negativeSources: _negativeSources, ...occurrenceIndex } =
     manifest.data.occurrenceIndex;
@@ -2754,6 +2767,52 @@ it('keeps a rule edit local and computes the same impact through live and publis
     current.slices.find(({ data }) => data.sliceKey === unrelated.data.sliceKey)
       ?.source.contentDigest,
   ).toBe(unrelated.source.contentDigest);
+});
+
+it('rejects incompatible impact inputs on either side of live and published comparisons', () => {
+  const { manifest } = artifacts;
+  const oldManifest = structuredClone(manifest);
+  Reflect.set(oldManifest, 'schemaVersion', 1);
+  Reflect.deleteProperty(oldManifest.data, 'sliceVersion');
+  oldManifest.data.slices[0]!.semanticDigest =
+    oldManifest.data.slices[1]!.semanticDigest;
+  const wrongSliceContract = structuredClone(manifest);
+  Reflect.set(wrongSliceContract.data, 'sliceVersion', 1);
+  const oldContext = { ...context, slices: [] };
+  Reflect.set(oldContext, 'sliceVersion', 1);
+  const mixedContext = {
+    ...context,
+    slices: [structuredClone(context.slices[0]!)],
+  };
+  Reflect.set(mixedContext.slices[0]!, 'schemaVersion', 1);
+  const alienManifest = {
+    ...manifest,
+    source: { ...manifest.source, modelId: 'unrelated-model' },
+  };
+  for (const current of [context, manifest]) {
+    for (const incompatible of [
+      oldManifest,
+      wrongSliceContract,
+      oldContext,
+      mixedContext,
+      alienManifest,
+    ]) {
+      expect(compareImplementationImpact(incompatible, current).status).toBe(
+        'unknown',
+      );
+      expect(compareImplementationImpact(current, incompatible).status).toBe(
+        'unknown',
+      );
+    }
+  }
+  expect(compareImplementationImpact(context, manifest)).toMatchObject({
+    status: 'comparable',
+    direct: [],
+  });
+  expect(compareImplementationImpact(manifest, context)).toMatchObject({
+    status: 'comparable',
+    direct: [],
+  });
 });
 
 it('tracks a request-only OpenAPI change without changing unrelated operational identity', () => {

@@ -1,6 +1,8 @@
 import {
   allowedCallerRoleRefs,
   excerptOpenApiOperation,
+  requestLifecycle,
+  transitionsByRequest,
   type DeliveryRoute,
   type EvidenceApiSnapshot,
 } from '@evidence/api/delivery';
@@ -39,6 +41,7 @@ import {
   implementationPrefixObligations,
   implementationSemanticDigest,
   implementationSliceKey,
+  implementationSliceVersion,
   validateImplementationSlice,
   type ImplementationCase,
   type ImplementationDerivedPrefix,
@@ -185,6 +188,7 @@ type SourceLocation = { file: string; pointer: string };
 type NamedSource = { id: string; source: SourceLocation };
 
 export interface ImplementationContext {
+  sliceVersion: typeof implementationSliceVersion;
   source: AcceptancePlanSource;
   planDigest: string;
   slices: ImplementationSlice[];
@@ -532,6 +536,7 @@ export function buildImplementationContext({
         cacheContract,
         idempotencyHeader,
         capabilities,
+        operation: ruleRefs,
         contractRef,
         requestRef,
         confirmationRef,
@@ -575,6 +580,7 @@ export function buildImplementationContext({
             cacheContract,
             idempotencyHeader,
             capabilities,
+            ruleRefs,
             contractRef,
             requestRef,
             confirmationRef,
@@ -598,6 +604,13 @@ export function buildImplementationContext({
     ({ sourceRouteId }) => sourceRouteId,
   );
   const sourceRoutes = new Map(routes.map((route) => [route.id, route]));
+  const transitions = transitionsByRequest(
+    Map.groupBy(routes, ({ entityRef }) => entityRef),
+  );
+  const commandsByEntity = Map.groupBy(
+    routes.filter(({ method }) => method === 'POST'),
+    ({ entityRef }) => entityRef,
+  );
   const skipped = Map.groupBy(
     plan.data.skippedDerivations ?? [],
     ({ sourceFlowId, sourceStepRef }) =>
@@ -628,7 +641,24 @@ export function buildImplementationContext({
     const visible = [...owned, ...reads.map((id) => sourceRoutes.get(id)!)];
     const visibleIds = new Set(visible.map(({ id }) => id));
     const entityRefs = unique(visible.map(({ entityRef }) => entityRef));
+    const requestLifecycles = unique(
+      visible.flatMap(({ requestRef, entityRef }) =>
+        requestRef === entityRef ? [entityRef] : [],
+      ),
+    ).map((requestRef) => ({
+      requestRef,
+      ...requestLifecycle,
+      transitions: (transitions.get(requestRef) ?? [])
+        .map(({ requestRef: _owner, ...change }) => ({
+          ...change,
+          operationIds: unique(change.operationIds),
+        }))
+        .sort((a, b) => compareText(a.ruleRef, b.ruleRef)),
+    }));
     const rules = unique([
+      ...requestLifecycles.flatMap(({ transitions }) =>
+        transitions.map(({ ruleRef }) => ruleRef),
+      ),
       ...visible.flatMap((route) => [
         ...implementationRuleRefs(route),
         ...route.outputFields.flatMap(({ ruleRef }) =>
@@ -706,12 +736,24 @@ export function buildImplementationContext({
               targetRouteId: link.targetRouteId,
               rel: link.rel,
               targetSliceKey: byRoute.get(link.targetRouteId),
-              hrefTemplate: 'href' in link ? link.href : link.target,
+              ...('href' in link
+                ? {
+                    kind: 'link',
+                    hrefTemplate: link.href,
+                    name: link.name,
+                    cardinality: link.cardinality,
+                    templated: link.templated,
+                  }
+                : {
+                    kind: 'action',
+                    hrefTemplate: link.target,
+                  }),
             })),
           )
           .sort((a, b) =>
             compareText(compactCanonicalJson(a), compactCanonicalJson(b)),
           ),
+        requestLifecycles,
         asyncSeams: [...seams].sort((a, b) => compareText(a.id, b.id)),
         variationPoints: variationPoints
           .filter((point) => point.asyncSeamIds.some((id) => seamIds.has(id)))
@@ -738,17 +780,20 @@ export function buildImplementationContext({
         cache: plan.data.routePolicy.cache,
       }),
     });
-    return validateImplementationSlice({
-      kind: 'ImplementationSlice',
-      schemaVersion: 1,
-      source: {
-        kind: 'model',
-        modelId: plan.source.modelId,
-        contentDigest: implementationSemanticDigest(data, policyDigest),
-        policyDigest,
+    return validateImplementationSlice(
+      {
+        kind: 'ImplementationSlice',
+        schemaVersion: implementationSliceVersion,
+        source: {
+          kind: 'model',
+          modelId: plan.source.modelId,
+          contentDigest: implementationSemanticDigest(data, policyDigest),
+          policyDigest,
+        },
+        data,
       },
-      data,
-    });
+      commandsByEntity,
+    );
   });
 
   const domainRoutes = implementationDomainReads(routes, contexts, domainSeeds);
@@ -759,6 +804,7 @@ export function buildImplementationContext({
     ...model.journeys,
   ];
   return {
+    sliceVersion: implementationSliceVersion,
     source: plan.source,
     planDigest: acceptancePlanDigest(plan),
     slices,

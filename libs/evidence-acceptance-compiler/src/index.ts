@@ -132,6 +132,7 @@ export {
   implementationSliceKey,
   implementationSliceKeySchema,
   implementationSliceSchema,
+  implementationNavigationSchema,
   implementationSourceLocationSchema,
   implementationSeedSchema,
   validateImplementationSlice,

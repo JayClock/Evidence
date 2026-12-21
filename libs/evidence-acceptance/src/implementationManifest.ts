@@ -50,18 +50,37 @@ const operationAddress =
     path: true,
     pointer: true,
     status: true,
+    entityRef: true,
+    purpose: true,
+    canonicalReadRouteId: true,
+    allowedRoles: true,
   });
 const searchEntry = z.strictObject({
   id: name,
   source: location,
   sliceKeys: keys,
 });
+const requestLifecycle =
+  implementationSliceSchema.shape.data.shape.requestLifecycles.element;
+const requestDecisionInventory = z
+  .array(
+    requestLifecycle.pick({ requestRef: true }).extend({
+      transitions: z.array(
+        requestLifecycle.shape.transitions.element.omit({ from: true }),
+      ),
+    }),
+  )
+  .describe(
+    'Declared terminal transitions per request, independent of polling results',
+  );
 
+export const implementationManifestVersion = 2;
 export const implementationManifestSchema = z.strictObject({
   kind: z.literal('ImplementationManifest'),
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(implementationManifestVersion),
   source: acceptancePlanSchema.shape.source,
   data: z.strictObject({
+    sliceVersion: implementationSliceSchema.shape.schemaVersion,
     planDigest: contractDigestSchema,
     fileBase: z.literal('implementation-root'),
     modelSourceBase: z.literal('model-root'),
@@ -80,7 +99,15 @@ export const implementationManifestSchema = z.strictObject({
     entities: z.array(searchEntry.extend({ fields: z.array(searchEntry) })),
     rules: z.array(searchEntry),
     excludedOperations: z.array(
-      operationAddress.omit({ status: true }).extend({ reason: name }),
+      operationAddress
+        .pick({
+          routeId: true,
+          operationId: true,
+          method: true,
+          path: true,
+          pointer: true,
+        })
+        .extend({ reason: name }),
     ),
     slices: z.array(
       z.strictObject({
@@ -94,6 +121,7 @@ export const implementationManifestSchema = z.strictObject({
         dependsOn: keys,
         coverage: z.enum(['exercised', 'unexercised']),
         operations: z.array(operationAddress).nonempty(),
+        requestDecisions: requestDecisionInventory,
       }),
     ),
     occurrenceIndex: implementationOccurrenceIndexSchema,
@@ -190,7 +218,8 @@ export function checkImplementationManifest(
   const addresses = new Set<string>();
   validateImplementationOccurrenceIndex(
     data.occurrenceIndex,
-    data.slices.length,
+    data.slices,
+    data.excludedOperations.some(({ routeId }) => routeId === 'api.root'),
   );
   const { layout } = data.bruno;
   if (layout.flows.length !== data.occurrenceIndex.flows.length)
@@ -270,6 +299,7 @@ export function checkImplementationManifest(
 
 export function validatePublishedImplementationSlice(
   input: unknown,
+  commandsByEntity?: Parameters<typeof validateImplementationSlice>[1],
 ): PublishedImplementationSlice {
   const parsed = readVersionedContract(
     publishedImplementationSliceSchema,
@@ -277,7 +307,7 @@ export function validatePublishedImplementationSlice(
     'PUBLISHED_SLICE_SHAPE',
   );
   const { bindings, ...slice } = parsed;
-  validateImplementationSlice(slice);
+  validateImplementationSlice(slice, commandsByEntity);
   const {
     flows,
     cases,

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   contractDigestSchema,
   generateContractSchema,
+  implementationNavigationSchema,
   implementationOccurrenceSchema,
   implementationSeedSchema,
   implementationSliceKeySchema,
@@ -65,7 +66,7 @@ export const protocolSchema = z.strictObject({
 });
 export const domainResourcesSchema = z.strictObject({
   kind: z.literal('ImplementationDomainResources'),
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   source: origin,
   data: z.strictObject({
     seeds: z.array(implementationSeedSchema),
@@ -80,15 +81,7 @@ export const domainResourcesSchema = z.strictObject({
         sliceKey: implementationSliceKeySchema,
         occurrences: z.array(implementationOccurrenceSchema),
         derivedChecks: z.array(implementationOccurrenceSchema),
-        navigation: z.array(
-          z.strictObject({
-            sourceRouteId: name,
-            targetRouteId: name,
-            rel: name,
-            hrefTemplate: name.optional(),
-            targetSliceKey: implementationSliceKeySchema.optional(),
-          }),
-        ),
+        navigation: z.array(implementationNavigationSchema),
       }),
     ),
   }),

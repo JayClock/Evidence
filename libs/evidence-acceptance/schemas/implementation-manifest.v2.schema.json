@@ -1,5 +1,5 @@
 {
-  "$id": "https://jayclock.dev/evidence/implementation-manifest/v1.schema.json",
+  "$id": "https://jayclock.dev/evidence/implementation-manifest/v2.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -9,7 +9,7 @@
     },
     "schemaVersion": {
       "type": "number",
-      "const": 1
+      "const": 2
     },
     "source": {
       "oneOf": [
@@ -107,6 +107,10 @@
     "data": {
       "type": "object",
       "properties": {
+        "sliceVersion": {
+          "type": "number",
+          "const": 2
+        },
         "planDigest": {
           "$ref": "#/$defs/__schema1"
         },
@@ -280,6 +284,13 @@
                 "items": {
                   "$ref": "#/$defs/__schema12"
                 }
+              },
+              "requestDecisions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema14"
+                },
+                "description": "Declared terminal transitions per request, independent of polling results"
               }
             },
             "required": [
@@ -292,7 +303,8 @@
               "bindingDigest",
               "dependsOn",
               "coverage",
-              "operations"
+              "operations",
+              "requestDecisions"
             ],
             "additionalProperties": false
           }
@@ -301,12 +313,12 @@
           "type": "object",
           "properties": {
             "occurrenceIds": {
-              "$ref": "#/$defs/__schema13"
+              "$ref": "#/$defs/__schema15"
             },
             "obligationSets": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema13"
+                "$ref": "#/$defs/__schema15"
               },
               "description": "Interned obligation ID suffixes after the encoded flow and occurrence IDs"
             },
@@ -323,7 +335,7 @@
                     "minItems": 1,
                     "type": "array",
                     "items": {
-                      "$ref": "#/$defs/__schema14"
+                      "$ref": "#/$defs/__schema16"
                     }
                   }
                 },
@@ -337,7 +349,7 @@
             "negativeSources": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema16"
+                "$ref": "#/$defs/__schema18"
               },
               "description": "Negative execution sources in the same order as flows"
             }
@@ -363,7 +375,7 @@
                 "$ref": "#/$defs/__schema5"
               },
               "dependsOn": {
-                "$ref": "#/$defs/__schema17"
+                "$ref": "#/$defs/__schema19"
               }
             },
             "required": [
@@ -427,32 +439,32 @@
             "environmentPlaceholders": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema18"
+                "$ref": "#/$defs/__schema20"
               }
             },
             "isolation": {
-              "$ref": "#/$defs/__schema18"
+              "$ref": "#/$defs/__schema20"
             },
             "limitations": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema18"
+                "$ref": "#/$defs/__schema20"
               }
             },
             "gates": {
               "type": "object",
               "properties": {
                 "smoke": {
-                  "$ref": "#/$defs/__schema19"
+                  "$ref": "#/$defs/__schema21"
                 },
                 "happy": {
-                  "$ref": "#/$defs/__schema19"
+                  "$ref": "#/$defs/__schema21"
                 },
                 "ruleCounterexamples": {
-                  "$ref": "#/$defs/__schema19"
+                  "$ref": "#/$defs/__schema21"
                 },
                 "full": {
-                  "$ref": "#/$defs/__schema19"
+                  "$ref": "#/$defs/__schema21"
                 }
               },
               "required": [
@@ -476,12 +488,12 @@
               "type": "object",
               "properties": {
                 "occurrenceIds": {
-                  "$ref": "#/$defs/__schema17"
+                  "$ref": "#/$defs/__schema19"
                 },
                 "flows": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/$defs/__schema20"
+                    "$ref": "#/$defs/__schema22"
                   },
                   "description": "Layouts in occurrenceIndex.flows order. Null means native-only."
                 }
@@ -511,6 +523,7 @@
         }
       },
       "required": [
+        "sliceVersion",
         "planDigest",
         "fileBase",
         "modelSourceBase",
@@ -660,6 +673,18 @@
             "exercised",
             "unexercised"
           ]
+        },
+        "entityRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "purpose": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "canonicalReadRouteId": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "allowedRoles": {
+          "$ref": "#/$defs/__schema13"
         }
       },
       "required": [
@@ -668,58 +693,129 @@
         "method",
         "path",
         "pointer",
-        "status"
+        "status",
+        "entityRef",
+        "purpose",
+        "allowedRoles"
       ],
       "additionalProperties": false
     },
     "__schema13": {
       "type": "array",
       "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    },
+    "__schema14": {
+      "type": "object",
+      "properties": {
+        "requestRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "to": {
+                "type": "string",
+                "enum": [
+                  "completed",
+                  "breached"
+                ]
+              },
+              "event": {
+                "type": "string",
+                "enum": [
+                  "before_write",
+                  "on_write",
+                  "before_emit",
+                  "on_emit",
+                  "on_deadline"
+                ]
+              },
+              "ruleRef": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "operationIds": {
+                "$ref": "#/$defs/__schema13"
+              }
+            },
+            "required": [
+              "to",
+              "event",
+              "ruleRef",
+              "operationIds"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "requestRef",
+        "transitions"
+      ],
+      "additionalProperties": false
+    },
+    "__schema15": {
+      "type": "array",
+      "items": {
         "type": "string",
         "minLength": 1
       }
     },
-    "__schema14": {
+    "__schema16": {
       "type": "array",
       "prefixItems": [
         {
           "description": "Index into occurrenceIds",
-          "$ref": "#/$defs/__schema15"
+          "$ref": "#/$defs/__schema17"
         },
         {
           "description": "Index into manifest slices",
-          "$ref": "#/$defs/__schema15"
+          "$ref": "#/$defs/__schema17"
         },
         {
           "description": "Index into obligationSets",
-          "$ref": "#/$defs/__schema15"
+          "$ref": "#/$defs/__schema17"
+        },
+        {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/__schema17"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Index into the owning slice operations. Null denotes excluded API root replay."
         }
       ],
       "items": false,
-      "minItems": 3,
-      "maxItems": 3
+      "minItems": 4,
+      "maxItems": 4
     },
-    "__schema15": {
+    "__schema17": {
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
     },
-    "__schema16": {
+    "__schema18": {
       "anyOf": [
         {
           "type": "array",
           "prefixItems": [
             {
               "description": "Index into the negative flow steps",
-              "$ref": "#/$defs/__schema15"
+              "$ref": "#/$defs/__schema17"
             },
             {
               "description": "Index into flows for the authored source",
-              "$ref": "#/$defs/__schema15"
+              "$ref": "#/$defs/__schema17"
             },
             {
               "description": "Index into the authored flow steps",
-              "$ref": "#/$defs/__schema15"
+              "$ref": "#/$defs/__schema17"
             }
           ],
           "items": false,
@@ -731,17 +827,17 @@
         }
       ]
     },
-    "__schema17": {
+    "__schema19": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/__schema4"
       }
     },
-    "__schema18": {
+    "__schema20": {
       "type": "string",
       "minLength": 1
     },
-    "__schema19": {
+    "__schema21": {
       "type": "object",
       "properties": {
         "flowCount": {
@@ -757,7 +853,7 @@
         "command": {
           "anyOf": [
             {
-              "$ref": "#/$defs/__schema18"
+              "$ref": "#/$defs/__schema20"
             },
             {
               "type": "null"
@@ -772,7 +868,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema20": {
+    "__schema22": {
       "anyOf": [
         {
           "type": "object",
@@ -784,7 +880,7 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema21"
+                "$ref": "#/$defs/__schema23"
               },
               "description": "Request order as indexes into occurrenceIds"
             }
@@ -800,7 +896,7 @@
         }
       ]
     },
-    "__schema21": {
+    "__schema23": {
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991

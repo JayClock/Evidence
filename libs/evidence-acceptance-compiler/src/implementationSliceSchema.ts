@@ -11,6 +11,9 @@ import {
   equalJsonData,
   generateContractSchema,
   readVersionedContract,
+  RuleASTSyntaxSchema,
+  RuleTriggerSchema,
+  type RuleAST,
 } from '@evidence/schema';
 import { entryPath, name } from './suiteProtocol.js';
 import { domainSeedResourceId } from './pathValues.js';
@@ -38,6 +41,25 @@ export const implementationSeedSchema = flow.domainSeeds.element.extend({
   flowId: name,
   instanceId: name,
 });
+
+const navigationAddress = z.strictObject({
+  sourceRouteId: name,
+  targetRouteId: name,
+  targetSliceKey: implementationSliceKeySchema.optional(),
+  rel: name,
+  hrefTemplate: name,
+});
+export const implementationNavigationSchema = z.discriminatedUnion('kind', [
+  navigationAddress.extend({
+    kind: z.literal('link'),
+    name: name.optional(),
+    cardinality: z.enum(['single', 'many']),
+    templated: z.boolean(),
+  }),
+  navigationAddress.extend({ kind: z.literal('action') }),
+]);
+
+export const implementationSliceVersion = 2;
 
 const route = z.strictObject({
   routeId: name,
@@ -83,6 +105,13 @@ const route = z.strictObject({
     cacheContract: step.shape.route.shape.cacheContract,
     idempotencyHeader: step.shape.route.shape.idempotencyHeader,
     capabilities: z.array(jsonObject),
+    ruleRefs: z.strictObject({
+      guards: names,
+      derivations: names,
+      invariants: names,
+      completions: names,
+      breaches: names,
+    }),
     contractRef: name.nullable(),
     requestRef: name.nullable(),
     confirmationRef: name.nullable(),
@@ -134,7 +163,7 @@ const derivedPrefix = implementationDerivedPrefixSchema;
 
 export const implementationSliceSchema = z.strictObject({
   kind: z.literal('ImplementationSlice'),
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(implementationSliceVersion),
   source: z.strictObject({
     kind: z.literal('model'),
     modelId: name,
@@ -181,13 +210,25 @@ export const implementationSliceSchema = z.strictObject({
         ),
       }),
     ),
-    navigation: z.array(
+    navigation: z.array(implementationNavigationSchema),
+    requestLifecycles: z.array(
       z.strictObject({
-        sourceRouteId: name,
-        rel: name,
-        targetRouteId: name,
-        targetSliceKey: implementationSliceKeySchema.optional(),
-        hrefTemplate: name.optional(),
+        requestRef: name,
+        stateField: z.literal('requestState'),
+        initialState: z.literal('open'),
+        terminalStates: z.tuple([
+          z.literal('completed'),
+          z.literal('breached'),
+        ]),
+        transitions: z.array(
+          z.strictObject({
+            from: z.literal('open'),
+            to: z.enum(['completed', 'breached']),
+            event: RuleTriggerSchema.shape.event,
+            ruleRef: name,
+            operationIds: names,
+          }),
+        ),
       }),
     ),
     asyncSeams: z.array(jsonObject),
@@ -252,8 +293,21 @@ export const implementationSemanticDigest = (
   policyDigest: string,
 ) => digestOf({ data, policyDigest });
 
+const ruleCategory = {
+  precondition: 'guards',
+  eligibility: 'guards',
+  derivation: 'derivations',
+  invariant: 'invariants',
+  completion: 'completions',
+  breach: 'breaches',
+} satisfies Record<
+  RuleAST['kind'],
+  keyof ImplementationOperation['contract']['ruleRefs']
+>;
+
 export function validateImplementationSlice(
   input: unknown,
+  commandsByEntity?: ReadonlyMap<string, readonly { operationId: string }[]>,
 ): ImplementationSlice {
   const slice = readVersionedContract(
     implementationSliceSchema,
@@ -281,6 +335,84 @@ export function validateImplementationSlice(
     throw new Error(
       `SLICE_OPERATION: duplicated operation in ${data.sliceKey}`,
     );
+  const rules = data.rules.map(({ id, definition }) => {
+    const parsed = RuleASTSyntaxSchema.safeParse(definition);
+    if (!parsed.success || parsed.data.id !== id)
+      throw new Error(`SLICE_RULE: ${id}`);
+    return parsed.data;
+  });
+  if (new Set(rules.map(({ id }) => id)).size !== rules.length)
+    throw new Error(`SLICE_RULE: duplicate rule in ${data.sliceKey}`);
+  const rulesBySubject = Map.groupBy(rules, (rule) =>
+    rule.kind === 'derivation'
+      ? rule.target.entityRef
+      : rule.trigger.subjectRef,
+  );
+  const commandRoutes =
+    commandsByEntity ??
+    Map.groupBy(
+      all.filter(({ method }) => method === 'POST'),
+      ({ entityRef }) => entityRef,
+    );
+  const visibleRouteIds = new Set(all.map(({ routeId }) => routeId));
+  const lifecycleEntities = new Set(
+    all
+      .filter(({ contract, entityRef }) => contract.requestRef === entityRef)
+      .map(({ entityRef }) => entityRef),
+  );
+  for (const { sourceRouteId, rel } of data.navigation)
+    if (!visibleRouteIds.has(sourceRouteId))
+      throw new Error(`SLICE_NAVIGATION: ${sourceRouteId}/${rel}`);
+  const decisions = Map.groupBy(
+    rules.flatMap((rule) =>
+      rule.kind === 'completion' || rule.kind === 'breach'
+        ? [{ id: rule.id, kind: rule.kind, trigger: rule.trigger }]
+        : [],
+    ),
+    ({ trigger }) => trigger.requestRef ?? trigger.subjectRef,
+  );
+  for (const { requestRef, transitions } of data.requestLifecycles) {
+    if (!lifecycleEntities.delete(requestRef))
+      throw new Error(`SLICE_LIFECYCLE: ${requestRef}`);
+    const expected = new Map(
+      decisions.get(requestRef)?.map((rule) => [rule.id, rule]),
+    );
+    for (const { ruleRef, to, event, operationIds } of transitions) {
+      const rule = expected.get(ruleRef);
+      if (
+        rule?.kind !== (to === 'completed' ? 'completion' : 'breach') ||
+        rule.trigger.event !== event
+      )
+        throw new Error(`SLICE_LIFECYCLE: ${requestRef}/${ruleRef}`);
+      const commands =
+        event !== 'on_emit'
+          ? []
+          : (commandRoutes.get(rule.trigger.subjectRef) ?? []);
+      const bound = new Set(operationIds);
+      if (
+        bound.size !== operationIds.length ||
+        ((commandsByEntity || event !== 'on_emit') &&
+          bound.size !== commands.length) ||
+        commands.some(({ operationId }) => !bound.has(operationId)) ||
+        (!commandsByEntity &&
+          all.some(
+            ({ operationId, method, entityRef }) =>
+              bound.has(operationId) &&
+              (method !== 'POST' || entityRef !== rule.trigger.subjectRef),
+          ))
+      )
+        throw new Error(
+          `SLICE_LIFECYCLE: ${requestRef}/${ruleRef} operation binding`,
+        );
+      expected.delete(ruleRef);
+    }
+    if (expected.size)
+      throw new Error(`SLICE_LIFECYCLE: missing decision for ${requestRef}`);
+  }
+  if (lifecycleEntities.size)
+    throw new Error(
+      `SLICE_LIFECYCLE: missing ${lifecycleEntities.values().next().value}`,
+    );
   for (const {
     operation,
     path,
@@ -293,7 +425,22 @@ export function validateImplementationSlice(
     routeId,
     entityRef,
     itemPath,
+    contract: { ruleRefs },
   } of all) {
+    const expected = Map.groupBy(
+      rulesBySubject.get(entityRef) ?? [],
+      ({ kind }) => ruleCategory[kind],
+    );
+    for (const category of Object.keys(ruleRefs) as (keyof typeof ruleRefs)[]) {
+      const bound = new Set(ruleRefs[category]);
+      const required = expected.get(category) ?? [];
+      if (
+        bound.size !== ruleRefs[category].length ||
+        bound.size !== required.length ||
+        required.some(({ id }) => !bound.has(id))
+      )
+        throw new Error(`SLICE_RULE: ${routeId}/${category}`);
+    }
     const excerpt = excerptOpenApiOperation(
       { paths: { [path]: { [method.toLowerCase()]: operation, parameters } } },
       { path, method, operationId },
@@ -343,6 +490,23 @@ export function validateImplementationSlice(
     )
       throw new Error(`SLICE_OCCURRENCE: ${key}`);
     instances.add(key);
+    if (step.asyncPoll) {
+      const { canonicalReadRouteId } = operation;
+      if (
+        !canonicalReadRouteId ||
+        step.asyncPoll.results.some(
+          ({ name }) =>
+            data.navigation.filter(
+              (link) =>
+                link.sourceRouteId === canonicalReadRouteId &&
+                link.kind === 'link' &&
+                link.rel === 'ev:result' &&
+                link.name === name,
+            ).length !== 1,
+        )
+      )
+        throw new Error(`SLICE_POLL: ${key}`);
+    }
     const seedRefs = new Set<string>();
     for (const seed of item.seeds) {
       if (
@@ -367,7 +531,9 @@ export function validateImplementationSlice(
         obligations.has(obligation.obligationId) ||
         obligation.flowId !== flowId ||
         obligation.occurrenceId !== occurrenceId ||
-        obligation.operationId !== operation.operationId
+        obligation.operationId !== operation.operationId ||
+        obligation.obligationId !==
+          acceptanceObligationId(flowId, occurrenceId, obligation.assertion)
       )
         throw new Error(`SLICE_OBLIGATION: ${obligation.obligationId}`);
       obligations.add(obligation.obligationId);

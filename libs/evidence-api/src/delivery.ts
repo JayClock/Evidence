@@ -54,6 +54,10 @@ export {
   pointerTarget,
 } from './openapi/operationExcerpt.js';
 export { allowedCallerRoleRefs } from './projection/addressing.js';
+export {
+  requestLifecycle,
+  transitionsByRequest,
+} from './publish/interactionProjection.js';
 
 export {
   buildApiNetwork,

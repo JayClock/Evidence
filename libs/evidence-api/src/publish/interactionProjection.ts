@@ -72,12 +72,24 @@ function rolesOf(bundle: EvidenceApiSnapshot) {
 }
 
 type State = 'recorded' | 'open' | 'completed' | 'breached';
-const requestStates = ['open', 'completed', 'breached'] as const;
+export const requestLifecycle = {
+  stateField: 'requestState',
+  initialState: 'open',
+  terminalStates: ['completed', 'breached'],
+} as const;
+const requestStates = [
+  requestLifecycle.initialState,
+  ...requestLifecycle.terminalStates,
+] as const;
 const initial = (route: DeliveryRoute) =>
-  route.requestRef === route.entityRef ? 'open' : 'recorded';
+  route.requestRef === route.entityRef
+    ? requestLifecycle.initialState
+    : 'recorded';
 
 /** A receipt may leave its owner open. Only a deciding rule can close a request. */
-function transitionsByRequest(byEntity: Map<string, DeliveryRoute[]>) {
+export function transitionsByRequest(
+  byEntity: ReadonlyMap<string, readonly DeliveryRoute[]>,
+) {
   const changes = [];
   for (const routes of byEntity.values()) {
     const commands = routes.filter((route) => route.method === 'POST');
@@ -85,8 +97,11 @@ function transitionsByRequest(byEntity: Map<string, DeliveryRoute[]>) {
       if (!trigger || (kind !== 'breach' && kind !== 'completion')) continue;
       changes.push({
         requestRef: trigger.requestRef ?? trigger.subjectRef,
-        from: 'open',
-        to: kind === 'completion' ? 'completed' : 'breached',
+        from: requestLifecycle.initialState,
+        to:
+          kind === 'completion'
+            ? ('completed' as const)
+            : ('breached' as const),
         event: trigger.event,
         ruleRef: id,
         operationIds:
@@ -180,7 +195,7 @@ function resourcesOf(bundle: EvidenceApiSnapshot) {
       entityKey: route.entityKey,
       label: labels.get(route.id),
       initialState: initial(route),
-      ...(request && { stateField: 'requestState' }),
+      ...(request && { stateField: requestLifecycle.stateField }),
       states,
       transitions,
       mermaid,

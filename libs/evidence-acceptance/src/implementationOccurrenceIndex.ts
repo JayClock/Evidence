@@ -17,6 +17,11 @@ const step = z.tuple([
   index.describe('Index into occurrenceIds'),
   index.describe('Index into manifest slices'),
   index.describe('Index into obligationSets'),
+  index
+    .nullable()
+    .describe(
+      'Index into the owning slice operations. Null denotes excluded API root replay.',
+    ),
 ]);
 const flow = z.strictObject({
   id: z.string().min(1),
@@ -46,11 +51,16 @@ type OccurrenceIndex = z.infer<typeof implementationOccurrenceIndexSchema>;
 
 function* sliceOccurrences(data: ImplementationSlice['data']) {
   for (const instance of data.cases)
-    yield { instance, obligations: instance.obligations };
+    yield {
+      instance,
+      obligations: instance.obligations,
+      routeId: instance.step.route.id,
+    };
   for (const instance of data.derivedPrefixes)
     yield {
       instance,
       obligations: implementationPrefixObligations(data, instance),
+      routeId: instance.routeId,
     };
 }
 
@@ -75,7 +85,10 @@ export function indexImplementationOccurrences(
   const obligationRefs = new Map<string, number>();
   const flows = new Map<string, z.infer<typeof flow>>();
   for (const [sliceIndex, { data }] of slices.entries()) {
-    for (const { instance, obligations } of sliceOccurrences(data)) {
+    const routes = new Map(
+      data.operations.map(({ routeId }, index) => [routeId, index]),
+    );
+    for (const { instance, obligations, routeId } of sliceOccurrences(data)) {
       const { flowId, occurrenceId } = instance;
       let flow = flows.get(flowId);
       if (!flow) {
@@ -96,7 +109,12 @@ export function indexImplementationOccurrences(
         obligationSets.push(suffixes);
         obligationRefs.set(signature, checks);
       }
-      flow.steps.push([occurrence, sliceIndex, checks]);
+      const operation = routes.get(routeId);
+      if (operation === undefined && routeId !== 'api.root')
+        throw new Error(
+          `IMPLEMENTATION_MANIFEST_OCCURRENCE: ${flowId}/${occurrenceId}`,
+        );
+      flow.steps.push([occurrence, sliceIndex, checks, operation ?? null]);
     }
   }
   const indexedFlows = [...flows.values()];
@@ -142,7 +160,8 @@ export function indexImplementationOccurrences(
 
 export function validateImplementationOccurrenceIndex(
   { occurrenceIds, obligationSets, flows, negativeSources }: OccurrenceIndex,
-  sliceCount: number,
+  slices: readonly { operations: readonly unknown[] }[],
+  exposesRoot: boolean,
 ) {
   if (
     new Set(occurrenceIds).size !== occurrenceIds.length ||
@@ -168,11 +187,14 @@ export function validateImplementationOccurrenceIndex(
         throw new Error(`IMPLEMENTATION_MANIFEST_NEGATIVE_SOURCE: ${id}`);
     }
     const seen = new Set<number>();
-    for (const [occurrence, slice, checks] of steps) {
+    for (const [occurrence, slice, checks, operation] of steps) {
       if (
         seen.has(occurrence) ||
         occurrence >= occurrenceIds.length ||
-        slice >= sliceCount ||
+        !slices[slice] ||
+        (operation === null
+          ? !exposesRoot
+          : !slices[slice].operations[operation]) ||
         checks >= obligationSets.length
       )
         throw new Error(`IMPLEMENTATION_MANIFEST_OCCURRENCE: ${id}`);
@@ -181,8 +203,17 @@ export function validateImplementationOccurrenceIndex(
   }
 }
 
+export function indexedImplementationOccurrence(
+  { flows, occurrenceIds }: OccurrenceIndex,
+  { flowId, occurrenceId }: ImplementationOccurrence,
+) {
+  return flows
+    .find(({ id }) => id === flowId)
+    ?.steps.find(([id]) => occurrenceIds[id] === occurrenceId);
+}
+
 export function indexedImplementationSlice(
-  { flows, occurrenceIds, obligationSets }: OccurrenceIndex,
+  index: OccurrenceIndex,
   target: ImplementationOccurrence | { obligationId: string },
 ) {
   const obligation =
@@ -191,13 +222,10 @@ export function indexedImplementationSlice(
       : undefined;
   const occurrence = 'obligationId' in target ? obligation : target;
   if (!occurrence) return undefined;
-  const flow = flows.find(({ id }) => id === occurrence.flowId);
-  const row = flow?.steps.find(
-    ([id]) => occurrenceIds[id] === occurrence.occurrenceId,
-  );
+  const row = indexedImplementationOccurrence(index, occurrence);
   if (
     !row ||
-    (obligation && !obligationSets[row[2]]!.includes(obligation.suffix))
+    (obligation && !index.obligationSets[row[2]]!.includes(obligation.suffix))
   )
     return undefined;
   return row[1];
@@ -208,20 +236,26 @@ export function matchesIndexedImplementationOccurrences(
   sliceIndex: number,
   data: ImplementationSlice['data'],
 ) {
-  const expected = new Map<string, string[]>();
-  for (const { instance, obligations } of sliceOccurrences(data))
-    expected.set(
-      implementationOccurrenceKey(instance),
-      obligationSuffixes(instance, obligations),
-    );
+  const expected = new Map<string, { routeId: string; checks: string[] }>();
+  for (const { instance, obligations, routeId } of sliceOccurrences(data))
+    expected.set(implementationOccurrenceKey(instance), {
+      routeId,
+      checks: obligationSuffixes(instance, obligations),
+    });
   for (const { id: flowId, steps } of flows) {
-    for (const [occurrence, owner, checks] of steps) {
+    for (const [occurrence, owner, checks, operation] of steps) {
       if (owner !== sliceIndex) continue;
       const key = implementationOccurrenceKey({
         flowId,
         occurrenceId: occurrenceIds[occurrence]!,
       });
-      if (!equalJsonData(expected.get(key), obligationSets[checks]))
+      const occurrenceBinding = expected.get(key);
+      const routeId =
+        operation === null ? 'api.root' : data.operations[operation]?.routeId;
+      if (
+        occurrenceBinding?.routeId !== routeId ||
+        !equalJsonData(occurrenceBinding?.checks, obligationSets[checks])
+      )
         return false;
       expected.delete(key);
     }

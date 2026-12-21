@@ -1,8 +1,12 @@
-import type {
-  ImplementationContext,
-  ImplementationSlice,
+import {
+  implementationSliceSchema,
+  type ImplementationContext,
+  type ImplementationSlice,
 } from '@evidence/acceptance-compiler';
-import type { ImplementationManifest } from './implementationManifest.js';
+import {
+  implementationManifestVersion,
+  type ImplementationManifest,
+} from './implementationManifest.js';
 
 interface ImpactEntry {
   sliceKey: string;
@@ -39,6 +43,20 @@ function entries(snapshot: Snapshot): readonly ImpactEntry[] {
   }));
 }
 
+function usesCurrentSliceContract(snapshot: Snapshot): boolean {
+  const version = implementationSliceSchema.shape.schemaVersion.value;
+  if ('kind' in snapshot)
+    return (
+      snapshot.kind === 'ImplementationManifest' &&
+      snapshot.schemaVersion === implementationManifestVersion &&
+      snapshot.data.sliceVersion === version
+    );
+  return (
+    snapshot.sliceVersion === version &&
+    snapshot.slices.every((slice) => slice.schemaVersion === version)
+  );
+}
+
 /** Live and published snapshots compare semantic facts through the same old/new dependency closure. */
 export function compareImplementationImpact(
   before: Snapshot | undefined,
@@ -47,9 +65,8 @@ export function compareImplementationImpact(
   if (
     !before ||
     before.source.modelId !== after.source.modelId ||
-    ('kind' in before &&
-      'kind' in after &&
-      before.schemaVersion !== after.schemaVersion)
+    !usesCurrentSliceContract(before) ||
+    !usesCurrentSliceContract(after)
   )
     return {
       status: 'unknown',
