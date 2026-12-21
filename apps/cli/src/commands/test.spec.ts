@@ -38,8 +38,10 @@ afterEach(() => rm(root, { recursive: true, force: true }));
 it('prints green, red and parseable JSON, ignoring a 404 health probe', async () => {
   let amount = 500;
   let extra = false;
+  let requests = 0;
   const clocks: unknown[] = [];
   const server = createServer((req, res) => {
+    requests++;
     if (req.method === 'HEAD') {
       res.writeHead(404).end();
       return;
@@ -120,17 +122,14 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
         context,
       ),
     ).toBe(0);
-    expect(JSON.parse(output.pop()!)).toMatchObject({
-      passed: false,
-      pending: true,
-      gate: 'dod',
-    });
     const saved = JSON.parse(
       await readFile(path.join(root, '.evidence/reports/dod.json'), 'utf8'),
     );
+    expect(JSON.parse(output.pop()!)).toEqual(saved);
     expect(saved).toMatchObject({
       passed: false,
       pending: true,
+      gate: 'dod',
       suites: [
         {
           validation: {
@@ -142,23 +141,40 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
         },
       ],
     });
-    expect(
-      await readFile(path.join(root, '.evidence/reports/dod.xml'), 'utf8'),
-    ).toContain('<failure');
-    expect(
-      await readFile(path.join(root, '.evidence/reports/dod.md'), 'utf8'),
-    ).toContain('PENDING');
+    const pendingJUnit = await readFile(
+      path.join(root, '.evidence/reports/dod.xml'),
+      'utf8',
+    );
+    expect(pendingJUnit).toContain('tests="1" failures="1" skipped="0"');
+    expect(pendingJUnit).toContain(
+      '&quot;expected&quot;:500,&quot;actual&quot;:501',
+    );
+    const pendingMarkdown = await readFile(
+      path.join(root, '.evidence/reports/dod.md'),
+      'utf8',
+    );
+    expect(pendingMarkdown).toContain('**PENDING');
+    expect(pendingMarkdown).not.toContain('**PASSED**');
+    expect(pendingMarkdown).toContain('Verification: failed');
+    expect(pendingMarkdown).toContain('flow / flow#sign');
+    expect(pendingMarkdown).toContain('Expected: 500. Received: 501');
     expect(
       await dispatch(
         [...args, '--gate', 'dod', '--report', 'markdown'],
         context,
       ),
     ).toBe(1);
-    expect(output.pop()).toContain('- [ ]');
+    expect(output.splice(0)).toEqual([
+      expect.stringContaining('Expected: 500. Received: 501'),
+    ]);
     expect(
       await dispatch([...args, '--gate', 'dod', '--report', 'junit'], context),
     ).toBe(1);
-    expect(output.pop()).toContain('<failure');
+    expect(output.splice(0)).toEqual([
+      expect.stringContaining(
+        '&quot;expected&quot;:500,&quot;actual&quot;:501',
+      ),
+    ]);
     expect(
       await dispatch(
         [...args, '--filter', 'flow', '--tag', 'dod', '--tag', 'payment'],
@@ -247,16 +263,11 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
       skipped: 0,
       total: 1,
     });
-    expect(
-      await dispatch([...base, '--tier', 'rule_counterexample'], context),
-    ).toBe(0);
+    const beforeEmptyTier = requests;
+    const emptyTier = [...base, '--tier', 'rule_counterexample'];
+    expect(await dispatch(emptyTier, context)).toBe(0);
     expect(output.pop()).toContain('No acceptance flows in the selected tiers');
-    expect(
-      await dispatch(
-        [...base, '--tier', 'rule_counterexample', '--json'],
-        context,
-      ),
-    ).toBe(0);
+    expect(await dispatch([...emptyTier, '--json'], context)).toBe(0);
     expect(JSON.parse(output.pop()!)).toMatchObject({
       passed: false,
       pending: false,
@@ -272,6 +283,20 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
         },
       ],
     });
+    expect(
+      await dispatch([...emptyTier, '--report', 'markdown'], context),
+    ).toBe(0);
+    const emptyMarkdown = output.pop();
+    expect(emptyMarkdown).toContain('**NOT RUN**');
+    expect(emptyMarkdown).toContain('Executed HTTP steps: 0');
+    expect(await dispatch([...emptyTier, '--report', 'junit'], context)).toBe(
+      0,
+    );
+    const emptyJUnit = output.pop();
+    expect(emptyJUnit).toContain('tests="0" failures="0" skipped="0"');
+    expect(emptyJUnit).toContain('name="evidence.status" value="NOT RUN"');
+    expect(emptyJUnit).toContain('name="evidence.executedSteps" value="0"');
+    expect(requests).toBe(beforeEmptyTier);
     await writeWorkspaceConfig(root, {
       delivery: { auth: { scheme: 'header' } },
       acceptance: {
@@ -363,15 +388,60 @@ it('runs a header-auth regression baseline without credentials even when the can
     const args = ['test', '--target', target, '--tier', 'smoke', '--json'];
     expect(
       await dispatch(
-        [...args, '--gate', 'regression', '--baseline-workspace', root],
+        [
+          ...args,
+          '--gate',
+          'regression',
+          '--baseline-workspace',
+          root,
+          '--write-reports',
+        ],
         context,
       ),
     ).toBe(0);
-    expect(JSON.parse(output.pop()!)).toMatchObject({
+    const reports = path.join(candidate, '.evidence/reports');
+    const result = JSON.parse(output.pop()!);
+    expect(result).toEqual(
+      JSON.parse(await readFile(path.join(reports, 'regression.json'), 'utf8')),
+    );
+    expect(result).toMatchObject({
       passed: true,
-      input: { executedSide: 'baseline' },
-      suites: [{ validation: { data: { executedSide: 'baseline' } } }],
+      input: {
+        executedSide: 'baseline',
+        selectionDigest: expect.stringMatching(/^[0-9a-f]{64}$/),
+      },
+      suites: [
+        {
+          origins: { authored: { passed: 1, total: 1 } },
+          validation: {
+            data: { executedSide: 'baseline', coverage: { executed: 8 } },
+          },
+        },
+      ],
     });
+    const markdown = await readFile(
+      path.join(reports, 'regression.md'),
+      'utf8',
+    );
+    expect(markdown).toContain('Input: baseline / manifest /');
+    expect(markdown).toContain('Executed side: baseline');
+    expect(markdown).toContain(
+      `Selection digest: ${result.input.selectionDigest}`,
+    );
+    expect(markdown).toContain('Executed HTTP steps: 1');
+    expect(markdown).toContain('Executed obligations: 8');
+    expect(markdown).toContain('authored flows: 1/1 passed');
+    const junit = await readFile(path.join(reports, 'regression.xml'), 'utf8');
+    expect(junit).toContain('name="evidence.executedSide" value="baseline"');
+    expect(junit).toContain(
+      `name="evidence.selectionDigest" value="${result.input.selectionDigest}"`,
+    );
+    expect(junit).toContain('name="evidence.executedSteps" value="1"');
+    expect(junit).toContain('name="evidence.executedObligations" value="8"');
+    expect(junit).toContain(
+      'name="evidence.origins.authored.passed" value="1"',
+    );
+    expect(junit).toContain('name="evidence.origins.authored.total" value="1"');
     expect(requests.splice(0)).toEqual([
       ['HEAD', undefined, undefined],
       ['POST', 'primary', undefined],
