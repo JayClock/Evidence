@@ -1,4 +1,10 @@
 {
+  "documentation": {
+    "index.html": "dc3535169efbc74a77a225fc284ea5530ca4ea281ac0531020ae545fbf2345f0",
+    "reference.js": "9be3e3bdfddd8ea54673a6c81ec60d617f85e11244fcea5b9e4a53725884ef3c",
+    "scalar.LICENSE.txt": "380cd0a6ad700e1f821f2a509f0dd9ff835041cee2d43daf5dedc1adb2bcc620",
+    "scalar.js": "022dce79c4b43771ac3cc1e2e258c6c6267eab683aaa00369e9a358aa7ba1ecd"
+  },
   "issues": [
     {
       "code": "API_ROLE_ISOLATED_STEP",
@@ -108,6 +114,11 @@
   ],
   "modelDigest": "sha256:95adcfb712fdbf0ed281b7f1f93a9e74ed85cd5490b77d6a93050313928af2eb",
   "modelId": "freight-dispatch",
+  "outputs": {
+    "interaction-map.json": "f04ad5e73ea86d585bee55afc2c80400910133c6976a01cce03a604ca9cd48c8",
+    "openapi.json": "003b5727f1ff30face2d317e1b565a66c9eefc946cef9be552125b53d20c54f2",
+    "topology.json": "d029445a892cd70d6dc77c009225be7ea7e56e1d2ba64760c743969db4cec9e0"
+  },
   "pendingAssumptions": [],
   "status": "synced"
 }

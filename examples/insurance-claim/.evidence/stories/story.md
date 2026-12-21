@@ -20,7 +20,7 @@
 
 2026年9月1日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`signContractCoverage`](../delivery/release/paths/coverages.json#/post) · `ev:sign-coverage`
+[`signContractCoverage`](../delivery/release/openapi.json#/paths/~1coverages/post) · `ev:sign-coverage`
 
 签发财产保险单：免赔 500 元，赔付比例 80%，单次赔付封顶 5000 元。
 
@@ -38,7 +38,7 @@
 
 2026年9月2日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`requestRequestIncidentRegistration`](../delivery/release/paths/coverages--contractId--incident-registration.json#/post) · `ev:request-incident-registration`
+[`requestRequestIncidentRegistration`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1incident-registration/post) · `ev:request-incident-registration`
 
 - **承接第 1 步**：申请理赔方签署《单次事故财产保单》
 
@@ -55,7 +55,7 @@
 
 2026年9月2日 10:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`confirmConfirmationIncidentRegistration`](../delivery/release/paths/coverages--contractId--incident-registration--confirmation.json#/post) · `ev:confirm-incident-registration`
+[`confirmConfirmationIncidentRegistration`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1incident-registration~1confirmation/post) · `ev:confirm-incident-registration`
 
 - **承接第 2 步**：申请理赔方发起《事故报案登记申请》
 
@@ -74,7 +74,7 @@
 
 2026年9月2日 11:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`requestRequestClaim`](../delivery/release/paths/coverages--contractId--claim.json#/post) · `ev:request-claim`
+[`requestRequestClaim`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1claim/post) · `ev:request-claim`
 
 - **承接第 3 步**：核赔员确认《报案凭证回执》
 
@@ -92,7 +92,7 @@
 
 2026年9月2日 12:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`confirmConfirmationClaimIntake`](../delivery/release/paths/coverages--contractId--claim--confirmation.json#/post) · `ev:confirm-claim-intake`
+[`confirmConfirmationClaimIntake`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1claim~1confirmation/post) · `ev:confirm-claim-intake`
 
 - **承接第 4 步**：申请理赔方发起《理赔申请》
 
@@ -108,7 +108,7 @@
 
 2026年9月3日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`requestRequestLossVerification`](../delivery/release/paths/coverages--contractId--loss-verification.json#/post) · `ev:request-loss-verification`
+[`requestRequestLossVerification`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1loss-verification/post) · `ev:request-loss-verification`
 
 - **承接第 1 步**：申请理赔方签署《单次事故财产保单》
 
@@ -125,7 +125,7 @@
 
 2026年9月3日 09:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`confirmConfirmationLossVerification`](../delivery/release/paths/coverages--contractId--loss-verification--confirmation.json#/post) · `ev:confirm-loss-verification`
+[`confirmConfirmationLossVerification`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1loss-verification~1confirmation/post) · `ev:confirm-loss-verification`
 
 - **承接第 6 步**：申请理赔方发起《定损核验申请》
 
@@ -145,7 +145,7 @@
 
 2026年9月4日 09:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`requestRequestInvoiceVerification`](../delivery/release/paths/coverages--contractId--invoice-verification.json#/post) · `ev:request-invoice-verification`
+[`requestRequestInvoiceVerification`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1invoice-verification/post) · `ev:request-invoice-verification`
 
 - **承接第 1 步**：申请理赔方签署《单次事故财产保单》
 
@@ -162,7 +162,7 @@
 
 2026年9月4日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`confirmConfirmationInvoiceVerification`](../delivery/release/paths/coverages--contractId--invoice-verification--confirmation.json#/post) · `ev:confirm-invoice-verification`
+[`confirmConfirmationInvoiceVerification`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1invoice-verification~1confirmation/post) · `ev:confirm-invoice-verification`
 
 - **承接第 8 步**：核赔员发起《维修票据核验申请》
 
@@ -182,7 +182,7 @@
 
 2026年9月4日 10:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`requestRequestAssessment`](../delivery/release/paths/coverages--contractId--assessments.json#/post) · `ev:request-assessment`
+[`requestRequestAssessment`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1assessments/post) · `ev:request-assessment`
 
 - **承接第 5 步**：核赔员确认《理赔受理回执》
 - **承接第 7 步**：核赔员确认《独立定损核验回执》
@@ -202,7 +202,7 @@
 
 2026年9月5日 09:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`confirmConfirmationDecision`](../delivery/release/paths/assessments--assessmentId--confirmation.json#/post) · `ev:confirm-decision`
+[`confirmConfirmationDecision`](../delivery/release/openapi.json#/paths/~1assessments~1%7BassessmentId%7D~1confirmation/post) · `ev:confirm-decision`
 
 - **承接第 10 步**：申请理赔方发起《核赔审查申请》
 
@@ -221,7 +221,7 @@
 
 2026年9月6日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`requestRequestPayout`](../delivery/release/paths/coverages--contractId--payout.json#/post) · `ev:request-payout`
+[`requestRequestPayout`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1payout/post) · `ev:request-payout`
 
 - **承接第 5 步**：核赔员确认《理赔受理回执》
 - **承接第 11 步**：核赔员确认《核赔决定书》
@@ -239,7 +239,7 @@
 
 2026年9月6日 10:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`confirmConfirmationPayout`](../delivery/release/paths/coverages--contractId--payout--confirmation.json#/post) · `ev:confirm-payout`
+[`confirmConfirmationPayout`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1payout~1confirmation/post) · `ev:confirm-payout`
 
 - **承接第 12 步**：申请理赔方发起《理赔打款申请》
 
@@ -261,7 +261,7 @@
 
 2026年9月1日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`signContractCoverage`](../delivery/release/paths/coverages.json#/post) · `ev:sign-coverage`
+[`signContractCoverage`](../delivery/release/openapi.json#/paths/~1coverages/post) · `ev:sign-coverage`
 
 签发财产保险单：免赔 500 元，赔付比例 80%，单次赔付封顶 5000 元。
 
@@ -279,7 +279,7 @@
 
 2026年9月2日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`requestRequestIncidentRegistration`](../delivery/release/paths/coverages--contractId--incident-registration.json#/post) · `ev:request-incident-registration`
+[`requestRequestIncidentRegistration`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1incident-registration/post) · `ev:request-incident-registration`
 
 - **承接第 1 步**：申请理赔方签署《单次事故财产保单》
 
@@ -296,7 +296,7 @@
 
 2026年9月2日 10:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`confirmConfirmationIncidentRegistration`](../delivery/release/paths/coverages--contractId--incident-registration--confirmation.json#/post) · `ev:confirm-incident-registration`
+[`confirmConfirmationIncidentRegistration`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1incident-registration~1confirmation/post) · `ev:confirm-incident-registration`
 
 - **承接第 2 步**：申请理赔方发起《事故报案登记申请》
 
@@ -315,7 +315,7 @@
 
 2026年9月2日 11:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`requestRequestClaim`](../delivery/release/paths/coverages--contractId--claim.json#/post) · `ev:request-claim`
+[`requestRequestClaim`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1claim/post) · `ev:request-claim`
 
 - **承接第 3 步**：核赔员确认《报案凭证回执》
 
@@ -333,7 +333,7 @@
 
 2026年9月2日 12:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`confirmConfirmationClaimIntake`](../delivery/release/paths/coverages--contractId--claim--confirmation.json#/post) · `ev:confirm-claim-intake`
+[`confirmConfirmationClaimIntake`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1claim~1confirmation/post) · `ev:confirm-claim-intake`
 
 - **承接第 4 步**：申请理赔方发起《理赔申请》
 
@@ -349,7 +349,7 @@
 
 2026年9月3日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`requestRequestLossVerification`](../delivery/release/paths/coverages--contractId--loss-verification.json#/post) · `ev:request-loss-verification`
+[`requestRequestLossVerification`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1loss-verification/post) · `ev:request-loss-verification`
 
 - **承接第 1 步**：申请理赔方签署《单次事故财产保单》
 
@@ -366,7 +366,7 @@
 
 2026年9月3日 09:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`confirmConfirmationLossVerification`](../delivery/release/paths/coverages--contractId--loss-verification--confirmation.json#/post) · `ev:confirm-loss-verification`
+[`confirmConfirmationLossVerification`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1loss-verification~1confirmation/post) · `ev:confirm-loss-verification`
 
 - **承接第 6 步**：申请理赔方发起《定损核验申请》
 
@@ -386,7 +386,7 @@
 
 2026年9月3日 10:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`requestRequestAssessment`](../delivery/release/paths/coverages--contractId--assessments.json#/post) · `ev:request-assessment`
+[`requestRequestAssessment`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1assessments/post) · `ev:request-assessment`
 
 - **承接第 5 步**：核赔员确认《理赔受理回执》
 - **承接第 7 步**：核赔员确认《独立定损核验回执》
@@ -405,7 +405,7 @@
 
 2026年9月3日 11:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`confirmConfirmationDecision`](../delivery/release/paths/assessments--assessmentId--confirmation.json#/post) · `ev:confirm-decision`
+[`confirmConfirmationDecision`](../delivery/release/openapi.json#/paths/~1assessments~1%7BassessmentId%7D~1confirmation/post) · `ev:confirm-decision`
 
 - **承接第 8 步**：申请理赔方发起《核赔审查申请》
 
@@ -424,7 +424,7 @@
 
 2026年9月4日 09:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`requestRequestInvoiceVerification`](../delivery/release/paths/coverages--contractId--invoice-verification.json#/post) · `ev:request-invoice-verification`
+[`requestRequestInvoiceVerification`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1invoice-verification/post) · `ev:request-invoice-verification`
 
 - **承接第 1 步**：申请理赔方签署《单次事故财产保单》
 
@@ -441,7 +441,7 @@
 
 2026年9月4日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`confirmConfirmationInvoiceVerification`](../delivery/release/paths/coverages--contractId--invoice-verification--confirmation.json#/post) · `ev:confirm-invoice-verification`
+[`confirmConfirmationInvoiceVerification`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1invoice-verification~1confirmation/post) · `ev:confirm-invoice-verification`
 
 - **承接第 10 步**：核赔员发起《维修票据核验申请》
 
@@ -461,7 +461,7 @@
 
 2026年9月4日 10:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`requestRequestAssessment`](../delivery/release/paths/coverages--contractId--assessments.json#/post) · `ev:request-assessment`
+[`requestRequestAssessment`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1assessments/post) · `ev:request-assessment`
 
 - **承接第 5 步**：核赔员确认《理赔受理回执》
 - **承接第 7 步**：核赔员确认《独立定损核验回执》
@@ -482,7 +482,7 @@
 
 2026年9月5日 09:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`confirmConfirmationDecision`](../delivery/release/paths/assessments--assessmentId--confirmation.json#/post) · `ev:confirm-decision`
+[`confirmConfirmationDecision`](../delivery/release/openapi.json#/paths/~1assessments~1%7BassessmentId%7D~1confirmation/post) · `ev:confirm-decision`
 
 - **承接第 12 步**：申请理赔方发起《核赔审查申请》
 
@@ -501,7 +501,7 @@
 
 2026年9月6日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
-[`requestRequestPayout`](../delivery/release/paths/coverages--contractId--payout.json#/post) · `ev:request-payout`
+[`requestRequestPayout`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1payout/post) · `ev:request-payout`
 
 - **承接第 5 步**：核赔员确认《理赔受理回执》
 - **承接第 13 步**：核赔员确认《核赔决定书》
@@ -519,7 +519,7 @@
 
 2026年9月6日 10:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
-[`confirmConfirmationPayout`](../delivery/release/paths/coverages--contractId--payout--confirmation.json#/post) · `ev:confirm-payout`
+[`confirmConfirmationPayout`](../delivery/release/openapi.json#/paths/~1coverages~1%7BcontractId%7D~1payout~1confirmation/post) · `ev:confirm-payout`
 
 - **承接第 14 步**：申请理赔方发起《理赔打款申请》
 

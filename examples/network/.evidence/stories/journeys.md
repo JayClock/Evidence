@@ -49,23 +49,23 @@ flowchart TD
 
 | 步骤 | 上下文与故事 | 步骤引用 | 执行方与凭证 | operationId 与 HAL rel |
 | --- | --- | --- | --- | --- |
-| <a id="journey-journey.redesign-step-1"></a>1 | 改版询价与排期 · [询价与报价](story.md#story-story.redesign-quote) | `story.redesign-quote#brief` | 询价客户 · 官网改版需求单 | [`openRfpRedesignBrief`](../delivery/release/paths/redesign-briefs.json#/post) · `ev:open-redesign-brief` |
-| <a id="journey-journey.redesign-step-2"></a>2 | 改版询价与排期 · [询价与报价](story.md#story-story.redesign-quote) | `story.redesign-quote#quote` | 报价设计方 · 改版报价与排期单 | [`proposeProposalRedesignQuote`](../delivery/release/paths/redesign-briefs--briefId--redesign-quotes.json#/post) · `ev:propose-redesign-quote` |
-| <a id="journey-journey.redesign-step-3"></a>3 | 官网改版委托 · [签约并支付定金](story.md#story-story.redesign-deposit) | `story.redesign-deposit#sign` | 询价客户 · 官网改版合同 | [`sign-from-proposal.redesign-quoteAgreementWebsiteRedesign`](../delivery/release/paths/redesign-quotes--redesignQuoteId--website-redesigns.json#/post) · `ev:sign-website-redesign` |
-| <a id="journey-journey.redesign-step-4"></a>4 | 官网改版委托 · [签约并支付定金](story.md#story-story.redesign-deposit) | `story.redesign-deposit#deposit-request` | 设计方 · 定金付款通知 | [`requestRequestDeposit`](../delivery/release/paths/website-redesigns--contractId--deposits.json#/post) · `ev:request-deposit` |
-| <a id="journey-journey.redesign-step-5"></a>5 | 官网改版委托 · [签约并支付定金](story.md#story-story.redesign-deposit) | `story.redesign-deposit#deposit-received` | 委托客户 · 定金到账凭证 | [`confirmConfirmationDeposit`](../delivery/release/paths/deposit-requests--depositRequestId--deposits.json#/post) · `ev:confirm-deposit` |
-| <a id="journey-journey.redesign-step-6"></a>6 | 官网改版委托 · [定金到账后提交首稿](story.md#story-story.redesign-draft) | `story.redesign-draft#draft-request` | 委托客户 · 设计稿交付要求 | [`requestRequestDesignDraft`](../delivery/release/paths/website-redesigns--contractId--design-drafts.json#/post) · `ev:request-design-draft` |
-| <a id="journey-journey.redesign-step-7"></a>7 | 官网改版委托 · [定金到账后提交首稿](story.md#story-story.redesign-draft) | `story.redesign-draft#draft-delivered` | 设计方 · 设计稿送审记录 | [`confirmConfirmationDesignDraft`](../delivery/release/paths/design-draft-requests--designDraftRequestId--design-drafts.json#/post) · `ev:confirm-design-draft` |
-| <a id="journey-journey.redesign-step-8"></a>8 | 官网改版委托 · [两轮免费大改与定稿](story.md#story-story.redesign-review) | `story.redesign-review#first-revision` | 委托客户 · 免费大改要求 | [`requestRequestMajorRevision`](../delivery/release/paths/website-redesigns--contractId--major-revisions.json#/post) · `ev:request-major-revision` |
-| <a id="journey-journey.redesign-step-9"></a>9 | 官网改版委托 · [两轮免费大改与定稿](story.md#story-story.redesign-review) | `story.redesign-review#first-revised` | 设计方 · 修订稿送审记录 | [`confirmConfirmationMajorRevision`](../delivery/release/paths/major-revision-requests--majorRevisionRequestId--major-revisions.json#/post) · `ev:confirm-major-revision` |
-| <a id="journey-journey.redesign-step-10"></a>10 | 官网改版委托 · [两轮免费大改与定稿](story.md#story-story.redesign-review) | `story.redesign-review#second-revision` | 委托客户 · 免费大改要求 | [`requestRequestMajorRevision`](../delivery/release/paths/website-redesigns--contractId--major-revisions.json#/post) · `ev:request-major-revision` |
-| <a id="journey-journey.redesign-step-11"></a>11 | 官网改版委托 · [两轮免费大改与定稿](story.md#story-story.redesign-review) | `story.redesign-review#second-revised` | 设计方 · 修订稿送审记录 | [`confirmConfirmationMajorRevision`](../delivery/release/paths/major-revision-requests--majorRevisionRequestId--major-revisions.json#/post) · `ev:confirm-major-revision` |
-| <a id="journey-journey.redesign-step-12"></a>12 | 官网改版委托 · [两轮免费大改与定稿](story.md#story-story.redesign-review) | `story.redesign-review#approval-request` | 设计方 · 定稿确认请求 | [`requestRequestFinalApproval`](../delivery/release/paths/website-redesigns--contractId--final-approvals.json#/post) · `ev:request-final-approval` |
-| <a id="journey-journey.redesign-step-13"></a>13 | 官网改版委托 · [两轮免费大改与定稿](story.md#story-story.redesign-review) | `story.redesign-review#approved` | 委托客户 · 客户定稿确认单 | [`confirmConfirmationFinalApproval`](../delivery/release/paths/final-approval-requests--finalApprovalRequestId--final-approvals.json#/post) · `ev:confirm-final-approval` |
-| <a id="journey-journey.redesign-step-14"></a>14 | 官网改版委托 · [定稿后结清尾款](story.md#story-story.redesign-balance) | `story.redesign-balance#balance-request` | 设计方 · 尾款结算单 | [`requestRequestBalance`](../delivery/release/paths/website-redesigns--contractId--balances.json#/post) · `ev:request-balance` |
-| <a id="journey-journey.redesign-step-15"></a>15 | 官网改版委托 · [定稿后结清尾款](story.md#story-story.redesign-balance) | `story.redesign-balance#balance-received` | 委托客户 · 尾款到账凭证 | [`confirmConfirmationBalance`](../delivery/release/paths/balance-requests--balanceRequestId--balances.json#/post) · `ev:confirm-balance` |
-| <a id="journey-journey.redesign-step-16"></a>16 | 官网改版委托 · [结清后交付可编辑源文件](story.md#story-story.redesign-files) | `story.redesign-files#files-request` | 委托客户 · 源文件交付要求 | [`requestRequestSourceFile`](../delivery/release/paths/website-redesigns--contractId--source-files.json#/post) · `ev:request-source-file` |
-| <a id="journey-journey.redesign-step-17"></a>17 | 官网改版委托 · [结清后交付可编辑源文件](story.md#story-story.redesign-files) | `story.redesign-files#files-delivered` | 设计方 · 源文件交付记录 | [`confirmConfirmationSourceFile`](../delivery/release/paths/source-file-requests--sourceFileRequestId--source-files.json#/post) · `ev:confirm-source-file` |
+| <a id="journey-journey.redesign-step-1"></a>1 | 改版询价与排期 · [询价与报价](story.md#story-story.redesign-quote) | `story.redesign-quote#brief` | 询价客户 · 官网改版需求单 | [`openRfpRedesignBrief`](../delivery/release/openapi.json#/paths/~1redesign-briefs/post) · `ev:open-redesign-brief` |
+| <a id="journey-journey.redesign-step-2"></a>2 | 改版询价与排期 · [询价与报价](story.md#story-story.redesign-quote) | `story.redesign-quote#quote` | 报价设计方 · 改版报价与排期单 | [`proposeProposalRedesignQuote`](../delivery/release/openapi.json#/paths/~1redesign-briefs~1%7BbriefId%7D~1redesign-quotes/post) · `ev:propose-redesign-quote` |
+| <a id="journey-journey.redesign-step-3"></a>3 | 官网改版委托 · [签约并支付定金](story.md#story-story.redesign-deposit) | `story.redesign-deposit#sign` | 询价客户 · 官网改版合同 | [`sign-from-proposal.redesign-quoteAgreementWebsiteRedesign`](../delivery/release/openapi.json#/paths/~1redesign-quotes~1%7BredesignQuoteId%7D~1website-redesigns/post) · `ev:sign-website-redesign` |
+| <a id="journey-journey.redesign-step-4"></a>4 | 官网改版委托 · [签约并支付定金](story.md#story-story.redesign-deposit) | `story.redesign-deposit#deposit-request` | 设计方 · 定金付款通知 | [`requestRequestDeposit`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1deposits/post) · `ev:request-deposit` |
+| <a id="journey-journey.redesign-step-5"></a>5 | 官网改版委托 · [签约并支付定金](story.md#story-story.redesign-deposit) | `story.redesign-deposit#deposit-received` | 委托客户 · 定金到账凭证 | [`confirmConfirmationDeposit`](../delivery/release/openapi.json#/paths/~1deposit-requests~1%7BdepositRequestId%7D~1deposits/post) · `ev:confirm-deposit` |
+| <a id="journey-journey.redesign-step-6"></a>6 | 官网改版委托 · [定金到账后提交首稿](story.md#story-story.redesign-draft) | `story.redesign-draft#draft-request` | 委托客户 · 设计稿交付要求 | [`requestRequestDesignDraft`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1design-drafts/post) · `ev:request-design-draft` |
+| <a id="journey-journey.redesign-step-7"></a>7 | 官网改版委托 · [定金到账后提交首稿](story.md#story-story.redesign-draft) | `story.redesign-draft#draft-delivered` | 设计方 · 设计稿送审记录 | [`confirmConfirmationDesignDraft`](../delivery/release/openapi.json#/paths/~1design-draft-requests~1%7BdesignDraftRequestId%7D~1design-drafts/post) · `ev:confirm-design-draft` |
+| <a id="journey-journey.redesign-step-8"></a>8 | 官网改版委托 · [两轮免费大改与定稿](story.md#story-story.redesign-review) | `story.redesign-review#first-revision` | 委托客户 · 免费大改要求 | [`requestRequestMajorRevision`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1major-revisions/post) · `ev:request-major-revision` |
+| <a id="journey-journey.redesign-step-9"></a>9 | 官网改版委托 · [两轮免费大改与定稿](story.md#story-story.redesign-review) | `story.redesign-review#first-revised` | 设计方 · 修订稿送审记录 | [`confirmConfirmationMajorRevision`](../delivery/release/openapi.json#/paths/~1major-revision-requests~1%7BmajorRevisionRequestId%7D~1major-revisions/post) · `ev:confirm-major-revision` |
+| <a id="journey-journey.redesign-step-10"></a>10 | 官网改版委托 · [两轮免费大改与定稿](story.md#story-story.redesign-review) | `story.redesign-review#second-revision` | 委托客户 · 免费大改要求 | [`requestRequestMajorRevision`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1major-revisions/post) · `ev:request-major-revision` |
+| <a id="journey-journey.redesign-step-11"></a>11 | 官网改版委托 · [两轮免费大改与定稿](story.md#story-story.redesign-review) | `story.redesign-review#second-revised` | 设计方 · 修订稿送审记录 | [`confirmConfirmationMajorRevision`](../delivery/release/openapi.json#/paths/~1major-revision-requests~1%7BmajorRevisionRequestId%7D~1major-revisions/post) · `ev:confirm-major-revision` |
+| <a id="journey-journey.redesign-step-12"></a>12 | 官网改版委托 · [两轮免费大改与定稿](story.md#story-story.redesign-review) | `story.redesign-review#approval-request` | 设计方 · 定稿确认请求 | [`requestRequestFinalApproval`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1final-approvals/post) · `ev:request-final-approval` |
+| <a id="journey-journey.redesign-step-13"></a>13 | 官网改版委托 · [两轮免费大改与定稿](story.md#story-story.redesign-review) | `story.redesign-review#approved` | 委托客户 · 客户定稿确认单 | [`confirmConfirmationFinalApproval`](../delivery/release/openapi.json#/paths/~1final-approval-requests~1%7BfinalApprovalRequestId%7D~1final-approvals/post) · `ev:confirm-final-approval` |
+| <a id="journey-journey.redesign-step-14"></a>14 | 官网改版委托 · [定稿后结清尾款](story.md#story-story.redesign-balance) | `story.redesign-balance#balance-request` | 设计方 · 尾款结算单 | [`requestRequestBalance`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1balances/post) · `ev:request-balance` |
+| <a id="journey-journey.redesign-step-15"></a>15 | 官网改版委托 · [定稿后结清尾款](story.md#story-story.redesign-balance) | `story.redesign-balance#balance-received` | 委托客户 · 尾款到账凭证 | [`confirmConfirmationBalance`](../delivery/release/openapi.json#/paths/~1balance-requests~1%7BbalanceRequestId%7D~1balances/post) · `ev:confirm-balance` |
+| <a id="journey-journey.redesign-step-16"></a>16 | 官网改版委托 · [结清后交付可编辑源文件](story.md#story-story.redesign-files) | `story.redesign-files#files-request` | 委托客户 · 源文件交付要求 | [`requestRequestSourceFile`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1source-files/post) · `ev:request-source-file` |
+| <a id="journey-journey.redesign-step-17"></a>17 | 官网改版委托 · [结清后交付可编辑源文件](story.md#story-story.redesign-files) | `story.redesign-files#files-delivered` | 设计方 · 源文件交付记录 | [`confirmConfirmationSourceFile`](../delivery/release/openapi.json#/paths/~1source-file-requests~1%7BsourceFileRequestId%7D~1source-files/post) · `ev:confirm-source-file` |
 
 #### 端到端分幕总览
 
@@ -85,7 +85,7 @@ flowchart TD
 
 2026年12月1日 09:00 UTC\+08:00 · 询价客户（委托企业） → 报价设计方（设计工作室）
 
-[`openRfpRedesignBrief`](../delivery/release/paths/redesign-briefs.json#/post) · `ev:open-redesign-brief`
+[`openRfpRedesignBrief`](../delivery/release/openapi.json#/paths/~1redesign-briefs/post) · `ev:open-redesign-brief`
 
 模拟演练中，12月1日9时，询价客户向报价设计方提交《官网改版需求单》，希望重新设计官网首页和产品页，取得可编辑源文件。客户希望33小时内收到报价和排期，最晚到12月2日18时。
 
@@ -102,7 +102,7 @@ flowchart TD
 
 2026年12月2日 10:00 UTC\+08:00 · 报价设计方（设计工作室） → 询价客户（委托企业）
 
-[`proposeProposalRedesignQuote`](../delivery/release/paths/redesign-briefs--briefId--redesign-quotes.json#/post) · `ev:propose-redesign-quote`
+[`proposeProposalRedesignQuote`](../delivery/release/openapi.json#/paths/~1redesign-briefs~1%7BbriefId%7D~1redesign-quotes/post) · `ev:propose-redesign-quote`
 
 - **承接第 1 幕第 1 步**：询价客户提交《官网改版需求单》
 
@@ -127,7 +127,7 @@ flowchart TD
 
 2026年12月3日 09:00 UTC\+08:00 · 询价客户（委托企业） → 报价设计方（设计工作室）
 
-[`sign-from-proposal.redesign-quoteAgreementWebsiteRedesign`](../delivery/release/paths/redesign-quotes--redesignQuoteId--website-redesigns.json#/post) · `ev:sign-website-redesign`
+[`sign-from-proposal.redesign-quoteAgreementWebsiteRedesign`](../delivery/release/openapi.json#/paths/~1redesign-quotes~1%7BredesignQuoteId%7D~1website-redesigns/post) · `ev:sign-website-redesign`
 
 - **承接第 1 幕第 2 步**：报价设计方报价《改版报价与排期单》
 
@@ -146,7 +146,7 @@ flowchart TD
 
 2026年12月3日 09:30 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`requestRequestDeposit`](../delivery/release/paths/website-redesigns--contractId--deposits.json#/post) · `ev:request-deposit`
+[`requestRequestDeposit`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1deposits/post) · `ev:request-deposit`
 
 - **承接第 2 幕第 1 步**：询价客户签署《官网改版合同》
 
@@ -165,7 +165,7 @@ flowchart TD
 
 2026年12月3日 11:00 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`confirmConfirmationDeposit`](../delivery/release/paths/deposit-requests--depositRequestId--deposits.json#/post) · `ev:confirm-deposit`
+[`confirmConfirmationDeposit`](../delivery/release/openapi.json#/paths/~1deposit-requests~1%7BdepositRequestId%7D~1deposits/post) · `ev:confirm-deposit`
 
 - **承接第 2 幕第 2 步**：设计方发出《定金付款通知》
 
@@ -187,7 +187,7 @@ flowchart TD
 
 2026年12月3日 11:30 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`requestRequestDesignDraft`](../delivery/release/paths/website-redesigns--contractId--design-drafts.json#/post) · `ev:request-design-draft`
+[`requestRequestDesignDraft`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1design-drafts/post) · `ev:request-design-draft`
 
 - **承接第 2 幕第 3 步**：委托客户支付《定金到账凭证》
 
@@ -204,7 +204,7 @@ flowchart TD
 
 2026年12月10日 15:00 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`confirmConfirmationDesignDraft`](../delivery/release/paths/design-draft-requests--designDraftRequestId--design-drafts.json#/post) · `ev:confirm-design-draft`
+[`confirmConfirmationDesignDraft`](../delivery/release/openapi.json#/paths/~1design-draft-requests~1%7BdesignDraftRequestId%7D~1design-drafts/post) · `ev:confirm-design-draft`
 
 - **承接第 3 幕第 1 步**：委托客户要求交稿《设计稿交付要求》
 
@@ -226,7 +226,7 @@ flowchart TD
 
 2026年12月10日 16:00 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`requestRequestMajorRevision`](../delivery/release/paths/website-redesigns--contractId--major-revisions.json#/post) · `ev:request-major-revision`
+[`requestRequestMajorRevision`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1major-revisions/post) · `ev:request-major-revision`
 
 - **承接第 3 幕第 2 步**：设计方提交首稿《设计稿送审记录》
 
@@ -246,7 +246,7 @@ flowchart TD
 
 2026年12月11日 14:00 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`confirmConfirmationMajorRevision`](../delivery/release/paths/major-revision-requests--majorRevisionRequestId--major-revisions.json#/post) · `ev:confirm-major-revision`
+[`confirmConfirmationMajorRevision`](../delivery/release/openapi.json#/paths/~1major-revision-requests~1%7BmajorRevisionRequestId%7D~1major-revisions/post) · `ev:confirm-major-revision`
 
 - **承接第 4 幕第 1 步**：委托客户提出修改《免费大改要求》
 
@@ -263,7 +263,7 @@ flowchart TD
 
 2026年12月11日 15:00 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`requestRequestMajorRevision`](../delivery/release/paths/website-redesigns--contractId--major-revisions.json#/post) · `ev:request-major-revision`
+[`requestRequestMajorRevision`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1major-revisions/post) · `ev:request-major-revision`
 
 - **承接第 4 幕第 2 步**：设计方送审《修订稿送审记录》
 
@@ -283,7 +283,7 @@ flowchart TD
 
 2026年12月12日 10:00 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`confirmConfirmationMajorRevision`](../delivery/release/paths/major-revision-requests--majorRevisionRequestId--major-revisions.json#/post) · `ev:confirm-major-revision`
+[`confirmConfirmationMajorRevision`](../delivery/release/openapi.json#/paths/~1major-revision-requests~1%7BmajorRevisionRequestId%7D~1major-revisions/post) · `ev:confirm-major-revision`
 
 - **承接第 4 幕第 3 步**：委托客户提出修改《免费大改要求》
 
@@ -300,7 +300,7 @@ flowchart TD
 
 2026年12月12日 10:30 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`requestRequestFinalApproval`](../delivery/release/paths/website-redesigns--contractId--final-approvals.json#/post) · `ev:request-final-approval`
+[`requestRequestFinalApproval`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1final-approvals/post) · `ev:request-final-approval`
 
 - **承接第 4 幕第 4 步**：设计方送审《修订稿送审记录》
 
@@ -319,7 +319,7 @@ flowchart TD
 
 2026年12月12日 17:00 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`confirmConfirmationFinalApproval`](../delivery/release/paths/final-approval-requests--finalApprovalRequestId--final-approvals.json#/post) · `ev:confirm-final-approval`
+[`confirmConfirmationFinalApproval`](../delivery/release/openapi.json#/paths/~1final-approval-requests~1%7BfinalApprovalRequestId%7D~1final-approvals/post) · `ev:confirm-final-approval`
 
 - **承接第 4 幕第 5 步**：设计方提请定稿《定稿确认请求》
 
@@ -341,7 +341,7 @@ flowchart TD
 
 2026年12月13日 09:00 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`requestRequestBalance`](../delivery/release/paths/website-redesigns--contractId--balances.json#/post) · `ev:request-balance`
+[`requestRequestBalance`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1balances/post) · `ev:request-balance`
 
 - **承接第 4 幕第 6 步**：委托客户确认定稿《客户定稿确认单》
 
@@ -361,7 +361,7 @@ flowchart TD
 
 2026年12月13日 12:00 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`confirmConfirmationBalance`](../delivery/release/paths/balance-requests--balanceRequestId--balances.json#/post) · `ev:confirm-balance`
+[`confirmConfirmationBalance`](../delivery/release/openapi.json#/paths/~1balance-requests~1%7BbalanceRequestId%7D~1balances/post) · `ev:confirm-balance`
 
 - **承接第 5 幕第 1 步**：设计方结算《尾款结算单》
 
@@ -383,7 +383,7 @@ flowchart TD
 
 2026年12月13日 13:00 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`requestRequestSourceFile`](../delivery/release/paths/website-redesigns--contractId--source-files.json#/post) · `ev:request-source-file`
+[`requestRequestSourceFile`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1source-files/post) · `ev:request-source-file`
 
 - **承接第 5 幕第 2 步**：委托客户结清《尾款到账凭证》
 
@@ -401,7 +401,7 @@ flowchart TD
 
 2026年12月14日 09:00 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`confirmConfirmationSourceFile`](../delivery/release/paths/source-file-requests--sourceFileRequestId--source-files.json#/post) · `ev:confirm-source-file`
+[`confirmConfirmationSourceFile`](../delivery/release/openapi.json#/paths/~1source-file-requests~1%7BsourceFileRequestId%7D~1source-files/post) · `ev:confirm-source-file`
 
 - **承接第 6 幕第 1 步**：委托客户要求交付《源文件交付要求》
 

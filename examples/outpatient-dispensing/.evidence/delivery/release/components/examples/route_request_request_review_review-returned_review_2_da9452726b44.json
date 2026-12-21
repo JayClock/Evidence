@@ -1,1 +1,0 @@
-{"description":"医师根据报告记录诊断 D-03，开具处方 RX-03。患者持医师签发的处方交药师审核。","summary":"review-returned#review","value":{"diagnosis_ref":"D-03","rx_no":"RX-03"}}

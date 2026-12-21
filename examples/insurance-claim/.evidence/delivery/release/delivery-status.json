@@ -1,4 +1,10 @@
 {
+  "documentation": {
+    "index.html": "ba562e0489c00c7237662f60dfd61e2d47819df1424dc385d2f8bbf22d0a1c2d",
+    "reference.js": "9be3e3bdfddd8ea54673a6c81ec60d617f85e11244fcea5b9e4a53725884ef3c",
+    "scalar.LICENSE.txt": "380cd0a6ad700e1f821f2a509f0dd9ff835041cee2d43daf5dedc1adb2bcc620",
+    "scalar.js": "022dce79c4b43771ac3cc1e2e258c6c6267eab683aaa00369e9a358aa7ba1ecd"
+  },
   "issues": [
     {
       "code": "API_ROLE_ISOLATED_STEP",
@@ -73,6 +79,11 @@
   ],
   "modelDigest": "sha256:56ebcc1fb9a9b2e4183f61bc7e0056c03ac4417e67ee410c4478c74d25fa1d4c",
   "modelId": "insurance-claim",
+  "outputs": {
+    "interaction-map.json": "58a59a5db23357d95d7ba5cddb3da24e70e4c7dbc5c8b0b5efa50d93faa182be",
+    "openapi.json": "cd534de128dcb7a3c7999fecba3ab6236fe2bda025a53de8062ffc87b43d93c9",
+    "topology.json": "dd752333aed4a08604461b841d61de42cd71e1963f9b22e00dfb55ee6621ddf9"
+  },
   "pendingAssumptions": [],
   "status": "synced"
 }

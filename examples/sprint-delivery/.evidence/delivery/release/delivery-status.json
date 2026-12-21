@@ -1,4 +1,10 @@
 {
+  "documentation": {
+    "index.html": "8546fcf08c861f3698ad4d8b287ca845f643648754e170b47f484c3c3d3fd5ed",
+    "reference.js": "9be3e3bdfddd8ea54673a6c81ec60d617f85e11244fcea5b9e4a53725884ef3c",
+    "scalar.LICENSE.txt": "380cd0a6ad700e1f821f2a509f0dd9ff835041cee2d43daf5dedc1adb2bcc620",
+    "scalar.js": "022dce79c4b43771ac3cc1e2e258c6c6267eab683aaa00369e9a358aa7ba1ecd"
+  },
   "issues": [
     {
       "code": "API_ROLE_ISOLATED_STEP",
@@ -17,6 +23,11 @@
   ],
   "modelDigest": "sha256:82e15fcbe555819c43c9e7c7af786e34d2d23e59a8399d2190cd24f5cbf11aa8",
   "modelId": "sprint-delivery",
+  "outputs": {
+    "interaction-map.json": "f1ea4b9d02e4fbe0a1558aaa3449e2b7be4f8a5d00336393faffcb83e0b6c898",
+    "openapi.json": "d4fdb9da7c1577d598bcf68fb44c109c6a1717383efd2901b9a21a3be6d25acf",
+    "topology.json": "040ac7c760c4aa69e4adcdc6e4a90436ae0d5142d9916370ad05e96c2a270e35"
+  },
   "pendingAssumptions": [],
   "status": "synced"
 }

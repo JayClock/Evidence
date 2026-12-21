@@ -1,4 +1,10 @@
 {
+  "documentation": {
+    "index.html": "0774ed1475bad87ff5ec16c618c53c4f9ed76fc947359df00a4d3dc662d6dc48",
+    "reference.js": "9be3e3bdfddd8ea54673a6c81ec60d617f85e11244fcea5b9e4a53725884ef3c",
+    "scalar.LICENSE.txt": "380cd0a6ad700e1f821f2a509f0dd9ff835041cee2d43daf5dedc1adb2bcc620",
+    "scalar.js": "022dce79c4b43771ac3cc1e2e258c6c6267eab683aaa00369e9a358aa7ba1ecd"
+  },
   "issues": [
     {
       "code": "API_ROLE_ISOLATED_STEP",
@@ -80,6 +86,11 @@
   ],
   "modelDigest": "sha256:c17d5ad93b8308d602c47143313a8af6b34949491481f8f6950a1088a7d9a4db",
   "modelId": "model-mxmv1uy9",
+  "outputs": {
+    "interaction-map.json": "588f81ee1f22af9fc9228aff298f50d237949136cea5a803c094b635ea95097f",
+    "openapi.json": "aa07482a7d1f757488fed7d130387a61865afb6b890a9d0ccea29a31a9b48d24",
+    "topology.json": "23142518c0e7ccccd6ea30914f603a4ca50c10f2c0d2f9d9485b29e0e97d459b"
+  },
   "pendingAssumptions": [
     {
       "id": "assumption.review-schedule",

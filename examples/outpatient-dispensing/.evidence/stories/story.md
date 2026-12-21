@@ -28,7 +28,7 @@
 
 2026年6月8日 09:51 UTC\+08:00 · 申报药店（定点零售药店） → 医保结算方（医保经办机构）
 
-[`requestRequestClaim`](../delivery/release/paths/insurances--contractId--claims.json#/post) · `ev:request-claim`
+[`requestRequestClaim`](../delivery/release/openapi.json#/paths/~1insurances~1%7BcontractId%7D~1claims/post) · `ev:request-claim`
 
 同一家药店以申报方身份，按协议 AGR\-01 申报 RX\-04 对应的 120 元药费。
 
@@ -47,7 +47,7 @@
 
 2026年6月8日 09:52 UTC\+08:00 · 医保结算方（医保经办机构） → 申报药店（定点零售药店）
 
-[`confirmConfirmationClaim`](../delivery/release/paths/claim-requests--claimRequestId--confirmation.json#/post) · `ev:confirm-claim`
+[`confirmConfirmationClaim`](../delivery/release/openapi.json#/paths/~1claim-requests~1%7BclaimRequestId%7D~1confirmation/post) · `ev:confirm-claim`
 
 - **承接第 1 步**：申报药店申报《医保费用申报》
 
@@ -74,7 +74,7 @@
 
 2026年6月8日 07:00 UTC\+08:00 · 申报药店（定点零售药店） → 医保结算方（医保经办机构）
 
-[`signContractInsurance`](../delivery/release/paths/insurances.json#/post) · `ev:sign-insurance`
+[`signContractInsurance`](../delivery/release/openapi.json#/paths/~1insurances/post) · `ev:sign-insurance`
 
 定点药店 STORE\-A 与医保经办机构已签订服务协议 AGR\-01。这是药店的申报依据，不是患者的购药单。
 
@@ -98,7 +98,7 @@
 
 2026年6月8日 08:00 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`signContractVisit`](../delivery/release/paths/visits.json#/post) · `ev:sign-visit`
+[`signContractVisit`](../delivery/release/openapi.json#/paths/~1visits/post) · `ev:sign-visit`
 
 医院受理挂号，患者取得就诊号 V\-04。这次门诊的检查和药房单据都归入这次挂号。
 
@@ -113,7 +113,7 @@
 
 2026年6月8日 08:12 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`requestRequestExamFee`](../delivery/release/paths/visits--contractId--exam-fee.json#/post) · `ev:request-exam-fee`
+[`requestRequestExamFee`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam-fee/post) · `ev:request-exam-fee`
 
 - **承接第 1 步**：门诊患者挂号《门诊挂号单》
 
@@ -131,7 +131,7 @@
 
 2026年6月8日 08:15 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`confirmConfirmationExamFee`](../delivery/release/paths/visits--contractId--exam-fee--confirmation.json#/post) · `ev:confirm-exam-fee`
+[`confirmConfirmationExamFee`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam-fee~1confirmation/post) · `ev:confirm-exam-fee`
 
 - **承接第 2 步**：医疗机构开具《检查缴费单》
 
@@ -149,7 +149,7 @@
 
 2026年6月8日 08:20 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`requestRequestExam`](../delivery/release/paths/visits--contractId--exam.json#/post) · `ev:request-exam`
+[`requestRequestExam`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam/post) · `ev:request-exam`
 
 - **承接第 3 步**：门诊患者出示《检查费回执》
 
@@ -167,7 +167,7 @@
 
 2026年6月8日 09:00 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`confirmConfirmationExam`](../delivery/release/paths/visits--contractId--exam--confirmation.json#/post) · `ev:confirm-exam`
+[`confirmConfirmationExam`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam~1confirmation/post) · `ev:confirm-exam`
 
 - **承接第 4 步**：门诊患者申请《检查申请》
 
@@ -185,7 +185,7 @@
 
 2026年6月8日 09:15 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`requestRequestReview`](../delivery/release/paths/visits--contractId--review.json#/post) · `ev:request-review`
+[`requestRequestReview`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1review/post) · `ev:request-review`
 
 - **承接第 5 步**：医疗机构签发《检查报告》
 
@@ -204,7 +204,7 @@
 
 2026年6月8日 09:21 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`confirmConfirmationReview`](../delivery/release/paths/visits--contractId--review--confirmation.json#/post) · `ev:confirm-review`
+[`confirmConfirmationReview`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1review~1confirmation/post) · `ev:confirm-review`
 
 - **承接第 6 步**：门诊患者送审《处方送审单》
 
@@ -224,7 +224,7 @@
 
 2026年6月8日 09:22 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`requestRequestTransfer`](../delivery/release/paths/visits--contractId--transfer.json#/post) · `ev:request-transfer`
+[`requestRequestTransfer`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1transfer/post) · `ev:request-transfer`
 
 - **承接第 7 步**：医疗机构签署《药师审方意见》
 
@@ -243,7 +243,7 @@
 
 2026年6月8日 09:24 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`confirmConfirmationTransfer`](../delivery/release/paths/visits--contractId--transfer--confirmation.json#/post) · `ev:confirm-transfer`
+[`confirmConfirmationTransfer`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1transfer~1confirmation/post) · `ev:confirm-transfer`
 
 - **承接第 8 步**：门诊患者申请《处方外配申请》
 
@@ -266,7 +266,7 @@
 
 2026年6月8日 08:00 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`signContractVisit`](../delivery/release/paths/visits.json#/post) · `ev:sign-visit`
+[`signContractVisit`](../delivery/release/openapi.json#/paths/~1visits/post) · `ev:sign-visit`
 
 医院受理挂号，患者取得就诊号 V\-03。这次门诊的检查和药房单据都归入这次挂号。
 
@@ -281,7 +281,7 @@
 
 2026年6月8日 08:12 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`requestRequestExamFee`](../delivery/release/paths/visits--contractId--exam-fee.json#/post) · `ev:request-exam-fee`
+[`requestRequestExamFee`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam-fee/post) · `ev:request-exam-fee`
 
 - **承接第 1 步**：门诊患者挂号《门诊挂号单》
 
@@ -299,7 +299,7 @@
 
 2026年6月8日 08:15 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`confirmConfirmationExamFee`](../delivery/release/paths/visits--contractId--exam-fee--confirmation.json#/post) · `ev:confirm-exam-fee`
+[`confirmConfirmationExamFee`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam-fee~1confirmation/post) · `ev:confirm-exam-fee`
 
 - **承接第 2 步**：医疗机构开具《检查缴费单》
 
@@ -317,7 +317,7 @@
 
 2026年6月8日 08:20 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`requestRequestExam`](../delivery/release/paths/visits--contractId--exam.json#/post) · `ev:request-exam`
+[`requestRequestExam`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam/post) · `ev:request-exam`
 
 - **承接第 3 步**：门诊患者出示《检查费回执》
 
@@ -335,7 +335,7 @@
 
 2026年6月8日 09:00 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`confirmConfirmationExam`](../delivery/release/paths/visits--contractId--exam--confirmation.json#/post) · `ev:confirm-exam`
+[`confirmConfirmationExam`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam~1confirmation/post) · `ev:confirm-exam`
 
 - **承接第 4 步**：门诊患者申请《检查申请》
 
@@ -353,7 +353,7 @@
 
 2026年6月8日 09:15 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`requestRequestReview`](../delivery/release/paths/visits--contractId--review.json#/post) · `ev:request-review`
+[`requestRequestReview`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1review/post) · `ev:request-review`
 
 - **承接第 5 步**：医疗机构签发《检查报告》
 
@@ -372,7 +372,7 @@
 
 2026年6月8日 09:21 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`confirmConfirmationReview`](../delivery/release/paths/visits--contractId--review--confirmation.json#/post) · `ev:confirm-review`
+[`confirmConfirmationReview`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1review~1confirmation/post) · `ev:confirm-review`
 
 - **承接第 6 步**：门诊患者送审《处方送审单》
 
@@ -396,7 +396,7 @@
 
 2026年6月8日 08:00 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`signContractVisit`](../delivery/release/paths/visits.json#/post) · `ev:sign-visit`
+[`signContractVisit`](../delivery/release/openapi.json#/paths/~1visits/post) · `ev:sign-visit`
 
 医院受理挂号，患者取得就诊号 V\-01。这次门诊的检查和药房单据都归入这次挂号。
 
@@ -411,7 +411,7 @@
 
 2026年6月8日 08:12 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`requestRequestExamFee`](../delivery/release/paths/visits--contractId--exam-fee.json#/post) · `ev:request-exam-fee`
+[`requestRequestExamFee`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam-fee/post) · `ev:request-exam-fee`
 
 - **承接第 1 步**：门诊患者挂号《门诊挂号单》
 
@@ -429,7 +429,7 @@
 
 2026年6月8日 08:15 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`confirmConfirmationExamFee`](../delivery/release/paths/visits--contractId--exam-fee--confirmation.json#/post) · `ev:confirm-exam-fee`
+[`confirmConfirmationExamFee`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam-fee~1confirmation/post) · `ev:confirm-exam-fee`
 
 - **承接第 2 步**：医疗机构开具《检查缴费单》
 
@@ -447,7 +447,7 @@
 
 2026年6月8日 08:20 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`requestRequestExam`](../delivery/release/paths/visits--contractId--exam.json#/post) · `ev:request-exam`
+[`requestRequestExam`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam/post) · `ev:request-exam`
 
 - **承接第 3 步**：门诊患者出示《检查费回执》
 
@@ -465,7 +465,7 @@
 
 2026年6月8日 09:00 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`confirmConfirmationExam`](../delivery/release/paths/visits--contractId--exam--confirmation.json#/post) · `ev:confirm-exam`
+[`confirmConfirmationExam`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam~1confirmation/post) · `ev:confirm-exam`
 
 - **承接第 4 步**：门诊患者申请《检查申请》
 
@@ -483,7 +483,7 @@
 
 2026年6月8日 09:15 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`requestRequestReview`](../delivery/release/paths/visits--contractId--review.json#/post) · `ev:request-review`
+[`requestRequestReview`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1review/post) · `ev:request-review`
 
 - **承接第 5 步**：医疗机构签发《检查报告》
 
@@ -502,7 +502,7 @@
 
 2026年6月8日 09:21 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`confirmConfirmationReview`](../delivery/release/paths/visits--contractId--review--confirmation.json#/post) · `ev:confirm-review`
+[`confirmConfirmationReview`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1review~1confirmation/post) · `ev:confirm-review`
 
 - **承接第 6 步**：门诊患者送审《处方送审单》
 
@@ -522,7 +522,7 @@
 
 2026年6月8日 09:22 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`requestRequestDrugFee`](../delivery/release/paths/visits--contractId--drug-fee.json#/post) · `ev:request-drug-fee`
+[`requestRequestDrugFee`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1drug-fee/post) · `ev:request-drug-fee`
 
 - **承接第 7 步**：医疗机构签署《药师审方意见》
 
@@ -540,7 +540,7 @@
 
 2026年6月8日 09:25 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`confirmConfirmationDrugFee`](../delivery/release/paths/visits--contractId--drug-fee--confirmation.json#/post) · `ev:confirm-drug-fee`
+[`confirmConfirmationDrugFee`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1drug-fee~1confirmation/post) · `ev:confirm-drug-fee`
 
 - **承接第 8 步**：医疗机构开具《药费缴费单》
 
@@ -558,7 +558,7 @@
 
 2026年6月8日 09:30 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`requestRequestPickup`](../delivery/release/paths/visits--contractId--pickup.json#/post) · `ev:request-pickup`
+[`requestRequestPickup`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1pickup/post) · `ev:request-pickup`
 
 - **承接第 7 步**：医疗机构签署《药师审方意见》
 - **承接第 9 步**：门诊患者出示《药费回执》
@@ -577,7 +577,7 @@
 
 2026年6月8日 09:38 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`confirmConfirmationPickup`](../delivery/release/paths/visits--contractId--pickup--confirmation.json#/post) · `ev:confirm-pickup`
+[`confirmConfirmationPickup`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1pickup~1confirmation/post) · `ev:confirm-pickup`
 
 - **承接第 10 步**：门诊患者申请《取药申请》
 
@@ -604,7 +604,7 @@
 
 2026年6月8日 09:45 UTC\+08:00 · 参保购药人（登记就诊人） → 售药方（定点零售药店）
 
-[`signContractPurchase`](../delivery/release/paths/purchases.json#/post) · `ev:sign-purchase`
+[`signContractPurchase`](../delivery/release/openapi.json#/paths/~1purchases/post) · `ev:sign-purchase`
 
 
 购药人到 STORE\-A，药店核对医院外配回执及处方号 RX\-04，双方确认购药单。
@@ -622,7 +622,7 @@
 
 2026年6月8日 09:46 UTC\+08:00 · 参保购药人（登记就诊人） → 售药方（定点零售药店）
 
-[`requestRequestVerification`](../delivery/release/paths/purchases--contractId--verification.json#/post) · `ev:request-verification`
+[`requestRequestVerification`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1verification/post) · `ev:request-verification`
 
 - **承接第 1 步**：参保购药人确认《外配购药单》
 
@@ -640,7 +640,7 @@
 
 2026年6月8日 09:48 UTC\+08:00 · 售药方（定点零售药店） → 参保购药人（登记就诊人）
 
-[`confirmConfirmationVerification`](../delivery/release/paths/purchases--contractId--verification--confirmation.json#/post) · `ev:confirm-verification`
+[`confirmConfirmationVerification`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1verification~1confirmation/post) · `ev:confirm-verification`
 
 - **承接第 2 步**：参保购药人提交《到店核验申请》
 
@@ -659,7 +659,7 @@
 
 2026年6月8日 09:50 UTC\+08:00 · 参保购药人（登记就诊人） → 售药方（定点零售药店）
 
-[`requestRequestCoverage`](../delivery/release/paths/purchases--contractId--coverage.json#/post) · `ev:request-coverage`
+[`requestRequestCoverage`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1coverage/post) · `ev:request-coverage`
 
 - **承接第 3 步**：售药方签署《药店复核意见》
 
@@ -679,7 +679,7 @@
 
 2026年6月8日 09:52 UTC\+08:00 · 申报药店（定点零售药店）
 
-旅程提供方 [`confirmConfirmationClaim`](../delivery/release/paths/claim-requests--claimRequestId--confirmation.json#/post) · `ev:confirm-claim`
+旅程提供方 [`confirmConfirmationClaim`](../delivery/release/openapi.json#/paths/~1claim-requests~1%7BclaimRequestId%7D~1confirmation/post) · `ev:confirm-claim`
 
 - **承接第 4 步**：参保购药人申请《费用分担申请》
 
@@ -695,7 +695,7 @@
 
 2026年6月8日 09:53 UTC\+08:00 · 售药方（定点零售药店） → 参保购药人（登记就诊人）
 
-[`requestRequestCopay`](../delivery/release/paths/purchases--contractId--copay.json#/post) · `ev:request-copay`
+[`requestRequestCopay`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1copay/post) · `ev:request-copay`
 
 - **承接第 5 步**：申报药店取得《费用分担凭证》
 
@@ -713,7 +713,7 @@
 
 2026年6月8日 09:54 UTC\+08:00 · 参保购药人（登记就诊人） → 售药方（定点零售药店）
 
-[`confirmConfirmationCopay`](../delivery/release/paths/purchases--contractId--copay--confirmation.json#/post) · `ev:confirm-copay`
+[`confirmConfirmationCopay`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1copay~1confirmation/post) · `ev:confirm-copay`
 
 - **承接第 6 步**：售药方开具《个人缴费单》
 
@@ -732,7 +732,7 @@
 
 2026年6月8日 09:55 UTC\+08:00 · 参保购药人（登记就诊人） → 售药方（定点零售药店）
 
-[`requestRequestDispense`](../delivery/release/paths/purchases--contractId--dispense.json#/post) · `ev:request-dispense`
+[`requestRequestDispense`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1dispense/post) · `ev:request-dispense`
 
 - **承接第 7 步**：参保购药人出示《个人支付回执》
 
@@ -750,7 +750,7 @@
 
 2026年6月8日 09:58 UTC\+08:00 · 售药方（定点零售药店） → 参保购药人（登记就诊人）
 
-[`confirmConfirmationDispense`](../delivery/release/paths/purchases--contractId--dispense--confirmation.json#/post) · `ev:confirm-dispense`
+[`confirmConfirmationDispense`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1dispense~1confirmation/post) · `ev:confirm-dispense`
 
 - **承接第 8 步**：参保购药人申请《到店取药申请》
 

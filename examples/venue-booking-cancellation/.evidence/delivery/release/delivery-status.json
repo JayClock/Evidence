@@ -1,4 +1,10 @@
 {
+  "documentation": {
+    "index.html": "3bd5dd0369548ca92c289a32ce56320271897a601ba703deb42e242ec737078a",
+    "reference.js": "9be3e3bdfddd8ea54673a6c81ec60d617f85e11244fcea5b9e4a53725884ef3c",
+    "scalar.LICENSE.txt": "380cd0a6ad700e1f821f2a509f0dd9ff835041cee2d43daf5dedc1adb2bcc620",
+    "scalar.js": "022dce79c4b43771ac3cc1e2e258c6c6267eab683aaa00369e9a358aa7ba1ecd"
+  },
   "issues": [
     {
       "code": "API_ROLE_ISOLATED_STEP",
@@ -24,6 +30,11 @@
   ],
   "modelDigest": "sha256:fd4bfa2756cbc3b26e9df6e05127dc0947216c808fdafe33a0ff36745544131a",
   "modelId": "venue-booking-cancellation",
+  "outputs": {
+    "interaction-map.json": "4a4a1fad149166596976f43f73ee1b196797ad30fb3db81384110597c3e377ca",
+    "openapi.json": "b738181ebadefbe5a17dae9302f400390d74af58123de59f268e0452014581e0",
+    "topology.json": "3cab0070776d650a48e5f6a5956d277eeed438c778eacfd2ed9f7542ca7dcca8"
+  },
   "pendingAssumptions": [],
   "status": "synced"
 }

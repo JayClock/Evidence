@@ -47,22 +47,22 @@ flowchart TD
 
 | 步骤 | 上下文与故事 | 步骤引用 | 执行方与凭证 | operationId 与 HAL rel |
 | --- | --- | --- | --- | --- |
-| <a id="journey-journey-late-delivery-settlement-step-1"></a>1 | 货源撮合询价 · [货物托运与按期签收：货源撮合询价](story.md#story-waybill-fulfillment-freight-matching) | `waybill-fulfillment-freight-matching#post-load` | 托运需求方 · 货源询价单 | [`openRfpLoadOffer`](../delivery/release/paths/load-offers.json#/post) · `ev:open-load-offer` |
-| <a id="journey-journey-late-delivery-settlement-step-2"></a>2 | 货源撮合询价 · [货物托运与按期签收：货源撮合询价](story.md#story-waybill-fulfillment-freight-matching) | `waybill-fulfillment-freight-matching#quote` | 承运报价方 · 司机运费报价 | [`proposeProposalFreightQuote`](../delivery/release/paths/load-offers--offerId--freight-quote.json#/post) · `ev:propose-freight-quote` |
-| <a id="journey-journey-late-delivery-settlement-step-3"></a>3 | 货物托运合同 · [货物托运与按期签收](story.md#story-waybill-fulfillment) | `waybill-fulfillment#waybill` | 托运需求方 · 货物运单 | [`sign-from-proposal.freight-quoteContractWaybill`](../delivery/release/paths/load-offers--offerId--freight-quote--waybills.json#/post) · `ev:sign-waybill` |
-| <a id="journey-journey-late-delivery-settlement-step-4"></a>4 | 货物托运合同 · [货物托运与按期签收](story.md#story-waybill-fulfillment) | `waybill-fulfillment#dispatch` | 托运方 · 撮合确认申请 | [`requestRequestDispatch`](../delivery/release/paths/waybills--contractId--dispatch.json#/post) · `ev:request-dispatch` |
-| <a id="journey-journey-late-delivery-settlement-step-5"></a>5 | 货物托运合同 · [货物托运与按期签收](story.md#story-waybill-fulfillment) | `waybill-fulfillment#matched` | 撮合服务商 · 平台撮合回执 | [`confirmConfirmationDispatch`](../delivery/release/paths/waybills--contractId--dispatch--confirmation.json#/post) · `ev:confirm-dispatch` |
-| <a id="journey-journey-late-delivery-settlement-step-6"></a>6 | 货物托运合同 · [货物托运与按期签收](story.md#story-waybill-fulfillment) | `waybill-fulfillment#load` | 托运方 · 装货申请 | [`requestRequestLoading`](../delivery/release/paths/waybills--contractId--loading.json#/post) · `ev:request-loading` |
-| <a id="journey-journey-late-delivery-settlement-step-7"></a>7 | 货物托运合同 · [货物托运与按期签收](story.md#story-waybill-fulfillment) | `waybill-fulfillment#loaded` | 承运方 · 装货打卡凭证 | [`confirmConfirmationLoading`](../delivery/release/paths/waybills--contractId--loading--confirmation.json#/post) · `ev:confirm-loading` |
-| <a id="journey-journey-late-delivery-settlement-step-8"></a>8 | 货物托运合同 · [货物托运与按期签收](story.md#story-waybill-fulfillment) | `waybill-fulfillment#unload` | 托运方 · 卸货送达申请 | [`requestRequestUnloading`](../delivery/release/paths/waybills--contractId--unloading.json#/post) · `ev:request-unloading` |
-| <a id="journey-journey-late-delivery-settlement-step-9"></a>9 | 货物托运合同 · [货物延迟送达与签收](story.md#story-late-waybill-fulfillment) | `late-waybill-fulfillment#arrived` | 承运方 · 卸货送达回执 | [`confirmConfirmationUnloading`](../delivery/release/paths/waybills--contractId--unloading--confirmation.json#/post) · `ev:confirm-unloading` |
-| <a id="journey-journey-late-delivery-settlement-step-10"></a>10 | 货物托运合同 · [货物延迟送达与签收](story.md#story-late-waybill-fulfillment) | `late-waybill-fulfillment#ask-signoff` | 承运方 · 货物签收申请 | [`requestRequestCargoSignoff`](../delivery/release/paths/waybills--contractId--cargo-signoff.json#/post) · `ev:request-cargo-signoff` |
-| <a id="journey-journey-late-delivery-settlement-step-11"></a>11 | 货物托运合同 · [货物延迟送达与签收](story.md#story-late-waybill-fulfillment) | `late-waybill-fulfillment#signed` | 托运方 · 货主签收回执 | [`confirmConfirmationCargoSignoff`](../delivery/release/paths/waybills--contractId--cargo-signoff--confirmation.json#/post) · `ev:confirm-cargo-signoff` |
-| <a id="journey-journey-late-delivery-settlement-step-12"></a>12 | 运费结算与开票 · [延迟送达后的运费结算与开票](story.md#story-late-settlement) | `late-settlement#settle` | 运费支付方 · 运费结算单 | [`signContractFreightSettlement`](../delivery/release/paths/freight-settlements.json#/post) · `ev:sign-freight-settlement` |
-| <a id="journey-journey-late-delivery-settlement-step-13"></a>13 | 运费结算与开票 · [延迟送达后的运费结算与开票](story.md#story-late-settlement) | `late-settlement#bill` | 结算开票方 · 运费支付申请 | [`requestRequestFreightPayment`](../delivery/release/paths/freight-settlements--contractId--freight-payment.json#/post) · `ev:request-freight-payment` |
-| <a id="journey-journey-late-delivery-settlement-step-14"></a>14 | 运费结算与开票 · [延迟送达后的运费结算与开票](story.md#story-late-settlement) | `late-settlement#paid` | 运费支付方 · 运费支付回执 | [`confirmConfirmationFreightPayment`](../delivery/release/paths/freight-settlements--contractId--freight-payment--confirmation.json#/post) · `ev:confirm-freight-payment` |
-| <a id="journey-journey-late-delivery-settlement-step-15"></a>15 | 运费结算与开票 · [延迟送达后的运费结算与开票](story.md#story-late-settlement) | `late-settlement#invoice` | 运费支付方 · 运费开票申请 | [`requestRequestInvoice`](../delivery/release/paths/freight-settlements--contractId--invoice.json#/post) · `ev:request-invoice` |
-| <a id="journey-journey-late-delivery-settlement-step-16"></a>16 | 运费结算与开票 · [延迟送达后的运费结算与开票](story.md#story-late-settlement) | `late-settlement#issued` | 结算开票方 · 运费发票 | [`confirmConfirmationInvoice`](../delivery/release/paths/freight-settlements--contractId--invoice--confirmation.json#/post) · `ev:confirm-invoice` |
+| <a id="journey-journey-late-delivery-settlement-step-1"></a>1 | 货源撮合询价 · [货物托运与按期签收：货源撮合询价](story.md#story-waybill-fulfillment-freight-matching) | `waybill-fulfillment-freight-matching#post-load` | 托运需求方 · 货源询价单 | [`openRfpLoadOffer`](../delivery/release/openapi.json#/paths/~1load-offers/post) · `ev:open-load-offer` |
+| <a id="journey-journey-late-delivery-settlement-step-2"></a>2 | 货源撮合询价 · [货物托运与按期签收：货源撮合询价](story.md#story-waybill-fulfillment-freight-matching) | `waybill-fulfillment-freight-matching#quote` | 承运报价方 · 司机运费报价 | [`proposeProposalFreightQuote`](../delivery/release/openapi.json#/paths/~1load-offers~1%7BofferId%7D~1freight-quote/post) · `ev:propose-freight-quote` |
+| <a id="journey-journey-late-delivery-settlement-step-3"></a>3 | 货物托运合同 · [货物托运与按期签收](story.md#story-waybill-fulfillment) | `waybill-fulfillment#waybill` | 托运需求方 · 货物运单 | [`sign-from-proposal.freight-quoteContractWaybill`](../delivery/release/openapi.json#/paths/~1load-offers~1%7BofferId%7D~1freight-quote~1waybills/post) · `ev:sign-waybill` |
+| <a id="journey-journey-late-delivery-settlement-step-4"></a>4 | 货物托运合同 · [货物托运与按期签收](story.md#story-waybill-fulfillment) | `waybill-fulfillment#dispatch` | 托运方 · 撮合确认申请 | [`requestRequestDispatch`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1dispatch/post) · `ev:request-dispatch` |
+| <a id="journey-journey-late-delivery-settlement-step-5"></a>5 | 货物托运合同 · [货物托运与按期签收](story.md#story-waybill-fulfillment) | `waybill-fulfillment#matched` | 撮合服务商 · 平台撮合回执 | [`confirmConfirmationDispatch`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1dispatch~1confirmation/post) · `ev:confirm-dispatch` |
+| <a id="journey-journey-late-delivery-settlement-step-6"></a>6 | 货物托运合同 · [货物托运与按期签收](story.md#story-waybill-fulfillment) | `waybill-fulfillment#load` | 托运方 · 装货申请 | [`requestRequestLoading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1loading/post) · `ev:request-loading` |
+| <a id="journey-journey-late-delivery-settlement-step-7"></a>7 | 货物托运合同 · [货物托运与按期签收](story.md#story-waybill-fulfillment) | `waybill-fulfillment#loaded` | 承运方 · 装货打卡凭证 | [`confirmConfirmationLoading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1loading~1confirmation/post) · `ev:confirm-loading` |
+| <a id="journey-journey-late-delivery-settlement-step-8"></a>8 | 货物托运合同 · [货物托运与按期签收](story.md#story-waybill-fulfillment) | `waybill-fulfillment#unload` | 托运方 · 卸货送达申请 | [`requestRequestUnloading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1unloading/post) · `ev:request-unloading` |
+| <a id="journey-journey-late-delivery-settlement-step-9"></a>9 | 货物托运合同 · [货物延迟送达与签收](story.md#story-late-waybill-fulfillment) | `late-waybill-fulfillment#arrived` | 承运方 · 卸货送达回执 | [`confirmConfirmationUnloading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1unloading~1confirmation/post) · `ev:confirm-unloading` |
+| <a id="journey-journey-late-delivery-settlement-step-10"></a>10 | 货物托运合同 · [货物延迟送达与签收](story.md#story-late-waybill-fulfillment) | `late-waybill-fulfillment#ask-signoff` | 承运方 · 货物签收申请 | [`requestRequestCargoSignoff`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1cargo-signoff/post) · `ev:request-cargo-signoff` |
+| <a id="journey-journey-late-delivery-settlement-step-11"></a>11 | 货物托运合同 · [货物延迟送达与签收](story.md#story-late-waybill-fulfillment) | `late-waybill-fulfillment#signed` | 托运方 · 货主签收回执 | [`confirmConfirmationCargoSignoff`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1cargo-signoff~1confirmation/post) · `ev:confirm-cargo-signoff` |
+| <a id="journey-journey-late-delivery-settlement-step-12"></a>12 | 运费结算与开票 · [延迟送达后的运费结算与开票](story.md#story-late-settlement) | `late-settlement#settle` | 运费支付方 · 运费结算单 | [`signContractFreightSettlement`](../delivery/release/openapi.json#/paths/~1freight-settlements/post) · `ev:sign-freight-settlement` |
+| <a id="journey-journey-late-delivery-settlement-step-13"></a>13 | 运费结算与开票 · [延迟送达后的运费结算与开票](story.md#story-late-settlement) | `late-settlement#bill` | 结算开票方 · 运费支付申请 | [`requestRequestFreightPayment`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1freight-payment/post) · `ev:request-freight-payment` |
+| <a id="journey-journey-late-delivery-settlement-step-14"></a>14 | 运费结算与开票 · [延迟送达后的运费结算与开票](story.md#story-late-settlement) | `late-settlement#paid` | 运费支付方 · 运费支付回执 | [`confirmConfirmationFreightPayment`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1freight-payment~1confirmation/post) · `ev:confirm-freight-payment` |
+| <a id="journey-journey-late-delivery-settlement-step-15"></a>15 | 运费结算与开票 · [延迟送达后的运费结算与开票](story.md#story-late-settlement) | `late-settlement#invoice` | 运费支付方 · 运费开票申请 | [`requestRequestInvoice`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1invoice/post) · `ev:request-invoice` |
+| <a id="journey-journey-late-delivery-settlement-step-16"></a>16 | 运费结算与开票 · [延迟送达后的运费结算与开票](story.md#story-late-settlement) | `late-settlement#issued` | 结算开票方 · 运费发票 | [`confirmConfirmationInvoice`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1invoice~1confirmation/post) · `ev:confirm-invoice` |
 
 #### 端到端分幕总览
 
@@ -80,7 +80,7 @@ flowchart TD
 
 2026年8月1日 09:00 UTC · 托运需求方（托运货主） → 承运报价方（承运司机）
 
-[`openRfpLoadOffer`](../delivery/release/paths/load-offers.json#/post) · `ev:open-load-offer`
+[`openRfpLoadOffer`](../delivery/release/openapi.json#/paths/~1load-offers/post) · `ev:open-load-offer`
 
 托运需求方（托运货主）向承运报价方（承运司机）发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。
 
@@ -97,7 +97,7 @@ flowchart TD
 
 2026年8月1日 10:00 UTC · 承运报价方（承运司机） → 托运需求方（托运货主）
 
-[`proposeProposalFreightQuote`](../delivery/release/paths/load-offers--offerId--freight-quote.json#/post) · `ev:propose-freight-quote`
+[`proposeProposalFreightQuote`](../delivery/release/openapi.json#/paths/~1load-offers~1%7BofferId%7D~1freight-quote/post) · `ev:propose-freight-quote`
 
 - **承接第 1 幕第 1 步**：托运需求方发布《货源询价单》
 
@@ -122,7 +122,7 @@ flowchart TD
 
 2026年8月1日 11:00 UTC · 托运需求方（托运货主） → 承运报价方（承运司机）
 
-[`sign-from-proposal.freight-quoteContractWaybill`](../delivery/release/paths/load-offers--offerId--freight-quote--waybills.json#/post) · `ev:sign-waybill`
+[`sign-from-proposal.freight-quoteContractWaybill`](../delivery/release/openapi.json#/paths/~1load-offers~1%7BofferId%7D~1freight-quote~1waybills/post) · `ev:sign-waybill`
 
 - **承接第 1 幕第 2 步**：承运报价方提交《司机运费报价》
 
@@ -143,7 +143,7 @@ flowchart TD
 
 2026年8月1日 12:00 UTC · 托运方（托运货主） → 承运方（承运司机）
 
-[`requestRequestDispatch`](../delivery/release/paths/waybills--contractId--dispatch.json#/post) · `ev:request-dispatch`
+[`requestRequestDispatch`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1dispatch/post) · `ev:request-dispatch`
 
 - **承接第 2 幕第 1 步**：托运需求方签发《货物运单》
 
@@ -160,7 +160,7 @@ flowchart TD
 
 2026年8月1日 12:00 UTC · 撮合服务商 → 托运方（托运货主）
 
-[`confirmConfirmationDispatch`](../delivery/release/paths/waybills--contractId--dispatch--confirmation.json#/post) · `ev:confirm-dispatch`
+[`confirmConfirmationDispatch`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1dispatch~1confirmation/post) · `ev:confirm-dispatch`
 
 - **承接第 2 幕第 2 步**：托运方提交《撮合确认申请》
 
@@ -177,7 +177,7 @@ flowchart TD
 
 2026年8月1日 13:00 UTC · 托运方（托运货主） → 承运方（承运司机）
 
-[`requestRequestLoading`](../delivery/release/paths/waybills--contractId--loading.json#/post) · `ev:request-loading`
+[`requestRequestLoading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1loading/post) · `ev:request-loading`
 
 - **承接第 2 幕第 3 步**：撮合服务商出具《平台撮合回执》
 
@@ -194,7 +194,7 @@ flowchart TD
 
 2026年8月1日 14:00 UTC · 承运方（承运司机） → 托运方（托运货主）
 
-[`confirmConfirmationLoading`](../delivery/release/paths/waybills--contractId--loading--confirmation.json#/post) · `ev:confirm-loading`
+[`confirmConfirmationLoading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1loading~1confirmation/post) · `ev:confirm-loading`
 
 - **承接第 2 幕第 4 步**：托运方发出《装货申请》
 
@@ -211,7 +211,7 @@ flowchart TD
 
 2026年8月1日 15:00 UTC · 托运方（托运货主） → 承运方（承运司机）
 
-[`requestRequestUnloading`](../delivery/release/paths/waybills--contractId--unloading.json#/post) · `ev:request-unloading`
+[`requestRequestUnloading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1unloading/post) · `ev:request-unloading`
 
 - **承接第 2 幕第 5 步**：承运方出具《装货打卡凭证》
 
@@ -233,7 +233,7 @@ flowchart TD
 
 2026年8月4日 11:00 UTC · 承运方（承运司机） → 托运方（托运货主）
 
-[`confirmConfirmationUnloading`](../delivery/release/paths/waybills--contractId--unloading--confirmation.json#/post) · `ev:confirm-unloading`
+[`confirmConfirmationUnloading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1unloading~1confirmation/post) · `ev:confirm-unloading`
 
 - **承接第 2 幕第 6 步**：托运方提交《卸货送达申请》
 
@@ -251,7 +251,7 @@ flowchart TD
 
 2026年8月4日 11:00 UTC · 承运方（承运司机） → 托运方（托运货主）
 
-[`requestRequestCargoSignoff`](../delivery/release/paths/waybills--contractId--cargo-signoff.json#/post) · `ev:request-cargo-signoff`
+[`requestRequestCargoSignoff`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1cargo-signoff/post) · `ev:request-cargo-signoff`
 
 - **承接第 3 幕第 1 步**：承运方出具《卸货送达回执》
 
@@ -268,7 +268,7 @@ flowchart TD
 
 2026年8月4日 12:00 UTC · 托运方（托运货主） → 承运方（承运司机）
 
-[`confirmConfirmationCargoSignoff`](../delivery/release/paths/waybills--contractId--cargo-signoff--confirmation.json#/post) · `ev:confirm-cargo-signoff`
+[`confirmConfirmationCargoSignoff`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1cargo-signoff~1confirmation/post) · `ev:confirm-cargo-signoff`
 
 - **承接第 3 幕第 2 步**：承运方发出《货物签收申请》
 
@@ -290,7 +290,7 @@ flowchart TD
 
 2026年8月4日 13:00 UTC · 运费支付方（托运货主） → 结算开票方（货运撮合平台）
 
-[`signContractFreightSettlement`](../delivery/release/paths/freight-settlements.json#/post) · `ev:sign-freight-settlement`
+[`signContractFreightSettlement`](../delivery/release/openapi.json#/paths/~1freight-settlements/post) · `ev:sign-freight-settlement`
 
 - **承接第 3 幕第 1 步**：承运方出具《卸货送达回执》
 - **承接第 3 幕第 3 步**：托运方签发《货主签收回执》
@@ -310,7 +310,7 @@ flowchart TD
 
 2026年8月4日 13:00 UTC · 结算开票方（货运撮合平台） → 运费支付方（托运货主）
 
-[`requestRequestFreightPayment`](../delivery/release/paths/freight-settlements--contractId--freight-payment.json#/post) · `ev:request-freight-payment`
+[`requestRequestFreightPayment`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1freight-payment/post) · `ev:request-freight-payment`
 
 - **承接第 4 幕第 1 步**：运费支付方签发《运费结算单》
 
@@ -327,7 +327,7 @@ flowchart TD
 
 2026年8月4日 14:00 UTC · 运费支付方（托运货主） → 结算开票方（货运撮合平台）
 
-[`confirmConfirmationFreightPayment`](../delivery/release/paths/freight-settlements--contractId--freight-payment--confirmation.json#/post) · `ev:confirm-freight-payment`
+[`confirmConfirmationFreightPayment`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1freight-payment~1confirmation/post) · `ev:confirm-freight-payment`
 
 - **承接第 4 幕第 2 步**：结算开票方发出《运费支付申请》
 
@@ -344,7 +344,7 @@ flowchart TD
 
 2026年8月4日 15:00 UTC · 运费支付方（托运货主） → 结算开票方（货运撮合平台）
 
-[`requestRequestInvoice`](../delivery/release/paths/freight-settlements--contractId--invoice.json#/post) · `ev:request-invoice`
+[`requestRequestInvoice`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1invoice/post) · `ev:request-invoice`
 
 - **承接第 4 幕第 3 步**：运费支付方出具《运费支付回执》
 
@@ -361,7 +361,7 @@ flowchart TD
 
 2026年8月4日 16:00 UTC · 结算开票方（货运撮合平台） → 运费支付方（托运货主）
 
-[`confirmConfirmationInvoice`](../delivery/release/paths/freight-settlements--contractId--invoice--confirmation.json#/post) · `ev:confirm-invoice`
+[`confirmConfirmationInvoice`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1invoice~1confirmation/post) · `ev:confirm-invoice`
 
 - **承接第 4 幕第 4 步**：运费支付方提交《运费开票申请》
 

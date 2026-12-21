@@ -27,7 +27,7 @@
 
 2026年8月4日 13:00 UTC · 运费支付方（托运货主） → 结算开票方（货运撮合平台）
 
-[`signContractFreightSettlement`](../delivery/release/paths/freight-settlements.json#/post) · `ev:sign-freight-settlement`
+[`signContractFreightSettlement`](../delivery/release/openapi.json#/paths/~1freight-settlements/post) · `ev:sign-freight-settlement`
 
 
 运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。
@@ -45,7 +45,7 @@
 
 2026年8月4日 13:00 UTC · 结算开票方（货运撮合平台） → 运费支付方（托运货主）
 
-[`requestRequestFreightPayment`](../delivery/release/paths/freight-settlements--contractId--freight-payment.json#/post) · `ev:request-freight-payment`
+[`requestRequestFreightPayment`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1freight-payment/post) · `ev:request-freight-payment`
 
 - **承接第 1 步**：运费支付方签发《运费结算单》
 
@@ -62,7 +62,7 @@
 
 2026年8月4日 14:00 UTC · 运费支付方（托运货主） → 结算开票方（货运撮合平台）
 
-[`confirmConfirmationFreightPayment`](../delivery/release/paths/freight-settlements--contractId--freight-payment--confirmation.json#/post) · `ev:confirm-freight-payment`
+[`confirmConfirmationFreightPayment`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1freight-payment~1confirmation/post) · `ev:confirm-freight-payment`
 
 - **承接第 2 步**：结算开票方发出《运费支付申请》
 
@@ -79,7 +79,7 @@
 
 2026年8月4日 15:00 UTC · 运费支付方（托运货主） → 结算开票方（货运撮合平台）
 
-[`requestRequestInvoice`](../delivery/release/paths/freight-settlements--contractId--invoice.json#/post) · `ev:request-invoice`
+[`requestRequestInvoice`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1invoice/post) · `ev:request-invoice`
 
 - **承接第 3 步**：运费支付方出具《运费支付回执》
 
@@ -96,7 +96,7 @@
 
 2026年8月4日 16:00 UTC · 结算开票方（货运撮合平台） → 运费支付方（托运货主）
 
-[`confirmConfirmationInvoice`](../delivery/release/paths/freight-settlements--contractId--invoice--confirmation.json#/post) · `ev:confirm-invoice`
+[`confirmConfirmationInvoice`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1invoice~1confirmation/post) · `ev:confirm-invoice`
 
 - **承接第 4 步**：运费支付方提交《运费开票申请》
 
@@ -118,7 +118,7 @@
 
 2026年8月3日 03:00 UTC · 运费支付方（托运货主） → 结算开票方（货运撮合平台）
 
-[`signContractFreightSettlement`](../delivery/release/paths/freight-settlements.json#/post) · `ev:sign-freight-settlement`
+[`signContractFreightSettlement`](../delivery/release/openapi.json#/paths/~1freight-settlements/post) · `ev:sign-freight-settlement`
 
 
 运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。
@@ -136,7 +136,7 @@
 
 2026年8月3日 03:00 UTC · 结算开票方（货运撮合平台） → 运费支付方（托运货主）
 
-[`requestRequestFreightPayment`](../delivery/release/paths/freight-settlements--contractId--freight-payment.json#/post) · `ev:request-freight-payment`
+[`requestRequestFreightPayment`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1freight-payment/post) · `ev:request-freight-payment`
 
 - **承接第 1 步**：运费支付方签发《运费结算单》
 
@@ -153,7 +153,7 @@
 
 2026年8月3日 04:00 UTC · 运费支付方（托运货主） → 结算开票方（货运撮合平台）
 
-[`confirmConfirmationFreightPayment`](../delivery/release/paths/freight-settlements--contractId--freight-payment--confirmation.json#/post) · `ev:confirm-freight-payment`
+[`confirmConfirmationFreightPayment`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1freight-payment~1confirmation/post) · `ev:confirm-freight-payment`
 
 - **承接第 2 步**：结算开票方发出《运费支付申请》
 
@@ -170,7 +170,7 @@
 
 2026年8月3日 05:00 UTC · 运费支付方（托运货主） → 结算开票方（货运撮合平台）
 
-[`requestRequestInvoice`](../delivery/release/paths/freight-settlements--contractId--invoice.json#/post) · `ev:request-invoice`
+[`requestRequestInvoice`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1invoice/post) · `ev:request-invoice`
 
 - **承接第 3 步**：运费支付方出具《运费支付回执》
 
@@ -187,7 +187,7 @@
 
 2026年8月3日 06:00 UTC · 结算开票方（货运撮合平台） → 运费支付方（托运货主）
 
-[`confirmConfirmationInvoice`](../delivery/release/paths/freight-settlements--contractId--invoice--confirmation.json#/post) · `ev:confirm-invoice`
+[`confirmConfirmationInvoice`](../delivery/release/openapi.json#/paths/~1freight-settlements~1%7BcontractId%7D~1invoice~1confirmation/post) · `ev:confirm-invoice`
 
 - **承接第 4 步**：运费支付方提交《运费开票申请》
 
@@ -213,7 +213,7 @@
 
 2026年8月4日 11:00 UTC · 承运方（承运司机） → 托运方（托运货主）
 
-[`confirmConfirmationUnloading`](../delivery/release/paths/waybills--contractId--unloading--confirmation.json#/post) · `ev:confirm-unloading`
+[`confirmConfirmationUnloading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1unloading~1confirmation/post) · `ev:confirm-unloading`
 
 
 承运方（承运司机）按《卸货送达申请》核对封签 seal\-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。
@@ -230,7 +230,7 @@
 
 2026年8月4日 11:00 UTC · 承运方（承运司机） → 托运方（托运货主）
 
-[`requestRequestCargoSignoff`](../delivery/release/paths/waybills--contractId--cargo-signoff.json#/post) · `ev:request-cargo-signoff`
+[`requestRequestCargoSignoff`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1cargo-signoff/post) · `ev:request-cargo-signoff`
 
 - **承接第 1 步**：承运方出具《卸货送达回执》
 
@@ -247,7 +247,7 @@
 
 2026年8月4日 12:00 UTC · 托运方（托运货主） → 承运方（承运司机）
 
-[`confirmConfirmationCargoSignoff`](../delivery/release/paths/waybills--contractId--cargo-signoff--confirmation.json#/post) · `ev:confirm-cargo-signoff`
+[`confirmConfirmationCargoSignoff`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1cargo-signoff~1confirmation/post) · `ev:confirm-cargo-signoff`
 
 - **承接第 2 步**：承运方发出《货物签收申请》
 
@@ -270,7 +270,7 @@
 
 2026年8月1日 11:00 UTC · 托运需求方（托运货主） → 承运报价方（承运司机）
 
-[`sign-from-proposal.freight-quoteContractWaybill`](../delivery/release/paths/load-offers--offerId--freight-quote--waybills.json#/post) · `ev:sign-waybill`
+[`sign-from-proposal.freight-quoteContractWaybill`](../delivery/release/openapi.json#/paths/~1load-offers~1%7BofferId%7D~1freight-quote~1waybills/post) · `ev:sign-waybill`
 
 
 托运需求方在货运撮合渠道接受承运报价方的《司机运费报价》，签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。
@@ -290,7 +290,7 @@
 
 2026年8月1日 12:00 UTC · 托运方（托运货主） → 承运方（承运司机）
 
-[`requestRequestDispatch`](../delivery/release/paths/waybills--contractId--dispatch.json#/post) · `ev:request-dispatch`
+[`requestRequestDispatch`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1dispatch/post) · `ev:request-dispatch`
 
 - **承接第 1 步**：托运需求方签发《货物运单》
 
@@ -307,7 +307,7 @@
 
 2026年8月1日 12:00 UTC · 撮合服务商 → 托运方（托运货主）
 
-[`confirmConfirmationDispatch`](../delivery/release/paths/waybills--contractId--dispatch--confirmation.json#/post) · `ev:confirm-dispatch`
+[`confirmConfirmationDispatch`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1dispatch~1confirmation/post) · `ev:confirm-dispatch`
 
 - **承接第 2 步**：托运方提交《撮合确认申请》
 
@@ -324,7 +324,7 @@
 
 2026年8月1日 13:00 UTC · 托运方（托运货主） → 承运方（承运司机）
 
-[`requestRequestLoading`](../delivery/release/paths/waybills--contractId--loading.json#/post) · `ev:request-loading`
+[`requestRequestLoading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1loading/post) · `ev:request-loading`
 
 - **承接第 3 步**：撮合服务商出具《平台撮合回执》
 
@@ -341,7 +341,7 @@
 
 2026年8月1日 14:00 UTC · 承运方（承运司机） → 托运方（托运货主）
 
-[`confirmConfirmationLoading`](../delivery/release/paths/waybills--contractId--loading--confirmation.json#/post) · `ev:confirm-loading`
+[`confirmConfirmationLoading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1loading~1confirmation/post) · `ev:confirm-loading`
 
 - **承接第 4 步**：托运方发出《装货申请》
 
@@ -358,7 +358,7 @@
 
 2026年8月1日 15:00 UTC · 托运方（托运货主） → 承运方（承运司机）
 
-[`requestRequestUnloading`](../delivery/release/paths/waybills--contractId--unloading.json#/post) · `ev:request-unloading`
+[`requestRequestUnloading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1unloading/post) · `ev:request-unloading`
 
 - **承接第 5 步**：承运方出具《装货打卡凭证》
 
@@ -375,7 +375,7 @@
 
 2026年8月3日 01:00 UTC · 承运方（承运司机） → 托运方（托运货主）
 
-[`confirmConfirmationUnloading`](../delivery/release/paths/waybills--contractId--unloading--confirmation.json#/post) · `ev:confirm-unloading`
+[`confirmConfirmationUnloading`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1unloading~1confirmation/post) · `ev:confirm-unloading`
 
 - **承接第 6 步**：托运方提交《卸货送达申请》
 
@@ -393,7 +393,7 @@
 
 2026年8月3日 01:00 UTC · 承运方（承运司机） → 托运方（托运货主）
 
-[`requestRequestCargoSignoff`](../delivery/release/paths/waybills--contractId--cargo-signoff.json#/post) · `ev:request-cargo-signoff`
+[`requestRequestCargoSignoff`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1cargo-signoff/post) · `ev:request-cargo-signoff`
 
 - **承接第 7 步**：承运方出具《卸货送达回执》
 
@@ -410,7 +410,7 @@
 
 2026年8月3日 02:00 UTC · 托运方（托运货主） → 承运方（承运司机）
 
-[`confirmConfirmationCargoSignoff`](../delivery/release/paths/waybills--contractId--cargo-signoff--confirmation.json#/post) · `ev:confirm-cargo-signoff`
+[`confirmConfirmationCargoSignoff`](../delivery/release/openapi.json#/paths/~1waybills~1%7BcontractId%7D~1cargo-signoff~1confirmation/post) · `ev:confirm-cargo-signoff`
 
 - **承接第 8 步**：承运方发出《货物签收申请》
 
@@ -435,7 +435,7 @@
 
 2026年8月1日 09:00 UTC · 托运需求方（托运货主） → 承运报价方（承运司机）
 
-[`openRfpLoadOffer`](../delivery/release/paths/load-offers.json#/post) · `ev:open-load-offer`
+[`openRfpLoadOffer`](../delivery/release/openapi.json#/paths/~1load-offers/post) · `ev:open-load-offer`
 
 托运需求方（托运货主）向承运报价方（承运司机）发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。
 
@@ -452,7 +452,7 @@
 
 2026年8月1日 10:00 UTC · 承运报价方（承运司机） → 托运需求方（托运货主）
 
-[`proposeProposalFreightQuote`](../delivery/release/paths/load-offers--offerId--freight-quote.json#/post) · `ev:propose-freight-quote`
+[`proposeProposalFreightQuote`](../delivery/release/openapi.json#/paths/~1load-offers~1%7BofferId%7D~1freight-quote/post) · `ev:propose-freight-quote`
 
 - **承接第 1 步**：托运需求方发布《货源询价单》
 

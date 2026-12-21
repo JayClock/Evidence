@@ -19,7 +19,7 @@
 
 2026年5月4日 09:00 UTC · 产品负责人（产品经理） → 研发团队（工程小组）
 
-[`signContractSprintPlan`](../delivery/release/paths/sprint-plans.json#/post) · `ev:sign-sprint-plan`
+[`signContractSprintPlan`](../delivery/release/openapi.json#/paths/~1sprint-plans/post) · `ev:sign-sprint-plan`
 
 产品负责人（产品经理）与研发团队（工程小组）在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR\-12。
 
@@ -34,7 +34,7 @@
 
 2026年5月4日 10:00 UTC · 产品负责人（产品经理） → 研发团队（工程小组）
 
-[`requestRequestBacklog`](../delivery/release/paths/sprint-plans--contractId--backlog.json#/post) · `ev:request-backlog`
+[`requestRequestBacklog`](../delivery/release/openapi.json#/paths/~1sprint-plans~1%7BcontractId%7D~1backlog/post) · `ev:request-backlog`
 
 - **承接第 1 步**：产品负责人签署《迭代计划》
 
@@ -52,7 +52,7 @@
 
 2026年5月4日 11:00 UTC · 研发团队（工程小组） → 产品负责人（产品经理）
 
-[`confirmConfirmationBacklog`](../delivery/release/paths/sprint-plans--contractId--backlog--confirmation.json#/post) · `ev:confirm-backlog`
+[`confirmConfirmationBacklog`](../delivery/release/openapi.json#/paths/~1sprint-plans~1%7BcontractId%7D~1backlog~1confirmation/post) · `ev:confirm-backlog`
 
 - **承接第 2 步**：产品负责人提交《代办清单申请》
 
@@ -69,7 +69,7 @@
 
 2026年5月9日 12:00 UTC · 研发团队（工程小组） → 产品负责人（产品经理）
 
-[`confirmConfirmationUserStory`](../delivery/release/paths/sprint-plans--contractId--user-stories.json#/post) · `ev:confirm-user-story`
+[`confirmConfirmationUserStory`](../delivery/release/openapi.json#/paths/~1sprint-plans~1%7BcontractId%7D~1user-stories/post) · `ev:confirm-user-story`
 
 - **承接第 3 步**：研发团队签发《代办清单确认》
 
@@ -87,7 +87,7 @@
 
 2026年5月13日 12:00 UTC · 研发团队（工程小组） → 产品负责人（产品经理）
 
-[`confirmConfirmationUserStory`](../delivery/release/paths/sprint-plans--contractId--user-stories.json#/post) · `ev:confirm-user-story`
+[`confirmConfirmationUserStory`](../delivery/release/openapi.json#/paths/~1sprint-plans~1%7BcontractId%7D~1user-stories/post) · `ev:confirm-user-story`
 
 - **承接第 3 步**：研发团队签发《代办清单确认》
 
@@ -105,7 +105,7 @@
 
 2026年5月14日 10:00 UTC · 研发团队（工程小组） → 产品负责人（产品经理）
 
-[`requestRequestSprintReview`](../delivery/release/paths/sprint-plans--contractId--sprint-review.json#/post) · `ev:request-sprint-review`
+[`requestRequestSprintReview`](../delivery/release/openapi.json#/paths/~1sprint-plans~1%7BcontractId%7D~1sprint-review/post) · `ev:request-sprint-review`
 
 - **承接第 4 步**：研发团队登记《用户故事确认》
 - **承接第 5 步**：研发团队登记《用户故事确认》
@@ -123,7 +123,7 @@
 
 2026年5月14日 11:00 UTC · 产品负责人（产品经理） → 研发团队（工程小组）
 
-[`confirmConfirmationSprintReview`](../delivery/release/paths/sprint-plans--contractId--sprint-review--confirmation.json#/post) · `ev:confirm-sprint-review`
+[`confirmConfirmationSprintReview`](../delivery/release/openapi.json#/paths/~1sprint-plans~1%7BcontractId%7D~1sprint-review~1confirmation/post) · `ev:confirm-sprint-review`
 
 - **承接第 6 步**：研发团队提交《验收评审申请》
 

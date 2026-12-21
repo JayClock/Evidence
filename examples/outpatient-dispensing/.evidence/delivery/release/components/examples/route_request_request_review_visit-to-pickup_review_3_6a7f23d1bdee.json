@@ -1,1 +1,0 @@
-{"description":"医师根据报告记录诊断 D-01，开具处方 RX-01。患者持医师签发的处方交药师审核。","summary":"visit-to-pickup#review","value":{"diagnosis_ref":"D-01","rx_no":"RX-01"}}

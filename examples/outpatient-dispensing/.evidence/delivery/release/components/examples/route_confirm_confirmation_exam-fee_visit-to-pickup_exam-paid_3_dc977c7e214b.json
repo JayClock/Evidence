@@ -1,1 +1,0 @@
-{"description":"患者支付检查费，出示回执 E-PAY-01。这笔钱只对应检查单 EX-01。","summary":"visit-to-pickup#exam-paid","value":{"receipt_no":"E-PAY-01"}}

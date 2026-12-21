@@ -1,4 +1,10 @@
 {
+  "documentation": {
+    "index.html": "1bcf795fae8d9ccd1088063a8d0f8b613c0c51bc9378f09e42be11d764e14e4a",
+    "reference.js": "9be3e3bdfddd8ea54673a6c81ec60d617f85e11244fcea5b9e4a53725884ef3c",
+    "scalar.LICENSE.txt": "380cd0a6ad700e1f821f2a509f0dd9ff835041cee2d43daf5dedc1adb2bcc620",
+    "scalar.js": "022dce79c4b43771ac3cc1e2e258c6c6267eab683aaa00369e9a358aa7ba1ecd"
+  },
   "issues": [
     {
       "code": "API_ROLE_ISOLATED_STEP",
@@ -31,6 +37,11 @@
   ],
   "modelDigest": "sha256:601db8ce122125bebbccdb9e74a6af15e5e9161e6669bd93749f904aef604843",
   "modelId": "performance-agreement",
+  "outputs": {
+    "interaction-map.json": "b1659a42a536f0839f1d6be1400e4d227f5624d461d91217bf1905c1227a0f4c",
+    "openapi.json": "a590527a040a390984b25489c0511f16fa572641a0968b04f5713048d316e912",
+    "topology.json": "ec4576fa139a65c9edb3ec66bcd1aadf1d5750ae02a326a12becea569f44d118"
+  },
   "pendingAssumptions": [],
   "status": "synced"
 }

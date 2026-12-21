@@ -1,4 +1,10 @@
 {
+  "documentation": {
+    "index.html": "97f0667d130c91a1a60107cf32140d125f790468216fac0c0967af0c899c8c3f",
+    "reference.js": "9be3e3bdfddd8ea54673a6c81ec60d617f85e11244fcea5b9e4a53725884ef3c",
+    "scalar.LICENSE.txt": "380cd0a6ad700e1f821f2a509f0dd9ff835041cee2d43daf5dedc1adb2bcc620",
+    "scalar.js": "022dce79c4b43771ac3cc1e2e258c6c6267eab683aaa00369e9a358aa7ba1ecd"
+  },
   "issues": [
     {
       "category": "design",
@@ -131,6 +137,11 @@
   ],
   "modelDigest": "sha256:de9aa8b1ed76f0ebc707603d1443853031db1dca50980b9ce0be3d4b8186f757",
   "modelId": "outpatient-dispensing",
+  "outputs": {
+    "interaction-map.json": "b67bddad4a684ca8280fe345d18523f7dcd33879f7917b3088ef2b7c9c71cc42",
+    "openapi.json": "72174af7d2c0986d97b3d6a88fee3f8025ced49f247409052301d7cb63d08da6",
+    "topology.json": "aab56dd8aaa290fe41f284ed1c8be6f313bb2a5893da8f3b36e7ad2017110159"
+  },
   "pendingAssumptions": [],
   "status": "synced"
 }

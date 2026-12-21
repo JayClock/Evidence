@@ -20,7 +20,7 @@
 
 2026年10月1日 12:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
-[`branch-relation.request.suspension-request.usage-paymentRequestSuspension`](../delivery/release/paths/api-subscriptions--contractId--usage-payment--compensations--suspension.json#/post) · `ev:compensate-suspension`
+[`branch-relation.request.suspension-request.usage-paymentRequestSuspension`](../delivery/release/openapi.json#/paths/~1api-subscriptions~1%7BcontractId%7D~1usage-payment~1compensations~1suspension/post) · `ev:compensate-suspension`
 
 
 付款窗口已过且未到账，进入欠费冻结。
@@ -36,7 +36,7 @@
 
 2026年10月1日 13:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
 
-[`confirmConfirmationSuspension`](../delivery/release/paths/suspension-requests--suspensionRequestId--confirmation.json#/post) · `ev:confirm-suspension`
+[`confirmConfirmationSuspension`](../delivery/release/openapi.json#/paths/~1suspension-requests~1%7BsuspensionRequestId%7D~1confirmation/post) · `ev:confirm-suspension`
 
 - **承接第 1 步**：计费服务方发起《欠费冻结通知》
 
@@ -50,7 +50,7 @@
 
 2026年10月2日 09:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
 
-[`requestRequestArrears`](../delivery/release/paths/api-subscriptions--contractId--arrears.json#/post) · `ev:request-arrears`
+[`requestRequestArrears`](../delivery/release/openapi.json#/paths/~1api-subscriptions~1%7BcontractId%7D~1arrears/post) · `ev:request-arrears`
 
 - **承接第 1 步**：计费服务方发起《欠费冻结通知》
 
@@ -67,7 +67,7 @@
 
 2026年10月2日 10:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
-[`confirmConfirmationArrears`](../delivery/release/paths/api-subscriptions--contractId--arrears--confirmation--arrears.json#/post) · `ev:confirm-arrears`
+[`confirmConfirmationArrears`](../delivery/release/openapi.json#/paths/~1api-subscriptions~1%7BcontractId%7D~1arrears~1confirmation~1arrears/post) · `ev:confirm-arrears`
 
 - **承接第 3 步**：订阅客户发起《补缴申请》
 
@@ -84,7 +84,7 @@
 
 2026年10月2日 11:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
-[`confirmConfirmationRestoration`](../delivery/release/paths/api-subscriptions--contractId--arrears--confirmation--restoration.json#/post) · `ev:confirm-restoration`
+[`confirmConfirmationRestoration`](../delivery/release/openapi.json#/paths/~1api-subscriptions~1%7BcontractId%7D~1arrears~1confirmation~1restoration/post) · `ev:confirm-restoration`
 
 - **承接第 4 步**：计费服务方确认《补缴到账回执》
 
@@ -100,7 +100,7 @@
 
 2026年10月3日 09:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
 
-[`requestRequestUsageGrant`](../delivery/release/paths/api-subscriptions--contractId--usage-grants.json#/post) · `ev:request-usage-grant`
+[`requestRequestUsageGrant`](../delivery/release/openapi.json#/paths/~1api-subscriptions~1%7BcontractId%7D~1usage-grants/post) · `ev:request-usage-grant`
 
 - **承接第 5 步**：计费服务方确认《订阅恢复回执》
 
@@ -125,7 +125,7 @@
 
 2026年9月1日 09:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
 
-[`signContractApiSubscription`](../delivery/release/paths/api-subscriptions.json#/post) · `ev:sign-api-subscription`
+[`signContractApiSubscription`](../delivery/release/openapi.json#/paths/~1api-subscriptions/post) · `ev:sign-api-subscription`
 
 企业客户签订 API 套餐：每期含 100 单位，可按阶梯购买超额用量，硬上限为 500。
 
@@ -144,7 +144,7 @@
 
 2026年9月2日 09:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
 
-[`requestRequestUsageGrant`](../delivery/release/paths/api-subscriptions--contractId--usage-grants.json#/post) · `ev:request-usage-grant`
+[`requestRequestUsageGrant`](../delivery/release/openapi.json#/paths/~1api-subscriptions~1%7BcontractId%7D~1usage-grants/post) · `ev:request-usage-grant`
 
 - **承接第 1 步**：订阅客户签署《企业用量订阅》
 
@@ -163,7 +163,7 @@
 
 2026年9月2日 10:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
-[`confirmConfirmationUsage`](../delivery/release/paths/usage-grants--usageGrantId--confirmation.json#/post) · `ev:confirm-usage`
+[`confirmConfirmationUsage`](../delivery/release/openapi.json#/paths/~1usage-grants~1%7BusageGrantId%7D~1confirmation/post) · `ev:confirm-usage`
 
 - **承接第 2 步**：订阅客户发起《额度申请》
 
@@ -181,7 +181,7 @@
 
 2026年9月4日 09:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
 
-[`requestRequestUsageGrant`](../delivery/release/paths/api-subscriptions--contractId--usage-grants.json#/post) · `ev:request-usage-grant`
+[`requestRequestUsageGrant`](../delivery/release/openapi.json#/paths/~1api-subscriptions~1%7BcontractId%7D~1usage-grants/post) · `ev:request-usage-grant`
 
 - **承接第 1 步**：订阅客户签署《企业用量订阅》
 - **承接第 3 步**：计费服务方确认《用量凭证》
@@ -201,7 +201,7 @@
 
 2026年9月4日 10:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
-[`confirmConfirmationUsage`](../delivery/release/paths/usage-grants--usageGrantId--confirmation.json#/post) · `ev:confirm-usage`
+[`confirmConfirmationUsage`](../delivery/release/openapi.json#/paths/~1usage-grants~1%7BusageGrantId%7D~1confirmation/post) · `ev:confirm-usage`
 
 - **承接第 4 步**：订阅客户发起《额度申请》
 
@@ -219,7 +219,7 @@
 
 2026年9月30日 09:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
 
-[`requestRequestBilling`](../delivery/release/paths/api-subscriptions--contractId--billings.json#/post) · `ev:request-billing`
+[`requestRequestBilling`](../delivery/release/openapi.json#/paths/~1api-subscriptions~1%7BcontractId%7D~1billings/post) · `ev:request-billing`
 
 - **承接第 1 步**：订阅客户签署《企业用量订阅》
 - **承接第 3 步**：计费服务方确认《用量凭证》
@@ -239,7 +239,7 @@
 
 2026年9月30日 10:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
-[`confirmConfirmationStatement`](../delivery/release/paths/billings--billingId--confirmation.json#/post) · `ev:confirm-statement`
+[`confirmConfirmationStatement`](../delivery/release/openapi.json#/paths/~1billings~1%7BbillingId%7D~1confirmation/post) · `ev:confirm-statement`
 
 - **承接第 6 步**：订阅客户发起《账期结算申请》
 
@@ -258,7 +258,7 @@
 
 2026年9月30日 11:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
-[`requestRequestUsagePayment`](../delivery/release/paths/api-subscriptions--contractId--usage-payment.json#/post) · `ev:request-usage-payment`
+[`requestRequestUsagePayment`](../delivery/release/openapi.json#/paths/~1api-subscriptions~1%7BcontractId%7D~1usage-payment/post) · `ev:request-usage-payment`
 
 - **承接第 7 步**：计费服务方确认《用量账单》
 
@@ -275,7 +275,7 @@
 
 2026年9月30日 12:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
 
-[`confirmConfirmationUsagePayment`](../delivery/release/paths/api-subscriptions--contractId--usage-payment--confirmation.json#/post) · `ev:confirm-usage-payment`
+[`confirmConfirmationUsagePayment`](../delivery/release/openapi.json#/paths/~1api-subscriptions~1%7BcontractId%7D~1usage-payment~1confirmation/post) · `ev:confirm-usage-payment`
 
 - **承接第 8 步**：计费服务方发起《账单付款申请》
 

@@ -24,7 +24,7 @@
 
 2026年9月1日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`signContractVenueBooking`](../delivery/release/paths/venue-bookings.json#/post) · `ev:sign-venue-booking`
+[`signContractVenueBooking`](../delivery/release/openapi.json#/paths/~1venue-bookings/post) · `ev:sign-venue-booking`
 
 预订人签署合同，库存分配器锁定场地档期，押金为 800 元。
 
@@ -42,7 +42,7 @@
 
 2026年9月1日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`requestRequestDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit.json#/post) · `ev:request-deposit`
+[`requestRequestDeposit`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1deposit/post) · `ev:request-deposit`
 
 - **承接第 1 步**：预订人签署《场地预订合同》
 
@@ -59,7 +59,7 @@
 
 2026年9月1日 11:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`confirmConfirmationDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post) · `ev:confirm-deposit`
+[`confirmConfirmationDeposit`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1deposit~1confirmation/post) · `ev:confirm-deposit`
 
 - **承接第 2 步**：场地方发起《押金支付申请》
 
@@ -76,7 +76,7 @@
 
 2026年9月3日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`requestRequestCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation.json#/post) · `ev:request-cancellation`
+[`requestRequestCancellation`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1cancellation/post) · `ev:request-cancellation`
 
 - **承接第 3 步**：预订人确认《押金到账回执》
 
@@ -94,7 +94,7 @@
 
 2026年9月3日 09:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`confirmConfirmationCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation--confirmation.json#/post) · `ev:confirm-cancellation`
+[`confirmConfirmationCancellation`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1cancellation~1confirmation/post) · `ev:confirm-cancellation`
 
 - **承接第 4 步**：预订人发起《预订退改申请》
 
@@ -116,7 +116,7 @@
 
 2026年9月1日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`signContractVenueBooking`](../delivery/release/paths/venue-bookings.json#/post) · `ev:sign-venue-booking`
+[`signContractVenueBooking`](../delivery/release/openapi.json#/paths/~1venue-bookings/post) · `ev:sign-venue-booking`
 
 预订人签署合同，库存分配器锁定场地档期，押金为 800 元。
 
@@ -134,7 +134,7 @@
 
 2026年9月1日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`requestRequestDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit.json#/post) · `ev:request-deposit`
+[`requestRequestDeposit`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1deposit/post) · `ev:request-deposit`
 
 - **承接第 1 步**：预订人签署《场地预订合同》
 
@@ -151,7 +151,7 @@
 
 2026年9月1日 11:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`confirmConfirmationDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post) · `ev:confirm-deposit`
+[`confirmConfirmationDeposit`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1deposit~1confirmation/post) · `ev:confirm-deposit`
 
 - **承接第 2 步**：场地方发起《押金支付申请》
 
@@ -168,7 +168,7 @@
 
 2026年9月5日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`requestRequestCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation.json#/post) · `ev:request-cancellation`
+[`requestRequestCancellation`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1cancellation/post) · `ev:request-cancellation`
 
 - **承接第 3 步**：预订人确认《押金到账回执》
 
@@ -186,7 +186,7 @@
 
 2026年9月5日 09:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`confirmConfirmationCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation--confirmation.json#/post) · `ev:confirm-cancellation`
+[`confirmConfirmationCancellation`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1cancellation~1confirmation/post) · `ev:confirm-cancellation`
 
 - **承接第 4 步**：预订人发起《预订退改申请》
 
@@ -208,7 +208,7 @@
 
 2026年9月1日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`signContractVenueBooking`](../delivery/release/paths/venue-bookings.json#/post) · `ev:sign-venue-booking`
+[`signContractVenueBooking`](../delivery/release/openapi.json#/paths/~1venue-bookings/post) · `ev:sign-venue-booking`
 
 预订人签署合同，库存分配器锁定场地档期，押金为 800 元。
 
@@ -226,7 +226,7 @@
 
 2026年9月1日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`requestRequestDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit.json#/post) · `ev:request-deposit`
+[`requestRequestDeposit`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1deposit/post) · `ev:request-deposit`
 
 - **承接第 1 步**：预订人签署《场地预订合同》
 
@@ -243,7 +243,7 @@
 
 2026年9月1日 11:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`confirmConfirmationDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post) · `ev:confirm-deposit`
+[`confirmConfirmationDeposit`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1deposit~1confirmation/post) · `ev:confirm-deposit`
 
 - **承接第 2 步**：场地方发起《押金支付申请》
 
@@ -260,7 +260,7 @@
 
 2026年9月2日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`requestRequestCheckIn`](../delivery/release/paths/venue-bookings--contractId--check-in.json#/post) · `ev:request-check-in`
+[`requestRequestCheckIn`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1check-in/post) · `ev:request-check-in`
 
 - **承接第 3 步**：预订人确认《押金到账回执》
 
@@ -277,7 +277,7 @@
 
 2026年9月2日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`confirmConfirmationCheckIn`](../delivery/release/paths/venue-bookings--contractId--check-in--confirmation.json#/post) · `ev:confirm-check-in`
+[`confirmConfirmationCheckIn`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1check-in~1confirmation/post) · `ev:confirm-check-in`
 
 - **承接第 4 步**：预订人发起《场地核销申请》
 
@@ -291,7 +291,7 @@
 
 2026年9月3日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`signContractVenueBooking`](../delivery/release/paths/venue-bookings.json#/post) · `ev:sign-venue-booking`
+[`signContractVenueBooking`](../delivery/release/openapi.json#/paths/~1venue-bookings/post) · `ev:sign-venue-booking`
 
 预订人签署合同，库存分配器锁定场地档期，押金为 800 元。
 
@@ -309,7 +309,7 @@
 
 2026年9月3日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`requestRequestDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit.json#/post) · `ev:request-deposit`
+[`requestRequestDeposit`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1deposit/post) · `ev:request-deposit`
 
 - **承接第 6 步**：预订人签署《场地预订合同》
 
@@ -326,7 +326,7 @@
 
 2026年9月3日 11:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`confirmConfirmationDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post) · `ev:confirm-deposit`
+[`confirmConfirmationDeposit`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1deposit~1confirmation/post) · `ev:confirm-deposit`
 
 - **承接第 7 步**：场地方发起《押金支付申请》
 
@@ -343,7 +343,7 @@
 
 2026年9月5日 20:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`requestRequestCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation.json#/post) · `ev:request-cancellation`
+[`requestRequestCancellation`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1cancellation/post) · `ev:request-cancellation`
 
 - **承接第 8 步**：预订人确认《押金到账回执》
 
@@ -361,7 +361,7 @@
 
 2026年9月5日 20:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`confirmConfirmationCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation--confirmation.json#/post) · `ev:confirm-cancellation`
+[`confirmConfirmationCancellation`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1cancellation~1confirmation/post) · `ev:confirm-cancellation`
 
 - **承接第 9 步**：预订人发起《预订退改申请》
 
@@ -383,7 +383,7 @@
 
 2026年9月1日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`signContractVenueBooking`](../delivery/release/paths/venue-bookings.json#/post) · `ev:sign-venue-booking`
+[`signContractVenueBooking`](../delivery/release/openapi.json#/paths/~1venue-bookings/post) · `ev:sign-venue-booking`
 
 预订人签署合同，库存分配器锁定场地档期，押金为 800 元。
 
@@ -401,7 +401,7 @@
 
 2026年9月1日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`requestRequestDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit.json#/post) · `ev:request-deposit`
+[`requestRequestDeposit`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1deposit/post) · `ev:request-deposit`
 
 - **承接第 1 步**：预订人签署《场地预订合同》
 
@@ -418,7 +418,7 @@
 
 2026年9月1日 11:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`confirmConfirmationDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post) · `ev:confirm-deposit`
+[`confirmConfirmationDeposit`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1deposit~1confirmation/post) · `ev:confirm-deposit`
 
 - **承接第 2 步**：场地方发起《押金支付申请》
 
@@ -435,7 +435,7 @@
 
 2026年9月6日 12:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`requestRequestCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation.json#/post) · `ev:request-cancellation`
+[`requestRequestCancellation`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1cancellation/post) · `ev:request-cancellation`
 
 - **承接第 3 步**：预订人确认《押金到账回执》
 
@@ -453,7 +453,7 @@
 
 2026年9月6日 12:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`confirmConfirmationCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation--confirmation.json#/post) · `ev:confirm-cancellation`
+[`confirmConfirmationCancellation`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1cancellation~1confirmation/post) · `ev:confirm-cancellation`
 
 - **承接第 4 步**：预订人发起《预订退改申请》
 
@@ -475,7 +475,7 @@
 
 2026年9月6日 12:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`branch-relation.request.upgrade-request.check-inRequestUpgrade`](../delivery/release/paths/venue-bookings--contractId--check-in--compensations--upgrade.json#/post) · `ev:compensate-upgrade`
+[`branch-relation.request.upgrade-request.check-inRequestUpgrade`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1check-in~1compensations~1upgrade/post) · `ev:compensate-upgrade`
 
 
 核销窗口结束仍无可用档期。预订人要求升级：替换档期价为 1000 元。
@@ -492,7 +492,7 @@
 
 2026年9月6日 13:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`confirmConfirmationUpgrade`](../delivery/release/paths/upgrade-requests--upgradeRequestId--confirmation.json#/post) · `ev:confirm-upgrade`
+[`confirmConfirmationUpgrade`](../delivery/release/openapi.json#/paths/~1upgrade-requests~1%7BupgradeRequestId%7D~1confirmation/post) · `ev:confirm-upgrade`
 
 - **承接第 1 步**：预订人发起《超售升级补偿申请》
 
@@ -514,7 +514,7 @@
 
 2026年9月1日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`signContractVenueBooking`](../delivery/release/paths/venue-bookings.json#/post) · `ev:sign-venue-booking`
+[`signContractVenueBooking`](../delivery/release/openapi.json#/paths/~1venue-bookings/post) · `ev:sign-venue-booking`
 
 预订人签署合同，库存分配器锁定场地档期，押金为 800 元。
 
@@ -532,7 +532,7 @@
 
 2026年9月1日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`requestRequestDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit.json#/post) · `ev:request-deposit`
+[`requestRequestDeposit`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1deposit/post) · `ev:request-deposit`
 
 - **承接第 1 步**：预订人签署《场地预订合同》
 
@@ -549,7 +549,7 @@
 
 2026年9月1日 11:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`confirmConfirmationDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post) · `ev:confirm-deposit`
+[`confirmConfirmationDeposit`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1deposit~1confirmation/post) · `ev:confirm-deposit`
 
 - **承接第 2 步**：场地方发起《押金支付申请》
 
@@ -566,7 +566,7 @@
 
 2026年9月6日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
-[`requestRequestCheckIn`](../delivery/release/paths/venue-bookings--contractId--check-in.json#/post) · `ev:request-check-in`
+[`requestRequestCheckIn`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1check-in/post) · `ev:request-check-in`
 
 - **承接第 3 步**：预订人确认《押金到账回执》
 
@@ -583,7 +583,7 @@
 
 2026年9月6日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
-[`confirmConfirmationCheckIn`](../delivery/release/paths/venue-bookings--contractId--check-in--confirmation.json#/post) · `ev:confirm-check-in`
+[`confirmConfirmationCheckIn`](../delivery/release/openapi.json#/paths/~1venue-bookings~1%7BcontractId%7D~1check-in~1confirmation/post) · `ev:confirm-check-in`
 
 - **承接第 4 步**：预订人发起《场地核销申请》
 

@@ -57,26 +57,26 @@ flowchart TD
 
 | 步骤 | 上下文与故事 | 步骤引用 | 执行方与凭证 | operationId 与 HAL rel |
 | --- | --- | --- | --- | --- |
-| <a id="journey-insured-pickup-step-1"></a>1 | 定点医保结算 · [定点药店与经办机构约定结算服务](story.md#story-pharmacy-agreement) | `pharmacy-agreement#agreement` | 申报药店 · 定点药店医保服务协议 | [`signContractInsurance`](../delivery/release/paths/insurances.json#/post) · `ev:sign-insurance` |
-| <a id="journey-insured-pickup-step-2"></a>2 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#visit` | 门诊患者 · 门诊挂号单 | [`signContractVisit`](../delivery/release/paths/visits.json#/post) · `ev:sign-visit` |
-| <a id="journey-insured-pickup-step-3"></a>3 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#exam-fee` | 医疗机构 · 检查缴费单 | [`requestRequestExamFee`](../delivery/release/paths/visits--contractId--exam-fee.json#/post) · `ev:request-exam-fee` |
-| <a id="journey-insured-pickup-step-4"></a>4 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#exam-paid` | 门诊患者 · 检查费回执 | [`confirmConfirmationExamFee`](../delivery/release/paths/visits--contractId--exam-fee--confirmation.json#/post) · `ev:confirm-exam-fee` |
-| <a id="journey-insured-pickup-step-5"></a>5 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#exam` | 门诊患者 · 检查申请 | [`requestRequestExam`](../delivery/release/paths/visits--contractId--exam.json#/post) · `ev:request-exam` |
-| <a id="journey-insured-pickup-step-6"></a>6 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#report` | 医疗机构 · 检查报告 | [`confirmConfirmationExam`](../delivery/release/paths/visits--contractId--exam--confirmation.json#/post) · `ev:confirm-exam` |
-| <a id="journey-insured-pickup-step-7"></a>7 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#review` | 门诊患者 · 处方送审单 | [`requestRequestReview`](../delivery/release/paths/visits--contractId--review.json#/post) · `ev:request-review` |
-| <a id="journey-insured-pickup-step-8"></a>8 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#reviewed` | 医疗机构 · 药师审方意见 | [`confirmConfirmationReview`](../delivery/release/paths/visits--contractId--review--confirmation.json#/post) · `ev:confirm-review` |
-| <a id="journey-insured-pickup-step-9"></a>9 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#transfer` | 门诊患者 · 处方外配申请 | [`requestRequestTransfer`](../delivery/release/paths/visits--contractId--transfer.json#/post) · `ev:request-transfer` |
-| <a id="journey-insured-pickup-step-10"></a>10 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#transferred` | 医疗机构 · 外配流转回执 | [`confirmConfirmationTransfer`](../delivery/release/paths/visits--contractId--transfer--confirmation.json#/post) · `ev:confirm-transfer` |
-| <a id="journey-insured-pickup-step-11"></a>11 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#purchase` | 参保购药人 · 外配购药单 | [`signContractPurchase`](../delivery/release/paths/purchases.json#/post) · `ev:sign-purchase` |
-| <a id="journey-insured-pickup-step-12"></a>12 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#verify` | 参保购药人 · 到店核验申请 | [`requestRequestVerification`](../delivery/release/paths/purchases--contractId--verification.json#/post) · `ev:request-verification` |
-| <a id="journey-insured-pickup-step-13"></a>13 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#verified` | 售药方 · 药店复核意见 | [`confirmConfirmationVerification`](../delivery/release/paths/purchases--contractId--verification--confirmation.json#/post) · `ev:confirm-verification` |
-| <a id="journey-insured-pickup-step-14"></a>14 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#coverage` | 参保购药人 · 费用分担申请 | [`requestRequestCoverage`](../delivery/release/paths/purchases--contractId--coverage.json#/post) · `ev:request-coverage` |
-| <a id="journey-insured-pickup-step-15"></a>15 | 定点医保结算 · [医保经办机构核定基金支付额](story.md#story-claim-processing) | `pharmacy-purchase/@proof/claim-processing#claim` | 申报药店 · 医保费用申报 | [`requestRequestClaim`](../delivery/release/paths/insurances--contractId--claims.json#/post) · `ev:request-claim` |
-| <a id="journey-insured-pickup-step-16"></a>16 | 定点医保结算 · [医保经办机构核定基金支付额](story.md#story-claim-processing) | `pharmacy-purchase/@proof/claim-processing#settled` | 医保结算方 · 医保结算回执 | [`confirmConfirmationClaim`](../delivery/release/paths/claim-requests--claimRequestId--confirmation.json#/post) · `ev:confirm-claim` |
-| <a id="journey-insured-pickup-step-17"></a>17 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#copay` | 售药方 · 个人缴费单 | [`requestRequestCopay`](../delivery/release/paths/purchases--contractId--copay.json#/post) · `ev:request-copay` |
-| <a id="journey-insured-pickup-step-18"></a>18 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#paid` | 参保购药人 · 个人支付回执 | [`confirmConfirmationCopay`](../delivery/release/paths/purchases--contractId--copay--confirmation.json#/post) · `ev:confirm-copay` |
-| <a id="journey-insured-pickup-step-19"></a>19 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#collect` | 参保购药人 · 到店取药申请 | [`requestRequestDispense`](../delivery/release/paths/purchases--contractId--dispense.json#/post) · `ev:request-dispense` |
-| <a id="journey-insured-pickup-step-20"></a>20 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#issued` | 售药方 · 药店发药回执 | [`confirmConfirmationDispense`](../delivery/release/paths/purchases--contractId--dispense--confirmation.json#/post) · `ev:confirm-dispense` |
+| <a id="journey-insured-pickup-step-1"></a>1 | 定点医保结算 · [定点药店与经办机构约定结算服务](story.md#story-pharmacy-agreement) | `pharmacy-agreement#agreement` | 申报药店 · 定点药店医保服务协议 | [`signContractInsurance`](../delivery/release/openapi.json#/paths/~1insurances/post) · `ev:sign-insurance` |
+| <a id="journey-insured-pickup-step-2"></a>2 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#visit` | 门诊患者 · 门诊挂号单 | [`signContractVisit`](../delivery/release/openapi.json#/paths/~1visits/post) · `ev:sign-visit` |
+| <a id="journey-insured-pickup-step-3"></a>3 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#exam-fee` | 医疗机构 · 检查缴费单 | [`requestRequestExamFee`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam-fee/post) · `ev:request-exam-fee` |
+| <a id="journey-insured-pickup-step-4"></a>4 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#exam-paid` | 门诊患者 · 检查费回执 | [`confirmConfirmationExamFee`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam-fee~1confirmation/post) · `ev:confirm-exam-fee` |
+| <a id="journey-insured-pickup-step-5"></a>5 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#exam` | 门诊患者 · 检查申请 | [`requestRequestExam`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam/post) · `ev:request-exam` |
+| <a id="journey-insured-pickup-step-6"></a>6 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#report` | 医疗机构 · 检查报告 | [`confirmConfirmationExam`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam~1confirmation/post) · `ev:confirm-exam` |
+| <a id="journey-insured-pickup-step-7"></a>7 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#review` | 门诊患者 · 处方送审单 | [`requestRequestReview`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1review/post) · `ev:request-review` |
+| <a id="journey-insured-pickup-step-8"></a>8 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#reviewed` | 医疗机构 · 药师审方意见 | [`confirmConfirmationReview`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1review~1confirmation/post) · `ev:confirm-review` |
+| <a id="journey-insured-pickup-step-9"></a>9 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#transfer` | 门诊患者 · 处方外配申请 | [`requestRequestTransfer`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1transfer/post) · `ev:request-transfer` |
+| <a id="journey-insured-pickup-step-10"></a>10 | 门诊诊疗服务 · [医院审方后将处方流转至指定药店](story.md#story-external-visit) | `external-visit#transferred` | 医疗机构 · 外配流转回执 | [`confirmConfirmationTransfer`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1transfer~1confirmation/post) · `ev:confirm-transfer` |
+| <a id="journey-insured-pickup-step-11"></a>11 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#purchase` | 参保购药人 · 外配购药单 | [`signContractPurchase`](../delivery/release/openapi.json#/paths/~1purchases/post) · `ev:sign-purchase` |
+| <a id="journey-insured-pickup-step-12"></a>12 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#verify` | 参保购药人 · 到店核验申请 | [`requestRequestVerification`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1verification/post) · `ev:request-verification` |
+| <a id="journey-insured-pickup-step-13"></a>13 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#verified` | 售药方 · 药店复核意见 | [`confirmConfirmationVerification`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1verification~1confirmation/post) · `ev:confirm-verification` |
+| <a id="journey-insured-pickup-step-14"></a>14 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#coverage` | 参保购药人 · 费用分担申请 | [`requestRequestCoverage`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1coverage/post) · `ev:request-coverage` |
+| <a id="journey-insured-pickup-step-15"></a>15 | 定点医保结算 · [医保经办机构核定基金支付额](story.md#story-claim-processing) | `pharmacy-purchase/@proof/claim-processing#claim` | 申报药店 · 医保费用申报 | [`requestRequestClaim`](../delivery/release/openapi.json#/paths/~1insurances~1%7BcontractId%7D~1claims/post) · `ev:request-claim` |
+| <a id="journey-insured-pickup-step-16"></a>16 | 定点医保结算 · [医保经办机构核定基金支付额](story.md#story-claim-processing) | `pharmacy-purchase/@proof/claim-processing#settled` | 医保结算方 · 医保结算回执 | [`confirmConfirmationClaim`](../delivery/release/openapi.json#/paths/~1claim-requests~1%7BclaimRequestId%7D~1confirmation/post) · `ev:confirm-claim` |
+| <a id="journey-insured-pickup-step-17"></a>17 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#copay` | 售药方 · 个人缴费单 | [`requestRequestCopay`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1copay/post) · `ev:request-copay` |
+| <a id="journey-insured-pickup-step-18"></a>18 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#paid` | 参保购药人 · 个人支付回执 | [`confirmConfirmationCopay`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1copay~1confirmation/post) · `ev:confirm-copay` |
+| <a id="journey-insured-pickup-step-19"></a>19 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#collect` | 参保购药人 · 到店取药申请 | [`requestRequestDispense`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1dispense/post) · `ev:request-dispense` |
+| <a id="journey-insured-pickup-step-20"></a>20 | 院外购药 · [药店复核、医保分担与个人缴费后发药](story.md#story-pharmacy-purchase) | `pharmacy-purchase#issued` | 售药方 · 药店发药回执 | [`confirmConfirmationDispense`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1dispense~1confirmation/post) · `ev:confirm-dispense` |
 
 #### 端到端分幕总览
 
@@ -94,7 +94,7 @@ flowchart TD
 
 2026年6月8日 07:00 UTC\+08:00 · 申报药店（定点零售药店） → 医保结算方（医保经办机构）
 
-[`signContractInsurance`](../delivery/release/paths/insurances.json#/post) · `ev:sign-insurance`
+[`signContractInsurance`](../delivery/release/openapi.json#/paths/~1insurances/post) · `ev:sign-insurance`
 
 定点药店 STORE\-A 与医保经办机构已签订服务协议 AGR\-01。这是药店的申报依据，不是患者的购药单。
 
@@ -115,7 +115,7 @@ flowchart TD
 
 2026年6月8日 08:00 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`signContractVisit`](../delivery/release/paths/visits.json#/post) · `ev:sign-visit`
+[`signContractVisit`](../delivery/release/openapi.json#/paths/~1visits/post) · `ev:sign-visit`
 
 医院受理挂号，患者取得就诊号 V\-04。这次门诊的检查和药房单据都归入这次挂号。
 
@@ -130,7 +130,7 @@ flowchart TD
 
 2026年6月8日 08:12 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`requestRequestExamFee`](../delivery/release/paths/visits--contractId--exam-fee.json#/post) · `ev:request-exam-fee`
+[`requestRequestExamFee`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam-fee/post) · `ev:request-exam-fee`
 
 - **承接第 2 幕第 1 步**：门诊患者挂号《门诊挂号单》
 
@@ -148,7 +148,7 @@ flowchart TD
 
 2026年6月8日 08:15 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`confirmConfirmationExamFee`](../delivery/release/paths/visits--contractId--exam-fee--confirmation.json#/post) · `ev:confirm-exam-fee`
+[`confirmConfirmationExamFee`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam-fee~1confirmation/post) · `ev:confirm-exam-fee`
 
 - **承接第 2 幕第 2 步**：医疗机构开具《检查缴费单》
 
@@ -166,7 +166,7 @@ flowchart TD
 
 2026年6月8日 08:20 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`requestRequestExam`](../delivery/release/paths/visits--contractId--exam.json#/post) · `ev:request-exam`
+[`requestRequestExam`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam/post) · `ev:request-exam`
 
 - **承接第 2 幕第 3 步**：门诊患者出示《检查费回执》
 
@@ -184,7 +184,7 @@ flowchart TD
 
 2026年6月8日 09:00 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`confirmConfirmationExam`](../delivery/release/paths/visits--contractId--exam--confirmation.json#/post) · `ev:confirm-exam`
+[`confirmConfirmationExam`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1exam~1confirmation/post) · `ev:confirm-exam`
 
 - **承接第 2 幕第 4 步**：门诊患者申请《检查申请》
 
@@ -202,7 +202,7 @@ flowchart TD
 
 2026年6月8日 09:15 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`requestRequestReview`](../delivery/release/paths/visits--contractId--review.json#/post) · `ev:request-review`
+[`requestRequestReview`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1review/post) · `ev:request-review`
 
 - **承接第 2 幕第 5 步**：医疗机构签发《检查报告》
 
@@ -221,7 +221,7 @@ flowchart TD
 
 2026年6月8日 09:21 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`confirmConfirmationReview`](../delivery/release/paths/visits--contractId--review--confirmation.json#/post) · `ev:confirm-review`
+[`confirmConfirmationReview`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1review~1confirmation/post) · `ev:confirm-review`
 
 - **承接第 2 幕第 6 步**：门诊患者送审《处方送审单》
 
@@ -241,7 +241,7 @@ flowchart TD
 
 2026年6月8日 09:22 UTC\+08:00 · 门诊患者（登记就诊人） → 医疗机构（接诊医院）
 
-[`requestRequestTransfer`](../delivery/release/paths/visits--contractId--transfer.json#/post) · `ev:request-transfer`
+[`requestRequestTransfer`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1transfer/post) · `ev:request-transfer`
 
 - **承接第 2 幕第 7 步**：医疗机构签署《药师审方意见》
 
@@ -260,7 +260,7 @@ flowchart TD
 
 2026年6月8日 09:24 UTC\+08:00 · 医疗机构（接诊医院） → 门诊患者（登记就诊人）
 
-[`confirmConfirmationTransfer`](../delivery/release/paths/visits--contractId--transfer--confirmation.json#/post) · `ev:confirm-transfer`
+[`confirmConfirmationTransfer`](../delivery/release/openapi.json#/paths/~1visits~1%7BcontractId%7D~1transfer~1confirmation/post) · `ev:confirm-transfer`
 
 - **承接第 2 幕第 8 步**：门诊患者申请《处方外配申请》
 
@@ -284,7 +284,7 @@ flowchart TD
 
 2026年6月8日 09:45 UTC\+08:00 · 参保购药人（登记就诊人） → 售药方（定点零售药店）
 
-[`signContractPurchase`](../delivery/release/paths/purchases.json#/post) · `ev:sign-purchase`
+[`signContractPurchase`](../delivery/release/openapi.json#/paths/~1purchases/post) · `ev:sign-purchase`
 
 - **承接第 2 幕第 9 步**：医疗机构登记《外配流转回执》
 
@@ -303,7 +303,7 @@ flowchart TD
 
 2026年6月8日 09:46 UTC\+08:00 · 参保购药人（登记就诊人） → 售药方（定点零售药店）
 
-[`requestRequestVerification`](../delivery/release/paths/purchases--contractId--verification.json#/post) · `ev:request-verification`
+[`requestRequestVerification`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1verification/post) · `ev:request-verification`
 
 - **承接第 3 幕第 1 步**：参保购药人确认《外配购药单》
 
@@ -321,7 +321,7 @@ flowchart TD
 
 2026年6月8日 09:48 UTC\+08:00 · 售药方（定点零售药店） → 参保购药人（登记就诊人）
 
-[`confirmConfirmationVerification`](../delivery/release/paths/purchases--contractId--verification--confirmation.json#/post) · `ev:confirm-verification`
+[`confirmConfirmationVerification`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1verification~1confirmation/post) · `ev:confirm-verification`
 
 - **承接第 3 幕第 2 步**：参保购药人提交《到店核验申请》
 
@@ -340,7 +340,7 @@ flowchart TD
 
 2026年6月8日 09:50 UTC\+08:00 · 参保购药人（登记就诊人） → 售药方（定点零售药店）
 
-[`requestRequestCoverage`](../delivery/release/paths/purchases--contractId--coverage.json#/post) · `ev:request-coverage`
+[`requestRequestCoverage`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1coverage/post) · `ev:request-coverage`
 
 - **承接第 3 幕第 3 步**：售药方签署《药店复核意见》
 
@@ -360,7 +360,7 @@ flowchart TD
 
 2026年6月8日 09:53 UTC\+08:00 · 售药方（定点零售药店） → 参保购药人（登记就诊人）
 
-[`requestRequestCopay`](../delivery/release/paths/purchases--contractId--copay.json#/post) · `ev:request-copay`
+[`requestRequestCopay`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1copay/post) · `ev:request-copay`
 
 - **承接第 4 幕第 2 步**：医保结算方核定《医保结算回执》
 
@@ -379,7 +379,7 @@ flowchart TD
 
 2026年6月8日 09:54 UTC\+08:00 · 参保购药人（登记就诊人） → 售药方（定点零售药店）
 
-[`confirmConfirmationCopay`](../delivery/release/paths/purchases--contractId--copay--confirmation.json#/post) · `ev:confirm-copay`
+[`confirmConfirmationCopay`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1copay~1confirmation/post) · `ev:confirm-copay`
 
 - **承接第 3 幕第 5 步**：售药方开具《个人缴费单》
 
@@ -398,7 +398,7 @@ flowchart TD
 
 2026年6月8日 09:55 UTC\+08:00 · 参保购药人（登记就诊人） → 售药方（定点零售药店）
 
-[`requestRequestDispense`](../delivery/release/paths/purchases--contractId--dispense.json#/post) · `ev:request-dispense`
+[`requestRequestDispense`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1dispense/post) · `ev:request-dispense`
 
 - **承接第 3 幕第 6 步**：参保购药人出示《个人支付回执》
 
@@ -416,7 +416,7 @@ flowchart TD
 
 2026年6月8日 09:58 UTC\+08:00 · 售药方（定点零售药店） → 参保购药人（登记就诊人）
 
-[`confirmConfirmationDispense`](../delivery/release/paths/purchases--contractId--dispense--confirmation.json#/post) · `ev:confirm-dispense`
+[`confirmConfirmationDispense`](../delivery/release/openapi.json#/paths/~1purchases~1%7BcontractId%7D~1dispense~1confirmation/post) · `ev:confirm-dispense`
 
 - **承接第 3 幕第 7 步**：参保购药人申请《到店取药申请》
 
@@ -438,7 +438,7 @@ flowchart TD
 
 2026年6月8日 09:51 UTC\+08:00 · 申报药店（定点零售药店） → 医保结算方（医保经办机构）
 
-[`requestRequestClaim`](../delivery/release/paths/insurances--contractId--claims.json#/post) · `ev:request-claim`
+[`requestRequestClaim`](../delivery/release/openapi.json#/paths/~1insurances~1%7BcontractId%7D~1claims/post) · `ev:request-claim`
 
 - **承接第 1 幕第 1 步**：申报药店签订《定点药店医保服务协议》
 - **承接第 3 幕第 4 步**：参保购药人申请《费用分担申请》
@@ -460,7 +460,7 @@ flowchart TD
 
 2026年6月8日 09:52 UTC\+08:00 · 医保结算方（医保经办机构） → 申报药店（定点零售药店）
 
-[`confirmConfirmationClaim`](../delivery/release/paths/claim-requests--claimRequestId--confirmation.json#/post) · `ev:confirm-claim`
+[`confirmConfirmationClaim`](../delivery/release/openapi.json#/paths/~1claim-requests~1%7BclaimRequestId%7D~1confirmation/post) · `ev:confirm-claim`
 
 - **承接第 4 幕第 1 步**：申报药店申报《医保费用申报》
 

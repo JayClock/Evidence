@@ -27,7 +27,7 @@
 
 2026年12月13日 09:00 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`requestRequestBalance`](../delivery/release/paths/website-redesigns--contractId--balances.json#/post) · `ev:request-balance`
+[`requestRequestBalance`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1balances/post) · `ev:request-balance`
 
 
 设计方收到《客户定稿确认单》后核对《定金到账凭证》，合同总价 2 万元，已收定金 1 万元。本次首稿按期交付，延期扣减为零，设计方发出《尾款结算单》，请客户在 48 小时内支付余下的 1 万元。
@@ -46,7 +46,7 @@
 
 2026年12月13日 12:00 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`confirmConfirmationBalance`](../delivery/release/paths/balance-requests--balanceRequestId--balances.json#/post) · `ev:confirm-balance`
+[`confirmConfirmationBalance`](../delivery/release/openapi.json#/paths/~1balance-requests~1%7BbalanceRequestId%7D~1balances/post) · `ev:confirm-balance`
 
 - **承接第 1 步**：设计方结算《尾款结算单》
 
@@ -69,7 +69,7 @@
 
 2026年12月3日 09:00 UTC\+08:00 · 询价客户（委托企业） → 报价设计方（设计工作室）
 
-[`sign-from-proposal.redesign-quoteAgreementWebsiteRedesign`](../delivery/release/paths/redesign-quotes--redesignQuoteId--website-redesigns.json#/post) · `ev:sign-website-redesign`
+[`sign-from-proposal.redesign-quoteAgreementWebsiteRedesign`](../delivery/release/openapi.json#/paths/~1redesign-quotes~1%7BredesignQuoteId%7D~1website-redesigns/post) · `ev:sign-website-redesign`
 
 
 模拟演练中，12月3日9时，询价客户接受《改版报价与排期单》，作为委托客户与设计方签署《官网改版合同》，约定首页和产品页设计及源文件总价20,000元，12月11日18时前交稿。客户先付一半定金，设计方再开工，最多免费大改两轮，客户确认定稿并结清尾款后交源文件。客户中途取消，定金不退，设计方延期交稿则按天扣尾款。
@@ -87,7 +87,7 @@
 
 2026年12月3日 09:30 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`requestRequestDeposit`](../delivery/release/paths/website-redesigns--contractId--deposits.json#/post) · `ev:request-deposit`
+[`requestRequestDeposit`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1deposits/post) · `ev:request-deposit`
 
 - **承接第 1 步**：询价客户签署《官网改版合同》
 
@@ -106,7 +106,7 @@
 
 2026年12月3日 11:00 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`confirmConfirmationDeposit`](../delivery/release/paths/deposit-requests--depositRequestId--deposits.json#/post) · `ev:confirm-deposit`
+[`confirmConfirmationDeposit`](../delivery/release/openapi.json#/paths/~1deposit-requests~1%7BdepositRequestId%7D~1deposits/post) · `ev:confirm-deposit`
 
 - **承接第 2 步**：设计方发出《定金付款通知》
 
@@ -129,7 +129,7 @@
 
 2026年12月3日 11:30 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`requestRequestDesignDraft`](../delivery/release/paths/website-redesigns--contractId--design-drafts.json#/post) · `ev:request-design-draft`
+[`requestRequestDesignDraft`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1design-drafts/post) · `ev:request-design-draft`
 
 
 模拟演练中，委托客户凭《定金到账凭证》向设计方发出《设计稿交付要求》。按《官网改版合同》，首页和产品页的首稿最晚应在 12 月 11 日 18 时送审。
@@ -145,7 +145,7 @@
 
 2026年12月10日 15:00 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`confirmConfirmationDesignDraft`](../delivery/release/paths/design-draft-requests--designDraftRequestId--design-drafts.json#/post) · `ev:confirm-design-draft`
+[`confirmConfirmationDesignDraft`](../delivery/release/openapi.json#/paths/~1design-draft-requests~1%7BdesignDraftRequestId%7D~1design-drafts/post) · `ev:confirm-design-draft`
 
 - **承接第 1 步**：委托客户要求交稿《设计稿交付要求》
 
@@ -168,7 +168,7 @@
 
 2026年12月13日 13:00 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`requestRequestSourceFile`](../delivery/release/paths/website-redesigns--contractId--source-files.json#/post) · `ev:request-source-file`
+[`requestRequestSourceFile`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1source-files/post) · `ev:request-source-file`
 
 
 委托客户凭《尾款到账凭证》向设计方发出《源文件交付要求》。双方约定在 24 小时内交付 V3 的首页和产品页源文件。
@@ -185,7 +185,7 @@
 
 2026年12月14日 09:00 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`confirmConfirmationSourceFile`](../delivery/release/paths/source-file-requests--sourceFileRequestId--source-files.json#/post) · `ev:confirm-source-file`
+[`confirmConfirmationSourceFile`](../delivery/release/openapi.json#/paths/~1source-file-requests~1%7BsourceFileRequestId%7D~1source-files/post) · `ev:confirm-source-file`
 
 - **承接第 1 步**：委托客户要求交付《源文件交付要求》
 
@@ -208,7 +208,7 @@
 
 2026年12月10日 16:00 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`requestRequestMajorRevision`](../delivery/release/paths/website-redesigns--contractId--major-revisions.json#/post) · `ev:request-major-revision`
+[`requestRequestMajorRevision`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1major-revisions/post) · `ev:request-major-revision`
 
 
 委托客户审阅《设计稿送审记录》中的 V1，要求把首页的产品入口放在更醒目的位置。双方约定第一轮免费大改在 24 小时内完成。
@@ -227,7 +227,7 @@
 
 2026年12月11日 14:00 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`confirmConfirmationMajorRevision`](../delivery/release/paths/major-revision-requests--majorRevisionRequestId--major-revisions.json#/post) · `ev:confirm-major-revision`
+[`confirmConfirmationMajorRevision`](../delivery/release/openapi.json#/paths/~1major-revision-requests~1%7BmajorRevisionRequestId%7D~1major-revisions/post) · `ev:confirm-major-revision`
 
 - **承接第 1 步**：委托客户提出修改《免费大改要求》
 
@@ -244,7 +244,7 @@
 
 2026年12月11日 15:00 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`requestRequestMajorRevision`](../delivery/release/paths/website-redesigns--contractId--major-revisions.json#/post) · `ev:request-major-revision`
+[`requestRequestMajorRevision`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1major-revisions/post) · `ev:request-major-revision`
 
 - **承接第 2 步**：设计方送审《修订稿送审记录》
 
@@ -264,7 +264,7 @@
 
 2026年12月12日 10:00 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`confirmConfirmationMajorRevision`](../delivery/release/paths/major-revision-requests--majorRevisionRequestId--major-revisions.json#/post) · `ev:confirm-major-revision`
+[`confirmConfirmationMajorRevision`](../delivery/release/openapi.json#/paths/~1major-revision-requests~1%7BmajorRevisionRequestId%7D~1major-revisions/post) · `ev:confirm-major-revision`
 
 - **承接第 3 步**：委托客户提出修改《免费大改要求》
 
@@ -281,7 +281,7 @@
 
 2026年12月12日 10:30 UTC\+08:00 · 设计方（设计工作室） → 委托客户（委托企业）
 
-[`requestRequestFinalApproval`](../delivery/release/paths/website-redesigns--contractId--final-approvals.json#/post) · `ev:request-final-approval`
+[`requestRequestFinalApproval`](../delivery/release/openapi.json#/paths/~1website-redesigns~1%7BcontractId%7D~1final-approvals/post) · `ev:request-final-approval`
 
 - **承接第 4 步**：设计方送审《修订稿送审记录》
 
@@ -300,7 +300,7 @@
 
 2026年12月12日 17:00 UTC\+08:00 · 委托客户（委托企业） → 设计方（设计工作室）
 
-[`confirmConfirmationFinalApproval`](../delivery/release/paths/final-approval-requests--finalApprovalRequestId--final-approvals.json#/post) · `ev:confirm-final-approval`
+[`confirmConfirmationFinalApproval`](../delivery/release/openapi.json#/paths/~1final-approval-requests~1%7BfinalApprovalRequestId%7D~1final-approvals/post) · `ev:confirm-final-approval`
 
 - **承接第 5 步**：设计方提请定稿《定稿确认请求》
 
@@ -325,7 +325,7 @@
 
 2026年12月1日 09:00 UTC\+08:00 · 询价客户（委托企业） → 报价设计方（设计工作室）
 
-[`openRfpRedesignBrief`](../delivery/release/paths/redesign-briefs.json#/post) · `ev:open-redesign-brief`
+[`openRfpRedesignBrief`](../delivery/release/openapi.json#/paths/~1redesign-briefs/post) · `ev:open-redesign-brief`
 
 模拟演练中，12月1日9时，询价客户向报价设计方提交《官网改版需求单》，希望重新设计官网首页和产品页，取得可编辑源文件。客户希望33小时内收到报价和排期，最晚到12月2日18时。
 
@@ -342,7 +342,7 @@
 
 2026年12月2日 10:00 UTC\+08:00 · 报价设计方（设计工作室） → 询价客户（委托企业）
 
-[`proposeProposalRedesignQuote`](../delivery/release/paths/redesign-briefs--briefId--redesign-quotes.json#/post) · `ev:propose-redesign-quote`
+[`proposeProposalRedesignQuote`](../delivery/release/openapi.json#/paths/~1redesign-briefs~1%7BbriefId%7D~1redesign-quotes/post) · `ev:propose-redesign-quote`
 
 - **承接第 1 步**：询价客户提交《官网改版需求单》
 

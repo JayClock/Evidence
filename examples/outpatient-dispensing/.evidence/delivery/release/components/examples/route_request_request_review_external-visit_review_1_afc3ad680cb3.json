@@ -1,1 +1,0 @@
-{"description":"医师根据报告记录诊断 D-04，开具处方 RX-04。患者持医师签发的处方交药师审核。","summary":"external-visit#review","value":{"diagnosis_ref":"D-04","rx_no":"RX-04"}}

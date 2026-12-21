@@ -1,1 +1,0 @@
-{"description":"患者缴清药费，出示 RX-PAY-01。回执沿用缴费单上的处方号 RX-01。","summary":"visit-to-pickup#drug-paid","value":{"receipt_no":"RX-PAY-01"}}

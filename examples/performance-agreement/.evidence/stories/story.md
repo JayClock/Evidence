@@ -19,7 +19,7 @@
 
 2026年1月1日 09:00 UTC · 销售经理（销售管理组） → 一线销售（大客户销售组）
 
-[`signContractPerformanceAgreement`](../delivery/release/paths/performance-agreements.json#/post) · `ev:sign-performance-agreement`
+[`signContractPerformanceAgreement`](../delivery/release/openapi.json#/paths/~1performance-agreements/post) · `ev:sign-performance-agreement`
 
 销售经理（销售管理组）与一线销售（大客户销售组）签署《年度销售绩效承诺书》，约定 2026 年的考核时间。季度考核分别截止于 3 月、6 月、9 月和 12 月的最后一天 23:59（UTC），年度考核截止于 12 月 31 日 23:59（UTC）。
 
@@ -36,7 +36,7 @@
 
 2026年1月1日 10:00 UTC · 销售经理（销售管理组） → 一线销售（大客户销售组）
 
-[`requestRequestAnnualTarget`](../delivery/release/paths/performance-agreements--contractId--annual-target.json#/post) · `ev:request-annual-target`
+[`requestRequestAnnualTarget`](../delivery/release/openapi.json#/paths/~1performance-agreements~1%7BcontractId%7D~1annual-target/post) · `ev:request-annual-target`
 
 - **承接第 1 步**：销售经理签署《年度销售绩效承诺书》
 
@@ -54,7 +54,7 @@
 
 2026年1月1日 10:00 UTC · 销售经理（销售管理组） → 一线销售（大客户销售组）
 
-[`requestRequestQuarterlyTarget`](../delivery/release/paths/performance-agreements--contractId--quarterly-targets.json#/post) · `ev:request-quarterly-target`
+[`requestRequestQuarterlyTarget`](../delivery/release/openapi.json#/paths/~1performance-agreements~1%7BcontractId%7D~1quarterly-targets/post) · `ev:request-quarterly-target`
 
 - **承接第 1 步**：销售经理签署《年度销售绩效承诺书》
 
@@ -73,7 +73,7 @@
 
 2026年1月2日 09:00 UTC · 一线销售（大客户销售组） → 销售经理（销售管理组）
 
-[`confirmConfirmationAnnualTarget`](../delivery/release/paths/performance-agreements--contractId--annual-target--confirmation.json#/post) · `ev:confirm-annual-target`
+[`confirmConfirmationAnnualTarget`](../delivery/release/openapi.json#/paths/~1performance-agreements~1%7BcontractId%7D~1annual-target~1confirmation/post) · `ev:confirm-annual-target`
 
 - **承接第 2 步**：销售经理提交《年度指标申请》
 
@@ -90,7 +90,7 @@
 
 2026年1月2日 09:00 UTC · 一线销售（大客户销售组） → 销售经理（销售管理组）
 
-[`confirmConfirmationQuarterlyTarget`](../delivery/release/paths/quarterly-target-requests--quarterlyTargetRequestId--confirmation--quarterly-target.json#/post) · `ev:confirm-quarterly-target`
+[`confirmConfirmationQuarterlyTarget`](../delivery/release/openapi.json#/paths/~1quarterly-target-requests~1%7BquarterlyTargetRequestId%7D~1confirmation~1quarterly-target/post) · `ev:confirm-quarterly-target`
 
 - **承接第 3 步**：销售经理提交《季度指标申请》
 
@@ -107,7 +107,7 @@
 
 2026年3月25日 09:00 UTC · 一线销售（大客户销售组） → 销售经理（销售管理组）
 
-[`confirmConfirmationAchievement`](../delivery/release/paths/performance-agreements--contractId--confirmations--achievements.json#/post) · `ev:confirm-achievement`
+[`confirmConfirmationAchievement`](../delivery/release/openapi.json#/paths/~1performance-agreements~1%7BcontractId%7D~1confirmations~1achievements/post) · `ev:confirm-achievement`
 
 - **承接第 4 步**：一线销售签发《年度指标确认》
 - **承接第 5 步**：一线销售签发《季度指标确认》
@@ -128,7 +128,7 @@
 
 2026年3月28日 09:00 UTC · 一线销售（大客户销售组） → 销售经理（销售管理组）
 
-[`requestRequestQuarterReview`](../delivery/release/paths/performance-agreements--contractId--quarter-reviews.json#/post) · `ev:request-quarter-review`
+[`requestRequestQuarterReview`](../delivery/release/openapi.json#/paths/~1performance-agreements~1%7BcontractId%7D~1quarter-reviews/post) · `ev:request-quarter-review`
 
 - **承接第 3 步**：销售经理提交《季度指标申请》
 - **承接第 6 步**：一线销售登记《大客户签约凭证》
@@ -148,7 +148,7 @@
 
 2026年3月29日 09:00 UTC · 销售经理（销售管理组） → 一线销售（大客户销售组）
 
-[`confirmConfirmationQuarterReview`](../delivery/release/paths/quarter-review-requests--quarterReviewRequestId--confirmation.json#/post) · `ev:confirm-quarter-review`
+[`confirmConfirmationQuarterReview`](../delivery/release/openapi.json#/paths/~1quarter-review-requests~1%7BquarterReviewRequestId%7D~1confirmation/post) · `ev:confirm-quarter-review`
 
 - **承接第 7 步**：一线销售提交《季度复核申请》
 
@@ -165,7 +165,7 @@
 
 2026年3月30日 09:00 UTC · 一线销售（大客户销售组） → 销售经理（销售管理组）
 
-[`confirmConfirmationQuarterLock`](../delivery/release/paths/quarterly-target-requests--quarterlyTargetRequestId--confirmation--quarter-lock.json#/post) · `ev:confirm-quarter-lock`
+[`confirmConfirmationQuarterLock`](../delivery/release/openapi.json#/paths/~1quarterly-target-requests~1%7BquarterlyTargetRequestId%7D~1confirmation~1quarter-lock/post) · `ev:confirm-quarter-lock`
 
 - **承接第 3 步**：销售经理提交《季度指标申请》
 - **承接第 8 步**：销售经理签发《季度复核回执》
