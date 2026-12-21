@@ -22,6 +22,8 @@ import {
   primaryNodeIdOf,
 } from '@evidence/model-session/view';
 import {
+  createWorkspaceSearchRecords,
+  indexGlossaryRoutes,
   projectBoundaryIndependence,
   rehearsalPrefixPrompt,
   rehearsalRangeOf,
@@ -317,6 +319,10 @@ const EditorWorkspace = ({
     terminalWorkObjectRefs,
   );
   const { story } = playback;
+  const searchRecords = useMemo(
+    () => createWorkspaceSearchRecords(state.graph, playback.localFlows),
+    [state.graph, playback.localFlows, projection.handle, liveModel.revision],
+  );
   const openStep = (
     flowId: string,
     sequence: number | undefined,
@@ -491,8 +497,8 @@ const EditorWorkspace = ({
     story.flows,
   );
   const entityStoryTargets = useMemo(
-    () => indexEntityStoryTargets(playback.localFlows),
-    [playback.localFlows],
+    () => indexEntityStoryTargets(searchRecords),
+    [searchRecords],
   );
   const locateGraphStory = (
     { flowId, stepKey }: Pick<EntityStoryTarget, 'flowId' | 'stepKey'>,
@@ -563,6 +569,13 @@ const EditorWorkspace = ({
     !delivery.stale && delivery.analysis?.revision === liveModel.revision
       ? delivery.analysis
       : null;
+  const reviewRoutes = externalConflict
+    ? undefined
+    : currentAnalysis?.reviewRoutes;
+  const glossarySearchRoutes = useMemo(
+    () => indexGlossaryRoutes(reviewRoutes),
+    [reviewRoutes, searchRecords],
+  );
   const deliveryDebugAnalysis =
     !delivery.loading &&
     !delivery.error &&
@@ -920,80 +933,32 @@ const EditorWorkspace = ({
       setAnnouncement('原凭证来源已变化，已返回工作区。');
     }
   }, [supportSource, supportCredential]);
-  const storySearchIndex = useMemo(() => {
-    const readRoutes = new Map(
-      currentAnalysis?.candidateRoutes
-        .filter(({ method }) => method === 'GET')
-        .map((route) => [route.id, route]),
-    );
-    const readBindings = new Map(
-      currentAnalysis?.readBindings?.map(({ ref, routeId }) => [ref, routeId]),
-    );
-    return buildStorySearchIndex({
-      flows: playback.localFlows,
-      graph: state.graph,
-      progress: flowProgress,
-      coverage: currentAnalysis?.storyFlows,
-      routes: currentAnalysis?.candidateRoutes,
-      diagnostics: findingsByStep,
-      inbox,
-      contexts: contextLabels,
-      supporting: state.document.domainStories?.filter(
-        ({ contextRef }) => contextKinds.get(contextRef) === 'domain',
-      ),
-      supportingServices,
-      reads: state.document.readStories.map((read) => {
-        const routeIds = new Set(
-          read.steps.map(({ id }) =>
-            readBindings.get(canonicalStepRef(read.id, id)),
-          ),
-        );
-        return {
-          id: read.id,
-          title: read.title,
-          terms: read.steps.flatMap(
-            ({ actorRef, targetEntityRef, halRel, sourceStepRef }) => [
-              actorRef,
-              state.graph.getEntity(actorRef)?.label ?? '',
-              targetEntityRef,
-              state.graph.getEntity(targetEntityRef)?.label ?? '',
-              halRel ?? '',
-              sourceStepRef ?? '',
-            ],
-          ),
-          routes: [...routeIds].flatMap((id) => {
-            const route = id ? readRoutes.get(id) : undefined;
-            return route
-              ? [
-                  {
-                    id: route.id,
-                    label: 'GET ' + route.path,
-                    terms: [
-                      route.id,
-                      route.path,
-                      route.operationId,
-                      route.summary,
-                    ],
-                  },
-                ]
-              : [];
-          }),
-        };
+  const storySearchIndex = useMemo(
+    () =>
+      buildStorySearchIndex({
+        records: searchRecords,
+        progress: flowProgress,
+        analysis: currentAnalysis,
+        diagnostics: findingsByStep,
+        inbox,
+        contexts: contextLabels,
+        supporting: state.document.domainStories?.filter(
+          ({ contextRef }) => contextKinds.get(contextRef) === 'domain',
+        ),
+        supportingServices,
       }),
-    });
-  }, [
-    playback.localFlows,
-    state.graph,
-    flowProgress,
-    currentAnalysis,
-    findingsByStep,
-    inbox,
-    contextLabels,
-    contextKinds,
-    supportingServices,
-    state.document.domainStories,
-    state.document.readStories,
-  ]);
+    [
+      searchRecords,
+      flowProgress,
+      currentAnalysis,
+      findingsByStep,
+      inbox,
+      contextLabels,
+      contextKinds,
+      supportingServices,
+      state.document.domainStories,
+    ],
+  );
   const openReadStory = (id: string, routeId?: string) => {
     setDeliveryTarget({ storyId: id, routeId });
     setDeliveryTab('openapi');
@@ -3241,7 +3206,7 @@ ${intent.prompt}`,
       <ConceptGlossaryDialog
         {...glossary.reading}
         workspaceId={projection.handle}
-        revision={liveModel.revision}
+        records={searchRecords}
         open={glossaryOpen}
         onClose={glossary.close}
         onReturn={glossary.close}
@@ -3256,14 +3221,11 @@ ${intent.prompt}`,
           surfaces.restoreSurfaceFocus(event, 'glossary')
         }
         projectName={state.project.name}
-        graph={state.graph}
         diagnostics={sensors.report ? diagnostics : null}
         diagnosticsComplete={diagnosticsComplete}
         diagnosticsNotice={diagnosticsNotice}
-        routes={externalConflict ? undefined : currentAnalysis?.reviewRoutes}
+        routes={glossarySearchRoutes}
         initiallyTechnical={engineering}
-        flows={playback.localFlows}
-        readStories={state.document.readStories}
         onAsk={
           modelActionsBlocked
             ? undefined

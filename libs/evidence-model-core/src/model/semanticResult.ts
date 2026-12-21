@@ -275,15 +275,21 @@ export function semanticTermsOf(graph: DomainGraph) {
   }
   const entity = (id: string) =>
     repeated.has(id) ? undefined : graph.getEntity(id);
+  const attributes = new Map<string, Map<string, AttributeAST | undefined>>();
   const attribute = (entityId: string, name: string) => {
     if (repeated.has(entityId)) return undefined;
-    let result: AttributeAST | undefined;
-    for (const candidate of graph.attributesOf(entityId)) {
-      if (candidate.name !== name) continue;
-      if (result) return undefined;
-      result = candidate;
+    let fields = attributes.get(entityId);
+    if (!fields) {
+      fields = new Map();
+      for (const candidate of graph.attributesOf(entityId)) {
+        fields.set(
+          candidate.name,
+          fields.has(candidate.name) ? undefined : candidate,
+        );
+      }
+      attributes.set(entityId, fields);
     }
-    return result;
+    return fields.get(name);
   };
   return {
     entity,

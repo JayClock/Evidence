@@ -257,13 +257,16 @@ export {
   type GlossaryTerm,
 } from './model/glossaryTerms.js';
 export {
+  createWorkspaceSearchRecords,
   indexGlossaryDiagnostics,
   indexGlossaryOccurrences,
   indexGlossaryRoutes,
   type GlossaryOccurrence,
   type GlossaryRoute,
   type GlossaryRouteIndex,
+  type GlossaryRouteRecord,
   type GlossaryStoryIndex,
+  type WorkspaceSearchRecords,
 } from './trace/glossaryOccurrences.js';
 export {
   indexStoryEntitySteps,

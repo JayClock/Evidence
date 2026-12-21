@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   createDomainGraph,
+  createWorkspaceSearchRecords,
   parseModelSourceFiles,
   readSemanticTermKey,
   semanticQueryOf,
@@ -210,7 +211,12 @@ describe('procurement business glossary', () => {
     expect(semanticTermEntityIds(duplicate, [total])).toBeUndefined();
     expect(projectGlossary(duplicate).byKey.has(termKey(total))).toBe(false);
     const traces = resolveStoryTraces(graph.document);
-    const index = indexGlossaryOccurrences(graph, traces);
+    const records = createWorkspaceSearchRecords(graph, traces);
+    const index = records.stories;
+    expect(records.projection.byKey.get(termKey(total))).toMatchObject({
+      attribute: records.field(total.entityId, total.attribute),
+      sourceEvidence: { kind: 'derived', direction: 'write' },
+    });
     expect(
       index.byTerm
         .get(termKey(total))

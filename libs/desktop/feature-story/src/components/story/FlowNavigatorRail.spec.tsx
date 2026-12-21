@@ -12,7 +12,10 @@ import {
   createDesktopStoryFixture,
   storyFlow,
 } from '@evidence/desktop-testing/story';
-import { createDomainGraph } from '@evidence/model-core';
+import {
+  createDomainGraph,
+  createWorkspaceSearchRecords,
+} from '@evidence/model-core';
 import { buildStorySearchIndex } from '../../model/storySearch';
 import { flowReviewPreview } from '@evidence/desktop-testing/liveDelivery';
 import type { DomainStoryAST } from '@evidence/schema';
@@ -106,17 +109,19 @@ describe('FlowNavigatorRail', () => {
     const onOpenSearchResult = vi.fn();
     const retryTrace = storyFlow(retry.id);
     const searchIndex = buildStorySearchIndex({
-      flows: [
-        {
-          ...retryTrace,
-          kind: 'breach_branch',
-          flowTitle: retry.title,
-          steps: [
-            { ...retryTrace.steps[0]!, activity: retry.steps[0]!.activity },
-          ],
-        },
-      ],
-      graph: createDomainGraph(createDesktopStoryFixture()),
+      records: createWorkspaceSearchRecords(
+        createDomainGraph(createDesktopStoryFixture()),
+        [
+          {
+            ...retryTrace,
+            kind: 'breach_branch',
+            flowTitle: retry.title,
+            steps: [
+              { ...retryTrace.steps[0]!, activity: retry.steps[0]!.activity },
+            ],
+          },
+        ],
+      ),
       progress: new Map(),
       diagnostics: new Map(),
       inbox: [],
@@ -252,18 +257,20 @@ describe('FlowNavigatorRail', () => {
       ],
     }));
     const searchIndex = buildStorySearchIndex({
-      flows: [main, preContract, fragment, branch].map((story) => {
-        const trace = storyFlow(story.id);
-        return {
-          ...trace,
-          kind: story.kind,
-          flowTitle: story.title,
-          steps: trace.steps.slice(0, 1),
-        };
-      }),
-      graph: createDomainGraph(createDesktopStoryFixture()),
+      records: createWorkspaceSearchRecords(
+        createDomainGraph(createDesktopStoryFixture()),
+        [main, preContract, fragment, branch].map((story) => {
+          const trace = storyFlow(story.id);
+          return {
+            ...trace,
+            kind: story.kind,
+            flowTitle: story.title,
+            steps: trace.steps.slice(0, 1),
+          };
+        }),
+      ),
       progress,
-      coverage,
+      analysis: { ...flowReviewPreview(), storyFlows: coverage },
       diagnostics: new Map(),
       inbox: [],
       contexts: new Map(),
@@ -322,8 +329,9 @@ describe('FlowNavigatorRail', () => {
       <FlowNavigatorRail
         stories={[main, sibling]}
         searchIndex={buildStorySearchIndex({
-          flows: [trace],
-          graph: createDomainGraph(doc),
+          records: createWorkspaceSearchRecords(createDomainGraph(doc), [
+            trace,
+          ]),
           progress: new Map(),
           diagnostics: new Map(),
           inbox: [],
@@ -370,8 +378,10 @@ describe('FlowNavigatorRail', () => {
         stories={[]}
         journeys={[flow]}
         searchIndex={buildStorySearchIndex({
-          flows: [flow],
-          graph: createDomainGraph(createDesktopStoryFixture()),
+          records: createWorkspaceSearchRecords(
+            createDomainGraph(createDesktopStoryFixture()),
+            [flow],
+          ),
           progress: new Map(),
           diagnostics: new Map(),
           inbox: [],

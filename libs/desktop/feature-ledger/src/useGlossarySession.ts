@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { GlossaryOccurrence, TermRef } from './glossaryTypes';
+import type { LedgerGate } from './entityLedgerProjection';
 import { semanticTermKey as termKey } from '@evidence/model-core';
 
 export type GlossaryView = 'dictionary' | 'list';
@@ -76,6 +77,7 @@ interface GlossarySession {
   listQuery: string;
   listCategory: ListCategory;
   listContext: string | null;
+  listGate?: LedgerGate;
   selectedRowId?: string;
   engineering: boolean;
   collapsedGroups: readonly string[];

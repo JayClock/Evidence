@@ -1,6 +1,8 @@
 import {
   canonicalStepRef,
   equalJsonData,
+  type AttributeAST,
+  type EntityAST,
   type ReadStoryAST,
 } from '@evidence/schema';
 import type { DiagnosticIndex } from '../diagnostics/diagnosticIndex.js';
@@ -9,7 +11,9 @@ import {
   fieldRef,
   lowerTerms,
   objectRef,
+  projectGlossary,
   ruleRef,
+  type GlossaryProjection,
 } from '../model/glossaryTerms.js';
 import type { DomainGraph } from '../model/graph.js';
 import {
@@ -64,24 +68,34 @@ export type GlossaryRoute = {
   method: string;
   path: string;
 };
-export type GlossaryRouteIndex = ReadonlyMap<string, readonly GlossaryRoute[]>;
+export type GlossaryRouteRecord = GlossaryRoute & {
+  label: string;
+  searchTerm: string;
+};
+export type GlossaryRouteIndex = ReadonlyMap<
+  string,
+  readonly GlossaryRouteRecord[]
+>;
 
 export function indexGlossaryRoutes(
   routes?: readonly GlossaryRoute[],
 ): GlossaryRouteIndex | undefined {
   if (!routes) return;
-  const grouped = new Map<string, GlossaryRoute[]>();
+  const grouped = new Map<string, GlossaryRouteRecord[]>();
   const seen = new Set<string>();
-  for (const route of routes) {
-    const key = JSON.stringify([
-      route.entityRef,
-      route.id,
-      route.method,
-      route.path,
-    ]);
+  for (const { id, entityRef, method, path } of routes) {
+    const key = JSON.stringify([entityRef, id, method, path]);
     if (seen.has(key)) continue;
     seen.add(key);
-    append(grouped, route.entityRef, route);
+    const label = `${method} ${path}`;
+    append(grouped, entityRef, {
+      id,
+      entityRef,
+      method,
+      path,
+      label,
+      searchTerm: label.toLowerCase(),
+    });
   }
   return grouped;
 }
@@ -105,10 +119,101 @@ export interface GlossaryStoryIndex {
   definitionCounts: ReadonlyMap<string, number>;
 }
 
+type StoryEntityOccurrence = {
+  step: FlowScenarioTrace['steps'][number];
+  ordinal: number;
+  related: readonly (readonly [string | undefined, OccurrenceReason])[];
+};
+
+export interface WorkspaceSearchRecords {
+  readonly flows: readonly FlowScenarioTrace[];
+  readonly readStories: readonly ReadStoryAST[];
+  occurrencesOf(flow: FlowScenarioTrace): readonly StoryEntityOccurrence[];
+  storyTitle(id: string): string | undefined;
+  entity(id: string): EntityAST | undefined;
+  field(entityId: string, name: string): AttributeAST | undefined;
+  ruleTermsOf(entityId: string): readonly string[];
+  readonly projection: GlossaryProjection;
+  readonly stories: GlossaryStoryIndex;
+}
+
+/** One immutable model snapshot, shared by the workbench's search surfaces. */
+export function createWorkspaceSearchRecords(
+  graph: DomainGraph,
+  flows: readonly FlowScenarioTrace[],
+  readStories: readonly ReadStoryAST[] = graph.document.readStories,
+): WorkspaceSearchRecords {
+  const terms = semanticTermsOf(graph);
+  const occurrences = new Map<
+    FlowScenarioTrace,
+    readonly StoryEntityOccurrence[]
+  >();
+  const occurrencesOf = (flow: FlowScenarioTrace) => {
+    let steps = occurrences.get(flow);
+    if (!steps) {
+      steps = [...storyEntityOccurrences(flow)];
+      occurrences.set(flow, steps);
+    }
+    return steps;
+  };
+  const ruleTerms = new Map<string, readonly string[]>();
+  let titles: Map<string, string> | undefined;
+  const storyTitle = (id: string) =>
+    (titles ??= new Map(
+      graph.document.stories.map(({ id, title }) => [id, title]),
+    )).get(id);
+  let projection: GlossaryProjection | undefined;
+  let stories: GlossaryStoryIndex | undefined;
+  return {
+    flows,
+    readStories,
+    occurrencesOf,
+    storyTitle,
+    entity: terms.entity,
+    field: terms.attribute,
+    ruleTermsOf(entityId: string) {
+      let captions = ruleTerms.get(entityId);
+      if (!captions) {
+        captions = graph
+          .rulesAffecting(entityId)
+          .flatMap(({ id, label, expression }) =>
+            graph.hasDuplicateRule(id) ? [] : [id, label, expression],
+          );
+        ruleTerms.set(entityId, captions);
+      }
+      return captions;
+    },
+    get projection() {
+      return (projection ??= projectGlossary(graph, terms));
+    },
+    get stories() {
+      return (stories ??= buildGlossaryOccurrences(
+        graph,
+        flows,
+        readStories,
+        terms,
+        occurrencesOf,
+        storyTitle,
+      ));
+    },
+  };
+}
+
 export function indexGlossaryOccurrences(
   graph: DomainGraph,
   flows: readonly FlowScenarioTrace[],
   readStories: readonly ReadStoryAST[] = [],
+): GlossaryStoryIndex {
+  return createWorkspaceSearchRecords(graph, flows, readStories).stories;
+}
+
+function buildGlossaryOccurrences(
+  graph: DomainGraph,
+  flows: readonly FlowScenarioTrace[],
+  readStories: readonly ReadStoryAST[],
+  terms: ReturnType<typeof semanticTermsOf>,
+  occurrencesOf: WorkspaceSearchRecords['occurrencesOf'],
+  storyTitle: WorkspaceSearchRecords['storyTitle'],
 ): GlossaryStoryIndex {
   const byEntity = new Map<string, GlossaryOccurrence[]>();
   const byTerm = new Map<string, GlossaryOccurrence[]>();
@@ -119,16 +224,12 @@ export function indexGlossaryOccurrences(
     modelId: graph.document.manifest.id,
     modelDigest: digestOf(graph.document),
   };
-  const titles = new Map(
-    graph.document.stories.map((story) => [story.id, story.title]),
-  );
   const declared = new Map(
     graph.document.stories.map((story) => [
       story.id,
       new Map(story.steps.map((step) => [step.id, step.values])),
     ]),
   );
-  const terms = semanticTermsOf(graph);
   const counterexampleRules = new Map<string, string[]>();
   for (const rule of graph.rules()) {
     if (graph.hasDuplicateRule(rule.id)) continue;
@@ -153,7 +254,7 @@ export function indexGlossaryOccurrences(
     }
   };
   for (const flow of flows) {
-    for (const { step, ordinal, related } of storyEntityOccurrences(flow)) {
+    for (const { step, ordinal, related } of occurrencesOf(flow)) {
       const entity = terms.entity(step.entityId);
       if (!entity) continue;
       const preview = flow.source === 'structural';
@@ -175,7 +276,7 @@ export function indexGlossaryOccurrences(
         entityLabel: step.entityLabel,
         instanceLabel: step.instanceLabel ?? step.prerequisiteAlias,
         prerequisiteAlias: step.prerequisiteAlias,
-        actTitle: flow.journey ? titles.get(step.storyId) : undefined,
+        actTitle: flow.journey ? storyTitle(step.storyId) : undefined,
       };
       const receiptCaptions = lowerTerms([
         flow.flowId,

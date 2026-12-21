@@ -295,8 +295,10 @@ function projectRules(
 }
 
 /** Model-only index. Stories, route analysis and diagnostics can change independently. */
-export function projectGlossary(graph: DomainGraph): GlossaryProjection {
-  const lookup = semanticTermsOf(graph);
+export function projectGlossary(
+  graph: DomainGraph,
+  lookup = semanticTermsOf(graph),
+): GlossaryProjection {
   const fields = projectFields(graph, lookup);
   const rules = projectRules(graph, lookup);
   const triggered = new Map<string, GlossaryRule[]>();

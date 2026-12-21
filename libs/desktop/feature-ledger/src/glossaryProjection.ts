@@ -1,5 +1,4 @@
 import {
-  semanticTermKey,
   type GlossaryProjection,
   type GlossaryRouteIndex,
   type GlossaryStoryIndex,
@@ -16,7 +15,7 @@ export function searchGlossary(
   if (!needle) return projection.terms;
   const exact: GlossaryTerm[] = [];
   const related: GlossaryTerm[] = [];
-  for (const term of projection.terms) {
+  for (const [key, term] of projection.byKey) {
     const hostId = term.kind === 'rule' ? undefined : term.entity.id;
     if (term.exactTerms.includes(needle)) exact.push(term);
     else if (
@@ -26,14 +25,12 @@ export function searchGlossary(
           candidate.includes(needle),
         )) ||
       stories?.searchTerms
-        .get(semanticTermKey(term.ref))
+        .get(key)
         ?.some((candidate) => candidate.includes(needle)) ||
       (hostId &&
         routes
           ?.get(hostId)
-          ?.some(({ method, path }) =>
-            `${method} ${path}`.toLowerCase().includes(needle),
-          ))
+          ?.some(({ searchTerm }) => searchTerm.includes(needle)))
     )
       related.push(term);
   }

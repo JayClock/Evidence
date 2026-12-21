@@ -7,10 +7,9 @@ import {
   DropdownMenuTrigger,
 } from '@evidence/desktop-ui-kit';
 import {
-  storyEntityOccurrences,
   storyLocationKey,
-  type FlowScenarioTrace,
   type StoryStepLocation,
+  type WorkspaceSearchRecords,
 } from '@evidence/model-core';
 
 export type EntityStoryTarget = Pick<
@@ -20,10 +19,10 @@ export type EntityStoryTarget = Pick<
   label: string;
 };
 
-export function indexEntityStoryTargets(flows: readonly FlowScenarioTrace[]) {
+export function indexEntityStoryTargets(records: WorkspaceSearchRecords) {
   const index = new Map<string, EntityStoryTarget[]>();
-  for (const flow of flows) {
-    for (const { step, ordinal, related } of storyEntityOccurrences(flow)) {
+  for (const flow of records.flows) {
+    for (const { step, ordinal, related } of records.occurrencesOf(flow)) {
       const target = {
         flowId: flow.flowId,
         stepKey: step.ref,

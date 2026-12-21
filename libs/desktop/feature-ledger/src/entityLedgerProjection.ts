@@ -4,6 +4,7 @@ import {
   type GlossaryObject,
   type GlossaryRoute,
   type GlossaryRouteIndex,
+  type GlossaryRouteRecord,
   type GlossaryStoryIndex,
 } from '@evidence/model-core';
 import type { EntityCategory } from '@evidence/schema';
@@ -36,7 +37,11 @@ export interface LedgerEntityRow {
 
 export type LedgerRoute = GlossaryRoute;
 
-type SearchableLedgerRow = LedgerEntityRow & { searchTerms: readonly string[] };
+export type SearchableLedgerRow = LedgerEntityRow & {
+  searchTerms: readonly string[];
+  receiptTerms?: ReadonlySet<string>;
+  routeTerms?: readonly GlossaryRouteRecord[];
+};
 
 export const LEDGER_CATEGORY_LABELS: Record<
   LedgerEntityRow['category'],
@@ -65,6 +70,7 @@ export const projectObjectRows = (
     invariants,
   } of objects) {
     if (entity.category === 'context') continue;
+    const routeTerms = routesByEntity?.get(entity.id);
     const row: LedgerEntityRow = {
       id: entity.id,
       name: entity.name,
@@ -74,11 +80,7 @@ export const projectObjectRows = (
       contextLabel: context?.label ?? null,
       responsible: declaredRoles.map(({ label }) => label).join('、'),
       routes: routesByEntity && [
-        ...new Set(
-          routesByEntity
-            .get(entity.id)
-            ?.map(({ method, path }) => `${method} ${path}`),
-        ),
+        ...new Set(routeTerms?.map(({ label }) => label)),
       ],
       derivedCount: fields.filter(({ attribute }) => attribute.derivedByRuleRef)
         .length,
@@ -96,9 +98,9 @@ export const projectObjectRows = (
         ...searchTerms,
         ...(row.contextId ? [row.contextId.toLowerCase()] : []),
         row.responsible.toLowerCase(),
-        ...(row.routes ?? []).map((route) => route.toLowerCase()),
-        ...(stories.receiptSearchTerms.get(entity.id) ?? []),
       ],
+      receiptTerms: stories.receiptSearchTerms.get(entity.id),
+      routeTerms,
     });
   }
   return rows;
@@ -121,17 +123,32 @@ export const countLedgerCategories = (
 
 export const filterEntityLedger = (
   rows: readonly SearchableLedgerRow[],
-  category: LedgerCategory,
+  category: LedgerCategory | 'role' | 'participant',
   query: string,
   contextId?: string,
+  gate?: LedgerGate,
 ): LedgerEntityRow[] => {
   const needle = query.trim().toLowerCase();
   return rows.filter((row) => {
     if (contextId && row.contextId !== contextId) return false;
+    if (gate && row.gate !== gate) return false;
     if (category === 'bound_route' && !row.routes?.length) return false;
-    if (category === 'evidence' && row.category !== 'evidence') return false;
-    return (
-      needle === '' || row.searchTerms.some((term) => term.includes(needle))
-    );
+    if (
+      category !== 'all' &&
+      category !== 'bound_route' &&
+      row.category !== category
+    )
+      return false;
+    if (
+      !needle ||
+      row.searchTerms.some((term) => term.includes(needle)) ||
+      row.routeTerms?.some(({ searchTerm }) => searchTerm.includes(needle))
+    )
+      return true;
+    if (row.receiptTerms) {
+      for (const term of row.receiptTerms)
+        if (term.includes(needle)) return true;
+    }
+    return false;
   });
 };

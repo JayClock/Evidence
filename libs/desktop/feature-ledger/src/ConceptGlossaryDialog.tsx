@@ -27,17 +27,10 @@ import {
 } from '@evidence/desktop-ui-kit';
 import {
   type DiagnosticIndex,
-  type DomainGraph,
-  type FlowScenarioTrace,
-  indexGlossaryOccurrences,
-  indexGlossaryRoutes,
-  projectGlossary,
   semanticTermKey as termKey,
-  type GlossaryProjection,
   type GlossaryRouteIndex,
-  type GlossaryStoryIndex,
+  type WorkspaceSearchRecords,
 } from '@evidence/model-core';
-import type { ReadStoryAST } from '@evidence/schema';
 import {
   GLOSSARY_GROUP_LABELS,
   GlossaryIndex,
@@ -47,9 +40,11 @@ import { GlossaryReader } from './GlossaryReader';
 import { ObjectListView } from './ObjectListView';
 import {
   filterEntityLedger,
+  LEDGER_GATE_LABELS,
   projectObjectRows,
   type LedgerEntityRow,
-  type LedgerRoute,
+  type LedgerGate,
+  type SearchableLedgerRow,
 } from './entityLedgerProjection';
 import { searchGlossary } from './glossaryProjection';
 import type {
@@ -70,17 +65,14 @@ interface ConceptGlossaryDialogProps {
   open: boolean;
   onClose: () => void;
   onCloseAutoFocus: (event: Event) => void;
-  graph: DomainGraph;
+  records: WorkspaceSearchRecords;
   diagnostics: DiagnosticIndex | null;
   diagnosticsComplete?: boolean;
   diagnosticsNotice?: string | null;
   projectName: string;
-  routes?: readonly LedgerRoute[];
-  flows?: readonly FlowScenarioTrace[];
-  readStories?: readonly ReadStoryAST[];
+  routes?: GlossaryRouteIndex;
   initiallyTechnical?: boolean;
   workspaceId: string;
-  revision: number;
   requestId: number;
   target?: TermRef;
   followTerm?: { term: TermRef; id: number };
@@ -98,7 +90,6 @@ interface ConceptGlossaryDialogProps {
   returnLabel?: string;
 }
 
-const EMPTY_FLOWS: readonly FlowScenarioTrace[] = [];
 const LIST_CATEGORIES = {
   all: '全部对象',
   evidence: GLOSSARY_GROUP_LABELS.evidence,
@@ -112,70 +103,37 @@ const DICTIONARY_CATEGORIES = {
   ...GLOSSARY_GROUP_LABELS,
 };
 const ALL_CONTEXTS = 'all-contexts';
+const ALL_GATES = 'all-gates';
 
 type FocusDestination = 'search' | 'reader' | 'restore-reader';
 
-// Cache by input identity and revision while mounted. Closing the dialog leaves
-// the memoized suppliers available to a return without reading any model data.
-function lazyIndex<T>(build: () => T) {
-  let index: { value: T } | undefined;
-  return () => (index ??= { value: build() }).value;
-}
-
 export function ConceptGlossaryDialog(props: ConceptGlossaryDialogProps) {
-  const {
-    workspaceId,
-    revision,
-    graph,
-    diagnostics,
-    diagnosticsComplete = true,
-    routes,
-    flows = EMPTY_FLOWS,
-    readStories,
-  } = props;
-  const getProjection = useMemo(
-    () => lazyIndex(() => projectGlossary(graph)),
-    [graph, revision, workspaceId],
-  );
-  const getStories = useMemo(
-    () => lazyIndex(() => indexGlossaryOccurrences(graph, flows, readStories)),
-    [flows, graph, readStories, revision, workspaceId],
-  );
-  const getRoutes = useMemo(
-    () => lazyIndex(() => indexGlossaryRoutes(routes)),
-    [routes, revision, workspaceId],
-  );
+  const { workspaceId, records, diagnostics, diagnosticsComplete, routes } =
+    props;
   const getListRows = useMemo(() => {
-    const getRows = lazyIndex(() =>
-      projectObjectRows(
+    let rows: SearchableLedgerRow[] | undefined;
+    return (
+      category: ListCategory,
+      query: string,
+      context: string | null,
+      gate?: LedgerGate,
+    ) => {
+      rows ??= projectObjectRows(
         diagnostics,
-        getProjection().objects,
-        getStories(),
-        getRoutes(),
+        records.projection.objects,
+        records.stories,
+        routes,
         diagnosticsComplete,
-      ),
-    );
-    return (category: ListCategory, query: string, context: string | null) => {
-      const roleOrParticipant =
-        category === 'role' || category === 'participant';
-      const matches = filterEntityLedger(
-        getRows(),
-        roleOrParticipant ? 'all' : category,
+      );
+      return filterEntityLedger(
+        rows,
+        category,
         query,
         context ?? undefined,
+        gate,
       );
-      return roleOrParticipant
-        ? matches.filter((row) => row.category === category)
-        : matches;
     };
-  }, [
-    diagnostics,
-    diagnosticsComplete,
-    getProjection,
-    getRoutes,
-    getStories,
-    graph,
-  ]);
+  }, [diagnostics, diagnosticsComplete, records, routes]);
   const workspaceHistory = useMemo<WorkspaceHistory>(
     () => ({ requests: new Map(), recent: [] }),
     [workspaceId],
@@ -191,9 +149,6 @@ export function ConceptGlossaryDialog(props: ConceptGlossaryDialogProps) {
       key={sessionKey}
       {...props}
       workspaceHistory={workspaceHistory}
-      getProjection={getProjection}
-      getStories={getStories}
-      getRoutes={getRoutes}
       getListRows={getListRows}
       onCloseAutoFocus={(event) => {
         if (activeSession.current === sessionKey) props.onCloseAutoFocus(event);
@@ -211,10 +166,8 @@ function GlossaryDialogSession({
   diagnosticsComplete = true,
   diagnosticsNotice,
   projectName,
-  routes,
-  getProjection,
-  getStories,
-  getRoutes,
+  records,
+  routes: routeIndex,
   getListRows,
   initiallyTechnical = false,
   workspaceHistory,
@@ -235,13 +188,11 @@ function GlossaryDialogSession({
   returnLabel,
 }: ConceptGlossaryDialogProps & {
   workspaceHistory: WorkspaceHistory;
-  getProjection: () => GlossaryProjection;
-  getStories: () => GlossaryStoryIndex;
-  getRoutes: () => GlossaryRouteIndex | undefined;
   getListRows: (
     category: ListCategory,
     query: string,
     context: string | null,
+    gate?: LedgerGate,
   ) => LedgerEntityRow[];
 }) {
   const {
@@ -265,9 +216,8 @@ function GlossaryDialogSession({
   const { view, reading, narrowReading } = page;
   const inList = view === 'list';
   const query = inList ? session.listQuery : session.dictionaryQuery;
-  const projection = open ? getProjection() : undefined;
-  const stories = open ? getStories() : undefined;
-  const routeIndex = open ? getRoutes() : undefined;
+  const projection = open ? records.projection : undefined;
+  const stories = open && !inList ? records.stories : undefined;
   const contextChoices = useMemo(
     () =>
       projection?.objects.filter(
@@ -282,6 +232,7 @@ function GlossaryDialogSession({
             session.listCategory,
             session.listQuery,
             session.listContext,
+            session.listGate,
           )
         : [],
     [
@@ -290,6 +241,7 @@ function GlossaryDialogSession({
       open,
       session.listCategory,
       session.listContext,
+      session.listGate,
       session.listQuery,
     ],
   );
@@ -490,7 +442,12 @@ function GlossaryDialogSession({
   function clearFilters() {
     update(
       inList
-        ? { listQuery: '', listCategory: 'all', listContext: null }
+        ? {
+            listQuery: '',
+            listCategory: 'all',
+            listContext: null,
+            listGate: undefined,
+          }
         : { dictionaryQuery: '', dictionaryCategory: 'all' },
     );
     search.current?.focus();
@@ -499,11 +456,12 @@ function GlossaryDialogSession({
   const filtersActive = inList
     ? query !== '' ||
       session.listCategory !== 'all' ||
-      session.listContext !== null
+      session.listContext !== null ||
+      session.listGate !== undefined
     : query !== '' || session.dictionaryCategory !== 'all';
   const showIndex = !narrowReading || !resolvedTerm;
   const bindingsUnavailable =
-    session.listCategory === 'bound_route' && routes === undefined;
+    session.listCategory === 'bound_route' && routeIndex === undefined;
 
   return (
     <Dialog
@@ -658,12 +616,13 @@ function GlossaryDialogSession({
                 filterKey={JSON.stringify([
                   session.listCategory,
                   session.listContext,
+                  session.listGate,
                   session.listQuery,
                 ])}
                 rows={listRows}
                 projectName={projectName}
                 showTechnical={session.engineering}
-                bindingsKnown={routes !== undefined}
+                bindingsKnown={routeIndex !== undefined}
                 toolbarFilters={
                   <>
                     <SelectField
@@ -682,6 +641,27 @@ function GlossaryDialogSession({
                         </SelectItem>
                       ))}
                     </SelectField>
+                    <SelectField
+                      aria-label="检查状态"
+                      value={session.listGate ?? ALL_GATES}
+                      onValueChange={(value) =>
+                        update({
+                          listGate:
+                            value === ALL_GATES
+                              ? undefined
+                              : (value as LedgerGate),
+                        })
+                      }
+                    >
+                      <SelectItem value={ALL_GATES}>全部检查状态</SelectItem>
+                      {Object.entries(LEDGER_GATE_LABELS).map(
+                        ([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectField>
                     {filtersActive && (
                       <Button size="xs" variant="ghost" onClick={clearFilters}>
                         清空筛选
@@ -692,7 +672,10 @@ function GlossaryDialogSession({
                 emptyMessage={
                   bindingsUnavailable
                     ? null
-                    : session.listCategory === 'bound_route' && !query.trim()
+                    : session.listCategory === 'bound_route' &&
+                        !query.trim() &&
+                        !session.listContext &&
+                        !session.listGate
                       ? '当前暂无已绑定接口的业务对象。'
                       : undefined
                 }
@@ -930,18 +913,30 @@ function GlossaryList({
   getPosition: () => ListPosition | undefined;
   filterKey: string;
 }) {
-  const [initialFocus] = useState(() => ({
+  const [initialFocus, setInitialFocus] = useState(() => ({
     rowId: getPosition()?.restoreRowId,
     filterKey,
   }));
   const focusedRowId =
     initialFocus.filterKey === filterKey ? initialFocus.rowId : undefined;
+  useLayoutEffect(() => {
+    if (initialFocus.filterKey === filterKey) return;
+    const position = getPosition();
+    if (position) position.restoreRowId = undefined;
+    setInitialFocus({ rowId: undefined, filterKey });
+  }, [filterKey, getPosition, initialFocus.filterKey]);
   const [scrollPosition] = useState(() => getPosition()?.scroll);
   function rememberRow(target: EventTarget) {
     if (!(target instanceof Element)) return;
     const row = target.closest<HTMLElement>('[data-glossary-row]');
     const position = getPosition();
-    if (row && position) position.restoreRowId = row.dataset.glossaryRow;
+    if (!row || !position) return;
+    position.restoreRowId = row.dataset.glossaryRow;
+    // Activation can close the list before a queued scroll event is delivered.
+    const viewport = row.closest<HTMLElement>('[data-glossary-list-scroll]');
+    if (viewport) {
+      position.scroll = { top: viewport.scrollTop, left: viewport.scrollLeft };
+    }
   }
   return (
     <div

@@ -1,10 +1,12 @@
 import {
   storyActKeyOf,
-  type DomainGraph,
-  type FlowScenarioTrace,
+  storyLocationKey,
   type FlowPrefixProgress,
+  type WorkspaceSearchRecords,
 } from '@evidence/model-core';
-import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
+import { indexDeliveryOccurrences } from '@evidence/acceptance-compiler';
+import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import { canonicalStepRef } from '@evidence/schema';
 import type { StoryLocation } from './storyLocation';
 import type { TriageItem } from './triageItems';
 import type { SupportingService } from './supportingStorySources';
@@ -42,29 +44,18 @@ export interface StorySearchResult {
 }
 
 export function buildStorySearchIndex({
-  flows,
-  graph,
+  records,
   progress,
-  coverage,
-  routes,
+  analysis,
   diagnostics,
   inbox,
   contexts,
   supporting,
   supportingServices = [],
-  reads,
 }: {
-  flows: readonly FlowScenarioTrace[];
-  graph: DomainGraph;
+  records: WorkspaceSearchRecords;
   progress: ReadonlyMap<string, FlowPrefixProgress>;
-  coverage?: readonly DeliveryStoryFlow[];
-  routes?: readonly {
-    id: string;
-    method: string;
-    path: string;
-    operationId: string;
-    summary?: string;
-  }[];
+  analysis?: LiveDeliveryPreview | null;
   diagnostics: ReadonlyMap<
     string,
     ReadonlyMap<
@@ -81,20 +72,11 @@ export function buildStorySearchIndex({
   contexts: ReadonlyMap<string, string>;
   supporting?: readonly { id: string; contextRef: string; title: string }[];
   supportingServices?: readonly SupportingService[];
-  reads?: readonly {
-    id: string;
-    title: string;
-    terms: readonly string[];
-    routes: readonly { id: string; label: string; terms: readonly string[] }[];
-  }[];
 }) {
   const rows: StorySearchResult[] = [];
-  const bindings = new Map(coverage?.map((flow) => [flow.storyId, flow.steps]));
-  const routeById = new Map(routes?.map((route) => [route.id, route]));
-  const storyTitles = new Map(
-    graph.document.stories.map(({ id, title }) => [id, title]),
-  );
-  for (const flow of flows) {
+  const stepsByLocation = new Map<string, StorySearchResult>();
+  const delivery = analysis ? indexDeliveryOccurrences(analysis) : undefined;
+  for (const flow of records.flows) {
     const { flowId, flowTitle } = flow;
     const structure = flow.source === 'structural';
     const type = flow.journey ? 'journeys' : structure ? 'all' : 'stories';
@@ -122,13 +104,7 @@ export function buildStorySearchIndex({
       destination: { kind: 'flow', location: { flowId } },
     });
     const acts = new Map<string, number>();
-    const steps = flow.steps.filter(
-      ({ origin }) => flow.journey || origin === 'local',
-    );
-    const stepBindings = new Map(
-      bindings.get(flowId)?.map((step) => [step.ref, step]),
-    );
-    for (const [index, step] of steps.entries()) {
+    for (const { step, ordinal } of records.occurrencesOf(flow)) {
       const act = storyActKeyOf(step);
       if (!acts.has(act)) acts.set(act, acts.size + 1);
       const actLabel = flow.journey ? `幕 ${acts.get(act)}` : '';
@@ -136,17 +112,14 @@ export function buildStorySearchIndex({
         step.actorRef,
         step.targetActorRef,
         step.responsibleRoleRef,
-      ].flatMap((ref) => (ref ? [ref, graph.getEntity(ref)?.label ?? ''] : []));
-      const rules = graph
-        .rulesAffecting(step.entityId)
-        .flatMap(({ id, label, expression }) => [id, label, expression]);
+      ].flatMap((ref) => (ref ? [ref, records.entity(ref)?.label ?? ''] : []));
       const findings = diagnostics.get(flowId)?.get(step.sequence) ?? [];
       const failedRule = findings.find(
         ({ blocking, ruleId }) => blocking && ruleId,
       );
-      const binding = stepBindings.get(step.ref);
+      const binding = delivery?.storyCall(flowId, step.ref)?.step;
       const route = binding?.routeId
-        ? routeById.get(binding.routeId)
+        ? delivery?.routes.get(binding.routeId)
         : undefined;
       const waiting =
         step.acceptanceStatus === 'waiting_upstream' ||
@@ -169,7 +142,7 @@ export function buildStorySearchIndex({
         (waiting
           ? '等待上游'
           : step.acceptanceStatus === 'compiled' ||
-              (prefix && index < prefix.compiledCount)
+              (prefix && ordinal <= prefix.compiledCount)
             ? '已编译'
             : '编译状态未知');
       const detail = [
@@ -180,7 +153,7 @@ export function buildStorySearchIndex({
       ]
         .filter(Boolean)
         .join(' · ');
-      const label = `${index + 1}. ${step.entityLabel} · ${step.activity}`;
+      const label = `${ordinal}. ${step.entityLabel} · ${step.activity}`;
       const stepInfo = {
         key: step.ref,
         sequence: step.sequence,
@@ -191,7 +164,7 @@ export function buildStorySearchIndex({
       const location = { flowId, stepKey: step.ref };
       const id = [flowId, step.ref];
       const stepResult: StorySearchResult = {
-        id: JSON.stringify(id),
+        id: storyLocationKey(flowId, step.ref),
         type,
         breach,
         group,
@@ -202,9 +175,10 @@ export function buildStorySearchIndex({
         unready: !structure && !!reason,
         terms: [
           label,
-          storyTitles.get(step.storyId) ?? '',
+          records.storyTitle(step.storyId) ?? '',
           [actLabel, step.prerequisiteAlias].filter(Boolean).join(' '),
           step.stepId,
+          step.ref,
           step.entityId,
           actLabel,
           step.instanceLabel ?? '',
@@ -212,7 +186,7 @@ export function buildStorySearchIndex({
           step.narration ?? '',
           contexts.get(step.contextRef ?? '') ?? '',
           ...actor,
-          ...rules,
+          ...records.ruleTermsOf(step.entityId),
           ...step.gaps,
           ...findings.flatMap(({ label, detail, ruleId }) => [
             label,
@@ -223,21 +197,15 @@ export function buildStorySearchIndex({
         destination: { kind: 'flow', location },
       };
       rows.push(stepResult);
-      if (route || binding?.routeId) {
-        const label = route
-          ? `${route.method.toUpperCase()} ${route.path}`
-          : (binding?.routeId ?? '');
+      stepsByLocation.set(stepResult.id, stepResult);
+      if (route) {
+        const label = `${route.method.toUpperCase()} ${route.path}`;
         rows.push({
           ...stepResult,
           id: JSON.stringify([...id, 'route']),
           label,
           detail: [stepInfo.label, detail].filter(Boolean).join(' · '),
-          terms: [
-            label,
-            binding?.routeId ?? '',
-            route?.operationId ?? '',
-            route?.summary ?? '',
-          ],
+          terms: [label, route.id, route.operationId, route.summary],
           destination: {
             kind: 'flow',
             location: { ...location, engineering: true },
@@ -246,12 +214,9 @@ export function buildStorySearchIndex({
       }
       // The document card projects these example keys. Do not read values or
       // request additional story projections to build the workspace index.
-      const attributes = new Map(
-        graph.attributesOf(step.entityId).map((field) => [field.name, field]),
-      );
       for (const name of Object.keys(step.values)) {
         if (name === 'id' || name === 'ref') continue;
-        const label = attributes.get(name)?.label ?? name;
+        const label = records.field(step.entityId, name)?.label ?? name;
         rows.push({
           ...stepResult,
           id: JSON.stringify([...id, 'field', name]),
@@ -269,19 +234,8 @@ export function buildStorySearchIndex({
       }
     }
   }
-  const stepsByLocation = new Map(
-    rows
-      .filter(
-        ({ step, destination }) =>
-          step &&
-          destination.kind === 'flow' &&
-          !destination.location.fieldName &&
-          !destination.location.engineering,
-      )
-      .map((row) => [row.id, row]),
-  );
   for (const { flowId, stepKey, title, kind, id } of inbox) {
-    const step = stepsByLocation.get(JSON.stringify([flowId, stepKey]));
+    const step = stepsByLocation.get(storyLocationKey(flowId, stepKey));
     if (!step) continue;
     rows.push({
       ...step,
@@ -351,7 +305,7 @@ export function buildStorySearchIndex({
       for (const target of credential.targets) {
         const { flowId, stepRef, fieldName, fieldLabel, label, candidate } =
           target;
-        const step = stepsByLocation.get(JSON.stringify([flowId, stepRef]));
+        const step = stepsByLocation.get(storyLocationKey(flowId, stepRef));
         if (!step) continue;
         rows.push({
           ...group,
@@ -370,7 +324,12 @@ export function buildStorySearchIndex({
       }
     }
   }
-  for (const { id, title, terms, routes: readRoutes } of reads ?? []) {
+  const readRoutes = new Map(
+    delivery
+      ?.readCalls()
+      .map(({ route, location }) => [location.stepKey, route]),
+  );
+  for (const { id, title, steps } of records.readStories) {
     const story: StorySearchResult = {
       id: JSON.stringify(['read', id]),
       type: 'reads',
@@ -378,19 +337,43 @@ export function buildStorySearchIndex({
       groupId: 'read',
       label: title,
       detail: '只读',
-      terms: [title, id, ...terms],
+      terms: [
+        title,
+        id,
+        ...steps.flatMap(
+          ({ actorRef, targetEntityRef, halRel, sourceStepRef }) => [
+            actorRef,
+            records.entity(actorRef)?.label ?? '',
+            targetEntityRef,
+            records.entity(targetEntityRef)?.label ?? '',
+            halRel ?? '',
+            sourceStepRef ?? '',
+          ],
+        ),
+      ],
       destination: { kind: 'read', id },
     };
     rows.push(story);
-    for (const route of readRoutes)
+    if (readRoutes.size === 0) continue;
+    const seen = new Set<string>();
+    for (const step of steps) {
+      const route = readRoutes.get(canonicalStepRef(id, step.id));
+      if (!route || seen.has(route.id)) continue;
+      seen.add(route.id);
+      const label = 'GET ' + route.path;
       rows.push({
         ...story,
         id: JSON.stringify(['read', id, route.id]),
-        label: route.label,
+        label,
         detail: title + ' · 只读',
-        terms: [route.label, ...route.terms],
+        terms: [label, route.id, route.path, route.operationId, route.summary],
         destination: { kind: 'read', id, routeId: route.id },
       });
+    }
+  }
+  for (const row of rows) {
+    row.terms = row.terms.map((term) => term.toLowerCase());
+    row.fieldTerms = row.fieldTerms?.map((term) => term.toLowerCase());
   }
   return rows;
 }
@@ -403,25 +386,24 @@ export function searchStories(
 ) {
   const text = query.trim().toLowerCase();
   if (!text && !onlyUnready) return [];
-  return index
-    .filter(
-      (row) =>
-        (filter === 'all' ||
-          (filter === 'breach' ? row.breach : row.type === filter)) &&
-        (!onlyUnready || row.unready) &&
-        (text
-          ? row.terms.some((term) => term.toLowerCase().includes(text))
-          : row.destination.kind === 'flow' &&
-            !row.destination.location.fieldName &&
-            !row.destination.location.engineering),
+  const fields: StorySearchResult[] = [];
+  const other: StorySearchResult[] = [];
+  for (const row of index) {
+    if (
+      filter !== 'all' &&
+      (filter === 'breach' ? !row.breach : row.type !== filter)
     )
-    .sort(
-      (a, b) =>
-        Number(
-          b.fieldTerms?.some((term) => term.toLowerCase() === text) ?? false,
-        ) -
-        Number(
-          a.fieldTerms?.some((term) => term.toLowerCase() === text) ?? false,
-        ),
-    );
+      continue;
+    if (onlyUnready && !row.unready) continue;
+    if (text) {
+      if (!row.terms.some((term) => term.includes(text))) continue;
+    } else if (
+      row.destination.kind !== 'flow' ||
+      row.destination.location.fieldName ||
+      row.destination.location.engineering
+    )
+      continue;
+    (row.fieldTerms?.includes(text) ? fields : other).push(row);
+  }
+  return fields.length ? fields.concat(other) : other;
 }

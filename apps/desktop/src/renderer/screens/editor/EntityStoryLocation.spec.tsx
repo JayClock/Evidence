@@ -1,5 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { storyFlow } from '@evidence/desktop-testing/story';
+import { createDesktopFixture } from '@evidence/desktop-testing';
+import {
+  createDomainGraph,
+  createWorkspaceSearchRecords,
+} from '@evidence/model-core';
 import { expect, it, vi } from 'vitest';
 import {
   EntityStoryLocation,
@@ -20,14 +25,18 @@ it('locates the selected act when the same authored step appears twice in one jo
     instanceLabel: '第二幕',
     sequence: 2,
   };
-  const targets = indexEntityStoryTargets([
-    {
-      ...flow,
-      journey: true,
-      source: 'authored',
-      steps: [first, second],
-    },
-  ]);
+  const records = createWorkspaceSearchRecords(
+    createDomainGraph(createDesktopFixture()),
+    [
+      {
+        ...flow,
+        journey: true,
+        source: 'authored',
+        steps: [first, second],
+      },
+    ],
+  );
+  const targets = indexEntityStoryTargets(records);
   const onLocate = vi.fn();
   render(
     <EntityStoryLocation

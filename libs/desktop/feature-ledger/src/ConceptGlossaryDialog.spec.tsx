@@ -6,7 +6,11 @@ import {
   within,
 } from '@testing-library/react';
 import { createDesktopFixture } from '@evidence/desktop-testing';
-import { createDomainGraph } from '@evidence/model-core';
+import {
+  createDomainGraph,
+  createWorkspaceSearchRecords,
+  indexGlossaryRoutes,
+} from '@evidence/model-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConceptGlossaryDialog, type TermRef } from './index';
 
@@ -22,13 +26,15 @@ const signedAt: TermRef = {
 function props(workspaceId: string) {
   return {
     open: true,
-    graph: createDomainGraph(createDesktopFixture()),
+    records: createWorkspaceSearchRecords(
+      createDomainGraph(createDesktopFixture()),
+      [],
+    ),
     diagnostics: null,
     projectName: '采购',
     workspaceId,
     requestId: 1,
-    revision: 1,
-    routes: [],
+    routes: indexGlossaryRoutes([]),
     onClose: vi.fn(),
     onCloseAutoFocus: vi.fn(),
     onRevealOnGraph: vi.fn(),
@@ -145,6 +151,62 @@ describe('业务概念词典', () => {
     expect(search('词典')).toHaveValue('');
   });
 
+  it('filters the live diagnostic state independently of known route bindings', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(220);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(220);
+    const active = {
+      ...props('glossary-reports'),
+      routes: indexGlossaryRoutes([
+        { entityRef: contractId, method: 'POST', path: '/Contracts' },
+      ]),
+      diagnostics: new Map([
+        [contractId, { severity: 'block' as const, issues: [] }],
+      ]),
+      diagnosticsComplete: false,
+    };
+    const view = render(
+      <ConceptGlossaryDialog {...active} initiallyTechnical />,
+    );
+    switchView('列表');
+    choose('分类筛选', '已绑定接口');
+    fireEvent.change(search('列表'), { target: { value: 'POST /contracts' } });
+    const row = () => screen.getByRole('row', { name: /采购协议/ });
+    expect(within(row()).getByText('阻断')).toBeVisible();
+    choose('检查状态', '待检查');
+    expect(screen.queryByRole('row', { name: /采购协议/ })).toBeNull();
+    view.rerender(
+      <ConceptGlossaryDialog
+        {...active}
+        initiallyTechnical
+        diagnostics={new Map()}
+      />,
+    );
+    expect(within(row()).getByText('待检查')).toBeVisible();
+    view.rerender(
+      <ConceptGlossaryDialog
+        {...active}
+        initiallyTechnical
+        diagnostics={new Map()}
+        diagnosticsComplete
+      />,
+    );
+    expect(screen.queryByRole('row', { name: /采购协议/ })).toBeNull();
+    choose('检查状态', '通过');
+    expect(within(row()).getByText('通过')).toBeVisible();
+    view.rerender(
+      <ConceptGlossaryDialog
+        {...active}
+        initiallyTechnical
+        diagnostics={new Map()}
+        diagnosticsComplete
+        routes={undefined}
+      />,
+    );
+    expect(screen.queryByRole('row', { name: /采购协议/ })).toBeNull();
+    expect(screen.getByRole('button', { name: '导出 CSV' })).toBeDisabled();
+    expect(search('列表')).toHaveValue('POST /contracts');
+  });
+
   it('returns to the same filtered row after graph handoff, including its horizontal offset', async () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(220);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(220);
@@ -153,9 +215,10 @@ describe('业务概念词典', () => {
     switchView('列表');
     fireEvent.change(search('列表'), { target: { value: '采购协议' } });
     const region = screen.getByRole('region', { name: '业务对象列表' });
+    const reveal = within(region).getByRole('button', { name: /在画布定位/ });
     region.scrollLeft = 80;
-    fireEvent.scroll(region);
-    fireEvent.click(within(region).getByRole('button', { name: /在画布定位/ }));
+    fireEvent.pointerDown(reveal);
+    fireEvent.click(reveal);
     expect(active.onRevealOnGraph).toHaveBeenCalledWith(contractId);
     view.rerender(<ConceptGlossaryDialog {...active} open={false} />);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -178,8 +241,7 @@ describe('业务概念词典', () => {
     view.rerender(
       <ConceptGlossaryDialog
         {...active}
-        revision={2}
-        graph={createDomainGraph(deleted)}
+        records={createWorkspaceSearchRecords(createDomainGraph(deleted), [])}
       />,
     );
     expect(
@@ -202,8 +264,7 @@ describe('业务概念词典', () => {
     view.rerender(
       <ConceptGlossaryDialog
         {...active}
-        graph={createDomainGraph(modified)}
-        revision={2}
+        records={createWorkspaceSearchRecords(createDomainGraph(modified), [])}
       />,
     );
     expect(readerHeading('更名后的采购协议')).toBeVisible();
