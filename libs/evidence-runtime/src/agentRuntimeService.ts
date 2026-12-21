@@ -581,11 +581,14 @@ export const createAgentRuntime = ({
       if (disposed) throw new Error('当前项目已关闭。');
       if (activeTurn) throw new Error('本轮访谈尚未结束。');
       if (configuring) throw new Error(configuringMessage);
-      const previousRewrite = pendingRewrite;
-      pendingRewrite = undefined;
       focus = focus && AgentTurnFocusSchema.parse(focus);
       const canvasFocus = focus?.kind === 'canvas' ? focus : undefined;
       const review = canvasFocus?.reviewRequest;
+      const storyReviewFocus = canvasFocus?.storyReviewFocus;
+      if (retryOfTurnId && (review || storyReviewFocus))
+        throw new Error('请重新核对审阅事项后发起新的写入。');
+      const previousRewrite = pendingRewrite;
+      pendingRewrite = undefined;
       const authorization = canvasFocus?.reviewExecution;
       const discussion = canvasFocus?.reviewDiscussion;
       const before = model.snapshot();
@@ -619,8 +622,6 @@ export const createAgentRuntime = ({
         throw new Error('审阅所依据的版本已变化，请重新核对。');
       if (discussion && (!text.trim() || text.trim().length > 4000))
         throw new Error('审阅问题须包含 1 至 4000 个字符。');
-      if (retryOfTurnId && review)
-        throw new Error('请重新核对审阅事项后发起新的写入。');
       let rewrite: Rewrite | undefined;
       if (review?.kind === 'assumption') {
         if (
@@ -679,8 +680,7 @@ export const createAgentRuntime = ({
                   : '```evidence-story',
               }
             : undefined,
-        storyReviewFocus:
-          focus?.kind === 'canvas' ? focus.storyReviewFocus : undefined,
+        storyReviewFocus,
         controller: new AbortController(),
         running: false,
         committed,

@@ -1,12 +1,8 @@
 // Upstream registry source: https://r.assistant-ui.com/thread.json
 'use client';
 
-import {
-  ComposerAddAttachment,
-  ComposerAttachments,
-  UserMessageAttachments,
-} from './attachment.aui';
 import { File, getFileHref } from './file';
+import { unsupportedContentName } from '../../messageContent';
 import { Image } from './image';
 import { MarkdownText } from './markdown-text';
 import { useCopyToClipboard } from '../hooks/use-copy-to-clipboard';
@@ -63,6 +59,7 @@ import {
 import {
   createContext,
   useContext,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -247,6 +244,7 @@ export type ThreadComposerProps = Pick<
   error?: string | null;
   hint?: string;
   characterLimit?: number;
+  rejectedFiles?: { rejected: boolean; onChange: (rejected: boolean) => void };
   'data-canvas-composer'?: string;
 };
 
@@ -444,6 +442,7 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
   error,
   hint,
   characterLimit,
+  rejectedFiles,
   'aria-label': label = '消息内容',
   'aria-describedby': describedBy,
   ...inputProps
@@ -452,7 +451,13 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
   const text = useAuiState((s) => s.composer.text);
   const overLimit =
     characterLimit !== undefined && text.trim().length > characterLimit;
-  const sendDisabled = disabled || overLimit;
+  const [localRejection, setLocalRejection] = useState(false);
+  const { rejected: materialRejected, onChange: setMaterialRejected } =
+    rejectedFiles ?? { rejected: localRejection, onChange: setLocalRejection };
+  const feedback = materialRejected
+    ? '当前对话无法发送附件。可以通过文档导入使用支持的材料。'
+    : error || hint;
+  const sendDisabled = disabled || overLimit || materialRejected;
   return (
     <ComposerPrimitive.Root
       aria-label={formLabel}
@@ -461,76 +466,115 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
         if (sendDisabled) event.preventDefault();
       }}
     >
-      <ComposerPrimitive.AttachmentDropzone asChild>
-        <div
-          data-slot="aui_composer-shell"
+      <div
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes('Files'))
+            event.preventDefault();
+        }}
+        onDrop={(event) => {
+          if (
+            !event.dataTransfer.files.length &&
+            !event.dataTransfer.types.includes('Files')
+          )
+            return;
+          event.preventDefault();
+          setMaterialRejected(true);
+        }}
+        data-slot="aui_composer-shell"
+        className={cn(
+          'flex w-full cursor-text',
+          compact
+            ? 'min-w-0 items-center gap-1'
+            : 'flex-col gap-1 rounded-xl border border-border bg-background p-2 transition-[border-color,background-color,box-shadow] focus-within:border-primary focus-within:bg-surface focus-within:ring-2 focus-within:ring-ring motion-reduce:transition-none forced-colors:focus-within:outline-2',
+        )}
+      >
+        <ComposerPrimitive.Input
+          {...inputProps}
+          placeholder={placeholder}
           className={cn(
-            'flex w-full cursor-text',
-            compact
-              ? 'min-w-0 items-center gap-1'
-              : 'flex-col gap-1 rounded-xl border border-border bg-background p-2 transition-[border-color,background-color,box-shadow] focus-within:border-primary focus-within:bg-surface focus-within:ring-2 focus-within:ring-ring motion-reduce:transition-none forced-colors:focus-within:outline-2 data-[dragging=true]:border-dashed',
+            'aui-composer-input caret-primary placeholder:text-muted-foreground w-full min-w-0 resize-none bg-transparent py-1 outline-none',
+            compact ? 'px-0.5 text-[13px]' : 'max-h-28 px-2 text-sm',
+            compact &&
+              (expanded
+                ? 'max-h-[min(6.75rem,16dvh)] overscroll-contain'
+                : 'max-h-7'),
           )}
-        >
-          <ComposerAttachments />
-          <ComposerPrimitive.Input
-            {...inputProps}
-            placeholder={placeholder}
-            className={cn(
-              'aui-composer-input caret-primary placeholder:text-muted-foreground w-full min-w-0 resize-none bg-transparent py-1 outline-none',
-              compact ? 'px-0.5 text-[13px]' : 'max-h-28 px-2 text-sm',
-              compact &&
-                (expanded
-                  ? 'max-h-[min(6.75rem,16dvh)] overscroll-contain'
-                  : 'max-h-7'),
-            )}
-            minRows={multiline ? 3 : 1}
-            rows={multiline ? 3 : 1}
-            readOnly={disabled}
-            disabled={disabled}
-            enterKeyHint="send"
-            cancelOnEscape={false}
-            onKeyDown={(event) => {
-              if (
-                event.key === 'Enter' &&
-                !event.shiftKey &&
-                (event.repeat || overLimit) &&
-                !event.nativeEvent.isComposing &&
-                event.nativeEvent.keyCode !== 229
-              ) {
-                event.preventDefault();
-              }
-              if (
-                !compact &&
-                event.key === 'Escape' &&
-                event.currentTarget.value &&
-                !event.nativeEvent.isComposing &&
-                event.nativeEvent.keyCode !== 229
-              ) {
-                event.preventDefault();
-                event.currentTarget.blur();
-              }
-            }}
-            aria-label={label}
-            aria-describedby={error || hint ? hintId : describedBy}
-          />
-          <ComposerAction
-            ComposerExtra={ComposerExtra}
-            beforeSend={beforeSend}
-            disabled={sendDisabled}
-          />
-        </div>
-      </ComposerPrimitive.AttachmentDropzone>
-      {(error || hint) && (
+          minRows={multiline ? 3 : 1}
+          rows={multiline ? 3 : 1}
+          readOnly={disabled}
+          disabled={disabled}
+          enterKeyHint="send"
+          cancelOnEscape={false}
+          addAttachmentOnPaste={false}
+          onPaste={(event) => {
+            if (
+              !event.clipboardData.files.length &&
+              !Array.from(event.clipboardData.items).some(
+                ({ kind }) => kind === 'file',
+              )
+            )
+              return;
+            event.preventDefault();
+            setMaterialRejected(true);
+          }}
+          onKeyDown={(event) => {
+            if (
+              event.key === 'Enter' &&
+              !event.shiftKey &&
+              (event.repeat || sendDisabled) &&
+              !event.nativeEvent.isComposing &&
+              event.nativeEvent.keyCode !== 229
+            ) {
+              event.preventDefault();
+            }
+            if (
+              !compact &&
+              event.key === 'Escape' &&
+              event.currentTarget.value &&
+              !event.nativeEvent.isComposing &&
+              event.nativeEvent.keyCode !== 229
+            ) {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+          }}
+          aria-label={label}
+          aria-describedby={
+            feedback
+              ? [describedBy, hintId].filter(Boolean).join(' ')
+              : describedBy
+          }
+        />
+        <ComposerAction
+          ComposerExtra={ComposerExtra}
+          beforeSend={beforeSend}
+          disabled={sendDisabled}
+        />
+      </div>
+      {feedback && (
         <p
           id={hintId}
-          role={error ? 'alert' : 'status'}
+          role={materialRejected || error ? 'alert' : 'status'}
           className={cn(
             'text-xs',
-            error ? 'text-destructive' : 'text-muted-foreground',
+            materialRejected || error
+              ? 'text-destructive'
+              : 'text-muted-foreground',
           )}
         >
-          {error || hint}
+          {feedback}
         </p>
+      )}
+      {materialRejected && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="self-start"
+          onClick={() => setMaterialRejected(false)}
+        >
+          忽略附件
+        </Button>
       )}
     </ComposerPrimitive.Root>
   );
@@ -548,9 +592,6 @@ const ComposerAction: FC<
 
   return (
     <div className="aui-composer-action-wrapper relative flex items-center gap-1.5">
-      <AuiIf condition={(s) => s.thread.capabilities.attachments}>
-        <ComposerAddAttachment />
-      </AuiIf>
       {ComposerExtra && <ComposerExtra />}
       {beforeSend}
       <div className="ms-auto flex items-center gap-1.5">
@@ -695,7 +736,18 @@ const AssistantMessage: FC = () => {
               case 'tool-call':
                 return <InlineTool {...part} />;
               case 'data':
-                return part.dataRendererUI;
+                return part.name === unsupportedContentName ? (
+                  <UnsupportedHistoryContent />
+                ) : (
+                  part.dataRendererUI
+                );
+              case 'source':
+                return (
+                  <p className="text-muted-foreground text-xs">
+                    {part.title ||
+                      (part.sourceType === 'url' ? part.url : undefined)}
+                  </p>
+                );
               case 'file':
                 return (
                   <div data-slot="aui_assistant-message-file" className="py-1">
@@ -868,6 +920,78 @@ const MessageFile: FileMessagePartComponent = (part) => {
   );
 };
 
+const UnsupportedHistoryContent: FC = () => (
+  <p className="text-muted-foreground text-xs">
+    此历史消息包含无法显示的内容。
+  </p>
+);
+
+const HistoryFileImage: FC<{ file: File; name: string }> = ({ file, name }) => {
+  const [src, setSrc] = useState<string>();
+  useEffect(() => {
+    const href = URL.createObjectURL(file);
+    setSrc(href);
+    return () => URL.revokeObjectURL(href);
+  }, [file]);
+  return src ? (
+    <Image
+      type="image"
+      image={src}
+      filename={name}
+      status={{ type: 'complete' }}
+    />
+  ) : null;
+};
+
+const HistoryAttachment: FC = () => {
+  const { name, content, file, type } = useAuiState((s) => s.attachment);
+  const localImage =
+    type === 'image' && file?.type.startsWith('image/') ? file : undefined;
+  return (
+    <details className="max-w-full rounded-md border border-border px-2 py-1 text-xs">
+      <summary className="cursor-pointer break-all">
+        {name || '历史附件'}
+      </summary>
+      {localImage && <HistoryFileImage file={localImage} name={name} />}
+      {!localImage && !content?.length && <UnsupportedHistoryContent />}
+      {content?.map((part, index) => {
+        const status = { type: 'complete' } as const;
+        switch (part.type) {
+          case 'image':
+            if (localImage) return null;
+            return (
+              <Image
+                key={index}
+                {...part}
+                filename={part.filename || name}
+                status={status}
+              />
+            );
+          case 'file':
+            if (localImage && part.mimeType.toLowerCase().startsWith('image/'))
+              return null;
+            return (
+              <MessageFile
+                key={index}
+                {...part}
+                filename={part.filename || name}
+                status={status}
+              />
+            );
+          case 'text':
+            return (
+              <p key={index} className="whitespace-pre-wrap wrap-break-word">
+                {part.text}
+              </p>
+            );
+          default:
+            return <UnsupportedHistoryContent key={index} />;
+        }
+      })}
+    </details>
+  );
+};
+
 const UserFilePart: FileMessagePartComponent = (part) => (
   <div data-slot="aui_user-message-file" className="py-1">
     <MessageFile {...part} />
@@ -891,7 +1015,11 @@ const UserMessage: FC = () => {
       data-role="user"
       data-message-id={messageId}
     >
-      <UserMessageAttachments />
+      <div className="flex flex-wrap justify-end gap-2 empty:hidden">
+        <MessagePrimitive.Attachments>
+          {() => <HistoryAttachment />}
+        </MessagePrimitive.Attachments>
+      </div>
 
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
         {header && (
@@ -904,7 +1032,11 @@ const UserMessage: FC = () => {
         )}
         <div className="aui-user-message-content peer bg-muted text-foreground rounded-(--composer-radius) px-4 py-2 wrap-break-word empty:hidden">
           <MessagePrimitive.Parts
-            components={{ File: UserFilePart, Image: UserImagePart }}
+            components={{
+              File: UserFilePart,
+              Image: UserImagePart,
+              data: { Fallback: UnsupportedHistoryContent },
+            }}
           />
         </div>
         <AuiIf condition={(s) => s.thread.capabilities.edit}>

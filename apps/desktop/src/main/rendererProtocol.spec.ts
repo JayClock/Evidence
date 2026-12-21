@@ -16,7 +16,7 @@ it('serves WASM over a same-origin CSP, with the streaming MIME type', async () 
     expect(response.headers.get('content-type')).toBe('application/wasm');
     const policy = response.headers.get('content-security-policy');
     expect(policy).not.toContain('localhost');
-    expect(policy).toContain("img-src 'self' data: https:;");
+    expect(policy).toContain("img-src 'self' data: blob: https:;");
     expect(policy).toContain("connect-src 'self';");
     expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval';");
     expect(

@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { assert, describe, expect, it, vi } from 'vitest';
 import type {
+  AgentPromptInput,
   AgentPromptResult,
   AgentTurnFocus,
 } from '@evidence/desktop-contracts/agentIpc';
@@ -128,9 +129,14 @@ describe('useAgentConversation', () => {
     expect(execute).toHaveBeenCalledTimes(3);
   });
 
-  it('reports the request ID for a revision-bound comment turn and does not replay it from the transcript', async () => {
+  it.each([
+    { mode: 'revision-bound batch', revision: 7 },
+    { mode: 'direct field submission', revision: undefined },
+  ])('blocks transcript replay of a $mode', async ({ revision }) => {
     const api = installDesktopApi();
-    const execute = vi.fn(async () => ({ success: true as const }));
+    const execute = vi.fn(async (_input: AgentPromptInput) => ({
+      success: true as const,
+    }));
     const { result } = renderHook(() =>
       useAgentConversation(api.agent, root, execute),
     );
@@ -144,21 +150,32 @@ describe('useAgentConversation', () => {
             stepId: 'sign',
             stepSequence: 1,
             workObjectRef: 'b3fddea5-e2d7-5daf-a560-1fd47ec02a27',
+            fieldName: 'asOf',
             comment: '核对签约日期',
           },
         ],
       },
     };
     const receipt = await act(() =>
-      result.current.submit('核对签约日期', focus, '', { revision: 7 }),
+      result.current.submit('核对签约日期', focus, '', { revision }),
     );
     expect(receipt.success && receipt.turnId).toBeTruthy();
     expect(execute).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ focus, revision: 7, turnId: receipt.turnId }),
+      expect.objectContaining({
+        focus,
+        turnId: receipt.turnId,
+        ...(revision !== undefined && { revision }),
+      }),
       expect.any(Function),
     );
-    const replay = await act(() => result.current.reload(null));
-    expect(replay).toMatchObject({ success: false });
+    if (revision === undefined)
+      expect(execute.mock.calls[0]?.[0]).not.toHaveProperty('revision');
+    for (const parentId of [null, `${receipt.turnId}:user`]) {
+      expect(await act(() => result.current.reload(parentId))).toEqual({
+        success: false,
+        error: '请返回故事审阅，重新核对修改意见后提交。',
+      });
+    }
     expect(execute).toHaveBeenCalledTimes(1);
   });
 
@@ -290,7 +307,7 @@ it('A02 sends confirmation text only in a versioned read-only turn and never reg
   expect(question.content).toBe('确认修改');
 });
 
-it('retries the original receipt under a fresh turn id and keeps its composer scope', async () => {
+it('U1 keeps a read-only story question and its composer scope without replaying it', async () => {
   const api = installDesktopApi();
   const run = vi.fn(async () => ({ success: true as const }));
   const { result } = renderHook(() =>
@@ -310,17 +327,15 @@ it('retries the original receipt under a fresh turn id and keeps its composer sc
       composerScope: 'journey/order/bill/2',
     }),
   );
-  const first = result.current.messages[0]!.id!;
-  await act(() => result.current.reload(first));
-  const retry = result.current.messages[2]!;
-  expect(retry.id).not.toEqual(first);
-  expect(retry.metadata?.custom?.composerScope).toBe('journey/order/bill/2');
-  expect(run).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      focus,
-      text: '付款依据？',
-      retryOfTurnId: first.slice(0, -5),
-    }),
+  const first = result.current.messages[0];
+  const firstId = first?.id;
+  assert(firstId);
+  expect(first.metadata?.custom?.composerScope).toBe('journey/order/bill/2');
+  await act(() => result.current.reload(firstId));
+  await act(() => result.current.reload(null));
+  expect(result.current.messages).toHaveLength(2);
+  expect(run).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ focus, text: '付款依据？' }),
     expect.any(Function),
   );
 });

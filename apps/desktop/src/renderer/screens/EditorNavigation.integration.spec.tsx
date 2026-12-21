@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
 import { previewDelivery as livePreviewOf } from '@evidence/runtime';
 import { chooseOption } from '@evidence/desktop-testing/select';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
@@ -115,6 +115,147 @@ describe('EditorScreen stage navigation', () => {
     expect(api.calls.prompt).toHaveLength(0);
     expect(invoke).not.toHaveBeenCalled();
   });
+
+  it('U1 keeps draft and rejected material with the actual canvas object', async () => {
+    const api = readyProject();
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const agreement = await screen.findByRole('button', {
+      name: /^采购协议（/,
+    });
+    const request = screen.getByRole('button', { name: /^交付请求（/ });
+    const composer = within(screen.getByRole('region', { name: 'AI 指令' }));
+    const input = composer.getByRole('textbox', { name: '业务场景' });
+    const send = composer.getByRole('button', { name: '发送' });
+    const reject = (name: string) => {
+      fireEvent.drop(input, {
+        dataTransfer: {
+          files: [new File(['合同'], name, { type: 'application/pdf' })],
+          types: ['Files'],
+        },
+      });
+      expect(composer.getByRole('alert')).toHaveTextContent(
+        '当前对话无法发送附件',
+      );
+      expect(send).toBeDisabled();
+    };
+    fireEvent.change(input, { target: { value: '全局草稿' } });
+    fireEvent.click(agreement);
+    expect(agreement).toHaveAttribute('aria-pressed', 'true');
+    expect(input).toHaveValue('');
+    fireEvent.change(input, { target: { value: '采购协议草稿' } });
+    reject('agreement.pdf');
+
+    fireEvent.click(request);
+    expect(request).toHaveAttribute('aria-pressed', 'true');
+    expect(input).toHaveValue('');
+    expect(composer.queryByRole('alert')).toBeNull();
+    fireEvent.change(input, { target: { value: '交付请求草稿' } });
+    expect(send).toBeEnabled();
+    reject('request.pdf');
+    fireEvent.click(composer.getByRole('button', { name: '忽略附件' }));
+    expect(send).toBeEnabled();
+
+    fireEvent.click(agreement);
+    expect(input).toHaveValue('采购协议草稿');
+    expect(composer.getByRole('alert')).toBeVisible();
+    expect(send).toBeDisabled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.click(composer.getByRole('button', { name: '移除对话对象' }));
+    expect(input).toHaveValue('全局草稿');
+    expect(composer.queryByRole('alert')).toBeNull();
+    expect(api.calls.prompt).toHaveLength(0);
+
+    fireEvent.click(request);
+    expect(input).toHaveValue('交付请求草稿');
+    expect(send).toBeEnabled();
+    fireEvent.click(send);
+    await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
+    expect(api.calls.prompt[0]).toMatchObject({
+      text: '交付请求草稿',
+      focus: { kind: 'entities' },
+    });
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it.each([true, false])(
+    'U1 submits a direct field review once and offers no transcript replay (success: %s)',
+    async (success) => {
+      const api = readyProject(createReadyChainStoryFixture());
+      const originalPrompt = api.agent.prompt;
+      vi.spyOn(api.agent, 'prompt').mockImplementation(async (input) => {
+        await originalPrompt(input);
+        const review =
+          input.focus?.kind === 'canvas' && input.focus.storyReviewFocus;
+        if (review && !success)
+          return { success: false, error: '字段修订中断' };
+        api.agentMock.emitEvent({
+          type: 'assistant-message',
+          parts: [
+            { type: 'text', text: review ? '字段修订回复' : '普通建模回复' },
+          ],
+          done: true,
+        });
+        return { success: true };
+      });
+      render(<EditorScreen rootPath="/models/procurement" />);
+      await readyCanvas();
+      await screen.findByRole('region', { name: '业务故事' });
+      await selectStoryTool('字段审阅');
+      const fields = within(
+        await screen.findByRole('dialog', { name: '字段审阅' }),
+      );
+      const [field] = fields.getAllByRole('button', { name: /^审阅字段 / });
+      assert(field);
+      fireEvent.keyDown(field, { key: 'ArrowDown' });
+      fireEvent.click(
+        await screen.findByRole('menuitem', { name: '直接让 AI 修改此字段' }),
+      );
+      fireEvent.change(
+        await screen.findByPlaceholderText('说明这一步应该怎么改'),
+        {
+          target: { value: '按确认后的签约日期修改' },
+        },
+      );
+      fireEvent.click(screen.getByRole('button', { name: '交给 AI 修改' }));
+      await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
+      expect(api.calls.prompt[0]).toMatchObject({
+        focus: {
+          kind: 'canvas',
+          storyReviewFocus: {
+            comments: [
+              expect.objectContaining({ comment: '按确认后的签约日期修改' }),
+            ],
+          },
+        },
+      });
+      const composer = within(screen.getByRole('region', { name: 'AI 指令' }));
+      const reviewReply = (
+        await composer.findByText(success ? '字段修订回复' : '字段修订中断')
+      ).closest<HTMLElement>('[data-role="assistant"]');
+      assert(reviewReply);
+      for (const name of ['重新生成', '继续', '重试', '编辑问题'])
+        expect(within(reviewReply).queryByRole('button', { name })).toBeNull();
+      expect(api.calls.prompt).toHaveLength(1);
+      expect(api.calls.persistence).toHaveLength(0);
+
+      const input = composer.getByRole('textbox', { name: '业务场景' });
+      fireEvent.change(input, { target: { value: '普通建模问题' } });
+      fireEvent.click(composer.getByRole('button', { name: '发送' }));
+      const ordinaryReply = (
+        await composer.findByText('普通建模回复')
+      ).closest<HTMLElement>('[data-role="assistant"]');
+      assert(ordinaryReply);
+      fireEvent.click(
+        within(ordinaryReply).getByRole('button', { name: '重新生成' }),
+      );
+      await waitFor(() => expect(api.calls.prompt).toHaveLength(3));
+      expect(api.calls.prompt[2]).toMatchObject({
+        text: '普通建模问题',
+        retryOfTurnId: api.calls.prompt[1]?.turnId,
+      });
+    },
+  );
 
   it('T1 opens the story tools from one contextual menu and restores focus', async () => {
     const model = createReadyChainStoryFixture();

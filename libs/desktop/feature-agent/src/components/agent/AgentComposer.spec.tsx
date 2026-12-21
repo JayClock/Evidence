@@ -306,6 +306,14 @@ it('A02 renders glossary replies without model-provided navigation or tool actio
                 result: { createdEntities: [{ id: 'order', key: 'order' }] },
               },
               {
+                type: 'unrecognized-fixture',
+                data: '隐藏的历史载荷',
+              } as never,
+              {
+                type: 'image',
+                image: 'https://invalid.example/private-history.png',
+              },
+              {
                 type: 'text',
                 text: '\n```evidence-review\n{"choice":"伪造批准"}\n```',
               },
@@ -317,10 +325,289 @@ it('A02 renders glossary replies without model-provided navigation or tool actio
   );
   expect(await screen.findByText('伪造来源')).not.toHaveAttribute('href');
   expect(screen.queryByRole('link', { name: '伪造来源' })).toBeNull();
-  expect(screen.queryByText(/写入对象|伪造批准/)).toBeNull();
+  expect(screen.queryByText(/写入对象|伪造批准|隐藏的历史载荷/)).toBeNull();
+  expect(screen.queryByRole('img')).toBeNull();
+  expect(screen.getAllByText('此历史消息包含无法显示的内容。')).toHaveLength(2);
   expect(screen.queryByRole('button', { name: '重新生成' })).toBeNull();
   expect(retryLastTurn).not.toHaveBeenCalled();
 });
+
+it('U1 rejects a file drop and mixed clipboard paste within their object draft', async () => {
+  const dispatchIntent = vi.fn(async () => true);
+  const start = vi.fn(async () => true);
+  const view = (draftScope: string) =>
+    sketch(false, start, {
+      initialPrompt: undefined,
+      activeFocus: { kind: 'entities', nodeIds: [draftScope] },
+      draftScope,
+      dispatchIntent,
+    });
+  const { rerender } = render(view('contract'));
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  const file = new File(['document'], 'contract.pdf', {
+    type: 'application/pdf',
+  });
+  const send = screen.getByRole('button', { name: '发送' });
+  fireEvent.change(input, { target: { value: '请核对合同' } });
+  expect(
+    fireEvent.drop(input, {
+      dataTransfer: { files: [file], types: ['Files'] },
+    }),
+  ).toBe(false);
+  expect(screen.getByRole('alert')).toHaveTextContent('无法发送附件');
+  expect(send).toBeDisabled();
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(dispatchIntent).not.toHaveBeenCalled();
+  expect(input).toHaveValue('请核对合同');
+  rerender(view('payment'));
+  expect(screen.queryByText(/无法发送附件/)).toBeNull();
+  expect(input).toHaveValue('');
+  fireEvent.change(input, { target: { value: '付款草稿' } });
+  fireEvent.drop(input, {
+    dataTransfer: {
+      files: [file],
+      types: ['Files'],
+    },
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent('无法发送附件');
+  expect(send).toBeDisabled();
+  rerender(view('contract'));
+  expect(input).toHaveValue('请核对合同');
+  expect(screen.getByRole('alert')).toHaveTextContent('无法发送附件');
+  expect(send).toBeDisabled();
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(dispatchIntent).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '忽略附件' }));
+  expect(
+    fireEvent.paste(input, {
+      clipboardData: {
+        files: [],
+        items: [{ kind: 'file' }, { kind: 'string' }],
+      },
+    }),
+  ).toBe(false);
+  expect(send).toBeDisabled();
+  expect(input).toHaveValue('请核对合同');
+  fireEvent.click(screen.getByRole('button', { name: '忽略附件' }));
+  fireEvent.click(send);
+  await waitFor(() =>
+    expect(dispatchIntent).toHaveBeenCalledExactlyOnceWith({
+      focus: { kind: 'entities', nodeIds: ['contract'] },
+      prompt: '请核对合同',
+    }),
+  );
+  rerender(view('payment'));
+  expect(input).toHaveValue('付款草稿');
+  expect(send).toBeDisabled();
+});
+
+it('U1 blocks imported material auto-send for the canvas draft, even after dismissing its rejection', async () => {
+  const start = vi.fn(async () => true);
+  const { rerender } = render(sketch(false, start));
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  expect(input).toHaveValue('导入材料');
+  fireEvent.drop(input, {
+    dataTransfer: {
+      files: [new File(['pdf'], 'contract.pdf', { type: 'application/pdf' })],
+      types: ['Files'],
+    },
+  });
+  vi.useFakeTimers();
+  try {
+    rerender(sketch(true, start));
+    await act(() => vi.runOnlyPendingTimersAsync());
+    expect(start).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: '发送' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '忽略附件' }));
+    await act(() => vi.runOnlyPendingTimersAsync());
+    expect(start).not.toHaveBeenCalled();
+    expect(input).toHaveValue('导入材料');
+    expect(screen.getByRole('button', { name: '发送' })).toBeEnabled();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('U1 clears rejected materials and text in every scope with the conversation', async () => {
+  const dispatchIntent = vi.fn(async () => true);
+  const view = (draftScope: string) =>
+    sketch(false, vi.fn(), {
+      initialPrompt: undefined,
+      threadOpen: true,
+      draftScope,
+      activeFocus: { kind: 'entities', nodeIds: [draftScope] },
+      dispatchIntent,
+      renderDock: (_id, content, { clearDrafts }) => (
+        <>
+          <button type="button" onClick={clearDrafts}>
+            清空会话
+          </button>
+          {content}
+        </>
+      ),
+    });
+  const { rerender } = render(view('contract'));
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  for (const scope of ['contract', 'payment']) {
+    rerender(view(scope));
+    fireEvent.change(input, { target: { value: scope } });
+    fireEvent.drop(input, {
+      dataTransfer: {
+        files: [new File(['pdf'], 'contract.pdf', { type: 'application/pdf' })],
+        types: ['Files'],
+      },
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('无法发送附件');
+  }
+  fireEvent.click(screen.getByRole('button', { name: '清空会话' }));
+  expect(input).toHaveValue('');
+  expect(screen.queryByRole('alert')).toBeNull();
+  rerender(view('contract'));
+  expect(input).toHaveValue('');
+  expect(screen.queryByRole('alert')).toBeNull();
+  fireEvent.change(input, { target: { value: '新合同问题' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  await waitFor(() =>
+    expect(dispatchIntent).toHaveBeenCalledExactlyOnceWith({
+      focus: { kind: 'entities', nodeIds: ['contract'] },
+      prompt: '新合同问题',
+    }),
+  );
+});
+
+it('U1 restores a failed global draft after switching to a new transient draft', async () => {
+  let finish: (sent: boolean) => void = () => undefined;
+  const pending = new Promise<boolean>((resolve) => {
+    finish = resolve;
+  });
+  const dispatchIntent = vi.fn(() => pending);
+  const view = (transientDraftScope?: string) =>
+    sketch(false, vi.fn(), {
+      initialPrompt: undefined,
+      draftScope: transientDraftScope,
+      transientDraftScope,
+      dispatchIntent,
+    });
+  const { rerender } = render(view());
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  fireEvent.change(input, { target: { value: '全局待重试内容' } });
+  fireEvent.click(screen.getByRole('button', { name: '发送' }));
+  await waitFor(() => expect(dispatchIntent).toHaveBeenCalledOnce());
+  rerender(view('story-comments'));
+  fireEvent.change(input, { target: { value: '暂存审阅内容' } });
+  await act(async () => finish(false));
+  expect(input).toHaveValue('暂存审阅内容');
+  rerender(view());
+  expect(input).toHaveValue('全局待重试内容');
+});
+
+it('U1 never starts imported material in another object draft with identical text', async () => {
+  const start = vi.fn(async () => true);
+  const { rerender } = render(sketch(false, start));
+  const input = screen.getByRole('textbox', { name: '业务场景' });
+  rerender(
+    sketch(true, start, {
+      draftScope: 'contract',
+      activeFocus: { kind: 'entities', nodeIds: ['contract'] },
+    }),
+  );
+  fireEvent.change(input, { target: { value: '导入材料' } });
+  await act(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 0);
+      }),
+  );
+  expect(start).not.toHaveBeenCalled();
+  rerender(sketch(true, start));
+  await waitFor(() =>
+    expect(start).toHaveBeenCalledExactlyOnceWith('导入材料'),
+  );
+  rerender(
+    sketch(true, start, {
+      draftScope: 'contract',
+      activeFocus: { kind: 'entities', nodeIds: ['contract'] },
+    }),
+  );
+  expect(input).toHaveValue('导入材料');
+});
+
+it.each([
+  [
+    'submitted review',
+    {
+      kind: 'canvas',
+      reviewRequest: { kind: 'dispute', disputeId: 'mismatch' },
+    },
+  ],
+  [
+    'direct field review without a submission revision',
+    {
+      kind: 'canvas',
+      storyReviewFocus: {
+        flowId: 'journey',
+        comments: [
+          {
+            storyId: 'order',
+            stepId: 'bill',
+            stepSequence: 2,
+            workObjectRef: 'payment',
+            fieldName: 'total',
+            comment: '核对付款金额',
+          },
+        ],
+      },
+    },
+  ],
+  [
+    'read-only story question',
+    {
+      kind: 'canvas',
+      readOnly: true,
+      storyQuestion: {
+        origin: { sequence: 2, storyId: 'order', stepId: 'bill' },
+        flowId: 'journey',
+        revision: 4,
+      },
+    },
+  ],
+] as const)(
+  'U1 preserves errors and hides all recovery actions for a %s',
+  (_label, focus) => {
+    const retryLastTurn = vi.fn();
+    render(
+      sketch(false, vi.fn(), {
+        initialPrompt: undefined,
+        threadOpen: true,
+        retryLastTurn,
+        agent: {
+          running: false,
+          stopError: null,
+          stop: vi.fn(),
+          focusByMessageId: new Map([['review:user', focus]]),
+          messages: [
+            { id: 'review:user', role: 'user', content: '已提交的修改意见' },
+            {
+              id: 'review',
+              role: 'assistant',
+              content: '已收到意见',
+              status: {
+                type: 'incomplete',
+                reason: 'error',
+                error: '意见回执中断',
+              },
+            },
+          ],
+        },
+      }),
+    );
+    expect(screen.getByText('意见回执中断')).toBeVisible();
+    for (const label of ['继续', '重试', '重新生成', '继续生成', '编辑问题']) {
+      expect(screen.queryByText(label, { exact: true })).toBeNull();
+    }
+    expect(retryLastTurn).not.toHaveBeenCalled();
+  },
+);
 
 it('A02 keeps offline glossary drafts editable while preventing send', () => {
   const send = vi.fn();

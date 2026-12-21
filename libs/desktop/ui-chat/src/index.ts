@@ -17,6 +17,7 @@ export {
   type ToolCallMessagePartComponent,
   type ToolCallMessagePartProps,
 } from '@assistant-ui/react';
+export { unsupportedHistoryPart } from './messageContent.js';
 export {
   ToolCardShell,
   type ToolCardStatus,

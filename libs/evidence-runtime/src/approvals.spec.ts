@@ -48,7 +48,7 @@ it('limits approvals to one action, owner, revision and lifetime', async () => {
     approvals.resolve(requests[2].approvalId, 'turn', 7, true),
   ).toThrow('APPROVAL_EXPIRED');
 });
-it('gates an offline ACP tool, saves it once and restores the turn checkpoint', async () => {
+it('blocks direct field review replay and still saves and restores an ordinary approved ACP edit', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'agent-turn-'));
   await createWorkspace(root, document);
   const editor = await openEditor(root);
@@ -102,6 +102,39 @@ it('gates an offline ACP tool, saves it once and restores the turn checkpoint', 
       document,
       baseDocument: document,
     });
+    const fieldReview = {
+      kind: 'canvas',
+      storyReviewFocus: {
+        flowId: 'procurement',
+        comments: [
+          {
+            storyId: 'procurement',
+            stepId: 'sign',
+            stepSequence: 1,
+            workObjectRef: 'b3fddea5-e2d7-5daf-a560-1fd47ec02a27',
+            fieldName: 'asOf',
+            comment: '核对签约日期',
+          },
+        ],
+      },
+    } as const;
+    await runtime.prompt('请修订所选字段', fieldReview, 0, [], 'field-review');
+    expect(prompt).toHaveBeenCalledOnce();
+    const replayed: PatchTransaction[] = [];
+    await expect(
+      runtime.prompt(
+        '请修订所选字段',
+        fieldReview,
+        0,
+        replayed,
+        'replay',
+        'field-review',
+      ),
+    ).rejects.toThrow('请重新核对审阅事项后发起新的写入。');
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(events).toHaveLength(0);
+    expect(replayed).toHaveLength(0);
+    expect(editor.snapshot().revision).toBe(0);
     prompt.mockImplementationOnce(async () => {
       expect((await runtime.requestSessionPatch(patch, 'wrong')).success).toBe(
         false,

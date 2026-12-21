@@ -222,6 +222,20 @@ export const EditorAiComposer = ({
           explicitFocus.nodeIds[0] === receiptId)),
   });
   const storyQuestion = glossary ? undefined : storyConversation.question;
+  const canvasDraftScope = useMemo(() => {
+    const selection = state.selection;
+    if (selection.kind === 'entities')
+      return JSON.stringify([
+        'canvas',
+        'entities',
+        selection.nodeIds.toSorted(),
+      ]);
+    if (selection.kind === 'relationship')
+      return JSON.stringify(['canvas', 'relationship', selection.edgeId]);
+    return undefined;
+  }, [state.selection]);
+  const conversationDraftScope =
+    storyConversation.currentScope ?? canvasDraftScope;
   const scope = review.scope ?? storyConversation.currentScope;
   const readOnlyStory =
     !glossary && !!scope && !review.subject && readOnlyScopes.has(scope);
@@ -467,14 +481,18 @@ export const EditorAiComposer = ({
             storyConversation.currentScope,
           );
         if (!draft || review.subject)
-          return dispatchIntent(intent, '', storyConversation.currentScope);
+          return dispatchIntent(intent, '', conversationDraftScope);
         if (draft.storyComments && intent.prompt?.trim() !== draft.text) {
           const focus =
             focusOfSelection(state.selection) ??
             (receiptId
               ? { kind: 'entities' as const, nodeIds: [receiptId] }
               : canvasFocus);
-          return dispatchIntent({ ...intent, focus }).then((sent) => {
+          return dispatchIntent(
+            { ...intent, focus },
+            '',
+            conversationDraftScope,
+          ).then((sent) => {
             if (sent) modeling.dismissComposerDraft(draft);
             return sent;
           });
@@ -554,7 +572,7 @@ export const EditorAiComposer = ({
             ])
           : variationDraft
             ? JSON.stringify(variationDraft.reviewRequest)
-            : storyConversation.currentScope)
+            : conversationDraftScope)
       }
       reviewDraft={glossary ? undefined : review.restoreDraft}
       reviewScope={glossary ? undefined : review.scope}

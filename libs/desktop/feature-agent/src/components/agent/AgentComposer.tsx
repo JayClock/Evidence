@@ -38,6 +38,7 @@ function ImportedSketch({
   suspended,
   showComposer,
   start,
+  materialRejected,
 }: {
   prompt: string;
   ready: boolean;
@@ -45,28 +46,41 @@ function ImportedSketch({
   suspended: boolean;
   showComposer: () => void;
   start: (prompt: string) => Promise<boolean>;
+  materialRejected: boolean;
 }) {
   const aui = useAui();
   const pending = useRef(true);
   const seeded = useRef(false);
+  const draftGeneration = useRef(0);
+  useLayoutEffect(() => {
+    draftGeneration.current++;
+    if (!suspended && materialRejected) pending.current = false;
+  }, [suspended, materialRejected]);
   useEffect(() => {
     if (suspended || seeded.current) return;
     seeded.current = true;
-    aui.composer().setText(prompt);
+    const composer = aui.composer();
+    if (!composer.getState().text) composer.setText(prompt);
+    else pending.current = false;
     if (!autoStart) showComposer();
   }, [aui, prompt, autoStart, suspended, showComposer]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (suspended || !autoStart || !ready || !pending.current) return;
     // The live-model bridge subscribes in the parent editor's mount effect.
     const timer = setTimeout(async () => {
       pending.current = false;
       const composer = aui.composer();
       if (composer.getState().text !== prompt) return;
-      if ((await start(prompt)) && composer.getState().text === prompt)
+      const generation = draftGeneration.current;
+      if (
+        (await start(prompt)) &&
+        draftGeneration.current === generation &&
+        composer.getState().text === prompt
+      )
         composer.setText('');
     }, 0);
     return () => clearTimeout(timer);
-  }, [aui, prompt, ready, autoStart, suspended, start]);
+  }, [aui, prompt, ready, autoStart, suspended, materialRejected, start]);
   return null;
 }
 
@@ -142,7 +156,22 @@ export function AgentComposer(props: AgentComposerProps) {
   const cleared = useRef(0);
   const transientScope = useRef(props.transientDraftScope);
   const drafts = useRef<ScopedComposerDrafts>(new Map());
+  const rejectedScopes = useRef(new Set<string | undefined>());
   const [visibleDrafts, setDrafts] = useState(drafts.current);
+  const [visibleRejectedScopes, setRejectedScopes] = useState(
+    rejectedScopes.current,
+  );
+  const updateRejectedScope = useCallback(
+    (key: string | undefined, rejected: boolean) => {
+      if (rejectedScopes.current.has(key) === rejected) return;
+      const next = new Set(rejectedScopes.current);
+      if (rejected) next.add(key);
+      else next.delete(key);
+      rejectedScopes.current = next;
+      setRejectedScopes(next);
+    },
+    [],
+  );
   const updateDraft = useCallback((key: string | undefined, text: string) => {
     if ((drafts.current.get(key)?.text ?? '') === text) return;
     const next = new Map(drafts.current);
@@ -154,9 +183,11 @@ export function AgentComposer(props: AgentComposerProps) {
   useLayoutEffect(() => {
     const previous = transientScope.current;
     transientScope.current = props.transientDraftScope;
-    if (previous && previous !== props.transientDraftScope)
+    if (previous && previous !== props.transientDraftScope) {
       updateDraft(previous, '');
-  }, [props.transientDraftScope, updateDraft]);
+      updateRejectedScope(previous, false);
+    }
+  }, [props.transientDraftScope, updateDraft, updateRejectedScope]);
   const adapter = useAgentThreadAdapter(props);
   return (
     <ExternalThreadProvider
@@ -165,11 +196,14 @@ export function AgentComposer(props: AgentComposerProps) {
         onNew: async (message) => {
           const generation = cleared.current;
           try {
+            if (rejectedScopes.current.has(scope))
+              throw new MessageNotSentError();
             await adapter.onNew?.(message);
           } catch (error) {
             if (!(error instanceof MessageNotSentError)) throw error;
             if (cleared.current !== generation) return;
             if (
+              scope !== undefined &&
               scope === props.transientDraftScope &&
               scope !== transientScope.current
             )
@@ -193,12 +227,19 @@ export function AgentComposer(props: AgentComposerProps) {
       <ScopedAgentComposer
         {...props}
         drafts={visibleDrafts}
+        materialRejected={visibleRejectedScopes.has(scope)}
+        isMaterialRejected={() => rejectedScopes.current.has(scope)}
+        onMaterialRejectionChange={(rejected) =>
+          updateRejectedScope(scope, rejected)
+        }
         currentScope={currentScope}
         updateDraft={updateDraft}
         clearDrafts={() => {
           cleared.current++;
           drafts.current = new Map();
+          rejectedScopes.current = new Set();
           setDrafts(drafts.current);
+          setRejectedScopes(rejectedScopes.current);
         }}
       />
     </ExternalThreadProvider>
@@ -210,6 +251,9 @@ function ScopedAgentComposer(
     drafts: ScopedComposerDrafts;
     currentScope: RefObject<string | undefined>;
     updateDraft: (scope: string | undefined, text: string) => void;
+    materialRejected: boolean;
+    isMaterialRejected: () => boolean;
+    onMaterialRejectionChange: (rejected: boolean) => void;
     clearDrafts: () => void;
   },
 ) {
@@ -217,6 +261,7 @@ function ScopedAgentComposer(
     agent,
     threadOpen,
     modelActionsBlocked,
+    readOnlyStory,
     activeFocus,
     label,
     emptyModel,
@@ -233,6 +278,9 @@ function ScopedAgentComposer(
     onDismissFocus,
     startImportedSketch,
     ready,
+    materialRejected,
+    isMaterialRejected,
+    onMaterialRejectionChange,
     engineeringLens,
     error,
     renderDock,
@@ -287,13 +335,16 @@ function ScopedAgentComposer(
       const focus = agent.focusByMessageId.get(id);
       if (
         focus?.kind === 'canvas' &&
-        (focus.reviewExecution || focus.reviewRequest)
+        (focus.reviewExecution ||
+          focus.reviewRequest ||
+          focus.storyReviewFocus ||
+          (focus.storyQuestion && !readOnlyStory))
       )
         continue;
       result.set(id, content);
     }
     return result;
-  }, [agent.messages, agent.focusByMessageId, scope]);
+  }, [agent.messages, agent.focusByMessageId, readOnlyStory, scope]);
   const characterLimit = reviewScope ? props.reviewCharacterLimit : undefined;
   const characterCount =
     characterLimit === undefined ? text.length : text.trim().length;
@@ -340,7 +391,7 @@ function ScopedAgentComposer(
     ? '补充业务条件或询问依据…'
     : props.readOnlyQuestion
       ? '询问词条定义、边界或依据…'
-      : props.readOnlyStory
+      : readOnlyStory
         ? '继续追问这张凭证…'
         : empty
           ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
@@ -366,9 +417,15 @@ function ScopedAgentComposer(
           key={initialPrompt}
           prompt={initialPrompt}
           autoStart={startAiDraft}
-          suspended={!!props.readOnlyQuestion}
+          suspended={
+            scope !== undefined ||
+            !!props.readOnlyQuestion ||
+            activeFocus.kind !== 'canvas' ||
+            activeFocus.readOnly === true
+          }
           showComposer={focusComposer}
           ready={ready && !modelActionsBlocked && !reviewScope}
+          materialRejected={materialRejected}
           start={startImportedSketch}
         />
       )}
@@ -460,6 +517,7 @@ function ScopedAgentComposer(
                   !text &&
                   !composing &&
                   !savedDraft &&
+                  !materialRejected &&
                   !agent.running &&
                   !modelActionsBlocked &&
                   props.aiConfigured !== false && (
@@ -468,6 +526,7 @@ function ScopedAgentComposer(
                         if (
                           choosing.current ||
                           currentScope.current !== scope ||
+                          isMaterialRejected() ||
                           aui.composer().getState().text ||
                           composing
                         )
@@ -538,7 +597,9 @@ function ScopedAgentComposer(
         <div
           className={cn(
             'pointer-events-auto flex w-full min-w-0 items-center gap-1.5 border border-input bg-surface pr-1.5 pl-3 shadow-hud focus-within:border-primary',
-            threadOpen ? 'min-h-11 rounded-2xl py-1.5' : 'h-11 rounded-full',
+            threadOpen
+              ? 'min-h-11 rounded-2xl py-1.5'
+              : 'min-h-11 rounded-full',
             engineeringLens && 'border-dev-border',
           )}
         >
@@ -586,6 +647,10 @@ function ScopedAgentComposer(
             aria-label={props.readOnlyQuestion ? '词典提问' : '业务场景'}
             aria-describedby={threadOpen ? hintId : undefined}
             characterLimit={characterLimit}
+            rejectedFiles={{
+              rejected: materialRejected,
+              onChange: onMaterialRejectionChange,
+            }}
             aria-keyshortcuts="/ Meta+L Control+L"
             data-canvas-composer=""
             placeholder={placeholder}

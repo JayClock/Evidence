@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { Badge, Button, badgeVariants, cn } from '@evidence/desktop-ui-kit';
 import { Thread, type ThreadComponents } from '@evidence/desktop-ui-chat';
 import type { AgentConversation } from '../../state/useAgentConversation';
+import { blockedAgentReplies } from '../../state/agentReplay';
 
 import {
   EvidenceToolCard,
@@ -83,17 +84,14 @@ export const EvidenceAgentThread = ({
       ),
     [messages],
   );
+  const blockedReplies = useMemo(
+    () => blockedAgentReplies({ messages, focusByMessageId }),
+    [messages, focusByMessageId],
+  );
   const components = useMemo<ThreadComponents>(
     () => ({
       renderAssistantMessageFooter,
-      canReloadMessage: (messageId) => {
-        if (glossaryMessages.has(`${messageId}:user`)) return false;
-        const focus = focusByMessageId.get(`${messageId}:user`);
-        return (
-          focus?.kind !== 'canvas' ||
-          (!focus.reviewDiscussion && !focus.reviewExecution)
-        );
-      },
+      canReloadMessage: (messageId) => !blockedReplies.has(messageId),
       Welcome: EvidenceThreadWelcome,
       ToolCard: EvidenceToolCard,
       summarizeToolGroup: summarizeEvidenceToolGroup,
@@ -166,6 +164,7 @@ export const EvidenceAgentThread = ({
 
       focusByMessageId,
       glossaryMessages,
+      blockedReplies,
       resolveFocusLabel,
       onSelectFocus,
     ],

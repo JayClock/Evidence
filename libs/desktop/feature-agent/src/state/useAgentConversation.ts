@@ -9,6 +9,7 @@ import type {
 } from '@evidence/desktop-contracts/agentIpc';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AgentTurnMessages } from './agentTurnMessages';
+import { agentReplayBlock, findAgentPrompt } from './agentReplay';
 
 type ExecutePrompt = (
   input: AgentPromptInput,
@@ -257,33 +258,21 @@ export const useAgentConversation = (
 
   const reload = useCallback(
     async (parentId: string | null) => {
-      const user =
-        parentId === null
-          ? transcript.messages.findLast((message) => message.role === 'user')
-          : transcript.messages.find(
-              (message) => message.id === parentId && message.role === 'user',
-            );
+      const user = findAgentPrompt(transcript.messages, parentId);
       if (
         !user?.id ||
         typeof user.content !== 'string' ||
-        user.metadata?.custom?.readOnlyContextId !== undefined
+        user.attachments?.length
       )
         return;
       const focus = transcript.focusByMessageId.get(user.id);
-      if (
-        focus?.kind === 'canvas' &&
-        (focus.reviewDiscussion || focus.reviewExecution)
-      )
-        return;
-      if (
-        focus?.kind === 'canvas' &&
-        focus.storyReviewFocus &&
-        user.metadata?.custom?.revision !== undefined
-      )
+      const block = agentReplayBlock(user, focus);
+      if (block === 'story-review')
         return {
           success: false as const,
-          error: '请在输入区重试，或从修改意见重新生成草稿。',
+          error: '请返回故事审阅，重新核对修改意见后提交。',
         };
+      if (block) return;
       const prefix = user.metadata?.custom?.promptPrefix;
       const composerScope = user.metadata?.custom?.composerScope;
       return submit(
