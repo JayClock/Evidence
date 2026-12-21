@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   acceptanceObligationOccurrence,
   acceptanceObligationPrefix,
+  implementationNegativeSource,
   implementationOccurrenceKey,
   implementationPrefixObligations,
   type AcceptancePlan,
@@ -104,8 +105,9 @@ export function indexImplementationOccurrences(
     indexedFlows,
     () => null,
   );
-  for (const { id, derivation, counterexample, steps } of plan.data.flows) {
-    const source = derivation ?? counterexample;
+  for (const flow of plan.data.flows) {
+    const { id, steps } = flow;
+    const source = implementationNegativeSource(flow);
     if (!source) continue;
     const flowRef = flowRefs.get(id);
     if (flowRef === undefined) continue;
@@ -118,8 +120,8 @@ export function indexImplementationOccurrences(
     );
     // An excluded operation can leave replayed steps without a published probe.
     if (failureStep < 0) continue;
-    const sourceFlow = flowRefs.get(source.sourceFlowId);
-    const sourceRef = occurrenceRefs.get(source.sourceStepRef);
+    const sourceFlow = flowRefs.get(source.flowId);
+    const sourceRef = occurrenceRefs.get(source.occurrenceId);
     const sourceStep =
       sourceFlow === undefined
         ? -1

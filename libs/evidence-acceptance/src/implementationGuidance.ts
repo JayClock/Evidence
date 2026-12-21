@@ -6,7 +6,6 @@ import {
   type WorkspaceAcceptanceConfig,
   type DeliveryProjectionPolicy,
 } from '@evidence/schema';
-import { brunoEnvironment } from './brunoRenderer.js';
 
 const { evidenceDir, indexFile, acceptanceDir, releaseDir, rulesDir } =
   WORKSPACE_RELATIVE_PATHS;
@@ -134,20 +133,20 @@ export const triageCatalog = {
       symptom: 'Missing ev:... target / Unbound URI variable',
       cause:
         'An earlier response omitted a link, returned an ID inconsistent with Location/self, or earlier prefix steps were skipped.',
-      fix: 'Emit applicable hypermedia from the slice file, check response identity and URI bindings, and run the full prefixCommand.',
+      fix: 'Check the source operation’s navigation and response identity, then run the full ordered prefix from the card.',
     },
     {
       id: 'auth-after-validation',
       symptom: 'Expected 403 role.forbidden got 422',
       cause: 'Body validation ran before role authorization.',
-      fix: 'Follow contract.pipelineOrder: authorize the caller role before schema validation.',
+      fix: 'Follow the protocol’s pipeline order. Authorize the caller role before schema validation.',
     },
     {
       id: 'forbidden-field-accepted',
       symptom: 'Expected 422 input.forbiddenField got 201',
       cause:
         'Server-owned fields were ignored or additionalProperties: false was not enforced.',
-      fix: 'Reject runtime.forbiddenFields with HTTP 422, code input.forbiddenField and a JSON Pointer in errors[0].pointer.',
+      fix: 'Reject the operation’s forbiddenFields with HTTP 422, code input.forbiddenField and a JSON Pointer in errors[0].pointer.',
     },
     {
       id: 'cross-flow-state-conflict',
@@ -169,20 +168,7 @@ export const triageCatalog = {
       symptom: 'Bruno reports 0 requests executed',
       cause:
         'A tier was run without -r, or the command ran outside the Bruno collection root.',
-      fix: `Run the exact command from ${indexPaths.manifestFile} or the affected slice card.`,
+      fix: 'Run the gate command from the manifest or an available prefix from the affected slice, from the project root.',
     },
   ],
 } as const;
-
-function shellArg(value: string) {
-  return /^[\w./%-]+$/.test(value)
-    ? value
-    : `'${value.replace(/'/g, `'"'"'`)}'`;
-}
-
-export function brunoCommand(
-  targets: readonly string[],
-  { recursive = false, bail = false } = {},
-) {
-  return `(cd ${indexPaths.acceptanceDir} && npx @usebruno/cli run ${targets.map(shellArg).join(' ')}${recursive ? ' -r' : ''} --env ${brunoEnvironment}${bail ? ' --bail' : ''})`;
-}

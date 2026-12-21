@@ -8,7 +8,7 @@ export {
   renderCompiledAcceptancePlan,
 } from './renderers/suiteRenderer.js';
 export { assertAcceptanceDelivery } from './renderers/acceptanceDelivery.js';
-export { indexPaths } from './renderers/bruno/contractIndexProtocol.js';
+export { indexPaths } from './implementationGuidance.js';
 export * from './implementationContracts.js';
 export {
   projectBrunoImplementation,

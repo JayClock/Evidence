@@ -11,12 +11,14 @@ import {
 } from '@evidence/api/delivery';
 import { readResponsePath } from '@evidence/fulfillment';
 import { digestBytes } from '@evidence/schema';
-import type {
-  AcceptanceTier,
-  SuiteFlow,
-  SuiteProjection,
-  SuiteStep,
+import {
+  acceptanceTiers,
+  type AcceptanceTier,
+  type SuiteFlow,
+  type SuiteProjection,
+  type SuiteStep,
 } from '@evidence/acceptance-compiler';
+import { indexPaths } from '../../implementationGuidance.js';
 import { checks, contractChecks } from './assertions.js';
 import {
   addressExpression,
@@ -50,6 +52,16 @@ function inline(value: string, label: string, ref: string): string {
 const pair = (name: string, value: string) => ({ name, value, enabled: true });
 
 export const brunoEnvironment = 'test';
+
+export function brunoCommand(
+  targets: readonly string[],
+  { recursive = false, bail = false } = {},
+) {
+  const args = targets.map((target) =>
+    /^[\w./%-]+$/.test(target) ? target : `'${target.replace(/'/g, `'"'"'`)}'`,
+  );
+  return `(cd ${indexPaths.acceptanceDir} && npx @usebruno/cli run ${args.join(' ')}${recursive ? ' -r' : ''} --env ${brunoEnvironment}${bail ? ' --bail' : ''})`;
+}
 
 export function brunoCredentialVar(step: SuiteStep) {
   return `auth_${step.actorSlot ?? 'primary'}_${digestBytes(step.actingRoleRef).slice(-16)}`;
@@ -108,7 +120,16 @@ export function brunoRequestPath(
 }
 
 /** Folder numbering is local to each tier and follows the projection order. */
-export function layoutBrunoFlows(flows: readonly SuiteFlow[]) {
+export interface BrunoFlowLayout {
+  flow: SuiteFlow;
+  folder: string;
+  seq: number;
+  requestPaths: string[];
+}
+
+export function layoutBrunoFlows(
+  flows: readonly SuiteFlow[],
+): BrunoFlowLayout[] {
   const counts = new Map<AcceptanceTier, number>();
   return flows.map((flow) => {
     const { tier, id, steps } = flow;
@@ -126,6 +147,32 @@ export function layoutBrunoFlows(flows: readonly SuiteFlow[]) {
       requestPaths: steps.map(({ ref }, i) => brunoRequestPath(folder, i, ref)),
     };
   });
+}
+
+/** Commands are based on the runnable collection. Native-only flows stay in the plan. */
+export function brunoGates(layout: readonly BrunoFlowLayout[]) {
+  function gate(tiers: readonly AcceptanceTier[], bail = false) {
+    const included = layout.filter(({ flow }) => tiers.includes(flow.tier));
+    const folders = tiers
+      .filter((tier) => included.some(({ flow }) => flow.tier === tier))
+      .map((tier) => brunoStages[tier].folder);
+    return {
+      flowCount: included.length,
+      requestCount: included.reduce(
+        (sum, { requestPaths }) => sum + requestPaths.length,
+        0,
+      ),
+      command: folders.length
+        ? brunoCommand(folders, { recursive: true, bail })
+        : null,
+    };
+  }
+  return {
+    smoke: gate(['smoke'], true),
+    happy: gate(['happy']),
+    ruleCounterexamples: gate(['rule_counterexample']),
+    full: gate(acceptanceTiers),
+  };
 }
 
 /** Render a native Bruno collection; no Node runner or legacy format involved. */

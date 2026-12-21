@@ -2,8 +2,8 @@ import type { DeliveryBundle } from '@evidence/api';
 import {
   AcceptancePlanError,
   acceptancePlanDigest,
-  acceptanceTiers,
   consumeAcceptancePlan,
+  implementationNegativeSource,
   implementationOccurrenceKey,
   readCompiledAcceptancePlan,
   readVersionedContract,
@@ -12,8 +12,6 @@ import {
   type CompiledAcceptancePlan,
   type ExtensionProjection,
   type Projector,
-  type AcceptanceTier,
-  type SuiteFlow,
   type SuiteProjection,
 } from '@evidence/acceptance-compiler';
 import { equalJsonData } from '@evidence/schema';
@@ -21,11 +19,13 @@ import { validatePlanOpenApi } from '../../suite/planOpenApi.js';
 import { brunoProjectionOf } from './brunoProjection.js';
 import {
   brunoEnvironment,
+  brunoGates,
   brunoStages,
   layoutBrunoFlows,
   renderBruno,
+  type BrunoFlowLayout,
 } from './brunoRenderer.js';
-import { brunoCommand, indexPaths } from './contractIndexProtocol.js';
+import { indexPaths } from '../../implementationGuidance.js';
 import { brunoCommonFiles } from './brunoToolBindingSchema.js';
 
 import {
@@ -81,9 +81,9 @@ function buildBrunoProjection(plan: AcceptancePlan, suite: SuiteProjection) {
         obligations.get(
           implementationOccurrenceKey({ flowId: flow.id, occurrenceId }),
         ) ?? [];
-      const negative =
+      const negativeOf =
         step.provenance.purpose === 'negative'
-          ? (flow.derivation ?? flow.counterexample)
+          ? implementationNegativeSource(flow)
           : undefined;
       return {
         occurrenceId,
@@ -91,12 +91,7 @@ function buildBrunoProjection(plan: AcceptancePlan, suite: SuiteProjection) {
         operationId: step.route.operationId,
         method: step.route.method,
         path: step.route.path,
-        ...(negative && {
-          negativeOf: {
-            flowId: negative.sourceFlowId,
-            occurrenceId: negative.sourceStepRef,
-          },
-        }),
+        ...(negativeOf && { negativeOf }),
         ...brunoObligationCoverage(checked, flow.id, occurrenceId, !!rendered),
         ...(rendered && { requestCount }),
       };
@@ -125,22 +120,6 @@ function buildBrunoProjection(plan: AcceptancePlan, suite: SuiteProjection) {
           },
     };
   });
-  function gate(tiers: readonly AcceptanceTier[], bail = false) {
-    const included = layout.filter(({ flow }) => tiers.includes(flow.tier));
-    const folders = tiers
-      .filter((tier) => included.some(({ flow }) => flow.tier === tier))
-      .map((tier) => brunoStages[tier].folder);
-    return {
-      flowCount: included.length,
-      requestCount: included.reduce(
-        (sum, { requestPaths }) => sum + requestPaths.length,
-        0,
-      ),
-      command: folders.length
-        ? brunoCommand(folders, { recursive: true, bail })
-        : null,
-    };
-  }
   const binding: BrunoToolBinding = {
     kind: 'BrunoToolBinding',
     schemaVersion: 1,
@@ -162,12 +141,7 @@ function buildBrunoProjection(plan: AcceptancePlan, suite: SuiteProjection) {
         'Use formal acceptance for idempotency, true concurrency, async polling, and full response-schema obligations. Prefixes stop after a failing request.',
         'Request counts cover plan-mapped requests. The collection can also contain auxiliary summary checks.',
       ],
-      gates: {
-        smoke: gate(['smoke'], true),
-        happy: gate(['happy']),
-        ruleCounterexamples: gate(['rule_counterexample']),
-        full: gate(acceptanceTiers),
-      },
+      gates: brunoGates(layout),
       flows,
     },
   };
@@ -226,13 +200,7 @@ export const brunoProjector: Projector<
 export interface BrunoPlanOutput {
   readonly suite: SuiteProjection;
   readonly result: ProjectionResult;
-  readonly projection: SuiteProjection;
-  readonly layout: {
-    readonly flow: SuiteFlow;
-    readonly folder: string;
-    readonly seq: number;
-    readonly requestPaths: string[];
-  }[];
+  readonly layout: BrunoFlowLayout[];
 }
 
 /** Both publication consumers use the same renderer and binding inventory. */
@@ -272,7 +240,7 @@ function renderBrunoPlanCore(
     },
     plan,
   );
-  return { suite, result, projection, layout };
+  return { suite, result, layout };
 }
 
 type BrunoPlanInput = {

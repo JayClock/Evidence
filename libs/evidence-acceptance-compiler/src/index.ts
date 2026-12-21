@@ -146,6 +146,16 @@ export {
   type ImplementationBatch,
 } from './implementationDependencies.js';
 export {
+  implementationDetailOccurrences,
+  implementationDomainReads,
+  implementationForbiddenFields,
+  implementationNegativeSource,
+  implementationRuleRefs,
+  implementationSeedOf,
+  indexImplementationDetails,
+  visitImplementationInputs,
+} from './implementationRelationships.js';
+export {
   buildImplementationContext,
   readImplementationContext,
   type ImplementationContext,

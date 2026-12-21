@@ -49,7 +49,15 @@ import {
   type ImplementationSlice,
 } from './implementationSliceSchema.js';
 import { openApiResponseDigests } from './openApiResponses.js';
-import { domainSeedResourceId } from './pathValues.js';
+import {
+  implementationDomainReads,
+  implementationForbiddenFields,
+  implementationNegativeSource,
+  implementationRuleRefs,
+  implementationSeedOf,
+  indexImplementationDetails,
+  visitImplementationInputs,
+} from './implementationRelationships.js';
 
 export interface ImplementationContextInput {
   model: DomainModelDocument;
@@ -103,19 +111,26 @@ function prerequisites(
   const owner = byRoute.get(step.route.id);
   const keys = new Set<string>();
   const usedSeeds = new Set<string>();
-  const pending = new Set<string>();
-  const resolveStep = (ref: string) =>
-    byOccurrence.get(ref) ??
-    dependencySteps.map((steps) => steps.get(ref)).find(Boolean);
-  function addInputs({
-    occurrenceId,
-    route,
-    dependencies,
-    ifMatchFrom,
-    navigation,
-    parameters,
-    asyncPoll,
-  }: AcceptancePlanStep) {
+  const resolveStep = (ref: string) => {
+    const own = byOccurrence.get(ref);
+    if (own) return own;
+    for (const steps of dependencySteps) {
+      const prior = steps.get(ref);
+      if (prior) return prior;
+    }
+    return undefined;
+  };
+  function addInputs(
+    {
+      occurrenceId,
+      route,
+      ifMatchFrom,
+      navigation,
+      parameters,
+      asyncPoll,
+    }: AcceptancePlanStep,
+    add: (ref: string) => void,
+  ) {
     // Preflight reads own their captures. A read addressed by a prior write
     // keeps its causal inputs even when it has a fixture fallback for replays.
     if (route.method === 'GET' && navigation.kind === 'entry') {
@@ -127,9 +142,7 @@ function prerequisites(
       )
         usedSeeds.add(occurrenceId);
     }
-    for (const ref of dependencies) pending.add(ref);
-    if (ifMatchFrom) pending.add(ifMatchFrom);
-    if (navigation.kind !== 'entry') pending.add(navigation.fromStepRef);
+    if (ifMatchFrom) add(ifMatchFrom);
     for (const bindings of [
       parameters,
       ...(asyncPoll?.results.map(({ parameters }) => parameters) ?? []),
@@ -139,21 +152,25 @@ function prerequisites(
         if (seed) usedSeeds.add(seed);
       }
   }
-  addInputs(step);
-  for (const ref of pending) {
-    // A domain preflight supersedes the fixture of the same name for step dependencies.
-    const prior = resolveStep(ref);
-    if (!prior) {
-      if (!seeds.has(ref))
-        throw new Error(`SLICE_DEPENDENCY: ${step.occurrenceId} -> ${ref}`);
-      usedSeeds.add(ref);
-      continue;
-    }
-    const key = byRoute.get(prior.route.id);
-    // Intermediate reads can carry state or navigation from a causal write.
-    if (key && key !== owner && prior.route.method !== 'GET') keys.add(key);
-    else addInputs(prior);
-  }
+  visitImplementationInputs(
+    [step],
+    (ref) => {
+      // A domain preflight supersedes the fixture of the same name for step dependencies.
+      const prior = resolveStep(ref);
+      if (!prior) {
+        if (!seeds.has(ref))
+          throw new Error(`SLICE_DEPENDENCY: ${step.occurrenceId} -> ${ref}`);
+        usedSeeds.add(ref);
+        return;
+      }
+      const key = byRoute.get(prior.route.id);
+      // Intermediate reads can carry state or navigation from a causal write.
+      if (!key || key === owner || prior.route.method === 'GET') return prior;
+      keys.add(key);
+      return undefined;
+    },
+    addInputs,
+  );
   // Fixture-to-fixture dependencies stay in the seed namespace even after a preflight.
   for (const ref of usedSeeds)
     for (const dependency of seeds.get(ref)!.dependsOn)
@@ -319,23 +336,15 @@ export function buildImplementationContext({
       derivation,
       counterexample,
     } = flow;
-    const source = derivation ?? counterexample;
-    const negativeOf = source && {
-      flowId: source.sourceFlowId,
-      occurrenceId: source.sourceStepRef,
-    };
+    const negativeOf = implementationNegativeSource(flow);
     const failure =
-      source &&
+      negativeOf &&
       steps.find(({ provenance }) => provenance.purpose === 'negative')!;
     const failureSlice = failure && byRoute.get(failure.route.id);
     const seeds = new Map(
       flow.domainSeeds.map((seed) => [
         seed.ref,
-        {
-          ...seed,
-          flowId,
-          instanceId: domainSeedResourceId(seed.ref, seed.values),
-        },
+        implementationSeedOf(seed, flowId),
       ]),
     );
     if (origin === 'authored') domainSeeds.push(...seeds.values());
@@ -346,6 +355,7 @@ export function buildImplementationContext({
     const byOccurrence = new Map(
       steps.map((step) => [step.occurrenceId, step]),
     );
+    const dependencySteps = dependsOnFlows.map((id) => stepsByFlow.get(id)!);
     const credentials = new Map<
       string,
       AcceptancePlanFlow['initialCredentials'][number]
@@ -403,7 +413,7 @@ export function buildImplementationContext({
         seeds,
         seedByCapture,
         byRoute,
-        dependsOnFlows.map((id) => stepsByFlow.get(id)!).filter(Boolean),
+        dependencySteps,
       );
       const calculations: ImplementationCase['calculations'] = [];
       if (origin === 'authored' && route.entityRef) {
@@ -473,11 +483,9 @@ export function buildImplementationContext({
         !authoredCases.has(implementationOccurrenceKey(negativeOf)) &&
         route.id !== 'api.root'
       ) {
-        const original = flows
-          .find(({ id }) => id === negativeOf.flowId)
-          ?.steps.find(
-            ({ occurrenceId }) => occurrenceId === negativeOf.occurrenceId,
-          );
+        const original = stepsByFlow
+          .get(negativeOf.flowId)
+          ?.get(negativeOf.occurrenceId);
         if (original?.route.id !== 'api.root')
           throw new Error(`SLICE_NEGATIVE_SOURCE: ${key}`);
       }
@@ -498,30 +506,7 @@ export function buildImplementationContext({
   const paths = modelSourcePaths(items);
   const query = semanticQueryOf(graph, plan.source);
   const ruleSemantics = new Map<string, SemanticMatch>();
-  const details = routes.filter(
-    ({ method, responseShape }) => method === 'GET' && responseShape === 'item',
-  );
-  const detailFor = (route: DeliveryRoute) => {
-    const candidates = details.filter(
-      (candidate) =>
-        candidate.path === candidate.itemPath &&
-        candidate.itemPath === route.itemPath &&
-        candidate.entityRef === route.entityRef &&
-        candidate.contextRef === route.contextRef &&
-        Object.entries(route.parameterEntityRefs).every(
-          ([name, entityRef]) =>
-            candidate.parameterEntityRefs[name] === entityRef,
-        ),
-    );
-    const activated = candidates.filter((candidate) =>
-      (candidate.activatedByStories ?? []).some((storyId) =>
-        (route.activatedByStories ?? []).includes(storyId),
-      ),
-    );
-    return (activated.length ? activated : candidates).sort((a, b) =>
-      compareText(a.id, b.id),
-    )[0];
-  };
+  const detailFor = indexImplementationDetails(routes);
   const operationOf = new Map(
     routes.map((route) => {
       const {
@@ -560,18 +545,7 @@ export function buildImplementationContext({
         exposure,
         breachBranch,
       } = route;
-      const ownFields = [
-        ...derived,
-        ...stamped,
-        ...serviceIds,
-        ...serviceValues,
-      ];
-      const forbidden = new Map(
-        ownFields.map(({ name, reason }) => [name, { name, reason }]),
-      );
-      if (!forbidden.has('id'))
-        forbidden.set('id', { name: 'id', reason: 'service-id' });
-      const forbiddenFields = [...forbidden.values()];
+      const forbiddenFields = implementationForbiddenFields(route);
       return [
         routeId,
         {
@@ -623,6 +597,7 @@ export function buildImplementationContext({
     [...hypermedia, ...affordances],
     ({ sourceRouteId }) => sourceRouteId,
   );
+  const sourceRoutes = new Map(routes.map((route) => [route.id, route]));
   const skipped = Map.groupBy(
     plan.data.skippedDerivations ?? [],
     ({ sourceFlowId, sourceStepRef }) =>
@@ -650,16 +625,12 @@ export function buildImplementationContext({
         canonicalReadRouteId ? [canonicalReadRouteId] : [],
       ),
     );
-    const visible = [
-      ...owned,
-      ...reads.map((id) => routes.find((route) => route.id === id)!),
-    ];
+    const visible = [...owned, ...reads.map((id) => sourceRoutes.get(id)!)];
     const visibleIds = new Set(visible.map(({ id }) => id));
     const entityRefs = unique(visible.map(({ entityRef }) => entityRef));
     const rules = unique([
       ...visible.flatMap((route) => [
-        ...route.rules.map(({ id }) => id),
-        ...Object.values(route.operation).flat(),
+        ...implementationRuleRefs(route),
         ...route.outputFields.flatMap(({ ruleRef }) =>
           ruleRef ? [ruleRef] : [],
         ),
@@ -780,16 +751,7 @@ export function buildImplementationContext({
     });
   });
 
-  const domainContexts = new Set(
-    contexts.filter(({ kind }) => kind === 'domain').map(({ id }) => id),
-  );
-  const seedEntities = new Set(domainSeeds.map(({ entityRef }) => entityRef));
-  const domainRoutes = [...operationOf.values()].filter(
-    ({ method, contextRef, entityRef, contract }) =>
-      method === 'GET' &&
-      (domainContexts.has(contextRef) ||
-        (contract.exposure === 'internal' && seedEntities.has(entityRef))),
-  );
+  const domainRoutes = implementationDomainReads(routes, contexts, domainSeeds);
   const stories = [
     ...model.stories,
     ...model.readStories,
@@ -829,6 +791,7 @@ export function buildImplementationContext({
     domainResources: {
       seeds: domainSeeds,
       reads: domainRoutes
+        .map(({ id }) => operationOf.get(id)!)
         .map(({ routeId, operationId, pointer, allowedRoles }) => ({
           routeId,
           operationId,

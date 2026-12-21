@@ -7,12 +7,14 @@ import {
   acceptancePlanDigest,
   buildAcceptancePlan,
   buildImplementationContext,
+  implementationDetailOccurrences,
   generateImplementationSliceSchema,
   implementationBatches,
   implementationOccurrenceKey,
   implementationPrefixObligations,
   implementationSemanticDigest,
   implementationSliceKey,
+  indexImplementationDetails,
   projectAcceptanceTests,
   projectCompiledExample,
   readImplementationContext,
@@ -95,6 +97,7 @@ const signingExamples = [
     pointer: '#/paths/~1commodity-orders/post',
     folder: '00-smoke/flow-002',
     requests: ['001-sign.bru'],
+    detailRequest: '002-discover.bru',
   },
   {
     target: quote,
@@ -111,6 +114,7 @@ const signingExamples = [
       '004-discover.bru',
       '005-sign.bru',
     ],
+    detailRequest: '006-discover.bru',
   },
 ] as const;
 const directForbidden =
@@ -548,6 +552,7 @@ it.each([
   'coverage',
   'negative inventory',
   'detail reads',
+  'quotation detail reads',
   'folder configuration',
   'swapped signing bindings',
   'swapped sign commands',
@@ -626,8 +631,15 @@ it.each([
         expect(bruno.negatives.length).toBeGreaterThan(0);
         bruno.negatives.pop();
         break;
-      case 'detail reads': {
-        const removed = directCase.detailReads.pop();
+      case 'detail reads':
+      case 'quotation detail reads': {
+        const target = corruption === 'detail reads' ? direct : quote;
+        const index = card.data.cases.findIndex(
+          (item) =>
+            implementationOccurrenceKey(item) ===
+            implementationOccurrenceKey(target),
+        );
+        const removed = bruno.cases[index]!.detailReads.pop();
         if (!removed)
           throw new Error('Expected a canonical detail read after signing');
         const [flowIndex, stepIndex] = removed;
@@ -931,6 +943,37 @@ it('preserves the protocol validation order when multiple request inputs are inv
   expect(runtime.instances()).toEqual([]);
 });
 
+it('matches the canonical detail address by entity and required parameter owners across contexts', () => {
+  const routes = input.delivery.routes;
+  const sign = routes.find(
+    ({ path, method }) =>
+      path === signingExamples[1].operationPath && method === 'POST',
+  )!;
+  const read = routes.find(
+    ({ operationId }) => operationId === 'readContractCommodityOrder',
+  )!;
+  expect(sign.contextRef).not.toBe(read.contextRef);
+  expect(sign.parameterEntityRefs).toHaveProperty('inquiryId');
+  expect(read.itemPath).toBe('/commodity-orders/{contractId}');
+  expect(indexImplementationDetails(routes)(sign)).toBe(read);
+  expect(
+    indexImplementationDetails([{ ...read, entityRef: sign.contextRef }])(sign),
+  ).toBeUndefined();
+  expect(
+    indexImplementationDetails([{ ...read, path: sign.path }])(sign),
+  ).toBeUndefined();
+  expect(
+    indexImplementationDetails([
+      {
+        ...read,
+        parameterEntityRefs: {
+          contractId: sign.parameterEntityRefs.inquiryId!,
+        },
+      },
+    ])(sign),
+  ).toBeUndefined();
+});
+
 it('traces the purchase field and both signing obligations through live and published cards to exact Bruno requests', () => {
   const first = readImplementationContext(context, direct);
   const second = readImplementationContext(context, quote);
@@ -1056,9 +1099,13 @@ it('traces the purchase field and both signing obligations through live and publ
     'manifest.json',
     `slices/${first.slice.data.sliceKey}.json`,
   ]);
-  expect(
-    first.slice.data.supportingReads.some(({ method }) => method === 'GET'),
-  ).toBe(true);
+  const canonicalDetail = first.slice.data.supportingReads.find(
+    ({ operationId }) => operationId === 'readContractCommodityOrder',
+  )!;
+  expect(canonicalDetail).toMatchObject({
+    method: 'GET',
+    path: '/commodity-orders/{contractId}',
+  });
   expect(first.slice.data.rules).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
@@ -1096,11 +1143,18 @@ it('traces the purchase field and both signing obligations through live and publ
       binding.occurrenceId === quote.occurrenceId,
   )!;
   for (const [index, example] of signingExamples.entries()) {
-    const { target, total, calculation, operationPath, folder, requests } =
-      example;
+    const {
+      target,
+      total,
+      calculation,
+      operationPath,
+      folder,
+      requests,
+      detailRequest,
+    } = example;
     const { occurrence } = readImplementationContext(context, target);
     const obligation = signingObligation(target);
-    const binding = [directBinding, quoteBinding][index]!.binding;
+    const { binding, detailReads } = [directBinding, quoteBinding][index]!;
     expect(occurrence).toMatchObject({
       ...target,
       step: {
@@ -1150,6 +1204,38 @@ it('traces the purchase field and both signing obligations through live and publ
     expect(binding.unsupportedObligationIds).not.toContain(
       obligation.obligationId,
     );
+    const detailOccurrenceId = `${target.flowId}#bill#discover`;
+    const detailFile = `${folder}/${detailRequest}`;
+    expect(detailReads).toMatchObject([
+      {
+        flowId: target.flowId,
+        occurrenceId: detailOccurrenceId,
+        routeId: canonicalDetail.routeId,
+        method: 'GET',
+        path: canonicalDetail.path,
+        entry: {
+          status: 'available',
+          file: detailFile,
+          prefixFiles: [...paths, detailFile],
+        },
+      },
+    ]);
+    const detailStep = plan.data.flows
+      .find(({ id }) => id === target.flowId)!
+      .steps.find(({ occurrenceId }) => occurrenceId === detailOccurrenceId)!;
+    expect(detailStep.navigation).toEqual({
+      kind: 'follow-location',
+      fromStepRef: target.occurrenceId,
+    });
+    expect(
+      Object.hasOwn(
+        occurrence!.step.captures,
+        detailStep.parameters.contractId!,
+      ),
+    ).toBe(true);
+    expect(artifacts.brunoFiles[detailFile]).toContain(
+      `name: ${detailOccurrenceId}\n`,
+    );
     expect(artifacts.brunoFiles[paths.at(-1)!]).toContain(
       `name: ${target.occurrenceId}\n`,
     );
@@ -1163,6 +1249,7 @@ it('traces the purchase field and both signing obligations through live and publ
     ).toMatchObject({
       path: operationPath,
       pointer: example.pointer,
+      canonicalReadRouteId: canonicalDetail.routeId,
       contract: {
         forbiddenFields: expect.arrayContaining([
           { name: totalField, reason: 'derived' },
@@ -1919,6 +2006,99 @@ it('carries a concrete house fixture through the preflight read into the brief',
   expect(brief.dependsOn).toEqual([]);
 });
 
+it('publishes the source-defined chapter POST without an authored operation or fabricated obligation', async () => {
+  const fixture = await loadExample('column-subscription');
+  const chapterRef = '1cf8db91-ce91-5b3e-9972-f491fb8b9e31';
+  const model = {
+    ...fixture.document,
+    domainStories: [],
+    journeys: fixture.document.journeys.filter(
+      ({ id }) => id !== 'journey-subscribe-third-party',
+    ),
+    readStories: fixture.document.readStories.filter(
+      ({ prerequisites }) =>
+        !prerequisites?.some(
+          ({ storyId }) => storyId === 'journey-subscribe-third-party',
+        ),
+    ),
+  };
+  const { delivery, plan } = compileEditedModel(
+    model,
+    fixture.projection.execution,
+    fixture.deliveryPolicy,
+  );
+  const routeId = `route.create.${chapterRef}`;
+  const chapter = buildDeliveryRoutes(model).find(({ id }) => id === routeId)!;
+  expect(chapter).toMatchObject({
+    method: 'POST',
+    purpose: 'create',
+    domainWrite: { requiresIfMatch: true },
+  });
+  expect(delivery.routes.some(({ id }) => id === routeId)).toBe(false);
+  expect(
+    plan.data.flows
+      .flatMap(({ steps }) => steps)
+      .some(({ route }) => route.id === routeId),
+  ).toBe(false);
+  const chapterApi = buildDeliveryContract(model, [chapter]);
+  const snapshot = {
+    ...delivery,
+    routes: [...delivery.routes, chapter],
+    openapi: {
+      ...delivery.openapi,
+      paths: {
+        ...delivery.openapi.paths,
+        [chapter.path]: {
+          ...delivery.openapi.paths[chapter.path],
+          post: chapterApi.paths[chapter.path]!.post,
+        },
+      },
+      components: {
+        ...delivery.openapi.components,
+        schemas: {
+          ...chapterApi.components.schemas,
+          ...delivery.openapi.components.schemas,
+        },
+      },
+    },
+  };
+  const request = { model, delivery: snapshot, plan };
+  const live = buildImplementationContext(request);
+  const target = { operationId: chapter.operationId };
+  const { slice } = readImplementationContext(live, target);
+  expect(slice.data).toMatchObject({
+    cases: [],
+    derivedPrefixes: [],
+    operations: [
+      {
+        method: 'POST',
+        routeId,
+        status: 'unexercised',
+        pointer: expect.stringMatching(/\/post$/),
+        activatedByStories: [],
+      },
+    ],
+    coverage: {
+      status: 'unexercised',
+      unexercisedRouteIds: [routeId],
+      reason: expect.any(String),
+    },
+  });
+  expect(slice.data).not.toHaveProperty('firstCase');
+  const output = projectImplementationArtifacts(request);
+  const reader = memoryReader(output);
+  const card = readPublishedImplementation(reader, target);
+  expect(card.data).toEqual(slice.data);
+  expect(card.bindings.bruno).toMatchObject({
+    cases: [],
+    noEntryReason: expect.any(String),
+  });
+  expect(card.bindings.bruno).not.toHaveProperty('firstEntry');
+  expect(verifyImplementationArtifacts(request, reader).data.findings).toEqual(
+    [],
+  );
+}, 15_000);
+
 it('enumerates independent reads, seed-based domain stories and optional non-POST writes', async () => {
   const fixture = await loadExample('column-subscription');
   const model = fixture.document;
@@ -2028,6 +2208,50 @@ it('enumerates independent reads, seed-based domain stories and optional non-POS
       occurrenceId: 'column-lifecycle#verify-chapter',
     }),
   );
+  const chapterRouteId = chapterDetails.binding.routeId;
+  const chapterFlow = plan.data.flows.find(
+    ({ id }) => id === 'column-lifecycle',
+  )!;
+  const chapterIndex = chapterFlow.steps.findIndex(
+    ({ occurrenceId }) => occurrenceId === 'column-lifecycle#chapter',
+  );
+  const chapterWrite = chapterFlow.steps[chapterIndex]!;
+  const detail = chapterFlow.steps.find(
+    ({ occurrenceId }) => occurrenceId === 'column-lifecycle#verify-chapter',
+  )!;
+  const detailRoute = chapterSlice.data.operations.find(
+    ({ routeId }) => routeId === chapterRouteId,
+  )!;
+  const overwrite = {
+    ...detail,
+    occurrenceId: 'overwritten-capture',
+    captures: chapterWrite.captures,
+  };
+  expect([
+    ...implementationDetailOccurrences(
+      [chapterWrite, overwrite, detail],
+      0,
+      detailRoute,
+    ),
+  ]).toEqual(['overwritten-capture']);
+  const [parentParameter] = Object.entries(
+    detail.route.parameterEntityRefs,
+  ).find(([, owner]) => owner !== chapterWrite.route.entityRef)!;
+  const otherParent = {
+    ...detail,
+    occurrenceId: 'different-parent',
+    parameters: {
+      ...detail.parameters,
+      [parentParameter]: 'other-parent-capture',
+    },
+  };
+  expect([
+    ...implementationDetailOccurrences(
+      [chapterWrite, otherParent, detail],
+      0,
+      detailRoute,
+    ),
+  ]).toEqual([detail.occurrenceId]);
   expect(Buffer.byteLength(output.files['manifest.json']!)).toBeLessThan(
     2_250_000,
   );
@@ -2551,6 +2775,44 @@ it('tracks a request-only OpenAPI change without changing unrelated operational 
   expect(impact).toMatchObject({
     status: 'comparable',
     direct: [{ sliceKey: ordinary.data.sliceKey, reason: 'semantic-change' }],
+  });
+});
+
+it('walks both published dependency graphs without chaining edges across revisions', () => {
+  const before = structuredClone(artifacts.manifest);
+  const upstream = before.data.slices[0]!;
+  const oldDirect = before.data.slices[1]!;
+  const oldTransitive = before.data.slices[2]!;
+  const newDirect = before.data.slices[3]!;
+  const unrelated = before.data.slices[4]!;
+  before.data.slices = [
+    upstream,
+    oldDirect,
+    oldTransitive,
+    newDirect,
+    unrelated,
+  ];
+  upstream.dependsOn = [];
+  oldDirect.dependsOn = [upstream.sliceKey];
+  oldTransitive.dependsOn = [oldDirect.sliceKey];
+  newDirect.dependsOn = [];
+  unrelated.dependsOn = [];
+
+  const after = structuredClone(before);
+  after.data.slices[0]!.semanticDigest = unrelated.semanticDigest;
+  after.data.slices[1]!.dependsOn = [];
+  after.data.slices[3]!.dependsOn = [upstream.sliceKey];
+  after.data.slices[4]!.dependsOn = [oldDirect.sliceKey];
+  const expected = [
+    oldDirect.sliceKey,
+    oldTransitive.sliceKey,
+    newDirect.sliceKey,
+  ].sort();
+  expect(compareImplementationImpact(before, after)).toMatchObject({
+    status: 'comparable',
+    direct: [{ sliceKey: upstream.sliceKey, reason: 'semantic-change' }],
+    dependents: expected,
+    regressionCandidates: [upstream.sliceKey, ...expected].sort(),
   });
 });
 

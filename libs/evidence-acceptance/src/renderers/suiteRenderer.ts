@@ -148,7 +148,7 @@ function assemblePlanFiles(
   indexContext: BrunoIndexContext | undefined,
   expectedSource?: AcceptancePlanSource,
 ): Record<string, string> {
-  const { suite, projection, result, layout } = renderBrunoPlan(
+  const { suite, result, layout } = renderBrunoPlan(
     input,
     indexContext?.delivery,
     expectedSource,
@@ -156,7 +156,13 @@ function assemblePlanFiles(
   const brunoFiles = result.data.files;
   return {
     ...brunoFiles,
-    ...renderLegacyIndex(projection, indexContext, brunoFiles, layout),
+    ...renderLegacyIndex(
+      suite,
+      indexContext,
+      brunoFiles,
+      layout,
+      result.data.binding.data.gates,
+    ),
     [suiteManifest]: `${manifestJson(canonicalNativeSuite(suite))}\n`,
   };
 }

@@ -6,12 +6,13 @@ import {
 } from '@evidence/acceptance-compiler';
 import { brunoProjectionOf } from './bruno/brunoProjection.js';
 import { brunoStages, layoutBrunoFlows } from './bruno/brunoRenderer.js';
-import { indexPaths } from './bruno/contractIndexProtocol.js';
+import { indexPaths } from '../implementationGuidance.js';
 
 const manifest = z.object({
   slices: z.array(
     z.object({
       sliceKey: z.string().regex(/^[^/\\]+$/),
+      routeId: z.string(),
       file: z.string(),
       method: z.string(),
       path: z.string(),
@@ -45,22 +46,24 @@ export function assertAcceptanceDelivery(
     }
   }
 
-  const { suite } = readCompiledAcceptancePlan(compiled);
+  const { plan, suite } = readCompiledAcceptancePlan(compiled);
   const projection = brunoProjectionOf(suite);
-  const routeKeys = new Set(routes.map(operation));
-  const expectedSlices = new Set(
-    routes.filter(({ domainWrite }) => domainWrite).map(operation),
+  const runnableFlows = new Set(projection.flows.map(({ id }) => id));
+  const routeIds = new Set(routes.map(({ id }) => id));
+  const expectedSlices = new Map(
+    routes
+      .filter(({ domainWrite }) => domainWrite)
+      .map((route) => [operation(route), route.id]),
   );
-  for (const flow of projection.flows) {
-    if (flow.origin !== 'authored') continue;
-    for (const step of flow.steps) {
-      const key = operation(step.route);
+  for (const flow of plan.data.flows) {
+    if (flow.origin !== 'authored' || !runnableFlows.has(flow.id)) continue;
+    for (const { occurrenceId, expectedAllow, route } of flow.steps) {
       if (
-        !step.expectedAllow &&
-        (step.route.method !== 'GET' ||
-          (step.ref.startsWith(`${flow.id}#`) && routeKeys.has(key)))
+        !expectedAllow &&
+        (route.method !== 'GET' ||
+          (occurrenceId.startsWith(`${flow.id}#`) && routeIds.has(route.id)))
       )
-        expectedSlices.add(key);
+        expectedSlices.set(operation(route), route.id);
     }
   }
   for (const { tier } of projection.stages)
@@ -75,17 +78,19 @@ export function assertAcceptanceDelivery(
   if (!index.success) return invalid(indexFile);
   const cards = new Set<string>();
   for (const slice of index.data.slices) {
-    const { sliceKey, file } = slice;
+    const { sliceKey, routeId, file } = slice;
     const relative = `index/slices/${sliceKey}.json`;
+    const key = operation(slice);
     if (
       file !== `${indexPaths.acceptanceDir}/${relative}` ||
       cards.has(relative) ||
-      !expectedSlices.delete(operation(slice))
+      expectedSlices.get(key) !== routeId
     )
       invalid(indexFile);
     const parsed = card.safeParse(json(relative));
     if (!parsed.success || parsed.data.sliceKey !== sliceKey) invalid(relative);
     cards.add(relative);
+    expectedSlices.delete(key);
   }
   if (expectedSlices.size) invalid(indexFile);
   for (const file in files)

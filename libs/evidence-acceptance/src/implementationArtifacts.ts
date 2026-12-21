@@ -6,6 +6,7 @@ import {
   buildVerificationPlan,
   verificationPlanDigest,
   type ValidationReport,
+  implementationDetailOccurrences,
   implementationOccurrenceKey,
   readVersionedContract,
   validateAcceptancePlan,
@@ -59,10 +60,7 @@ import {
 } from './renderers/bruno/packedBrunoBindings.js';
 import { brunoInitialRequestRef } from './renderers/bruno/brunoProjection.js';
 import { brunoRequestPath } from './renderers/bruno/brunoRenderer.js';
-import {
-  protocolContract,
-  triageCatalog,
-} from './renderers/bruno/contractIndexProtocol.js';
+import { protocolContract, triageCatalog } from './implementationGuidance.js';
 
 import {
   protocolSchema,
@@ -429,24 +427,7 @@ export function assembleImplementationArtifacts(
     ? validateBrunoToolBinding(bruno.binding, plan, input.delivery)
     : bruno.binding;
   const { flows: toolFlows, ...brunoMetadata } = binding.data;
-  type CaseBinding = {
-    flow: PackedBrunoFlow;
-    step: PackedBrunoFlow['steps'][number];
-    stepIndex: number;
-    order: number;
-  };
-  const caseBindings = new Map<string, CaseBinding>();
-  const negativeBindings: CaseBinding[] = [];
-  for (const flow of toolFlows)
-    for (const [stepIndex, step] of flow.steps.entries()) {
-      const key = implementationOccurrenceKey({
-        flowId: flow.flowId,
-        occurrenceId: step.occurrenceId,
-      });
-      const item = { flow, step, stepIndex, order: caseBindings.size };
-      caseBindings.set(key, item);
-      if (step.negativeOf) negativeBindings.push(item);
-    }
+  const evidence = indexBrunoEvidence(plan, context, toolFlows);
   const byteDigests = brunoByteDigests(bruno.files);
   const { cwd, cwdBase, requestFileBase, environment } = brunoMetadata;
   const files: Record<string, string> = {};
@@ -458,73 +439,24 @@ export function assembleImplementationArtifacts(
     files[file] = bytes;
     return { file, byteDigest: implementationByteDigest(bytes) };
   };
-  const caseByOccurrence = new Map<
-    string,
-    ImplementationSlice['data']['cases'][number]
-  >();
   const cards = new Map(
     context.slices.map((slice) => [slice.data.sliceKey, slice]),
   );
-  for (const { data } of context.slices)
-    for (const item of data.cases) {
-      const key = implementationOccurrenceKey(item);
-      caseByOccurrence.set(key, item);
-    }
-  const bindingFor = (instance: ImplementationOccurrence) => {
-    const key = implementationOccurrenceKey(instance);
-    const binding = caseBindings.get(key);
-    if (!binding) throw new Error(`PUBLISHED_SLICE_BINDING: ${key}`);
+  const bindingFor = ({ flowId, occurrenceId }: ImplementationOccurrence) => {
+    const binding = evidence.byFlow.get(flowId)?.steps.get(occurrenceId);
+    if (!binding)
+      throw new Error(
+        `PUBLISHED_SLICE_BINDING: ${implementationOccurrenceKey({ flowId, occurrenceId })}`,
+      );
     return binding;
   };
   const slices = context.slices.map((slice) => {
     const { data } = slice;
-    const targets = new Set(data.operations.map(({ routeId }) => routeId));
-    const relatedNegatives = negativeBindings.filter(
-      ({ step: { negativeOf } }) =>
-        targets.has(
-          caseByOccurrence.get(implementationOccurrenceKey(negativeOf!))?.step
-            .route.id ?? '',
-        ),
-    );
-    const entries = data.cases.map((item) => {
-      const binding = bindingFor(item);
-      const { flow, stepIndex } = binding;
-      const detail = data.operations.find(
-        ({ routeId }) => routeId === item.step.route.id,
-      )?.canonicalReadRouteId;
-      const itemParameters = item.step.parameters;
-      const itemCaptures = new Set(Object.keys(item.step.captures));
-      const detailParameterNames = Object.entries(
-        data.operations.find(({ routeId }) => routeId === item.step.route.id)
-          ?.contract.parameterEntityRefs ?? {},
-      )
-        .filter(([, entityRef]) => entityRef === item.step.route.entityRef)
-        .map(([parameter]) => parameter);
-      return {
-        binding,
-        detailReads: detail
-          ? flow.steps
-              .slice(stepIndex + 1)
-              .flatMap(({ routeId, occurrenceId }) => {
-                if (routeId !== detail) return [];
-                const occurrence = { flowId: flow.flowId, occurrenceId };
-                const detailCase = caseByOccurrence.get(
-                  implementationOccurrenceKey(occurrence),
-                );
-                return detailCase &&
-                  detailParameterNames.every((parameter) => {
-                    const value = detailCase.step.parameters[parameter];
-                    return (
-                      itemCaptures.has(value ?? '') ||
-                      value === itemParameters[parameter]
-                    );
-                  })
-                  ? [bindingFor(occurrence)]
-                  : [];
-              })
-          : [],
-      };
-    });
+    const relatedNegatives = evidence.negatives.get(data.sliceKey) ?? [];
+    const entries = data.cases.map((item) => ({
+      binding: bindingFor(item),
+      detailReads: detailReadBindings(data, item, evidence),
+    }));
     const first = entries.find(
       ({ binding: { flow, step } }) =>
         flow.entry.status === 'available' && !step.negativeOf,
@@ -539,7 +471,9 @@ export function assembleImplementationArtifacts(
     const flows: PackedBrunoFlow[] = [];
     const prefixCommands: ImplementationBrunoCard['prefixCommands'] = {};
     for (const [flow, bindings] of Map.groupBy(
-      [...selected].sort((a, b) => a.order - b.order),
+      [...selected].sort(
+        (a, b) => a.flowOrder - b.flowOrder || a.index - b.index,
+      ),
       ({ flow }) => flow,
     )) {
       const { flowId, entry } = flow;
@@ -948,17 +882,6 @@ function sharedImplementationEvidence(
         data: {
           cases: triageCatalog.cases.map((item) => ({
             ...item,
-            fix:
-              {
-                'pre-request-missing-target':
-                  'Check the source operation’s navigation and response identity, then run the full ordered prefix from the card.',
-                'auth-after-validation':
-                  'Follow the protocol’s pipeline order. Authorize the caller role before schema validation.',
-                'forbidden-field-accepted':
-                  'Reject the operation’s forbiddenFields with HTTP 422, code input.forbiddenField and a JSON Pointer in errors[0].pointer.',
-                'zero-requests-executed':
-                  'Run the gate command from the manifest or an available prefix from the affected slice, from the project root.',
-              }[item.id as string] ?? item.fix,
             retest:
               'Resolve the obligation ID in the manifest and use its occurrence on the card. Select the matching Bruno prefix or formal acceptance.',
           })),
@@ -970,21 +893,25 @@ function sharedImplementationEvidence(
   };
 }
 
+type CaseBinding = {
+  flow: PackedBrunoFlow;
+  flowOrder: number;
+  step: PackedBrunoFlow['steps'][number];
+  index: number;
+};
+
 type BrunoEvidenceIndex = {
   byFlow: Map<
     string,
     {
       flow: PackedBrunoFlow;
       order: number;
-      steps: Map<
-        string,
-        { step: PackedBrunoFlow['steps'][number]; index: number }
-      >;
+      steps: Map<string, CaseBinding>;
       planSteps: AcceptancePlan['data']['flows'][number]['steps'];
     }
   >;
   caseOwners: Map<string, string>;
-  negatives: Map<string, string[]>;
+  negatives: Map<string, CaseBinding[]>;
 };
 
 function indexBrunoEvidence(
@@ -997,11 +924,14 @@ function indexBrunoEvidence(
     for (const item of data.cases)
       caseOwners.set(implementationOccurrenceKey(item), data.sliceKey);
 
-  const negatives = new Map<string, string[]>();
+  const negatives: BrunoEvidenceIndex['negatives'] = new Map();
   const byFlow: BrunoEvidenceIndex['byFlow'] = new Map();
   for (const [order, flow] of flows.entries()) {
     const steps = new Map(
-      flow.steps.map((step, index) => [step.occurrenceId, { step, index }]),
+      flow.steps.map((step, index) => [
+        step.occurrenceId,
+        { flow, flowOrder: order, step, index },
+      ]),
     );
     byFlow.set(flow.flowId, {
       flow,
@@ -1013,14 +943,37 @@ function indexBrunoEvidence(
       if (!negativeOf) continue;
       const sliceKey = caseOwners.get(implementationOccurrenceKey(negativeOf));
       if (sliceKey === undefined) continue;
-      const keys = negatives.get(sliceKey) ?? [];
-      keys.push(
-        implementationOccurrenceKey({ flowId: flow.flowId, occurrenceId }),
-      );
-      negatives.set(sliceKey, keys);
+      const bindings = negatives.get(sliceKey) ?? [];
+      bindings.push(steps.get(occurrenceId)!);
+      negatives.set(sliceKey, bindings);
     }
   }
   return { byFlow, caseOwners, negatives };
+}
+
+function detailReadBindings(
+  data: ImplementationSlice['data'],
+  { flowId, occurrenceId, step }: ImplementationSlice['data']['cases'][number],
+  { byFlow, caseOwners }: BrunoEvidenceIndex,
+) {
+  const { planSteps, steps } = byFlow.get(flowId)!;
+  const operation = data.operations.find(
+    ({ routeId }) => routeId === step.route.id,
+  );
+  const reads: CaseBinding[] = [];
+  for (const readId of implementationDetailOccurrences(
+    planSteps,
+    steps.get(occurrenceId)!.index,
+    operation,
+  )) {
+    if (
+      caseOwners.has(
+        implementationOccurrenceKey({ flowId, occurrenceId: readId }),
+      )
+    )
+      reads.push(steps.get(readId)!);
+  }
+  return reads;
 }
 
 /** Check each published binding against source occurrences and the registered Bruno mapping. */
@@ -1028,8 +981,9 @@ function checkBrunoCardEvidence(
   card: ImplementationBrunoCard,
   { data }: ImplementationSlice,
   metadata: Omit<ProjectionResult['data']['binding']['data'], 'flows'>,
-  { byFlow, caseOwners, negatives }: BrunoEvidenceIndex,
+  evidence: BrunoEvidenceIndex,
 ) {
+  const { byFlow, negatives } = evidence;
   const { cwd, cwdBase, requestFileBase, environment } = metadata;
   const invalid = (reason: string) =>
     new Error(`IMPLEMENTATION_ASSET_IDENTITY: ${reason}`);
@@ -1089,59 +1043,27 @@ function checkBrunoCardEvidence(
     }
   }
 
-  const keyOf = (ref: PackedBrunoRef) => {
-    const { flow, step } = packedBrunoStep(card.flows, ref);
-    return implementationOccurrenceKey({
+  const keyOfBinding = ({ flow, step }: Pick<CaseBinding, 'flow' | 'step'>) =>
+    implementationOccurrenceKey({
       flowId: flow.flowId,
       occurrenceId: step.occurrenceId,
     });
-  };
+  const keyOf = (ref: PackedBrunoRef) =>
+    keyOfBinding(packedBrunoStep(card.flows, ref));
   if (
     !equalJsonData(
       card.negatives.map(keyOf),
-      negatives.get(data.sliceKey) ?? [],
+      (negatives.get(data.sliceKey) ?? []).map(keyOfBinding),
     )
   )
     throw invalid('Bruno negative inventory differs');
 
-  for (const [index, { flowId, occurrenceId, step }] of data.cases.entries()) {
+  for (const [index, item] of data.cases.entries()) {
     const { detailReads } = card.cases[index]!;
-    const operation = data.operations.find(
-      ({ routeId }) => routeId === step.route.id,
-    );
-    const detailRoute = operation?.canonicalReadRouteId;
-    const expectedReads: string[] = [];
-    if (detailRoute) {
-      const { planSteps, steps } = byFlow.get(flowId)!;
-      const start = steps.get(occurrenceId)!.index + 1;
-      const parameters = Object.entries(
-        operation.contract.parameterEntityRefs ?? {},
-      )
-        .filter(([, entityRef]) => entityRef === step.route.entityRef)
-        .map(([parameter]) => parameter);
-      for (let position = start; position < planSteps.length; position++) {
-        const candidate = planSteps[position]!;
-        if (candidate.route.id !== detailRoute) continue;
-        const key = implementationOccurrenceKey({
-          flowId,
-          occurrenceId: candidate.occurrenceId,
-        });
-        if (!caseOwners.has(key)) continue;
-        if (
-          parameters.every((name) => {
-            const value = candidate.parameters[name];
-            return (
-              (value !== undefined && Object.hasOwn(step.captures, value)) ||
-              value === step.parameters[name]
-            );
-          })
-        )
-          expectedReads.push(key);
-      }
-    }
-    if (!equalJsonData(detailReads.map(keyOf), expectedReads))
+    const expected = detailReadBindings(data, item, evidence).map(keyOfBinding);
+    if (!equalJsonData(detailReads.map(keyOf), expected))
       throw invalid(
-        `Bruno detail reads differ for ${implementationOccurrenceKey({ flowId, occurrenceId })}`,
+        `Bruno detail reads differ for ${implementationOccurrenceKey(item)}`,
       );
   }
 }
