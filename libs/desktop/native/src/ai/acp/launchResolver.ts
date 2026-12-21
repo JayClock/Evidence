@@ -5,8 +5,8 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import type { AcpLaunchSpec } from '@evidence/agent';
 import type { AcpRegistryRuntime } from '@evidence/desktop-contracts/aiConfig';
+import { isInternalEnv } from '@evidence/desktop-contracts/aiConfigSchema';
 import {
-  isInternalEnv,
   isProviderEnv,
   registryTarget,
   type AgentSettings,

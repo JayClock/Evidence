@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type Ref } from 'react';
+import { useId, useRef } from 'react';
+import type { UseFormReturn } from 'react-hook-form';
 import {
   Alert,
   AlertTitle,
@@ -10,39 +11,63 @@ import {
 import {
   CUSTOM_AGENT_ID,
   isAcpAgentReady,
-  type AcpAgentProfile,
   type SelectAgentRequest,
 } from '@evidence/desktop-contracts/aiConfig';
 import { connectionTestFeedback } from './aiSettingsCopy';
 import { AcpRegistryCatalog } from './AcpRegistryCatalog';
 import type { AiSettingsTabProps } from './SettingsModal';
+import {
+  externalSettingsDefaults,
+  type ExternalSettingsProfile,
+  type ExternalSettingsValues,
+} from './settingsForms';
 
-export const ExternalAcpSettings = ({
+export function ExternalAcpSettings({
   api,
   status,
   onStatus,
   run,
   pending,
+  busy,
   formId,
-  onCanApplyChange,
-}: AiSettingsTabProps) => {
+  form,
+  customOpen,
+  setCustomOpen,
+}: AiSettingsTabProps & {
+  busy: boolean;
+  formId: string;
+  form: UseFormReturn<ExternalSettingsValues, unknown, ExternalSettingsProfile>;
+  customOpen: boolean;
+  setCustomOpen: (open: boolean) => void;
+}) {
+  const id = useId();
   const custom = status?.agents.find(({ id }) => id === CUSTOM_AGENT_ID);
   const customDetails = useRef<HTMLDetailsElement>(null);
   const customCommand = useRef<HTMLInputElement>(null);
-  const busy = pending !== null;
+  const command = form.register('command');
+  const { errors } = form.formState;
   const test = (request: SelectAgentRequest) =>
-    void run(`test-${request.agentId}`, async () =>
+    run(`test-${request.agentId}`, async () =>
       connectionTestFeedback(await api.testAgentHandshake(request)),
     );
-  const select = (request: SelectAgentRequest, onApplied?: () => void) =>
-    void run(
-      request.profile ? 'apply' : `select-${request.agentId}`,
-      async () => {
-        onStatus(await api.selectAgent(request));
-        onApplied?.();
-        return { tone: 'success', title: '已启用本地 CLI 助手。' };
-      },
-    );
+  const select = (request: SelectAgentRequest) =>
+    run(request.profile ? null : `select-${request.agentId}`, async () => {
+      const saved = await api.selectAgent(request);
+      if (request.profile) {
+        form.reset(
+          externalSettingsDefaults(
+            saved.agents.find(({ id }) => id === CUSTOM_AGENT_ID),
+          ),
+        );
+      }
+      onStatus(saved);
+      return { tone: 'success', title: '已启用本地 CLI 助手。' };
+    });
+  const submit = (action: (request: SelectAgentRequest) => Promise<void>) =>
+    form.handleSubmit(async (profile) => {
+      if (customOpen && !busy)
+        await action({ agentId: CUSTOM_AGENT_ID, profile });
+    });
   return (
     <div className="flex flex-col gap-3 px-1 py-1">
       <AcpRegistryCatalog
@@ -51,199 +76,143 @@ export const ExternalAcpSettings = ({
         onStatus={onStatus}
         pending={pending}
         run={run}
+        disabled={busy}
         onTest={test}
         onSelect={select}
         onConfigure={() => {
+          setCustomOpen(true);
           if (customDetails.current) customDetails.current.open = true;
           customCommand.current?.focus();
         }}
       />
       {custom ? (
-        <CustomAcpFields
-          profile={custom}
-          detailsRef={customDetails}
-          commandRef={customCommand}
-          busy={busy}
-          testing={pending === `test-${CUSTOM_AGENT_ID}`}
-          formId={formId}
-          onCanApplyChange={onCanApplyChange}
-          onTest={test}
-          onSelect={select}
-        />
+        <details
+          ref={customDetails}
+          className="rounded-md border border-border p-3"
+          open={customOpen}
+          onToggle={(event) => setCustomOpen(event.currentTarget.open)}
+        >
+          <summary className="cursor-pointer text-sm font-medium">
+            自定义 CLI 命令
+            {custom.command
+              ? ` · ${isAcpAgentReady(custom) ? '已检测到' : '未检测到'}`
+              : ''}
+          </summary>
+          <form
+            id={formId}
+            method="post"
+            noValidate
+            className="mt-3 flex flex-col gap-2"
+            onSubmit={submit(select)}
+          >
+            <Label htmlFor={`${id}-name`}>显示名称</Label>
+            <Input
+              id={`${id}-name`}
+              disabled={busy}
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? `${id}-name-error` : undefined}
+              {...form.register('name')}
+            />
+            {errors.name && (
+              <p id={`${id}-name-error`} className="text-xs text-destructive">
+                请输入有效的显示名称。
+              </p>
+            )}
+            <Label htmlFor={`${id}-command`}>可执行命令或绝对路径</Label>
+            <Input
+              id={`${id}-command`}
+              aria-describedby={
+                [
+                  custom.launchHint && `${id}-command-hint`,
+                  errors.command && `${id}-command-error`,
+                ]
+                  .filter(Boolean)
+                  .join(' ') || undefined
+              }
+              aria-invalid={errors.command ? true : undefined}
+              disabled={busy}
+              spellCheck={false}
+              {...command}
+              ref={(element) => {
+                customCommand.current = element;
+                command.ref(element);
+              }}
+            />
+            {custom.launchHint && (
+              <p
+                id={`${id}-command-hint`}
+                className="text-xs text-muted-foreground"
+              >
+                {custom.launchHint}
+              </p>
+            )}
+            {errors.command && (
+              <p
+                id={`${id}-command-error`}
+                className="text-xs text-destructive"
+              >
+                请输入有效的可执行命令或绝对路径。
+              </p>
+            )}
+            <Label htmlFor={`${id}-args`}>启动参数（每行一个）</Label>
+            <Textarea
+              id={`${id}-args`}
+              disabled={busy}
+              rows={2}
+              spellCheck={false}
+              aria-invalid={errors.args ? true : undefined}
+              aria-describedby={errors.args ? `${id}-args-error` : undefined}
+              {...form.register('args')}
+            />
+            {errors.args && (
+              <p id={`${id}-args-error`} className="text-xs text-destructive">
+                请输入有效的启动参数。
+              </p>
+            )}
+            <Label htmlFor={`${id}-env`}>环境变量（每行 NAME=value）</Label>
+            <Textarea
+              id={`${id}-env`}
+              disabled={busy}
+              rows={2}
+              aria-invalid={errors.env ? true : undefined}
+              aria-describedby={errors.env ? `${id}-env-error` : undefined}
+              spellCheck={false}
+              autoComplete="off"
+              placeholder={
+                custom.envNames?.length
+                  ? `留空保留 ${custom.envNames.join('、')}`
+                  : undefined
+              }
+              {...form.register('env')}
+            />
+            <label className="flex min-h-6 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                disabled={busy}
+                {...form.register('supportsMcpPassthrough')}
+              />{' '}
+              接入 Evidence 画布工具
+            </label>
+            {errors.env && (
+              <Alert variant="destructive" id={`${id}-env-error`}>
+                <AlertTitle>{errors.env.message}</AlertTitle>
+              </Alert>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || !customOpen}
+                loading={pending === `test-${CUSTOM_AGENT_ID}`}
+                aria-label="测试连接 · 自定义命令"
+                onClick={submit(test)}
+              >
+                测试连接
+              </Button>
+            </div>
+          </form>
+        </details>
       ) : null}
     </div>
   );
-};
-
-const CustomAcpFields = ({
-  profile,
-  detailsRef,
-  commandRef,
-  busy,
-  testing,
-  formId,
-  onCanApplyChange,
-  onTest,
-  onSelect,
-}: {
-  profile: AcpAgentProfile;
-  detailsRef: Ref<HTMLDetailsElement>;
-  commandRef: Ref<HTMLInputElement>;
-  busy: boolean;
-  testing: boolean;
-  formId: string;
-  onCanApplyChange: AiSettingsTabProps['onCanApplyChange'];
-  onTest: (request: SelectAgentRequest) => void;
-  onSelect: (request: SelectAgentRequest, onApplied: () => void) => void;
-}) => {
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState(profile.name);
-  const [command, setCommand] = useState(profile.command ?? '');
-  const [args, setArgs] = useState(profile.args?.join('\n') ?? '');
-  const [env, setEnv] = useState('');
-  const [mcp, setMcp] = useState(profile.supportsMcpPassthrough);
-  const [error, setError] = useState('');
-  const canApply = open && Boolean(name.trim() && command.trim());
-  useEffect(() => {
-    onCanApplyChange(canApply);
-    return () => onCanApplyChange(false);
-  }, [canApply, onCanApplyChange]);
-
-  const submit = (action: (request: SelectAgentRequest) => void) => {
-    if (busy || !canApply) return;
-    const entries = env.split(/\r?\n/).filter((line) => line.trim());
-    if (entries.some((line) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(line))) {
-      setError('每行使用 NAME=value 格式。');
-      return;
-    }
-    setError('');
-    const variables = Object.fromEntries(
-      entries.map((line) => {
-        const equals = line.indexOf('=');
-        return [line.slice(0, equals), line.slice(equals + 1)];
-      }),
-    );
-    action({
-      agentId: CUSTOM_AGENT_ID,
-      profile: {
-        name,
-        command,
-        args: args.split(/\r?\n/).filter(Boolean),
-        env: entries.length ? variables : undefined,
-        supportsMcpPassthrough: mcp,
-      },
-    });
-  };
-  return (
-    <details
-      ref={detailsRef}
-      className="rounded-md border border-border p-3"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary className="cursor-pointer text-sm font-medium">
-        自定义 CLI 命令
-        {profile.command
-          ? ` · ${isAcpAgentReady(profile) ? '已检测到' : '未检测到'}`
-          : ''}
-      </summary>
-      <form
-        id={formId}
-        method="post"
-        className="mt-3 flex flex-col gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit((request) => onSelect(request, () => setEnv('')));
-        }}
-      >
-        <Label htmlFor={`${id}-name`}>显示名称</Label>
-        <Input
-          id={`${id}-name`}
-          name="name"
-          disabled={busy}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Label htmlFor={`${id}-command`}>可执行命令或绝对路径</Label>
-        <Input
-          id={`${id}-command`}
-          ref={commandRef}
-          name="command"
-          aria-describedby={
-            profile.launchHint ? `${id}-command-hint` : undefined
-          }
-          disabled={busy}
-          value={command}
-          onChange={(event) => setCommand(event.target.value)}
-          spellCheck={false}
-        />
-        {profile.launchHint ? (
-          <p
-            id={`${id}-command-hint`}
-            className="text-xs text-muted-foreground"
-          >
-            {profile.launchHint}
-          </p>
-        ) : null}
-        <Label htmlFor={`${id}-args`}>启动参数（每行一个）</Label>
-        <Textarea
-          id={`${id}-args`}
-          name="args"
-          disabled={busy}
-          rows={2}
-          value={args}
-          onChange={(event) => setArgs(event.target.value)}
-          spellCheck={false}
-        />
-        <Label htmlFor={`${id}-env`}>环境变量（每行 NAME=value）</Label>
-        <Textarea
-          id={`${id}-env`}
-          name="env"
-          disabled={busy}
-          rows={2}
-          value={env}
-          onChange={(event) => {
-            setEnv(event.target.value);
-            setError('');
-          }}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-env-error` : undefined}
-          spellCheck={false}
-          autoComplete="off"
-          placeholder={
-            profile.envNames?.length
-              ? `留空保留 ${profile.envNames.join('、')}`
-              : undefined
-          }
-        />
-        <label className="flex min-h-6 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="supportsMcpPassthrough"
-            checked={mcp}
-            disabled={busy}
-            onChange={(event) => setMcp(event.target.checked)}
-          />{' '}
-          接入 Evidence 画布工具
-        </label>
-        {error ? (
-          <Alert variant="destructive" id={`${id}-env-error`}>
-            <AlertTitle>{error}</AlertTitle>
-          </Alert>
-        ) : null}
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy || !canApply}
-            loading={testing}
-            aria-label="测试连接 · 自定义命令"
-            onClick={() => submit(onTest)}
-          >
-            测试连接
-          </Button>
-        </div>
-      </form>
-    </details>
-  );
-};
+}

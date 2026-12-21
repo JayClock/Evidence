@@ -123,7 +123,7 @@ export const AiConfigurationProvider = ({
       {children}
       {settingsRequest ? (
         <SettingsModal
-          key={`${workspace?.rootPath ?? 'dashboard'}-${settingsRequest.tab}`}
+          key={settingsRequest.tab}
           settings={window.evidenceAPI.settings}
           shortcut={
             window.evidenceAPI.system.platform === 'darwin' ? '⌘,' : 'Ctrl+,'

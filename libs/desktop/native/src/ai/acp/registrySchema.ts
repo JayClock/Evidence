@@ -1,42 +1,29 @@
 import { z } from 'zod';
-
-export const isInternalEnv = (name: string) =>
-  /^(EVIDENCE_|PI_CODING_AGENT_DIR$|ELECTRON_RUN_AS_NODE$|NODE_OPTIONS$)/i.test(
-    name,
-  );
+import {
+  acpArgumentsSchema,
+  acpText,
+  customAcpProfileSchema,
+  customEnvironmentSchema,
+  externalProfileSchema,
+  registryEnvironmentSchema,
+} from '@evidence/desktop-contracts/aiConfigSchema';
 export const isProviderEnv = (name: string) =>
   /(?:_API_KEY$|^ANTHROPIC_.*_TOKEN$)/i.test(name);
-const noNul = (value: string) => !value.includes('\0');
-const text = (max: number) => z.string().trim().min(1).max(max).refine(noNul);
-const args = z.array(z.string().max(16_384).refine(noNul)).max(100).optional();
-const envName = z.string().regex(/^[A-Za-z_][A-Za-z_0-9]*$/);
-const envValue = z.string().max(16_384).refine(noNul);
-const userEnv = z.record(
-  envName.refine((name) => !isInternalEnv(name)),
-  envValue,
-);
-const registryEnv = z.record(envName, envValue).optional();
-const externalProfile = z.strictObject({
-  name: text(120),
-  command: text(4096),
-  args,
-  supportsMcpPassthrough: z.boolean(),
-});
 const registryRuntime = z.enum(['npx', 'uvx']).optional();
 export const selectAgentSchema = z.strictObject({
-  agentId: text(100),
+  agentId: acpText(100),
   registryRuntime,
-  profile: externalProfile.extend({ env: userEnv.optional() }).optional(),
+  profile: customAcpProfileSchema.optional(),
 });
 export const agentSettingsSchema = z.strictObject({
-  activeAgentId: text(100),
+  activeAgentId: acpText(100),
   registryRuntime,
-  custom: externalProfile.optional(),
+  custom: externalProfileSchema.optional(),
 });
 export type AgentSettings = z.infer<typeof agentSettingsSchema>;
 export const ACP_ENV_CREDENTIAL = 'external/custom-env';
 export const readCustomEnv = (value?: string): Record<string, string> =>
-  value ? userEnv.parse(JSON.parse(value)) : {};
+  value ? customEnvironmentSchema.parse(JSON.parse(value)) : {};
 
 export function isHttpsUrl(value: string) {
   try {
@@ -46,7 +33,7 @@ export function isHttpsUrl(value: string) {
     return false;
   }
 }
-const httpsUrl = text(4096).refine(isHttpsUrl);
+const httpsUrl = acpText(4096).refine(isHttpsUrl);
 const reservedFile =
   /^(?:con|conin\$|conout\$|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?:\.|$)/i;
 const safeComponent = (value: string) =>
@@ -70,8 +57,8 @@ const npx = z.object({
     .string()
     .max(512)
     .regex(/^(?:@[\w.-]+\/)?[a-z0-9][\w.-]*(?:@[\w.+~-]+)?$/i),
-  args,
-  env: registryEnv,
+  args: acpArgumentsSchema,
+  env: registryEnvironmentSchema,
 });
 const uvx = npx.extend({
   package: z
@@ -81,10 +68,10 @@ const uvx = npx.extend({
 });
 export const registryEntrySchema = z.object({
   id: registryAgentId,
-  name: text(120),
+  name: acpText(120),
   version,
-  description: text(4096).optional(),
-  license: text(256).optional(),
+  description: acpText(4096).optional(),
+  license: acpText(256).optional(),
   repository: httpsUrl.optional(),
   icon: httpsUrl.optional(),
   distribution: z.object({
@@ -96,13 +83,13 @@ export const registryEntrySchema = z.object({
 });
 export type RegistryEntry = z.infer<typeof registryEntrySchema>;
 export const registryDocumentSchema = z.object({
-  version: text(128),
+  version: acpText(128),
   agents: z.array(z.unknown()).max(5000),
 });
 export const registryCacheSchema = z.object({
   fetchedAt: z.iso.datetime(),
   etag: z.string().max(1024).optional(),
-  registryVersion: text(128),
+  registryVersion: acpText(128),
   agents: z.array(registryEntrySchema).max(5000),
 });
 export function registryTarget(

@@ -1,12 +1,26 @@
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type ComponentProps,
   type ReactNode,
   type RefObject,
 } from 'react';
+import {
+  FormProvider,
+  useForm,
+  useWatch,
+  type Control,
+  type FieldErrors,
+} from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  DEFAULT_WORKSPACE_CONFIG,
+  equalJsonData,
+  WORKSPACE_ACCEPTANCE_LIMITS,
+} from '@evidence/schema';
 import {
   CircleAlert,
   CircleCheck,
@@ -35,6 +49,7 @@ import {
   cn,
 } from '@evidence/desktop-ui-kit';
 import {
+  CUSTOM_AGENT_ID,
   isAcpAgentReady,
   type AiConfigStatus,
   type EvidenceAiConfigApi,
@@ -43,21 +58,28 @@ import type {
   AppPreferences,
   AppPreferencesSnapshot,
   EvidenceSettingsApi,
+  WorkspaceSettingsConfig,
   WorkspaceSettingsSnapshot,
 } from '@evidence/desktop-contracts/settings';
 import { aiProviderLabel, type AiSettingsFeedback } from './aiSettingsCopy';
-import { BuiltinModelSettings } from './BuiltinModelSettings';
+import {
+  BuiltinModelSettings,
+  type EndpointEditor,
+} from './BuiltinModelSettings';
 import { ExternalAcpSettings } from './ExternalAcpSettings';
 import { DeliverySettings } from './DeliverySettings';
 import { AcceptanceSettings } from './AcceptanceSettings';
 import {
-  configFromDraft,
-  settingsNumbersOf,
-  settingsRanges,
-  validateWorkspaceDraft,
-  type NumberField,
-  type SettingsErrors,
-} from './workspaceSettingsDraft';
+  workspaceConfigFromForm,
+  workspaceFormDefaults,
+  workspaceFormSchema,
+} from './workspaceSettingsForm';
+import {
+  builtinSettingsDefaults,
+  builtinSettingsSchema,
+  externalSettingsDefaults,
+  externalSettingsSchema,
+} from './settingsForms';
 import { McpStatusPill } from '../McpStatusPill';
 import { GeneralSettings } from './GeneralSettings';
 import { loadAppPreferences } from '../../state/appPreferences';
@@ -80,11 +102,26 @@ const isWorkspaceTab = (tab: SettingsTab) =>
 const panel =
   'min-h-0 min-w-0 overflow-y-auto overscroll-contain p-6 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 const form = 'flex flex-col gap-5';
-const draftOf = (snapshot: WorkspaceSettingsSnapshot) => ({
-  snapshot,
-  config: snapshot.config,
-  numbers: settingsNumbersOf(snapshot.config),
-});
+interface WorkspaceError {
+  field: string;
+  message: string;
+}
+
+function firstWorkspaceError(
+  errors: FieldErrors<WorkspaceSettingsConfig>,
+): WorkspaceError | undefined {
+  function find(issue: unknown, field: string): WorkspaceError | undefined {
+    if (!issue || typeof issue !== 'object') return;
+    if ('message' in issue && typeof issue.message === 'string')
+      return { field, message: issue.message };
+    for (const [name, value] of Object.entries(issue)) {
+      const error = find(value, field ? `${field}.${name}` : name);
+      if (error) return error;
+    }
+    return undefined;
+  }
+  return find(errors, '');
+}
 
 function WorkspaceSettingsForm({
   focusRequest,
@@ -96,32 +133,23 @@ function WorkspaceSettingsForm({
 }) {
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (!focusRequest) return;
-    const row = Array.from(
-      form.current?.querySelectorAll<HTMLElement>('[data-settings-field]') ??
-        [],
-    ).find((element) => element.dataset.settingsField === focusRequest.field);
-    const control = row?.querySelector<HTMLElement>(
-      'input:not([type="hidden"]):not(:disabled), [role="combobox"]:not(:disabled)',
-    );
-    (control ?? summary.current)?.focus();
+    if (!focusRequest) return undefined;
+    const frame = requestAnimationFrame(() => {
+      const row = Array.from(
+        form.current?.querySelectorAll<HTMLElement>('[data-settings-field]') ??
+          [],
+      ).find((element) => element.dataset.settingsField === focusRequest.field);
+      const control = row?.querySelector<HTMLElement>(
+        'input:not([type="hidden"]):not(:disabled), [role="combobox"]:not(:disabled)',
+      );
+      (control ?? summary.current)?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [focusRequest, summary]);
   return <form ref={form} {...props} />;
 }
 
-export const SettingsModal = ({
-  api,
-  settings,
-  status,
-  workspace,
-  shortcut,
-  onStatus,
-  onWorkspaceSaved,
-  onClose,
-  open,
-  onExited,
-  initialTab = 'builtin',
-}: {
+interface SettingsModalProps {
   api: EvidenceAiConfigApi;
   settings: EvidenceSettingsApi;
   status: AiConfigStatus | null;
@@ -133,21 +161,44 @@ export const SettingsModal = ({
   open?: boolean;
   onExited?: () => void;
   initialTab?: SettingsTab;
-}) => {
+}
+
+export function SettingsModal(props: SettingsModalProps) {
+  return (
+    <SettingsModalSession key={props.workspace?.rootPath ?? ''} {...props} />
+  );
+}
+
+const SettingsModalSession = ({
+  api,
+  settings,
+  status,
+  workspace,
+  shortcut,
+  onStatus,
+  onWorkspaceSaved,
+  onClose,
+  open,
+  onExited,
+  initialTab = 'builtin',
+}: SettingsModalProps) => {
   const id = useId();
   const [tab, setTab] = useState(() =>
     !workspace && isWorkspaceTab(initialTab) ? 'builtin' : initialTab,
   );
   const [pending, setPending] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<AiSettingsFeedback | null>(null);
-  const [canApplyBuiltin, setCanApplyBuiltin] = useState(false);
-  const [canApplyExternal, setCanApplyExternal] = useState(false);
-  const [draft, setDraft] = useState<ReturnType<typeof draftOf> | null>(null);
+  const [snapshot, setSnapshot] = useState<WorkspaceSettingsSnapshot | null>(
+    null,
+  );
+  const [endpointEditor, setEndpointEditor] = useState<EndpointEditor>(null);
+  const [customOpen, setCustomOpen] = useState(false);
+  const inFlight = useRef(false);
+  const active = useRef(false);
   const [workspaceError, setWorkspaceError] = useState<string>();
   const [local, setLocal] = useState<AppPreferencesSnapshot | null>(null);
   const [localDraft, setLocalDraft] = useState<AppPreferences | null>(null);
   const [localError, setLocalError] = useState<string>();
-  const [errors, setErrors] = useState<SettingsErrors>({});
   const [focusRequest, setFocusRequest] = useState<{ field: string }>();
   const validationSummary = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState(false);
@@ -156,11 +207,91 @@ export const SettingsModal = ({
   const workspaceFormId = `${id}-workspace-form`;
   const generalFormId = `${id}-general-form`;
   const rootPath = workspace?.rootPath;
-  const busy = pending !== null;
+  const limits = snapshot?.acceptanceLimits ?? WORKSPACE_ACCEPTANCE_LIMITS;
+  const workspaceResolver = useMemo(
+    () => zodResolver(workspaceFormSchema(limits), undefined, { mode: 'sync' }),
+    [limits],
+  );
+  const workspaceForm = useForm({
+    resolver: workspaceResolver,
+    defaultValues: workspaceFormDefaults(DEFAULT_WORKSPACE_CONFIG),
+    shouldFocusError: false,
+  });
+  const {
+    reset: resetWorkspace,
+    trigger: validateWorkspace,
+    formState: {
+      errors,
+      isDirty: workspaceDirty,
+      isSubmitting: workspaceSubmitting,
+    },
+  } = workspaceForm;
+  const builtinForm = useForm({
+    resolver: zodResolver(builtinSettingsSchema, undefined, { mode: 'sync' }),
+    defaultValues: builtinSettingsDefaults(status),
+  });
+  const {
+    reset: resetBuiltin,
+    formState: {
+      defaultValues: builtinBaseline,
+      isDirty: builtinDirty,
+      isSubmitting: builtinSubmitting,
+    },
+  } = builtinForm;
+  const customProfile = status?.agents.find(({ id }) => id === CUSTOM_AGENT_ID);
+  const externalForm = useForm({
+    resolver: zodResolver(externalSettingsSchema, undefined, { mode: 'sync' }),
+    defaultValues: externalSettingsDefaults(customProfile),
+  });
+  const {
+    reset: resetExternal,
+    formState: {
+      defaultValues: externalBaseline,
+      isDirty: externalDirty,
+      isSubmitting: externalSubmitting,
+    },
+  } = externalForm;
+  const [providerId, modelId] = useWatch({
+    control: builtinForm.control,
+    name: ['providerId', 'modelId'],
+  });
+  const workspaceValues = useWatch({ control: workspaceForm.control });
+  const [customName, customCommand] = useWatch({
+    control: externalForm.control,
+    name: ['name', 'command'],
+  });
+  const model = status?.availableModels.find(
+    (entry) => entry.provider === providerId && entry.id === modelId,
+  );
+  const submitting =
+    workspaceSubmitting || builtinSubmitting || externalSubmitting;
+  const busy = submitting || pending !== null;
   const workspaceTab = isWorkspaceTab(tab);
   const aiTab = tab === 'builtin' || tab === 'external';
   const readGeneral =
     tab === 'general' && local === null && localError === undefined;
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (builtinDirty || builtinSubmitting) return;
+    const next = builtinSettingsDefaults(status);
+    if (!equalJsonData(builtinBaseline, next)) resetBuiltin(next);
+  }, [builtinBaseline, builtinDirty, builtinSubmitting, resetBuiltin, status]);
+  useEffect(() => {
+    if (externalDirty || externalSubmitting) return;
+    const next = externalSettingsDefaults(customProfile);
+    if (!equalJsonData(externalBaseline, next)) resetExternal(next);
+  }, [
+    customProfile,
+    externalBaseline,
+    externalDirty,
+    externalSubmitting,
+    resetExternal,
+  ]);
   useEffect(() => {
     if (!rootPath) return;
     let active = true;
@@ -168,8 +299,10 @@ export const SettingsModal = ({
       .getWorkspace(rootPath)
       .then((result) => {
         if (!active) return;
-        if (result.success) setDraft(draftOf(result.data));
-        else setWorkspaceError(result.error);
+        if (result.success) {
+          setSnapshot(result.data);
+          resetWorkspace(workspaceFormDefaults(result.data.config));
+        } else setWorkspaceError(result.error);
       })
       .catch((error: unknown) => {
         if (active) setWorkspaceError(errorText(error));
@@ -177,7 +310,7 @@ export const SettingsModal = ({
     return () => {
       active = false;
     };
-  }, [rootPath, settings]);
+  }, [rootPath, settings, resetWorkspace]);
   useEffect(() => {
     if (!readGeneral) return;
     let active = true;
@@ -198,8 +331,9 @@ export const SettingsModal = ({
   }, [readGeneral, settings]);
 
   const run: AiSettingsTabProps['run'] = async (action, operation) => {
-    if (busy) return;
-    setPending(action);
+    if (inFlight.current || !active.current) return;
+    inFlight.current = true;
+    if (action) setPending(action);
     setFeedback(null);
     try {
       setFeedback(await operation());
@@ -210,68 +344,53 @@ export const SettingsModal = ({
         description: errorText(error),
       });
     } finally {
-      setPending(null);
+      inFlight.current = false;
+      if (action) setPending(null);
     }
   };
-  const draftedConfig = draft && configFromDraft(draft.config, draft.numbers);
-  const workspaceDirty =
-    draft &&
-    JSON.stringify(draftedConfig) !== JSON.stringify(draft.snapshot.config);
+  const workspaceValidationError = firstWorkspaceError(errors);
+  const hasWorkspaceError = Boolean(workspaceValidationError);
+  useEffect(() => {
+    // The resolver can attach errors to fields on either page or to the form.
+    if (hasWorkspaceError && !workspaceSubmitting) void validateWorkspace();
+  }, [
+    hasWorkspaceError,
+    validateWorkspace,
+    workspaceSubmitting,
+    workspaceValues,
+  ]);
   const localDirty =
     localDraft &&
     JSON.stringify(localDraft) !== JSON.stringify(local?.preferences);
-  const editDraft = (next: NonNullable<typeof draft>) => {
-    setDraft(next);
-    if (Object.keys(errors).length) {
-      const result = validateWorkspaceDraft(
-        configFromDraft(next.config, next.numbers),
-        next.snapshot.acceptanceLimits,
-      );
-      // Clear repaired errors while editing; expose new errors on the next submit.
-      setErrors(
-        result.success
-          ? {}
-          : Object.fromEntries(
-              Object.entries(result.errors).filter(([field]) =>
-                Object.hasOwn(errors, field),
-              ),
-            ),
-      );
-    }
-  };
-  const editNumber = (field: NumberField, value: string) => {
-    if (draft)
-      editDraft({ ...draft, numbers: { ...draft.numbers, [field]: value } });
-  };
-  const saveWorkspace = () => {
-    if (!draft || !draftedConfig || !rootPath || busy) return;
-    const result = validateWorkspaceDraft(
-      draftedConfig,
-      draft.snapshot.acceptanceLimits,
-    );
-    if (!result.success) {
-      const field = Object.keys(result.errors)[0] ?? 'config';
-      setFeedback(null);
-      setErrors(result.errors);
-      setTab(field.startsWith('acceptance.') ? 'acceptance' : 'delivery');
-      setFocusRequest({ field });
-      return;
-    }
-    setErrors({});
-    setFocusRequest(undefined);
-    const config = result.data;
-    void run('apply', async () => {
-      const result = await settings.updateWorkspace({
-        rootPath,
-        config,
-        expectedRevision: draft.snapshot.revision,
+  const saveWorkspace = workspaceForm.handleSubmit(
+    async (config) => {
+      if (!snapshot || !rootPath || busy) return;
+      setFocusRequest(undefined);
+      await run(null, async () => {
+        const result = await settings.updateWorkspace({
+          rootPath,
+          config,
+          expectedRevision: snapshot.revision,
+        });
+        if (!result.success) throw new Error(result.error);
+        if (!active.current) return null;
+        setSnapshot(result.data);
+        resetWorkspace(workspaceFormDefaults(result.data.config));
+        onWorkspaceSaved?.();
+        return {
+          tone: 'success',
+          title: '工作区设置已保存，正在同步交付产物。',
+        };
       });
-      if (!result.success) throw new Error(result.error);
-      setDraft(draftOf(result.data));
-      onWorkspaceSaved?.();
-      return { tone: 'success', title: '工作区设置已保存，正在同步交付产物。' };
-    });
-  };
+    },
+    (errors) => {
+      const first = firstWorkspaceError(errors);
+      if (!first) return;
+      setFeedback(null);
+      setTab(first.field.startsWith('acceptance.') ? 'acceptance' : 'delivery');
+      setFocusRequest(first);
+    },
+  );
   const saveGeneral = () => {
     if (!local || !localDraft) return;
     void run('apply', async () => {
@@ -308,18 +427,18 @@ export const SettingsModal = ({
   ) => (
     <WorkspaceSettingsForm
       id={`${workspaceFormId}-${section.id}`}
-      focusRequest={section.id === tab ? focusRequest : undefined}
+      focusRequest={section.id === tab && !busy ? focusRequest : undefined}
       summary={validationSummary}
       aria-label={section.label}
       className={form}
+      method="post"
       noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        saveWorkspace();
-      }}
+      onSubmit={saveWorkspace}
     >
-      {draft ? (
-        content
+      {snapshot ? (
+        <fieldset disabled={busy} className="contents">
+          {content}
+        </fieldset>
       ) : workspaceError ? (
         <SettingsFeedback
           tone="destructive"
@@ -355,13 +474,30 @@ export const SettingsModal = ({
         ? builtinFormId
         : externalFormId;
   const canSave = workspaceTab
-    ? draft !== null
+    ? snapshot !== null
     : tab === 'general'
       ? localDirty
       : tab === 'builtin'
-        ? canApplyBuiltin
-        : canApplyExternal;
+        ? Boolean(model) && !endpointEditor
+        : Boolean(
+            customProfile &&
+              customOpen &&
+              customName.trim() &&
+              customCommand.trim(),
+          );
   const dirty = workspaceDirty || localDirty;
+  const close = () => {
+    resetWorkspace();
+    resetBuiltin();
+    resetExternal();
+    setEndpointEditor(null);
+    setCustomOpen(false);
+    setPreview(false);
+    setFocusRequest(undefined);
+    setFeedback(null);
+    setLocalDraft(local?.preferences ?? null);
+    onClose();
+  };
 
   return (
     <WorkbenchDialog
@@ -371,7 +507,7 @@ export const SettingsModal = ({
       title="设置"
       description="管理项目交付、AI 模型服务和本机应用偏好。配置 API 密钥与默认模型，或接入本机已安装的 AI CLI。"
       busy={busy}
-      onClose={onClose}
+      onClose={close}
       headerAccessory={
         <>
           {workspace && (
@@ -426,24 +562,14 @@ export const SettingsModal = ({
           </div>
         </TabsList>
         {workspace && (
-          <>
+          <FormProvider {...workspaceForm}>
             <TabsContent value="delivery" className={panel}>
               {workspacePanel(
                 workspaceTabs[0],
-                draft && (
+                snapshot && (
                   <DeliverySettings
-                    value={draft.config.delivery}
-                    saved={draft.snapshot.config.delivery}
-                    numbers={draft.numbers}
-                    ranges={settingsRanges(draft.snapshot.acceptanceLimits)}
-                    errors={errors}
-                    onNumberChange={editNumber}
-                    onChange={(delivery) =>
-                      editDraft({
-                        ...draft,
-                        config: { ...draft.config, delivery },
-                      })
-                    }
+                    saved={workspaceFormDefaults(snapshot.config).delivery}
+                    ranges={limits}
                   />
                 ),
               )}
@@ -451,26 +577,15 @@ export const SettingsModal = ({
             <TabsContent value="acceptance" className={panel}>
               {workspacePanel(
                 workspaceTabs[1],
-                draft && (
+                snapshot && (
                   <AcceptanceSettings
-                    value={draft.config.acceptance}
-                    saved={draft.snapshot.config.acceptance}
-                    delivery={draft.config.delivery}
-                    numbers={draft.numbers}
-                    ranges={settingsRanges(draft.snapshot.acceptanceLimits)}
-                    errors={errors}
-                    onNumberChange={editNumber}
-                    onChange={(acceptance) =>
-                      editDraft({
-                        ...draft,
-                        config: { ...draft.config, acceptance },
-                      })
-                    }
+                    saved={snapshot.config.acceptance}
+                    ranges={limits}
                   />
                 ),
               )}
             </TabsContent>
-          </>
+          </FormProvider>
         )}
         <TabsContent
           value="builtin"
@@ -483,7 +598,12 @@ export const SettingsModal = ({
             <BuiltinModelSettings
               {...aiProps}
               formId={builtinFormId}
-              onCanApplyChange={setCanApplyBuiltin}
+              busy={busy}
+              form={builtinForm}
+              providerId={providerId}
+              model={model}
+              endpointEditor={endpointEditor}
+              setEndpointEditor={setEndpointEditor}
             />
           </div>
         </TabsContent>
@@ -501,7 +621,10 @@ export const SettingsModal = ({
             <ExternalAcpSettings
               {...aiProps}
               formId={externalFormId}
-              onCanApplyChange={setCanApplyExternal}
+              busy={busy}
+              form={externalForm}
+              customOpen={customOpen}
+              setCustomOpen={setCustomOpen}
             />
           </div>
         </TabsContent>
@@ -538,19 +661,13 @@ export const SettingsModal = ({
           </form>
         </TabsContent>
       </Tabs>
-      {preview && draftedConfig && (
-        <section
+      {preview && snapshot && (
+        <WorkspaceConfigPreview
           id={`${id}-config-preview`}
-          aria-label="工作区配置预览"
-          className="max-h-[30%] shrink-0 overflow-auto overscroll-contain border-t border-border bg-muted px-5 py-3"
-        >
-          <h3 className="mb-2 text-xs font-semibold">.evidence/config.json</h3>
-          <pre className="text-xs">
-            <code>{JSON.stringify(draftedConfig, null, 2)}</code>
-          </pre>
-        </section>
+          control={workspaceForm.control}
+        />
       )}
-      {workspaceTab && Object.keys(errors).length > 0 && (
+      {workspaceTab && workspaceValidationError && (
         <div
           ref={validationSummary}
           tabIndex={-1}
@@ -559,7 +676,7 @@ export const SettingsModal = ({
           <SettingsFeedback
             tone="destructive"
             title="请修正工作区配置后再保存"
-            description={Object.values(errors)[0]}
+            description={workspaceValidationError.message}
           />
         </div>
       )}
@@ -577,7 +694,7 @@ export const SettingsModal = ({
       )}
       <DialogFooter className="min-h-14 shrink-0 justify-between gap-3 bg-background px-5">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {draft && (
+          {snapshot && (
             <Button
               type="button"
               variant="outline"
@@ -624,7 +741,7 @@ export const SettingsModal = ({
             type="button"
             variant="outline"
             disabled={busy}
-            onClick={onClose}
+            onClick={close}
           >
             取消
           </Button>
@@ -633,7 +750,7 @@ export const SettingsModal = ({
             variant="default"
             form={activeForm}
             disabled={busy || !canSave}
-            loading={pending === 'apply'}
+            loading={submitting || pending === 'apply'}
           >
             保存并应用
           </Button>
@@ -642,6 +759,37 @@ export const SettingsModal = ({
     </WorkbenchDialog>
   );
 };
+
+function WorkspaceConfigPreview({
+  id,
+  control,
+}: {
+  id: string;
+  control: Control<WorkspaceSettingsConfig>;
+}) {
+  const [delivery, acceptance] = useWatch({
+    control,
+    name: ['delivery', 'acceptance'],
+  });
+  return (
+    <section
+      id={id}
+      aria-label="工作区配置预览"
+      className="max-h-[30%] shrink-0 overflow-auto overscroll-contain border-t border-border bg-muted px-5 py-3"
+    >
+      <h3 className="mb-2 text-xs font-semibold">.evidence/config.json</h3>
+      <pre className="text-xs">
+        <code>
+          {JSON.stringify(
+            workspaceConfigFromForm({ delivery, acceptance }),
+            null,
+            2,
+          )}
+        </code>
+      </pre>
+    </section>
+  );
+}
 
 const errorText = (error: unknown) =>
   error instanceof Error
@@ -716,10 +864,8 @@ export interface AiSettingsTabProps {
   status: AiConfigStatus | null;
   onStatus: (status: AiConfigStatus) => void;
   pending: string | null;
-  formId: string;
-  onCanApplyChange: (ready: boolean) => void;
   run: (
-    action: string,
+    action: string | null,
     operation: () => Promise<AiSettingsFeedback | null>,
   ) => Promise<void>;
 }

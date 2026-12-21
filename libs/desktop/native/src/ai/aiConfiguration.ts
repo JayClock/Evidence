@@ -17,9 +17,7 @@ import {
   type BuiltinPiLaunchConfig,
 } from '@evidence/agent';
 import {
-  AI_ENDPOINT_APIS,
   AI_NOT_CONFIGURED,
-  AI_THINKING_LEVELS,
   BUILTIN_AGENT_ID,
   CUSTOM_AGENT_ID,
   type AcpAgentProfile,
@@ -29,6 +27,13 @@ import {
   type ModelRef,
   type TestAiConnectionResult,
 } from '@evidence/desktop-contracts/aiConfig';
+import {
+  customEndpointSchema,
+  modelSelectionSchema,
+  providerIdSchema,
+  providerKeySchema,
+  validEndpoint,
+} from '@evidence/desktop-contracts/aiConfigSchema';
 import { z } from 'zod';
 import {
   isHttpsUrl,
@@ -55,74 +60,33 @@ const registryEntryUnavailable =
   '所选助手不在当前 ACP 目录中，请刷新列表或重新选择助手。';
 const matches = (model: Model, ref: ModelRef) =>
   model.provider === ref.providerId && model.id === ref.modelId;
-const id = z.string().trim().min(1).max(512);
-const providerId = z
-  .string()
-  .regex(/^[a-z0-9][a-z0-9_-]{0,95}$/)
-  .refine((value) => value !== 'constructor' && value !== 'prototype');
-const key = z
-  .string()
-  .trim()
-  .max(16384)
-  .refine((value) => !/[\r\n\0]/.test(value));
-const validEndpoint = (value: string) => {
-  try {
-    const url = new URL(value);
-    return (
-      ['https:', 'http:'].includes(url.protocol) &&
-      !url.username &&
-      !url.password &&
-      !url.search &&
-      !url.hash
-    );
-  } catch {
-    return false;
-  }
-};
-const endpointFields = {
-  name: id.max(120),
-  api: z.enum(AI_ENDPOINT_APIS),
-};
-const endpointSchema = z
-  .object({
-    ...endpointFields,
-    id: providerId,
-    baseURL: z.string().trim().max(2048).refine(validEndpoint),
-    modelIds: z
-      .array(id)
-      .min(1)
-      .max(100)
-      .transform((models) => [...new Set(models)]),
-  })
-  .strict();
+const endpointFields = customEndpointSchema.pick({
+  name: true,
+  api: true,
+}).shape;
+const modelId = modelSelectionSchema.shape.modelId;
 const modelsSchema = z
   .object({
     providers: z.record(
-      providerId,
+      providerIdSchema,
       z
         .object({
           ...endpointFields,
           baseUrl: z.string().refine(validEndpoint),
-          models: z.array(z.object({ id }).strict()).min(1),
+          models: z.array(z.strictObject({ id: modelId })).min(1),
         })
         .strict(),
     ),
   })
   .strict();
-const selectionSchema = z
-  .object({
-    providerId,
-    modelId: id,
-    thinkingLevel: z.enum(AI_THINKING_LEVELS).optional(),
-  })
-  .strict();
-const testSchema = selectionSchema
-  .omit({ thinkingLevel: true })
-  .extend({ apiKey: key.optional(), endpoint: endpointSchema.optional() })
-  .strict();
-const credentialSchema = z
-  .object({ providerId, apiKey: key.nullable() })
-  .strict();
+const testSchema = modelSelectionSchema.omit({ thinkingLevel: true }).extend({
+  apiKey: providerKeySchema.optional(),
+  endpoint: customEndpointSchema.optional(),
+});
+const credentialSchema = z.strictObject({
+  providerId: providerIdSchema,
+  apiKey: providerKeySchema.nullable(),
+});
 
 function parse<T>(schema: z.ZodType<T>, input: unknown, error: string) {
   const parsed = schema.safeParse(input);
@@ -485,7 +449,7 @@ class AiConfigService {
 
   saveCustomEndpoint(input: unknown) {
     const endpoint = parse(
-      endpointSchema,
+      customEndpointSchema,
       input,
       '请填写有效的提供商 ID、模型 ID 和端点 URL。',
     );
@@ -507,7 +471,7 @@ class AiConfigService {
   }
 
   deleteCustomEndpoint(input: unknown) {
-    const id = parse(providerId, input, '无效的自定义提供商 ID。');
+    const id = parse(providerIdSchema, input, '无效的自定义提供商 ID。');
     return this.serialize(async () => {
       const { providers } = await this.readEndpoints();
       if (!Object.hasOwn(providers, id)) return;
@@ -519,7 +483,7 @@ class AiConfigService {
   }
 
   selectModel(input: unknown) {
-    const request = parse(selectionSchema, input, '无效的 Pi 模型选项。');
+    const request = parse(modelSelectionSchema, input, '无效的 Pi 模型选项。');
     return this.serialize(async () => {
       const { runtime } = await this.load();
       const settings = await this.readSettings();

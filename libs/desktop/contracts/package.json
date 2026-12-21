@@ -26,6 +26,12 @@
       "import": "./dist/aiConfig.js",
       "default": "./dist/aiConfig.js"
     },
+    "./aiConfigSchema": {
+      "@evidence/source": "./src/aiConfigSchema.ts",
+      "types": "./dist/aiConfigSchema.d.ts",
+      "import": "./dist/aiConfigSchema.js",
+      "default": "./dist/aiConfigSchema.js"
+    },
     "./projects": {
       "@evidence/source": "./src/projects.ts",
       "types": "./dist/projects.d.ts",

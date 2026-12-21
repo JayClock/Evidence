@@ -1,3 +1,4 @@
+import { useController, useFormContext, type FieldPath } from 'react-hook-form';
 import { useId, type ReactNode } from 'react';
 import {
   Badge,
@@ -6,6 +7,7 @@ import {
   SelectField,
   SelectItem,
 } from '@evidence/desktop-ui-kit';
+import type { WorkspaceSettingsConfig } from '@evidence/desktop-contracts/settings';
 
 export function SettingsSection({
   title,
@@ -191,11 +193,13 @@ export function SettingsInput({
   error,
   value,
   onChange,
+  onBlur,
   range,
   compact = false,
 }: FieldText & {
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
   range?: { min: number; max: number };
   compact?: boolean;
 }) {
@@ -229,6 +233,7 @@ export function SettingsInput({
       aria-describedby={describedBy(id, error)}
       aria-invalid={error ? true : undefined}
       onChange={(event) => onChange(event.target.value)}
+      onBlur={onBlur}
     />
   );
   return compact ? (
@@ -316,5 +321,101 @@ export function SettingsChoices<T extends string>({
         ))}
       </div>
     </fieldset>
+  );
+}
+
+type WorkspaceField = FieldPath<WorkspaceSettingsConfig>;
+
+type FormFieldProps = {
+  name: WorkspaceField;
+  label: string;
+  description: ReactNode;
+};
+
+export function FormSettingsInput({
+  name,
+  label,
+  description,
+  range,
+  compact = false,
+  format = (value) =>
+    typeof value === 'number' && Number.isNaN(value) ? '' : String(value ?? ''),
+  parse,
+}: FormFieldProps & {
+  range?: { min: number; max: number };
+  compact?: boolean;
+  format?: (value: unknown) => string;
+  parse?: (value: string) => unknown;
+}) {
+  const { control } = useFormContext<WorkspaceSettingsConfig>();
+  const { field, fieldState } = useController({ control, name });
+  return (
+    <SettingsInput
+      name={name}
+      label={label}
+      description={description}
+      value={format(field.value)}
+      error={fieldState.error?.message}
+      range={range}
+      compact={compact}
+      onChange={(value) =>
+        field.onChange(
+          parse
+            ? parse(value)
+            : range
+              ? value === ''
+                ? NaN
+                : Number(value)
+              : value,
+        )
+      }
+      onBlur={field.onBlur}
+    />
+  );
+}
+
+type FormSelectProps<T extends string | number> = FormFieldProps & {
+  choices: readonly (readonly [T, string, disabled?: boolean])[];
+};
+
+export function FormSettingsSelect<T extends string | number>({
+  name,
+  label,
+  description,
+  choices,
+}: FormSelectProps<T>) {
+  const { control } = useFormContext<WorkspaceSettingsConfig>();
+  const { field, fieldState } = useController({ control, name });
+  return (
+    <SettingsSelect
+      name={name}
+      label={label}
+      description={description}
+      value={field.value as T}
+      choices={choices}
+      error={fieldState.error?.message}
+      onChange={field.onChange}
+    />
+  );
+}
+
+export function FormSettingsToggle({
+  name,
+  label,
+  description,
+  disabled,
+}: FormFieldProps & { disabled?: boolean }) {
+  const { control } = useFormContext<WorkspaceSettingsConfig>();
+  const { field, fieldState } = useController({ control, name });
+  return (
+    <SettingsToggle
+      name={name}
+      label={label}
+      description={description}
+      checked={Boolean(field.value)}
+      disabled={disabled}
+      error={fieldState.error?.message}
+      onChange={field.onChange}
+    />
   );
 }

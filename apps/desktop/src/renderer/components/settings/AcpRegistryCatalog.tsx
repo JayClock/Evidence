@@ -61,6 +61,7 @@ const AgentIcon = ({ url }: { url?: string }) => {
 };
 
 interface CatalogActions {
+  disabled: boolean;
   onTest: (request: SelectAgentRequest) => void;
   onSelect: (request: SelectAgentRequest) => void;
   onConfigure: () => void;
@@ -70,6 +71,7 @@ function RegistryAgentCard({
   agent,
   active,
   pending,
+  disabled,
   onTest,
   onSelect,
   onConfigure,
@@ -137,7 +139,7 @@ function RegistryAgentCard({
               type="button"
               size="sm"
               variant="outline"
-              disabled={pending !== null}
+              disabled={disabled}
               loading={pending === `test-${agent.id}`}
               aria-label={`测试连接 · ${agent.name}`}
               onClick={() => onTest(request)}
@@ -147,7 +149,7 @@ function RegistryAgentCard({
             <Button
               type="button"
               size="sm"
-              disabled={pending !== null || active}
+              disabled={disabled || active}
               loading={pending === `select-${agent.id}`}
               aria-label={
                 active ? `使用中 · ${agent.name}` : `启用 ${agent.name}`
@@ -162,7 +164,7 @@ function RegistryAgentCard({
             type="button"
             size="sm"
             variant="outline"
-            disabled={pending !== null}
+            disabled={disabled}
             aria-label={`配置本地命令 · ${agent.name}`}
             aria-describedby={agent.launchHint ? hintId : undefined}
             onClick={onConfigure}
@@ -175,7 +177,7 @@ function RegistryAgentCard({
             type="button"
             size="sm"
             variant="ghost"
-            disabled={pending !== null}
+            disabled={disabled}
             aria-label={`查看仓库 · ${agent.name}`}
             onClick={() => onRepository(agent.id)}
           >
@@ -197,6 +199,7 @@ export function AcpRegistryCatalog({
   onTest,
   onSelect,
   onConfigure,
+  disabled,
 }: Pick<AiSettingsTabProps, 'api' | 'status' | 'onStatus' | 'pending' | 'run'> &
   CatalogActions) {
   const [filter, setFilter] = useState<Filter>('all');
@@ -233,6 +236,7 @@ export function AcpRegistryCatalog({
         status?.isConfigured && status.activeAgentId === agent.id,
       )}
       pending={pending}
+      disabled={disabled}
       onTest={onTest}
       onSelect={onSelect}
       onConfigure={onConfigure}
@@ -302,7 +306,7 @@ export function AcpRegistryCatalog({
             type="button"
             variant="outline"
             size="sm"
-            disabled={pending !== null || registry?.state === 'refreshing'}
+            disabled={disabled || registry?.state === 'refreshing'}
             loading={pending === 'refresh-registry'}
             onClick={() =>
               void run('refresh-registry', async () => {
