@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { readAcceptancePlan } from '../runtime/workspace.mjs';
 
 // The freight demo uses the matching service callback and the payer's settlement.
 // The two other allowed writers have no demonstrated route in the example.
@@ -20,7 +21,7 @@ function handoff(flows, roles, resource, actor, operation) {
         after.actingRoleRef === actor.roleRef &&
         after.route.operationId === operation
       ) {
-        sources.set(after.ref, after);
+        sources.set(after.occurrenceId, after);
         continue;
       }
       const before = sources.get(
@@ -35,8 +36,8 @@ function handoff(flows, roles, resource, actor, operation) {
       if (!actions.some(follows) || !next?.operations.some(follows)) continue;
       return {
         flow: id,
-        from: before.ref,
-        to: after.ref,
+        from: before.occurrenceId,
+        to: after.occurrenceId,
         nextRole: next.label,
         navigation: [before.navigation.kind, after.navigation.kind],
       };
@@ -47,15 +48,13 @@ function handoff(flows, roles, resource, actor, operation) {
 export function roleHandoffs(
   { issues, modelId },
   { roles, resources },
-  { projection, stepDefinitions },
+  { data },
 ) {
-  const flows = projection.flows
+  const flows = data.flows
     .filter((f) => ['smoke', 'happy'].includes(f.tier))
     .map(({ id, steps }) => ({
       id,
-      steps: steps
-        .map((i) => stepDefinitions[i])
-        .filter((s) => s.status >= 200 && s.status < 300),
+      steps: steps.filter((s) => s.status >= 200 && s.status < 300),
     }));
   const rows = issues
     .filter((i) => i.code === 'API_ROLE_ISOLATED_STEP')
@@ -113,7 +112,7 @@ export async function checkHandoffs(d) {
     roleHandoffs(
       await load('delivery/release/delivery-status.json'),
       await load('delivery/release/interaction-map.json'),
-      await load('acceptance/evidence-acceptance.json'),
+      await readAcceptancePlan(d.workspace),
     ),
   );
 }

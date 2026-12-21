@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   copyFileSync,
   mkdirSync,
@@ -14,6 +15,14 @@ import { httpSurface } from './examples/hal-http.mjs';
 
 const order = 'examples/workflows/order-evolution';
 const ingestion = 'examples/workflows/ingestion-playground';
+const implementation = '.evidence/delivery/implementation';
+const resources = `${implementation}/domain-resources.json`;
+const domainResources = (reads = []) =>
+  JSON.stringify({
+    kind: 'ImplementationDomainResources',
+    schemaVersion: 2,
+    data: { reads, seeds: [] },
+  });
 const materials = [
   'contract-clauses.md',
   'service-blueprint.md',
@@ -25,36 +34,65 @@ const materials = [
 test('matches literal reference routes before templates and treats punctuation literally', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'reference-surface-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const index = join(root, '.evidence', 'acceptance', 'index');
-  const release = join(root, 'release');
-  mkdirSync(index, { recursive: true });
-  mkdirSync(join(release, 'paths'), { recursive: true });
-  writeFileSync(
-    join(index, 'manifest.json'),
+  const release = join(root, '.evidence/delivery/release');
+  mkdirSync(join(root, implementation), { recursive: true });
+  mkdirSync(release, { recursive: true });
+  const patterns = ['/items/{id}', '/items/ready', '/items/{id}/proof.json'];
+  const operations = patterns.map((path, i) => ({
+    routeId: `route-${i}`,
+    operationId: path,
+    method: 'GET',
+    path,
+    pointer: `#/paths/${path.replaceAll('/', '~1')}/get`,
+    allowedRoles: [],
+  }));
+  const publish = (directory, file, bytes) => {
+    writeFileSync(join(directory, file), bytes);
+    return {
+      file,
+      byteDigest: `sha256:${createHash('sha256').update(bytes).digest('hex')}`,
+    };
+  };
+  const items = patterns.map((operationId) => ({ get: { operationId } }));
+  const openApi = publish(
+    release,
+    'openapi.json',
     JSON.stringify({
-      paths: {
-        releaseDir: 'release',
-        openapiEntryFile: 'release/openapi.json',
+      openapi: '3.1.0',
+      paths: Object.fromEntries(
+        patterns.map((path, i) => [
+          path,
+          { $ref: `#/components/pathItems/item${i}` },
+        ]),
+      ),
+      components: {
+        pathItems: Object.fromEntries(
+          items.map((item, i) => [`item${i}`, item]),
+        ),
       },
-      slices: [],
-      domainResources: { routes: [] },
     }),
   );
-  const patterns = ['/items/{id}', '/items/ready', '/items/{id}/proof.json'];
-  const spec = { paths: {}, components: {} };
-  for (const [i, route] of patterns.entries()) {
-    const unit = `paths/${i}.json`;
-    spec.paths[route] = { $ref: `./${unit}` };
-    writeFileSync(
-      join(release, unit),
-      JSON.stringify({ get: { operationId: route } }),
-    );
-  }
-  writeFileSync(join(release, 'openapi.json'), JSON.stringify(spec));
-  assert.throws(() => httpSurface(root), /interaction-map[.]json/);
+  const directory = join(root, implementation);
+  const resource = publish(
+    directory,
+    'domain-resources.json',
+    domainResources(),
+  );
   writeFileSync(
-    join(release, 'interaction-map.json'),
-    JSON.stringify({ roles: [] }),
+    join(directory, 'manifest.json'),
+    JSON.stringify({
+      kind: 'ImplementationManifest',
+      schemaVersion: 2,
+      data: {
+        fileBase: 'implementation-root',
+        openApiBase: 'release-root',
+        openApi,
+        shared: { domainResources: resource },
+        contexts: [{ id: 'entry', kind: 'channel' }],
+        slices: [{ contextRef: 'entry', sliceKey: 'example', operations }],
+        excludedOperations: [],
+      },
+    }),
   );
   const surface = httpSurface(root);
   for (const [address, expected] of [
@@ -117,11 +155,12 @@ switch (command) {
 }
 `,
   );
+  write(
+    'tools/examples/check-domain-stubs.mjs',
+    "console.log('checked stubs for ' + process.argv[2]);",
+  );
   const workspace = (path, fulfillmentAction = '登记凭证') => {
-    write(
-      `${path}/.evidence/acceptance/index/manifest.json`,
-      JSON.stringify({ domainResources: { routes: [] } }),
-    );
+    write(`${path}/${resources}`, domainResources());
     write(
       `${path}/.evidence/model/model.json`,
       '{"entryContextRefs":["entry"]}',
@@ -146,13 +185,49 @@ switch (command) {
   return { root, write, workspace, verify, run };
 }
 
-test('rejects a missing acceptance index after export verification', (t) => {
-  const { root, workspace, verify } = fixture(t);
-  workspace(order + '/v1');
-  rmSync(join(root, order, 'v1/.evidence/acceptance/index/manifest.json'));
-  const result = verify(['--example', 'workflows/order-evolution/v1']);
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /ENOENT: .*manifest[.]json/);
+test('runs Domain Stub checks for published reads or authored domain stories', (t) => {
+  const { write, workspace, verify } = fixture(t);
+  const example = 'workflows/order-evolution/v1';
+  const path = `examples/${example}`;
+  workspace(path);
+  const check = (expected) => {
+    const result = verify(['--example', example]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(
+      result.stdout.includes(`checked stubs for ${example}\n`),
+      expected,
+    );
+  };
+  check(false);
+  write(
+    `${path}/${resources}`,
+    domainResources([{ operationId: 'readExample' }]),
+  );
+  check(true);
+  write(`${path}/${resources}`, domainResources());
+  write(`${path}/.evidence/model/domain-stories/example.json`, '{}');
+  check(true);
+});
+
+test('rejects missing or invalid resources even with authored stories', (t) => {
+  const { root, write, workspace, verify } = fixture(t);
+  const example = 'workflows/order-evolution/v1';
+  const path = `examples/${example}`;
+  workspace(path);
+  write(`${path}/.evidence/model/domain-stories/example.json`, '{}');
+  const reject = (reason) => {
+    const result = verify(['--example', example]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, reason);
+    assert.doesNotMatch(result.stdout, /checked stubs/);
+  };
+  rmSync(join(root, path, resources));
+  reject(/ENOENT: .*domain-resources\.json/);
+  write(
+    `${path}/${resources}`,
+    '{"kind":"ImplementationDomainResources","schemaVersion":2,"data":{}}',
+  );
+  reject(/expected ImplementationDomainResources v2 with reads/);
 });
 
 test('verifies standalone and nested models, materials, and a completed breaking diff', (t) => {

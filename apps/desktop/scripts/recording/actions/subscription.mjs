@@ -1,25 +1,16 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
+import { readAcceptancePlan } from '../runtime/workspace.mjs';
 import { focusStep } from './story.mjs';
-
-async function acceptance(d) {
-  const file = path.join(
-    d.workspace,
-    '.evidence/acceptance/evidence-acceptance.json',
-  );
-  return JSON.parse(await readFile(file, 'utf8'));
-}
 
 // The desk abbreviates references to document names. Check the exact source
 // steps separately, without presenting the exported plan as an HTTP result.
-export function journeyLinks({ projection, stepDefinitions }, id, expected) {
-  const flows = projection.flows.filter((flow) => flow.id === id);
+export function journeyLinks({ data }, id, expected) {
+  const flows = data.flows.filter((flow) => flow.id === id);
   assert.equal(flows.length, 1, id);
-  const steps = flows[0].steps.map((i) => stepDefinitions[i]);
+  const { steps } = flows[0];
   const links = {};
   for (const [ref, sources] of Object.entries(expected)) {
-    const matches = steps.filter((step) => step.ref === ref);
+    const matches = steps.filter((step) => step.occurrenceId === ref);
     assert.equal(matches.length, 1, ref);
     const actual = matches[0].dependencies.filter(
       (source) => !source.endsWith('#discover'),
@@ -29,7 +20,7 @@ export function journeyLinks({ projection, stepDefinitions }, id, expected) {
       assert.ok(
         steps
           .slice(0, steps.indexOf(matches[0]))
-          .some((step) => step.ref === source),
+          .some((step) => step.occurrenceId === source),
         source,
       );
     links[ref] = actual;
@@ -39,7 +30,7 @@ export function journeyLinks({ projection, stepDefinitions }, id, expected) {
 
 export async function selectJourney(d, id, title, expected) {
   await d.check(title + ' · 验收清单依据', async () =>
-    journeyLinks(await acceptance(d), id, expected),
+    journeyLinks(await readAcceptancePlan(d.workspace), id, expected),
   );
   await d.check(title, async () => {
     const rail = d.page.getByRole('region', {
@@ -125,8 +116,8 @@ export async function documentStep(
 }
 
 // Only an exported negative case. No request to the subscription backend.
-export function prepaidDeadline({ projection, stepDefinitions }) {
-  const matches = projection.flows.filter(
+export function prepaidDeadline({ data }) {
+  const matches = data.flows.filter(
     ({ derivation }) =>
       derivation?.sourceStepRef === 'subscribe-core#paid-1' &&
       derivation.rule === 'state.deadline_expired',
@@ -138,8 +129,8 @@ export function prepaidDeadline({ projection, stepDefinitions }) {
   );
   const [{ id, derivation, steps }] = matches;
   assert.equal(derivation.sourceFlowId, 'journey-subscribe-prepaid');
-  const reject = stepDefinitions[steps.at(-1)];
-  assert.equal(reject.ref, id + '#reject');
+  const reject = steps.at(-1);
+  assert.equal(reject.occurrenceId, id + '#reject');
   assert.equal(reject.status, 409);
   assert.equal(reject.assertions['$.code'], 'state.conflict');
   assert.equal(reject.assertions['$.status'], 409);
@@ -159,6 +150,6 @@ export function prepaidDeadline({ projection, stepDefinitions }) {
 
 export async function checkDeadlineExport(d) {
   await d.check('预付账户超时用例归属（未执行 HTTP）', async () =>
-    prepaidDeadline(await acceptance(d)),
+    prepaidDeadline(await readAcceptancePlan(d.workspace)),
   );
 }

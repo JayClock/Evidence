@@ -86,15 +86,22 @@ async function verifyWorkspace(example) {
     );
   const sync = await run(...exportArgs);
   let output = `${check.stdout}${check.stderr}${sync.stdout}${sync.stderr}`;
-  const acceptanceManifest = JSON.parse(
-    await readFile(
-      join(cwd, root, '.evidence/acceptance/index/manifest.json'),
-      'utf8',
-    ),
+  const resourceFile = join(
+    root,
+    '.evidence/delivery/implementation/domain-resources.json',
   );
+  const resources = JSON.parse(await readFile(join(cwd, resourceFile), 'utf8'));
+  if (
+    resources?.kind !== 'ImplementationDomainResources' ||
+    resources.schemaVersion !== 2 ||
+    !Array.isArray(resources.data?.reads)
+  )
+    throw new Error(
+      `${resourceFile}: expected ImplementationDomainResources v2 with reads`,
+    );
   const checks = [];
   if (
-    acceptanceManifest.domainResources?.routes?.length > 0 ||
+    resources.data.reads.length > 0 ||
     (
       await statIfPresent(`${root}/.evidence/model/domain-stories`)
     )?.isDirectory()

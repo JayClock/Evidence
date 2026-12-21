@@ -223,15 +223,19 @@ it.each(storyLensScenarios)(
           origin: 'derived',
         }),
       );
-      const delivery = await strictDelivery(document);
-      const writes = delivery.projection.flows
-        .find(({ id }) => id === directOrderId)
-        ?.steps.filter(({ route }) => route.method === 'POST');
-      expect(writes!.map(({ ref }) => ref)).toEqual(compiledWrites);
-      expect(writes![0]?.assertions).toMatchObject({
+      const { compiledAcceptance } = await strictDelivery(document);
+      const flow = compiledAcceptance?.plan.data.flows.find(
+        ({ id }) => id === directOrderId,
+      );
+      const writes =
+        flow?.steps.filter(({ route }) => route.method === 'POST') ?? [];
+      expect(writes.map(({ occurrenceId }) => occurrenceId)).toEqual(
+        compiledWrites,
+      );
+      expect(writes[0]?.assertions).toMatchObject({
         '$["total_amount_minor"]': 4500,
       });
-      expect(writes![6]?.assertions).toMatchObject({
+      expect(writes[6]?.assertions).toMatchObject({
         '$["invoice_number"]': invoiceNumber,
       });
     }

@@ -1,11 +1,26 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { cp, readdir, readlink } from 'node:fs/promises';
+import { cp, readdir, readFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const root = fileURLToPath(new URL('../../../../../', import.meta.url));
+
+export async function readAcceptancePlan(workspace) {
+  const file = path.join(
+    workspace,
+    '.evidence/acceptance/evidence-acceptance.json',
+  );
+  const plan = JSON.parse(await readFile(file, 'utf8'));
+  assert.ok(
+    plan?.kind === 'AcceptancePlan' &&
+      plan.schemaVersion === 1 &&
+      Array.isArray(plan.data?.flows),
+    `${file}: expected AcceptancePlan v1`,
+  );
+  return plan;
+}
 
 export async function fileDigest(file) {
   const hash = createHash('sha256');

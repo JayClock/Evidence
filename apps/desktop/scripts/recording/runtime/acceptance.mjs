@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { listen, close } from '../../../../../tools/examples/http-fixture.mjs';
-import { root } from './workspace.mjs';
+import { readAcceptancePlan, root } from './workspace.mjs';
 import { isolatedEnvironment } from './desktop.mjs';
 
 const exec = promisify(execFile);
@@ -196,16 +196,11 @@ async function runCase(d, target, flow, tier, extra, profiles, validate) {
 }
 
 export async function purchaseChecks(d) {
-  const { projection } = JSON.parse(
-    await readFile(
-      path.join(d.workspace, '.evidence/acceptance/evidence-acceptance.json'),
-      'utf8',
-    ),
-  );
+  const { data } = await readAcceptancePlan(d.workspace);
   const { fixtureProfiles } = await rfp();
   for (const [flow, tier] of [
     ['direct-order', 'smoke'],
-    [negativeFlow(projection.flows), 'derived_negative'],
+    [negativeFlow(data.flows), 'derived_negative'],
   ]) {
     await d.check('CLI · ' + flow, () =>
       purchaseServer((target) =>
