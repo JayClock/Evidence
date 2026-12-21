@@ -147,6 +147,29 @@ it('maps library cancellation to the exact dispatched request without killing it
   output.end();
 });
 
+it('delivers a response when local work delays the first write turn', async () => {
+  const output = new PassThrough();
+  const writer = new BoundedWriter(output, 20);
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const response = { jsonrpc: '2.0', id: 1, result: snapshot('A') };
+    const sent = writer.write(response);
+    // Let the writer dequeue the frame, without yielding to setImmediate.
+    await Promise.resolve();
+    vi.advanceTimersByTime(40);
+    await sent;
+    output.end();
+    const replies = [];
+    for await (const frame of readFrames(output))
+      if ('value' in frame) replies.push(frame.value);
+    expect(replies).toEqual([response]);
+  } finally {
+    vi.useRealTimers();
+    writer.dispose();
+    output.destroy();
+  }
+});
+
 it('drops a stalled write lane after a bounded deadline', async () => {
   const stalled = new Writable({
     highWaterMark: 1,
