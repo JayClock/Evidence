@@ -449,6 +449,7 @@ export function ChainStepDrawer({
       : undefined;
   const retry =
     report?.stop &&
+    !report.stop.resultUnknown &&
     !chain.busy &&
     (report.revision === revision || canRetryAcrossRevisions) &&
     originalTarget &&

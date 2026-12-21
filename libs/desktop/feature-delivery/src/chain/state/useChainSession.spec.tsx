@@ -510,6 +510,34 @@ it('discards a late negative result and its callback when resetting a batch', as
   expect(onResult).not.toHaveBeenCalled();
 });
 
+it('continues a negative batch after a local preflight error without claiming an unknown result', async () => {
+  const { api, render } = setup('negative');
+  api.startSession.mockResolvedValue(negativeSnapshot);
+  api.invoke
+    .mockResolvedValueOnce({
+      snapshot: negativeSnapshot,
+      receipt: {
+        ...failed,
+        status: undefined,
+        errored: true,
+        failureDetails: 'Missing primary auth profile',
+      },
+    })
+    .mockResolvedValueOnce(deniedResult);
+  const hook = render();
+  await waitFor(() =>
+    expect(hook.result.current.snapshot).toEqual(negativeSnapshot),
+  );
+  await act(async () => hook.result.current.invoke([missingCase, deniedCase]));
+  expect(api.invoke.mock.calls.map(([input]) => input.caseId)).toEqual([
+    missingCase.caseId,
+    deniedCase.caseId,
+  ]);
+  expect(hook.result.current.error).toBeUndefined();
+  expect(hook.result.current.snapshot?.caseReceipts).toEqual(
+    deniedResult.snapshot.caseReceipts,
+  );
+});
 it('requires explicit reconnect and a fresh command after a negative disconnection', async () => {
   const { api, render } = setup('negative');
   const disconnected = deferred<void>();
@@ -587,6 +615,7 @@ it.each([
     ...failed,
     status: undefined,
     errored: true,
+    resultUnknown: true as const,
     failureDetails: 'connection lost',
   },
 ])(
@@ -626,6 +655,7 @@ it.each([
       passed: true,
       status: 201,
       errored: false,
+      resultUnknown: undefined,
       failureDetails: undefined,
     };
     api.invoke.mockResolvedValueOnce({

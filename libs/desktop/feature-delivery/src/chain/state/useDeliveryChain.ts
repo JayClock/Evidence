@@ -67,7 +67,7 @@ export function useDeliveryChain({
   useLayoutEffect(() => {
     if (
       chain.report?.stop &&
-      chain.report.stop.kind !== 'error' &&
+      !chain.report.stop.resultUnknown &&
       chain.report !== currentArchive?.report
     ) {
       setArchive({
@@ -81,7 +81,7 @@ export function useDeliveryChain({
       archive &&
       (!currentArchive ||
         (chain.report &&
-          (!chain.report.stop || chain.report.stop.kind === 'error')))
+          (!chain.report.stop || chain.report.stop.resultUnknown)))
     ) {
       setArchive(undefined);
     }

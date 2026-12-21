@@ -2995,7 +2995,11 @@ ${intent.prompt}`,
                   });
                 }
           }
-          deliveryError={delivery.error}
+          deliveryError={
+            state.runtimeConnected
+              ? delivery.error
+              : 'CLI 连接中断。已发送但未收到回执的请求执行结果未知，请先核对后端记录，再重新加载项目。'
+          }
         />
       </ChainDebugDrawer>
       <DeliverySheet

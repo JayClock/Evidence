@@ -15,7 +15,10 @@ import { createSuiteDrift } from './suiteDrift.js';
 import { webUrl } from './webUrl.js';
 
 type Executor = ReturnType<typeof createFlowExecutor>;
-export type CallReceipt = Awaited<ReturnType<Executor['run']>>;
+export type CallReceipt = Awaited<ReturnType<Executor['run']>> & {
+  /** Transport started but did not return a usable response. */
+  resultUnknown?: true;
+};
 export type ChainInvocation = {
   stepRef: string;
   caseId?: string;
@@ -130,6 +133,7 @@ export async function startChainSession(
       : undefined;
   const attemptedWrites = new Set<string>();
   let invokingStepRef: string | undefined;
+  let awaitingResponse = false;
   let invocationSignal = signal;
   const transport: HttpTransport = async (
     url,
@@ -138,6 +142,7 @@ export async function startChainSession(
     invocationSignal.throwIfAborted();
     if (invokingStepRef && init.method !== 'GET')
       attemptedWrites.add(invokingStepRef);
+    awaitingResponse = true;
     const response = await fetch(url, {
       ...init,
       redirect: 'manual',
@@ -160,6 +165,7 @@ export async function startChainSession(
       }
       text += decoder.decode();
     }
+    awaitingResponse = false;
     return { status: response.status, headers: response.headers, text };
   };
   const roleOverrides = new Map<string, string>();
@@ -212,7 +218,17 @@ export async function startChainSession(
       stubs,
       evidenceIds,
     );
-    return { executor, close: stubs.close };
+    async function run(
+      step: AcceptanceStep,
+      index: number,
+    ): Promise<CallReceipt> {
+      awaitingResponse = false;
+      const receipt = await executor.run(step, index);
+      return awaitingResponse && receipt.errored && receipt.status === undefined
+        ? { ...receipt, resultUnknown: true }
+        : receipt;
+    }
+    return { executor, run, close: stubs.close };
   }
   function rolesOf(step: AcceptanceStep) {
     return [...new Set(allowedCallerRoleRefs(step.route))];
@@ -308,7 +324,7 @@ export async function startChainSession(
             let receipt: CallReceipt | undefined;
             for (const [i, request] of negative.steps.entries()) {
               invocationSignal.throwIfAborted();
-              receipt = await isolated.executor.run(request, i);
+              receipt = await isolated.run(request, i);
               if (!receipt.passed) break;
             }
             invocationSignal.throwIfAborted();
@@ -337,7 +353,7 @@ export async function startChainSession(
         roleOverrides.set(step.ref, role);
         try {
           invokingStepRef = stepRef;
-          const receipt = await active.executor.run(
+          const receipt = await active.run(
             { ...step, actingRoleRef: role },
             index,
           );

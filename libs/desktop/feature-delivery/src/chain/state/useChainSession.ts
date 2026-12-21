@@ -17,11 +17,7 @@ import {
 type ChainStep = ChainSnapshot['steps'][number];
 type Invocation = Omit<Parameters<EvidenceChainDebugApi['invoke']>[0], 'id'>;
 
-function pendingResult(receipt?: CallReceipt) {
-  return receipt?.errored && receipt.status === undefined
-    ? '执行结果未知，请先核对后端记录。'
-    : undefined;
-}
+const unknownResult = '执行结果未知，请先核对后端记录。';
 
 export type ChainRunRow = Pick<
   ChainStep,
@@ -40,6 +36,7 @@ export interface ChainRunReport {
   stop?: {
     stepRef: string;
     kind: 'preflight' | 'receipt' | 'error';
+    resultUnknown?: boolean;
     message: string;
     reveal: boolean;
   };
@@ -173,7 +170,9 @@ export function useChainSession({
             });
             if (!session.active()) return;
             snapshot = result.snapshot;
-            const error = pendingResult(result.receipt);
+            const error = result.receipt.resultUnknown
+              ? unknownResult
+              : undefined;
             session.publish({ snapshot, error });
             if (focusDestination.current.focusScope === focusScope)
               onResult?.(request, result.receipt);
@@ -234,11 +233,7 @@ export function useChainSession({
             session.publish({
               snapshot,
               report: { ...report, rows: [...rows], stop },
-              error:
-                stop &&
-                pendingResult(
-                  rows.find((row) => row.ref === stop.stepRef)?.receipt,
-                ),
+              error: stop?.resultUnknown ? unknownResult : undefined,
             });
           };
           updateReport();
@@ -273,6 +268,8 @@ export function useChainSession({
                 stepRef: ref,
                 kind,
                 message,
+                resultUnknown:
+                  kind === 'error' || rows[index]?.receipt?.resultUnknown,
                 reveal: focusDestination.current.focusScope === focusScope,
               });
               focusStep(ref, step.entityId);

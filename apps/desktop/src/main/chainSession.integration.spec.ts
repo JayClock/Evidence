@@ -62,7 +62,7 @@ function purchaseResponse(
   );
 }
 
-it.each(['close', 'disconnect'] as const)(
+it.each(['close', 'disconnect', 'lost response', 'missing profile'] as const)(
   'isolates procurement writes and receipts across %s and reopen',
   async (interruption) => {
     const rootPath = mkdtempSync(path.join(tmpdir(), 'chain session '));
@@ -101,6 +101,7 @@ it.each(['close', 'disconnect'] as const)(
     const host = createRuntimeHost(
       ({ params }) => {
         if (
+          interruption !== 'missing profile' &&
           firstTask &&
           params.taskId === firstTask &&
           (params.type === 'completed' ||
@@ -116,6 +117,7 @@ it.each(['close', 'disconnect'] as const)(
       {
         async resolveProfiles(origins, roles) {
           expect(origins).toEqual([origin]);
+          if (interruption === 'missing profile') return '';
           return JSON.stringify({
             primary: Object.fromEntries(
               roles.map((role) => [role, { actor: 'test-actor' }]),
@@ -240,6 +242,22 @@ it.each(['close', 'disconnect'] as const)(
       result.current.chain.runTo(bill);
       result.current.chain.runTo(bill);
     });
+    if (interruption === 'missing profile') {
+      await waitFor(() => expect(result.current.chain.busy).toBe(false));
+      const receipt = result.current.chain.report?.rows[0]?.receipt;
+      expect(receipt?.failureDetails).toContain('Missing primary auth profile');
+      expect(receipt?.resultUnknown).toBeUndefined();
+      expect(result.current.chain.error).toBeUndefined();
+      expect(timeline).toEqual([
+        ['start', firstId],
+        ['invoke', firstId, sign],
+      ]);
+      hook.unmount();
+      await waitFor(() =>
+        expect(timeline.at(-1)).toEqual(['stopped', firstId]),
+      );
+      return;
+    }
     const firstRun: TraceEntry[] = [
       ['start', firstId],
       ['invoke', firstId, sign],
@@ -248,7 +266,17 @@ it.each(['close', 'disconnect'] as const)(
     await waitFor(() => expect(timeline).toEqual(firstRun));
     expect(result.current.chain.busy).toBe(true);
     const oldResponse = responses[0]!;
-    if (interruption === 'close') {
+    if (interruption === 'lost response') {
+      oldResponse.destroy();
+      await waitFor(() => expect(oldEvent?.type).toBe('completed'));
+      await act(async () => publish(oldEvent!));
+      expect(result.current.chain.error).toContain('结果未知');
+      expect(result.current.chainReport?.stop).toMatchObject({
+        stepRef: sign,
+        resultUnknown: true,
+      });
+      act(() => result.current.chain.reconnect());
+    } else if (interruption === 'close') {
       hook.rerender({ open: false });
       expect(result.current.chain.snapshot).toBeUndefined();
       hook.rerender({ open: true });
@@ -292,6 +320,7 @@ it.each(['close', 'disconnect'] as const)(
       );
     expect(receipts()).toEqual([]);
     expect(result.current.chain.report).toBeUndefined();
+    expect(result.current.chainReport).toBeUndefined();
     focusEntity.mockClear();
 
     act(() => result.current.chain.runTo(sign));
