@@ -2,7 +2,7 @@
   "commodity-rfp": {
     "scenes": ["purchase-probe", "http-acceptance"],
     "modelDigest": "81fc74991645c533f473a56404c3f7fe38b529f995919e575037120c430d912c",
-    "acceptanceDigest": "4c291c18e1988ab46656fa264a2ae2ea2bbffa789fc525b1ec818d6ef01dad72"
+    "acceptanceDigest": "5430c80da37c1a542a0ded4ea8a21a022303d8b1e9d1d5c82f5976dbdca48212"
   },
   "column-subscription": {
     "scenes": [
@@ -12,11 +12,11 @@
       "discontinued-refund"
     ],
     "modelDigest": "3f769ede9e0e0af69d93be8691f7b7c55b6a566221774e02eaaeecd1c52ea771",
-    "acceptanceDigest": "27351ab3595c45c6ba2eb5ac13995d94c03f9d9b31d6ead5025d79597fa1c457"
+    "acceptanceDigest": "acbadcb16fbf41422c3127b3e0a2b2c11f219a4e7385272a0fc0aaf62a456dcd"
   },
   "freight-dispatch": {
     "scenes": ["freight"],
     "modelDigest": "5b75bc4398405aefbc99ebf1cb195e929b61bff17f33c46fa98b51f61e6ce3b2",
-    "acceptanceDigest": "e735b443aad3b101aed7561c77914beef3cd19fd90329e0816b7c0b8a7d6e9e6"
+    "acceptanceDigest": "421ca8801ceb350f2295ac1bec88da88adecd3bd23ff3f113313523f1768b74e"
   }
 }

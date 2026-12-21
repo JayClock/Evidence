@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { openRenameForm } from './rename.mjs';
 import {
   withDesktop,
   openEditor,
@@ -105,12 +106,7 @@ try {
       }, root);
       assert.equal(opened, modelName);
       const node = page.locator('[data-node-id="' + read(root).id + '"]');
-      await node.focus();
-      await page.keyboard.press('Enter');
-      await page.getByRole('radio', { name: '工程视角' }).click();
-      const name = '重命名对象名称';
-      await page.getByRole('button', { name }).click();
-      const form = page.getByRole('dialog', { name });
+      const form = await openRenameForm(page, node);
       await form.getByRole('textbox', { name: '对象名称' }).fill(label);
       const synced = page.evaluate(
         () =>

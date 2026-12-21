@@ -17,6 +17,7 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { openRenameForm } from './rename.mjs';
 import {
   withDesktop,
   openEditor,
@@ -123,13 +124,11 @@ try {
             })
             .waitFor();
           const shown = performance.now();
+          // The graph shows only the current step. Reused workspaces may already
+          // have a renamed contract, so locate the signing step by its action.
+          await focusStep(d, /^采购方签署《.+》$/);
           const node = page.locator('[data-node-id="' + id + '"]');
-          await node.focus();
-          await page.keyboard.press('Enter');
-          await page.getByRole('radio', { name: '工程视角' }).click();
-          const rename = '重命名对象名称';
-          await page.getByRole('button', { name: rename }).click();
-          const form = page.getByRole('dialog', { name: rename });
+          const form = await openRenameForm(page, node);
           const label = '采购订单' + i;
           await form.getByRole('textbox', { name: '对象名称' }).fill(label);
           if (mode === 'delivered')

@@ -57,7 +57,6 @@ try {
     cwd: temporary,
     env,
     stdio: ['pipe', 'pipe', 'inherit'],
-    timeout: 300000,
   });
   closed = once(server, 'close');
   const { call } = createRuntimeRpcClient(server.stdout, server.stdin);
@@ -159,11 +158,19 @@ try {
     console.log(name, stories.length, Object.keys(tree).length);
   }
   await call('shutdown');
-  assert.equal((await closed)[0], 0);
-  proof.status = 'passed';
+  // CLI commands and RPCs have individual deadlines. Bound only the exit wait.
+  const timer = setTimeout(() => server.kill('SIGKILL'), 10_000);
+  try {
+    const [code, signal] = await closed;
+    assert.equal(code, 0, `app-server exited with ${signal ?? code}`);
+    proof.status = 'passed';
+  } finally {
+    clearTimeout(timer);
+  }
 } finally {
   try {
-    server?.stdin.end();
+    if (server && server.exitCode === null && server.signalCode === null)
+      server.kill('SIGKILL');
     await closed;
   } finally {
     writeFileSync(join(run, 'paired-rpc.json'), JSON.stringify(proof, null, 2));
