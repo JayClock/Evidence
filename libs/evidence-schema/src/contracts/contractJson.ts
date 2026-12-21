@@ -41,7 +41,7 @@ export function requireContractJson(
   check(value);
 }
 
-export function readVersionedContract<T>(
+export function readContract<T>(
   schema: z.ZodType<T>,
   input: unknown,
   code: string,
@@ -68,11 +68,8 @@ export function freezeContractData<T>(data: T): T {
 }
 
 export function generateContractSchema(kind: string, schema: z.ZodObject) {
-  const version = schema.shape.schemaVersion;
-  if (!(version instanceof z.ZodLiteral) || typeof version.value !== 'number')
-    throw new Error(`CONTRACT_SCHEMA_VERSION: ${kind}`);
   return {
-    $id: `https://jayclock.dev/evidence/${kind}/v${version.value}.schema.json`,
+    $id: `https://jayclock.dev/evidence/${kind}.schema.json`,
     ...z.toJSONSchema(schema, {
       target: 'draft-2020-12',
       io: 'output',
@@ -81,13 +78,13 @@ export function generateContractSchema(kind: string, schema: z.ZodObject) {
   };
 }
 
-export function versionedSchemaArtifacts(
+export function contractSchemaArtifacts(
   ...schemas: { $id: string }[]
 ): Record<string, string> {
   return Object.fromEntries(
     schemas.map((schema) => {
-      const [name, version] = new URL(schema.$id).pathname.split('/').slice(-2);
-      return [`${name}.${version}`, `${JSON.stringify(schema, null, 2)}\n`];
+      const file = new URL(schema.$id).pathname.split('/').at(-1)!;
+      return [file, `${JSON.stringify(schema, null, 2)}\n`];
     }),
   );
 }

@@ -4,7 +4,7 @@ import {
   equalJsonData,
   freezeContractData,
   generateContractSchema,
-  readVersionedContract,
+  readContract,
 } from '@evidence/schema';
 import {
   readValidationReport,
@@ -18,9 +18,8 @@ import {
 
 const id = z.string().min(1);
 const version = z.string().min(1);
-export const extensionInputIdentitySchema = z.strictObject({
-  kind: id,
-  version,
+const contractKindSchema = z.strictObject({ kind: id });
+export const extensionInputIdentitySchema = contractKindSchema.extend({
   digest: contractDigestSchema,
 });
 export const extensionProvenanceSchema = z.strictObject({
@@ -44,8 +43,8 @@ export const extensionDescriptorSchema = z.strictObject({
   kind: z.enum(['projector', 'validator']),
   id,
   implementationVersion: version,
-  input: z.strictObject({ kind: id, versions: z.array(version).min(1) }),
-  output: z.strictObject({ kind: id, version }),
+  input: contractKindSchema,
+  output: contractKindSchema,
   capabilities: z.array(id),
   capabilityEvidence: z.array(capabilityEvidenceSchema),
   dependencies: z.array(id),
@@ -137,7 +136,6 @@ export interface Validator<Input> {
 
 export interface ExtensionProjection<Output> {
   readonly kind: 'ExtensionProjection';
-  readonly schemaVersion: 1;
   readonly descriptor: Pick<
     ExtensionDescriptor,
     'id' | 'implementationVersion' | 'output'
@@ -173,7 +171,6 @@ export interface FrozenCoverage {
 
 const extensionDescriptorContractSchema = z.strictObject({
   kind: z.literal('ExtensionDescriptor'),
-  schemaVersion: z.literal(1),
   data: extensionDescriptorSchema,
 });
 
@@ -251,7 +248,7 @@ function readDescriptor<K extends ExtensionKind>(
   descriptor: ExtensionDescriptor,
   kind: K,
 ) {
-  const parsed = readVersionedContract(
+  const parsed = readContract(
     extensionDescriptorSchema,
     descriptor,
     'EXTENSION_REGISTRY_DESCRIPTOR',
@@ -274,13 +271,11 @@ function validateDescriptors(
       throw new Error(`EXTENSION_REGISTRY_DUPLICATE: ${descriptor.id}`);
     if (
       descriptor.kind === 'validator' &&
-      (descriptor.output.kind !== 'ValidationReport' ||
-        descriptor.output.version !== '1')
+      descriptor.output.kind !== 'ValidationReport'
     )
       throw new Error(
-        `EXTENSION_REGISTRY_OUTPUT: ${descriptor.id} must produce ValidationReport@1`,
+        `EXTENSION_REGISTRY_OUTPUT: ${descriptor.id} must produce ValidationReport`,
       );
-    unique(descriptor.input.versions, 'INPUT_VERSION', descriptor.id);
     unique(descriptor.capabilities, 'CAPABILITY', descriptor.id);
     unique(descriptor.dependencies, 'DEPENDENCY', descriptor.id);
     unique(descriptor.stateGroups, 'STATE_GROUP', descriptor.id);
@@ -495,22 +490,19 @@ function preflight(
   options: ExtensionRunOptions | ExtensionValidationOptions,
 ) {
   options.signal?.throwIfAborted();
-  const input = readVersionedContract(
+  const input = readContract(
     extensionInputIdentitySchema,
     options.input,
     'EXTENSION_INPUT_IDENTITY',
   );
-  const provenance = readVersionedContract(
+  const provenance = readContract(
     extensionProvenanceSchema,
     options.provenance,
     'EXTENSION_PROVENANCE',
   );
-  if (
-    descriptor.input.kind !== input.kind ||
-    !descriptor.input.versions.includes(input.version)
-  )
+  if (descriptor.input.kind !== input.kind)
     throw new Error(
-      `EXTENSION_INPUT_VERSION: ${descriptor.id} does not accept ${input.kind}@${input.version}`,
+      `EXTENSION_INPUT_KIND: ${descriptor.id} does not accept ${input.kind}`,
     );
   if (
     options.authorization
@@ -568,9 +560,8 @@ function preflight(
   };
 }
 
-const projectionIdentitySchema = z.strictObject({
+const projectionMetadataSchema = z.strictObject({
   kind: z.literal('ExtensionProjection'),
-  schemaVersion: z.literal(1),
   descriptor: extensionDescriptorSchema.pick({
     id: true,
     implementationVersion: true,
@@ -578,6 +569,9 @@ const projectionIdentitySchema = z.strictObject({
   }),
   input: extensionInputIdentitySchema,
   provenance: extensionProvenanceSchema,
+  diagnostics: z.array(
+    z.strictObject({ code: z.string(), message: z.string() }),
+  ),
 });
 
 function projectionIdentity(
@@ -585,15 +579,14 @@ function projectionIdentity(
   { input, provenance }: Pick<ExtensionRunContext, 'input' | 'provenance'>,
   result: ExtensionProjection<unknown>,
 ) {
-  const checked = readVersionedContract(
-    projectionIdentitySchema,
-    {
-      kind: result?.kind,
-      schemaVersion: result?.schemaVersion,
-      descriptor: result?.descriptor,
-      input: result?.input,
-      provenance: result?.provenance,
-    },
+  if (!result || !Object.hasOwn(result, 'output'))
+    throw new Error(
+      `EXTENSION_PROJECTION_IDENTITY: ${descriptor.id} is missing output`,
+    );
+  const { output, ...metadata } = result;
+  const checked = readContract(
+    projectionMetadataSchema,
+    metadata,
     'EXTENSION_PROJECTION_IDENTITY',
   );
   if (
@@ -605,7 +598,7 @@ function projectionIdentity(
     !equalJsonData(checked.provenance, provenance)
   )
     throw new Error(`EXTENSION_PROJECTION_IDENTITY: ${descriptor.id}`);
-  return Object.freeze({ ...result, ...freezeContractData(checked) });
+  return Object.freeze({ ...freezeContractData(checked), output });
 }
 
 function validationIdentity(

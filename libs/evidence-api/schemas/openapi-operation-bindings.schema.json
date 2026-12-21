@@ -1,0 +1,185 @@
+{
+  "$id": "https://jayclock.dev/evidence/openapi-operation-bindings.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "OpenApiOperationBindings"
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "workspace"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "live"
+            },
+            "generation": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "generation",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "published"
+            },
+            "artifactDigest": {
+              "$ref": "#/$defs/__schema1"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "artifactDigest"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "openapi-3.1"
+        },
+        "contractDigest": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "documentDigest": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "operationId": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "routeId": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST",
+                  "PATCH",
+                  "PUT",
+                  "DELETE"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^\\/[^\\s?#]*$"
+              },
+              "pointer": {
+                "type": "string",
+                "pattern": "^#\\/paths\\/(?:[^/%~\\s]|~[01]|%[0-9a-fA-F]{2})+\\/(?:get|post|patch|put|delete)$"
+              }
+            },
+            "required": [
+              "operationId",
+              "method",
+              "path",
+              "pointer"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "format",
+        "contractDigest",
+        "documentDigest",
+        "operations"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "source",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "__schema2": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

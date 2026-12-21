@@ -11,8 +11,7 @@
       },
       "inputs": [
         {
-          "kind": "ApiContract",
-          "version": "1"
+          "kind": "ApiContract"
         }
       ],
       "output": {
@@ -39,13 +38,11 @@
       },
       "inputs": [
         {
-          "kind": "ApiContract",
-          "version": "1"
+          "kind": "ApiContract"
         }
       ],
       "output": {
-        "kind": "BusinessRelationships",
-        "version": "1"
+        "kind": "BusinessRelationships"
       },
       "phase": "export",
       "requires": [],
@@ -71,17 +68,14 @@
       },
       "inputs": [
         {
-          "kind": "FMSnapshot",
-          "version": "1"
+          "kind": "FMSnapshot"
         },
         {
-          "kind": "ApiContract",
-          "version": "1"
+          "kind": "ApiContract"
         }
       ],
       "output": {
-        "kind": "DeliveryStatus",
-        "version": "1"
+        "kind": "DeliveryStatus"
       },
       "phase": "export",
       "requires": [],
@@ -103,17 +97,14 @@
       },
       "inputs": [
         {
-          "kind": "FMSnapshot",
-          "version": "1"
+          "kind": "FMSnapshot"
         },
         {
-          "kind": "ApiContract",
-          "version": "1"
+          "kind": "ApiContract"
         }
       ],
       "output": {
-        "kind": "StoryReports",
-        "version": "1"
+        "kind": "StoryReports"
       },
       "phase": "export",
       "requires": [],
@@ -139,13 +130,11 @@
       },
       "inputs": [
         {
-          "kind": "AcceptancePlan",
-          "version": "1"
+          "kind": "AcceptancePlan"
         }
       ],
       "output": {
-        "kind": "AcceptancePlan",
-        "version": "1"
+        "kind": "AcceptancePlan"
       },
       "phase": "export",
       "requires": [],
@@ -167,8 +156,7 @@
         ],
         "dependencies": [],
         "input": {
-          "kind": "AcceptancePlan",
-          "version": "1"
+          "kind": "AcceptancePlan"
         },
         "kind": "projector",
         "outputPaths": [
@@ -182,17 +170,14 @@
       },
       "inputs": [
         {
-          "kind": "AcceptancePlan",
-          "version": "1"
+          "kind": "AcceptancePlan"
         },
         {
-          "kind": "ApiContract",
-          "version": "1"
+          "kind": "ApiContract"
         }
       ],
       "output": {
-        "kind": "ProjectionResult",
-        "version": "1"
+        "kind": "ProjectionResult"
       },
       "phase": "export",
       "requires": [],
@@ -226,8 +211,7 @@
         ],
         "dependencies": [],
         "input": {
-          "kind": "AcceptancePlan",
-          "version": "1"
+          "kind": "AcceptancePlan"
         },
         "kind": "projector",
         "outputPaths": [
@@ -241,17 +225,14 @@
       },
       "inputs": [
         {
-          "kind": "AcceptancePlan",
-          "version": "1"
+          "kind": "AcceptancePlan"
         },
         {
-          "kind": "ApiContract",
-          "version": "1"
+          "kind": "ApiContract"
         }
       ],
       "output": {
-        "kind": "ProjectionResult",
-        "version": "1"
+        "kind": "ProjectionResult"
       },
       "phase": "export",
       "requires": [
@@ -279,8 +260,7 @@
         ],
         "dependencies": [],
         "input": {
-          "kind": "ImplementationContext",
-          "version": "1"
+          "kind": "ImplementationContext"
         },
         "kind": "projector",
         "outputPaths": [
@@ -295,21 +275,17 @@
       },
       "inputs": [
         {
-          "kind": "FMSnapshot",
-          "version": "1"
+          "kind": "FMSnapshot"
         },
         {
-          "kind": "ApiContract",
-          "version": "1"
+          "kind": "ApiContract"
         },
         {
-          "kind": "AcceptancePlan",
-          "version": "1"
+          "kind": "AcceptancePlan"
         }
       ],
       "output": {
-        "kind": "ImplementationContext",
-        "version": "2"
+        "kind": "ImplementationContext"
       },
       "phase": "export",
       "requires": [
@@ -337,21 +313,17 @@
       },
       "inputs": [
         {
-          "kind": "FMSnapshot",
-          "version": "1"
+          "kind": "FMSnapshot"
         },
         {
-          "kind": "ApiContract",
-          "version": "1"
+          "kind": "ApiContract"
         },
         {
-          "kind": "AcceptancePlan",
-          "version": "1"
+          "kind": "AcceptancePlan"
         }
       ],
       "output": {
-        "kind": "ImplementationSharedAssets",
-        "version": "1"
+        "kind": "ImplementationSharedAssets"
       },
       "phase": "export",
       "requires": [
@@ -387,17 +359,14 @@
       },
       "inputs": [
         {
-          "kind": "AcceptancePlan",
-          "version": "1"
+          "kind": "AcceptancePlan"
         },
         {
-          "kind": "ProjectionResult",
-          "version": "1"
+          "kind": "ProjectionResult"
         }
       ],
       "output": {
-        "kind": "OutputDigests",
-        "version": "1"
+        "kind": "OutputDigests"
       },
       "phase": "export",
       "requires": [
@@ -427,8 +396,7 @@
         }
       ],
       "output": {
-        "kind": "OfflineDocumentation",
-        "version": "1"
+        "kind": "OfflineDocumentation"
       },
       "phase": "export",
       "requires": [
@@ -464,13 +432,11 @@
       },
       "inputs": [
         {
-          "kind": "VerificationPlan",
-          "version": "1"
+          "kind": "VerificationPlan"
         }
       ],
       "output": {
-        "kind": "NativeGitHubWorkflows",
-        "version": "1"
+        "kind": "NativeGitHubWorkflows"
       },
       "phase": "export",
       "requires": [],
@@ -500,17 +466,14 @@
       },
       "inputs": [
         {
-          "kind": "FMSnapshot",
-          "version": "1"
+          "kind": "FMSnapshot"
         },
         {
-          "kind": "DeliveryScope",
-          "version": "1"
+          "kind": "DeliveryScope"
         }
       ],
       "output": {
-        "kind": "WorkspaceIndex",
-        "version": "1"
+        "kind": "WorkspaceIndex"
       },
       "phase": "export",
       "requires": [],
@@ -532,13 +495,11 @@
       },
       "inputs": [
         {
-          "kind": "WorkspaceIndex",
-          "version": "1"
+          "kind": "WorkspaceIndex"
         }
       ],
       "output": {
-        "kind": "ManagedAgentEntries",
-        "version": "1"
+        "kind": "ManagedAgentEntries"
       },
       "phase": "export",
       "requires": [
@@ -568,13 +529,11 @@
       },
       "inputs": [
         {
-          "kind": "FMSnapshot",
-          "version": "1"
+          "kind": "FMSnapshot"
         }
       ],
       "output": {
-        "kind": "ModelDiagnostics",
-        "version": "1"
+        "kind": "ModelDiagnostics"
       },
       "phase": "verify",
       "requires": [],
@@ -596,17 +555,14 @@
       },
       "inputs": [
         {
-          "kind": "FMSnapshot",
-          "version": "1"
+          "kind": "FMSnapshot"
         },
         {
-          "kind": "PublishedAssets",
-          "version": "1"
+          "kind": "PublishedAssets"
         }
       ],
       "output": {
-        "kind": "DeliverableDifferences",
-        "version": "1"
+        "kind": "DeliverableDifferences"
       },
       "phase": "verify",
       "requires": [
@@ -630,17 +586,14 @@
       },
       "inputs": [
         {
-          "kind": "ApiContract",
-          "version": "1"
+          "kind": "ApiContract"
         },
         {
-          "kind": "BaselineApiContract",
-          "version": "1"
+          "kind": "BaselineApiContract"
         }
       ],
       "output": {
-        "kind": "ApiCompatibilityFindings",
-        "version": "1"
+        "kind": "ApiCompatibilityFindings"
       },
       "phase": "verify",
       "requires": [
@@ -677,8 +630,7 @@
         ],
         "dependencies": [],
         "input": {
-          "kind": "NativeAcceptanceObservation",
-          "version": "1"
+          "kind": "NativeAcceptanceObservation"
         },
         "kind": "validator",
         "outputPaths": []
@@ -690,21 +642,17 @@
       },
       "inputs": [
         {
-          "kind": "AcceptancePlan",
-          "version": "1"
+          "kind": "AcceptancePlan"
         },
         {
-          "kind": "AuthorizedTarget",
-          "version": "1"
+          "kind": "AuthorizedTarget"
         },
         {
-          "kind": "ExecutionIdentity",
-          "version": "1"
+          "kind": "ExecutionIdentity"
         }
       ],
       "output": {
-        "kind": "ValidationReport",
-        "version": "1"
+        "kind": "ValidationReport"
       },
       "phase": "verify",
       "requires": [],
@@ -728,17 +676,14 @@
       },
       "inputs": [
         {
-          "kind": "ApiContract",
-          "version": "1"
+          "kind": "ApiContract"
         },
         {
-          "kind": "AuthorizedTarget",
-          "version": "1"
+          "kind": "AuthorizedTarget"
         }
       ],
       "output": {
-        "kind": "SchemathesisReport",
-        "version": "1"
+        "kind": "SchemathesisReport"
       },
       "phase": "verify",
       "requires": [],
@@ -763,8 +708,7 @@
           "implementation-slices"
         ],
         "input": {
-          "kind": "ImplementationPublication",
-          "version": "1"
+          "kind": "ImplementationPublication"
         },
         "kind": "validator",
         "outputPaths": []
@@ -776,25 +720,20 @@
       },
       "inputs": [
         {
-          "kind": "FMSnapshot",
-          "version": "1"
+          "kind": "FMSnapshot"
         },
         {
-          "kind": "ApiContract",
-          "version": "1"
+          "kind": "ApiContract"
         },
         {
-          "kind": "AcceptancePlan",
-          "version": "1"
+          "kind": "AcceptancePlan"
         },
         {
-          "kind": "ImplementationManifest",
-          "version": "2"
+          "kind": "ImplementationManifest"
         }
       ],
       "output": {
-        "kind": "ValidationReport",
-        "version": "1"
+        "kind": "ValidationReport"
       },
       "phase": "verify",
       "requires": [],
@@ -816,13 +755,11 @@
       },
       "inputs": [
         {
-          "kind": "VerificationObservations",
-          "version": "1"
+          "kind": "VerificationObservations"
         }
       ],
       "output": {
-        "kind": "ValidationReport",
-        "version": "1"
+        "kind": "ValidationReport"
       },
       "phase": "verify",
       "requires": [],
@@ -849,17 +786,14 @@
       },
       "inputs": [
         {
-          "kind": "AcceptanceReport",
-          "version": "1"
+          "kind": "AcceptanceReport"
         },
         {
-          "kind": "ValidationReport",
-          "version": "1"
+          "kind": "ValidationReport"
         }
       ],
       "output": {
-        "kind": "JSON",
-        "version": "1"
+        "kind": "JSON"
       },
       "phase": "report",
       "requires": [],
@@ -882,17 +816,14 @@
       },
       "inputs": [
         {
-          "kind": "AcceptanceReport",
-          "version": "1"
+          "kind": "AcceptanceReport"
         },
         {
-          "kind": "ValidationReport",
-          "version": "1"
+          "kind": "ValidationReport"
         }
       ],
       "output": {
-        "kind": "Markdown",
-        "version": "1"
+        "kind": "Markdown"
       },
       "phase": "report",
       "requires": [],
@@ -915,17 +846,14 @@
       },
       "inputs": [
         {
-          "kind": "AcceptanceReport",
-          "version": "1"
+          "kind": "AcceptanceReport"
         },
         {
-          "kind": "ValidationReport",
-          "version": "1"
+          "kind": "ValidationReport"
         }
       ],
       "output": {
-        "kind": "JUnitXML",
-        "version": "1"
+        "kind": "JUnitXML"
       },
       "phase": "report",
       "requires": [],
@@ -948,17 +876,14 @@
       },
       "inputs": [
         {
-          "kind": "AcceptanceReport",
-          "version": "1"
+          "kind": "AcceptanceReport"
         },
         {
-          "kind": "ValidationReport",
-          "version": "1"
+          "kind": "ValidationReport"
         }
       ],
       "output": {
-        "kind": "TerminalText",
-        "version": "1"
+        "kind": "TerminalText"
       },
       "phase": "report",
       "requires": [],
@@ -976,13 +901,11 @@
       },
       "inputs": [
         {
-          "kind": "ValidationReport",
-          "version": "1"
+          "kind": "ValidationReport"
         }
       ],
       "output": {
-        "kind": "JSON",
-        "version": "1"
+        "kind": "JSON"
       },
       "phase": "report",
       "requires": [],
@@ -1005,13 +928,11 @@
       },
       "inputs": [
         {
-          "kind": "ValidationReport",
-          "version": "1"
+          "kind": "ValidationReport"
         }
       ],
       "output": {
-        "kind": "Markdown",
-        "version": "1"
+        "kind": "Markdown"
       },
       "phase": "report",
       "requires": [],
@@ -1034,13 +955,11 @@
       },
       "inputs": [
         {
-          "kind": "ValidationReport",
-          "version": "1"
+          "kind": "ValidationReport"
         }
       ],
       "output": {
-        "kind": "JUnitXML",
-        "version": "1"
+        "kind": "JUnitXML"
       },
       "phase": "report",
       "requires": [],
@@ -1063,8 +982,7 @@
       },
       "inputs": [
         {
-          "kind": "ValidationReport",
-          "version": "1"
+          "kind": "ValidationReport"
         }
       ],
       "output": {
@@ -1081,7 +999,6 @@
       ]
     }
   ],
-  "schemaVersion": 1,
   "selection": {
     "agents": "default-with-navigation-unless-disabled",
     "autoSyncWithoutStories": "retire-owned-acceptance-assets",

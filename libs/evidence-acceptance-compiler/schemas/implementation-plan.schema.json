@@ -1,0 +1,448 @@
+{
+  "$id": "https://jayclock.dev/evidence/implementation-plan.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "ImplementationPlan"
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "workspace"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "live"
+            },
+            "generation": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "generation",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "published"
+            },
+            "artifactDigest": {
+              "$ref": "#/$defs/__schema1"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "artifactDigest"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "sliceKeys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema2"
+          }
+        },
+        "interactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "interactionId": {
+                "$ref": "#/$defs/__schema3"
+              },
+              "sliceKey": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "occurrences": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema4"
+                }
+              }
+            },
+            "required": [
+              "interactionId",
+              "sliceKey",
+              "occurrences"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "taskId": {
+                "$ref": "#/$defs/__schema6"
+              },
+              "responsibility": {
+                "type": "string",
+                "enum": [
+                  "client",
+                  "service",
+                  "verification"
+                ]
+              },
+              "sliceKey": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "objective": {
+                "$ref": "#/$defs/__schema5"
+              },
+              "operationRefs": {
+                "$ref": "#/$defs/__schema7"
+              },
+              "interactionRefs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema3"
+                }
+              },
+              "occurrences": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema4"
+                }
+              },
+              "requires": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema6"
+                }
+              },
+              "scenarioPrerequisites": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "occurrence": {
+                      "$ref": "#/$defs/__schema4"
+                    },
+                    "requires": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema4"
+                      }
+                    }
+                  },
+                  "required": [
+                    "occurrence",
+                    "requires"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "resources": {
+                "$ref": "#/$defs/__schema7"
+              },
+              "completionCriteria": {
+                "$ref": "#/$defs/__schema7"
+              },
+              "obligationRefs": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "acceptance"
+                        },
+                        "obligationId": {
+                          "$ref": "#/$defs/__schema5"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "obligationId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "client"
+                        },
+                        "clientObligationId": {
+                          "type": "string",
+                          "pattern": "^client-obligation-[0-9a-f]{64}$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "clientObligationId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "gaps": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema8"
+                }
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema9"
+                }
+              }
+            },
+            "required": [
+              "taskId",
+              "responsibility",
+              "sliceKey",
+              "objective",
+              "operationRefs",
+              "interactionRefs",
+              "occurrences",
+              "requires",
+              "scenarioPrerequisites",
+              "resources",
+              "completionCriteria",
+              "obligationRefs",
+              "gaps",
+              "sources"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "batches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "batchId": {
+                "$ref": "#/$defs/__schema5"
+              },
+              "sliceKeys": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema2"
+                }
+              },
+              "taskIds": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema6"
+                }
+              }
+            },
+            "required": [
+              "batchId",
+              "sliceKeys",
+              "taskIds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema8"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema9"
+          }
+        }
+      },
+      "required": [
+        "sliceKeys",
+        "interactions",
+        "tasks",
+        "batches",
+        "gaps",
+        "sources"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "source",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "__schema2": {
+      "type": "string",
+      "pattern": "^cap-[a-z0-9-]{1,40}-[0-9a-f]{64}$"
+    },
+    "__schema3": {
+      "type": "string",
+      "pattern": "^interaction-[0-9a-f]{64}$"
+    },
+    "__schema4": {
+      "type": "object",
+      "properties": {
+        "flowId": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "occurrenceId": {
+          "$ref": "#/$defs/__schema5"
+        }
+      },
+      "required": [
+        "flowId",
+        "occurrenceId"
+      ],
+      "additionalProperties": false
+    },
+    "__schema5": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema6": {
+      "type": "string",
+      "pattern": "^implementation-task-[0-9a-f]{64}$"
+    },
+    "__schema7": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema5"
+      }
+    },
+    "__schema8": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "missing-interaction",
+            "missing-source",
+            "unsupported",
+            "uncompiled"
+          ]
+        },
+        "message": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "refs": {
+          "$ref": "#/$defs/__schema7"
+        }
+      },
+      "required": [
+        "kind",
+        "message",
+        "refs"
+      ],
+      "additionalProperties": false
+    },
+    "__schema9": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "model",
+            "story",
+            "acceptance",
+            "implementation"
+          ]
+        },
+        "ref": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "pointer": {
+          "type": "string",
+          "pattern": "^#(?:\\/(?:[^~#]|~[01])*)?$"
+        },
+        "digest": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

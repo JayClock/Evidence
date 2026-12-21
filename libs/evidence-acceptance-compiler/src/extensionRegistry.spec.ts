@@ -21,7 +21,6 @@ import {
 
 const input = {
   kind: 'FixtureInput',
-  version: '1',
   digest: digestOf('fixture'),
 } as const;
 const provenance = { sourceDigest: digestOf('source') } as const;
@@ -54,13 +53,13 @@ function createExtensionRegistry(
 function projector(
   id: string,
   overrides: Omit<Partial<ExtensionDescriptor>, 'kind'> = {},
-): Projector<unknown, { readonly value: string }> {
+) {
   return {
     descriptor: {
       id,
       implementationVersion: '1',
-      input: { kind: input.kind, versions: [input.version] },
-      output: { kind: 'FixtureOutput', version: '1' },
+      input: { kind: input.kind },
+      output: { kind: 'FixtureOutput' },
       capabilities: ['fixture.project'],
       capabilityEvidence: [
         {
@@ -81,11 +80,10 @@ function projector(
       context.stage.write(`${id}.json`, id);
       return {
         kind: 'ExtensionProjection',
-        schemaVersion: 1,
         descriptor: {
           id,
           implementationVersion: '1',
-          output: { kind: 'FixtureOutput', version: '1' },
+          output: { kind: 'FixtureOutput' },
         },
         input: context.input,
         provenance: context.provenance,
@@ -93,7 +91,7 @@ function projector(
         diagnostics: [],
       };
     },
-  };
+  } satisfies Projector<unknown, { readonly value: string }>;
 }
 
 function validator(
@@ -104,8 +102,8 @@ function validator(
     descriptor: {
       id,
       implementationVersion: '1',
-      input: { kind: input.kind, versions: [input.version] },
-      output: { kind: 'ValidationReport', version: '1' },
+      input: { kind: input.kind },
+      output: { kind: 'ValidationReport' },
       capabilities: ['fixture.validate'],
       capabilityEvidence: [
         {
@@ -385,30 +383,21 @@ describe('static extension registry', () => {
 
   it('parses strict descriptors and owns an immutable snapshot of each registration', () => {
     const fixture = projector('fixture-projector');
-    expect(() =>
-      createExtensionRegistry({
-        projectors: [
-          {
-            ...fixture,
-            descriptor: {
-              ...fixture.descriptor,
-              injected: true,
-            } as typeof fixture.descriptor,
-          },
-        ],
-        validators: [],
-      }),
-    ).toThrow('EXTENSION_REGISTRY_DESCRIPTOR');
-    expect(() =>
-      createExtensionRegistry({
-        projectors: [
-          projector('empty-output-version', {
-            output: { kind: 'FixtureOutput', version: '' },
-          }),
-        ],
-        validators: [],
-      }),
-    ).toThrow('EXTENSION_REGISTRY_DESCRIPTOR');
+    for (const extra of [
+      { injected: true },
+      { schemaVersion: 1 },
+      { input: { ...fixture.descriptor.input, versions: ['1'] } },
+      { output: { ...fixture.descriptor.output, version: '1' } },
+    ]) {
+      expect(() =>
+        createExtensionRegistry({
+          projectors: [
+            { ...fixture, descriptor: { ...fixture.descriptor, ...extra } },
+          ],
+          validators: [],
+        }),
+      ).toThrow('EXTENSION_REGISTRY_DESCRIPTOR');
+    }
     expect(() =>
       createExtensionRegistry({
         projectors: [
@@ -427,7 +416,7 @@ describe('static extension registry', () => {
       validators: [],
     });
     fixture.descriptor.capabilities.length = 0;
-    fixture.descriptor.input.versions[0] = '2';
+    fixture.descriptor.input.kind = 'ChangedInput';
     fixture.project = () => {
       throw Error('replacement bypass');
     };
@@ -441,9 +430,9 @@ describe('static extension registry', () => {
         },
       ).output,
     ).toEqual({ value: 'fixture-projector' });
-    expect(() => (registry.descriptors[0]!.output.version = '9')).toThrow(
-      TypeError,
-    );
+    expect(() => {
+      registry.descriptors[0]!.output.kind = 'ChangedOutput';
+    }).toThrow(TypeError);
     expect(registry).not.toHaveProperty('projector');
     expect(registry).not.toHaveProperty('validator');
   });
@@ -455,18 +444,32 @@ describe('static extension registry', () => {
         ...report,
         descriptor: {
           ...report.descriptor,
-          output: { kind: 'OtherOutput', version: '1' },
+          output: { kind: 'OtherOutput' },
         },
       }),
     ],
     [
-      'output version',
+      'legacy output version',
       (report: ExtensionProjection<unknown>) => ({
         ...report,
         descriptor: {
           ...report.descriptor,
-          output: { ...report.descriptor.output, version: '2' },
+          output: { ...report.descriptor.output, version: '1' },
         },
+      }),
+    ],
+    [
+      'legacy schema version',
+      (report: ExtensionProjection<unknown>) => ({
+        ...report,
+        schemaVersion: 1,
+      }),
+    ],
+    [
+      'an unknown field',
+      (report: ExtensionProjection<unknown>) => ({
+        ...report,
+        unexpected: true,
       }),
     ],
     [
@@ -497,20 +500,23 @@ describe('static extension registry', () => {
       }),
     ],
   ] as const)(
-    'rejects a projection with different %s',
+    'rejects a projection with invalid metadata (%s)',
     async (_description, mutate) => {
       const fixture = projector('fixture-projector');
       const registry = createExtensionRegistry({
         projectors: [
           {
             ...fixture,
-            async project(input, context) {
-              return mutate(await fixture.project(input, context));
+            project(input, context) {
+              return mutate(fixture.project(input, context));
             },
           },
         ],
         validators: [],
       });
+      expect(() =>
+        registry.projectSync('fixture-projector', {}, runOptions),
+      ).toThrow('EXTENSION_PROJECTION_IDENTITY');
       await expect(
         registry.project('fixture-projector', {}, runOptions),
       ).rejects.toThrow('EXTENSION_PROJECTION_IDENTITY');
@@ -518,6 +524,13 @@ describe('static extension registry', () => {
   );
 
   it.each([
+    [
+      'legacy report schema version',
+      'VALIDATION_REPORT_SHAPE',
+      (value: ValidationReport) => {
+        Object.assign(value, { schemaVersion: 1 });
+      },
+    ],
     [
       'wrong validator',
       'EXTENSION_VALIDATION_IDENTITY',
@@ -662,7 +675,7 @@ describe('static extension registry', () => {
     expect(validate).not.toHaveBeenCalled();
   });
 
-  it('rejects wrong input versions and missing capability evidence before staging', async () => {
+  it('rejects invalid input identity and missing capability evidence before staging', async () => {
     const registry = createExtensionRegistry({
       projectors: [projector('fixture-projector')],
       validators: [],
@@ -674,6 +687,8 @@ describe('static extension registry', () => {
     };
     for (const badInput of [
       { ...input, digest: '' },
+      { ...input, version: '1' },
+      { ...input, schemaVersion: 1 },
       { ...input, unexpected: 'key' },
     ]) {
       expect(() =>
@@ -697,11 +712,11 @@ describe('static extension registry', () => {
         {},
         {
           ...runOptions,
-          input: { ...input, version: '2' },
+          input: { ...input, kind: 'OtherInput' },
           createStage,
         },
       ),
-    ).rejects.toThrow('EXTENSION_INPUT_VERSION');
+    ).rejects.toThrow('EXTENSION_INPUT_KIND');
     await expect(
       registry.project(
         'fixture-projector',
@@ -737,16 +752,14 @@ describe('static extension registry', () => {
       projectors: [gated],
       validators: [],
     });
-    await expect(
-      registry.project(
-        'gated',
-        {},
-        {
-          ...runOptions,
-          environment: { kind: 'browser', version: '1', capabilities: [] },
-        },
-      ),
-    ).rejects.toThrow('EXTENSION_ENVIRONMENT');
+    for (const environment of [
+      { kind: 'browser', version: '1', capabilities: [] },
+      { kind: 'node', version: '20', capabilities: ['bruno'] },
+    ]) {
+      await expect(
+        registry.project('gated', {}, { ...runOptions, environment }),
+      ).rejects.toThrow('EXTENSION_ENVIRONMENT');
+    }
     const controller = new AbortController();
     controller.abort();
     await expect(

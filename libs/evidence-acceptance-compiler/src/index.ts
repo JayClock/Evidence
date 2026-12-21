@@ -78,7 +78,6 @@ export {
   acceptanceOccurrenceSchema,
   acceptancePlanKind,
   acceptancePlanSchemaId,
-  acceptancePlanVersion,
   acceptancePlanSchema,
   generateAcceptancePlanSchema,
   type AcceptanceObligation,
@@ -119,7 +118,7 @@ export type {
 export {
   contractDigestSchema,
   generateContractSchema,
-  readVersionedContract,
+  readContract,
 } from '@evidence/schema';
 export {
   generateImplementationSliceSchema,
@@ -186,3 +185,14 @@ export {
   type DeliveryStoryCall,
   type DomainAcceptanceStep,
 } from './deliveryOccurrences.js';
+
+export * from './interactionSpec.js';
+export * from './interactionAcceptancePlan.js';
+export * from './implementationPlan.js';
+export {
+  interactionId,
+  implementationTaskId,
+  clientObligationId,
+  type InteractionRef,
+  type InteractionSourceSummary,
+} from './interactionContract.js';

@@ -2,7 +2,7 @@ import {
   contractDigestSchema,
   contractSourceSchema,
   generateContractSchema,
-  readVersionedContract,
+  readContract,
 } from '@evidence/schema';
 import { z } from 'zod';
 import { digestOf } from './modelDigest.js';
@@ -39,7 +39,6 @@ export type FmCheckReport = z.infer<typeof fmCheckData>;
 
 export const modelCheckSchema = z.strictObject({
   kind: z.literal('ModelCheck'),
-  schemaVersion: z.literal(1),
   source: contractSourceSchema,
   data: fmCheckData,
 });
@@ -59,7 +58,6 @@ const evidence = fmCheckData.pick({
 
 export const modelCheckEvaluationSchema = z.strictObject({
   kind: z.literal('ModelCheckEvaluation'),
-  schemaVersion: z.literal(1),
   source: contractSourceSchema,
   data: z.strictObject({
     valid: z.boolean(),
@@ -80,11 +78,7 @@ export function modelCheckPolicyDigest({
 }
 
 export function readModelCheck(input: unknown): ModelCheck {
-  const check = readVersionedContract(
-    modelCheckSchema,
-    input,
-    'MODEL_CHECK_SHAPE',
-  );
+  const check = readContract(modelCheckSchema, input, 'MODEL_CHECK_SHAPE');
   const { data, source } = check;
   if (data.modelDigest !== source.modelDigest)
     throw new Error('MODEL_CHECK_SOURCE: check digest differs from its source');
@@ -106,7 +100,7 @@ export function readModelCheck(input: unknown): ModelCheck {
 }
 
 export function readModelCheckEvaluation(input: unknown): ModelCheckEvaluation {
-  const evaluation = readVersionedContract(
+  const evaluation = readContract(
     modelCheckEvaluationSchema,
     input,
     'MODEL_CHECK_EVALUATION_SHAPE',

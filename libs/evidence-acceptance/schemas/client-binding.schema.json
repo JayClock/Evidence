@@ -1,0 +1,321 @@
+{
+  "$id": "https://jayclock.dev/evidence/client-binding.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "ClientBinding"
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "workspace"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "live"
+            },
+            "generation": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "generation",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "published"
+            },
+            "artifactDigest": {
+              "$ref": "#/$defs/__schema1"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "artifactDigest"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "specificationDigest": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "platform": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "web"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "build": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "version": {
+                  "$ref": "#/$defs/__schema2"
+                },
+                "digest": {
+                  "$ref": "#/$defs/__schema1"
+                }
+              },
+              "required": [
+                "id",
+                "version",
+                "digest"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ready": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "identity": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "bindings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "interactionId": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "flowId": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "occurrenceId": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "implementationTaskRef": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "clientObligationIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema2"
+                }
+              },
+              "action": {
+                "$ref": "#/$defs/__schema3"
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "pointer": {
+                      "$ref": "#/$defs/__schema4"
+                    },
+                    "locator": {
+                      "$ref": "#/$defs/__schema3"
+                    }
+                  },
+                  "required": [
+                    "pointer",
+                    "locator"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "observations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "pointer": {
+                      "$ref": "#/$defs/__schema4"
+                    },
+                    "locator": {
+                      "$ref": "#/$defs/__schema3"
+                    },
+                    "interpretation": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "integer",
+                            "decimal-minor",
+                            "text"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "pointer",
+                    "locator",
+                    "interpretation"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "interactionId",
+              "flowId",
+              "occurrenceId",
+              "implementationTaskRef",
+              "clientObligationIds",
+              "action",
+              "inputs",
+              "observations"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "emptyReason": {
+          "$ref": "#/$defs/__schema2"
+        }
+      },
+      "required": [
+        "specificationDigest",
+        "platform",
+        "build",
+        "ready",
+        "identity",
+        "bindings"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "source",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "__schema2": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema3": {
+      "anyOf": [
+        {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "testId": {
+                  "$ref": "#/$defs/__schema2"
+                }
+              },
+              "required": [
+                "testId"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "$ref": "#/$defs/__schema2"
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "__schema4": {
+      "type": "string",
+      "pattern": "^(?:\\/(?:[^~]|~[01])*)?$"
+    }
+  }
+}

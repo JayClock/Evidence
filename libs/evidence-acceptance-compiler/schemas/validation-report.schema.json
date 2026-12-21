@@ -1,15 +1,11 @@
 {
-  "$id": "https://jayclock.dev/evidence/validation-report/v1.schema.json",
+  "$id": "https://jayclock.dev/evidence/validation-report.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "kind": {
       "type": "string",
       "const": "ValidationReport"
-    },
-    "schemaVersion": {
-      "type": "number",
-      "const": 1
     },
     "source": {
       "anyOf": [
@@ -434,7 +430,6 @@
   },
   "required": [
     "kind",
-    "schemaVersion",
     "source",
     "data"
   ],

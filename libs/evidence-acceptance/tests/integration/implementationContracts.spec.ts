@@ -2548,37 +2548,37 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
     [
       generateImplementationSliceSchema(),
       slice,
-      '../../../evidence-acceptance-compiler/schemas/implementation-slice.v2.schema.json',
+      '../../../evidence-acceptance-compiler/schemas/implementation-slice.schema.json',
     ],
     [
       generateImplementationManifestSchema(),
       manifest,
-      '../../schemas/implementation-manifest.v2.schema.json',
+      '../../schemas/implementation-manifest.schema.json',
     ],
     [
       generatePublishedImplementationSliceSchema(),
       published,
-      '../../schemas/published-implementation-slice.v2.schema.json',
+      '../../schemas/published-implementation-slice.schema.json',
     ],
     [
       generateBrunoToolBindingSchema(),
       JSON.parse(artifacts.files['bruno-tool-binding.json']!),
-      '../../schemas/bruno-tool-binding.v1.schema.json',
+      '../../schemas/bruno-tool-binding.schema.json',
     ],
     [
       generateImplementationProtocolSchema(),
       JSON.parse(artifacts.files['protocol.json']!),
-      '../../schemas/implementation-protocol.v1.schema.json',
+      '../../schemas/implementation-protocol.schema.json',
     ],
     [
       generateImplementationDomainResourcesSchema(),
       JSON.parse(artifacts.files['domain-resources.json']!),
-      '../../schemas/implementation-domain-resources.v2.schema.json',
+      '../../schemas/implementation-domain-resources.schema.json',
     ],
     [
       generateImplementationTriageSchema(),
       JSON.parse(artifacts.files['triage.json']!),
-      '../../schemas/implementation-triage.v1.schema.json',
+      '../../schemas/implementation-triage.schema.json',
     ],
   ] as const;
   for (const [schema, sample, path] of samples) {
@@ -2593,8 +2593,6 @@ it('cross-validates versioned wire schemas and rejects structurally bad samples'
     const persisted = JSON.parse(prettyCanonicalJson(sample));
     expect(validate(persisted), JSON.stringify(validate.errors)).toBe(true);
     expect(validate({ ...persisted, schemaVersion: 99 })).toBe(false);
-    if (persisted.schemaVersion === 2)
-      expect(validate({ ...persisted, schemaVersion: 1 })).toBe(false);
     if (persisted.kind === 'ImplementationManifest') {
       const projected = {
         ...persisted,
@@ -2897,7 +2895,6 @@ it('rejects incompatible impact inputs on either side of live and published comp
   const { manifest } = artifacts;
   const oldManifest = structuredClone(manifest);
   Reflect.set(oldManifest, 'schemaVersion', 1);
-  Reflect.deleteProperty(oldManifest.data, 'sliceVersion');
   oldManifest.data.slices[0]!.semanticDigest =
     oldManifest.data.slices[1]!.semanticDigest;
   const wrongSliceContract = structuredClone(manifest);

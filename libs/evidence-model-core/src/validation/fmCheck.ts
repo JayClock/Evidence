@@ -67,7 +67,6 @@ export function modelCheckOf(
 ): ModelCheck {
   return readModelCheck({
     kind: 'ModelCheck',
-    schemaVersion: 1,
     source: {
       kind: 'workspace',
       modelId,
@@ -86,7 +85,6 @@ export function evaluateModelCheck(
   const data = evaluateReport(check.data, options);
   return readModelCheckEvaluation({
     kind: 'ModelCheckEvaluation',
-    schemaVersion: 1,
     source: {
       ...check.source,
       policyDigest: digestOf({

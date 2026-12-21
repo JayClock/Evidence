@@ -16,7 +16,6 @@ import {
 import {
   acceptancePlanKind,
   acceptancePlanSchema,
-  acceptancePlanVersion,
   type AcceptanceObligation,
   type AcceptanceOccurrence,
   type AcceptancePlan,
@@ -44,7 +43,6 @@ export class AcceptancePlanError extends Error {
   constructor(
     readonly code:
       | 'KIND'
-      | 'VERSION'
       | 'SHAPE'
       | 'SNAPSHOT'
       | 'REFERENCE'
@@ -534,7 +532,6 @@ function buildPlan(
   return finishPlan(
     {
       kind: acceptancePlanKind,
-      schemaVersion: acceptancePlanVersion,
       source: parsedSource.data,
       data: checked,
     },
@@ -617,14 +614,6 @@ export function consumeAcceptancePlan(
     Object.getOwnPropertyDescriptor(raw, 'kind')?.value !== acceptancePlanKind
   )
     throw new AcceptancePlanError('KIND', 'Expected AcceptancePlan');
-  if (
-    Object.getOwnPropertyDescriptor(raw, 'schemaVersion')?.value !==
-    acceptancePlanVersion
-  )
-    throw new AcceptancePlanError(
-      'VERSION',
-      'Expected AcceptancePlan version 1',
-    );
   assertJson(raw);
   const result = acceptancePlanSchema.safeParse(raw);
   if (!result.success) throw shapeError(result.error);

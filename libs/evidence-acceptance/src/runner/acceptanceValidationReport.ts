@@ -48,8 +48,8 @@ export const nativeAcceptanceValidator: Validator<NativeAcceptanceValidationInpu
       kind: 'validator',
       id: playwrightValidatorId,
       implementationVersion: '1',
-      input: { kind: 'NativeAcceptanceObservation', versions: ['1'] },
-      output: { kind: 'ValidationReport', version: '1' },
+      input: { kind: 'NativeAcceptanceObservation' },
+      output: { kind: 'ValidationReport' },
       capabilities: exercisedCapabilities,
       capabilityEvidence: exercisedCapabilities.map((capability) => ({
         capability,

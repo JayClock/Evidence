@@ -4,7 +4,7 @@ import {
   contractSourceSchema,
   encodeUriJsonPointerSegment,
   generateContractSchema,
-  readVersionedContract,
+  readContract,
   type AttributeAST,
   type ContractSource,
   type RuleAST,
@@ -191,7 +191,6 @@ const ambiguous = z.strictObject({
 
 export const semanticResultSchema = z.strictObject({
   kind: z.literal('SemanticResult'),
-  schemaVersion: z.literal(2),
   source: contractSourceSchema,
   data: z.discriminatedUnion('status', [found, missing, ambiguous]),
 });
@@ -199,7 +198,7 @@ export type SemanticResult = z.infer<typeof semanticResultSchema>;
 export type SemanticMatch = z.infer<typeof found>;
 
 export function readSemanticResult(input: unknown): SemanticResult {
-  const result = readVersionedContract(
+  const result = readContract(
     semanticResultSchema,
     input,
     'SEMANTIC_RESULT_SHAPE',
@@ -412,7 +411,6 @@ export function semanticQueryOf(
     const finish = (data: SemanticResult['data']) =>
       readSemanticResult({
         kind: 'SemanticResult',
-        schemaVersion: 2,
         source: querySource,
         data,
       });

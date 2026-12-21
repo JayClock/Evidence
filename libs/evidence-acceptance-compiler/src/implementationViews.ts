@@ -13,7 +13,6 @@ import type {
 type Readiness = ImplementationContext['storyReadiness'][number];
 type SnapshotIdentity = Pick<ImplementationContext, 'planDigest'> & {
   kind: 'ImplementationContextView';
-  schemaVersion: 1;
   snapshot: ImplementationContext['source'];
   storyReadiness: Readiness[];
 };
@@ -90,7 +89,6 @@ export function implementationView(
 ): ImplementationContextView {
   const snapshot = {
     kind: 'ImplementationContextView' as const,
-    schemaVersion: 1 as const,
     snapshot: context.source,
     planDigest: context.planDigest,
   };

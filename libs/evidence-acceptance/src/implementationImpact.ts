@@ -1,13 +1,9 @@
 import {
-  implementationSliceSchema,
   reverseImplementationClosure,
   type ImplementationContext,
   type ImplementationSlice,
 } from '@evidence/acceptance-compiler';
-import {
-  implementationManifestVersion,
-  type ImplementationManifest,
-} from './implementationManifest.js';
+import { type ImplementationManifest } from './implementationManifest.js';
 
 interface ImpactEntry {
   sliceKey: string;
@@ -45,16 +41,15 @@ function entries(snapshot: Snapshot): readonly ImpactEntry[] {
 }
 
 function usesCurrentSliceContract(snapshot: Snapshot): boolean {
-  const version = implementationSliceSchema.shape.schemaVersion.value;
   if ('kind' in snapshot)
     return (
       snapshot.kind === 'ImplementationManifest' &&
-      snapshot.schemaVersion === implementationManifestVersion &&
-      snapshot.data.sliceVersion === version
+      !('schemaVersion' in snapshot) &&
+      !('sliceVersion' in snapshot.data)
     );
   return (
-    snapshot.sliceVersion === version &&
-    snapshot.slices.every((slice) => slice.schemaVersion === version)
+    !('sliceVersion' in snapshot) &&
+    snapshot.slices.every((slice) => !('schemaVersion' in slice))
   );
 }
 
@@ -72,7 +67,7 @@ export function compareImplementationImpact(
     return {
       status: 'unknown',
       reason:
-        'A comparable baseline for the same model and contract version is required.',
+        'A comparable baseline for the same model and current contract is required.',
     };
   const oldEntries = new Map(
     entries(before).map((entry) => [entry.sliceKey, entry]),

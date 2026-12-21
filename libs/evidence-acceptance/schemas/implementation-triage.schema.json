@@ -1,15 +1,11 @@
 {
-  "$id": "https://jayclock.dev/evidence/implementation-triage/v1.schema.json",
+  "$id": "https://jayclock.dev/evidence/implementation-triage.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "kind": {
       "type": "string",
       "const": "ImplementationTriage"
-    },
-    "schemaVersion": {
-      "type": "number",
-      "const": 1
     },
     "source": {
       "type": "object",
@@ -87,7 +83,6 @@
   },
   "required": [
     "kind",
-    "schemaVersion",
     "source",
     "data"
   ],

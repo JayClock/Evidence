@@ -127,7 +127,6 @@ it('watches saved model and settings changes, preserving the last valid release 
     const initialPlan = await readAcceptanceSuite(workspace.acceptance);
     expect(initialPlan).toMatchObject({
       kind: 'AcceptancePlan',
-      schemaVersion: 1,
       data: { execution: { acceptance: { clockHeader: 'x-evidence-asof' } } },
     });
     expect(readFileSync(protocol, 'utf8')).toContain(

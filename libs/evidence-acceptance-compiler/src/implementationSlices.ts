@@ -42,7 +42,6 @@ import {
   implementationPrefixObligations,
   implementationSemanticDigest,
   implementationSliceKey,
-  implementationSliceVersion,
   validateImplementationSlice,
   type ImplementationCase,
   type ImplementationDerivedPrefix,
@@ -190,7 +189,6 @@ type SourceLocation = { file: string; pointer: string };
 type NamedSource = { id: string; source: SourceLocation };
 
 export interface ImplementationContext {
-  sliceVersion: typeof implementationSliceVersion;
   source: AcceptancePlanSource;
   planDigest: string;
   storyReadiness: AcceptancePlan['data']['storyReadiness'];
@@ -790,7 +788,6 @@ export function buildImplementationContext({
     return validateImplementationSlice(
       {
         kind: 'ImplementationSlice',
-        schemaVersion: implementationSliceVersion,
         source: {
           kind: 'model',
           modelId: plan.source.modelId,
@@ -811,7 +808,6 @@ export function buildImplementationContext({
     ...model.journeys,
   ];
   return {
-    sliceVersion: implementationSliceVersion,
     source: plan.source,
     planDigest: acceptancePlanDigest(plan),
     storyReadiness: plan.data.storyReadiness,

@@ -119,7 +119,7 @@ it('refuses indexed, mixed, unknown-version and incomplete plans at the disk bou
   const invalid = [
     [indexed, 'Expected AcceptancePlan'],
     [{ ...plan, ...indexed }, 'Invalid plan field'],
-    [{ ...plan, schemaVersion: 18 }, 'Expected AcceptancePlan version 1'],
+    [{ ...plan, schemaVersion: 18 }, 'Invalid plan field'],
     [missingStep, 'provenance'],
     [wrongSchema, 'Unknown response schema'],
     [ordinalStep, 'data.flows.0.steps.0'],

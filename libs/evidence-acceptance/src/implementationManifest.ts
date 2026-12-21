@@ -11,7 +11,7 @@ import {
   implementationSliceKeySchema,
   implementationSliceSchema,
   implementationSourceLocationSchema,
-  readVersionedContract,
+  readContract,
   validateImplementationSlice,
   type ImplementationTarget,
 } from '@evidence/acceptance-compiler';
@@ -77,9 +77,7 @@ const requestDecisionInventory = z
     'Declared terminal transitions per request, independent of polling results',
   );
 
-export const implementationManifestVersion = 2;
 const manifestData = z.strictObject({
-  sliceVersion: implementationSliceSchema.shape.schemaVersion,
   planDigest: contractDigestSchema,
   fileBase: z.literal('implementation-root'),
   modelSourceBase: z.literal('model-root'),
@@ -160,7 +158,6 @@ const manifestData = z.strictObject({
 
 export const implementationManifestSchema = z.strictObject({
   kind: z.literal('ImplementationManifest'),
-  schemaVersion: z.literal(implementationManifestVersion),
   source: acceptancePlanSchema.shape.source,
   data: z.discriminatedUnion('openApiBase', [
     manifestData.extend({
@@ -211,7 +208,7 @@ export type ImplementationBrunoCard = z.infer<typeof brunoCard>;
 export function validateImplementationManifest(
   input: unknown,
 ): ImplementationManifest {
-  const manifest = readVersionedContract(
+  const manifest = readContract(
     implementationManifestSchema,
     input,
     'IMPLEMENTATION_MANIFEST_SHAPE',
@@ -314,7 +311,7 @@ export function validatePublishedImplementationSlice(
   input: unknown,
   commandsByEntity?: Parameters<typeof validateImplementationSlice>[1],
 ): PublishedImplementationSlice {
-  const parsed = readVersionedContract(
+  const parsed = readContract(
     publishedImplementationSliceSchema,
     input,
     'PUBLISHED_SLICE_SHAPE',

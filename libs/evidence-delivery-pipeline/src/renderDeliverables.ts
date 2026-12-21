@@ -214,7 +214,7 @@ export async function projectDeliverables(
   };
 }
 
-/** Explicit versioned contract projection for live queries and staged publication consumers. */
+/** Use the same contract projection for live queries and staged publication. */
 export async function projectWorkspaceImplementation(
   model: DomainModelDocument,
   options: Pick<

@@ -6,13 +6,16 @@ import {
   implementationNegativeSource,
   implementationOccurrenceKey,
   readCompiledAcceptancePlan,
-  readVersionedContract,
   type AcceptancePlan,
   type CompiledAcceptancePlan,
   type Projector,
   type SuiteProjection,
 } from '@evidence/acceptance-compiler';
-import { compactCanonicalJson, equalJsonData } from '@evidence/schema';
+import {
+  compactCanonicalJson,
+  equalJsonData,
+  readContract,
+} from '@evidence/schema';
 import { validatePlanOpenApi } from '../../suite/planOpenApi.js';
 import { brunoProjectionOf } from './brunoProjection.js';
 import {
@@ -126,7 +129,6 @@ function buildBrunoProjection(
   });
   const binding: BrunoToolBinding = {
     kind: 'BrunoToolBinding',
-    schemaVersion: 1,
     source: plan.source,
     data: {
       planDigest: acceptancePlanDigest(plan),
@@ -249,8 +251,8 @@ export const brunoProjector: Projector<
     kind: 'projector',
     id: 'bruno',
     implementationVersion: '1',
-    input: { kind: 'AcceptancePlan', versions: ['1'] },
-    output: { kind: 'ProjectionResult', version: '1' },
+    input: { kind: 'AcceptancePlan' },
+    output: { kind: 'ProjectionResult' },
     capabilities: ['bruno.collection', 'bruno.occurrence-binding'],
     capabilityEvidence: [
       {
@@ -298,7 +300,6 @@ export const brunoProjector: Projector<
     }
     return {
       kind: 'ExtensionProjection',
-      schemaVersion: 1,
       descriptor: { id, implementationVersion, output },
       input: context.input,
       provenance: context.provenance,
@@ -343,11 +344,9 @@ function renderBrunoPlanCore(
   return readProjectionResult(
     {
       kind: 'ProjectionResult',
-      schemaVersion: 1,
       source: binding.source,
       data: {
         format: 'bruno',
-        formatVersion: 1,
         binding,
         files,
         diagnostics: [],
@@ -362,7 +361,7 @@ export function validateBrunoToolBinding(
   plan: AcceptancePlan,
   delivery: BrunoDelivery,
 ): BrunoToolBinding {
-  const binding = readVersionedContract(
+  const binding = readContract(
     brunoToolBindingSchema,
     input,
     'BRUNO_BINDING_SHAPE',

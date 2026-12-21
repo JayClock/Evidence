@@ -97,7 +97,6 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
   const plan = JSON.parse(previous.toString('utf8'));
   expect(plan).toMatchObject({
     kind: 'AcceptancePlan',
-    schemaVersion: 1,
     data: { responseSchemas: expect.any(Object) },
   });
   const implementation = JSON.parse(
@@ -300,7 +299,6 @@ it('syncs the single-file release and workflow defaults using the same settings 
     ),
   ).toMatchObject({
     kind: 'AcceptancePlan',
-    schemaVersion: 1,
     data: { flows: expect.any(Array) },
   });
   expect(

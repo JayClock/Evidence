@@ -96,9 +96,7 @@ function requireDefaultExtensions(descriptors: readonly ExtensionDescriptor[]) {
       descriptor.implementationVersion !== implementation.version ||
       descriptor.kind !== extension.kind ||
       descriptor.input.kind !== extension.input.kind ||
-      !descriptor.input.versions.includes(extension.input.version) ||
       descriptor.output.kind !== output.kind ||
-      descriptor.output.version !== output.version ||
       descriptor.requiresAuthorization !== extension.authorized ||
       extension.capabilities.some(
         (capability) => !descriptor.capabilities.includes(capability),
@@ -136,7 +134,6 @@ function brunoOptions(
   return {
     input: {
       kind: 'AcceptancePlan',
-      version: String(plan.schemaVersion),
       digest: planDigest,
     },
     provenance: {

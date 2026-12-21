@@ -1,0 +1,513 @@
+{
+  "$id": "https://jayclock.dev/evidence/interaction-spec.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "InteractionSpec"
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "workspace"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "live"
+            },
+            "generation": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "generation",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modelId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "modelDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyDigest": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "kind": {
+              "type": "string",
+              "const": "published"
+            },
+            "artifactDigest": {
+              "$ref": "#/$defs/__schema1"
+            }
+          },
+          "required": [
+            "modelId",
+            "modelDigest",
+            "policyDigest",
+            "kind",
+            "artifactDigest"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "sliceKey": {
+          "type": "string",
+          "pattern": "^cap-[a-z0-9-]{1,40}-[0-9a-f]{64}$"
+        },
+        "summary": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "interactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "interactionId": {
+                "type": "string",
+                "pattern": "^interaction-[0-9a-f]{64}$"
+              },
+              "action": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "roleRefs": {
+                "minItems": 1,
+                "$ref": "#/$defs/__schema3"
+              },
+              "intent": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "prerequisites": {
+                "$ref": "#/$defs/__schema3"
+              },
+              "operationRefs": {
+                "$ref": "#/$defs/__schema3"
+              },
+              "occurrences": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "flowId": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "occurrenceId": {
+                      "$ref": "#/$defs/__schema2"
+                    }
+                  },
+                  "required": [
+                    "flowId",
+                    "occurrenceId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "fieldRef": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "user",
+                        "context",
+                        "resource",
+                        "service"
+                      ]
+                    },
+                    "valueType": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "unit": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "precision": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "requiredWhen": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "writable": {
+                      "type": "boolean"
+                    },
+                    "forbiddenReason": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "resourceRef": {
+                      "$ref": "#/$defs/__schema2"
+                    }
+                  },
+                  "required": [
+                    "fieldRef",
+                    "source",
+                    "valueType",
+                    "required",
+                    "writable"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "outcomes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "accepted",
+                        "rejected",
+                        "pending",
+                        "terminal"
+                      ]
+                    },
+                    "factRef": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "service",
+                        "resource",
+                        "client"
+                      ]
+                    },
+                    "detailRefs": {
+                      "$ref": "#/$defs/__schema3"
+                    },
+                    "waitFor": {
+                      "$ref": "#/$defs/__schema2"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "factRef"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "failures": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "failureRef": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "recoveryRefs": {
+                          "$ref": "#/$defs/__schema3"
+                        },
+                        "stop": {
+                          "$ref": "#/$defs/__schema4"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "field"
+                        },
+                        "pointer": {
+                          "$ref": "#/$defs/__schema5"
+                        }
+                      },
+                      "required": [
+                        "failureRef",
+                        "reason",
+                        "recoveryRefs",
+                        "stop",
+                        "kind",
+                        "pointer"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "failureRef": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "reason": {
+                          "$ref": "#/$defs/__schema2"
+                        },
+                        "recoveryRefs": {
+                          "$ref": "#/$defs/__schema3"
+                        },
+                        "stop": {
+                          "$ref": "#/$defs/__schema4"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "operation",
+                            "authorization",
+                            "conflict",
+                            "transport"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "failureRef",
+                        "reason",
+                        "recoveryRefs",
+                        "stop",
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "observations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "observationRef": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "observer": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "trigger": {
+                      "type": "string",
+                      "enum": [
+                        "entry",
+                        "before-action",
+                        "after-action",
+                        "after-wait",
+                        "failure"
+                      ]
+                    },
+                    "requirement": {
+                      "type": "string",
+                      "enum": [
+                        "visible",
+                        "available",
+                        "unavailable",
+                        "absent",
+                        "readable"
+                      ]
+                    },
+                    "factRef": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "target": {
+                      "$ref": "#/$defs/__schema5"
+                    },
+                    "expected": {
+                      "$ref": "#/$defs/__schema6"
+                    },
+                    "sources": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema7"
+                      }
+                    }
+                  },
+                  "required": [
+                    "observationRef",
+                    "observer",
+                    "trigger",
+                    "requirement",
+                    "factRef",
+                    "sources"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "sources": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema7"
+                }
+              },
+              "branchRef": {
+                "$ref": "#/$defs/__schema2"
+              }
+            },
+            "required": [
+              "interactionId",
+              "action",
+              "roleRefs",
+              "intent",
+              "prerequisites",
+              "operationRefs",
+              "occurrences",
+              "inputs",
+              "outcomes",
+              "failures",
+              "observations",
+              "sources"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "sliceKey",
+        "summary",
+        "interactions"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "source",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "__schema2": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema3": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema2"
+      }
+    },
+    "__schema4": {
+      "type": "boolean"
+    },
+    "__schema5": {
+      "type": "string",
+      "pattern": "^(?:\\/(?:[^~]|~[01])*)?$"
+    },
+    "__schema6": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema6"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema6"
+          }
+        }
+      ]
+    },
+    "__schema7": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "model",
+            "story",
+            "acceptance",
+            "implementation"
+          ]
+        },
+        "ref": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "pointer": {
+          "type": "string",
+          "pattern": "^#(?:\\/(?:[^~#]|~[01])*)?$"
+        },
+        "digest": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

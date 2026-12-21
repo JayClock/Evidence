@@ -1,15 +1,11 @@
 {
-  "$id": "https://jayclock.dev/evidence/openapi-operation-bindings/v1.schema.json",
+  "$id": "https://jayclock.dev/evidence/client-binding-template.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "kind": {
       "type": "string",
-      "const": "OpenApiOperationBindings"
-    },
-    "schemaVersion": {
-      "type": "number",
-      "const": 1
+      "const": "ClientBindingTemplate"
     },
     "source": {
       "oneOf": [
@@ -107,68 +103,120 @@
     "data": {
       "type": "object",
       "properties": {
-        "format": {
-          "type": "string",
-          "const": "openapi-3.1"
-        },
-        "contractDigest": {
+        "specificationDigest": {
           "$ref": "#/$defs/__schema1"
         },
-        "documentDigest": {
-          "$ref": "#/$defs/__schema1"
+        "platform": {
+          "type": "null"
         },
-        "operations": {
+        "build": {
+          "type": "null"
+        },
+        "ready": {
+          "type": "null"
+        },
+        "identity": {
+          "type": "null"
+        },
+        "bindings": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "operationId": {
+              "interactionId": {
                 "$ref": "#/$defs/__schema2"
               },
-              "routeId": {
+              "flowId": {
                 "$ref": "#/$defs/__schema2"
               },
-              "method": {
-                "type": "string",
-                "enum": [
-                  "GET",
-                  "POST",
-                  "PATCH",
-                  "PUT",
-                  "DELETE"
-                ]
+              "occurrenceId": {
+                "$ref": "#/$defs/__schema2"
               },
-              "path": {
-                "type": "string",
-                "pattern": "^\\/[^\\s?#]*$"
+              "implementationTaskRef": {
+                "$ref": "#/$defs/__schema2"
               },
-              "pointer": {
-                "type": "string",
-                "pattern": "^#\\/paths\\/(?:[^/%~\\s]|~[01]|%[0-9a-fA-F]{2})+\\/(?:get|post|patch|put|delete)$"
+              "clientObligationIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema2"
+                }
+              },
+              "action": {
+                "type": "null"
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "pointer": {
+                      "$ref": "#/$defs/__schema3"
+                    },
+                    "locator": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "pointer",
+                    "locator"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "observations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "pointer": {
+                      "$ref": "#/$defs/__schema3"
+                    },
+                    "locator": {
+                      "type": "null"
+                    },
+                    "interpretation": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "pointer",
+                    "locator",
+                    "interpretation"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
-              "operationId",
-              "method",
-              "path",
-              "pointer"
+              "interactionId",
+              "flowId",
+              "occurrenceId",
+              "implementationTaskRef",
+              "clientObligationIds",
+              "action",
+              "inputs",
+              "observations"
             ],
             "additionalProperties": false
           }
+        },
+        "emptyReason": {
+          "$ref": "#/$defs/__schema2"
         }
       },
       "required": [
-        "format",
-        "contractDigest",
-        "documentDigest",
-        "operations"
+        "specificationDigest",
+        "platform",
+        "build",
+        "ready",
+        "identity",
+        "bindings"
       ],
       "additionalProperties": false
     }
   },
   "required": [
     "kind",
-    "schemaVersion",
     "source",
     "data"
   ],
@@ -185,6 +233,10 @@
     "__schema2": {
       "type": "string",
       "minLength": 1
+    },
+    "__schema3": {
+      "type": "string",
+      "pattern": "^(?:\\/(?:[^~]|~[01])*)?$"
     }
   }
 }

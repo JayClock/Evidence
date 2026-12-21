@@ -143,7 +143,7 @@ describe('serializeDomainModel', () => {
 });
 
 describe('parseModelSourceFiles', () => {
-  it('round-trips a story and diagnoses unrecognized manifest fields', () => {
+  it('round-trips a story with observations and diagnoses unrecognized manifest fields', () => {
     const model = createProcurementModel();
     model.stories.push({
       type: 'story',
@@ -164,6 +164,15 @@ describe('parseModelSourceFiles', () => {
             expired_at: '2026-04-01T10:00:00Z',
             requested_minor_units: 100,
           },
+          observations: [
+            {
+              id: 'show-amount',
+              observerRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+              trigger: 'after-action',
+              requirement: 'visible',
+              field: 'requested_minor_units',
+            },
+          ],
         },
       ],
     });

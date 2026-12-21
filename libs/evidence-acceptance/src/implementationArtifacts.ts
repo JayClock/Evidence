@@ -8,7 +8,7 @@ import {
   type ValidationReport,
   implementationDetailOccurrences,
   implementationOccurrenceKey,
-  readVersionedContract,
+  readContract,
   validateAcceptancePlan,
   type AcceptancePlan,
   type ImplementationContext,
@@ -40,7 +40,6 @@ import {
   implementationManifestTarget,
   checkImplementationManifest,
   implementationManifestSchema,
-  implementationManifestVersion,
   implementationVerificationDigest,
   validateImplementationManifest,
   validatePublishedImplementationSlice,
@@ -117,8 +116,8 @@ export const implementationSliceProjector: Projector<
     kind: 'projector',
     id: 'implementation-slices',
     implementationVersion: '2',
-    input: { kind: 'ImplementationContext', versions: ['1'] },
-    output: { kind: 'ImplementationContext', version: '2' },
+    input: { kind: 'ImplementationContext' },
+    output: { kind: 'ImplementationContext' },
     capabilities: ['implementation.slice'],
     capabilityEvidence: [
       {
@@ -143,11 +142,10 @@ export const implementationSliceProjector: Projector<
     context.signal.throwIfAborted();
     return {
       kind: 'ExtensionProjection',
-      schemaVersion: 1,
       descriptor: {
         id: 'implementation-slices',
         implementationVersion: '2',
-        output: { kind: 'ImplementationContext', version: '2' },
+        output: { kind: 'ImplementationContext' },
       },
       input: context.input,
       provenance: context.provenance,
@@ -163,8 +161,8 @@ export const implementationAssetsValidator: Validator<ImplementationValidationIn
       kind: 'validator',
       id: 'implementation-assets',
       implementationVersion: '1',
-      input: { kind: 'ImplementationPublication', versions: ['1'] },
-      output: { kind: 'ValidationReport', version: '1' },
+      input: { kind: 'ImplementationPublication' },
+      output: { kind: 'ValidationReport' },
       capabilities: ['publication.integrity'],
       capabilityEvidence: [
         {
@@ -265,7 +263,6 @@ function projectImplementationBruno(
     {
       input: {
         kind: 'AcceptancePlan',
-        version: String(plan.schemaVersion),
         digest: planDigest,
       },
       provenance: {
@@ -572,7 +569,6 @@ export function assembleImplementationArtifacts(
     {
       input: {
         kind: 'ImplementationContext',
-        version: '1',
         digest: planDigest,
       },
       provenance,
@@ -634,10 +630,8 @@ export function assembleImplementationArtifacts(
   const openApiDigest = implementationByteDigest(openApi);
   const manifest = validateImplementationManifest({
     kind: 'ImplementationManifest',
-    schemaVersion: implementationManifestVersion,
     source: plan.source,
     data: {
-      sliceVersion: context.sliceVersion,
       planDigest: context.planDigest,
       fileBase: 'implementation-root',
       modelSourceBase: 'model-root',
@@ -891,7 +885,7 @@ function checkPublishedSharedImplementation(
   const invalid = `IMPLEMENTATION_ASSET_IDENTITY: ${file}`;
   const { modelId, modelDigest, policyDigest } = manifest.source;
   const { planDigest } = manifest.data;
-  const asset = readVersionedContract<{ source: unknown; data: object }>(
+  const asset = readContract<{ source: unknown; data: object }>(
     sharedImplementationSchemas[key],
     value,
     invalid,
@@ -967,7 +961,6 @@ function readCheckedImplementationCard(
   if (digestOf(bindings.bruno) !== entry.bindingDigest)
     throw new Error(`IMPLEMENTATION_ASSET_INVENTORY: ${entry.file}`);
   if (
-    card.schemaVersion !== manifest.data.sliceVersion ||
     source.modelId !== manifest.source.modelId ||
     !matchesSliceInventory(entry, card) ||
     !matchesIndexedImplementationOccurrences(occurrenceIndex, index, data) ||
@@ -1090,11 +1083,10 @@ function sharedImplementationEvidence(
     plan.data.execution.curieHrefTemplate,
   );
   return {
-    protocol: readVersionedContract(
+    protocol: readContract(
       protocolSchema,
       {
         kind: 'ImplementationProtocol',
-        schemaVersion: 1,
         source,
         data: {
           ...protocol,
@@ -1107,11 +1099,10 @@ function sharedImplementationEvidence(
       },
       'IMPLEMENTATION_PROTOCOL_SHAPE',
     ),
-    domainResources: readVersionedContract(
+    domainResources: readContract(
       domainResourcesSchema,
       {
         kind: 'ImplementationDomainResources',
-        schemaVersion: 2,
         source,
         data: {
           seeds: context.domainResources.seeds,
@@ -1139,11 +1130,10 @@ function sharedImplementationEvidence(
       },
       'IMPLEMENTATION_DOMAIN_RESOURCES_SHAPE',
     ),
-    triage: readVersionedContract(
+    triage: readContract(
       triageSchema,
       {
         kind: 'ImplementationTriage',
-        schemaVersion: 1,
         source,
         data: {
           cases: triageCatalog.cases.map((item) => ({
@@ -1402,7 +1392,7 @@ function verifyImplementationArtifactsCore(
     'manifest.json',
     () => reader.readImplementation('manifest.json'),
     (value) =>
-      readVersionedContract(
+      readContract(
         implementationManifestSchema,
         value,
         'IMPLEMENTATION_MANIFEST_SHAPE',
@@ -1751,7 +1741,7 @@ export function validateImplementationArtifacts(
     implementationAssetsTaskId,
     { input, plan, context, reader, registry },
     {
-      input: { kind: 'ImplementationPublication', version: '1', digest },
+      input: { kind: 'ImplementationPublication', digest },
       provenance: {
         sourceDigest: plan.source.modelDigest,
         modelId: plan.source.modelId,

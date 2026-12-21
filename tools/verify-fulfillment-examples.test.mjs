@@ -20,7 +20,7 @@ const resources = `${implementation}/domain-resources.json`;
 const domainResources = (reads = []) =>
   JSON.stringify({
     kind: 'ImplementationDomainResources',
-    schemaVersion: 2,
+    source: { modelId: 'fixture' },
     data: { reads, seeds: [] },
   });
 const materials = [
@@ -82,7 +82,7 @@ test('matches literal reference routes before templates and treats punctuation l
     join(directory, 'manifest.json'),
     JSON.stringify({
       kind: 'ImplementationManifest',
-      schemaVersion: 2,
+      source: { modelId: 'fixture' },
       data: {
         fileBase: 'implementation-root',
         openApiBase: 'release-root',
@@ -227,7 +227,12 @@ test('rejects missing or invalid resources even with authored stories', (t) => {
     `${path}/${resources}`,
     '{"kind":"ImplementationDomainResources","schemaVersion":2,"data":{}}',
   );
-  reject(/expected ImplementationDomainResources v2 with reads/);
+  reject(/expected current ImplementationDomainResources with reads/);
+  write(
+    `${path}/${resources}`,
+    '{"kind":"ImplementationDomainResources","source":{},"data":{}}',
+  );
+  reject(/expected current ImplementationDomainResources with reads/);
 });
 
 test('verifies standalone and nested models, materials, and a completed breaking diff', (t) => {

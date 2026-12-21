@@ -1,15 +1,11 @@
 {
-  "$id": "https://jayclock.dev/evidence/model-check-evaluation/v1.schema.json",
+  "$id": "https://jayclock.dev/evidence/model-check-evaluation.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "kind": {
       "type": "string",
       "const": "ModelCheckEvaluation"
-    },
-    "schemaVersion": {
-      "type": "number",
-      "const": 1
     },
     "source": {
       "oneOf": [
@@ -175,7 +171,6 @@
   },
   "required": [
     "kind",
-    "schemaVersion",
     "source",
     "data"
   ],

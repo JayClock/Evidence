@@ -70,7 +70,6 @@ it('freezes the independently maintained product inventory at its cutover bounda
   expect(wire).toEqual(defaultProductInventory);
   expect(wire).toMatchObject({
     kind: 'DefaultProductInventory',
-    schemaVersion: 1,
     withoutConfig: 'all-applicable',
   });
   const { products } = defaultProductInventory;
@@ -89,6 +88,21 @@ it('freezes the independently maintained product inventory at its cutover bounda
   const byId = new Map(
     resolveDefaultProducts('export').map((product) => [product.id, product]),
   );
+  expect(byId.get('openapi.single')?.output).toEqual({
+    kind: 'OpenAPI',
+    version: '3.1',
+  });
+  expect(byId.get('implementation.slices')?.implementation).toEqual({
+    id: 'implementation-slices',
+    version: '2',
+  });
+  expect(byId.get('implementation.slices')?.output).toEqual({
+    kind: 'ImplementationContext',
+  });
+  expect(
+    resolveDefaultProducts('report').find(({ format }) => format === 'sarif')
+      ?.output,
+  ).toEqual({ kind: 'SARIF', version: '2.1.0' });
   expect(byId.get('openapi.single')?.resources.map(({ path }) => path)).toEqual(
     ['.evidence/delivery/release/openapi.json'],
   );

@@ -1,15 +1,11 @@
 {
-  "$id": "https://jayclock.dev/evidence/projection-result/v1.schema.json",
+  "$id": "https://jayclock.dev/evidence/projection-result.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "kind": {
       "type": "string",
       "const": "ProjectionResult"
-    },
-    "schemaVersion": {
-      "type": "number",
-      "const": 1
     },
     "source": {
       "oneOf": [
@@ -111,20 +107,12 @@
           "type": "string",
           "const": "bruno"
         },
-        "formatVersion": {
-          "type": "number",
-          "const": 1
-        },
         "binding": {
           "type": "object",
           "properties": {
             "kind": {
               "type": "string",
               "const": "BrunoToolBinding"
-            },
-            "schemaVersion": {
-              "type": "number",
-              "const": 1
             },
             "source": {
               "oneOf": [
@@ -393,7 +381,6 @@
           },
           "required": [
             "kind",
-            "schemaVersion",
             "source",
             "data"
           ],
@@ -432,7 +419,6 @@
       },
       "required": [
         "format",
-        "formatVersion",
         "binding",
         "files",
         "diagnostics"
@@ -442,7 +428,6 @@
   },
   "required": [
     "kind",
-    "schemaVersion",
     "source",
     "data"
   ],

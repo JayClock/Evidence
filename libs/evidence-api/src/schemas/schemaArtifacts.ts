@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { versionedSchemaArtifacts } from '@evidence/schema';
+import { contractSchemaArtifacts } from '@evidence/schema';
 import { apiProjectionSchema } from './apiProjectionSchema.js';
 import {
   generateApiContractSchema,
@@ -8,7 +8,7 @@ import {
 
 export function generateSchemaArtifacts(): Record<string, string> {
   return {
-    ...versionedSchemaArtifacts(
+    ...contractSchemaArtifacts(
       generateApiContractSchema(),
       generateOpenApiOperationBindingsSchema(),
     ),

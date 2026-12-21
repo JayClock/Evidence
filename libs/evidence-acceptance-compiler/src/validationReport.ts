@@ -4,7 +4,7 @@ import {
   equalJsonData,
   freezeContractData,
   generateContractSchema,
-  readVersionedContract,
+  readContract,
 } from '@evidence/schema';
 import {
   verificationPlanDigest,
@@ -46,7 +46,6 @@ const item = z.strictObject({
 });
 export const validationReportSchema = z.strictObject({
   kind: z.literal('ValidationReport'),
-  schemaVersion: z.literal(1),
   source: verificationSourceSchema,
   data: z.strictObject({
     validatorId: id,
@@ -140,7 +139,7 @@ export function readValidationReport(
   input: unknown,
   plan: VerificationPlan,
 ): ValidationReport {
-  const report = readVersionedContract(
+  const report = readContract(
     validationReportSchema,
     input,
     'VALIDATION_REPORT_SHAPE',
@@ -252,7 +251,6 @@ export function buildValidationReport(
   return readValidationReport(
     {
       kind: 'ValidationReport',
-      schemaVersion: 1,
       source: plan.source,
       data: {
         ...data,

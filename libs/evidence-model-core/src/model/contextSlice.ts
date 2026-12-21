@@ -61,10 +61,11 @@ export function sliceDocumentByContext(
           (story) =>
             story.primaryContextRef === contextRef ||
             story.steps.some(
-              ({ actorRef, workObjectRef, targetActorRef }) =>
+              ({ actorRef, workObjectRef, targetActorRef, observations }) =>
                 ids.has(actorRef) ||
                 ids.has(workObjectRef) ||
-                (targetActorRef !== undefined && ids.has(targetActorRef)),
+                (targetActorRef !== undefined && ids.has(targetActorRef)) ||
+                observations?.some(({ observerRef }) => ids.has(observerRef)),
             ),
         )
       : [],

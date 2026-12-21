@@ -1,7 +1,7 @@
-import {
-  prettyCanonicalJson,
-  versionedSchemaArtifacts,
-} from '@evidence/schema';
+import { generateInteractionAcceptancePlanSchema } from './interactionAcceptancePlan.js';
+import { generateImplementationPlanSchema } from './implementationPlan.js';
+import { generateInteractionSpecSchema } from './interactionSpec.js';
+import { prettyCanonicalJson, contractSchemaArtifacts } from '@evidence/schema';
 import { generateAcceptancePlanSchema } from './acceptancePlanSchema.js';
 import { generateImplementationSliceSchema } from './implementationSliceSchema.js';
 import { generateVerificationPlanSchema } from './verificationPlan.js';
@@ -13,7 +13,10 @@ import {
 } from './defaultProducts.js';
 
 export const generateSchemaArtifacts = () => ({
-  ...versionedSchemaArtifacts(
+  ...contractSchemaArtifacts(
+    generateInteractionAcceptancePlanSchema(),
+    generateImplementationPlanSchema(),
+    generateInteractionSpecSchema(),
     generateAcceptancePlanSchema(),
     generateImplementationSliceSchema(),
     generateVerificationPlanSchema(),
@@ -21,7 +24,7 @@ export const generateSchemaArtifacts = () => ({
     generateExtensionDescriptorSchema(),
     generateDefaultProductInventorySchema(),
   ),
-  'default-product-inventory.v1.json': prettyCanonicalJson(
+  'default-product-inventory.json': prettyCanonicalJson(
     defaultProductInventory,
   ),
 });

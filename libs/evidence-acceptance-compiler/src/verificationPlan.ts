@@ -5,7 +5,7 @@ import {
   equalJsonData,
   freezeContractData,
   generateContractSchema,
-  readVersionedContract,
+  readContract,
 } from '@evidence/schema';
 import { digestOf } from '@evidence/model-core';
 import { acceptanceTiers } from './types.js';
@@ -134,7 +134,6 @@ export function requireVerificationProducts(
 }
 export const verificationPlanSchema = z.strictObject({
   kind: z.literal('VerificationPlan'),
-  schemaVersion: z.literal(1),
   source: verificationSourceSchema,
   data: z.strictObject({
     stage,
@@ -188,7 +187,7 @@ export function readVerificationPlan(
   input: unknown,
   authority: VerificationAuthority,
 ): VerificationPlan {
-  const plan = readVersionedContract(
+  const plan = readContract(
     verificationPlanSchema,
     input,
     'VERIFICATION_PLAN_SHAPE',
@@ -367,7 +366,6 @@ export function buildVerificationPlan(
   return readVerificationPlan(
     {
       kind: 'VerificationPlan',
-      schemaVersion: 1,
       source: {
         ...input.candidate.source,
         policyDigest: digestOf({

@@ -1,4 +1,4 @@
-import { versionedSchemaArtifacts } from '@evidence/schema';
+import { contractSchemaArtifacts } from '@evidence/schema';
 import { generateSemanticResultSchema } from './model/semanticResult.js';
 import {
   generateModelCheckEvaluationSchema,
@@ -6,7 +6,7 @@ import {
 } from './validation/fmCheckSchema.js';
 
 export const generateSchemaArtifacts = () =>
-  versionedSchemaArtifacts(
+  contractSchemaArtifacts(
     generateModelCheckSchema(),
     generateModelCheckEvaluationSchema(),
     generateSemanticResultSchema(),

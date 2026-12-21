@@ -26,9 +26,9 @@ export {
   createContractSourceSchema,
   freezeContractData,
   generateContractSchema,
-  readVersionedContract,
+  readContract,
   requireContractJson,
-  versionedSchemaArtifacts,
+  contractSchemaArtifacts,
   type ContractSource,
   type ContractSnapshot,
 } from './contracts/contractJson.js';

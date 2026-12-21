@@ -128,8 +128,8 @@ def async_payment(data):
 
 def main():
     plan = json.load(sys.stdin)
-    if plan["kind"] != "AcceptancePlan" or plan["schemaVersion"] != 1:
-        raise ValueError("Expected AcceptancePlan v1")
+    if plan["kind"] != "AcceptancePlan" or "schemaVersion" in plan:
+        raise ValueError("Expected current AcceptancePlan shape")
     data = plan["data"]
     if sys.argv[1:] == ["procurement"]:
         scenarios = [

@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { EntityIdSchema } from './entity.js';
-import { DomainIdSchema } from '../primitives/identifiers.js';
+import {
+  AttributeNameSchema,
+  DomainIdSchema,
+} from '../primitives/identifiers.js';
 import { JsonObjectSchema, TimestampSchema } from '../primitives/json.js';
 import { vocabularyIds } from '../primitives/vocabulary.js';
 
@@ -21,9 +24,29 @@ export const StoryStepRefSchema = z
   .string()
   .regex(/^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$/u);
 
+const storyObservationIdentity = {
+  id: StoryStepIdSchema,
+  observerRef: EntityIdSchema,
+};
+export const StoryObservationSchema = z.discriminatedUnion('requirement', [
+  z.strictObject({
+    ...storyObservationIdentity,
+    requirement: z.literal('visible'),
+    trigger: z.literal('after-action'),
+    field: AttributeNameSchema,
+  }),
+  z.strictObject({
+    ...storyObservationIdentity,
+    requirement: z.enum(['available', 'unavailable']),
+    trigger: z.enum(['after-action', 'entry']),
+  }),
+]);
+export type StoryObservation = z.infer<typeof StoryObservationSchema>;
+
 const storyDependencies = z
   .array(StoryStepRefSchema)
   .refine((refs) => new Set(refs).size === refs.length, 'duplicate dependency');
+
 const storyPathParameters = z.record(
   z.string(),
   z
@@ -124,6 +147,21 @@ export const StoryStepASTSchema = z
     narration: StoryNarrationSchema.optional(),
     pathParameters: storyPathParameters.optional(),
     expect: StoryExpectationSchema.optional(),
+    observations: z
+      .array(StoryObservationSchema)
+      .superRefine((observations, ctx) => {
+        const ids = new Set<string>();
+        for (const [index, { id }] of observations.entries()) {
+          if (ids.has(id))
+            ctx.addIssue({
+              code: 'custom',
+              path: [index, 'id'],
+              message: `duplicate observation id '${id}' within step`,
+            });
+          ids.add(id);
+        }
+      })
+      .optional(),
   })
   .strict();
 export type StoryStepAST = z.infer<typeof StoryStepASTSchema>;

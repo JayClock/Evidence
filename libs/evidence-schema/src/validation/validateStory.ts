@@ -69,6 +69,32 @@ function isEarlier(
   );
 }
 
+function validateStoryObservations(
+  step: StoryStepAST,
+  entity: EntityAST | undefined,
+  entities: ReadonlyMap<string, EntityAST>,
+  report: Report,
+): void {
+  if (!step.observations) return;
+  for (const [index, observation] of step.observations.entries()) {
+    if (entities.get(observation.observerRef)?.category !== 'role')
+      report(
+        'story.reference',
+        ['observations', index, 'observerRef'],
+        `expected a role at '${observation.observerRef}'`,
+      );
+    if (
+      observation.requirement === 'visible' &&
+      !entity?.attributes?.some(({ name }) => name === observation.field)
+    )
+      report(
+        'story.shape',
+        ['observations', index, 'field'],
+        `expected a field on story step object '${step.workObjectRef}' at '${observation.field}'`,
+      );
+  }
+}
+
 const observationGraph = (
   entities: ReadonlyMap<string, EntityAST>,
   outgoing: ModelIndex['outgoing'],
@@ -405,6 +431,7 @@ export function validateStories(
             issue('story.reference', [field], `expected a role at '${role}'`);
         }
         const entity = entities.get(step.workObjectRef);
+        validateStoryObservations(step, entity, entities, issue);
         if (!isStoryWorkObject(entity))
           issue(
             'story.reference',

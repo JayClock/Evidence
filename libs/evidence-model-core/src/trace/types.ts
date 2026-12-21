@@ -6,6 +6,7 @@ import type {
   StoryKind,
   StoryWorkObjectKind,
   StoryCallFrame,
+  StoryObservation,
 } from '@evidence/schema';
 
 import type {
@@ -44,6 +45,7 @@ export interface StepFingerprintInput {
   readonly basedOn: readonly string[];
   readonly values: Readonly<Record<string, unknown>>;
   readonly derivedAssertions?: Readonly<Record<string, unknown>>;
+  readonly observations?: readonly StoryObservation[];
 }
 
 export interface FlowStepTrace extends StepFingerprintInput {

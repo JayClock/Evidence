@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { roleHandoffs } from '../actions/handoffs.mjs';
-import { readAcceptancePlan, root } from '../runtime/workspace.mjs';
+import { root } from '../runtime/workspace.mjs';
 
 async function example(id) {
   const workspace = path.join(root, 'examples', id);
@@ -11,7 +11,12 @@ async function example(id) {
     JSON.parse(await readFile(path.join(workspace, '.evidence', file), 'utf8'));
   const status = await read('delivery/release/delivery-status.json');
   const map = await read('delivery/release/interaction-map.json');
-  const plan = await readAcceptancePlan(workspace);
+  const legacyPlan = await read('acceptance/evidence-acceptance.json');
+  const plan = {
+    kind: legacyPlan.kind,
+    source: legacyPlan.source,
+    data: legacyPlan.data,
+  };
   return { map, plan, check: () => roleHandoffs(status, map, plan) };
 }
 

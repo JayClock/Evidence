@@ -10,7 +10,7 @@ import {
   contractDigestSchema,
   equalJsonData,
   generateContractSchema,
-  readVersionedContract,
+  readContract,
   RuleASTSyntaxSchema,
   RuleTriggerSchema,
   type RuleAST,
@@ -60,8 +60,6 @@ export const implementationNavigationSchema = z.discriminatedUnion('kind', [
   }),
   navigationAddress.extend({ kind: z.literal('action') }),
 ]);
-
-export const implementationSliceVersion = 2;
 
 const route = z.strictObject({
   routeId: name,
@@ -165,7 +163,6 @@ const derivedPrefix = implementationDerivedPrefixSchema;
 
 export const implementationSliceSchema = z.strictObject({
   kind: z.literal('ImplementationSlice'),
-  schemaVersion: z.literal(implementationSliceVersion),
   source: z.strictObject({
     kind: z.literal('model'),
     modelId: name,
@@ -311,11 +308,7 @@ export function validateImplementationSlice(
   input: unknown,
   commandsByEntity?: ReadonlyMap<string, readonly { operationId: string }[]>,
 ): ImplementationSlice {
-  const slice = readVersionedContract(
-    implementationSliceSchema,
-    input,
-    'SLICE_SHAPE',
-  );
+  const slice = readContract(implementationSliceSchema, input, 'SLICE_SHAPE');
   const { data, source } = slice;
   if (
     data.sliceKey !== implementationSliceKey(data.identity) ||

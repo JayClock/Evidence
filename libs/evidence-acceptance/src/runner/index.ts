@@ -530,7 +530,7 @@ async function prepareVerification(
   const source = verificationPlan.source;
   const runId = crypto.randomUUID();
   const validationOptions: ExtensionValidationOptions = {
-    input: { kind: 'NativeAcceptanceObservation', version: '1', digest },
+    input: { kind: 'NativeAcceptanceObservation', digest },
     provenance: {
       sourceDigest:
         source.kind === 'acceptance-suite'

@@ -11,7 +11,7 @@ import {
   RuleCommonFieldsSchema,
   RuleTargetSchema,
   RuleTriggerSchema,
-  readVersionedContract,
+  readContract,
   STORY_KINDS,
   AttributeASTSchema,
   CapabilityIdempotencySchema,
@@ -185,7 +185,6 @@ const policy = workspaceConfigSchema.shape.delivery.unwrap().pick({
 
 export const apiContractSchema = z.strictObject({
   kind: z.literal('ApiContract'),
-  schemaVersion: z.literal(1),
   source: contractSourceSchema,
   data: z.strictObject({
     modelName: z.string(),
@@ -200,11 +199,7 @@ export const apiContractSchema = z.strictObject({
 export type ApiContract = z.infer<typeof apiContractSchema>;
 
 export function readApiContract(input: unknown): ApiContract {
-  const contract = readVersionedContract(
-    apiContractSchema,
-    input,
-    'API_CONTRACT_SHAPE',
-  );
+  const contract = readContract(apiContractSchema, input, 'API_CONTRACT_SHAPE');
   const { data, source } = contract;
   if (digestOf(data.policy) !== source.policyDigest)
     throw new Error('API_CONTRACT_POLICY: policy digest mismatch');
@@ -301,7 +296,6 @@ export function apiContractOf(
   );
   return readApiContract({
     kind: 'ApiContract',
-    schemaVersion: 1,
     source: {
       ...(source ?? { kind: 'workspace' }),
       modelId,
@@ -325,7 +319,6 @@ const operationBinding = z.strictObject({
 });
 export const openApiOperationBindingsSchema = z.strictObject({
   kind: z.literal('OpenApiOperationBindings'),
-  schemaVersion: z.literal(1),
   source: contractSourceSchema,
   data: z.strictObject({
     format: z.literal('openapi-3.1'),
@@ -415,11 +408,10 @@ export function bindOpenApiOperations(
   document: object,
 ): OpenApiOperationBindings {
   const contract = readApiContract(input);
-  return readVersionedContract(
+  return readContract(
     openApiOperationBindingsSchema,
     {
       kind: 'OpenApiOperationBindings',
-      schemaVersion: 1,
       source: contract.source,
       data: {
         format: 'openapi-3.1',
@@ -437,7 +429,7 @@ export function readOpenApiOperationBindings(
   contract: ApiContract,
   document: object,
 ): OpenApiOperationBindings {
-  const bindings = readVersionedContract(
+  const bindings = readContract(
     openApiOperationBindingsSchema,
     input,
     'OPENAPI_BINDINGS_SHAPE',

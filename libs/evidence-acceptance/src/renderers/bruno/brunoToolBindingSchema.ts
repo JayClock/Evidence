@@ -66,7 +66,6 @@ export const brunoBindingMetadataSchema = z.strictObject({
 
 export const brunoBindingEnvelope = {
   kind: z.literal('BrunoToolBinding'),
-  schemaVersion: z.literal(1),
   source: acceptancePlanSchema.shape.source,
 };
 export type BrunoOccurrenceBinding = z.infer<

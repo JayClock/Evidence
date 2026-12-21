@@ -14,9 +14,8 @@ import {
 } from './suiteProtocol.js';
 
 export const acceptancePlanKind = 'AcceptancePlan';
-export const acceptancePlanVersion = 1;
 export const acceptancePlanSchemaId =
-  'https://jayclock.dev/evidence/acceptance-plan/v1.schema.json';
+  'https://jayclock.dev/evidence/acceptance-plan.schema.json';
 
 const source = createContractSourceSchema(name);
 type SourceFields = 'modelId' | 'modelDigest' | 'policyDigest';
@@ -244,7 +243,6 @@ const execution = suiteProjectionSchema.shape.execution.extend({
 
 export const acceptancePlanSchema = z.strictObject({
   kind: z.literal(acceptancePlanKind),
-  schemaVersion: z.literal(acceptancePlanVersion),
   source,
   data: suiteProjectionSchema.extend({
     execution,

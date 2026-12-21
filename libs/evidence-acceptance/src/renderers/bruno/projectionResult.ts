@@ -2,7 +2,7 @@ import {
   contractSourceSchema,
   equalJsonData,
   generateContractSchema,
-  readVersionedContract,
+  readContract,
 } from '@evidence/schema';
 import { z } from 'zod';
 import {
@@ -29,11 +29,9 @@ import {
 /** Bruno assets and their existing occurrence-to-request and expression-coverage map. */
 export const projectionResultSchema = z.strictObject({
   kind: z.literal('ProjectionResult'),
-  schemaVersion: z.literal(1),
   source: contractSourceSchema,
   data: z.strictObject({
     format: z.literal('bruno'),
-    formatVersion: z.literal(1),
     binding: brunoToolBindingSchema,
     files: z.record(brunoAssetPathSchema, z.string()),
     diagnostics: z.array(
@@ -72,7 +70,7 @@ export function readProjectionResult(
   input: unknown,
   plan: AcceptancePlan,
 ): ProjectionResult {
-  const result = readVersionedContract(
+  const result = readContract(
     projectionResultSchema,
     input,
     'PROJECTION_RESULT_SHAPE',

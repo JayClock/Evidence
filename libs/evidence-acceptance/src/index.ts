@@ -69,3 +69,5 @@ export {
   OasdiffRunner,
   type OasdiffChange,
 } from './diff/oasdiffRunner.js';
+
+export * from './clientBinding.js';

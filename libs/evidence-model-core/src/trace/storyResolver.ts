@@ -37,6 +37,7 @@ export const computeStepHash = ({
   basedOn,
   values,
   derivedAssertions,
+  observations,
 }: StepFingerprintInput): string =>
   digestOf({
     entityId,
@@ -48,6 +49,7 @@ export const computeStepHash = ({
     basedOn,
     values,
     derivedAssertions,
+    observations,
   });
 export interface ResolvedStoryStep extends StoryStepAST {
   callStack?: readonly StoryCallFrame[];
@@ -358,6 +360,7 @@ export function resolveStoryTraces(
         ],
         values: step.values,
         derivedAssertions: step.expect,
+        ...(step.observations && { observations: step.observations }),
       };
       const subjects = unique([
         entity.id,
@@ -404,11 +407,17 @@ export function resolveStoryTraces(
       forkedFrom: story.forkedFrom,
       involvedContextRefs: unique(steps.map((s) => s.contextRef)),
       involvedRoleRefs: unique(
-        steps.flatMap((s) => [
-          s.actorRef,
-          s.targetActorRef,
-          s.responsibleRoleRef,
-        ]),
+        steps.flatMap((step) => {
+          const refs = [
+            step.actorRef,
+            step.targetActorRef,
+            step.responsibleRoleRef,
+          ];
+          step.observations?.forEach(({ observerRef }) =>
+            refs.push(observerRef),
+          );
+          return refs;
+        }),
       ),
       fixtures,
       steps,

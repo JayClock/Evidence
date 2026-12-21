@@ -93,11 +93,13 @@ async function verifyWorkspace(example) {
   const resources = JSON.parse(await readFile(join(cwd, resourceFile), 'utf8'));
   if (
     resources?.kind !== 'ImplementationDomainResources' ||
-    resources.schemaVersion !== 2 ||
+    Object.keys(resources).length !== 3 ||
+    !Object.hasOwn(resources, 'source') ||
+    !Object.hasOwn(resources, 'data') ||
     !Array.isArray(resources.data?.reads)
   )
     throw new Error(
-      `${resourceFile}: expected ImplementationDomainResources v2 with reads`,
+      `${resourceFile}: expected current ImplementationDomainResources with reads`,
     );
   const checks = [];
   if (

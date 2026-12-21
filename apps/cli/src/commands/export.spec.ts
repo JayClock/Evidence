@@ -174,7 +174,7 @@ it('exports and verifies HAL contracts, acceptance and the generated workflow to
     readFileSync(path.join(paths.release, 'openapi.json'), 'utf8'),
   );
   const plan = await readAcceptanceSuite(paths.acceptance);
-  expect(plan).toMatchObject({ kind: 'AcceptancePlan', schemaVersion: 1 });
+  expect(plan).toMatchObject({ kind: 'AcceptancePlan' });
   const item = contract.paths['/agreements'];
   expect(item.post.responses['201'].content).toHaveProperty([
     'application/hal+json',
@@ -795,7 +795,6 @@ function expectUnpublishedReleaseLinks() {
     ),
   );
   expect(manifest).toMatchObject({
-    schemaVersion: 2,
     data: {
       openApiBase: 'model-projection',
       openApi: { byteDigest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) },
@@ -869,7 +868,6 @@ it('keeps current OpenAPI links when only the published topology was touched', a
     ),
   );
   expect(manifest).toMatchObject({
-    schemaVersion: 2,
     data: { openApiBase: 'release-root', openApi: { file: 'openapi.json' } },
   });
   const card = validatePublishedImplementationSlice(

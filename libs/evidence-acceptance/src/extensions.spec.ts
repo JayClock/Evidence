@@ -44,6 +44,24 @@ it.each([
   ).toThrow(`DEFAULT_PRODUCT_REGISTRATION: ${product} requires ${removed}`);
 });
 
+it.each([
+  ['input', { input: { kind: 'InteractionAcceptancePlan' } }],
+  ['output', { output: { kind: 'BrunoToolBinding' } }],
+] as const)('requires the registered Bruno %s kind', (_label, change) => {
+  expect(() =>
+    composeAcceptanceExtensions({
+      ...registrations,
+      projectors: [
+        implementationSliceProjector,
+        {
+          ...brunoProjector,
+          descriptor: { ...brunoProjector.descriptor, ...change },
+        },
+      ],
+    }),
+  ).toThrow('DEFAULT_PRODUCT_DESCRIPTOR: bruno.collection');
+});
+
 it('fails if the Bruno registration drops its declared output directory', () => {
   expect(() =>
     composeAcceptanceExtensions({

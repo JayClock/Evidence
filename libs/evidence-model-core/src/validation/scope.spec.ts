@@ -109,6 +109,33 @@ describe('selectScope', () => {
       [rehearsal],
     );
   });
+  it('keeps an observed story only where its observer roles are in scope', async () => {
+    const { document } = await load(
+      'multi-context-procurement/.evidence/model',
+    );
+    document.relationships = document.relationships.filter(
+      ({ kind }) => kind !== 'signs',
+    );
+    const channel = document.stories.find(
+      ({ id }) => id === 'procurement-signing-ctx-sourcing',
+    )!;
+    const contract = document.stories.find(({ id }) => id === 'happy-path')!;
+    const observerRef = contract.steps[0]!.actorRef;
+    const scope = [channel.primaryContextRef];
+    const ids = (refs: string[]) =>
+      selectScope(document, refs).stories.map(({ id }) => id);
+    expect(ids(scope)).toContain(channel.id);
+    channel.steps[0]!.observations = [
+      {
+        id: 'entry-unavailable',
+        observerRef,
+        requirement: 'unavailable',
+        trigger: 'entry',
+      },
+    ];
+    expect(ids(scope)).not.toContain(channel.id);
+    expect(ids([...scope, contract.primaryContextRef])).toContain(channel.id);
+  });
   it('keeps the selected Contract Context and what it really needs', async () => {
     const { document } = await load('valid-traceable-subscription');
     const scoped = selectScope(document, [

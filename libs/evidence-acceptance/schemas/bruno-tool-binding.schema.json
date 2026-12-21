@@ -1,15 +1,11 @@
 {
-  "$id": "https://jayclock.dev/evidence/bruno-tool-binding/v1.schema.json",
+  "$id": "https://jayclock.dev/evidence/bruno-tool-binding.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "kind": {
       "type": "string",
       "const": "BrunoToolBinding"
-    },
-    "schemaVersion": {
-      "type": "number",
-      "const": 1
     },
     "source": {
       "oneOf": [
@@ -278,7 +274,6 @@
   },
   "required": [
     "kind",
-    "schemaVersion",
     "source",
     "data"
   ],

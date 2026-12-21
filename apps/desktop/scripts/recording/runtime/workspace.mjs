@@ -15,9 +15,11 @@ export async function readAcceptancePlan(workspace) {
   const plan = JSON.parse(await readFile(file, 'utf8'));
   assert.ok(
     plan?.kind === 'AcceptancePlan' &&
-      plan.schemaVersion === 1 &&
+      Object.keys(plan).length === 3 &&
+      Object.hasOwn(plan, 'source') &&
+      Object.hasOwn(plan, 'data') &&
       Array.isArray(plan.data?.flows),
-    `${file}: expected AcceptancePlan v1`,
+    `${file}: expected current AcceptancePlan`,
   );
   return plan;
 }

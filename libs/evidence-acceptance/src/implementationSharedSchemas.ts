@@ -20,7 +20,6 @@ const origin = z.strictObject({
 });
 export const protocolSchema = z.strictObject({
   kind: z.literal('ImplementationProtocol'),
-  schemaVersion: z.literal(1),
   source: origin,
   data: z.strictObject({
     readOnlyPaths: names,
@@ -66,7 +65,6 @@ export const protocolSchema = z.strictObject({
 });
 export const domainResourcesSchema = z.strictObject({
   kind: z.literal('ImplementationDomainResources'),
-  schemaVersion: z.literal(2),
   source: origin,
   data: z.strictObject({
     seeds: z.array(implementationSeedSchema),
@@ -88,7 +86,6 @@ export const domainResourcesSchema = z.strictObject({
 });
 export const triageSchema = z.strictObject({
   kind: z.literal('ImplementationTriage'),
-  schemaVersion: z.literal(1),
   source: origin,
   data: z.strictObject({
     cases: z.array(

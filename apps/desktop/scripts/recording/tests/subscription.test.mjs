@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -28,8 +28,26 @@ test('a royalty request must use two distinct earlier payment confirmations', ()
   assert.throws(() => check([first, second], true), assert.AssertionError);
 });
 
-test('the exported deadline rejection is a prepaid expectation only', async () => {
-  const plan = await readAcceptancePlan(workspace);
+test('the exported deadline rejection is a prepaid expectation only', async (t) => {
+  const example = await mkdtemp(path.join(tmpdir(), 'recording-current-plan-'));
+  t.after(() => rm(example, { recursive: true, force: true }));
+  const legacy = JSON.parse(
+    await readFile(
+      path.join(workspace, '.evidence/acceptance/evidence-acceptance.json'),
+      'utf8',
+    ),
+  );
+  const dir = path.join(example, '.evidence/acceptance');
+  await mkdir(dir, { recursive: true });
+  await writeFile(
+    path.join(dir, 'evidence-acceptance.json'),
+    JSON.stringify({
+      kind: legacy.kind,
+      source: legacy.source,
+      data: legacy.data,
+    }),
+  );
+  const plan = await readAcceptancePlan(example);
   const result = prepaidDeadline(plan);
   assert.deepEqual(result.target, ['仅清单']);
   assert.equal(result.sourceFlowId, 'journey-subscribe-prepaid');
@@ -74,6 +92,6 @@ test('recording rejects the old projection even when it contains flows', async (
   );
   await assert.rejects(
     readAcceptancePlan(example),
-    /expected AcceptancePlan v1/,
+    /expected current AcceptancePlan/,
   );
 });

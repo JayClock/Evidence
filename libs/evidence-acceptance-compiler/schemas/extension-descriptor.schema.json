@@ -1,15 +1,11 @@
 {
-  "$id": "https://jayclock.dev/evidence/extension-descriptor/v1.schema.json",
+  "$id": "https://jayclock.dev/evidence/extension-descriptor.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "kind": {
       "type": "string",
       "const": "ExtensionDescriptor"
-    },
-    "schemaVersion": {
-      "type": "number",
-      "const": 1
     },
     "data": {
       "type": "object",
@@ -28,40 +24,10 @@
           "$ref": "#/$defs/__schema1"
         },
         "input": {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "$ref": "#/$defs/__schema0"
-            },
-            "versions": {
-              "minItems": 1,
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema1"
-              }
-            }
-          },
-          "required": [
-            "kind",
-            "versions"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/__schema2"
         },
         "output": {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "$ref": "#/$defs/__schema0"
-            },
-            "version": {
-              "$ref": "#/$defs/__schema1"
-            }
-          },
-          "required": [
-            "kind",
-            "version"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/__schema2"
         },
         "capabilities": {
           "type": "array",
@@ -163,7 +129,6 @@
   },
   "required": [
     "kind",
-    "schemaVersion",
     "data"
   ],
   "additionalProperties": false,
@@ -175,6 +140,18 @@
     "__schema1": {
       "type": "string",
       "minLength": 1
+    },
+    "__schema2": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/__schema0"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
     }
   }
 }

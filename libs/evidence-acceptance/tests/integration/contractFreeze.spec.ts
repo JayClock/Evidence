@@ -60,10 +60,9 @@ function roundTrip<T>(
   name: string,
   sample: T,
   generated?: object,
-  version = 1,
 ): T {
   const file = new URL(
-    `../../../${owner}/schemas/${name}.v${version}.schema.json`,
+    `../../../${owner}/schemas/${name}.schema.json`,
     import.meta.url,
   );
   const bytes = readFileSync(file, 'utf8');
@@ -73,7 +72,6 @@ function roundTrip<T>(
   const json = ajv.compile(JSON.parse(bytes));
   const restored = JSON.parse(prettyCanonicalJson(sample)) as T;
   expect(json(restored), JSON.stringify(json.errors)).toBe(true);
-  expect(json({ ...restored, schemaVersion: version + 1 })).toBe(false);
   expect(json({ ...restored, data: null })).toBe(false);
   expect(restored).toEqual(sample);
   return restored;
@@ -99,7 +97,7 @@ beforeAll(async () => {
 it('round-trips the bundled default product inventory through the published schema', () => {
   const wire = readFileSync(
     new URL(
-      '../../../evidence-acceptance-compiler/schemas/default-product-inventory.v1.json',
+      '../../../evidence-acceptance-compiler/schemas/default-product-inventory.json',
       import.meta.url,
     ),
     'utf8',
@@ -111,6 +109,32 @@ it('round-trips the bundled default product inventory through the published sche
     generateDefaultProductInventorySchema(),
   );
   expect(wire).toBe(prettyCanonicalJson(inventory));
+});
+
+it('rejects version pollution and unknown fields in the default product inventory', () => {
+  const validate = new Ajv2020({ strict: false }).compile(
+    generateDefaultProductInventorySchema(),
+  );
+  const inventory = defaultProductInventory;
+  expect(validate(inventory)).toBe(true);
+  expect(validate({ ...inventory, schemaVersion: 1 })).toBe(false);
+  expect(validate({ ...inventory, unknown: true })).toBe(false);
+  for (const [id, change] of [
+    [
+      'bruno.collection',
+      { inputs: [{ kind: 'AcceptancePlan', version: '1' }] },
+    ],
+    [
+      'bruno.collection',
+      { output: { kind: 'ProjectionResult', version: '1' } },
+    ],
+    ['openapi.single', { output: { kind: 'OpenAPI' } }],
+  ] as const) {
+    const products = inventory.products.map((product) =>
+      product.id === id ? { ...product, ...change } : product,
+    );
+    expect(validate({ ...inventory, products })).toBe(false);
+  }
 });
 
 it('round-trips the real FM check, evaluation, semantic query, API and Bruno results', () => {
@@ -151,7 +175,6 @@ it('round-trips the real FM check, evaluation, semantic query, API and Bruno res
     'semantic-result',
     query({ kind: 'object', entityId: entity.id }, 0),
     generateSemanticResultSchema(),
-    2,
   );
   expect(readSemanticResult(semantic)).toEqual(semantic);
   const ruleEvidence = query({ kind: 'rule', ruleId: 'rule.order-total' });
@@ -357,7 +380,7 @@ it('requires an explicit bearer policy and exact capability binding fields in bo
     JSON.parse(
       readFileSync(
         new URL(
-          '../../../evidence-api/schemas/api-contract.v1.schema.json',
+          '../../../evidence-api/schemas/api-contract.schema.json',
           import.meta.url,
         ),
         'utf8',

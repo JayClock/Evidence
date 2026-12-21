@@ -1,15 +1,11 @@
 {
-  "$id": "https://jayclock.dev/evidence/verification-plan/v1.schema.json",
+  "$id": "https://jayclock.dev/evidence/verification-plan.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "kind": {
       "type": "string",
       "const": "VerificationPlan"
-    },
-    "schemaVersion": {
-      "type": "number",
-      "const": 1
     },
     "source": {
       "$ref": "#/$defs/__schema0"
@@ -176,7 +172,6 @@
   },
   "required": [
     "kind",
-    "schemaVersion",
     "source",
     "data"
   ],

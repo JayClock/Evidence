@@ -13,6 +13,7 @@ import {
   StoryFixtureASTSchema,
   StoryForkAnchorSchema,
   StoryInputSlotSchema,
+  StoryObservationSchema,
   StoryStepASTSchema,
   StoryStepIdSchema,
   assertValidDomainModel,
@@ -26,10 +27,15 @@ import {
   upsertDisputePlaybacks,
 } from './storyReviewMutations.js';
 
+const ObservationDraftSchema = z.discriminatedUnion('requirement', [
+  StoryObservationSchema.options[0].extend({ observerRef: EntityRefSchema }),
+  StoryObservationSchema.options[1].extend({ observerRef: EntityRefSchema }),
+]);
 const StepDraftSchema = StoryStepASTSchema.extend({
   actorRef: EntityRefSchema,
   workObjectRef: EntityRefSchema,
   targetActorRef: EntityRefSchema.optional(),
+  observations: z.array(ObservationDraftSchema).optional(),
 });
 const FullStoryDraftSchema = DomainStoryASTSyntaxSchema.extend({
   primaryContextRef: EntityRefSchema,
@@ -159,6 +165,12 @@ function resolveStep(
     workObjectRef: entityIdOf(draft, step.workObjectRef),
     ...(step.targetActorRef && {
       targetActorRef: entityIdOf(draft, step.targetActorRef),
+    }),
+    ...(step.observations && {
+      observations: step.observations.map((observation) => ({
+        ...observation,
+        observerRef: entityIdOf(draft, observation.observerRef),
+      })),
     }),
   };
 }

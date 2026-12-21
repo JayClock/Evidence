@@ -34,7 +34,20 @@ export const reportFormats = [
 ] as const;
 
 const text = z.string().min(1);
-const format = z.strictObject({ kind: text, version: text });
+const contract = z.strictObject({ kind: text });
+const openApi = { kind: 'OpenAPI', version: '3.1' } as const;
+const sarif = { kind: 'SARIF', version: '2.1.0' } as const;
+const format = z.union([
+  z.strictObject({ kind: text.regex(/^(?!(?:OpenAPI|SARIF)$)/) }),
+  z.strictObject({
+    kind: z.literal(openApi.kind),
+    version: z.literal(openApi.version),
+  }),
+  z.strictObject({
+    kind: z.literal(sarif.kind),
+    version: z.literal(sarif.version),
+  }),
+]);
 const implementation = z.strictObject({ id: text, version: text });
 const resource = z.strictObject({
   path: text,
@@ -52,7 +65,7 @@ const productFields = {
   extension: z
     .strictObject({
       kind: z.enum(['projector', 'validator']),
-      input: format,
+      input: contract,
       capabilities: z.array(text),
       outputPaths: z.array(text),
       dependencies: z.array(text),
@@ -62,7 +75,6 @@ const productFields = {
 };
 const inventorySchema = z.strictObject({
   kind: z.literal('DefaultProductInventory'),
-  schemaVersion: z.literal(1),
   withoutConfig: z.literal('all-applicable'),
   selection: z.strictObject({
     openapi: z.literal('default-unless-tests-only'),
@@ -118,17 +130,17 @@ type Format = Product['output'];
 type ExtensionRequirement = NonNullable<Product['extension']>;
 type Resource = Product['resources'][number];
 
-const v = (kind: string, version = '1'): Format => ({ kind, version });
+const contractOf = (kind: string): z.infer<typeof contract> => ({ kind });
 const file = (path: string, when: Resource['when'] = 'always'): Resource => ({
   path,
   when,
 });
-const fm = v('FMSnapshot');
-const api = v('ApiContract');
-const plan = v('AcceptancePlan');
-const verification = v('VerificationPlan');
-const report = v('ValidationReport');
-const acceptanceReport = v('AcceptanceReport');
+const fm = contractOf('FMSnapshot');
+const api = contractOf('ApiContract');
+const plan = contractOf('AcceptancePlan');
+const verification = contractOf('VerificationPlan');
+const report = contractOf('ValidationReport');
+const acceptanceReport = contractOf('AcceptanceReport');
 const reportExtensions = {
   json: 'json',
   markdown: 'md',
@@ -247,7 +259,6 @@ function formatReport(
 /** The publication requirements and their cutover stages are independent of registered code. */
 export const defaultProductInventory = freezeContractData({
   kind: 'DefaultProductInventory',
-  schemaVersion: 1,
   withoutConfig: 'all-applicable',
   selection: {
     openapi: 'default-unless-tests-only',
@@ -263,7 +274,7 @@ export const defaultProductInventory = freezeContractData({
       'openapi',
       'api.releaseFilesOf',
       [api],
-      v('OpenAPI', '3.1'),
+      openApi,
       [file(`${release}/openapi.json`)],
       [],
       'P2',
@@ -273,7 +284,7 @@ export const defaultProductInventory = freezeContractData({
       'openapi',
       'api.releaseFilesOf',
       [api],
-      v('BusinessRelationships'),
+      contractOf('BusinessRelationships'),
       [
         file(`${release}/topology.json`),
         file(`${release}/interaction-map.json`),
@@ -284,7 +295,7 @@ export const defaultProductInventory = freezeContractData({
       'openapi',
       'pipeline.renderDeliverables',
       [fm, api],
-      v('DeliveryStatus'),
+      contractOf('DeliveryStatus'),
       [file(`${release}/delivery-status.json`)],
     ),
     deliver(
@@ -292,7 +303,7 @@ export const defaultProductInventory = freezeContractData({
       'openapi',
       'pipeline.renderStoryReports',
       [fm, api],
-      v('StoryReports'),
+      contractOf('StoryReports'),
       [
         file('.evidence/stories/story.md'),
         file('.evidence/stories/journeys.md'),
@@ -313,7 +324,7 @@ export const defaultProductInventory = freezeContractData({
       'tests',
       'bruno',
       [plan, api],
-      v('ProjectionResult'),
+      contractOf('ProjectionResult'),
       brunoFiles,
       [],
       'K2.1',
@@ -331,7 +342,7 @@ export const defaultProductInventory = freezeContractData({
       'tests',
       'bruno',
       [plan, api],
-      v('ProjectionResult'),
+      contractOf('ProjectionResult'),
       [
         file(`${acceptance}/README.md`),
         file(`${acceptance}/bruno-tool-binding.json`),
@@ -352,7 +363,7 @@ export const defaultProductInventory = freezeContractData({
       'tests',
       'implementation-slices',
       [fm, api, plan],
-      v('ImplementationContext', '2'),
+      contractOf('ImplementationContext'),
       [
         file(`${implementationAssets}/manifest.json`),
         file(`${implementationAssets}/slices/*.json`, 'from-input'),
@@ -361,7 +372,7 @@ export const defaultProductInventory = freezeContractData({
       'P3',
       {
         kind: 'projector',
-        input: v('ImplementationContext'),
+        input: contractOf('ImplementationContext'),
         capabilities: ['implementation.slice'],
         outputPaths: ['implementation/manifest.json', 'implementation/slices'],
         dependencies: [],
@@ -374,7 +385,7 @@ export const defaultProductInventory = freezeContractData({
       'tests',
       'implementation-slices',
       [fm, api, plan],
-      v('ImplementationSharedAssets'),
+      contractOf('ImplementationSharedAssets'),
       [
         file(`${implementationAssets}/protocol.json`),
         file(`${implementationAssets}/domain-resources.json`),
@@ -390,8 +401,8 @@ export const defaultProductInventory = freezeContractData({
       'acceptance.plan-digests',
       'tests',
       'pipeline.withAcceptanceDigests',
-      [plan, v('ProjectionResult')],
-      v('OutputDigests'),
+      [plan, contractOf('ProjectionResult')],
+      contractOf('OutputDigests'),
       [file(`${acceptance}/evidence-output-digests.json`)],
       ['acceptance.plan', 'bruno.handoff'],
       'P4',
@@ -400,8 +411,8 @@ export const defaultProductInventory = freezeContractData({
       'documentation.offline',
       'openapi',
       'pipeline.documentationProjector',
-      [v('OpenAPI', '3.1')],
-      v('OfflineDocumentation'),
+      [openApi],
+      contractOf('OfflineDocumentation'),
       [
         file('.evidence/delivery/docs/index.html'),
         file('.evidence/delivery/docs/reference.js'),
@@ -416,7 +427,7 @@ export const defaultProductInventory = freezeContractData({
       'github',
       'pipeline.githubActionsProjector',
       [verification],
-      v('NativeGitHubWorkflows'),
+      contractOf('NativeGitHubWorkflows'),
       workflows,
       [],
       'T1',
@@ -425,16 +436,16 @@ export const defaultProductInventory = freezeContractData({
       'workspace.index',
       'navigation',
       'pipeline.renderWorkspaceIndex',
-      [fm, v('DeliveryScope')],
-      v('WorkspaceIndex'),
+      [fm, contractOf('DeliveryScope')],
+      contractOf('WorkspaceIndex'),
       [file('.evidence/INDEX.md')],
     ),
     deliver(
       'workspace.agents',
       'agents',
       'pipeline.renderAgentsEntryBlock',
-      [v('WorkspaceIndex')],
-      v('ManagedAgentEntries'),
+      [contractOf('WorkspaceIndex')],
+      contractOf('ManagedAgentEntries'),
       [file('AGENTS.md'), file('CLAUDE.md', 'existing-file')],
       ['workspace.index'],
     ),
@@ -446,40 +457,40 @@ export const defaultProductInventory = freezeContractData({
       'always',
       [],
       'K2.1',
-      v('ModelDiagnostics'),
+      contractOf('ModelDiagnostics'),
     ),
     verify(
       'managed-artifacts',
       ['contract'],
       'pipeline.verifyWorkspaceDeliverables',
-      [fm, v('PublishedAssets')],
+      [fm, contractOf('PublishedAssets')],
       'always',
       ['verify.model-check'],
       'K2.1',
-      v('DeliverableDifferences'),
+      contractOf('DeliverableDifferences'),
     ),
     verify(
       'api-compatibility',
       ['contract'],
       'cli.diff.oasdiff',
-      [api, v('BaselineApiContract')],
+      [api, contractOf('BaselineApiContract')],
       'baseline-policy',
       ['verify.managed-artifacts'],
       'K2.1',
-      v('ApiCompatibilityFindings'),
+      contractOf('ApiCompatibilityFindings'),
     ),
     verify(
       'acceptance',
       ['acceptance', 'regression', 'dod'],
       'acceptance.playwright',
-      [plan, v('AuthorizedTarget'), v('ExecutionIdentity')],
+      [plan, contractOf('AuthorizedTarget'), contractOf('ExecutionIdentity')],
       'acceptance-selection',
       [],
       'K2.1',
       report,
       {
         kind: 'validator',
-        input: v('NativeAcceptanceObservation'),
+        input: contractOf('NativeAcceptanceObservation'),
         capabilities: [
           'response.status',
           'response.json.equal',
@@ -505,24 +516,24 @@ export const defaultProductInventory = freezeContractData({
       'contract-fuzz',
       ['contract-fuzz'],
       'cli.schemathesis',
-      [api, v('AuthorizedTarget')],
+      [api, contractOf('AuthorizedTarget')],
       'authorized-target',
       [],
       'K2.1',
-      v('SchemathesisReport'),
+      contractOf('SchemathesisReport'),
     ),
     verify(
       'implementation-assets',
       ['implementation-assets'],
       'implementation-assets',
-      [fm, api, plan, v('ImplementationManifest', '2')],
+      [fm, api, plan, contractOf('ImplementationManifest')],
       'always',
       [],
       'P3',
       report,
       {
         kind: 'validator',
-        input: v('ImplementationPublication'),
+        input: contractOf('ImplementationPublication'),
         capabilities: ['publication.integrity'],
         outputPaths: [],
         dependencies: ['bruno', 'implementation-slices'],
@@ -533,40 +544,44 @@ export const defaultProductInventory = freezeContractData({
       'report',
       [...verificationStages],
       'verification.report',
-      [v('VerificationObservations')],
+      [contractOf('VerificationObservations')],
       'always',
       [],
       'T1',
     ),
-    formatReport('json', 'runtime.acceptanceReportJson', v('JSON')),
-    formatReport('markdown', 'runtime.markdownReport', v('Markdown')),
-    formatReport('junit', 'runtime.junitReport', v('JUnitXML')),
-    formatReport('terminal', 'runtime.trafficLightReport', v('TerminalText')),
+    formatReport('json', 'runtime.acceptanceReportJson', contractOf('JSON')),
+    formatReport('markdown', 'runtime.markdownReport', contractOf('Markdown')),
+    formatReport('junit', 'runtime.junitReport', contractOf('JUnitXML')),
+    formatReport(
+      'terminal',
+      'runtime.trafficLightReport',
+      contractOf('TerminalText'),
+    ),
     formatReport(
       'json',
       'verification.json',
-      v('JSON'),
+      contractOf('JSON'),
       'verification-result',
       'T1',
     ),
     formatReport(
       'markdown',
       'verification.markdown',
-      v('Markdown'),
+      contractOf('Markdown'),
       'verification-result',
       'T1',
     ),
     formatReport(
       'junit',
       'verification.junit',
-      v('JUnitXML'),
+      contractOf('JUnitXML'),
       'verification-result',
       'T1',
     ),
     formatReport(
       'sarif',
       'verification.sarif',
-      v('SARIF', '2.1.0'),
+      sarif,
       'located-static-findings',
       'T1',
     ),

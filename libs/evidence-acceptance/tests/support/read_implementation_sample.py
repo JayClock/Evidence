@@ -51,9 +51,9 @@ class Publication:
         self.root = root
         self.manifest = self.read('manifest.json')
         require(self.manifest['kind'] == 'ImplementationManifest'
-                and self.manifest['schemaVersion'] == 2, 'manifest version')
+                and 'schemaVersion' not in self.manifest, 'manifest shape')
         self.inventory = self.manifest['data']
-        require(self.inventory['sliceVersion'] == 2, 'slice contract version')
+        require('sliceVersion' not in self.inventory, 'inventory shape')
         self.index = self.inventory['occurrenceIndex']
         self.flows = None
         self.obligations = None
@@ -78,7 +78,9 @@ class Publication:
         require(operation_index is not None, 'excluded operation')
         entry = self.inventory['slices'][owner]
         card = self.read(entry['file'], entry['byteDigest'])
-        require(card['schemaVersion'] == self.inventory['sliceVersion'] and card['kind'] == 'ImplementationSlice'
+        require(card['kind'] == 'ImplementationSlice'
+                and 'schemaVersion' not in card
+                and 'sliceVersion' not in card
                 and card['source']['modelId'] == self.manifest['source']['modelId']
                 and card['source']['contentDigest'] == entry['semanticDigest'], 'card identity')
         data = card['data']
@@ -109,8 +111,8 @@ class Publication:
     def verify_case(self, case):
         if self.flows is None:
             plan = self.read('acceptance-plan.json')
-            require(plan['kind'] == 'AcceptancePlan' and plan['schemaVersion'] == 1
-                    and plan['source'] == self.manifest['source'], 'plan source or version')
+            require(plan['kind'] == 'AcceptancePlan' and 'schemaVersion' not in plan
+                    and plan['source'] == self.manifest['source'], 'plan source or shape')
             require(plan_digest(plan) == self.inventory['planDigest'], 'acceptance plan digest')
             self.flows = {flow['id']: flow for flow in plan['data']['flows']}
             self.obligations = {item['obligationId']: item for item in plan['data']['obligations']}

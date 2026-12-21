@@ -77,10 +77,25 @@ const requireUnreferencedSource = (
         : [];
     }),
   );
-  for (const story of model.stories)
-    for (const fact of [...(story.fixtures ?? []), ...story.steps])
-      if (fact.workObjectRef === entityRef && Object.hasOwn(fact.values, name))
-        readers.push(`${story.id}#${fact.id}`);
+  for (const story of model.stories) {
+    for (const fixture of story.fixtures ?? [])
+      if (
+        fixture.workObjectRef === entityRef &&
+        Object.hasOwn(fixture.values, name)
+      )
+        readers.push(`${story.id}#${fixture.id}`);
+    for (const step of story.steps)
+      if (
+        step.workObjectRef === entityRef &&
+        (Object.hasOwn(step.values, name) ||
+          step.observations?.some(
+            (observation) =>
+              observation.requirement === 'visible' &&
+              observation.field === name,
+          ))
+      )
+        readers.push(`${story.id}#${step.id}`);
+  }
   if (readers.length > 0)
     fail(
       'attribute.referenced',

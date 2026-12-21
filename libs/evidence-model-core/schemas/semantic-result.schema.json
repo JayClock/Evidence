@@ -1,15 +1,11 @@
 {
-  "$id": "https://jayclock.dev/evidence/semantic-result/v2.schema.json",
+  "$id": "https://jayclock.dev/evidence/semantic-result.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "kind": {
       "type": "string",
       "const": "SemanticResult"
-    },
-    "schemaVersion": {
-      "type": "number",
-      "const": 2
     },
     "source": {
       "oneOf": [
@@ -441,7 +437,6 @@
   },
   "required": [
     "kind",
-    "schemaVersion",
     "source",
     "data"
   ],

@@ -97,7 +97,6 @@ function publication(t) {
   };
   const resources = {
     kind: 'ImplementationDomainResources',
-    schemaVersion: 2,
     source: { ...source, planDigest: 'plan' },
     data: {
       seeds: [],
@@ -114,7 +113,6 @@ function publication(t) {
   };
   const manifest = {
     kind: 'ImplementationManifest',
-    schemaVersion: 2,
     source,
     data: {
       fileBase: 'implementation-root',
@@ -216,5 +214,11 @@ test('rejects wrong operation and domain bindings and external schema references
   assert.throws(
     () => httpSurface(workspace),
     /Expected a local OpenAPI reference/,
+  );
+  manifest.data.sliceVersion = 2;
+  publish();
+  assert.throws(
+    () => httpSurface(workspace),
+    /Expected current ImplementationManifest/,
   );
 });

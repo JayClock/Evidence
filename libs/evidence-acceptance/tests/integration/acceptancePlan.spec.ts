@@ -100,7 +100,7 @@ function readOrderTotals(input: unknown) {
   });
 }
 
-it('persists a canonical plan and validates the generated versioned JSON Schema with Ajv', async () => {
+it('persists a canonical plan and validates the generated JSON Schema with Ajv', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'evidence-acceptance-plan-'));
   onTestFinished(() => rm(directory, { recursive: true, force: true }));
   const path = join(directory, 'plan.json');
@@ -109,7 +109,7 @@ it('persists a canonical plan and validates the generated versioned JSON Schema 
   const schema = generateAcceptancePlanSchema();
   const checkedIn = await readFile(
     new URL(
-      '../../../evidence-acceptance-compiler/schemas/acceptance-plan.v1.schema.json',
+      '../../../evidence-acceptance-compiler/schemas/acceptance-plan.schema.json',
       import.meta.url,
     ),
     'utf8',
@@ -164,9 +164,11 @@ it('persists a canonical plan and validates the generated versioned JSON Schema 
       'request.concurrent',
     ]),
   );
+  expect(() =>
+    validateAcceptancePlan({ ...restored, schemaVersion: 2 }),
+  ).toThrow('ACCEPTANCE_PLAN_SHAPE');
   for (const invalid of [
     { ...restored, kind: 'OtherContract' },
-    { ...restored, schemaVersion: 2 },
     { ...restored, source: { ...restored.source, token: 'unexpected' } },
     {
       ...restored,
@@ -183,7 +185,7 @@ it('persists a canonical plan and validates the generated versioned JSON Schema 
   ]) {
     expect(validate(invalid)).toBe(false);
     expect(() => validateAcceptancePlan(invalid)).toThrow(
-      /ACCEPTANCE_PLAN_(KIND|VERSION|SHAPE)/,
+      /ACCEPTANCE_PLAN_(KIND|SHAPE)/,
     );
   }
 });

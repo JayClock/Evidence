@@ -7,6 +7,17 @@ export const halType = 'application/hal+json';
 export const serviceLink =
   '</openapi.json>; rel="service-desc"; type="application/json"';
 
+function isOwnedContract(value, kind) {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    value.kind === kind &&
+    Object.keys(value).length === 3 &&
+    Object.hasOwn(value, 'source') &&
+    Object.hasOwn(value, 'data')
+  );
+}
+
 export function sendJson(res, status, body, headers = {}) {
   return res
     .writeHead(status, { 'content-type': 'application/json', ...headers })
@@ -71,17 +82,17 @@ export function httpSurface(workspace, contexts) {
   const manifest = read('implementation/manifest.json');
   const { data } = manifest;
   if (
-    manifest.kind !== 'ImplementationManifest' ||
-    manifest.schemaVersion !== 2 ||
+    !isOwnedContract(manifest, 'ImplementationManifest') ||
+    Object.hasOwn(data ?? {}, 'sliceVersion') ||
     data?.fileBase !== 'implementation-root' ||
-    data.openApiBase !== 'release-root' ||
-    data.openApi?.file !== 'openapi.json' ||
-    !data.openApi.byteDigest ||
-    data.shared?.domainResources?.file !== 'domain-resources.json' ||
-    !data.shared.domainResources.byteDigest
+    data?.openApiBase !== 'release-root' ||
+    data?.openApi?.file !== 'openapi.json' ||
+    !data?.openApi?.byteDigest ||
+    data?.shared?.domainResources?.file !== 'domain-resources.json' ||
+    !data?.shared?.domainResources?.byteDigest
   )
     throw new Error(
-      'Expected ImplementationManifest v2 with published OpenAPI and domain resources',
+      'Expected current ImplementationManifest with published OpenAPI and domain resources',
     );
   const spec = read(`release/${data.openApi.file}`, data.openApi.byteDigest);
   if (!/^3\.1\.\d+$/.test(spec.openapi))
@@ -108,8 +119,7 @@ export function httpSurface(workspace, contexts) {
     data.shared.domainResources.byteDigest,
   );
   if (
-    resources.kind !== 'ImplementationDomainResources' ||
-    resources.schemaVersion !== 2 ||
+    !isOwnedContract(resources, 'ImplementationDomainResources') ||
     resources.source?.planDigest !== data.planDigest ||
     ['modelId', 'modelDigest', 'policyDigest'].some(
       (key) => resources.source?.[key] !== manifest.source?.[key],
@@ -117,7 +127,7 @@ export function httpSurface(workspace, contexts) {
     !Array.isArray(resources.data?.reads) ||
     !Array.isArray(resources.data.seeds)
   )
-    throw new Error('Expected matching ImplementationDomainResources v2');
+    throw new Error('Expected matching current ImplementationDomainResources');
 
   const routes = Object.entries(spec.paths).map(([path, item]) => ({
     path,

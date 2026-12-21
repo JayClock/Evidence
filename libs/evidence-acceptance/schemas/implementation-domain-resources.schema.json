@@ -1,15 +1,11 @@
 {
-  "$id": "https://jayclock.dev/evidence/implementation-domain-resources/v2.schema.json",
+  "$id": "https://jayclock.dev/evidence/implementation-domain-resources.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "kind": {
       "type": "string",
       "const": "ImplementationDomainResources"
-    },
-    "schemaVersion": {
-      "type": "number",
-      "const": 2
     },
     "source": {
       "type": "object",
@@ -262,7 +258,6 @@
   },
   "required": [
     "kind",
-    "schemaVersion",
     "source",
     "data"
   ],
