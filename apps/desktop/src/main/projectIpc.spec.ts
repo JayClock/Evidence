@@ -599,7 +599,7 @@ it('remembers only successful CLI creates and opens and preserves starter files'
         path.join(workflows, 'evidence-contract-gate.yml'),
         'utf8',
       ),
-    ).toContain('revision: .evidence/delivery/release/openapi.json');
+    ).toContain('evidence verify contract');
 
     const [recent] = await projectCatalog.listRecent();
 

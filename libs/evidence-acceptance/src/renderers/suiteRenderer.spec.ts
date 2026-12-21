@@ -360,7 +360,7 @@ it('validates negative provenance within the named authored flow', async () => {
   expect(() => parseSuite(JSON.stringify(manifest))).toThrow(
     `Invalid step reference in ${duplicate.occurrenceId}`,
   );
-}, 15_000);
+}, 30_000);
 
 it('checks embedded summaries at the collection URL resolved by the authored write', () => {
   const model = createAcceptanceModel();

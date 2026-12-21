@@ -1041,7 +1041,7 @@ describe('Editor playback', () => {
       }),
     );
     expect(
-      screen.getByRole('button', { name: /^到期仍未/, pressed: false }),
+      await screen.findByRole('button', { name: /^到期仍未/, pressed: false }),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: '移除对话对象' })).toBeNull();
     fireEvent.click(
