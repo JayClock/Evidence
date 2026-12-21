@@ -40,7 +40,6 @@ export const interactionRefSchema = z.strictObject({
   occurrences: z.array(implementationOccurrenceSchema),
 });
 export type InteractionRef = z.infer<typeof interactionRefSchema>;
-export type InteractionOccurrence = ImplementationOccurrence;
 
 export const implementationResponsibilities = [
   'client',

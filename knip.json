@@ -40,7 +40,12 @@
     },
     "libs/evidence-delivery-pipeline": {
       "ignore": ["scalar/scalar.js"],
+      "ignoreBinaries": ["jq"],
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
+    },
+    "libs/evidence-runtime": {
+      "ignoreBinaries": ["st"],
+      "project": ["src/**/*.{ts,tsx}!", "!src/**/*.{spec,test}.{ts,tsx}!"]
     },
     "libs/evidence-api": {
       "entry": ["src/schemas/schemaArtifacts.ts!"],
