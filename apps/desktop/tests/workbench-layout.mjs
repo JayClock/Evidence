@@ -197,6 +197,11 @@ async function lensGeometry(review) {
   });
 }
 
+// Splitters, the lens radio group and the story tree ignore Shift+D.
+export async function switchLensByShortcut(page) {
+  await page.locator('[data-workbench-trigger="delivery"]').press('Shift+D');
+}
+
 async function checkStoryLenses(page, review, width) {
   const steps = review.locator('[data-story-step-toggle]');
   await steps.nth(6).waitFor();
@@ -231,7 +236,7 @@ async function checkStoryLenses(page, review, width) {
           name: engineering ? '工程视角' : '业务视角',
         });
         if (via === 'button') await toggle.click();
-        else await page.keyboard.press('Shift+D');
+        else await switchLensByShortcut(page);
         const activeLens = engineering ? 'engineering' : 'business';
         await review
           .locator(`[data-story-lens="${activeLens}"]:not([inert])`)
@@ -641,7 +646,7 @@ export async function checkDirectOrder(editor, context, temp) {
   await focus.click();
   await sheet.waitFor({ state: 'detached' });
   await story.click();
-  await page.keyboard.press('Shift+D');
+  await switchLensByShortcut(page);
   await review.getByRole('region', { name: '工程契约 X 光' }).first().waitFor();
   await review.getByRole('button', { name: '故事工具' }).click();
   await page.getByRole('menuitem', { name: '链式联调' }).click();

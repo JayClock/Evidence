@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { resizeWorkbench } from './workbench-layout.mjs';
+import { resizeWorkbench, switchLensByShortcut } from './workbench-layout.mjs';
 
 // Arm before dispatch: the whole exit can fit between two CDP round trips.
 // Seek all related transitions on the same timeline, not successive frames.
@@ -146,7 +146,7 @@ export async function checkPaneMotion(page, stage, reduced) {
     const start = await measure(0);
     if (custom) {
       for (const checked of [true, false]) {
-        await page.keyboard.press('Shift+D');
+        await switchLensByShortcut(page);
         await page.getByRole('radio', { name: '工程视角', checked }).waitFor();
         assert.deepEqual((await measure(0)).tracks, start.tracks);
         assert.equal(await stableCamera(page), start.camera);

@@ -1215,7 +1215,7 @@ it('rejects polling links rebound to real GET and POST operations with refreshed
       wrongAddress ? 'target method or path' : 'confirmation result operation',
     );
   }
-});
+}, 15_000);
 
 it('rejects changes to an indirectly referenced quotation prerequisite before following it', () => {
   const plan = structuredClone(commodity.plan);

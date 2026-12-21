@@ -29,7 +29,7 @@
 
 2026年2月12日 10:00 UTC · 资金托管委托人（领航智能装备） → 托管结算代理人（远东信托银行）
 
-[`requestReqEscrowFreeze`](../delivery/release/paths/doc-escrow-agreements--contractId--req-escrow-freeze.json#/post) · `ev:request-req-escrow-freeze`
+[`requestReqEscrowFreeze`](../delivery/release/openapi.json#/paths/~1doc-escrow-agreements~1%7BcontractId%7D~1req-escrow-freeze/post) · `ev:request-req-escrow-freeze`
 
 
 这一步以《买方与托管行资金托管协议》、《国际海运多式联运提单签收确认》、《通标技术检验证书备案》为依据。
@@ -47,7 +47,7 @@
 
 2026年2月12日 11:00 UTC · 托管结算代理人（远东信托银行） → 资金托管委托人（领航智能装备）
 
-[`confirmConfEscrowFreeze`](../delivery/release/paths/doc-escrow-agreements--contractId--req-escrow-freeze--confirmation.json#/post) · `ev:confirm-conf-escrow-freeze`
+[`confirmConfEscrowFreeze`](../delivery/release/openapi.json#/paths/~1doc-escrow-agreements~1%7BcontractId%7D~1req-escrow-freeze~1confirmation/post) · `ev:confirm-conf-escrow-freeze`
 
 - **承接第 1 步**：资金托管委托人就「冻结托管资金」发起《托管冻结请求》
 
@@ -70,7 +70,7 @@
 
 2026年2月11日 09:00 UTC · 资金托管委托人（领航智能装备） → 托管结算代理人（远东信托银行）
 
-[`requestReqEscrowRelease`](../delivery/release/paths/doc-escrow-agreements--contractId--req-escrow-release.json#/post) · `ev:request-req-escrow-release`
+[`requestReqEscrowRelease`](../delivery/release/openapi.json#/paths/~1doc-escrow-agreements~1%7BcontractId%7D~1req-escrow-release/post) · `ev:request-req-escrow-release`
 
 
 这一步以《买方与托管行资金托管协议》、《通标技术检验证书备案》为依据。
@@ -89,7 +89,7 @@
 
 2026年2月11日 10:00 UTC · 托管结算代理人（远东信托银行） → 资金托管委托人（领航智能装备）
 
-[`confirmConfEscrowRelease`](../delivery/release/paths/doc-escrow-agreements--contractId--req-escrow-release--confirmation.json#/post) · `ev:confirm-conf-escrow-release`
+[`confirmConfEscrowRelease`](../delivery/release/openapi.json#/paths/~1doc-escrow-agreements~1%7BcontractId%7D~1req-escrow-release~1confirmation/post) · `ev:confirm-conf-escrow-release`
 
 - **承接第 1 步**：资金托管委托人就「释放托管尾款」发起《验收合格后托管尾款放款请求》
 
@@ -112,7 +112,7 @@
 
 2026年1月4日 09:00 UTC · 资金托管委托人（领航智能装备） → 托管结算代理人（远东信托银行）
 
-[`signDocEscrowAgreement`](../delivery/release/paths/doc-escrow-agreements.json#/post) · `ev:sign-doc-escrow-agreement`
+[`signDocEscrowAgreement`](../delivery/release/openapi.json#/paths/~1doc-escrow-agreements/post) · `ev:sign-doc-escrow-agreement`
 
 
 这一步以《高端智能装备国际采购主买卖契约》为依据。
@@ -134,7 +134,7 @@
 
 2026年2月14日 09:00 UTC · 资金托管委托人（领航智能装备） → 托管结算代理人（远东信托银行）
 
-[`requestReqEscrowRelease`](../delivery/release/paths/doc-escrow-agreements--contractId--req-escrow-release.json#/post) · `ev:request-req-escrow-release`
+[`requestReqEscrowRelease`](../delivery/release/openapi.json#/paths/~1doc-escrow-agreements~1%7BcontractId%7D~1req-escrow-release/post) · `ev:request-req-escrow-release`
 
 
 这一步以《买方与托管行资金托管协议》、《通标技术检验证书备案》、《违约金抵扣与赔偿结清确认凭据》为依据。
@@ -153,7 +153,7 @@
 
 2026年2月14日 10:00 UTC · 托管结算代理人（远东信托银行） → 资金托管委托人（领航智能装备）
 
-[`confirmConfEscrowRelease`](../delivery/release/paths/doc-escrow-agreements--contractId--req-escrow-release--confirmation.json#/post) · `ev:confirm-conf-escrow-release`
+[`confirmConfEscrowRelease`](../delivery/release/openapi.json#/paths/~1doc-escrow-agreements~1%7BcontractId%7D~1req-escrow-release~1confirmation/post) · `ev:confirm-conf-escrow-release`
 
 - **承接第 1 步**：资金托管委托人就「释放托管尾款」发起《验收合格后托管尾款放款请求》
 
@@ -178,7 +178,7 @@
 
 2026年2月9日 09:00 UTC · 卖方（顶峰高精数控） → 买方（领航智能装备）
 
-[`confirmConfEquipmentDelivery`](../delivery/release/paths/req-equipment-deliveries--reqEquipmentDeliveryId--confirmation--conf-equipment-delivery.json#/post) · `ev:confirm-conf-equipment-delivery`
+[`confirmConfEquipmentDelivery`](../delivery/release/openapi.json#/paths/~1req-equipment-deliveries~1%7BreqEquipmentDeliveryId%7D~1confirmation~1conf-equipment-delivery/post) · `ev:confirm-conf-equipment-delivery`
 
 
 这一步以《整机出厂及航运交付催告请求》为依据。
@@ -198,7 +198,7 @@
 
 2026年2月12日 09:00 UTC · 卖方（顶峰高精数控） → 买方（领航智能装备）
 
-[`confirmDocSgsInspectionCert`](../delivery/release/paths/req-equipment-deliveries--reqEquipmentDeliveryId--confirmation--doc-sgs-inspection-cert.json#/post) · `ev:confirm-doc-sgs-inspection-cert`
+[`confirmDocSgsInspectionCert`](../delivery/release/openapi.json#/paths/~1req-equipment-deliveries~1%7BreqEquipmentDeliveryId%7D~1confirmation~1doc-sgs-inspection-cert/post) · `ev:confirm-doc-sgs-inspection-cert`
 
 - **承接第 1 步**：卖方就「完成整机出厂与航运交付」出具《国际海运多式联运提单签收确认》
 
@@ -222,7 +222,7 @@
 
 2026年1月5日 09:00 UTC · 卖方（顶峰高精数控） → 买方（领航智能装备）
 
-[`requestReqAdvancePayment`](../delivery/release/paths/doc-procurement-contracts--contractId--req-advance-payment.json#/post) · `ev:request-req-advance-payment`
+[`requestReqAdvancePayment`](../delivery/release/openapi.json#/paths/~1doc-procurement-contracts~1%7BcontractId%7D~1req-advance-payment/post) · `ev:request-req-advance-payment`
 
 
 这一步以《高端智能装备国际采购主买卖契约》、《买方与托管行资金托管协议》为依据。
@@ -241,7 +241,7 @@
 
 2026年1月6日 09:00 UTC · 买方（领航智能装备） → 卖方（顶峰高精数控）
 
-[`confirmConfAdvancePayment`](../delivery/release/paths/doc-procurement-contracts--contractId--req-advance-payment--confirmation.json#/post) · `ev:confirm-conf-advance-payment`
+[`confirmConfAdvancePayment`](../delivery/release/openapi.json#/paths/~1doc-procurement-contracts~1%7BcontractId%7D~1req-advance-payment~1confirmation/post) · `ev:confirm-conf-advance-payment`
 
 - **承接第 1 步**：卖方就「支付首期生产预付款」发起《首期生产预付款支付请求》
 
@@ -260,7 +260,7 @@
 
 2026年1月7日 09:00 UTC · 买方（领航智能装备） → 卖方（顶峰高精数控）
 
-[`requestReqEquipmentDelivery`](../delivery/release/paths/doc-procurement-contracts--contractId--req-equipment-deliveries.json#/post) · `ev:request-req-equipment-delivery`
+[`requestReqEquipmentDelivery`](../delivery/release/openapi.json#/paths/~1doc-procurement-contracts~1%7BcontractId%7D~1req-equipment-deliveries/post) · `ev:request-req-equipment-delivery`
 
 - **承接第 2 步**：买方就「支付首期生产预付款」出具《首期预付款到账回执登记》
 
@@ -280,7 +280,7 @@
 
 2026年2月9日 09:00 UTC · 卖方（顶峰高精数控） → 买方（领航智能装备）
 
-[`confirmConfEquipmentDelivery`](../delivery/release/paths/req-equipment-deliveries--reqEquipmentDeliveryId--confirmation--conf-equipment-delivery.json#/post) · `ev:confirm-conf-equipment-delivery`
+[`confirmConfEquipmentDelivery`](../delivery/release/openapi.json#/paths/~1req-equipment-deliveries~1%7BreqEquipmentDeliveryId%7D~1confirmation~1conf-equipment-delivery/post) · `ev:confirm-conf-equipment-delivery`
 
 - **承接第 3 步**：买方就「完成整机出厂与航运交付」发起《整机出厂及航运交付催告请求》
 
@@ -301,7 +301,7 @@
 
 2026年2月10日 10:00 UTC · 卖方（顶峰高精数控） → 买方（领航智能装备）
 
-[`confirmDocSgsInspectionCert`](../delivery/release/paths/req-equipment-deliveries--reqEquipmentDeliveryId--confirmation--doc-sgs-inspection-cert.json#/post) · `ev:confirm-doc-sgs-inspection-cert`
+[`confirmDocSgsInspectionCert`](../delivery/release/openapi.json#/paths/~1req-equipment-deliveries~1%7BreqEquipmentDeliveryId%7D~1confirmation~1doc-sgs-inspection-cert/post) · `ev:confirm-doc-sgs-inspection-cert`
 
 - **承接第 4 步**：卖方就「完成整机出厂与航运交付」出具《国际海运多式联运提单签收确认》
 
@@ -325,7 +325,7 @@
 
 2026年2月12日 09:00 UTC · 卖方（顶峰高精数控） → 买方（领航智能装备）
 
-[`confirmConfEquipmentDelivery`](../delivery/release/paths/req-equipment-deliveries--reqEquipmentDeliveryId--confirmation--conf-equipment-delivery.json#/post) · `ev:confirm-conf-equipment-delivery`
+[`confirmConfEquipmentDelivery`](../delivery/release/openapi.json#/paths/~1req-equipment-deliveries~1%7BreqEquipmentDeliveryId%7D~1confirmation~1conf-equipment-delivery/post) · `ev:confirm-conf-equipment-delivery`
 
 
 这一步以《整机出厂及航运交付催告请求》为依据。
@@ -345,7 +345,7 @@
 
 2026年2月12日 10:00 UTC · 买方（领航智能装备） → 卖方（顶峰高精数控）
 
-[`branch-rel-breach-claims-overdueReqBreachPenalty`](../delivery/release/paths/req-equipment-deliveries--reqEquipmentDeliveryId--compensations--req-breach-penalty.json#/post) · `ev:compensate-req-breach-penalty`
+[`branch-rel-breach-claims-overdueReqBreachPenalty`](../delivery/release/openapi.json#/paths/~1req-equipment-deliveries~1%7BreqEquipmentDeliveryId%7D~1compensations~1req-breach-penalty/post) · `ev:compensate-req-breach-penalty`
 
 - **承接第 1 步**：卖方就「完成整机出厂与航运交付」出具《国际海运多式联运提单签收确认》
 
@@ -366,7 +366,7 @@
 
 2026年2月13日 09:00 UTC · 卖方（顶峰高精数控） → 买方（领航智能装备）
 
-[`confirmDocSgsInspectionCert`](../delivery/release/paths/req-equipment-deliveries--reqEquipmentDeliveryId--confirmation--doc-sgs-inspection-cert.json#/post) · `ev:confirm-doc-sgs-inspection-cert`
+[`confirmDocSgsInspectionCert`](../delivery/release/openapi.json#/paths/~1req-equipment-deliveries~1%7BreqEquipmentDeliveryId%7D~1confirmation~1doc-sgs-inspection-cert/post) · `ev:confirm-doc-sgs-inspection-cert`
 
 - **承接第 1 步**：卖方就「完成整机出厂与航运交付」出具《国际海运多式联运提单签收确认》
 
@@ -384,7 +384,7 @@
 
 2026年2月13日 10:00 UTC · 卖方（顶峰高精数控） → 买方（领航智能装备）
 
-[`confirmConfBreachSettlement`](../delivery/release/paths/req-breach-penalties--reqBreachPenaltyId--confirmation.json#/post) · `ev:confirm-conf-breach-settlement`
+[`confirmConfBreachSettlement`](../delivery/release/openapi.json#/paths/~1req-breach-penalties~1%7BreqBreachPenaltyId%7D~1confirmation/post) · `ev:confirm-conf-breach-settlement`
 
 - **承接第 2 步**：买方就「赔付交货逾期违约金」发起《交货逾期违约赔偿与滞纳金索赔请求》
 
@@ -407,7 +407,7 @@
 
 2026年1月3日 09:00 UTC · 询价方（领航智能装备） → 报价方（顶峰高精数控）
 
-[`sign-from-doc-supplier-proposalDocProcurementContract`](../delivery/release/paths/doc-sourcing-rfps--rfpId--doc-supplier-proposal--doc-procurement-contracts.json#/post) · `ev:sign-doc-procurement-contract`
+[`sign-from-doc-supplier-proposalDocProcurementContract`](../delivery/release/openapi.json#/paths/~1doc-sourcing-rfps~1%7BrfpId%7D~1doc-supplier-proposal~1doc-procurement-contracts/post) · `ev:sign-doc-procurement-contract`
 
 
 这一步以《顶峰数控智能制造装备竞标技术报价单》为依据。
@@ -434,7 +434,7 @@
 
 2026年1月1日 09:00 UTC · 询价方（领航智能装备） → 报价方（顶峰高精数控）
 
-[`openDocSourcingRfp`](../delivery/release/paths/doc-sourcing-rfps.json#/post) · `ev:open-doc-sourcing-rfp`
+[`openDocSourcingRfp`](../delivery/release/openapi.json#/paths/~1doc-sourcing-rfps/post) · `ev:open-doc-sourcing-rfp`
 
 2026年1月1日 09:00 UTC，询价方向报价方发出《智能装备全球采购招标建议书》。
 
@@ -450,7 +450,7 @@
 
 2026年1月2日 09:00 UTC · 报价方（顶峰高精数控） → 询价方（领航智能装备）
 
-[`proposeDocSupplierProposal`](../delivery/release/paths/doc-sourcing-rfps--rfpId--doc-supplier-proposal.json#/post) · `ev:propose-doc-supplier-proposal`
+[`proposeDocSupplierProposal`](../delivery/release/openapi.json#/paths/~1doc-sourcing-rfps~1%7BrfpId%7D~1doc-supplier-proposal/post) · `ev:propose-doc-supplier-proposal`
 
 - **承接第 1 步**：询价方发出《智能装备全球采购招标建议书》
 

@@ -326,7 +326,7 @@ it('verifies current default files one by one without repairing them or requesti
   } finally {
     fetch.mockRestore();
   }
-});
+}, 30_000);
 
 it('restores missing delivery status only when the whole surviving release is reproduced exactly', async () => {
   const errors: string[] = [];

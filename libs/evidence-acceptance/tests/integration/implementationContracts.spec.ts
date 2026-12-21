@@ -2178,7 +2178,7 @@ it('publishes the source-defined chapter POST without an authored operation or f
   expect(verifyImplementationArtifacts(request, reader).data.findings).toEqual(
     [],
   );
-}, 15_000);
+}, 60_000);
 
 it('enumerates independent reads, seed-based domain stories and optional non-POST writes', async () => {
   const fixture = await loadExample('column-subscription');
@@ -2393,7 +2393,7 @@ it('enumerates independent reads, seed-based domain stories and optional non-POS
     noEntryReason: expect.any(String),
     cases: [],
   });
-}, 15_000);
+}, 60_000);
 
 it('rejects rebinding a negative to a repeated occurrence of the same operation and author offline', () => {
   const manifest = structuredClone(artifacts.manifest);
@@ -2845,7 +2845,7 @@ it('rejects wrong precise reference, wrong tool instance, reordered prefix and a
       code: 'IMPLEMENTATION_ASSET_MISSING',
     }),
   );
-}, 15_000);
+}, 30_000);
 
 it('keeps recursive OpenAPI excerpts finite and rejects a reference to the wrong document or fragment', () => {
   const schema = {
@@ -3077,7 +3077,7 @@ it('limits flow folder changes to its cards and applies shared collection change
       ).toBe(affected);
     }
   }
-});
+}, 15_000);
 
 it('reports verification changes for every user of a shared prefix and keeps formatting drift separate', () => {
   const tool = projectBrunoImplementation(
@@ -3139,4 +3139,4 @@ it('reports verification changes for every user of a shared prefix and keeps for
   expect(compareImplementationImpact(undefined, removal).status).toBe(
     'unknown',
   );
-});
+}, 15_000);

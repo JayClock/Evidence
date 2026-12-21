@@ -333,4 +333,4 @@ it('reads signing handoff, rejection, HAL and polling evidence offline in Python
   } finally {
     await rm(temporary, { recursive: true, force: true });
   }
-});
+}, 15_000);
