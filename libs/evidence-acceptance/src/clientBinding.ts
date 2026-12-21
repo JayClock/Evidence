@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { implementationOccurrenceKey } from '@evidence/acceptance-compiler';
 import {
   contractDigestSchema,
   contractSourceSchema,
@@ -154,6 +155,7 @@ export interface ClientBindingPreflightReport {
 
 export interface ClientBindingPreflightOptions {
   readonly build?: ClientBindingBuildIdentity;
+  readonly selected?: ReadonlySet<string>;
 }
 
 function diagnostic(
@@ -384,6 +386,11 @@ export function preflightClientBinding(
     pushMissingEntryDiagnostics(diagnostics, entry, index);
   });
   expectedByKey.forEach((expected, key) => {
+    if (
+      options.selected &&
+      !options.selected.has(implementationOccurrenceKey(expected))
+    )
+      return;
     if (!actualByKey.has(key))
       diagnostics.push(
         diagnostic(

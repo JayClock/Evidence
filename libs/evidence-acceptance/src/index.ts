@@ -70,6 +70,8 @@ export {
 } from './diff/oasdiffRunner.js';
 
 export * from './clientBinding.js';
+export { runClientAcceptance } from './runner/clientAcceptance.js';
+export { renderInteractionDelivery } from './interactionDelivery.js';
 export { implementationVerificationDigest } from './implementationManifest.js';
 export { readBrunoSlice } from './renderers/bruno/brunoSlices.js';
 export { renderBrunoSliceHandoff } from './renderers/bruno/handoff.js';

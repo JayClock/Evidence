@@ -733,6 +733,55 @@
       "task": "acceptance"
     },
     {
+      "applicability": "acceptance-selection",
+      "authorization": "explicit-execution",
+      "availability": "current",
+      "cutover": "C4",
+      "extension": {
+        "authorized": true,
+        "capabilities": [
+          "client.request",
+          "client.value",
+          "client.availability"
+        ],
+        "dependencies": [],
+        "input": {
+          "kind": "ClientObservation"
+        },
+        "kind": "validator",
+        "outputPaths": []
+      },
+      "id": "verify.client",
+      "implementation": {
+        "id": "client.playwright",
+        "version": "1"
+      },
+      "inputs": [
+        {
+          "kind": "InteractionAcceptancePlan"
+        },
+        {
+          "kind": "ClientBinding"
+        },
+        {
+          "kind": "AuthorizedTarget"
+        },
+        {
+          "kind": "ExecutionIdentity"
+        }
+      ],
+      "output": {
+        "kind": "ValidationReport"
+      },
+      "phase": "verify",
+      "requires": [],
+      "resources": [],
+      "stages": [
+        "client"
+      ],
+      "task": "client"
+    },
+    {
       "applicability": "authorized-target",
       "authorization": "explicit-execution",
       "availability": "current",
@@ -835,6 +884,7 @@
       "stages": [
         "contract",
         "acceptance",
+        "client",
         "regression",
         "dod",
         "contract-fuzz",

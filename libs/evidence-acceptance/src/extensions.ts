@@ -33,6 +33,7 @@ import {
   type BrunoRenderDelivery,
 } from './renderers/bruno/brunoToolBinding.js';
 import type { ProjectionResult } from './renderers/bruno/projectionResult.js';
+import { clientValidator } from './runner/clientValidator.js';
 import { nativeAcceptanceValidator } from './runner/acceptanceValidationReport.js';
 import { acceptanceExtensionConformance } from './extensionConformance.js';
 
@@ -46,7 +47,11 @@ interface AcceptanceExtensions {
 
 const registrations: AcceptanceExtensions = {
   projectors: [implementationSliceProjector, brunoProjector],
-  validators: [implementationAssetsValidator, nativeAcceptanceValidator],
+  validators: [
+    implementationAssetsValidator,
+    nativeAcceptanceValidator,
+    clientValidator,
+  ],
   conformance: acceptanceExtensionConformance,
 };
 
@@ -76,6 +81,11 @@ function requireDefaultExtensions(descriptors: readonly ExtensionDescriptor[]) {
       'verify',
       'verify.acceptance',
       nativeAcceptanceValidator.descriptor.id,
+    ),
+    requireDefaultProduct(
+      'verify',
+      'verify.client',
+      clientValidator.descriptor.id,
     ),
     requireDefaultProduct(
       'verify',

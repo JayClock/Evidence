@@ -375,6 +375,43 @@
                   "error"
                 ]
               },
+              "client": {
+                "type": "object",
+                "properties": {
+                  "sceneId": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "observationRef": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "buildDigest": {
+                    "$ref": "#/$defs/__schema1"
+                  },
+                  "actual": {
+                    "type": [
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema3"
+                    }
+                  },
+                  "status": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 599
+                  }
+                },
+                "required": [
+                  "sceneId",
+                  "observationRef",
+                  "buildDigest"
+                ],
+                "additionalProperties": false
+              },
               "occurrence": {
                 "$ref": "#/$defs/__schema6"
               }
@@ -465,6 +502,7 @@
         "managed-artifacts",
         "api-compatibility",
         "acceptance",
+        "client",
         "contract-fuzz",
         "implementation-assets",
         "report"

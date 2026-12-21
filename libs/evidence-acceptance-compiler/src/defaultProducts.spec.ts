@@ -54,6 +54,7 @@ const expected = {
   'verify.managed-artifacts': 'K2.1',
   'verify.api-compatibility': 'K2.1',
   'verify.acceptance': 'K2.1',
+  'verify.client': 'C4',
   'verify.contract-fuzz': 'K2.1',
   'verify.implementation-assets': 'P3',
   'verify.report': 'T1',

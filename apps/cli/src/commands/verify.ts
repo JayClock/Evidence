@@ -3,6 +3,7 @@ import {
   renderVerificationReport,
   verifyAcceptance,
   verifyContract,
+  verifyClient,
   verifyContractFuzz,
   writeVerificationReports,
   type VerificationResult,
@@ -35,8 +36,15 @@ export async function verifyCommand(
   const common = ['workspace', 'json', 'report', 'writeReports', '--'];
   const contract = ['agentsMd', 'requireBaseline'];
   const fuzz = ['mode', 'maxExamples', 'seed'];
+  const client = ['binding', 'flow', 'occurrence'];
   const unsupported = Object.keys(values).find((key) => {
     if (common.includes(key)) return false;
+    if (stage === 'client')
+      return (
+        !client.includes(key) &&
+        !['target', 'authProfiles', 'timeout'].includes(key)
+      );
+    if (client.includes(key)) return true;
     if (stage === 'contract')
       return !contract.includes(key) && key !== 'baselineWorkspace';
     if (stage === 'contract-fuzz')
@@ -54,6 +62,33 @@ export async function verifyCommand(
       agentsMd:
         typeof values.agentsMd === 'boolean' ? values.agentsMd : undefined,
     });
+  } else if (stage === 'client') {
+    const resolve = (file: string | undefined) =>
+      file && path.resolve(context.cwd, file);
+    const profiles = stringOption(values.authProfiles);
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    process.once('SIGINT', cancel);
+    process.once('SIGTERM', cancel);
+    try {
+      result = await verifyClient(root, {
+        target: stringOption(values.target),
+        bindingFile: resolve(stringOption(values.binding)),
+        profiles: profiles?.trimStart().startsWith('{')
+          ? profiles
+          : resolve(profiles),
+        flow: stringOption(values.flow),
+        occurrence: stringOption(values.occurrence),
+        timeoutMs:
+          values.timeout === undefined
+            ? undefined
+            : Number(stringOption(values.timeout)),
+        signal: controller.signal,
+      });
+    } finally {
+      process.off('SIGINT', cancel);
+      process.off('SIGTERM', cancel);
+    }
   } else if (stage === 'acceptance') {
     if (values.bail !== undefined && typeof values.bail !== 'boolean')
       throw Error('--bail must be true or false');
@@ -80,7 +115,7 @@ export async function verifyCommand(
     });
   } else
     throw Error(
-      'Expected verify contract, verify acceptance or verify contract-fuzz',
+      'Expected verify contract, verify acceptance, verify client or verify contract-fuzz',
     );
   await writeVerificationReports(root, result);
   context.stdout(

@@ -52,4 +52,11 @@ export const acceptanceExtensionConformance = [
       'response.poll',
     ],
   },
+  {
+    extensionId: 'client.playwright',
+    implementationVersion: '1',
+    fixtureId: 'browser-purchase',
+    fixtureVersion: '1',
+    capabilities: ['client.request', 'client.value', 'client.availability'],
+  },
 ] as const satisfies readonly ExtensionConformance[];

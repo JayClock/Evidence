@@ -28,6 +28,7 @@ export { verifyContract } from './verificationContract.js';
 export * from './verificationFuzz.js';
 export * from './verificationReports.js';
 export * from './verificationAcceptance.js';
+export { verifyClient } from './verificationClient.js';
 export * from './acceptanceReport.js';
 export * from './markdownReporter.js';
 export {

@@ -205,7 +205,7 @@ function createCli(context: CommandContext): CAC {
       .option(
         '--target <url>',
         command.name === 'verify'
-          ? 'Explicit backend URL for acceptance and contract-fuzz'
+          ? 'Authorized service or client deployment URL'
           : 'Backend service base URL (required unless acceptance.targetHost is configured)',
       )
       .option(
@@ -261,9 +261,15 @@ function createCli(context: CommandContext): CAC {
   acceptanceOptions(
     cli.command(
       'verify <stage>',
-      'Run contract, acceptance or contract-fuzz and write applicable reports',
+      'Run contract, acceptance, client or contract-fuzz and write applicable reports',
     ),
   )
+    .option(
+      '--binding <file>',
+      'Downstream ClientBinding file for verify client',
+    )
+    .option('--flow <id>', 'Select one client flow by exact ID')
+    .option('--occurrence <id>', 'Select one client occurrence within --flow')
     .option('--mode <mode>', 'Contract fuzz input mode: negative | all')
     .option('--max-examples <n>', 'Contract fuzz examples per operation')
     .option('--seed <n>', 'Contract fuzz reproduction seed')
