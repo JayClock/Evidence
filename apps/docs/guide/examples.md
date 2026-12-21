@@ -12,7 +12,7 @@ covers:
 
 # 分级案例与工作流
 
-仓库的 `examples/` 目录包含 L1 至 L4 的业务案例和工程工作流专题。每个工作区都包含 `.evidence/model/` 源码、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约与 HTTP 黑盒验收套件，全部通过 `pnpm examples:verify` 持续校验。
+仓库的 `examples/` 目录包含 L1 至 L4 的业务案例和工程工作流专题。每个工作区都包含 `.evidence/model/` 源码、离线故事报告（`.evidence/stories/story.md`）、自包含 OpenAPI 3.1 契约与 HTTP 黑盒验收计划，全部通过 `pnpm examples:verify` 持续校验。
 
 ## 业务领域案例
 
@@ -81,7 +81,7 @@ pnpm examples:verify
 
 ## 重点推荐学习路线
 
-1. **第 1 站：`commodity-rfp`** — 先看懂 `Context`、`Contract` 和 `Request` / `Confirmation` 成对结构。对比直签与报价签约，核对 `reference` 如何带出条款，再查看总价的 CEL 派生与 HTTP 422 拒收。
+1. **第 1 站：`commodity-rfp`** — 先看懂 `Context`、`Contract` 和 `Request` / `Confirmation` 成对结构。对比直签与报价签约，核对两条路径提交的条款和各自的前置条件，再查看总价的 CEL 派生与 HTTP 422 拒收。
 2. **第 2 站：`performance-agreement`** — 以 CRM 销售考核为例，跟踪一份签约凭证如何同时核销季度和年度 KPI、如何归档两份指标确认，以及为什么复核前不能锁账（`rule.review-before-lock` / HTTP 409）。
 3. **第 3 站：`video-vip-membership`** — 重点观察 `plays_role` 与能力输出（`capability-output`）的完整表现：
    ```sh

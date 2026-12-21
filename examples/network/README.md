@@ -17,7 +17,7 @@
 
 三个前置条件反例用 `basedOn` 指定回放到哪一步。免费大改反例用 `inputs` 把轮次改为 3。验收套件根据规则种类生成状态码和错误码，同时核对响应中的 `failedRuleRef`。
 
-[端到端旅程](.evidence/stories/journeys.md) · [故事报告](.evidence/stories/story.md) · [OpenAPI 3.1](.evidence/delivery/release/openapi.json) · [Bruno 规则反例](.evidence/acceptance/20-rule-counterexamples/)
+[端到端旅程](.evidence/stories/journeys.md) · [故事报告](.evidence/stories/story.md) · [OpenAPI 3.1](.evidence/delivery/release/openapi.json) · [Bruno 交接说明](.evidence/acceptance/README.md)
 
 ## 运行案例
 

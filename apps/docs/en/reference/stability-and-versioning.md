@@ -21,6 +21,8 @@ Evidence is iterating rapidly. Model sources, workspace configuration, check rep
 
 After upgrading the toolchain, bring older workspace sources into line with the current schemas and run `evidence export` to regenerate the deliverables. Run `evidence export --verify` to compare committed artifacts byte for byte against the deterministic export of the current model and configuration.
 
+The exported acceptance file has `kind: "AcceptancePlan"` and `schemaVersion: 1`. The implementation manifest has `kind: "ImplementationManifest"` and `schemaVersion: 2`. Update file readers during [workspace migration](./workspace-layout#migrate-an-existing-workspace).
+
 The CLI and Desktop installers use their release versions. The OpenAPI and Bruno version fields follow their respective protocols. Evidence uses `info.version: "0.0.0"` in exported OpenAPI documents. Run `evidence diff` to compare API contracts for compatibility.
 
 ## 2. Stability Tiers

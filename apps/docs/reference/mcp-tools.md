@@ -37,6 +37,7 @@ covers:
 | `inspect_fulfillment_request` | 查看指定履约请求的时限、已配对确认、多级处置链及违约规则。                                                                                                                                                   |
 | `get_aggregate_tree`          | 查看聚合路径、写权限和归属角色。                                                                                                                                                                             |
 | `list_domain_stories`         | 查看领域生命周期和操作步骤，可按 `contextRef` 筛选。                                                                                                                                                         |
+| `get_implementation_context`  | 按切片键、操作、流程与调用实例或义务查阅能力。支持 `full`、`frontend`、`backend`、`testing`。                                                                                                                |
 | `match_business_archetype`    | 将业务描述与标准履约骨架和常见待确认口径匹配。                                                                                                                                                               |
 | `inspect_story`               | 不传 `storyId` 时列出故事摘要、分叉树和问题计数；传入时返回原始故事、解析后的步骤和前提数据以及诊断。可用 `includeResolvedSteps: false` 或 `includeDrift: false` 跳过对应计算。                              |
 | `evaluate_rule_or_scenario`   | `mode: 'rule'` 通过 `ruleId` 查看规则 AST 和输入引用，也可传以规则绑定为键的 `inputs` 试算；规则绑定业务时钟时需提供 `asOf`。`mode: 'scenario'` 只接收 `storyId`，在内存中试跑故事并返回各步的规则结果和值。 |
@@ -77,4 +78,4 @@ covers:
 - **传输安全**：桌面只监听 `127.0.0.1` 并要求每次启动生成的 Bearer 令牌。Streamable HTTP 客户端可直连；仅支持 stdio 的客户端使用 `evidence mcp --stdio --bridge` 转发。ACP 令牌仅能访问所属编辑窗口。
 - **只通过类型化算子写入**：不要直接编辑 `.evidence/model/*.json`，也不要提交 JSON Patch 写入。主进程核对模型快照后执行算子，生成可审阅、可撤销的补丁。`get_api_diff` 的 `proposedPatches` 仍可只读试算，不会修改模型。
 - **非幂等写入重试原则**：写算子带有 `destructiveHint: true` 与 `idempotentHint: false` 标记；如果调用超时，应先调用 `get_domain_model` 读取当前状态，确认是否已落入事务后再决定下一步操作。
-- **预览工具不写入交付物**：`get_api_diff` 与 `preview_openapi_contract` 仅用于预览与诊断；桌面保存与 `evidence export --watch` 自动同步发布契约及验收文件（原生清单、Bruno 集合与索引），也可运行 `pnpm evidence export`，再对运行中的后端执行 `pnpm evidence test`。
+- **预览工具不写入交付物**：`get_api_diff` 与 `preview_openapi_contract` 仅用于预览与诊断；桌面保存与 `evidence export --watch` 自动同步发布契约及验收文件（AcceptancePlan v1 和 Bruno），并生成离线 Scalar 文档与实现卡，也可运行 `pnpm evidence export`，再对运行中的后端执行 `pnpm evidence test`。

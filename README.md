@@ -82,7 +82,7 @@ flowchart LR
 - **AI 原生工作台与受控算子**：支持内置 Pi（云端模型或无 Key 本地 Ollama 等 OpenAI 兼容端点）、本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`），以及 Cursor / Claude Desktop 通过桌面 MCP 桥 连接当前选区。所有写入均为原子补丁，支持逐轮审阅与撤销。[配置 AI 与 MCP](https://jayclock.github.io/Evidence/how-to/ai-and-mcp)
 - **故事回放与 What-If 异常推演**：离线重放带业务时钟和旁白（`narration`）的领域故事；在任意履约请求处推演 5 类本地异常假设（到期未交 / 超时确认 / 量额不足 / 结果不达标 / 缺少佐证），直观查看被冻结的下游步骤并与 AI 续写补救分支。[故事与异常推演](https://jayclock.github.io/Evidence/how-to/story-and-whatif)
 - **CEL 派生与能力输出纪律**：用 `fact` 记录凭证自身形成的事实，用 `reference` 追溯上游字段。通过 Google CEL 或边界角色 `capability-output` 声明金额、期限、数量和状态规则。模型投影自动将派生与能力输出字段移出接口入参，自动派生 HTTP 422 / 409 与能力错误负向校验，并支持在规则上声明 `counterexamples` 反例。[锁定派生与能力输出](https://jayclock.github.io/Evidence/how-to/cel-derivation)
-- **OpenAPI 3.1 投影、切片索引与双门禁验收**：导出零私有扩展的 HAL-only OpenAPI 3.1 单点契约（`application/hal+json`，可直接对接 `openapi-typescript`、`orval`、Prism 等工具），同时自动生成 `.evidence/INDEX.md`、`AGENTS.md` 受管区块、端点切片卡（`index/slices/*.json`）、Bruno 集合（支持 `evidence export --watch` 与桌面端自动同步）。通过 `evidence test`（配合 `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` / `--auth-profiles`）运行 `regression` 与 `dod` 黑盒门禁及 `--stub-map` 分服务测试，并用固定版本 `oasdiff` 检查契约兼容性；在桌面端按 `Shift+D` 还可切入工程视角，直接对「正向联调 / 负向用例 / 契约」做原位链式联调。 [AI Coding 工作流](https://jayclock.github.io/Evidence/how-to/ai-coding-workflow) · [接入 CI 门禁](https://jayclock.github.io/Evidence/how-to/ci-gates)
+- **API 发布与验收**。导出用于生成代码的自包含 HAL OpenAPI 3.1、离线 Scalar 文档与能力卡，从 `.evidence/INDEX.md` 按需查阅。`AcceptancePlan` v1 用于正式的 `evidence test`，已映射检查可用官方 Bruno CLI 运行。桌面保存与 `evidence export --watch` 会同步发布物。[工作区布局与迁移](https://jayclock.github.io/Evidence/reference/workspace-layout)
 - **可选 OTLP / Langfuse 观测与 Promptfoo 评测**：默认关闭遥测，支持按 `gen_ai.conversation.id` 与 `evidence.turn.id` 追踪内置 Pi 用量和工具轨迹，将审阅撤回、撤销、覆盖等隐式反馈回流至 Promptfoo 评测套件。[可观测性说明](https://jayclock.github.io/Evidence/how-to/observability)
 
 ---
@@ -150,9 +150,9 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field
 ```
 
-经报价签约时，终局报价通过 `proposal --signs--> contract` 创建订单。直签和报价签约都要在请求体中提交货号、数量和单价。服务端计算总价，拒绝调用方提交 `total_amount_minor`（HTTP 422）。经报价签约时，若提交的单价与报价不符，服务端返回 HTTP 409。
+两条签约路径都提交货号、数量和单价。报价签约还要沿报价详情中的 HAL 链接提交与报价一致的条款。服务端核算两笔订单，分别为 4,500 分和 15,000 分，调用方填写 `total_amount_minor` 时返回 HTTP 422。
 
-运行 `pnpm example:commodity-rfp:accept` 可在临时端口验证全部 94 条验收流（559 步，0 漂移）。测试自己的后端时，将 `--target` 换成测试服务基址。运行器会沿 `Location` 或 HAL 链接推进流程，核对响应状态和金额。也可按 `.evidence/INDEX.md` 选择验收切片。
+运行 `pnpm example:commodity-rfp:accept` 可在临时端口回放当前验收计划。执行器沿 `Location` 和 HAL 链接推进，并核对响应状态与金额。测试自己的后端时，用 `--target` 指定服务基址。单张能力卡及对应检查从 `.evidence/delivery/implementation/manifest.json` 定位。
 
 ---
 

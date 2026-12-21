@@ -2,7 +2,7 @@
 
 [中文](README.md) · [Back to Home](../README.en.md) · [Online Handbook](https://jayclock.github.io/Evidence/en/guide/examples)
 
-Each business workspace includes a complete model (`.evidence/model/`), rendered story report (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts (`.evidence/delivery/release/`), and black-box HTTP acceptance suite (`.evidence/acceptance/`).
+Each business workspace has its model and exported story report. A full export publishes self-contained OpenAPI 3.1, an offline Scalar reference, implementation cards, and the AcceptancePlan v1 with its Bruno handoff. Start at the workspace’s `.evidence/INDEX.md`.
 
 Build the unified CLI once from the repository root:
 
@@ -15,9 +15,9 @@ In the desktop workbench, choose **Open Local Project** (`Cmd/Ctrl+O`) and open 
 
 ## Frontend integration
 
-Find the OpenAPI entry in each workspace's `.evidence/INDEX.md` and generate request and response types from it. Start at `GET /`. Show buttons for available action links using their `title`, read collection items from `_embedded`, and follow `next` for subsequent pages. Map `errors[].pointer` in `application/problem+json` responses to form fields.
+Find the OpenAPI entry in each workspace's `.evidence/INDEX.md` and generate request and response types from it. Start at `GET /`. Show buttons for available action links using their `title`, read collection items from `_embedded`, and follow `next` for subsequent pages. Map `errors[].pointer` in `application/problem+json` responses to form fields when present. Display pointer-free errors at the operation level.
 
-New workspaces default to Bearer authentication and offset pagination. The commodity, retail, freight and order evolution reference services explicitly enable role and actor headers for local testing. Commodity RFP and column subscription demonstrate cursor pagination. See [client migration](../docs/api-projection.md#client-migration).
+New workspaces default to Bearer authentication and offset pagination. The commodity, retail, freight and order evolution reference services explicitly enable role and actor headers for local testing. Commodity RFP and column subscription demonstrate cursor pagination. See [client migration](../apps/docs/en/architecture/api-projection.md).
 
 ## Business Examples
 
@@ -43,7 +43,7 @@ New workspaces default to Bearer authentication and offset pagination. The commo
 - [Ingestion playground](workflows/ingestion-playground/README.md): draft from public contract clauses, a service blueprint, or an ambiguous spoken requirement.
 - [Order evolution](workflows/order-evolution/README.md): run `pnpm example:order-evolution:diff` for the contract diff and `pnpm example:order-evolution:accept` for the regression and incremental gates.
 - [Scoped service acceptance](freight-dispatch/README.md): use `pnpm example:freight-dispatch:accept-scoped` to test settlement while routing waybill dependencies to an HTTP stub.
-- [Cross-language acceptance](commodity-rfp/README.md): run `pnpm example:commodity-rfp:accept-python` against the Python standard-library backend using the same suite.
+- [Cross-language acceptance](commodity-rfp/README.md): run `pnpm example:commodity-rfp:accept-python` against the Python standard-library backend using the same acceptance plan.
 
 ## Verification & Service Testing
 

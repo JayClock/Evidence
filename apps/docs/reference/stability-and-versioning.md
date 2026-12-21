@@ -21,6 +21,8 @@ Evidence 处于快速迭代期。模型源文件、工作区配置、检查报�
 
 升级工具链后，按当前 Schema 修正旧工作区的源文件，再运行 `evidence export` 重新生成交付产物。运行 `evidence export --verify` 逐字节比较磁盘内容与当前模型和配置的确定性导出结果。
 
+导出的验收文件为 `kind: "AcceptancePlan"`、`schemaVersion: 1`，实现清单为 `kind: "ImplementationManifest"`、`schemaVersion: 2`。[迁移工作区](./workspace-layout#迁移已有工作区)时同时更新这些文件的读者。
+
 CLI 与桌面安装包继续使用工程发布版本。`openapi`、OpenAPI 的 `info.version` 和 Bruno 清单中的协议版本遵循外部规范。Evidence 导出的 OpenAPI 文档统一使用 `info.version: "0.0.0"`。用 `evidence diff` 比较实际 API 契约的兼容性。
 
 ## 2. 稳定契约与演进中能力分级

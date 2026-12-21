@@ -34,8 +34,8 @@ evidence export --workspace "$MODEL_DIR"
 Review and commit these paths together in your business repository:
 
 - `.evidence/model/` — domain model sources;
-- `.evidence/delivery/release/` — the OpenAPI entry, its referenced files, and business topology;
-- `.evidence/acceptance/` — compiled HTTP acceptance manifest with Bruno collection and index;
+- `.evidence/delivery/` — self-contained OpenAPI, topology, implementation cards and offline Scalar reference.
+- `.evidence/acceptance/` — AcceptancePlan v1 and the mapped Bruno collection.
 - `.github/workflows/evidence-*.yml` — managed CI workflows (use `--github-only` to refresh workflows alone).
 
 ### Managed Contract Gate (`evidence-contract-gate.yml`)
@@ -44,11 +44,11 @@ Runs automatically on pushes and pull requests:
 
 1. `evidence check --strict` (static consistency and no pending assumptions);
 2. `evidence export --verify --strict` (byte-for-byte parity and no pending assumptions);
-3. One pull-request `oasdiff` compatibility check on the published OpenAPI entries, with relative references enabled.
+3. One pull-request `oasdiff` compatibility check on the published OpenAPI entries.
 
 Pending assumptions warn during local development; they do not prevent OpenAPI or Bruno generation. Confirm them in the desktop review or let the main conversation apply the new business choice before running the strict gate.
 
-On the first migration from a bundled release, use `evidence diff` to review the legacy entry against the split entry, or regenerate the baseline in the split layout. The CLI normalizes mixed layouts so reference names do not look like schema changes.
+For a baseline still using split OpenAPI, retain the existing release and re-export its saved model in a separate workspace. Compare the two self-contained releases with `evidence diff`.
 
 ::: tip Pin the Toolchain Version
 Set the target repository variable `EVIDENCE_CLI_VERSION` to the exact npm version used to generate the artifacts, not `latest` or a version range. The pinned version must support `--strict` before you upgrade to the new contract gate. Contract and acceptance workflows install that version, cache npm downloads, and skip the framework checkout and build.
@@ -126,7 +126,7 @@ Use the single OpenAPI entry; `--mode all` also includes valid inputs. The manag
 Evidence intentionally does not write application code; instead, it connects parallel client/server development and backend verification into a single automated pipeline:
 
 1. **Shared Types & Mock Starting Points**: `.evidence/delivery/release/openapi.json` is a **standard OpenAPI 3.1 specification with zero `x-evidence-*` extensions**, pre-populated with story-derived request and read-only response examples. Until native generators on the [Roadmap](https://github.com/JayClock/Evidence/blob/main/ROADMAP.md) land, teams can plug `openapi.json` straight into standard OpenAPI ecosystem tools such as `openapi-typescript`, `orval`, Prism, or MSW to derive frontend/backend types and mock servers—unblocking UI work before backend persistence exists.
-2. **Hurl-Inspired Black-Box HTTP E2E Pipeline**: `.evidence/acceptance/evidence-acceptance.json` (paired with the generated Bruno `.bru` collection and endpoint slice index) compiles domain stories into a repeatable HTTP pipeline. Sharing the declarative spirit of tools like Hurl, `evidence test` adds dynamic `Location` and HAL hypermedia link following, async `ev:result` polling, `readOnly` override rejections (`422` / `409`), and response schema drift checks. For incremental slice-based local coding, see [Driving AI Coding with Evidence](./ai-coding-workflow).
+2. **Hurl-Inspired Black-Box HTTP E2E Pipeline**: `.evidence/acceptance/evidence-acceptance.json` (containing AcceptancePlan v1 and paired with the generated Bruno `.bru` collection) compiles domain stories into a repeatable HTTP pipeline. Sharing the declarative spirit of tools like Hurl, `evidence test` adds dynamic `Location` and HAL hypermedia link following, async `ev:result` polling, `readOnly` override rejections (`422` / `409`), and response schema drift checks. For incremental slice-based local coding, see [Driving AI Coding with Evidence](./ai-coding-workflow).
 
 <span id="walkthrough-·-sync-check-overdue-payment-rejection"></span>
 

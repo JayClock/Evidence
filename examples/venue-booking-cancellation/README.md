@@ -8,7 +8,7 @@
 
 `oversell-upgrade-compensation` 从未按时交付的核销申请分叉，场地方换到可用档期，承担 200 元差价。黑盒反例拒绝已核销的订单退改（HTTP 409）和客户端覆盖服务端退款额（HTTP 422）。
 
-[故事报告](.evidence/stories/story.md) · [OpenAPI 3.1](.evidence/delivery/release/openapi.json) · [HTTP 验收套件](.evidence/acceptance/evidence-acceptance.json)
+[故事报告](.evidence/stories/story.md) · [OpenAPI 3.1](.evidence/delivery/release/openapi.json) · [HTTP 验收计划](.evidence/acceptance/evidence-acceptance.json)
 
 ## 运行案例
 

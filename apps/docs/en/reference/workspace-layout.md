@@ -34,13 +34,14 @@ my-business-project/
 │   │   ├── domain-stories/*.json       # Create, read, modify and delete domain participants
 │   │   └── journeys/*.json             # Journey roots, overrides and role bindings
 │   ├── delivery/
-│   │   └── release/                    # Single OpenAPI contract, interaction map and topology
-│   │       └── delivery-status.json    # Model digest, diagnostics and pending assumptions
+│   │   ├── release/                    # openapi.json, topology.json, interaction-map.json, delivery-status.json
+│   │   ├── docs/                       # index.html and bundled Scalar assets
+│   │   └── implementation/            # manifest.json, slices/, protocol.json, domain-resources.json, triage.json
 │   ├── acceptance/
-│   │   ├── evidence-acceptance.json    # Compiled HTTP acceptance manifest (commit to Git)
-│   │   ├── evidence-output-digests.json # Complete output digests for safe autosync
-│   │   ├── bruno.json / *.bru          # Bruno collection
-│   │   └── index/                      # Bruno contract index
+│   │   ├── evidence-acceptance.json    # AcceptancePlan v1
+│   │   ├── evidence-output-digests.json # Managed acceptance output digests
+│   │   ├── bruno-tool-binding.json     # Flow, occurrence and obligation mapping
+│   │   └── bruno.json / *.bru          # Bruno collection and generated README.md
 │   ├── stories/                        # Generated story.md and journeys.md
 │   ├── derived/                        # Snapshots & lineage from `compile` / `lineage`
 │   ├── reports/                        # Test reports written by `test --write-reports`
@@ -50,6 +51,12 @@ my-business-project/
     ├── evidence-acceptance.yml         # Managed post-deploy HTTP acceptance workflow
     └── evidence-contract-fuzz.yml      # Managed OpenAPI contract fuzz workflow
 ```
+
+## Migrate an existing workspace
+
+Keep a backup of the current model, release and any locally edited files before upgrading. Remove retired `delivery.bruno` and `delivery.hypermediaFormat` entries from `.evidence/config.json` if present. Close the desktop workspace or stop the watcher before running a full `evidence export`, then `evidence export --verify`. If ownership checks block export, review and move the conflicting files to a backup outside the managed directories before retrying. Keep any user-authored changes. When a release baseline still uses split OpenAPI, regenerate that version from its saved model in a separate workspace before using `evidence diff`.
+
+Update consumers to read the self-contained `release/openapi.json`, the `AcceptancePlan` v1 at `.evidence/acceptance/evidence-acceptance.json` (`data.flows[].steps` and `data.execution`), and the `ImplementationManifest` v2 under `.evidence/delivery/implementation/`. Begin with `.evidence/INDEX.md` for current navigation. Use the [CLI reference](./cli#export) for scope and [AI coding workflow](../how-to/ai-coding-workflow) for card selection and Bruno handoff.
 
 ## Shared settings
 
@@ -72,24 +79,24 @@ With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目
 
 `timeoutMs` accepts integers from 500 to 120000 and `concurrency` accepts integers from 1 to 32. `allowPending` applies only to the `dod` gate. Successful representations use `application/hal+json`; OpenAPI 3.1 declares operation methods and input schemas.
 
-The Delivery Hub traces each operation to its stories. The release contains one `openapi.json` entry with relative references to `paths/` and `components/`. `topology.json` identifies business context links, async seams and variation points. `interaction-map.json` lists roles, entry relations, transitions and problem categories. Each step in `stories/journeys.md` links to its published operation.
+The release contains a self-contained `openapi.json` with document-local references. `topology.json` identifies business context links, async seams and variation points. `interaction-map.json` lists roles, entry relations, transitions and problem categories. Each step in `stories/journeys.md` links to its published operation. Open `.evidence/delivery/docs/index.html` with its sibling assets intact to browse the published contract offline using Scalar.
 
 Explicit CLI flags override shared settings. Unknown configuration fields fail validation. Omitted settings use built-in defaults, not values inferred from published artifacts. `evidence init --no-github` records the workflow opt-out.
 
 Set `delivery.agentsMd` to `false` to disable synchronization and verification of the root agent sections in the CLI. The workspace index is still generated.
 
-Turning off GitHub workflows stops updating and verifying those files; GitHub continues to recognize any committed workflow. Desktop and `evidence export --watch` refresh release contracts and all acceptance artifacts from valid saved models. Model validation failures or external edits to the acceptance tree preserve the last valid contract and suite. Pending assumptions are recorded in `release/delivery-status.json` and do not cut off compilation. CI can require zero pending assumptions with `--strict`. After upgrading, you can remove old generated files directly under `.evidence/delivery/`; keep `release/`.
+Turning off GitHub workflows stops updating and verifying those files; GitHub continues to recognize any committed workflow. Desktop and `evidence export --watch` refresh release contracts and all acceptance artifacts from valid saved models. Model validation failures or external edits to the acceptance tree preserve the last valid contract and suite. Pending assumptions are recorded in `release/delivery-status.json` and do not cut off compilation. CI can require zero pending assumptions with `--strict`.
 
 ## What to Commit vs. Ignore
 
-| Path                                                   | Role & Git Policy                                                                                                                |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `.evidence/config.json`                                | Delivery and acceptance settings shared by the desktop, CLI, and CI. Commit with the model.                                      |
-| `.evidence/model/`                                     | Single source of truth. Always review and commit with business changes.                                                          |
-| `.evidence/delivery/release/`, `.evidence/acceptance/` | Released contracts and acceptance suites for implementers and CI diffing. Verify parity via `export --verify` before committing. |
-| `.github/workflows/evidence-*.yml`                     | Managed CI workflows placed at the business repo root (skip with `--no-github`).                                                 |
-| `.evidence/stories/`                                   | Commit `story.md` and `journeys.md` with the release. Regenerate with `export` and check with `export --verify`.                 |
-| `.evidence/cache/`, `.evidence/reports/`               | Local sessions and run artifacts; keep gitignored.                                                                               |
+| Path                                           | Role & Git Policy                                                                                                                       |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `.evidence/config.json`                        | Delivery and acceptance settings shared by the desktop, CLI, and CI. Commit with the model.                                             |
+| `.evidence/model/`                             | Single source of truth. Always review and commit with business changes.                                                                 |
+| `.evidence/delivery/`, `.evidence/acceptance/` | Published contract, offline reference, implementation cards and acceptance assets. Check them with `export --verify` before committing. |
+| `.github/workflows/evidence-*.yml`             | Managed CI workflows placed at the business repo root (skip with `--no-github`).                                                        |
+| `.evidence/stories/`                           | Commit `story.md` and `journeys.md` with the release. Regenerate with `export` and check with `export --verify`.                        |
+| `.evidence/cache/`, `.evidence/reports/`       | Local sessions and run artifacts; keep gitignored.                                                                                      |
 
 ## Persistence & External Conflict Detection
 

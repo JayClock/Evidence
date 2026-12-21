@@ -93,7 +93,7 @@ Primary flows and breach branches (such as `on-time-settlement` and `late-settle
 
 ### 11. `evidence test` fails on a negative override step (e.g., returns `200` instead of `422`)
 
-Your backend is likely accepting client-supplied derived fields (such as `total_amount_minor`) directly into persistence. Follow [Lock Server-Side Derivation & Capability Outputs](./cel-derivation) so derived fields are computed server-side and overridden payloads fail validation with the modeled 4xx status and error payload. See `.evidence/acceptance/index/triage.json` for common symptom mappings.
+Check whether the backend accepts client-supplied derived fields such as `total_amount_minor`. Follow [Lock Server-Side Derivation & Capability Outputs](./cel-derivation) to compute these fields on the server and return the modeled status and problem type on a forbidden-field request. See `.evidence/delivery/implementation/triage.json` for common failures.
 
 ### 12. `evidence test` fails with `Missing primary/foreign auth profile for role ...`
 
@@ -101,4 +101,4 @@ Workspaces using Bearer/API Key auth or strict ownership (`acceptance.ownership.
 
 ### 13. `evidence export --watch` or desktop autosync refuses to overwrite `.evidence/acceptance/`
 
-Acceptance outputs are guarded by `evidence-output-digests.json`. If you manually modified files under `.evidence/acceptance/`, or are migrating an older workspace (remove retired `delivery.bruno` / `delivery.hypermediaFormat` fields if present), inspect your local diff and run `evidence export` once to regenerate the full suite with digests.
+See [workspace migration](../reference/workspace-layout#migrate-an-existing-workspace) for reviewing conflicting files and rebuilding the publication. For a failed HTTP check, match its flow and occurrence to the card, then consult `.evidence/delivery/implementation/triage.json`.

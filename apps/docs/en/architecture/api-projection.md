@@ -75,7 +75,7 @@ Projection follows a fixed order.
 
 ## 5. Single contract and slice references
 
-The only entry, `openapi.json`, references separate Path Item, Schema and Example files using standard relative `$ref`s. The contract index points directly to those files, original model rules and business topology IDs. Slice digests include verification inputs as well as the card.
+The release is a self-contained `openapi.json`. Paths, schemas and examples live in that file and use document-local references. The implementation manifest locates operations by their pointers in this document and links the corresponding cards to model sources. Scalar uses the same release for offline browsing.
 
 ## 6. Minimal Verification
 

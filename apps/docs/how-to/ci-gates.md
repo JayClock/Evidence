@@ -34,8 +34,8 @@ evidence export --workspace "$MODEL_DIR"
 将以下目录随模型改动一并审阅并提交到业务仓库：
 
 - `.evidence/model/`：领域模型源文件；
-- `.evidence/delivery/release/`：OpenAPI 入口、被引用的契约单元及业务拓扑；
-- `.evidence/acceptance/`：编译后的 HTTP 验收清单、Bruno 调试集合与索引；
+- `.evidence/delivery/`：自包含 OpenAPI、业务拓扑、实现卡与离线 Scalar 文档。
+- `.evidence/acceptance/`：AcceptancePlan v1 和已映射的 Bruno 集合。
 - `.github/workflows/evidence-*.yml`：受管 CI 工作流（仅刷新工作流可加 `--github-only`）。
 
 ### 静态契约门禁（`evidence-contract-gate.yml`）
@@ -44,11 +44,11 @@ evidence export --workspace "$MODEL_DIR"
 
 1. `evidence check --strict`（静态一致性检查，并要求待确认假设清零）；
 2. `evidence export --verify --strict`（逐字节核对产物，并检查待确认假设）；
-3. PR 阶段通过原生 `oasdiff` 比较单点 OpenAPI 入口，开启相对引用解析。
+3. PR 阶段通过原生 `oasdiff` 比较自包含 OpenAPI 发布文件。
 
 待确认假设不妨碍本地生成 OpenAPI 或运行 Bruno。卡口检查前，在桌面审核台确认当前口径，或通过主对话把新口径落实到模型。
 
-首次从单文件发布迁移时，可用 `evidence diff` 比较新旧入口，或先把基线重新导出为拆分结构。CLI 会归一化混合结构，避免文件名差异被误判为 Schema 变更。
+基线仍用拆分 OpenAPI 时，保留旧发布物，在独立工作区中用已保存的基线模型重新导出，再用 `evidence diff` 比较两份自包含发布契约。
 
 ::: tip 固定工具链版本
 推荐把业务仓库变量 `EVIDENCE_CLI_VERSION` 设置为生成产物时使用的确切 npm 版本，不要填 `latest` 或版本范围。升级到新版契约门禁前，先确认固定的 CLI 版本支持 `--strict`。契约检查与验收工作流会安装这一版本、缓存 npm 下载，并跳过框架源码构建。
@@ -126,7 +126,7 @@ uvx schemathesis run "$MODEL_DIR/.evidence/delivery/release/openapi.json" --url 
 Evidence 本身不代写前后端业务代码，而是通过导出的标准契约与验收套件把「前后端并行联调」和「后端实现校准」串成自动化流水线：
 
 1. **前端与后端共享类型与 Mock 起点**：`.evidence/delivery/release/openapi.json` 是**零私有扩展（不含 `x-evidence-*`）的标准 OpenAPI 3.1 文档**，并内嵌了基于领域故事生成的请求与只读响应样例。在路线图中的内建生成器落地前（见 [Roadmap](https://github.com/JayClock/Evidence/blob/main/ROADMAP.md)），前后端团队可直接用 `openapi-typescript`、`orval`、Prism 或 MSW 等 OpenAPI 生态工具生成类型定义（DTO / Client Types）与本地 Mock 服务，让前端开发不阻塞于后端实现。
-2. **类 Hurl 思路的黑盒端到端验证流水线**：`.evidence/acceptance/evidence-acceptance.json`（及自动生成的 Bruno `.bru` 集合、端点切片索引）把领域故事编译成可重复执行的 HTTP 验证流水线——与 Hurl 等声明式 HTTP 测试工具同源，但内置了对 `Location` 与 HAL 超媒体链路的动态追踪、异步 `ev:result` 轮询、`readOnly` 派生字段覆盖拒收（HTTP `422` / `409`）与响应 Schema 漂移检查。本地切片式迭代开发可参阅 [用 Evidence 驱动 AI Coding](./ai-coding-workflow)。
+2. **类 Hurl 思路的黑盒端到端验证流水线**：`.evidence/acceptance/evidence-acceptance.json`（内含 AcceptancePlan v1，另附生成的 Bruno `.bru` 集合）把领域故事编译成可重复执行的 HTTP 验证流水线——与 Hurl 等声明式 HTTP 测试工具同源，但内置了对 `Location` 与 HAL 超媒体链路的动态追踪、异步 `ev:result` 轮询、`readOnly` 派生字段覆盖拒收（HTTP `422` / `409`）与响应 Schema 漂移检查。本地切片式迭代开发可参阅 [用 Evidence 驱动 AI Coding](./ai-coding-workflow)。
 
 <span id="演示-·-核对产物并验收逾期付款"></span>
 

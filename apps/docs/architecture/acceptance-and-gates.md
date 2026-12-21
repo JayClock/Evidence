@@ -28,7 +28,7 @@ import { withBase } from 'vitepress'
 三个包把已校验模型与投影契约依次变成内存验收用例、工作区交付物和可执行的 HTTP 门禁：
 
 - [`evidence-acceptance-compiler`](/libraries/evidence-acceptance-compiler) 是浏览器安全的投影层；在内存中编译故事流程、规则反例和技术拒收检查，不访问磁盘或子进程。
-- [`evidence-acceptance`](/libraries/evidence-acceptance) 只供 Node 使用，负责渲染和读取 套件与 Bruno 文件、执行 HTTP 门禁及比对契约。
+- [`evidence-acceptance`](/libraries/evidence-acceptance) 只供 Node 使用，负责发布验收计划与 Bruno 集合、执行 HTTP 门禁及比对契约。
 - [`evidence-delivery-pipeline`](/libraries/evidence-delivery-pipeline) 只供 Node 使用，为 CLI 与桌面服务联合导出 OpenAPI 和验收产物、保护工作区修订并管理 CI 与导航文件。
 
 ---
@@ -45,11 +45,11 @@ import { withBase } from 'vitepress'
 
 ## 2. 输入与输出边界
 
-| 维度           | 说明                                                                                                                                                                                                       |
-| :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **输入**       | 已校验的 `DomainModelDocument`、投影后的 `DeliveryRoute[]` 与 OpenAPI 3.1 规格、测试目标服务地址 `--target <url>`（以及可选基线工作区 `--baseline-workspace`、Stub 映射 `--stub-map`）。                   |
-| **输出**       | `.evidence/acceptance/evidence-acceptance.json` 清单、Bruno `.bru` 调试集合与索引、受管 `.github/workflows/evidence-*.yml`、以及 Regression/DoD 验收报告（JSON / Markdown / JUnit）与 `oasdiff` 差异报告。 |
-| **核心不变量** | 交付流水线先校验 OpenAPI 3.1 并渲染全部输出，再原子替换输出目录。Playwright API 执行器不运行 Bruno 脚本，响应漂移默认阻断通过。                                                                            |
+| 维度           | 说明                                                                                                                                                                                                                       |
+| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **输入**       | 已校验的 `DomainModelDocument`、投影后的 `DeliveryRoute[]` 与 OpenAPI 3.1 规格、测试目标服务地址 `--target <url>`（以及可选基线工作区 `--baseline-workspace`、Stub 映射 `--stub-map`）。                                   |
+| **输出**       | `.evidence/acceptance/evidence-acceptance.json` 中的 AcceptancePlan v1、Bruno `.bru` 集合及能力卡、受管 `.github/workflows/evidence-*.yml`、以及 Regression/DoD 验收报告（JSON / Markdown / JUnit）与 `oasdiff` 差异报告。 |
+| **核心不变量** | 交付流水线先校验 OpenAPI 3.1 并渲染全部输出，再原子替换输出目录。Playwright API 执行器不运行 Bruno 脚本，响应漂移默认阻断通过。                                                                                            |
 
 ---
 
@@ -74,9 +74,9 @@ import { withBase } from 'vitepress'
 
 1. **黑盒 HTTP 执行器（`runner/playwright/`）**
    - 验收按阶段调度流程，每条流程使用独立的 Playwright HTTP 请求上下文。执行器跟随 `Location` 和 HAL 链接，按验收间隔轮询 `ev:result`。
-   - Prism 按已发布 OpenAPI 校验响应状态码、媒体类型、响应头和响应体；缺少发布契约时，按 清单的去重表 `responseSchemas` 校验响应体。
+   - Prism 按已发布 OpenAPI 校验响应状态码、媒体类型、响应头和响应体；缺少发布契约时，按 清单的去重表 `data.responseSchemas` 校验响应体。
    - `--scope` 内未用 `--stub-map` 映射的依赖由 OpenAPIBackend 有状态桩接管。
-2. **Regression / DoD 双门禁（`suite/selection.ts`）**
+2. **Regression / DoD 双门禁**
    - **`regression`** 执行基线流程；**`dod`** 选择新增、线协议指纹变化或标记 `dod` 的流程。指纹包含解析后的响应 Schema。
 3. **契约兼容性与模糊测试**
    - 本地 CLI 与桌面继续使用 `pnpm api:setup` 安装的 `oasdiff 1.38.0`。生成的 CI 使用官方 oasdiff breaking Action。

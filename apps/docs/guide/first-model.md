@@ -41,7 +41,7 @@ import DemoFilm from '../.vitepress/theme/DemoFilm.vue'
 
 1. **空间指针追问**：在自动布局后的画布中点击「交货申请」，按 `/` 打开对话（会自动携带当前选区），追问「72 小时从哪一步起算，哪份凭证可以证明按时交齐？」，核对 `responsibleRoleRef` 与引用关系。
 2. **核对订单总价的来源**。按 `Cmd/Ctrl+1` 打开「业务概念词典」，搜索 `total_amount_minor`，按回车打开商品订单合同的「订单总价」。开启「工程信息」查看计算规则。
-   - 数量（`quantity`）和单价（`unit_price_minor`）是合同条款。直签和接受报价签约时，调用方都要提交这两个值，合同保存签约时的快照。
+   - 数量（`quantity`）和单价（`unit_price_minor`）是合同条款。两条签约路径都由调用方提交货号、数量和单价。经报价签约时，提交的条款应与报价一致。
    - 总价必须绑定为 **CEL 派生规则（`quantity * unit_price_minor`）**，并移除与之冲突的输入来源，确保调用方无法在签约接口传入伪造总价。[详细原理见锁定 CEL 派生与能力输出](../how-to/cel-derivation)
 3. **检查本轮 Checkpoint**。写入完成后自动生效，可在摘要条查看故事变化或恢复历史版本。
 4. **核对故事与交付**：在流程导航中选中业务故事，确认订单总价显示为 `4,500` 分。按 `Cmd/Ctrl+E` 打开交付中心，先检查阻断项，再按故事核对 OpenAPI 端点与样例。
@@ -61,13 +61,13 @@ pnpm evidence export --workspace "$MODEL_DIR" --verify
 
 将生成的入口与切片索引（而非冗长的自然语言 Spec）交给前后端开发者或编码助手：
 
-- `.evidence/INDEX.md` 与 `AGENTS.md` 受管区块：指导编码助手按需读取单个端点切片卡（`.evidence/acceptance/index/slices/<sliceKey>.json`），避免一次性塞入全部文档；
-- `.evidence/delivery/release/openapi.json`：零私有扩展的 HAL-only OpenAPI 3.1 接口规格（约定外部资源边界与只读派生字段，可直接对接 `openapi-typescript` / `orval` / Prism 等工具衍生前后端类型定义与 Mock 数据）；
-- `.evidence/acceptance/`：含独立切片 Bruno 用例、故障速查表 `index/triage.json` 与黑盒 HTTP 验收清单（通过 `evidence test` 驱动后端迭代修复）。
+- `.evidence/INDEX.md` 与 `AGENTS.md` 的受管区块引导读者通过 `.evidence/delivery/implementation/manifest.json` 定位一张能力卡。
+- `.evidence/delivery/release/openapi.json` 是用于代码生成的自包含 OpenAPI 3.1 契约。保留 Scalar 资源并打开 `.evidence/delivery/docs/index.html` 即可离线查阅。
+- `.evidence/acceptance/evidence-acceptance.json` 是 `evidence test` 使用的完整 `AcceptancePlan` v1。用 Bruno 生成的 README 查找已映射检查，用 `.evidence/delivery/implementation/triage.json` 排查失败。
 
 你可以给编码助手下达明确提示：
 
-> 「请从 `.evidence/INDEX.md` 开始，按 `.evidence/acceptance/index/manifest.json` 逐张实现并验证切片；技术栈与内部结构由你选择，服务端按规则核算 `total_amount_minor` 并拒绝客户端覆盖。每完成一张切片跑通其 Bruno 用例，最后用 `evidence test` 跑通全量契约。」
+> 「请从 `.evidence/INDEX.md` 开始，按 `.evidence/delivery/implementation/manifest.json` 逐张实现并验证切片；技术栈与内部结构由你选择，服务端按规则核算 `total_amount_minor` 并拒绝客户端覆盖。用映射到 Bruno 的用例快速反馈，最后用 `evidence test` 跑通全量契约。」
 
 更多上下文划分技巧详见 [用 Evidence 驱动 AI Coding](../how-to/ai-coding-workflow)。
 
@@ -80,7 +80,7 @@ TEST_URL=http://127.0.0.1:8080
 pnpm evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
 ```
 
-若测试出现红灯，先对照 `.evidence/acceptance/index/triage.json` 与第一条失败步骤的状态码排查（例如尝试手填总价时是否返回预期的 `422 input.forbiddenField`，或 `Location` / HAL `_links` 是否可继续追踪后续步骤）；也可以在桌面端按 `Shift+D` 切入工程视角，直接对运行中的测试服务做单步链式联调。[了解三道关卡各自的职责](../concepts/three-gates)
+若测试出现红灯，先对照 `.evidence/delivery/implementation/triage.json` 与第一条失败步骤的状态码排查（例如尝试手填总价时是否返回预期的 `422 input.forbiddenField`，或 `Location` / HAL `_links` 是否可继续追踪后续步骤）；也可以在桌面端按 `Shift+D` 切入工程视角，直接对运行中的测试服务做单步链式联调。[了解三道关卡各自的职责](../concepts/three-gates)
 
 <span id="演示-·-从原文起草并审阅三份凭证"></span>
 

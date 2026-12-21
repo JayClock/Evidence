@@ -37,7 +37,7 @@ features:
     details: 离线重放带业务时钟和旁白的领域故事；在任意履约请求上推演 5 类本地异常假设，观察被冻结步骤并与 AI 续写补救分支。
     link: /how-to/story-and-whatif
   - title: OpenAPI 3.1 与切片化黑盒验收
-    details: 导出零私有扩展的 HAL-only OpenAPI 3.1（可供前后端生成类型与 Mock）、.evidence/INDEX.md 切片索引及 HTTP 端到端验收套件，配合 oasdiff 与工程视角原位联调实现代码。
+    details: 导出自包含的 HAL OpenAPI 3.1、离线 Scalar 文档、实现卡和 AcceptancePlan v1。用 oasdiff 检查契约兼容性，对本地测试服务执行 HTTP 验收。
     link: /how-to/ai-coding-workflow
   - title: 可选 OTLP / Langfuse 轨迹观测
     details: 默认关闭遥测；可按轮次追踪工具调用和 token 用量，将审阅撤回与手动覆盖反馈回流至 Promptfoo 评测套件。

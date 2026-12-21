@@ -8,7 +8,7 @@
 
 `delinquent-suspend-and-restore` 模拟账单逾期：冻结通知发出后拒绝新增额度申请；客户按原账单补缴，到账后恢复。验收反例包括同账期超过硬上限、冻结期间申请额度（HTTP 409）和覆盖账单派生金额（HTTP 422）。
 
-[故事报告](.evidence/stories/story.md) · [OpenAPI 3.1](.evidence/delivery/release/openapi.json) · [HTTP 验收套件](.evidence/acceptance/evidence-acceptance.json)
+[故事报告](.evidence/stories/story.md) · [OpenAPI 3.1](.evidence/delivery/release/openapi.json) · [HTTP 验收计划](.evidence/acceptance/evidence-acceptance.json)
 
 ## 运行案例
 

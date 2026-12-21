@@ -15,20 +15,20 @@ covers:
   - libs/evidence-acceptance/src/index.ts
   - libs/evidence-acceptance/src/diff/compareDiffTargets.ts
   - libs/evidence-acceptance/src/runner/index.ts
-  - libs/evidence-acceptance/src/renderers/suiteRenderer.ts
+  - libs/evidence-acceptance-compiler/src/acceptancePlanSchema.ts
 ---
 
 # `evidence-acceptance` Library
 
 The Node-only `@evidence/acceptance` library serializes HTTP acceptance manifests and Bruno collections, runs Playwright API gates without a browser, and compares OpenAPI contracts with native `oasdiff`. It owns `layer:orchestration`, `platform:node`, and `scope:acceptance`.
 
-- The root renders and reads suites and exposes contract comparison. The `./runner` entry exposes HTTP execution and validation.
+- The root exposes delivery helpers and contract comparison. The `./runner` entry exposes HTTP execution and validation.
 - For in-memory compilation and renderer previews, use [`evidence-acceptance-compiler`](/en/libraries/evidence-acceptance-compiler). For joint OpenAPI and suite export, workspace setup, or managed workflows, use [`evidence-delivery-pipeline`](/en/libraries/evidence-delivery-pipeline).
 - The runner can stub external prerequisite contexts in scoped runs. The system under test runs independently.
 
-## 1. Run a Generated Suite
+## 1. Run a Published Plan
 
-Run `pnpm evidence export` from the workspace, start a resettable test deployment and use the same workspace entry point as the CLI and RPC host. Playwright sends HTTP requests without a browser.
+Run `evidence export` from the workspace, start a resettable test deployment and use the same workspace entry point as the CLI and RPC host. Playwright sends HTTP requests without a browser.
 
 ```ts
 import { acceptWorkspace } from '@evidence/runtime';
@@ -40,11 +40,9 @@ const report = await acceptWorkspace(process.cwd(), {
 console.log(report.input?.executedSide, report.passed);
 ```
 
-The runtime checks the saved model, effective settings, expanded suite and all reachable local OpenAPI files. After revalidation, the chosen steps and validators stay fixed through execution. A later edit applies to the next task. For a model-only baseline, the runtime compiles its suite in memory.
+The runtime checks the saved model, effective settings, plan and self-contained OpenAPI release when present. The selected steps and validators stay fixed through execution. A later edit applies to the next task. A model-only baseline is compiled in memory.
 
-For callers with verified inputs, `prepareAcceptanceSuite` accepts `current: { suite, openApi?, stubSource? }` and an optional `baseline` of the same shape. Supply credentials explicitly through `authProfiles`. The result exposes `selectionDigest` and `execute()`. The convenience function `runAcceptanceSuite` uses the same inputs. Both use `suitePath` only as a report label.
-
-> **Strict drift gate**: Prism validates the response against the released OpenAPI contract. When no release is available, the manifest resolves `responseSchemaRef` in `responseSchemas`. `strictDrift: false` makes drift advisory; business assertions remain mandatory.
+> **Strict drift gate**: Prism validates the response against the released OpenAPI contract. When no release is available, the manifest resolves `responseSchemaRef` in `data.responseSchemas`. `strictDrift: false` makes drift advisory; business assertions remain mandatory.
 
 ## 2. Common Pitfalls (Do / Don't)
 
@@ -58,19 +56,32 @@ For callers with verified inputs, `prepareAcceptanceSuite` accepts `current: { s
 
 ## 3. Core API Quick Reference
 
-### 3.1 Suite Rendering and I/O (`.`)
+### 3.1 Read a Published Acceptance Plan
 
-- **`renderAcceptanceSuite(projection, options?)`** serializes the suite and renders Bruno files and an index. It returns a map of paths to file contents; it does not write them.
-- **`parseSuite` / `readAcceptanceSuite` / `suiteManifest`** validate and load manifests from text or disk and expose the manifest filename.
+`.evidence/acceptance/evidence-acceptance.json` is an `AcceptancePlan` with `schemaVersion: 1`. Read `data.flows` for flow selection and each flow’s complete `steps` for execution order. `data.execution` carries effective acceptance and authentication policy. Credentials come from the test environment. Use `data.obligations` and each step’s occurrence and provenance to trace planned checks, including negative cases in journeys that reuse the same story step.
 
-Read `evidence-acceptance.json` through `parseSuite` or `readAcceptanceSuite`. The manifest must include `stepDefinitions`. Flows reference steps by index, and both readers expand those references into complete flows. If your manifest contains inline steps, run `evidence export` in the workspace before running acceptance tests.
+```ts
+import { readFile } from 'node:fs/promises';
+import { validateAcceptancePlan } from '@evidence/acceptance-compiler';
+
+const json = await readFile('.evidence/acceptance/evidence-acceptance.json', 'utf8');
+const plan = validateAcceptancePlan(JSON.parse(json));
+for (const flow of plan.data.flows) {
+  console.log(
+    flow.id,
+    flow.steps.map((step) => step.occurrenceId),
+  );
+}
+```
+
+Readers in other languages can use the [AcceptancePlan v1 JSON Schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance-compiler/schemas/acceptance-plan.v1.schema.json) and follow the same fields. Re-export old indexed manifests from the saved model and update readers to the current envelope. See the [Bruno handoff](../how-to/ai-coding-workflow) for the occurrence-to-request mapping.
 
 ### 3.2 HTTP Runner & Drift Detection (`@evidence/acceptance/runner` & `.`)
 
 - **`runAcceptanceSuite(options)`**: Tier-ordered concurrent runner (default concurrency `4`, `--bail` ancestor/stage pruning), supporting `gate: 'regression' | 'dod'`, `scope` + `stubMap` contract stubs, `asyncPoll` polling, and HAL navigation.
 - **`validateAsOf` / `validateTargetUrl`**: Strict UTC RFC 3339 timestamp validation and credential/query-free HTTP(S) target URL validation.
 
-When the compiler skips a derived check, `suites[].skippedDerivations` in the JSON report records the `rule`, `reason`, and source. Look up `sourceFlowId` in the manifest, then find `sourceStepRef` within that flow. Multiple journeys can share a step. A skipped check provides no evidence of a pass. Run `evidence export` again if an older manifest lacks the source flow for a skipped check.
+When the compiler skips a derived check, `suites[].skippedDerivations` in the JSON report records the `rule`, `reason`, and source. Look up `sourceFlowId` under `data.flows`, then find `sourceStepRef` within that flow. Multiple journeys can share a step. A skipped check provides no evidence of a pass. Run `evidence export` again if an older manifest lacks the source flow for a skipped check.
 
 ### 3.3 Contract Comparison (`.`)
 

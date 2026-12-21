@@ -41,7 +41,7 @@ Select **Start AI Drafting** to open a local draft. Review signing, payment, and
 
 1. **Selection-Scoped Clarification**: Select the delivery request on the auto-laid-out canvas and press `/` to ask with context: _"When does the 72-hour window start, and which document proves full delivery on time?"_ Verify `responsibleRoleRef` and supporting references.
 2. **Check the order total in the Business Glossary**. Press `Cmd/Ctrl+1`, search for `total_amount_minor` and press Enter. Select **Engineering information** to review the derivation.
-   - `quantity` and `unit_price_minor` are contract terms. The caller supplies both values when signing directly or accepting a quotation. The contract stores the agreed values as a snapshot.
+   - Quantity (`quantity`) and unit price (`unit_price_minor`) are contract terms. Both signing requests include the SKU, quantity and unit price. For a quoted order, submit the terms agreed in the quotation.
    - `total_amount_minor` must bind to a **CEL derivation rule (`quantity * unit_price_minor`)** with conflicting input sources removed so clients cannot override the payable amount. See [Server-Side CEL & Capability Outputs](../how-to/cel-derivation).
 3. **Review the checkpoint**. A completed turn applies automatically. Inspect story changes or restore a checkpoint from the summary bar.
 4. **Review the story and contract**: Select the story in the flow navigator and confirm the order total is `4,500` minor units. Press `Cmd/Ctrl+E` to open the Delivery Center. Review preflight blockers, then check the projected OpenAPI routes and examples for that story.
@@ -61,13 +61,13 @@ pnpm evidence export --workspace "$MODEL_DIR" --verify
 
 Hand the generated index and slice artifacts (rather than a long natural-language spec) to your frontend/backend team or coding agent:
 
-- `.evidence/INDEX.md` and the managed `AGENTS.md` block — guide coding agents to load one endpoint slice card at a time (`.evidence/acceptance/index/slices/<sliceKey>.json`) instead of dumping every file upfront;
-- `.evidence/delivery/release/openapi.json` — the extension-free HAL-only OpenAPI 3.1 contract locking external boundaries and `readOnly` derived fields (ready for `openapi-typescript`, `orval`, or Prism);
-- `.evidence/acceptance/` — per-slice Bruno checks, `index/triage.json`, and the compiled black-box HTTP acceptance manifest (`evidence test` drives iterative backend fixes).
+- `.evidence/INDEX.md` and the managed `AGENTS.md` block guide readers to one capability card via `.evidence/delivery/implementation/manifest.json`.
+- `.evidence/delivery/release/openapi.json` provides the self-contained OpenAPI 3.1 contract for code generation. Open `.evidence/delivery/docs/index.html` with its Scalar assets to browse offline.
+- `.evidence/acceptance/evidence-acceptance.json` holds the complete `AcceptancePlan` v1 used by `evidence test`. Use the generated Bruno README for mapped checks and `.evidence/delivery/implementation/triage.json` for failure lookup.
 
 Prompt your coding agent clearly:
 
-> _"Start from `.evidence/INDEX.md` and implement one slice at a time following `.evidence/acceptance/index/manifest.json` using any internal stack. Compute `total_amount_minor` server-side and reject client overrides. Verify each slice with its Bruno commands, then run `evidence test` against the full contract."_
+> _"Start from `.evidence/INDEX.md` and implement one slice at a time following `.evidence/delivery/implementation/manifest.json` using any internal stack. Compute `total_amount_minor` server-side and reject client overrides. Use the mapped Bruno commands for quick feedback, then run `evidence test` against the full contract."_
 
 See [Driving AI Coding with Evidence](../how-to/ai-coding-workflow) for detailed context slicing patterns.
 
@@ -80,7 +80,7 @@ TEST_URL=http://127.0.0.1:8080
 pnpm evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
 ```
 
-If any step fails, check `.evidence/acceptance/index/triage.json` and the first failing step's HTTP status, response shape, or assertion — such as returning `422 input.forbiddenField` when a client attempts to supply `total_amount_minor`, or returning valid HAL `_links` and `Location` headers. You can also press `Shift+D` in the desktop workbench to debug steps in place against your backend. See [The Three Independent Gates](../concepts/three-gates).
+If any step fails, check `.evidence/delivery/implementation/triage.json` and the first failing step's HTTP status, response shape, or assertion — such as returning `422 input.forbiddenField` when a client attempts to supply `total_amount_minor`, or returning valid HAL `_links` and `Location` headers. You can also press `Shift+D` in the desktop workbench to debug steps in place against your backend. See [The Three Independent Gates](../concepts/three-gates).
 
 <span id="walkthrough-·-drafting-and-reviewing-three-documents"></span>
 

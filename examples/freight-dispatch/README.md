@@ -19,11 +19,11 @@
 | `on-time-settlement` | 提前 8 小时 | 运费 85,000 分，扣款 0 分，发票 85,000 分。         |
 | `late-settlement`    | 晚 26 小时  | 运费 85,000 分，按两天扣 5,000 分，发票 80,000 分。 |
 
-撮合服务按装卸地点和送达期限匹配运力，在派车回调中返回平台派车流水号。Bruno 验收会核对这笔流水，以及实际送达时间、签收编号、扣款、付款和发票金额。验收层自动验证自行填写 `paid_minor` 拒绝为 HTTP 422，以及对同一申请重复开票拒绝为 HTTP 409。
+撮合服务按装卸地点和送达期限匹配运力，在派车回调中返回平台派车流水号。HTTP 验收会核对这笔流水，以及实际送达时间、签收编号、扣款、付款和发票金额。验收层自动验证自行填写 `paid_minor` 拒绝为 HTTP 422，以及对同一申请重复开票拒绝为 HTTP 409。
 
 ## 产物流转与探索入口
 
-- [完整故事报告](.evidence/stories/story.md) · [OpenAPI 3.1 契约](.evidence/delivery/release/openapi.json) · [HTTP 验收套件](.evidence/acceptance/evidence-acceptance.json)
+- [完整故事报告](.evidence/stories/story.md) · [OpenAPI 3.1 契约](.evidence/delivery/release/openapi.json) · [HTTP 验收计划](.evidence/acceptance/evidence-acceptance.json)
 
 ## 运行案例
 

@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [返回首页](../README.md) · [在线文档](https://jayclock.github.io/Evidence/guide/examples)
 
-业务案例均包含完整模型（`.evidence/model/`）、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约（`.evidence/delivery/release/`）与 HTTP 黑盒验收套件（`.evidence/acceptance/`）。
+业务案例包含完整模型与导出的故事报告。完整导出生成自包含 OpenAPI 3.1、离线 Scalar 文档、实现卡及 AcceptancePlan v1，并附 Bruno 交接材料。从各工作区的 `.evidence/INDEX.md` 开始。
 
 在仓库根目录执行一次前置构建：
 
@@ -15,15 +15,15 @@ pnpm nx build cli
 
 ## 前端接入
 
-从每个案例的 `.evidence/INDEX.md` 找到 OpenAPI 入口，生成请求和响应类型。服务启动后访问 `GET /`，按当前角色返回的 `_links` 显示操作按钮，用 `title` 作按钮文案。集合页从 `_embedded` 取数据，沿 `next` 翻页。遇到 `application/problem+json` 时，用 `errors[].pointer` 将错误定位到表单字段。
+从每个案例的 `.evidence/INDEX.md` 找到自包含 OpenAPI，生成请求和响应类型。服务启动后访问 `GET /`，按当前角色返回的 `_links` 显示操作按钮，用 `title` 作按钮文案。集合页从 `_embedded` 取数据，沿 `next` 翻页。遇到 `application/problem+json` 时，有 `errors[].pointer` 就定位到表单字段，否则在操作级显示问题。
 
-工作区默认使用 Bearer 认证和偏移分页。商品询价、多渠道零售、货运和订单演进的本地参考服务在配置中显式启用了角色与主体请求头。商品询价和专栏订阅演示游标分页。详见[客户端迁移说明](../docs/api-projection.md#client-migration)。
+工作区默认使用 Bearer 认证和偏移分页。商品询价、多渠道零售、货运和订单演进的本地参考服务在配置中显式启用了角色与主体请求头。商品询价和专栏订阅演示游标分页。详见[客户端迁移说明](../apps/docs/architecture/api-projection.md)。
 
 ## 业务领域案例
 
 | 学习梯度                            | 案例                                                          | 核心模式与核对重点                                                                                                                                                                                                | 产物快捷入口                                                                                                                                      |
 | ----------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **L1 · 入门**                       | [商品询价与订单签约](commodity-rfp/README.md)                 | 经报价签约用 `reference` 继承报价条款，直签由调用方提交条款；CEL 核算总额；HTTP 422 拒收客户端覆盖总价；第三方占位凭证。                                                                                          | [故事报告](commodity-rfp/.evidence/stories/story.md) · [OpenAPI](commodity-rfp/.evidence/delivery/release/openapi.json)                           |
+| **L1 · 入门**                       | [商品询价与订单签约](commodity-rfp/README.md)                 | 两条路径都提交货号、数量和单价，经报价签约还要先取得报价动作链接。CEL 核算总额；HTTP 422 拒收客户端覆盖总价；第三方占位凭证。                                                                                     | [故事报告](commodity-rfp/.evidence/stories/story.md) · [OpenAPI](commodity-rfp/.evidence/delivery/release/openapi.json)                           |
 | **L2 · 时间窗**                     | [场地预订与阶梯退改](venue-booking-cancellation/README.md)    | 按 72 / 24 小时阶梯退押金，已核销拒绝取消，超售后升级并赔付差价。                                                                                                                                                 | [故事报告](venue-booking-cancellation/.evidence/stories/story.md) · [OpenAPI](venue-booking-cancellation/.evidence/delivery/release/openapi.json) |
 | **L2 · 一对多**                     | [研发敏捷迭代交付](sprint-delivery/README.md)                 | 一次清单认领后逐条登记两份用户故事；按清单编号与迭代窗口去重核验完成规则。                                                                                                                                        | [故事报告](sprint-delivery/.evidence/stories/story.md) · [OpenAPI](sprint-delivery/.evidence/delivery/release/openapi.json)                       |
 | **L2 · 多对一**                     | [销售绩效协议](performance-agreement/README.md)               | 一份大客户签约凭证同时核销年度与季度销售 KPI；缺少经理复核回执时，锁账请求预期返回 HTTP 409。                                                                                                                     | [故事报告](performance-agreement/.evidence/stories/story.md) · [OpenAPI](performance-agreement/.evidence/delivery/release/openapi.json)           |

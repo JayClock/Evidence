@@ -15,20 +15,20 @@ covers:
   - libs/evidence-acceptance/src/index.ts
   - libs/evidence-acceptance/src/diff/compareDiffTargets.ts
   - libs/evidence-acceptance/src/runner/index.ts
-  - libs/evidence-acceptance/src/renderers/suiteRenderer.ts
+  - libs/evidence-acceptance-compiler/src/acceptancePlanSchema.ts
 ---
 
 # `evidence-acceptance` 黑盒验收与契约比对库
 
 仅供 Node 使用的 `@evidence/acceptance` 负责序列化 HTTP 验收清单、Bruno 集合、用 Playwright API 执行黑盒门禁，以及调用原生 `oasdiff` 比对契约。包标签为 `layer:orchestration`、`platform:node`、`scope:acceptance`。
 
-- 根入口提供套件读写与契约比对，`./runner` 提供 HTTP 执行与参数校验。
+- 根入口提供交付辅助函数及契约比对，`./runner` 提供 HTTP 执行与参数校验。
 - 纯内存编译与渲染进程预览使用 [`evidence-acceptance-compiler`](/libraries/evidence-acceptance-compiler)。联合导出 OpenAPI 和验收产物、初始化工作区或生成受管工作流使用 [`evidence-delivery-pipeline`](/libraries/evidence-delivery-pipeline)。
 - 作用域验收可为外部依赖上下文提供契约 Stub；被测系统必须独立运行。
 
-## 1. 运行生成的验收套件
+## 1. 运行生成的验收计划
 
-在工作区执行 `pnpm evidence export`，启动可重置的测试服务，再调用 CLI 和 RPC 共用的工作区入口。Playwright 只发送 HTTP 请求，无需安装浏览器。
+在工作区执行 `evidence export`，启动可重置的测试服务，再调用 CLI 和 RPC 共用的工作区入口。Playwright 只发送 HTTP 请求，无需安装浏览器。
 
 ```ts
 import { acceptWorkspace } from '@evidence/runtime';
@@ -40,11 +40,9 @@ const report = await acceptWorkspace(process.cwd(), {
 console.log(report.input?.executedSide, report.passed);
 ```
 
-Runtime 核对已保存的模型、生效配置、展开后的完整清单和 OpenAPI 可达的所有本地文件。复核通过后，执行期间一直使用同一批步骤和校验器。后续修改在新任务中生效。仅有模型的基线会在内存中编译出套件。
+运行时核对已保存的模型、生效配置、验收计划及已有的自包含 OpenAPI 发布契约。选定步骤和校验器在执行期间保持固定；后续修改用于下一次运行。仅包含模型的基线会在内存中编译。
 
-已有经过验证的输入时，可向 `prepareAcceptanceSuite` 传入 `current: { suite, openApi?, stubSource? }`、同结构的可选 `baseline` 和显式凭据 `authProfiles`，返回值提供 `selectionDigest` 与 `execute()`。`runAcceptanceSuite` 接受同样的参数并直接执行。两个入口都只用 `suitePath` 标注报告来源。
-
-> **响应漂移默认阻断**：Prism 按发布的 OpenAPI 校验响应。没有发布契约时，清单用 `responseSchemaRef` 查找 `responseSchemas`；`strictDrift: false` 仅将漂移降为提醒，不放宽业务断言。
+> **响应漂移默认阻断**：Prism 按发布的 OpenAPI 校验响应。没有发布契约时，清单用 `responseSchemaRef` 查找 `data.responseSchemas`；`strictDrift: false` 仅将漂移降为提醒，不放宽业务断言。
 
 ## 2. 常见误用对比（Do / Don't）
 
@@ -58,19 +56,32 @@ Runtime 核对已保存的模型、生效配置、展开后的完整清单和 Op
 
 ## 3. 核心 API 速查
 
-### 3.1 套件渲染与读取（`.`）
+### 3.1 读取发布的验收计划
 
-- **`renderAcceptanceSuite(projection, options?)`** 序列化验收清单，渲染 Bruno 文件、契约索引；返回路径到文件内容的映射，不落盘。
-- **`parseSuite` / `readAcceptanceSuite` / `suiteManifest`** 支持从文本或磁盘校验并加载套件，提供清单文件名。
+`.evidence/acceptance/evidence-acceptance.json` 是 `schemaVersion: 1` 的 `AcceptancePlan`。从 `data.flows` 选择流程，再读取每个流程中按执行顺序列出的完整 `steps`。`data.execution` 记录生效的验收与认证策略，凭据由测试环境提供。用 `data.obligations`、步骤实例及其来源追溯每项检查。多个旅程可以复用同一故事步骤，定位反例时同时核对来源流程与步骤。
 
-通过 `parseSuite` 或 `readAcceptanceSuite` 加载 `evidence-acceptance.json`。清单必须包含 `stepDefinitions`，流程按索引引用步骤。两个入口都会展开索引，返回完整流程。若旧清单直接在流程中内嵌步骤，请在工作区运行 `evidence export` 重新生成后再验收。
+```ts
+import { readFile } from 'node:fs/promises';
+import { validateAcceptancePlan } from '@evidence/acceptance-compiler';
+
+const json = await readFile('.evidence/acceptance/evidence-acceptance.json', 'utf8');
+const plan = validateAcceptancePlan(JSON.parse(json));
+for (const flow of plan.data.flows) {
+  console.log(
+    flow.id,
+    flow.steps.map((step) => step.occurrenceId),
+  );
+}
+```
+
+其他语言可使用 [AcceptancePlan v1 JSON Schema](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance-compiler/schemas/acceptance-plan.v1.schema.json) 并读取相同字段。旧索引清单应从已保存的模型重新导出，再将读者切换到当前结构。调用到请求的映射另见 [Bruno 交接](../how-to/ai-coding-workflow)。
 
 ### 3.2 HTTP 执行器与漂移检测（`@evidence/acceptance/runner` & `.`）
 
 - **`runAcceptanceSuite(options)`**：按 Tier 顺序并发执行（默认并发 `4`、`--bail` 失败剪枝祖先/后续阶段），支持 `gate: 'regression' | 'dod'`、`scope` + `stubMap` 外部契约 Stub 路由、`asyncPoll` 异步结果轮询与超媒体跟踪。
 - **`validateAsOf` / `validateTargetUrl`**：严格校验 UTC RFC 3339 时间戳与无 query/fragment/凭据的 HTTP(S) URL。
 
-如果编译器无法生成某项派生检查，JSON 报告的 `suites[].skippedDerivations` 会记录规则 `rule`、原因 `reason` 和来源。用 `sourceFlowId` 找到清单中的流程，再用 `sourceStepRef` 定位该流程中的步骤。多个旅程可以复用同一步骤。此类记录表示检查未生成，不能计为验收通过。旧清单若缺少来源流程，请重新运行 `evidence export`。
+如果编译器无法生成某项派生检查，JSON 报告的 `suites[].skippedDerivations` 会记录规则 `rule`、原因 `reason` 和来源。用 `sourceFlowId` 在 `data.flows` 中找到对应流程，再用 `sourceStepRef` 定位该流程中的步骤。多个旅程可以复用同一步骤。此类记录表示检查未生成，不能计为验收通过。旧清单若缺少来源流程，请重新运行 `evidence export`。
 
 ### 3.3 契约比对（`.`）
 

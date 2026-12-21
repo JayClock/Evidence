@@ -12,7 +12,7 @@ covers:
 
 # Business Examples and Engineering Workflows
 
-The `examples/` directory contains business examples from L1 to L4 and engineering workshops. Every workspace ships complete `.evidence/model/` sources, rendered story reports (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts, and black-box HTTP acceptance suites continuously verified by `pnpm examples:verify`.
+The `examples/` directory contains business examples from L1 to L4 and engineering workshops. Every workspace ships complete `.evidence/model/` sources, rendered story reports (`.evidence/stories/story.md`), self-contained OpenAPI 3.1 contracts, and black-box HTTP acceptance suites continuously verified by `pnpm examples:verify`.
 
 ## Business Examples
 
@@ -60,7 +60,7 @@ Open `examples/column-subscription` and choose a question. The Yunqiao change ru
 - [Ingestion playground](https://github.com/JayClock/Evidence/tree/main/examples/workflows/ingestion-playground/README.md): draft from public contract clauses, a service blueprint, or an ambiguous spoken requirement.
 - [Order evolution](https://github.com/JayClock/Evidence/tree/main/examples/workflows/order-evolution/README.md): run `pnpm example:order-evolution:diff` for the contract diff and `pnpm example:order-evolution:accept` for the regression and incremental gates.
 - [Scoped service acceptance](https://github.com/JayClock/Evidence/tree/main/examples/freight-dispatch/README.md): use `pnpm example:freight-dispatch:accept-scoped` to test settlement while routing waybill dependencies to an HTTP stub.
-- [Cross-language acceptance](https://github.com/JayClock/Evidence/tree/main/examples/commodity-rfp/README.md): run `pnpm example:commodity-rfp:accept-python` against the Python standard-library backend using the same suite.
+- [Cross-language acceptance](https://github.com/JayClock/Evidence/tree/main/examples/commodity-rfp/README.md): run `pnpm example:commodity-rfp:accept-python` against the Python standard-library backend using the same acceptance plan.
 
 ## Verify the Example Library
 
@@ -81,7 +81,7 @@ pnpm examples:verify
 
 ## Recommended Study Path
 
-1. **Start with `commodity-rfp`** — learn Contexts and Request/Confirmation pairs. Compare direct and quoted signing to see how `reference` carries terms into the contract, then check the CEL total and HTTP 422 override rejection.
+1. **Start with `commodity-rfp`** — learn Contexts and Request/Confirmation pairs. Compare direct and quoted signing to see which terms the caller submits and when a quotation is required, then check the CEL total and HTTP 422 override rejection.
 2. **Inspect `performance-agreement`** — follow a deal in the CRM from signing to quarterly and annual KPI credit, see how the receipt references both goal confirmations, and check why locking requires a review (`rule.review-before-lock` / HTTP 409).
 3. **Explore `video-vip-membership`** — see unified `plays_role` projection and `capability-output` provenance in action:
    ```sh

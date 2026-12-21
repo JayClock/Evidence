@@ -1,8 +1,9 @@
 # API delivery
 
 Evidence generates delivery artifacts from the workspace sources and verifies
-them byte for byte with `evidence export --verify`. The acceptance manifest records the execution tier and
-parent for each flow. Select authored flows with
+them byte for byte with `evidence export --verify`.
+`.evidence/acceptance/evidence-acceptance.json` stores the `AcceptancePlan` v1.
+Read `data.flows` for execution tiers and flow lineage. Select authored flows with
 `--tier smoke --tier happy` and derived flows with
 `--tier derived_negative`. The Bruno collection places derived requests under
 `30-derived-neg/` (Derived negative).
@@ -15,38 +16,37 @@ left untouched. Set `delivery.agentsMd: false` in `.evidence/config.json`
 or pass `--no-agents-md` to skip both agent files. This does not disable the
 workspace index.
 
-`.evidence/acceptance/index/manifest.json` records the
-model digest, shared protocol, domain resources, slice dependencies and
-acceptance gates. Read the one `index/slices/<sliceKey>.json` card relevant
-to your change for its contract and project-root-relative Bruno commands.
-Keys normally come from the operation ID, with a path-based fallback. The
-index does not prescribe implementation order. Open `index/triage.json`
-only when a check fails.
+Find the capability in `.evidence/delivery/implementation/manifest.json` by
+slice key or operation ID. Follow the entry’s `file` to its card and read
+`protocol.json` for shared HTTP conventions, `domain-resources.json` for reads
+and seeds, and `triage.json` for failure lookup. For a saved model query before
+export, run `evidence context <capability> --audience frontend`.
 
-For incremental changes, compare the old and new `slices[].digest` values
-by `sliceKey` and follow reverse `dependsOn` edges to find affected downstream
-slices. Check both graphs for removed slices. The digest includes the canonical
-JSON card, the referenced contract and model inputs, and the Bruno files used by
-the prefix and its in-place checks. The Bruno inputs include the collection,
-test environment, relevant folders, and request files. Use `evidence diff` for
-API compatibility. Run each affected slice's `bruno.prefixCommand` and
-`bruno.inPlaceDerived[].command`, then `gates.smoke` before committing and
-`gates.full` for release checks. Keep each flow isolated when running Bruno.
+For incremental changes, compare `data.slices[].semanticDigest` by `sliceKey`
+and follow reverse `dependsOn` edges in both manifests. `verificationDigest`
+tracks verification inputs, `bindingDigest` tracks Bruno bindings, and
+`byteDigest` identifies the published file bytes. Use `evidence diff` to check
+API compatibility separately.
+
+From the project root, copy the selected case’s command from the card’s
+`bindings.bruno.prefixCommands`, keyed by the JSON-encoded pair
+`[flowId, occurrenceId]`. Find negative cases in `bindings.bruno.negatives`
+and map requests to obligations in `.evidence/acceptance/bruno-tool-binding.json`.
+Keep each flow isolated. Use `evidence test` for formal acceptance, including
+idempotency replay and concurrent requests. See the
+[one-card workflow](../apps/docs/en/how-to/ai-coding-workflow.md) for handoff and troubleshooting.
 
 `evidence export --verify` checks the exact bytes of the workspace index and
 selected generated artifacts, and compares only the managed sections of the
-agent files. Re-export to replace older collections and remove retired files
-reported as `EXTRA`. Bruno and the contract index are always generated alongside
-`evidence-acceptance.json`. Use the native suite for idempotency replay and concurrent requests.
-Remove `delivery.bruno` from old configurations and discard the retired CLI flags.
-Review any hand-edited artifacts and run `evidence export` once to regenerate
-the tree with `evidence-output-digests.json` before enabling autosync.
+agent files. To upgrade an older publication, follow the
+[workspace migration instructions](../apps/docs/en/reference/workspace-layout.md#migrate-an-existing-workspace)
+before enabling autosync.
 
 ## Client migration
 
 Run `evidence export` and regenerate client types with `openapi-typescript` or
-Orval from `.evidence/delivery/release/openapi.json`. Keep its relative `$ref`
-targets beside it. The OpenAPI 3.1 contract sets `info.version` to `0.0.0` and
+Orval from `.evidence/delivery/release/openapi.json`. Its `$ref` targets are
+within the same file. The OpenAPI 3.1 contract sets `info.version` to `0.0.0` and
 uses standard `tags` with `name` and `description`. It has no `x-*` extensions.
 Remove dependencies on Redoc tag groups and affordance field metadata. Use the
 operation's request schema for form fields, validation and required inputs.
@@ -143,8 +143,9 @@ through a journey prerequisite. For example, `GET /houses/house-18` must return
 run. `pathParameters` can use the captured `$.id`. Missing data fails the
 preflight at the fixture URI. A public read omits authentication.
 
-`index/manifest.json` lists the reads and Bruno checks under
-`domainResources.routes`. For each exercised detail GET the compiler checks
+`.evidence/delivery/implementation/domain-resources.json` lists the reads in
+`data.reads`, with their operation IDs, card keys and derived checks. For each
+exercised detail GET the compiler checks
 missing IDs (404), disabled methods (405 with `Allow`), missing credentials
 (401 for protected routes) and conditional reads (304 where ETags are enabled).
 Bruno sends the initial GET and reuses its ETag in `If-None-Match`. The native
@@ -172,7 +173,7 @@ method, request body and `If-Match` requirement. Each action link supplies
 the link and sends the strong ETag from discovery when required. A foreign
 owner must see no action link and receive 403 on a direct write.
 
-Each published write has a `scope: "domain"` slice with `refs.write`.
+Find a published write in the implementation manifest by its method and path.
 The interaction map lists the allowed operations,
 root and owner roles. An unpublished method on an existing path returns
 `405 route.methodNotAllowed` with its available methods in `Allow`.
@@ -534,28 +535,24 @@ with the OpenAPI release. Other reports in `stories/` are left alone.
 
 ## Published contract and business topology
 
-`evidence export --openapi` publishes one OpenAPI 3.1 contract at
-`.evidence/delivery/release/openapi.json`. Keep the whole release tree together:
+`evidence export --openapi` publishes a self-contained OpenAPI 3.1 contract at
+`.evidence/delivery/release/openapi.json` and an offline Scalar reference at
+`.evidence/delivery/docs/index.html`. Keep the Scalar assets beside its entry
+page. The release directory also contains these business maps.
 
-- The entry owns metadata, tags, and the indexes of Path Items, Schemas and Examples.
-- Standard relative `$ref` values lead to `paths/*.json`,
-  `components/schemas/*.json` and `components/examples/*.json`.
 - `interaction-map.json` records role capabilities, resource states and the problem catalog.
 - `topology.json` records business contexts and links, `asyncSeams` for fulfillment
   and inquiry/proposal handoffs, and `variationPoints` for replaceable capabilities
   (evidence roles supplied via `plays_role`) and signing channels. A business
   seam is not a deployment decision; `httpAsyncAcceptance` separately marks HTTP 202.
 
-Start at `.evidence/INDEX.md` to find a contract index slice. Its `refs` lead to
-an OpenAPI operation via a JSON Pointer, referenced schema units, original model
-rules, and business seam/variation IDs. Runtime-only instructions and Bruno commands
-remain in the card. Its digest covers the card, referenced contract bytes, relevant
-rule and topology content, and the Bruno prefix and in-place derived files.
+Start at `.evidence/INDEX.md` to find a capability card. Its operations point
+into `openapi.json` by JSON Pointer, and its rules link back to the model.
 
-Run `evidence diff` on the entry file or its workspace; oasdiff resolves the relative
-references. For a scoped HTTP acceptance run, use `evidence test --scope <contextId>`
+Run `evidence diff` on two exported workspaces or two self-contained OpenAPI
+files. For a scoped HTTP acceptance run, use `evidence test --scope <contextId>`
 with an optional `--stub-map` of dependency context IDs to HTTP URLs. Built-in
-stubs use the same contract, bundled in memory, and the current model.
+stubs use the same OpenAPI projection and the current model.
 
 ## Story-driven publication
 
@@ -564,8 +561,8 @@ breach stories publish business writes. Domain lifecycles publish aggregate
 operations. A `read_story` in `.evidence/model/read-stories/` describes a detail,
 a contextual or top-level collection, or an asynchronous result. The delivery
 hub groups these four sources and shows uncovered operations only on active
-entities. Check `activatedByStories` on the acceptance index manifest and slice
-cards to trace a published operation back to its sources.
+entities. Check `data.operations[].activatedByStories` on the capability card
+to trace a published operation back to its sources.
 
 Run `evidence story sync-reads` to refresh `ai_derived` companions after editing
 sources by hand. The desktop maintains companions in the same transaction as story edits.
@@ -594,7 +591,8 @@ raises `UNPAIRED_FULFILLMENT_REQUEST`.
 
 The desktop and `evidence export --watch` synchronize the latest verified disk
 revision, including draft, release and acceptance artifacts.
-Both use the single split contract layout under `.evidence/delivery/`.
+Both publish the self-contained contract, offline reference, capability cards,
+and acceptance artifacts.
 If the new draft removes a published operation, `API_CONTRACT_STORY_REMOVED`
 blocks automatic replacement. Run `evidence diff --review-removals` to review
 the exact method and path list. Use `evidence export --confirm-removal <digest>`

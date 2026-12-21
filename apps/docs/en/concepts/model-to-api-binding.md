@@ -45,7 +45,7 @@ Once the model is settled, the API is projected rather than hand-crafted, follow
 3. **HAL `_links` encode valid next actions**: Successful representations always use `application/hal+json`, exposing `_links` (`ev:request-payment`, `ev:request-delivery`, etc.) filtered by state, caller role, and business clock.
 4. **Field provenance locks request boundaries**: Attributes marked as CEL `derived`, `service-time`, or `service-id` are stripped from `POST` request schemas (`additionalProperties: false`), marked `readOnly: true` in responses, and compiled into HTTP `422` (`input.forbiddenField`) and `409` (such as missing-review lock rejection) test cases.
 
-For the internal projection pipeline (`buildProjection`, aggregate addressing, and split `$ref` units), see [Module 3: OpenAPI 3.1 Projection](/en/architecture/api-projection).
+For the internal projection pipeline (`buildProjection`, aggregate addressing, and document-local `$ref`s), see [Module 3: OpenAPI 3.1 Projection](/en/architecture/api-projection).
 
 ## 3. Separating Inferential Work from Computable Projection
 
@@ -66,7 +66,8 @@ In an Evidence project, the model, stories, published contracts, and acceptance 
 - `.evidence/model/` — single source of truth for domain commitments and rules;
 - `.evidence/stories/` — human-readable offline story reports;
 - `.evidence/delivery/release/` — extension-free OpenAPI 3.1 entry and `topology.json`;
-- `.evidence/acceptance/` — independent black-box HTTP acceptance suite and slice index.
+- `.evidence/acceptance/` — AcceptancePlan v1 and the mapped Bruno collection.
+- `.evidence/delivery/implementation/` and `.evidence/delivery/docs/` — capability cards and the offline Scalar reference.
 
 When a business rule changes, the pull request shows the model change, the `evidence diff` contract impact, and the updated acceptance suite together. If someone edits the model and forgets to re-export, `evidence export --verify` catches the mismatch before merge.
 
@@ -80,4 +81,4 @@ In domains governed by commitments, receipts, ledgers, settlements, and complian
 
 - [Macro Determinism, Micro Flexibility: The AI-Era Backend Control Plane](/en/concepts/ai-coding-paradigm) — Why this binding acts as the control plane for human-AI collaboration.
 - [Storytelling & FM in Practice](/en/concepts/domain-storytelling-and-fm) — How rough business prose converges into a Fulfillment Model.
-- [Module 3: OpenAPI 3.1 Projection](/en/architecture/api-projection) — Deep dive into `evidence-api` projection rules and split contract layout.
+- [Module 3: OpenAPI 3.1 Projection](/en/architecture/api-projection) — Deep dive into `evidence-api` projection rules and self-contained contract layout.

@@ -32,8 +32,10 @@ covers:
 | `init`                 | `--name <name>`、`--no-github`                                          | 在现有空目录初始化 `.evidence/` 工作区（若目录已初始化则报错）。        |
 | `check`                | `--scope <id>`（可重复）、`--json`、`--strict`                          | 内存中运行静态模型一致性与指定上下文责任范围检查。                      |
 | `story`                | `--flow <id>`、`--format markdown\|json\|text`、`--export`、`--compact` | 离线投影故事时间线、旁白与跨合同 `plays_role` 标注。                    |
-| `test`                 | 详见 [`test`](#test)                                                    | 针对运行中的服务执行已导出的黑盒 HTTP 验收套件。                        |
-| `export`               | 详见 [`export`](#export)                                                | 生成或逐字节校验 OpenAPI 3.1、HTTP 验收清单与受管工作流。               |
+| `test`                 | 详见 [`test`](#test)                                                    | 对运行中的服务执行已发布的验收计划。                                    |
+| `export`               | 详见 [`export`](#export)                                                | 生成或逐字节校验发布契约、离线文档、实现卡和验收产物。                  |
+| `context <capability>` | 详见 [`context`](#context)                                              | 从已保存的模型查询单项能力。                                            |
+| `impact`               | `--baseline-workspace <dir>`                                            | 比较两个已保存模型的实现范围与复测范围。                                |
 | `diff <base> <target>` | `--format markdown\|json`                                               | 用固定版本 `oasdiff` 比较两个工作区或 OpenAPI JSON 文件的接口兼容性。   |
 | `compile`              | `--compact`                                                             | 校验并写出 `.evidence/derived/model.json` 编译快照。                    |
 | `inspect`              | `--json` / `--digest`                                                   | 打印模型名称与实体、关系、规则计数。                                    |
@@ -104,6 +106,25 @@ pnpm evidence story --workspace examples/commodity-rfp --export
 
 若导出遇到 `API_CONTRACT_STORY_REMOVED`，先在工作区运行 `evidence diff --review-removals`，逐项核对方法和路径。执行 `evidence export --confirm-removal <digest>` 可确认本次下线。需要过渡期时，用 `evidence export --deprecate-removed <ISO日期>` 保留标记为废弃的操作及 `Deprecation`、`Sunset` 响应头，HAL 不再提供对应动作。
 
+## `context`
+
+从已保存的模型只读查询，导出前也可使用。位置参数默认是操作 ID 或切片键。使用 `--flow <id>` 时，位置参数是该流程中的调用实例 ID；使用 `--obligation` 时，位置参数是完整义务 ID。每次查询使用一种定位方式，输出为 JSON。
+
+```sh
+pnpm evidence context signContractCommodityOrder --workspace examples/commodity-rfp --audience frontend
+pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --workspace examples/commodity-rfp --audience testing
+```
+
+默认的 `full` 视角从已保存的模型返回完整卡片。`frontend` 省略后端能力详情，`backend` 省略用例中的核算过程，`testing` 省略规则定义。`omitted` 列出省略的字段，可用 `--audience full` 重复同一查询来读取。查到能力时，各视角的 `selection` 和 `verificationDigest` 一致。离线交接使用已发布文件，当前动作是否可用以实际 HAL 关系为准。
+
+## `impact`
+
+```sh
+pnpm evidence impact --workspace examples/workflows/order-evolution/v2 --baseline-workspace examples/workflows/order-evolution/v1
+```
+
+从两个工作区的模型和设置在内存中重建清单，不读取已导出的卡片，也不写文件或发送 HTTP 请求。JSON 中的 `direct` 列出新增、删除和业务变化，`dependents` 列出依赖方，`verificationChanged` 列出工具变化，`regressionCandidates` 补齐复测所需的前置能力。`byteChanged` 和 `assetBytesChanged` 比较重建的产物。用 `export --verify` 检查实际磁盘文件。省略基线或模型身份不一致时返回 `unknown` 并以 `1` 退出。
+
 ## `export`
 
 CLI 从 [工作区设置](workspace-layout.md#共享设置) 读取交付与验收默认值。已保存配置可直接用 `evidence export --verify` 校验。显式参数优先，`init --no-github` 会写入 `delivery.githubWorkflows: false`。
@@ -117,12 +138,12 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `--verify`                                   | 只读校验模式：在内存中重新投影并与已提交交付物逐字节比对，有缺失、差异或工作流过期时退出码为 `1`。            |
 | `--strict`                                   | 与 `--verify` 一起使用，另要求所有业务假设已确认；有待确认项时列出编号、影响与所属故事并退出 `1`。            |
-| `--openapi` / `--tests`                      | 仅导出 OpenAPI 契约，或仅导出 HTTP 验收套件（默认同时导出）。                                                 |
+| `--openapi` / `--tests`                      | 分别选择发布或验收范围，默认同时导出。                                                                        |
 | `--agents-md` / `--no-agents-md`             | 启用或跳过同步与校验根目录 Agent 文件中的 Evidence 区块（默认启用）。                                         |
 | `--github` / `--no-github` / `--github-only` | 启用或跳过受管工作流。`--github-only` 仅生成或校验工作流。                                                    |
 | `--watch`                                    | 持续自动同步唯一一套 OpenAPI 与完整验收产物，使用工作区设置；不可与其他导出范围、配置覆盖或 `--verify` 组合。 |
 
-验收产物始终包含原生验收清单、Bruno 集合与契约索引。自动同步遇到无效模型或外部修改时保留上一版发布内容。从 `.evidence/INDEX.md` 按需查阅，通过 `.evidence/acceptance/index/manifest.json` 定位单个端点卡片，验收失败时再查看 `.evidence/acceptance/index/triage.json`。索引记录依赖和 Bruno 命令，不规定实现顺序。旧工作区请移除 `delivery.bruno` 配置并审查本地修改，再运行一次 `evidence export` 迁移全量产物；自动同步不覆盖缺少完整摘要的旧目录。
+完整导出会生成自包含 OpenAPI、离线 Scalar 文档、`AcceptancePlan` v1、Bruno 集合和能力卡。`--openapi` 发布契约、故事报告及 Scalar 文档；`--tests` 导出计划、Bruno 和实现卡，OpenAPI 与 Scalar 由发布范围负责。从 `.evidence/INDEX.md` 查阅入口。文件归属检查和旧工作区升级见[迁移已有工作区](./workspace-layout#迁移已有工作区)。
 
 导出会在需要时创建 `AGENTS.md`，仅当 `CLAUDE.md` 已存在时同步其中的区块。`--verify` 只比较这两个文件中的受管区块；`--no-agents-md` 不影响对 `.evidence/INDEX.md` 的校验。
 
@@ -134,7 +155,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 CLI 在首次请求前[核对完整输入](../how-to/ci-gates)。`--allow-drift` 只放宽响应漂移检查。只执行过 `export --tests` 且发布目录为空或不存在时，报告记为 `manifest` 清单校验。残缺的发布目录会导致校验失败。
 
-JSON 报告的 `input` 包含版本 `version`（1）、`current`、可选的 `baseline`、实际执行侧 `executedSide` 和选择摘要 `selectionDigest`。每一侧分别记录模型、配置和展开套件的 SHA-256 摘要。`published` 模式另含契约摘要。旧报告缺少 `input` 表示未记录身份。空选择成功时实际执行了零条流程。
+JSON 报告的 `input` 包含版本 `version`（1）、`current`、可选的 `baseline`、实际执行侧 `executedSide` 和选择摘要 `selectionDigest`。每一侧分别记录模型、配置和验收计划的 SHA-256 摘要。`published` 模式另含契约摘要。旧报告缺少 `input` 表示未记录身份。空选择成功时实际执行了零条流程。
 
 ```sh
 TEST_URL=http://127.0.0.1:8080
@@ -175,4 +196,4 @@ evidence diff ./baseline-workspace ./target-workspace --format markdown
 
 - 接受两个位置参数 `<base> <target>`，可以是业务工作区目录或两个 OpenAPI JSON 文件路径。
 - `--format json|markdown`：输出结构化增量或 Markdown 兼容性摘要（默认 `markdown`）。
-- 存在正式发布时以工作区内的 `openapi.json` 为入口，否则比较模型投影。保留入口旁的引用文件供 oasdiff 解析。
+- 存在正式发布时读取工作区的 `openapi.json`，否则比较模型投影。旧拆分基线应先在独立工作区用原版本模型重建。

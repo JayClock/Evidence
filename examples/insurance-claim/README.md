@@ -8,7 +8,7 @@
 
 黑盒反例覆盖事故编号错挂、缺票据批准、同一保单重复理赔或打款（HTTP 409），以及篡改核准赔付金额（HTTP 422）。
 
-[故事报告](.evidence/stories/story.md) · [OpenAPI 3.1](.evidence/delivery/release/openapi.json) · [HTTP 验收套件](.evidence/acceptance/evidence-acceptance.json)
+[故事报告](.evidence/stories/story.md) · [OpenAPI 3.1](.evidence/delivery/release/openapi.json) · [HTTP 验收计划](.evidence/acceptance/evidence-acceptance.json)
 
 ## 运行案例
 

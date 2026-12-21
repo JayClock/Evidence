@@ -28,7 +28,7 @@ import { withBase } from 'vitepress'
 Three packages take a validated model and its projected contract from in-memory stories to published artifacts and executable HTTP gates:
 
 - [`evidence-acceptance-compiler`](/en/libraries/evidence-acceptance-compiler) is a browser-safe projection. It compiles story flows, rule counterexamples, and technical rejection checks without I/O or subprocesses.
-- [`evidence-acceptance`](/en/libraries/evidence-acceptance) is Node-only. It renders and reads suites and Bruno files, runs HTTP gates, and compares contracts.
+- [`evidence-acceptance`](/en/libraries/evidence-acceptance) is Node-only. It publishes plans and Bruno collections, runs HTTP gates, and compares contracts.
 - [`evidence-delivery-pipeline`](/en/libraries/evidence-delivery-pipeline) is Node-only. It composes OpenAPI and acceptance exports, guards workspace revisions, and manages CI and navigation files for the CLI and desktop services.
 
 ---
@@ -45,11 +45,11 @@ Three packages take a validated model and its projected contract from in-memory 
 
 ## 2. Input & Output Contract
 
-| Boundary       | Details                                                                                                                                                                                                             |
-| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Inputs**     | Validated `DomainModelDocument`, projected `DeliveryRoute[]` and OpenAPI 3.1 spec, `--target <url>` test service base URL (plus optional `--baseline-workspace` and `--stub-map`).                                  |
-| **Outputs**    | `.evidence/acceptance/evidence-acceptance.json`, Bruno `.bru` debugging files and index, managed `.github/workflows/evidence-*.yml`, Regression/DoD reports (JSON/Markdown/JUnit), and `oasdiff` reports.           |
-| **Invariants** | The delivery pipeline validates OpenAPI 3.1 and renders all output before atomically replacing output directories. The Playwright API runner does not execute Bruno scripts and fails on response drift by default. |
+| Boundary       | Details                                                                                                                                                                                                                                  |
+| :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Inputs**     | Validated `DomainModelDocument`, projected `DeliveryRoute[]` and OpenAPI 3.1 spec, `--target <url>` test service base URL (plus optional `--baseline-workspace` and `--stub-map`).                                                       |
+| **Outputs**    | `.evidence/acceptance/evidence-acceptance.json`, AcceptancePlan v1, mapped Bruno `.bru` files and implementation cards, managed `.github/workflows/evidence-*.yml`, Regression/DoD reports (JSON/Markdown/JUnit), and `oasdiff` reports. |
+| **Invariants** | The delivery pipeline validates OpenAPI 3.1 and renders all output before atomically replacing output directories. The Playwright API runner does not execute Bruno scripts and fails on response drift by default.                      |
 
 ---
 
@@ -74,9 +74,9 @@ Three packages take a validated model and its projected contract from in-memory 
 
 1. **Black-box HTTP runner (`runner/playwright/`)**
    - The acceptance runner schedules flows by tier and gives each flow its own Playwright HTTP request context. It follows `Location` and HAL links and polls `ev:result` at the configured interval.
-   - Prism validates status, media type, headers and body against the published OpenAPI document. Without it, the acceptance runner reads the deduplicated `responseSchemas` table for payload checks.
+   - Prism validates status, media type, headers and body against the published OpenAPI document. Without it, the acceptance runner reads the deduplicated `data.responseSchemas` table for payload checks.
    - Scoped dependencies use stateful OpenAPIBackend stubs unless addressed through `--stub-map`.
-2. **Regression & DoD gates (`suite/selection.ts`)**
+2. **Regression & DoD gates**
    - **`regression`** runs the baseline flows. **`dod`** runs new or changed flows and flows tagged `dod`, using wire fingerprints that include resolved response schemas.
 3. **Contract compatibility and fuzzing**
    - Local CLI and desktop comparison use native `oasdiff 1.38.0` from `pnpm api:setup`. Generated CI uses the oasdiff breaking-change Action.

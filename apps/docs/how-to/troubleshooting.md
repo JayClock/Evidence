@@ -93,7 +93,7 @@ AI 正在写入时，模型编辑暂时锁定。轮次结束后即可继续编�
 
 ### 11. `evidence test` 在负向步骤失败（例如返回 200 而不是 422）
 
-检查后端是否直接把整个 JSON 请求体透传写入数据库，从而允许调用方传入 `total_amount_minor` 等服务端派生字段。按照 [锁定 CEL 服务端派生值与能力输出](./cel-derivation)，服务端应拒绝或严格校验客户端传入的派生字段，并在负向用例返回对应的 4xx 状态码与错误结构。详细排查对照表可参考 `.evidence/acceptance/index/triage.json`。
+检查后端是否直接把整个 JSON 请求体透传写入数据库，从而允许调用方传入 `total_amount_minor` 等服务端派生字段。按照 [锁定 CEL 服务端派生值与能力输出](./cel-derivation)，服务端按契约拒绝客户端提交的派生字段，并在反例中返回预期状态码和问题类型。排查对应症状时查看 `.evidence/delivery/implementation/triage.json`。
 
 ### 12. `evidence test` 提示 `Missing primary/foreign auth profile for role ...`
 
@@ -101,4 +101,4 @@ AI 正在写入时，模型编辑暂时锁定。轮次结束后即可继续编�
 
 ### 13. `evidence export --watch` 或桌面自动同步提示外部修改保护
 
-`.evidence/acceptance/` 通过 `evidence-output-digests.json` 保护导出产物不被外部手改覆盖。若你手动改过该目录，或从旧版工作区升级（曾包含已退役的 `delivery.bruno` 配置），请先审阅本地改动、移除旧配置字段并显式运行一次 `evidence export` 重建完整摘要树。
+审阅冲突文件和重新发布的步骤见[工作区迁移](../reference/workspace-layout#迁移已有工作区)。HTTP 检查失败时，先按流程和调用实例定位卡片，再查 `.evidence/delivery/implementation/triage.json`。

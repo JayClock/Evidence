@@ -27,25 +27,27 @@ After [installing the CLI from npm](../guide/installation), run `evidence --help
 
 ## Command Summary
 
-| Command                | Key Options                                                             | Purpose                                                                                  |
-| ---------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `init`                 | `--name <name>`, `--no-github`                                          | Initialize `.evidence/` in an existing directory (fails if already initialized).         |
-| `check`                | `--scope <id>` (repeatable), `--json`, `--strict`                       | Run in-memory static model consistency and scoped responsibility checks.                 |
-| `story`                | `--flow <id>`, `--format markdown\|json\|text`, `--export`, `--compact` | Project declared stories, narration, and `plays_role` metadata offline.                  |
-| `test`                 | See [`test`](#test)                                                     | Execute exported black-box HTTP acceptance suites against `--target`.                    |
-| `export`               | See [`export`](#export)                                                 | Generate or byte-verify OpenAPI 3.1 contracts, acceptance suites, and managed workflows. |
-| `diff <base> <target>` | `--format markdown\|json`                                               | Compare two workspaces or OpenAPI specs using pinned `oasdiff`.                          |
-| `compile`              | `--compact`                                                             | Check and write `.evidence/derived/model.json`.                                          |
-| `inspect`              | `--json` / `--digest`                                                   | Print model name and entity, relationship, and rule counts.                              |
-| `lineage`              | `--compact`                                                             | Write `.evidence/derived/lineage.json` attribute provenance report.                      |
-| `model apply`          | `--input <file>` `--if-digest <sha>` `--json`                           | Apply a single operator or a JSON batch and print receipts.                              |
-| `assumption resolve`   | `--input <file>` `--if-digest <sha>` `--json`                           | Record decisions about pending assumptions.                                              |
-| `journey run`          | `--flow <id>`                                                           | Run an authored journey from saved data.                                                 |
-| `story simulate`       | `--flow <id>` `--step <ref>` [`--trigger <id>`]                         | Preview a change without saving.                                                         |
-| `agent` / `agent exec` | `--prompt <text>`                                                       | Chat interactively or run one prompt with an authorized provider.                        |
-| `mcp`                  | `--stdio` and either `--workspace <dir>` or `--bridge`                  | Serve tools independently or connect to an authorized editor.                            |
-| `acp`                  | `--stdio`                                                               | Start the configured built-in ACP provider.                                              |
-| `app-server`           | `--stdio`                                                               | Serve app-server protocol 2.0 with Content-Length framed JSON-RPC over local pipes.      |
+| Command                | Key Options                                                             | Purpose                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `init`                 | `--name <name>`, `--no-github`                                          | Initialize `.evidence/` in an existing directory (fails if already initialized).                |
+| `check`                | `--scope <id>` (repeatable), `--json`, `--strict`                       | Run in-memory static model consistency and scoped responsibility checks.                        |
+| `story`                | `--flow <id>`, `--format markdown\|json\|text`, `--export`, `--compact` | Project declared stories, narration, and `plays_role` metadata offline.                         |
+| `test`                 | See [`test`](#test)                                                     | Execute the published acceptance plan against `--target`.                                       |
+| `export`               | See [`export`](#export)                                                 | Generate or byte-verify the published contract, offline reference, cards and acceptance assets. |
+| `context <capability>` | See [`context`](#context)                                               | Query one capability against the saved model.                                                   |
+| `impact`               | `--baseline-workspace <dir>`                                            | Compare implementation and regression scope across saved models.                                |
+| `diff <base> <target>` | `--format markdown\|json`                                               | Compare two workspaces or OpenAPI specs using pinned `oasdiff`.                                 |
+| `compile`              | `--compact`                                                             | Check and write `.evidence/derived/model.json`.                                                 |
+| `inspect`              | `--json` / `--digest`                                                   | Print model name and entity, relationship, and rule counts.                                     |
+| `lineage`              | `--compact`                                                             | Write `.evidence/derived/lineage.json` attribute provenance report.                             |
+| `model apply`          | `--input <file>` `--if-digest <sha>` `--json`                           | Apply a single operator or a JSON batch and print receipts.                                     |
+| `assumption resolve`   | `--input <file>` `--if-digest <sha>` `--json`                           | Record decisions about pending assumptions.                                                     |
+| `journey run`          | `--flow <id>`                                                           | Run an authored journey from saved data.                                                        |
+| `story simulate`       | `--flow <id>` `--step <ref>` [`--trigger <id>`]                         | Preview a change without saving.                                                                |
+| `agent` / `agent exec` | `--prompt <text>`                                                       | Chat interactively or run one prompt with an authorized provider.                               |
+| `mcp`                  | `--stdio` and either `--workspace <dir>` or `--bridge`                  | Serve tools independently or connect to an authorized editor.                                   |
+| `acp`                  | `--stdio`                                                               | Start the configured built-in ACP provider.                                                     |
+| `app-server`           | `--stdio`                                                               | Serve app-server protocol 2.0 with Content-Length framed JSON-RPC over local pipes.             |
 
 ## Editing a saved workspace
 
@@ -104,6 +106,25 @@ Run `evidence story sync-reads` to refresh generated scenarios and preserve `aut
 
 If `API_CONTRACT_STORY_REMOVED` blocks export, run `evidence diff --review-removals` in the workspace. Review each method and path, then use `evidence export --confirm-removal <digest>` to retire them or `evidence export --deprecate-removed <ISO-date>` to retain deprecated operations with `Deprecation` and `Sunset` headers. HAL omits those actions.
 
+## `context`
+
+Query the saved model before or after export. The positional argument is an operation ID or slice key. Use `--flow <id>` to look up an occurrence ID within a flow, or `--obligation` to look up a full obligation ID. Use one selector per invocation. Output is JSON.
+
+```sh
+pnpm evidence context signContractCommodityOrder --workspace examples/commodity-rfp --audience frontend
+pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --workspace examples/commodity-rfp --audience testing
+```
+
+`full` is the default and returns the complete card from the saved model. `frontend` omits backend capability details, `backend` omits case-level calculations, and `testing` omits rule definitions. The `omitted` list identifies the excluded fields. Repeat the same query with `--audience full` to retrieve them. Available views share the same `selection` and `verificationDigest`. Use the published card for offline handoff and current HAL relations for action availability.
+
+## `impact`
+
+```sh
+pnpm evidence impact --workspace examples/workflows/order-evolution/v2 --baseline-workspace examples/workflows/order-evolution/v1
+```
+
+Build both manifests in memory from the saved models and settings. This reads no exported cards, writes no files and sends no HTTP requests. The JSON result lists additions, removals and semantic changes in `direct`, downstream capabilities in `dependents`, and tool changes in `verificationChanged`. `regressionCandidates` includes prerequisites for retesting. `byteChanged` and `assetBytesChanged` compare regenerated outputs. Use `export --verify` to check files on disk. Omitting the baseline or comparing different model IDs returns `unknown` and exits with `1`.
+
 ## `export`
 
 The CLI reads delivery and acceptance defaults from the [shared workspace settings](workspace-layout.md#shared-settings). Run `evidence export --verify` to check artifacts against the saved configuration. Explicit flags take priority. `init --no-github` records `delivery.githubWorkflows: false`.
@@ -117,12 +138,12 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--verify`                                   | Read-only byte comparison against committed deliverables; exits `1` on missing, stale, or modified files.                                                                           |
 | `--strict`                                   | Use with `--verify` to also require no pending business assumptions. Lists pending IDs, impacts and stories and exits `1`.                                                          |
-| `--openapi` / `--tests`                      | Export only OpenAPI contracts or only the HTTP acceptance suite (default exports both).                                                                                             |
+| `--openapi` / `--tests`                      | Select the release or acceptance scope. By default export both.                                                                                                                     |
 | `--agents-md` / `--no-agents-md`             | Enable or skip synchronizing and verifying the Evidence sections in root agent files (enabled by default).                                                                          |
 | `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                                                                                        |
 | `--watch`                                    | Continuously sync the single OpenAPI contract and all acceptance artifacts using workspace settings; cannot combine with output selections, configuration overrides, or `--verify`. |
 
-Acceptance always includes the native suite, Bruno collection and index. Autosync preserves the previous release when the saved model is blocked or the acceptance tree contains external edits. Start at `.evidence/INDEX.md`. Find a single endpoint card via `.evidence/acceptance/index/manifest.json` and open `.evidence/acceptance/index/triage.json` only when a check fails. The index lists dependencies and Bruno commands, not an implementation order. Remove the retired `delivery.bruno` setting, review local changes and run `evidence export` once to migrate older collections. Autosync refuses to replace old trees without complete output digests.
+A full export publishes the self-contained OpenAPI contract, offline Scalar reference, `AcceptancePlan` v1, Bruno collection and capability cards. `--openapi` includes the release, story reports and Scalar reference. `--tests` includes the plan, Bruno and implementation cards without publishing OpenAPI or Scalar. Start at `.evidence/INDEX.md` and see [workspace migration](./workspace-layout#migrate-an-existing-workspace) for file ownership checks and older workspaces.
 
 The export creates `AGENTS.md` if needed and syncs `CLAUDE.md` only when it already exists. `--verify` compares only the managed sections in these files; it still checks all of `.evidence/INDEX.md` with `--no-agents-md`.
 
@@ -134,7 +155,7 @@ Acceptance uses HTTP requests only and does not require Playwright browsers.
 
 Before the first request the CLI [checks the complete inputs](../how-to/ci-gates). `--allow-drift` only relaxes response checks. With `export --tests` and an absent or empty release directory, the report records `manifest` validation. A partial release fails validation.
 
-JSON reports include `input.version` (1), `current`, an optional `baseline`, `executedSide` and `selectionDigest`. Each side identifies the model, configuration and expanded suite by SHA-256 digest. The `published` mode also includes a contract digest. Older reports without `input` have no recorded identity. A successful empty selection ran zero flows.
+JSON reports include `input.version` (1), `current`, an optional `baseline`, `executedSide` and `selectionDigest`. Each side identifies the model, configuration and acceptance plan by SHA-256 digest. The `published` mode also includes a contract digest. Older reports without `input` have no recorded identity. A successful empty selection ran zero flows.
 
 ```sh
 TEST_URL=http://127.0.0.1:8080
@@ -175,4 +196,4 @@ The published npm CLI uses the bundled `oasdiff` on supported platforms. For a s
 
 - Compares two workspace directories or two OpenAPI JSON files.
 - `--format json|markdown`: Output format (default `markdown`).
-- A workspace resolves to its published `openapi.json` entry when present, otherwise to its model. Keep split units beside the entry so oasdiff can resolve relative references.
+- A workspace resolves to its published `openapi.json` when present, otherwise to its model. Re-export older split baselines from their saved model in a separate workspace before comparison.

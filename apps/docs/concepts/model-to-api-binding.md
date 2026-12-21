@@ -45,7 +45,7 @@ Evidence 的做法很朴素：**把统一语言直接写进可校验的领域模
 3. **超媒体（HAL）代替硬编码状态跳转**：成功的接口表示统一采用 `application/hal+json`，通过 `_links`（如 `ev:request-payment`、`ev:request-delivery`）告诉调用方当前角色在当前状态下**接下来能做什么**，把业务流程顺序写进响应契约本身。
 4. **字段来源物理决定请求体边界**：在模型里声明为 CEL 派生（`derived`）、服务端时标（`service-time`）或服务端生成编号（`service-id`）的属性，在投影 `POST` Schema 时会被物理剔除并标记 `additionalProperties: false`，同时在响应体标记 `readOnly: true`，并自动派生出 HTTP `422`（`input.forbiddenField`）与 `409`（如未复核锁账拦截）负向用例。
 
-如果你想进一步查看投影算法如何在包内部实现（聚合根寻址、`buildProjection` 流水线与单点 `$ref` 拆解），可以继续阅读 [模块三：OpenAPI 3.1 与超媒体投影](/architecture/api-projection)。
+如果你想进一步查看投影算法如何在包内部实现（聚合根寻址、`buildProjection` 流水线与文档内 `$ref`），可以继续阅读 [模块三：OpenAPI 3.1 与超媒体投影](/architecture/api-projection)。
 
 ## 3. 关键分水岭：推断型与计算型分离
 
@@ -66,7 +66,8 @@ Evidence 的做法很朴素：**把统一语言直接写进可校验的领域模
 - `.evidence/model/`：业务与架构共识的单一真相源；
 - `.evidence/stories/`：人类可读的离线故事报告；
 - `.evidence/delivery/release/`：零私有扩展的 OpenAPI 3.1 入口与 `topology.json`；
-- `.evidence/acceptance/`：独立于后端实现的黑盒 HTTP 验收套件与切片索引。
+- `.evidence/acceptance/`：AcceptancePlan v1 与已映射 Bruno 集合。
+- `.evidence/delivery/implementation/` 与 `.evidence/delivery/docs/`：能力卡与离线 Scalar 文档。
 
 业务规则调整时，Pull Request 里看到的不再是“我顺便改了一下接口字段，文档待会再补”，而是模型规则、OpenAPI diff（`evidence diff`）和验收用例的同步变动；如果有人改了模型却忘了重新导出，CI 里的 `evidence export --verify` 会直接在合并前拦下来。
 

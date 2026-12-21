@@ -20,11 +20,11 @@ covers:
 
 Use `@evidence/acceptance-compiler` to compile a validated model in memory. The root entry is browser-safe: it does not touch files, start processes, or run HTTP tests. Nx tags it `layer:projection` and `surface:browser-safe` (with `platform:node` because it depends on the browser-safe `evidence-api/delivery` entry of a Node-tagged package).
 
-- `projectAcceptanceTests(model, routes?)` compiles authored flows, rule counterexamples, and derived negative checks. The projection carries retry-independent flow prefixes, navigation and capture bindings, and transition and breach network coverage.
+- `compileAcceptancePlan` produces a tool-neutral plan from the validated model and effective delivery policy. It includes complete steps, bound flow prefixes, navigation, assertions and coverage. `validateAcceptancePlan` checks the versioned wire contract and bindings.
 - `negativeDefensesOf` and `routeNegativeCasesOf` power route-level checks in the desktop; `byNegativeStatus` and `groupRouteNegativeCases` summarize them for display.
 - `acceptanceTiers` and `negativeDerivationRules` define the canonical tier and rule order. `expandPath` and `domainSeedResourceId` keep compilation and execution aligned.
 
-Use [`evidence-acceptance`](/en/libraries/evidence-acceptance) to serialize a projection or run the suite. `src/purity.spec.ts` bundles this package with Vite's browser condition and rejects Node built-ins.
+Use [`evidence-acceptance`](/en/libraries/evidence-acceptance) for HTTP execution and Bruno assets. `src/purity.spec.ts` checks the compiler’s browser bundle for Node built-ins.
 
 ```sh
 pnpm nx run-many -t lint,typecheck,test -p evidence-acceptance-compiler

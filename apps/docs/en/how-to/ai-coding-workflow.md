@@ -23,111 +23,45 @@ The root cause is rarely model intelligence. It comes from flooding the context 
 
 **Trace a change through acceptance.** See how [adding Yunqiao](../guide/examples#payment-channel) reuses the receipt checks across three payment paths. When adding a read story, preserve existing readers, specify denied actors and run the API stage gate on the saved model. Then [inspect a purchase in engineering view](./ci-gates#http-acceptance) to see the local service return `201` and `422`. The API gate checks the contract. HTTP acceptance sends requests and verifies the responses.
 
-## 1. Treating `.evidence/` as an Agent-First Workspace
+## 1. Find the capability and read one card
 
-Running `evidence export` generates `.evidence/INDEX.md` and maintains a managed `<!-- EVIDENCE:START --> ... <!-- EVIDENCE:END -->` block in the root `AGENTS.md` (and in `CLAUDE.md` when present). You can opt out of root file synchronization with `--no-agents-md` or by setting `delivery.agentsMd: false` in `.evidence/config.json`.
+Run `evidence export` and begin at `.evidence/INDEX.md`. Keep the managed `AGENTS.md` block when sharing the project with a coding agent. Use the self-contained `.evidence/delivery/release/openapi.json` for code generation and `.evidence/delivery/docs/index.html` for offline Scalar browsing. Keep its sibling assets together. Read `interaction-map.json` for role entry points and HAL transitions and `topology.json` for service boundaries and async seams.
 
-Configure your coding agent to follow this just-in-time lookup map instead of scanning the directory upfront:
+The `ImplementationManifest` v2 at `.evidence/delivery/implementation/manifest.json` lists cards in `data.slices`. Find the entry by slice key or `operations[].operationId`, method and path. The manifest also indexes stories, fields and rules. Resolve `file` from the implementation directory and source locations from the model directory. Use `protocol.json` for shared request, error and HAL conventions, `domain-resources.json` for seed and lookup requirements, and `triage.json` to interpret failures.
 
-| Need                                               | Read First (paths from project root)                                                                      | Avoid Preloading                               |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Global API entry, async seams, or variation points | `.evidence/delivery/release/openapi.json` or `release/topology.json`                                      | Unrelated `paths/*.json` and full schema trees |
-| Contract, rules, and tests for one endpoint        | `.evidence/acceptance/index/manifest.json` → one `index/slices/<sliceKey>.json` → its `refs`              | All slice cards in `index/slices/` at once     |
-| Scope incremental model changes ($C \cup D$)       | Compare `slices[].digest` and follow reverse `dependsOn` edges; run `evidence diff` for API compatibility | Running the entire Bruno suite on every edit   |
-| Diagnose a failing HTTP assertion                  | `.evidence/acceptance/index/triage.json`                                                                  | Guessing status or error codes                 |
-| Inspect original rules or story steps              | `.evidence/model/` and `.evidence/stories/`                                                               | `.evidence/cache/`                             |
-
-Enforce three workspace boundaries:
-
-1. **Never preload `.evidence/` recursively**: Do not scan `.evidence/` at task start, and avoid loading the full `.evidence/acceptance/evidence-acceptance.json` manifest or `.evidence/cache/`.
-2. **Never hand-edit exported artifacts**: `.evidence/delivery/` and `.evidence/acceptance/` are protected by `.evidence/acceptance/evidence-output-digests.json`. Edit `.evidence/model/` and re-run `evidence export` (or keep `evidence export --watch` running while iterating on the model). Autosync refuses to overwrite externally modified acceptance artifacts.
-3. **Treat contracts and live HTTP results as authoritative**: When prose notes diverge from `release/openapi.json`, `index/slices/*.json`, or an actual `evidence test` run, follow the contract and the test failure.
-
-## 2. Splitting Context: Deliver by Topology and Slice Dependencies
-
-Break backend implementation into ordered, independently verifiable tasks rather than asking an agent to implement an entire domain at once.
-
-1. **Read service boundaries in `release/topology.json`**: The topology separates `pre_contract` negotiation (such as inquiries and quotations), `contract` fulfillment ledgers, and cross-context `asyncSeams` and `variationPoints`. Pre-contract and contract boundaries communicate in one direction; signing an order should not reach back and mutate channel drafts.
-2. **Follow `slices[]` dependency order in `index/manifest.json`**: In `examples/commodity-rfp`, 19 routes map to 10 endpoint slices. Start with root slices where `dependsOn: []` (such as `openRfpInquiry` or `signContractCommodityOrder`), then hand off downstream slices (`proposeProposalQuotation`, `requestRequestPayment`, `requestRequestInvoice`) once their predecessors pass.
-3. **Scope incremental changes to $C \cup D$**: After a model update and re-export, compare `slices[].digest` to identify modified slices ($C$), walk reverse `dependsOn` edges to find impacted downstream slices ($D$), and feed only $C \cup D$ back to the coding agent. Use `evidence diff` to inspect contract compatibility.
-
-## 3. The Per-Slice Loop: Minimal Feedforward + Computable Feedback
-
-For each slice, run a tight loop: feed one slice card, implement, run black-box verification, and pass raw failures back to the agent.
-
-### Feedforward: One Slice Card Is Enough
-
-In a freshly exported `commodity-rfp` workspace, open `.evidence/acceptance/index/slices/signContractCommodityOrder.json` and follow its `refs` for the context needed to implement `POST /commodity-orders`.
-
-- **Operation and schemas**. `refs.post.operation` points to `openapi.json#/paths/~1commodity-orders/post` and `refs.get.operation` locates the corresponding GET. The document includes HAL links, error schemas, and story examples.
-- **Source Rules**: `refs.rules` (such as `.evidence/model/rules/rule--order-total.json`) defining how `total_amount_minor` is computed.
-- **Server-Owned Fields**: `runtime.forbiddenFields` explicitly lists `id` (`service-id`), `signed_at` (`service-time`), and `total_amount_minor` (`derived`)—none of these may be accepted from callers.
-- **Hypermedia Links**: `navigation.outgoingLinks` specifies expected `_links` (`self`, `curies`, `ev:request-delivery`, `ev:request-invoice`, `ev:proposal`, `ev:request-payment`).
-- **Request Pipeline Order**: `contract.pipelineOrder` in `index/manifest.json` fixes the six-step evaluation sequence:
-
-```text
-1. route_match        → 404 (route.missing)
-2. role_auth          → 401 / 403 (role.forbidden)
-3. forbidden_fields   → 422 (input.forbiddenField / INVALID_INPUT)
-4. schema_validation  → 422 (input.invalid / INVALID_INPUT)
-5. parent_and_state   → 404 / 409 (resource.missing / state.conflict)
-6. rules_and_capabilities → 409 / 422 / 502 / 503 (guard / invariant / derivation / capability.*)
-```
-
-Step 2 (role authorization) must run before Step 4 (body schema validation). Otherwise an unauthorized caller submitting an incomplete payload receives `422` instead of `403`, and the slice's negative check fails immediately.
-
-### Feedback: Fast Slice Checks to Full Protocol Gates
-
-Run verification from fastest to broadest, pasting raw failure output back into the coding session:
-
-1. **Slice Bruno Commands**: Each slice card includes `bruno.prefixCommand` (runs the prerequisite chain plus this endpoint) and `bruno.inPlaceDerived[].command` (checks `auth.forbidden_role`, `auth.unauthenticated`, `input.missing_required`, and `input.forbidden_field`).
-   - To target another local port, insert `--env-var host=http://127.0.0.1:<port>` inside the generated command's parentheses.
-   - When a check fails, inspect `.evidence/acceptance/index/triage.json` to map symptoms to six standard causes (`pre-request-missing-target`, `auth-after-validation`, `forbidden-field-accepted`, `cross-flow-state-conflict`, `unsafe-get-cache`, `zero-requests-executed`).
-2. **Chain Debugging in the Desktop Engineering Lens (Optional)**: Press `Shift+D`, then expand the target step’s **Engineering Contract X-Ray** to check roles, exposure and field origins. Click **Debug this step** to open the drawer. Choose the built-in stub or a test backend (with optional `stubMap` and session reset). In **Forward**, click **Run up to here** (`Cmd/Ctrl+Enter`) to replay prerequisites and inspect responses, schema drift and captured variables. Use **Negative Cases** to rerun defensive checks, or **View central contract** to return to the same story step.
-3. **Full Protocol Verification (`evidence test`)**: Bruno handles rapid single-slice feedback, while multi-request and concurrency checks run exclusively in the native Playwright runner (`nativeOnlyChecks` in `index/manifest.json`):
-   - `idempotency.replay` and `idempotency.conflict`
-   - `cache.conditional_get` (`ETag` and `If-None-Match` `304`)
-   - `concurrency.singleton_race`
-   - Plus Prism validation of status codes, `application/hal+json` media types, headers, and response schemas.
-
-Provide local test credentials via `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` or `--auth-profiles /path/to/local.json` (never commit secrets or pass them as command literals):
+From the exported `commodity-rfp` workspace root, locate the signing card by operation ID and read the two signing cases with `jq`:
 
 ```sh
-export EVIDENCE_ACCEPTANCE_AUTH_PROFILES='{"primary":{"<role-id>":{"actor":"buyer-1"}},"foreign":{"<role-id>":{"actor":"buyer-2"}}}'
-
-# Verify main flows and a specific rule before running the full suite
-evidence test --workspace "$MODEL_DIR" --target http://127.0.0.1:8080 --tier smoke --tier happy
-evidence test --workspace "$MODEL_DIR" --target http://127.0.0.1:8080 --rule input.forbidden_field
-evidence test --workspace "$MODEL_DIR" --target http://127.0.0.1:8080 --verbose
+implementation=.evidence/delivery/implementation
+card=$(jq -er '.data.slices[] | select(any(.operations[]; .operationId == "signContractCommodityOrder")) | .file' "$implementation/manifest.json")
+jq '.data.cases[] | select(.flowId == "direct-order" or .flowId == "order-from-quotation")' "$implementation/$card"
 ```
 
-Use `--scope <contextId>` with `--stub-map ./stubs.json` when verifying one service context in isolation. For CI integration and `oasdiff` compatibility gates, see [CI Contract & Acceptance Gates](./ci-gates).
+The card contains both direct signing (`POST /commodity-orders`) and quoted signing (`POST /inquiries/{inquiryId}/quotation/commodity-orders`). In `data.operations`, check `activatedByStories` for which authored stories activate each operation and `contract.fields` and `contract.forbiddenFields` for caller versus server ownership. Use the operation’s `pointer` to find the exact operation in `openapi.json`. A story activation or an allowed role in the card describes the model. A client offers an action when the current representation advertises its HAL relation and handles authorization and state errors from the server.
 
-## 4. Common AI Coding Failure Modes Caught by This Workflow
+## 2. Implement distinct instances and preserve prerequisites
 
-| Symptom                                                            | Root Cause                                                             | Fix in the Evidence Workspace                                                                            |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Divergent constraints across similar entry paths**               | Prose specs leave room for drift between quoted and direct signing     | Point the agent at each slice card's `refs.post.operation` and `runtime.forbiddenFields`                 |
-| **Code and self-written unit tests both pass, but protocol fails** | Same session authored both implementation and test assertions          | Keep `.evidence/acceptance/` read-only; treat `evidence test` and `export --verify` as the gate          |
-| **Handler accepts client-supplied totals or timestamps**           | Prompt instructions ("don't trust client totals") are ignored          | Run `--rule input.forbidden_field`; anything other than `422 input.forbiddenField` blocks merge          |
-| **Constraints dropped late in a long session**                     | Entire `openapi.json` and all slice cards dumped at startup            | Start fresh sessions per slice using `.evidence/INDEX.md`, then regress prior slices via `evidence test` |
-| **Flows pass alone but fail with `409 state.conflict` together**   | Test ledger state leaked across flows sharing seeds or singleton slots | Reset the test ledger and reload `domainSeeds` before each independent flow                              |
+Match `data.cases` by both `flowId` and `occurrenceId`. Direct signing has no quotation prerequisite. Submit SKU, quantity 3 and unit price 1,500 minor units. For quoted signing, follow the quotation’s `ev:sign-commodity-order` link and submit `{"sku":"cotton-01","quantity":12,"unit_price_minor":1250}`. On both paths the service computes `total_amount_minor`, returns `201` with `Location` and exposes the result in the corresponding detail GET. Match the exact supporting read and assertions to the selected case. The expected totals are 4,500 and 15,000 minor units respectively.
 
-## 5. Minimal Workspace Instructions for Coding Agents
+Check authorization before request body validation. The forbidden-field counterexample submits `total_amount_minor` and expects `422` with problem type `https://evidence.local/problems/input.forbiddenField`. Check the field pointer when the case requires it and keep a pointer-free `403` as an operation-level error. For an asynchronous example, use the lab testing commission card and plan to find the follow-up read after `202` and its modeled completion criteria. Poll that read within the declared bounds.
 
-Once `evidence export` runs, the managed block in root `AGENTS.md` (and existing `CLAUDE.md`) already tells coding agents how to navigate `.evidence/INDEX.md`.
+Use `data.batches` and `dependsOn` to see prerequisites. For incremental work, compare `data.slices[].semanticDigest` and walk reverse `dependsOn` edges in both manifests. `verificationDigest` tracks verification inputs and `bindingDigest` tracks Bruno bindings. Use `evidence diff` separately for API compatibility. For saved model queries without a published card, use [`evidence context`](../reference/cli#context) or the [MCP implementation context tool](../reference/mcp-tools). Changing the audience changes which fields are shown and preserves the selection and its `verificationDigest`.
 
-Outside that managed block, add only the service-specific commands your repository needs:
+## 3. Hand off Bruno checks and run formal acceptance
 
-```markdown
-## Local Service & Verification
+Share the complete `.evidence/acceptance/` collection and its generated `README.md` with a backend implementer. Keep the folder layout and `environments/test.bru` intact. From the project root, copy the matching command from `bindings.bruno.prefixCommands`, keyed by the JSON-encoded pair `[flowId, occurrenceId]`. Follow `bindings.bruno.negatives` and `bruno-tool-binding.json` to locate a negative case and its ordered requests. Test credentials come from your local test deployment. The generated README maps role references and `primary` or `foreign` slots to variable names. Add one `--env-var "<name>=$LOCAL_TEST_CREDENTIAL"` per required variable, with a distinct credential for the foreign slot.
 
-- Tech stack: TypeScript + Fastify + PostgreSQL (implement internals freely; do not alter `.evidence/`).
-- Start test server: `pnpm dev:server` (listens on `http://127.0.0.1:8080`).
-- Reset test ledger between independent flows: `POST /__test/reset` or `pnpm db:reset:test`.
-- Before finishing a slice, run its `bruno.prefixCommand` and `bruno.inPlaceDerived` checks from `.evidence/acceptance/index/slices/<sliceKey>.json`.
-- Before opening a PR, run `evidence test --target http://127.0.0.1:8080 --verbose` with `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` loaded.
+For a standalone run, set `BRUNO_FLOW_DIR` to the generated tier/flow folder listed in the README and mapping. From the exported workspace root, run:
+
+```sh
+cd .evidence/acceptance
+BRUNO_TEST_HOST=http://127.0.0.1:8080
+npx --yes @usebruno/cli@4.3.0 run "$BRUNO_FLOW_DIR" --env test --sandbox safe --bail --noproxy --env-var "host=$BRUNO_TEST_HOST"
 ```
+
+Reset the test ledger and reload seeds before each independent flow, including retries and derived flows. Match a failed request to its occurrence, obligation IDs and negative-case source in `bruno-tool-binding.json`, then check the matching symptom in `.evidence/delivery/implementation/triage.json`. Bruno maps runnable sequences and declares uncovered obligations. Use native `evidence test` for formal acceptance, including idempotency, true concurrency, bounded polling, and full response-schema validation. Bruno commands and offline inspection provide evidence only for the checks they actually execute.
+
+From the Evidence source checkout, the [procurement walkthrough](../guide/ai-coding-walkthrough) shows how to start the Node fixture, load test profiles and run the forbidden-field check. Run `pnpm example:commodity-rfp:accept` or `pnpm example:commodity-rfp:accept-python` for the full example replay. On your own deployment, use `evidence test --target "$TEST_URL"` with local auth profiles. Run `evidence export --verify` separately to check the saved publication without sending HTTP requests.
 
 ## Boundaries and Tradeoffs
 
@@ -141,4 +75,4 @@ For an end-to-end local rehearsal, follow the [example workflows](/en/guide/exam
 
 - [Macro Determinism, Micro Flexibility: The AI-Era Backend Control Plane](/en/concepts/ai-coding-paradigm) — How humans, Evidence, and coding agents divide responsibility.
 - [The Three Independent Gates](/en/concepts/three-gates) — How static checks, story replay, and runtime HTTP acceptance complement each other.
-- [End-to-End Walkthrough: Delivering a Verifiable Backend](/en/guide/ai-coding-walkthrough) — Watch `examples/commodity-rfp` catch an override bug and pass all 93 flows.
+- [End-to-End Walkthrough: Delivering a Verifiable Backend](/en/guide/ai-coding-walkthrough) — Follow the procurement override rejection and full example replay.

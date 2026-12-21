@@ -1,6 +1,6 @@
 ---
 title: 端到端实录：用 Evidence + AI Coding 交付可验证后端
-description: 通过同一商品询价与订单签约场景的真实踩坑复盘与修复过程，演示如何用切片索引与黑盒 HTTP 验收驱动编码助手跑绿完整后端。
+description: 从同一张能力卡读出直接签约和报价后签约的区别，再用总价覆盖反例和正式 HTTP 验收核对实现。
 docType: guide
 nxProjects:
   - cli
@@ -17,11 +17,11 @@ covers:
 
 `POST /commodity-orders` 返回了 `201 Created`，响应体里赫然写着 `"total_amount_minor": 1`。刚才还全绿通过的单元测试一行都没报错，因为测试代码和控制器一样，都是同一个编码助手读完需求文档后顺手写出来的——测试里压根没试过在请求体里伪造一个总价字段。
 
-把下面两套推进方式放在同一个业务需求上对比一次，就能看清问题出在哪里。实验标的选用仓内现成的 `examples/commodity-rfp`（商品询价与订单签约）：包含 2 个业务上下文（`商品询价磋商` 4 条路由 + `商品销售订单` 15 条路由，共 19 条路由）、10 张端点切片卡、72 条 Bruno 用例与 93 条原生 HTTP 验收流（共 368 步）。
+用 `examples/commodity-rfp` 对照两种实现方式，从已发布的能力卡逐步追踪到实际 HTTP 结果。
 
 核心业务规则只有两条签约入口：
 
-- 经询价报价签约（`order-from-quotation`）：12 件 × 1,250 分，服务端必须算出 `15,000` 分； 商品、数量和单价都由服务端从协商链带出，经报价签约的请求体为 `{}`。
+- 经询价报价签约（`order-from-quotation`）：沿报价详情的签约链接提交 `{"sku":"cotton-01","quantity":12,"unit_price_minor":1250}`。服务端应算出 12 件 × 1,250 分 = `15,000` 分。
 - 直接签约（`direct-order`）：3 件 × 1,500 分，服务端必须算出 `4,500` 分；
 - 无论哪条入口，客户端如果在请求体里偷填 `total_amount_minor`，都必须当场返回 HTTP `422`（`input.forbiddenField`）。
 
@@ -29,7 +29,7 @@ covers:
 
 如果把上面那段业务需求写成一份 800 字 Markdown 说明，直接交给编码助手从零实现并附带测试，通常会连着踩进三个坑：
 
-1. **双入口校验写岔了**：助手先写了 `POST /inquiries/{inquiryId}/quotation/commodity-orders`，把单价从报价单继承并算出了总额；半小时后在同一对话里写直接签约 `POST /commodity-orders` 时，却把 `total_amount_minor` 设成了可选入参——“如果客户端传了就直接用，没传再算”。
+1. **双入口校验写岔了**：助手先写了 `POST /inquiries/{inquiryId}/quotation/commodity-orders`，按提交的数量和单价算出了总额；半小时后在同一对话里写直接签约 `POST /commodity-orders` 时，却把 `total_amount_minor` 设成了可选入参——“如果客户端传了就直接用，没传再算”。
 2. **提示词防线失效**：哪怕需求文档里专门加粗了“**绝不要信任客户端提交的 `total_amount_minor`**”，助手依然顺手把字段留在了请求 DTO 里，只是在文档注释里写了一句“调用方应忽略此字段”。结果外部一发带 `total_amount_minor: 1` 的 `POST` 请求，接口返回 `201` 落库。
 3. **单测全部假绿**：助手接着写了 15 个单元测试，测试数据全部按正常入参构造，自我验证全绿。人类看 Diff 时看到“15 passed”，很容易在疲劳中直接合入。
 
@@ -37,30 +37,23 @@ covers:
 
 现在把工作区换成 `examples/commodity-rfp` 导出的 `.evidence/` 目录，重新走一遍交付过程。
 
-### 第一步：先核对基线与导航入口
-
-先确认仓库基线一致，不盲目扫描整个目录：
+### 第一步：核对发布产物
 
 ```sh
 pnpm nx build cli
-pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
-pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation
+pnpm evidence check --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --verify
+pnpm evidence context 'direct-order#sign' --flow direct-order --workspace examples/commodity-rfp --audience frontend
+pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --workspace examples/commodity-rfp --audience testing
 ```
 
-确认输出 `PASSED: static model checks (not HTTP acceptance)` 与 `Deliverables synchronized` 后，只让编码助手读取 `.evidence/INDEX.md` 和 `.evidence/acceptance/index/manifest.json`，明确当前要交付的是 10 张切片，以及 `contract.pipelineOrder` 规定的 6 步校验顺序（`route_match` → `role_auth` → `forbidden_fields` → `schema_validation` → `parent_and_state` → `rules_and_capabilities`）。
+从 `.evidence/INDEX.md` 导航，打开 `.evidence/delivery/docs/index.html` 离线浏览接口。若使用旧工作区，请先按[迁移说明](../reference/workspace-layout#迁移已有工作区)重建发布产物。
 
-### 第二步：按 `dependsOn` 拓扑逐片下发
+### 第二步：查阅两条签约用例
 
-不把 19 条路由一次塞给助手，而是按 `index/manifest.json` 的依赖拓扑分批推进：
+在 `.evidence/delivery/implementation/manifest.json` 中查找 `signContractCommodityOrder`，按该项的 `file` 打开能力卡。用 `data.cases` 比较 `direct-order#sign` 和 `order-from-quotation#sign`。每个用例绑定自己的计算、前置链路和详情读取。直接签约无需报价；报价后签约从报价提供的动作出发，返回新订单的 `Location`。命令和共用协议见[单卡工作流](../how-to/ai-coding-workflow)。
 
-1. **先做根切片**：`openRfpInquiry`（`dependsOn: []`）和 `signContractCommodityOrder`（`dependsOn: []`）。
-2. **再接上游依赖切片**：`proposeProposalQuotation`（依赖 `openRfpInquiry`）→ `sign-from-proposal.quotationContractCommodityOrder`（依赖 `proposeProposalQuotation`）。
-3. **最后接履约后端切片**：`requestRequestPayment` → `confirmConfirmationPayment` → `requestRequestDelivery` → `confirmConfirmationDelivery` → `requestRequestInvoice` → `confirmConfirmationInvoice`。
-
-`order-from-quotation#sign` 属于合约前的采购磋商切片，由询价方（`role.inquirer`）从报价详情的 `ev:sign-commodity-order` 发起。签约返回 `Location: /commodity-orders/{contractId}`；读取订单、直接签约和后续履约仍由合约切片负责，使用采购方、供货方或该步骤指定的回调角色。
-
-启动零依赖参考服务，并加载本地测试主体环境变量（供严格归属权校验使用）：
+在源码仓库启动参考服务并加载本地测试凭据：
 
 ```sh
 # 终端 1：启动参考服务（默认监听 8080）
@@ -70,46 +63,26 @@ pnpm example:commodity-rfp:server
 export EVIDENCE_ACCEPTANCE_AUTH_PROFILES="$(node --input-type=module -e 'import { fixtureProfiles } from "./examples/commodity-rfp/reference-server/server.mjs"; console.log(JSON.stringify(fixtureProfiles()))')"
 ```
 
-### 第三步：真实还原一次红灯拦截与自我纠正
+### 第三步：复现总价覆盖拒收
 
-假设编码助手在实现 `signContractCommodityOrder`（`POST /commodity-orders`）时犯了前面一模一样的毛病：在请求体校验里忽略了多余的 `total_amount_minor`，或者先跑了字段校验后跑角色鉴权。
-
-此时跑一下主流程与单条派生拒收规则（或直接运行切片卡里的 `bruno.inPlaceDerived` 命令）：
+对测试服务执行禁填字段检查。切换场景前重置测试账本。
 
 ```sh
-pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --tier smoke --tier happy
-pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field
+pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field --verbose
 ```
 
-如果服务端放行了客户端传入的 `total_amount_minor`，黑盒跑分当场返回红灯：期待状态码 `422`、错误码 `input.forbiddenField`，实际却收到了 `201`。把这条原始失败报告和 `.evidence/acceptance/index/triage.json` 交给助手，无需人类写一句业务解释，助手就能按 `triage.json` 中的 `forbidden-field-accepted` 条目以及切片卡的 `runtime.forbiddenFields`（`id`、`signed_at`、`total_amount_minor`）自行排查并补上拦截逻辑：
+提交 `total_amount_minor` 必须返回 `422` 和问题类型 `https://evidence.local/problems/input.forbiddenField`。如果服务端返回 `201`，把失败调用、操作的 `contract.forbiddenFields` 和 `.evidence/delivery/implementation/triage.json` 中的 `forbidden-field-accepted` 交给实现人员。共用的 `protocol.json` 说明先检查角色，再校验字段。可按 [Bruno 交接说明](../how-to/ai-coding-workflow) 回放已映射的前置链和反例。
 
-```text
-Step 2 (role_auth)        → 未登录返回 401，越权角色返回 403
-Step 3 (forbidden_fields) → 请求体出现 runtime.forbiddenFields 立即返回 422 (input.forbiddenField / INVALID_INPUT)
-Step 4 (schema_validation) → 校验 caller 字段类型与必填项
-```
+桌面端按 `Shift+D` 打开工程视角，选中对应故事步骤并打开链式联调。使用测试后端回放前置，再选中反例查看响应。
 
-如果习惯在界面上单步联调，也可以在桌面端打开 `examples/commodity-rfp`，按 `Shift+D` 切入**工程视角**，将右上角环境胶囊切到**真实后端**并填入 `http://127.0.0.1:8080`，选中订单节点点击 **▶ 运行至此**；随后切到「负向用例」页签，原地复测对应防守用例并查看原始 HTTP 回执。
-
-### 第四步：全量协议跑绿与防漂移复核
-
-单个切片修好后，执行完整回归套件，一次性验证包括 `auth.unauthenticated`、`auth.foreign_instance`、`idempotency.replay`、`idempotency.conflict`、`cache.conditional_get`、`concurrency.singleton_race` 与能力故障注入在内的全量考卷：
+### 第四步：回放完整计划并核验产物
 
 ```sh
 pnpm example:commodity-rfp:accept
-```
-
-终端输出：
-
-```text
-PASS: commodity-rfp reference server verified (93 flows, 368 steps, 0 drift issues)
-```
-
-同时执行一次产物核对，确保整个过程中没有手改导出目录：
-
-```sh
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
+
+第一条命令用临时端口上的参考服务运行当前验收计划，并打印实际流程数、步骤数与漂移数。第二条只核验导出文件。运行 `pnpm example:commodity-rfp:accept-python` 可以用 Python 实现回放同一计划。
 
 ## 3. 两种方式实测对比
 
@@ -123,7 +96,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 ## 边界与代价
 
-不要把这套流程套在没有状态约束和跨方权责的简单项目上。例如静态配置后台、单人内部脚本或纯透传代理网关，先建履约模型和故事时间线只会拉长前期准备时间。此外，使用黑盒验收也意味着你的测试服务需要提供干净可重置的测试账本（以及测试用主体凭证或可信网关头），才能在 93 条相互独立的流之间避免状态污染。
+每条独立流程开始前重置测试账本和种子，并使用测试主体凭据，避免上一条流程的状态影响当前结果。
 
 一旦系统需要同时管住业务一致性、服务端计算底线和多人/AI 长期迭代，先导出不可篡改的契约和黑盒考卷，远比在 PR 里靠人眼盯防几百行生成代码更省心。
 

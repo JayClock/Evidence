@@ -1,6 +1,6 @@
 # L4 · 门诊诊疗、处方外配与医保结算
 
-[案例目录](../README.md) · [外配旅程](.evidence/stories/journeys.md#journey-insured-pickup) · [分场景故事](.evidence/stories/story.md) · [OpenAPI 3.1](.evidence/delivery/release/openapi.json) · [Bruno 规则反例](.evidence/acceptance/20-rule-counterexamples/)
+[案例目录](../README.md) · [外配旅程](.evidence/stories/journeys.md#journey-insured-pickup) · [分场景故事](.evidence/stories/story.md) · [OpenAPI 3.1](.evidence/delivery/release/openapi.json) · [Bruno 交接说明](.evidence/acceptance/README.md)
 
 医院已经审过处方，药店为什么还要复核？医保已经结算，患者为什么还要付 40 元？从药店发药回执 `USED-04` 倒查，可以找到两家机构分别签署的审核意见、医保核定的 80 元和患者实付的 40 元。**外配回执证明处方已经流转，医保回执证明费用如何分担，只有发药回执证明药店已经交付。**
 
@@ -37,7 +37,7 @@
 
 ## 验证边界
 
-[17 个规则反例](.evidence/acceptance/20-rule-counterexamples/)检查拒绝状态及 `failedRuleRef`。其中 15 个前置条件冲突预期 HTTP 409，两个金额不合格的请求预期 HTTP 422。
+[验收计划](.evidence/acceptance/evidence-acceptance.json)中的 17 个规则反例检查拒绝状态及 `failedRuleRef`。其中 15 个前置条件冲突预期 HTTP 409，两个金额不合格的请求预期 HTTP 422。
 
 | 阶段                | 应被拒绝的尝试                                                                                                   |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------- |

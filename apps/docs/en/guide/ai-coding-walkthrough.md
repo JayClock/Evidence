@@ -1,6 +1,6 @@
 ---
 title: 'End-to-End Walkthrough: Delivering a Verifiable Backend with Evidence + AI Coding'
-description: Compare prose-driven AI coding against an Evidence workspace on commodity-rfp—catching a silent total override bug and passing all 93 black-box HTTP flows.
+description: Trace direct and quoted signing from one capability card through a modeled total override rejection and formal HTTP acceptance.
 docType: guide
 nxProjects:
   - cli
@@ -17,11 +17,11 @@ covers:
 
 `POST /commodity-orders` returned `201 Created` with `"total_amount_minor": 1` in the response body. Every unit test in the pull request was green—because the same coding session wrote both the controller and the tests from prose, and never tried smuggling a forged total in the request payload.
 
-Walking through the `examples/commodity-rfp` workspace (commodity inquiry and order signing: 2 contexts with 19 routes, 10 endpoint slice cards, 72 Bruno cases, and 93 native acceptance flows totaling 368 steps) makes the difference concrete.
+Use `examples/commodity-rfp` to trace the two signing paths from the published capability card to the HTTP results.
 
 The core business rules cover two signing entry points:
 
-- **Order from quotation (`order-from-quotation`)**: 12 units × 1,250 minor units = `15,000` computed server-side; The server inherits SKU, quantity and unit price; the quoted signing body is `{}`.
+- **Order from quotation (`order-from-quotation`)**: Follow the signing link on the quotation and submit `{"sku":"cotton-01","quantity":12,"unit_price_minor":1250}`. The server computes 12 × 1,250 = `15,000` minor units.
 - **Direct order (`direct-order`)**: 3 units × 1,500 minor units = `4,500` computed server-side;
 - On either entry point, sending `total_amount_minor` in the request body must fail immediately with HTTP `422` (`input.forbiddenField`).
 
@@ -37,30 +37,23 @@ Handing an 800-word Markdown spec of these requirements to a coding assistant ty
 
 Now run the same delivery against the `.evidence/` workspace exported from `examples/commodity-rfp`.
 
-### Step 1: Verify the Baseline and Index Entry
-
-Verify the model baseline without scanning `.evidence/` recursively:
+### Step 1: Verify the Publication
 
 ```sh
 pnpm nx build cli
-pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
-pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation
+pnpm evidence check --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --verify
+pnpm evidence context 'direct-order#sign' --flow direct-order --workspace examples/commodity-rfp --audience frontend
+pnpm evidence context 'order-from-quotation#sign' --flow order-from-quotation --workspace examples/commodity-rfp --audience testing
 ```
 
-Once `PASSED: static model checks (not HTTP acceptance)` and `Deliverables synchronized` print, point the coding agent at `.evidence/INDEX.md` and `.evidence/acceptance/index/manifest.json` so it sees the 10 slices and the 6-step `contract.pipelineOrder` (`route_match` → `role_auth` → `forbidden_fields` → `schema_validation` → `parent_and_state` → `rules_and_capabilities`).
+Open `.evidence/INDEX.md` and browse `.evidence/delivery/docs/index.html` offline. If you are migrating an older checkout, [rebuild the publication](../reference/workspace-layout#migrate-an-existing-workspace) before checking it.
 
-### Step 2: Deliver Slices in `dependsOn` Order
+### Step 2: Read the Two Signing Cases
 
-Instead of feeding all 19 routes at once, dispatch slices following `index/manifest.json`:
+Look up `signContractCommodityOrder` in `.evidence/delivery/implementation/manifest.json` and follow the slice entry’s `file`. Use `data.cases` in that card to compare `direct-order#sign` and `order-from-quotation#sign`. Each case binds its own calculation, prerequisite chain and detail read. Direct signing has no quotation dependency. Quoted signing starts at the quotation’s advertised action and returns a `Location` for the newly signed order. See the [one-card workflow](../how-to/ai-coding-workflow) for the command and shared protocol.
 
-1. **Root slices first**: `openRfpInquiry` (`dependsOn: []`) and `signContractCommodityOrder` (`dependsOn: []`).
-2. **Dependent entry slices next**: `proposeProposalQuotation` (`dependsOn: ["openRfpInquiry"]`) → `sign-from-proposal.quotationContractCommodityOrder` (`dependsOn: ["proposeProposalQuotation"]`).
-3. **Downstream fulfillment slices**: `requestRequestPayment` → `confirmConfirmationPayment` → `requestRequestDelivery` → `confirmConfirmationDelivery` → `requestRequestInvoice` → `confirmConfirmationInvoice`.
-
-`order-from-quotation#sign` belongs to the pre-contract sourcing slice. The inquirer (`role.inquirer`) follows `ev:sign-commodity-order` from the quotation detail. Signing returns `Location: /commodity-orders/{contractId}`. Reading the order, signing directly, and fulfilling the order still belong to the contract slice and use the buyer, supplier, or the step's designated callback role.
-
-Start the zero-dependency reference server and load the local auth profiles required by strict ownership checks:
+Start the reference server and load its local test profiles from the source checkout:
 
 ```sh
 # Terminal 1: start the reference server (default port 8080)
@@ -70,54 +63,34 @@ pnpm example:commodity-rfp:server
 export EVIDENCE_ACCEPTANCE_AUTH_PROFILES="$(node --input-type=module -e 'import { fixtureProfiles } from "./examples/commodity-rfp/reference-server/server.mjs"; console.log(JSON.stringify(fixtureProfiles()))')"
 ```
 
-### Step 3: Catching and Fixing an Override Failure
+### Step 3: Reproduce the Override Rejection
 
-Suppose the assistant makes the same mistake on `signContractCommodityOrder` (`POST /commodity-orders`), ignoring unexpected `total_amount_minor` keys or validating body schema before checking caller roles.
-
-Run the main flows plus the `input.forbidden_field` rule (or run `bruno.inPlaceDerived` straight from the slice card):
+Run the forbidden-field check against the test server. Reset the test ledger before changing scenarios.
 
 ```sh
-pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --tier smoke --tier happy
-pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field
+pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field --verbose
 ```
 
-When the handler accepts `total_amount_minor`, `evidence test` fails immediately: expected HTTP `422` with `input.forbiddenField`, received `201`. Passing that raw failure together with `.evidence/acceptance/index/triage.json` (`forbidden-field-accepted`) and the slice card's `runtime.forbiddenFields` (`id`, `signed_at`, `total_amount_minor`) gives the agent everything needed to fix the handler pipeline:
+The attempt to supply `total_amount_minor` must return `422` and problem type `https://evidence.local/problems/input.forbiddenField`. If the service returns `201`, give the implementer the failing occurrence, the operation’s `contract.forbiddenFields`, and the `forbidden-field-accepted` entry in `.evidence/delivery/implementation/triage.json`. The shared `protocol.json` describes checking roles before validating fields. The [Bruno handoff](../how-to/ai-coding-workflow) shows how to replay a mapped request prefix and follow its negative case.
 
-```text
-Step 2 (role_auth)        → 401 when unauthenticated, 403 for unauthorized roles
-Step 3 (forbidden_fields) → 422 (input.forbiddenField / INVALID_INPUT) on any runtime.forbiddenFields key
-Step 4 (schema_validation) → validate remaining caller fields
-```
+In the desktop Engineering Lens (`Shift+D`), select the matching story step and open its chain debugger. Use the test backend and run the prerequisites, then select the negative case to inspect the response.
 
-For visual step-by-step debugging, open `examples/commodity-rfp` in the desktop app, press `Shift+D` to enter the **Engineering Lens**, switch the environment pill in the right-hand **Chain Step Drawer** to your running backend (`http://127.0.0.1:8080`), select an entity and click **Run up to here**, then switch to the **Negative Cases** tab to re-run individual defensive checks in place.
-
-### Step 4: Full Protocol Regression and Sync Verification
-
-Once individual slices pass, run the complete black-box suite—covering `auth.unauthenticated`, `auth.foreign_instance`, `idempotency.replay`, `idempotency.conflict`, `cache.conditional_get`, `concurrency.singleton_race`, and capability errors:
+### Step 4: Replay the Full Plan and Verify Export Integrity
 
 ```sh
 pnpm example:commodity-rfp:accept
-```
-
-Observed output:
-
-```text
-PASS: commodity-rfp reference server verified (93 flows, 368 steps, 0 drift issues)
-```
-
-Verify exported artifacts stayed untouched throughout coding:
-
-```sh
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
+
+The first command runs the current plan against the reference service on an ephemeral port and prints the observed flow, step and drift counts. The second checks the exported files without invoking the service. Use `pnpm example:commodity-rfp:accept-python` to replay the same plan against the Python implementation.
 
 ## 3. Side-by-Side Comparison
 
 | Dimension                    | Prose Spec + Self-Authored Tests                          | Evidence Slices + Black-Box HTTP Suite                                                             |
 | ---------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | **Where humans review**      | Skimming hundreds of generated implementation lines       | Confirming rules & stories upfront; forwarding raw HTTP failures if needed                         |
-| **Cross-entry consistency**  | Depends on prompt memory across long sessions             | Each entry path has its own slice card and derived negative checks                                 |
-| **Derived field protection** | Prompt warnings routinely leak into DTOs                  | `input.forbidden_field` and `runtime.forbiddenFields` probe every write endpoint                   |
+| **Cross-entry consistency**  | Depends on prompt memory across long sessions             | Both entry paths have distinct cases and derived negative checks in one card                       |
+| **Derived field protection** | Prompt warnings routinely leak into DTOs                  | `input.forbidden_field` and `contract.forbiddenFields` probe every write endpoint                  |
 | **Protocol & race checks**   | Idempotency, conditional GET, and races are often skipped | `evidence test` covers `idempotency.*`, `cache.conditional_get`, and `concurrency.singleton_race`  |
 | **Switching backend stacks** | Rewriting the service requires rewriting unit tests       | Keep `.evidence/` unchanged and run the exact same `evidence test` suite against Go, Java, or Rust |
 

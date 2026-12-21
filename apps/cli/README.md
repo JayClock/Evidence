@@ -40,10 +40,31 @@ current project before retrying. The desktop includes a matching CLI, so you
 can open the same directory there and continue editing. Wait for delivery to
 sync before closing the window and verifying again.
 
+## Read the publication
+
+Run `evidence export` and start at `.evidence/INDEX.md`. Give code generators
+`.evidence/delivery/release/openapi.json`. Open `.evidence/delivery/docs/index.html`
+with its Scalar assets for offline browsing. Find a capability in
+`.evidence/delivery/implementation/manifest.json` and open its card and shared
+protocol or triage file as needed.
+
+```sh
+evidence context "$OPERATION_ID" --audience frontend
+evidence export --verify
+```
+
+Set `OPERATION_ID` to the operation ID from OpenAPI before running the command. It queries the saved
+model and also accepts `full`, `backend` and `testing`. For offline readers,
+`.evidence/acceptance/evidence-acceptance.json` stores `AcceptancePlan` v1 with
+complete steps under `data.flows` and policy under `data.execution`. The generated
+`.evidence/acceptance/README.md` explains how to run mapped cases with the official
+Bruno CLI. See [workspace migration](https://jayclock.github.io/Evidence/en/reference/workspace-layout#migrate-an-existing-workspace)
+for upgrading existing releases and preserving local edits.
+
 ## Check acceptance inputs
 
 `evidence test --target http://127.0.0.1:8080 --json` validates the saved model,
-settings, complete suite and published contract before sending a request.
+settings, AcceptancePlan v1 and the published OpenAPI contract before sending a request.
 Review stale files and run `evidence export` explicitly. If inputs change during
 preparation, wait for delivery to finish and start a new run. `--allow-drift`
 only affects the service response. Inspect `input.executedSide` and

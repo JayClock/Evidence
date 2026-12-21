@@ -34,13 +34,14 @@ my-business-project/
 │   │   ├── domain-stories/*.json       # 领域聚合的建档、读写和删除步骤
 │   │   └── journeys/*.json             # 旅程起点、前置替换与角色绑定
 │   ├── delivery/
-│   │   └── release/                    # 唯一的 OpenAPI 契约、交互地图和拓扑
-│   │       └── delivery-status.json    # 模型摘要、诊断与待确认假设
+│   │   ├── release/                    # openapi.json、topology.json、interaction-map.json、delivery-status.json
+│   │   ├── docs/                       # index.html 与本地 Scalar 资源
+│   │   └── implementation/              # manifest.json、slices/、protocol.json、domain-resources.json、triage.json
 │   ├── acceptance/
-│   │   ├── evidence-acceptance.json    # 编译后的 HTTP 黑盒验收清单（Git 必提交）
-│   │   ├── evidence-output-digests.json # 完整产物字节摘要，用于保护外部修改
-│   │   ├── bruno.json / *.bru          # Bruno 调试集合
-│   │   └── index/                      # Bruno 契约索引
+│   │   ├── evidence-acceptance.json     # AcceptancePlan v1
+│   │   ├── evidence-output-digests.json # 受管验收产物摘要
+│   │   ├── bruno-tool-binding.json      # 流程、调用实例和义务映射
+│   │   └── bruno.json / *.bru           # Bruno 集合和生成的 README.md
 │   ├── stories/                        # 生成的 story.md 与 journeys.md
 │   ├── derived/                        # compile / lineage 生成的快照与溯源图
 │   ├── reports/                        # test --write-reports 写出的测试报告
@@ -50,6 +51,12 @@ my-business-project/
     ├── evidence-acceptance.yml         # 受管部署后 HTTP 黑盒验收工作流
     └── evidence-contract-fuzz.yml      # 受管 OpenAPI 契约模糊测试工作流
 ```
+
+## 迁移已有工作区
+
+升级前备份当前模型、发布版本与本地编辑过的文件。若 `.evidence/config.json` 还含有退役的 `delivery.bruno` 或 `delivery.hypermediaFormat`，先移除这些字段。关闭桌面工作区或停止监听，执行完整的 `evidence export`，再运行 `evidence export --verify`。若文件归属检查阻止导出，先审阅冲突文件，将其移到受管目录之外的备份位置再重试，保留用户改动。若发布基线仍采用拆分 OpenAPI，先在独立工作区用该版本保存的模型重建基线，再运行 `evidence diff`。
+
+将读者改为直接读取自包含的 `release/openapi.json`、`.evidence/acceptance/evidence-acceptance.json` 中的 `AcceptancePlan` v1（`data.flows[].steps` 和 `data.execution`），以及 `.evidence/delivery/implementation/` 下的 `ImplementationManifest` v2。从 `.evidence/INDEX.md` 查阅当前入口。导出范围见 [CLI 参考](./cli#export)，选卡与 Bruno 交接见 [AI 编码工作流](../how-to/ai-coding-workflow)。
 
 ## 共享设置
 
@@ -72,24 +79,24 @@ my-business-project/
 
 `timeoutMs` 必须为 500–120000 的整数，`concurrency` 必须为 1–32 的整数。`allowPending` 仅作用于 `dod` 门禁。成功响应使用固定媒体类型 `application/hal+json`，操作方法和输入 Schema 由 OpenAPI 3.1 声明。
 
-在「交付中心」查看每个接口对应的故事和当前活跃节点的能力缺口。发布使用单点 `openapi.json` 入口，相对引用 `paths/` 和 `components/` 文件；`topology.json` 记录业务上下文连接、异步缝隙与变化点。`interaction-map.json` 列出角色、入口关系、状态迁移和错误分类。`stories/journeys.md` 将旅程步骤链接到对应的发布操作。
+发布目录中的 `openapi.json` 是自包含文档，所有引用均指向文件内部。`topology.json` 记录业务上下文、异步缝隙与变化点，`interaction-map.json` 列出角色、入口关系、状态迁移和错误分类。`stories/journeys.md` 的每个步骤链接到对应操作。保留同目录资源，打开 `.evidence/delivery/docs/index.html` 即可用 Scalar 离线浏览发布契约。
 
 CLI 显式参数优先于共享设置。配置中的未知字段会导致校验失败；未指定的字段采用内置默认值，不从发布产物推断。`evidence init --no-github` 会写入工作流关闭设置。
 
 将 `delivery.agentsMd` 设为 `false` 可关闭 CLI 对根目录 Agent 文件中 Evidence 区块的同步和校验；仍会生成工作区索引。
 
-关闭 GitHub Actions 工作流会停止该类文件的同步与校验；GitHub 会继续识别已提交的工作流。桌面端及 `evidence export --watch` 在已保存模型通过校验后刷新发布契约和全部验收产物。模型校验阻断或验收目录存在外部修改时保留上一版契约与验收套件。待确认假设只记入 `release/delivery-status.json`，不会截断编译；CI 可用 `--strict` 检查。升级后可清理 `.evidence/delivery/` 根部旧版生成文件，保留 `release/`。
+关闭 GitHub Actions 工作流会停止该类文件的同步与校验；GitHub 会继续识别已提交的工作流。桌面端及 `evidence export --watch` 在已保存模型通过校验后刷新发布契约和全部验收产物。模型校验阻断或验收目录存在外部修改时保留上一版契约与验收套件。待确认假设只记入 `release/delivery-status.json`，不会截断编译；CI 可用 `--strict` 检查。
 
 ## Git 提交与忽略边界
 
-| 路径                                                   | 职责与提交建议                                                                              |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `.evidence/config.json`                                | 桌面端、CLI 与 CI 共同读取的交付和验收设置，随模型提交。                                    |
-| `.evidence/model/`                                     | 业务真相源，每次模型修改后随 PR 一并提交与评审。                                            |
-| `.evidence/delivery/release/`、`.evidence/acceptance/` | 供后端实现、CI 核对与 `oasdiff` 基线对比的正式交付物；提交前用 `export --verify` 核对一致。 |
-| `.github/workflows/evidence-*.yml`                     | `export` 托管的 CI 工作流，置于业务仓库根目录（跳过可传 `--no-github`）。                   |
-| `.evidence/stories/`                                   | `export` 生成 `story.md` 与 `journeys.md`。随发布契约提交，使用 `export --verify` 校验。    |
-| `.evidence/cache/`、`.evidence/reports/`               | 运行时本地会话与单次测试报告，建议保留在 `.gitignore` 中。                                  |
+| 路径                                           | 职责与提交建议                                                                           |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `.evidence/config.json`                        | 桌面端、CLI 与 CI 共同读取的交付和验收设置，随模型提交。                                 |
+| `.evidence/model/`                             | 业务真相源，每次模型修改后随 PR 一并提交与评审。                                         |
+| `.evidence/delivery/`、`.evidence/acceptance/` | 发布契约、离线参考、实现切片与验收产物。提交前用 `export --verify` 核验。                |
+| `.github/workflows/evidence-*.yml`             | `export` 托管的 CI 工作流，置于业务仓库根目录（跳过可传 `--no-github`）。                |
+| `.evidence/stories/`                           | `export` 生成 `story.md` 与 `journeys.md`。随发布契约提交，使用 `export --verify` 校验。 |
+| `.evidence/cache/`、`.evidence/reports/`       | 运行时本地会话与单次测试报告，建议保留在 `.gitignore` 中。                               |
 
 ## 持久化与冲突检测
 
