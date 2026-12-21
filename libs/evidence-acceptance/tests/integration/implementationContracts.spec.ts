@@ -199,7 +199,6 @@ it('registers the production projector and validator boundary', () => {
   expect(registeredExtensions.map(({ id, kind }) => `${kind}:${id}`)).toEqual([
     'projector:implementation-slices',
     'projector:bruno',
-    'projector:bruno.plan',
     'validator:implementation-assets',
     'validator:acceptance.playwright',
   ]);

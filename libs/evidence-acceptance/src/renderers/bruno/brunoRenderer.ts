@@ -63,8 +63,56 @@ export function brunoCommand(
   return `(cd ${indexPaths.acceptanceDir} && npx @usebruno/cli run ${args.join(' ')}${recursive ? ' -r' : ''} --env ${brunoEnvironment}${bail ? ' --bail' : ''})`;
 }
 
-export function brunoCredentialVar(step: SuiteStep) {
-  return `auth_${step.actorSlot ?? 'primary'}_${digestBytes(step.actingRoleRef).slice(-16)}`;
+type BrunoIdentity = {
+  roleRef: string;
+  actorSlot: NonNullable<SuiteStep['actorSlot']>;
+  variable?: string;
+};
+
+export type BrunoCredential = BrunoIdentity & { variable: string };
+
+function brunoIdentityOf(
+  step: SuiteStep,
+  { auth, acceptance }: SuiteProjection['execution'],
+): BrunoIdentity | undefined {
+  if (
+    step.omitAuth ||
+    step.route.requiresAuth === false ||
+    auth.scheme === 'none'
+  )
+    return undefined;
+  const roleRef = step.actingRoleRef;
+  const actorSlot = step.actorSlot ?? 'primary';
+  if (
+    auth.scheme === 'header' &&
+    acceptance.ownership.mode === 'off' &&
+    !step.actorSlot
+  )
+    return { roleRef, actorSlot };
+  return {
+    roleRef,
+    actorSlot,
+    variable: `auth_${actorSlot}_${digestBytes(roleRef).slice(-16)}`,
+  };
+}
+
+export function brunoCredentialPlaceholders(
+  layout: readonly BrunoFlowLayout[],
+  execution: SuiteProjection['execution'],
+): BrunoCredential[] {
+  const credentials = new Map<string, BrunoCredential>();
+  for (const { flow } of layout) {
+    for (const step of flow.steps) {
+      const identity = brunoIdentityOf(step, execution);
+      if (identity?.variable && !credentials.has(identity.variable)) {
+        const { variable, roleRef, actorSlot } = identity;
+        credentials.set(variable, { variable, roleRef, actorSlot });
+      }
+    }
+  }
+  return [...credentials.values()].sort((left, right) =>
+    left.variable.localeCompare(right.variable),
+  );
 }
 
 export const brunoStages = {
@@ -127,6 +175,18 @@ export interface BrunoFlowLayout {
   requestPaths: string[];
 }
 
+export function brunoFlowFolder(
+  tier: AcceptanceTier,
+  id: string,
+  index: number,
+): string {
+  const name =
+    tier === 'derived_negative'
+      ? encodeURIComponent(id)
+      : `flow-${ordinal(index)}`;
+  return `${brunoStages[tier].folder}/${name}`;
+}
+
 export function layoutBrunoFlows(
   flows: readonly SuiteFlow[],
 ): BrunoFlowLayout[] {
@@ -135,11 +195,7 @@ export function layoutBrunoFlows(
     const { tier, id, steps } = flow;
     const index = counts.get(tier) ?? 0;
     counts.set(tier, index + 1);
-    const name =
-      tier === 'derived_negative'
-        ? encodeURIComponent(id)
-        : `flow-${ordinal(index)}`;
-    const folder = `${brunoStages[tier].folder}/${name}`;
+    const folder = brunoFlowFolder(tier, id, index);
     return {
       flow,
       folder,
@@ -351,8 +407,11 @@ export function renderBruno(
       // Bruno's declarative variable evaluator lacks res.getHeader. Read the
       // wire value in the response script so If-Match retains the quotes.
       const after: string[] = [];
-      if (flow.steps[stepIndex + 1]?.conditionalGet)
-        after.push('bru.setVar("conditional_etag", res.getHeader("etag"));');
+      const capturesConditionalEtag =
+        flow.steps[stepIndex + 1]?.conditionalGet === true;
+      const conditionalEtag = `conditional_etag_${flowIndex + 1}_${stepIndex + (capturesConditionalEtag ? 1 : 0)}`;
+      if (capturesConditionalEtag)
+        after.push(`bru.setVar("${conditionalEtag}", res.getHeader("etag"));`);
       if (
         (step.stepKind === 'domain_write' ||
           step.stepKind === 'aggregate_read') &&
@@ -362,11 +421,13 @@ export function renderBruno(
         versions.set(step.ref, version);
         after.push(`bru.setVar("${version}", res.getHeader("etag"));`);
       }
+      const previousEtag = step.ifMatchFrom
+        ? (versions.get(step.ifMatchFrom) ??
+          unsupported(step.ref, 'missing upstream ETag'))
+        : undefined;
       const match = step.staleIfMatch
         ? '"stale"'
-        : step.ifMatchFrom
-          ? `{{${versions.get(step.ifMatchFrom) ?? unsupported(step.ref, 'missing upstream ETag')}}}`
-          : undefined;
+        : previousEtag && `{{${previousEtag}}}`;
       const linkCaptures = outgoing.get(step.ref);
       if (linkCaptures) {
         captures.push(pair(addressOf.get(step.ref)!, 'req.getUrl()'));
@@ -382,20 +443,12 @@ export function renderBruno(
       const isGet = step.route.method === 'GET';
       const hasBody = !isGet && step.route.method !== 'DELETE';
       const identityHeaders = [];
-      if (
-        !step.omitAuth &&
-        step.route.requiresAuth !== false &&
-        auth.scheme !== 'none'
-      ) {
-        const role = inline(step.actingRoleRef, 'acting role', step.ref);
-        const variable = brunoCredentialVar(step);
-        const credential =
-          auth.scheme === 'header' &&
-          acceptance.ownership.mode === 'off' &&
-          !step.actorSlot
-            ? 'primary'
-            : `{{${variable}}}`;
-        if (credential !== 'primary') credentials.add(variable);
+      const identity = brunoIdentityOf(step, projection.execution);
+      if (identity && auth.scheme !== 'none') {
+        const { roleRef, variable } = identity;
+        const role = inline(roleRef, 'acting role', step.ref);
+        const credential = variable ? `{{${variable}}}` : 'primary';
+        if (variable) credentials.add(variable);
         if (auth.scheme === 'header')
           identityHeaders.push(
             pair(auth.roleHeader, role),
@@ -477,7 +530,7 @@ export function renderBruno(
           pair('Content-Type', 'application/json'),
           ...(match ? [pair('If-Match', match)] : []),
           ...(step.conditionalGet
-            ? [pair('If-None-Match', '{{conditional_etag}}')]
+            ? [pair('If-None-Match', `{{${conditionalEtag}}}`)]
             : []),
           ...(step.route.idempotencyHeader
             ? [pair(step.route.idempotencyHeader.name, '{{$randomUUID}}')]
@@ -501,6 +554,11 @@ export function renderBruno(
           },
           options.cacheByPath?.get(step.route.path),
           projection.execution.curieHrefTemplate,
+          {
+            previousEtag,
+            initialEtag: capturesConditionalEtag,
+            conditionalEtag: step.conditionalGet ? conditionalEtag : undefined,
+          },
         ),
         settings,
       });

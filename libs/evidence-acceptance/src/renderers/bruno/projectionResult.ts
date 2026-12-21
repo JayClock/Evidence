@@ -9,6 +9,8 @@ import {
   acceptanceObligationPrefix,
   acceptancePlanDigest,
   implementationOccurrenceKey,
+  implementationNegativeSource,
+  type AcceptanceTier,
   type AcceptanceObligation,
   type AcceptancePlan,
 } from '@evidence/acceptance-compiler';
@@ -17,6 +19,12 @@ import {
   brunoCommonFiles,
 } from './brunoToolBindingSchema.js';
 import { brunoToolBindingSchema } from './packedBrunoBindings.js';
+import { brunoInitialRequestRef } from './brunoProjection.js';
+import {
+  brunoFlowFolder,
+  brunoRequestPath,
+  brunoStages,
+} from './brunoRenderer.js';
 
 /** Bruno assets and their existing occurrence-to-request and expression-coverage map. */
 export const projectionResultSchema = z.strictObject({
@@ -51,7 +59,9 @@ export function brunoObligationCoverage(
         ({ requires }) =>
           !available ||
           requires.includes('response.poll') ||
-          requires.includes('response.schema'),
+          requires.includes('response.schema') ||
+          requires.includes('response.location') ||
+          requires.includes('response.identity'),
       )
       .map(suffix)
       .sort(),
@@ -101,16 +111,53 @@ export function readProjectionResult(
   );
   if (binding.data.flows.length !== plan.data.flows.length)
     throw new Error('BRUNO_BINDING_OCCURRENCE: flow inventory differs');
+  const tiers = new Map<AcceptanceTier, number>();
   for (const [
     flowIndex,
-    { entry, flowId, steps },
+    { entry, flowId, steps, tier },
   ] of binding.data.flows.entries()) {
     const expected = plan.data.flows[flowIndex]!;
-    if (flowId !== expected.id || steps.length !== expected.steps.length)
+    const runnable = !expected.steps.some(
+      ({ idempotencyMode, raceCount }) => idempotencyMode || raceCount,
+    );
+    if (
+      flowId !== expected.id ||
+      tier !== expected.tier ||
+      steps.length !== expected.steps.length ||
+      (entry.status === 'available') !== runnable
+    )
       throw new Error(`BRUNO_BINDING_OCCURRENCE: ${flowId}`);
+    const tierIndex = tiers.get(tier) ?? 0;
+    const folder = brunoFlowFolder(tier, flowId, tierIndex);
+    const paths: string[] = [];
     for (const [index, step] of steps.entries()) {
-      const { occurrenceId } = expected.steps[index]!;
-      if (step.occurrenceId !== occurrenceId)
+      const { occurrenceId, conditionalGet, provenance, route } =
+        expected.steps[index]!;
+      if (runnable) {
+        if (conditionalGet)
+          paths.push(
+            brunoRequestPath(
+              folder,
+              paths.length,
+              brunoInitialRequestRef(occurrenceId),
+            ),
+          );
+        paths.push(brunoRequestPath(folder, paths.length, occurrenceId));
+      }
+      if (
+        step.occurrenceId !== occurrenceId ||
+        step.routeId !== route.id ||
+        step.operationId !== route.operationId ||
+        step.method !== route.method ||
+        step.path !== route.path ||
+        step.requestCount !== (runnable ? paths.length : undefined) ||
+        !equalJsonData(
+          step.negativeOf ?? null,
+          provenance.purpose === 'negative'
+            ? (implementationNegativeSource(expected) ?? null)
+            : null,
+        )
+      )
         throw new Error(
           `BRUNO_BINDING_OCCURRENCE: ${flowId}/${step.occurrenceId}`,
         );
@@ -128,9 +175,23 @@ export function readProjectionResult(
         throw new Error(`BRUNO_BINDING_OBLIGATION: ${flowId}/${occurrenceId}`);
     }
     if (entry.status !== 'available') continue;
-    for (const file of entry.configFiles) required.add(file);
-    for (const file of entry.requestFiles)
-      required.add(`${entry.folder}/${file}`);
+    tiers.set(tier, tierIndex + 1);
+    const configFiles = [
+      ...brunoCommonFiles,
+      `${brunoStages[tier].folder}/folder.bru`,
+      `${folder}/folder.bru`,
+    ];
+    if (
+      entry.folder !== folder ||
+      !equalJsonData(entry.configFiles, configFiles) ||
+      !equalJsonData(
+        entry.requestFiles,
+        paths.map((file) => file.slice(folder.length + 1)),
+      )
+    )
+      throw new Error(`BRUNO_BINDING_OCCURRENCE: ${flowId}`);
+    for (const file of configFiles) required.add(file);
+    for (const file of paths) required.add(file);
   }
   for (const file of required)
     if (!Object.hasOwn(files, file) || !files[file]?.length)

@@ -301,6 +301,21 @@ it('round-trips the real FM check, evaluation, semantic query, API and Bruno res
       source: { ...plan.source, policyDigest: digestOf('another policy') },
     }),
   ).toThrow('PROJECTION_RESULT_SOURCE');
+  const swappedRequests = structuredClone(projected);
+  const runnable = swappedRequests.data.binding.data.flows.find(
+    ({ entry }) =>
+      entry.status === 'available' && entry.requestFiles.length > 1,
+  );
+  if (runnable?.entry.status !== 'available')
+    throw new Error('Expected an ordered Bruno prefix');
+  [runnable.entry.requestFiles[0], runnable.entry.requestFiles[1]] = [
+    runnable.entry.requestFiles[1]!,
+    runnable.entry.requestFiles[0]!,
+  ];
+  expect(() => readProjectionResult(swappedRequests, plan)).toThrow(
+    'BRUNO_BINDING_OCCURRENCE',
+  );
+
   const missingAsset = structuredClone(projected);
   delete missingAsset.data.files['bruno.json'];
   expect(() => readProjectionResult(missingAsset, plan)).toThrow(

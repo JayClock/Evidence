@@ -1,6 +1,11 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { createServer, request, type IncomingMessage } from 'node:http';
+import {
+  createServer,
+  request,
+  type IncomingMessage,
+  type OutgoingHttpHeaders,
+} from 'node:http';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { buffer } from 'node:stream/consumers';
@@ -77,7 +82,10 @@ export async function observeCommodityReferenceServer(
     call: ObservedRequest,
     status: number,
     body: Buffer,
-  ) => { status: number; body: Buffer } | null | undefined,
+  ) =>
+    | { status: number; body: Buffer; headers?: OutgoingHttpHeaders }
+    | null
+    | undefined,
 ) {
   const backend = await startCommodityReferenceServer();
   const calls: ObservedRequest[] = [];
@@ -107,6 +115,7 @@ export async function observeCommodityReferenceServer(
       if (changed) {
         delete headers['transfer-encoding'];
         headers['content-length'] = String(changed.body.length);
+        Object.assign(headers, changed.headers);
       }
       outgoing.writeHead(changed?.status ?? status, headers);
       outgoing.end(changed?.body ?? body);

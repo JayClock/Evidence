@@ -205,7 +205,7 @@
       },
       "id": "bruno.collection",
       "implementation": {
-        "id": "bruno.plan",
+        "id": "bruno",
         "version": "1"
       },
       "inputs": [
@@ -219,7 +219,7 @@
         }
       ],
       "output": {
-        "kind": "BrunoPlan",
+        "kind": "ProjectionResult",
         "version": "1"
       },
       "phase": "export",
@@ -245,8 +245,23 @@
       "scope": "tests"
     },
     {
-      "availability": "planned",
+      "availability": "current",
       "cutover": "P4",
+      "extension": {
+        "authorized": true,
+        "capabilities": [
+          "bruno.occurrence-binding"
+        ],
+        "dependencies": [],
+        "input": {
+          "kind": "AcceptancePlan",
+          "version": "1"
+        },
+        "kind": "projector",
+        "outputPaths": [
+          "acceptance"
+        ]
+      },
       "id": "bruno.handoff",
       "implementation": {
         "id": "bruno",
@@ -268,24 +283,16 @@
       },
       "phase": "export",
       "requires": [
-        "acceptance.plan"
+        "bruno.collection"
       ],
       "resources": [
         {
-          "path": ".evidence/acceptance/bruno.json",
+          "path": ".evidence/acceptance/README.md",
           "when": "always"
         },
         {
-          "path": ".evidence/acceptance/collection.bru",
+          "path": ".evidence/acceptance/bruno-tool-binding.json",
           "when": "always"
-        },
-        {
-          "path": ".evidence/acceptance/environments/test.bru",
-          "when": "always"
-        },
-        {
-          "path": ".evidence/acceptance/<tier>/<flow>/*.bru",
-          "when": "from-input"
         }
       ],
       "scope": "tests"
@@ -434,7 +441,7 @@
           "version": "1"
         },
         {
-          "kind": "BrunoPlan",
+          "kind": "ProjectionResult",
           "version": "1"
         },
         {
@@ -449,7 +456,7 @@
       "phase": "export",
       "requires": [
         "acceptance.indexed-suite",
-        "bruno.collection",
+        "bruno.handoff",
         "implementation.legacy-index"
       ],
       "resources": [

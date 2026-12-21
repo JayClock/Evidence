@@ -38,6 +38,7 @@ function workspaceIndex(
       ...(tests
         ? [
             `- Acceptance suite: \`${indexPaths.acceptanceDir}/evidence-acceptance.json\``,
+            `- Bruno setup and assertion coverage: \`${indexPaths.acceptanceDir}/README.md\``,
             `- Implementation notes and Bruno commands: \`${indexPaths.manifestFile}\``,
             `- Troubleshooting: \`${indexPaths.triageFile}\``,
           ]
@@ -61,7 +62,7 @@ ${documentation ? `| Browse the published API offline | \`${documentationDir}/in
 | End-to-end journeys, handoffs and operation IDs | \`${storiesDir}/journeys.md\` → \`${storiesDir}/story.md\` | Unrelated stories and acceptance flows |
 | Endpoint contract, rules and Bruno commands | \`${indexPaths.manifestFile}\` → one \`index/slices/<sliceKey>.json\` → its \`refs\` | All slice cards at once |
 | Scope incremental API changes (C ∪ D) | Compare \`slices[].digest\` and follow reverse \`dependsOn\` edges; use \`evidence diff\` for API compatibility | Full Bruno on every edit |
-| Diagnose a failing Bruno check | \`${indexPaths.triageFile}\` | Guessing protocol error codes |
+| Run Bruno or trace a failed assertion | \`${indexPaths.acceptanceDir}/README.md\` → \`${indexPaths.triageFile}\` | Guessing protocol error codes |
 | Inspect model rules or domain stories | \`${modelDir}/\` and \`${storiesDir}/\` (published story reports) | \`${cacheDir}/\` |
 
 Acceptance exports include the native suite, Bruno collection, contract index and output digests.

@@ -103,6 +103,43 @@ it('exports an exact problem type assertion for a forbidden field', () => {
   });
 });
 
+it('rejects a correctly coded problem response with a wrong body status or absent detail', () => {
+  const projection = projectAcceptanceTests(createAcceptanceModel());
+  const layout = layoutBrunoFlows(projection.flows);
+  const requestPath = layout
+    .find(({ flow }) => flow.derivation?.rule === 'input.forbidden_field')!
+    .requestPaths.at(-1)!;
+  const files = renderBruno(projection);
+  const problem = {
+    status: 422,
+    type: 'https://evidence.local/problems/input.forbiddenField',
+    title: 'Forbidden field',
+    code: 'input.forbiddenField',
+    detail: 'The server computes this field',
+    instance: '/orders',
+  };
+  for (const [change, failed] of [
+    [{}, []],
+    [{ status: 409 }, ['Problem body status']],
+    [{ detail: undefined }, ['Problem body detail']],
+  ] as const) {
+    const failures: string[] = [];
+    runBrunoTests(files, files[requestPath]!, {
+      expect,
+      test(name: string, run: () => void) {
+        if (!name.startsWith('Problem body ')) return;
+        try {
+          run();
+        } catch {
+          failures.push(name);
+        }
+      },
+      res: { body: { ...problem, ...change } },
+    });
+    expect(failures).toEqual(failed);
+  }
+});
+
 it('renders a deterministic native collection with ordered requests, tags and isolated captures', () => {
   const projection = projectAcceptanceTests(
     createAcceptanceModel(),
@@ -543,6 +580,7 @@ it('renders deep equality, literal strings, 202 Location and exact decimal value
       )!
     ]!,
   );
+  assert(request.body?.json);
   expect(JSON.parse(request.body.json)).toEqual(step.inputs);
   expect(request).toMatchObject({
     assertions: expect.arrayContaining([
@@ -581,10 +619,78 @@ it('renders deep equality, literal strings, 202 Location and exact decimal value
   expect(verified.sort()).toEqual(custom.map(([name]) => name).sort());
   expect(registered.slice(0, 3)).toEqual([
     'Response media type',
-    '202 requires a non-empty Location header',
+    '202 requires a valid Location header',
     'Generated ID matches Location and self',
   ]);
 });
+
+it.each([
+  ['../orders/./created?part=../x', '/orders/created?part=../x', true, true],
+  ['/.%2E/orders/%2e/created', './created', true, true],
+  ['http://LOCALHOST:8080/orders/created', '/orders/created', true, true],
+  [
+    'HTTPS://EXAMPLE.TEST:00443/orders/created',
+    'https://example.test/orders/created',
+    true,
+    true,
+  ],
+  ["//LOCALHOST:08080/orders/created?x='a'", './created?x=%27a%27', true, true],
+  [
+    'http://localhost:70000/orders/created',
+    'http://localhost:70000/orders/created',
+    false,
+    false,
+  ],
+  ['/orders/created', 'http://localhost:70000/orders/created', true, false],
+  ['http://localhost:no/orders/created', './created', false, false],
+  [
+    'http://256.0.0.1/orders/created',
+    'http://256.0.0.1/orders/created',
+    false,
+    false,
+  ],
+  ['http://user@localhost:8080/orders/created', './created', false, false],
+  ['/orders/created#', './created', false, false],
+  ['http://other.test:8080/orders/created', './created', true, false],
+  ['../orders/created?view=one', './created?view=two', true, false],
+  ['../orders/other', './other', true, false],
+] as const)(
+  'validates Location %s and compares it with self %s',
+  (location, self, validLocation, matchingIdentity) => {
+    const projection = projectAcceptanceTests(createAcceptanceModel());
+    const step = projection.flows
+      .flatMap(({ steps }) => steps)
+      .find(
+        ({ generatedId, singletonLocation }) =>
+          generatedId && !singletonLocation,
+      )!;
+    const files = renderBruno(projection);
+    const request = Object.values(files).find((file) =>
+      file.includes(`name: ${step.ref}\n`),
+    )!;
+    const checks = new Map<string, () => void>();
+    runBrunoTests(files, request, {
+      expect,
+      test(name: string, run: () => void) {
+        checks.set(name, run);
+      },
+      req: { getUrl: () => 'http://localhost:8080/orders/submit' },
+      res: {
+        body: { id: 'created', _links: { self: { href: self } } },
+        getHeader: () => location,
+      },
+    });
+    for (const [name, passes] of [
+      [`${step.status} requires a valid Location header`, validLocation],
+      ['Generated ID matches Location and self', matchingIdentity],
+    ] as const) {
+      const check = checks.get(name);
+      assert(check);
+      if (passes) expect(check).not.toThrow();
+      else expect(check).toThrow();
+    }
+  },
+);
 
 it.each([
   'column-subscription',

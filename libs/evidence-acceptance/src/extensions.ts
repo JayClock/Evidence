@@ -2,6 +2,8 @@ import {
   acceptancePlanDigest,
   createExtensionRegistry,
   readCompiledAcceptancePlan,
+  consumeAcceptancePlan,
+  AcceptancePlanError,
   requireDefaultProduct,
   validateAcceptancePlan,
   type AcceptancePlan,
@@ -20,8 +22,10 @@ import {
   validateImplementationArtifacts,
   type ImplementationArtifactReader,
 } from './implementationArtifacts.js';
+import { equalJsonData } from '@evidence/schema';
+import { brunoProjectionOf } from './renderers/bruno/brunoProjection.js';
+import { layoutBrunoFlows } from './renderers/bruno/brunoRenderer.js';
 import {
-  brunoPlanProjector,
   brunoProjector,
   type BrunoDelivery,
   type BrunoPlanOutput,
@@ -40,11 +44,7 @@ interface AcceptanceExtensions {
 }
 
 const registrations: AcceptanceExtensions = {
-  projectors: [
-    implementationSliceProjector,
-    brunoProjector,
-    brunoPlanProjector,
-  ],
+  projectors: [implementationSliceProjector, brunoProjector],
   validators: [implementationAssetsValidator, nativeAcceptanceValidator],
   conformance: acceptanceExtensionConformance,
 };
@@ -57,7 +57,12 @@ function requireDefaultExtensions(descriptors: readonly ExtensionDescriptor[]) {
     requireDefaultProduct(
       'export',
       'bruno.collection',
-      brunoPlanProjector.descriptor.id,
+      brunoProjector.descriptor.id,
+    ),
+    requireDefaultProduct(
+      'export',
+      'bruno.handoff',
+      brunoProjector.descriptor.id,
     ),
     requireDefaultProduct(
       'verify',
@@ -148,15 +153,25 @@ export function renderBrunoPlan(
   delivery?: BrunoRenderDelivery,
   expectedSource?: AcceptancePlanSource,
 ): BrunoPlanOutput {
-  const plan =
+  const { plan, suite } =
     input && typeof input === 'object' && 'plan' in input
-      ? readCompiledAcceptancePlan(input).plan
-      : validateAcceptancePlan(input, expectedSource);
-  return acceptanceExtensionRegistry.projectSync<BrunoPlanOutput>(
-    brunoPlanProjector.descriptor.id,
-    { input, delivery, expectedSource },
-    brunoOptions(plan, ['bruno.collection']),
+      ? readCompiledAcceptancePlan(input)
+      : consumeAcceptancePlan(input, expectedSource);
+  if (expectedSource && !equalJsonData(expectedSource, plan.source))
+    throw new AcceptancePlanError(
+      'SNAPSHOT',
+      'Bruno input does not match the plan source',
+    );
+  const result = acceptanceExtensionRegistry.projectSync<ProjectionResult>(
+    brunoProjector.descriptor.id,
+    { plan: 'plan' in input ? input : plan, delivery },
+    brunoOptions(plan, ['bruno.collection', 'bruno.occurrence-binding']),
   ).output;
+  return {
+    suite,
+    result,
+    layout: layoutBrunoFlows(brunoProjectionOf(suite).flows),
+  };
 }
 
 export function projectImplementationArtifacts(

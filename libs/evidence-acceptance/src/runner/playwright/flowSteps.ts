@@ -361,7 +361,7 @@ export function createFlowExecutor(
       initiatingOccurrenceId?: string;
       observeSchema?: ReturnType<typeof expectations>;
     },
-  ): void {
+  ): URL | undefined {
     const { prefix = '' } = spec;
     const statusMatches = check(
       `${prefix}res.status`,
@@ -433,15 +433,10 @@ export function createFlowExecutor(
         undefined,
         field(field(response.body, '_links'), rel),
       );
+    let location: URL | undefined;
     if (spec.requiresLocation || [201, 202].includes(spec.status)) {
-      let valid = false;
-      try {
-        locationOf(response);
-        valid = true;
-      } catch {
-        /* Report an invalid or missing address with the received header. */
-      }
-      check(`${prefix}Location`, true, valid);
+      location = observedLocation(response);
+      check(`${prefix}Location`, true, location !== undefined);
     }
     const report = response.invalidJson
       ? [
@@ -458,6 +453,7 @@ export function createFlowExecutor(
       const observeSchema = options.strictDrift ? check : spec.observeSchema;
       observeSchema?.(`${prefix}schema`, true, report.length === 0);
     }
+    return location;
   }
 
   function locationOf(response: HttpResponse): URL {
@@ -465,6 +461,50 @@ export function createFlowExecutor(
     if (!location || /[{}\\\s]/.test(location))
       throw new Error('Invalid or missing Location header');
     return webUrl(location, response.url.href);
+  }
+
+  function observedLocation(response: HttpResponse): URL | undefined {
+    try {
+      return locationOf(response);
+    } catch {
+      return undefined;
+    }
+  }
+
+  function observedGeneratedId(
+    response: HttpResponse,
+    location: URL | undefined,
+    singletonLocation: SuiteStep['singletonLocation'],
+  ): string | undefined {
+    const id = field(response.body, 'id');
+    const self = response.navigation.link('self');
+    if (
+      typeof id !== 'string' ||
+      !id ||
+      id === '.' ||
+      id === '..' ||
+      !location ||
+      /%(?![0-9a-f]{2})/i.test(location.href) ||
+      !self ||
+      self.templated
+    )
+      return undefined;
+
+    try {
+      const { pathname } = location;
+      const matches = singletonLocation
+        ? pathname === response.url.pathname
+        : id ===
+          decodeURIComponent(pathname.slice(pathname.lastIndexOf('/') + 1));
+      if (
+        matches &&
+        webUrl(self.href, response.url.href).href === location.href
+      )
+        return id;
+    } catch {
+      // An invalid ID escape or self URL leaves the generated ID unbound.
+    }
+    return undefined;
   }
 
   async function poll(
@@ -676,7 +716,7 @@ export function createFlowExecutor(
           if (step.idempotencyMode) {
             const key = randomUUID();
             const first = await send(step, address, { key });
-            validate(first, check, drift, {
+            const firstLocation = validate(first, check, drift, {
               ...step,
               step,
               status: step.idempotencyInitialStatus ?? step.status,
@@ -696,8 +736,8 @@ export function createFlowExecutor(
             ) {
               check(
                 'replay.Location',
-                locationOf(first).href,
-                locationOf(replay).href,
+                firstLocation?.href,
+                observedLocation(replay)?.href,
               );
               check(
                 'replay.id',
@@ -732,6 +772,7 @@ export function createFlowExecutor(
             methods.includes(step.route.method),
           );
         }
+        let location: URL | undefined;
         if (!stoppedAfterInitialResponse) {
           if (step.ifMatchFrom && response.ifMatch)
             check(
@@ -739,7 +780,7 @@ export function createFlowExecutor(
               step.staleIfMatch ? 'stale' : 'current',
               response.ifMatch,
             );
-          validate(response, check, drift, {
+          location = validate(response, check, drift, {
             ...step,
             step,
             ...(step.responseSchemaRef &&
@@ -774,41 +815,42 @@ export function createFlowExecutor(
               response.body === undefined && !response.invalidJson,
             );
         }
-        if (step.generatedId !== undefined && canContinue()) {
-          const id = field(response.body, 'id');
-          const location = locationOf(response);
-          const self = response.navigation.link('self');
-          const validId =
-            typeof id === 'string' &&
-            id.length > 0 &&
-            id !== '.' &&
-            id !== '..';
-          const matchesLocation =
-            validId &&
-            (step.singletonLocation
-              ? location.pathname === response.url.pathname
-              : id ===
-                decodeURIComponent(location.pathname.split('/').at(-1)!));
-          const matchesSelf =
-            self !== undefined &&
-            !self.templated &&
-            webUrl(self.href, response.url.href).href === location.href;
+        const { generatedId } = step;
+        let observedId: string | undefined;
+        if (
+          generatedId !== undefined &&
+          !stoppedAfterInitialResponse &&
+          status === step.status
+        ) {
+          observedId = observedGeneratedId(
+            response,
+            location,
+            step.singletonLocation,
+          );
           check(
             'identity matches Location and self',
             true,
-            matchesLocation && matchesSelf,
+            observedId !== undefined,
           );
-          if (matchesLocation && matchesSelf)
-            evidenceIds.set(step.generatedId, id);
+          if (observedId !== undefined)
+            evidenceIds.set(generatedId, observedId);
         }
         for (const [path, expected] of Object.entries(
           bindEvidenceIds(step.assertions, evidenceIds),
-        ))
+        )) {
+          // A generated ID slot has no comparable value until this response binds it.
+          if (
+            generatedId !== undefined &&
+            observedId === undefined &&
+            step.assertions[path] === generatedId
+          )
+            continue;
           check(
             `jsonpath.${path}`,
             expected,
             readResponsePath(response.body, path),
           );
+        }
         if (canContinue()) {
           responses.set(step.ref, response);
           if (step.stepKind === 'domain_read' && status === 200)

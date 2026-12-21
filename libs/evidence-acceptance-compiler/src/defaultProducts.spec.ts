@@ -85,8 +85,9 @@ it('freezes the independently maintained product inventory at its cutover bounda
   for (const product of products) {
     expect(product.availability, product.id).toBe(
       product.cutover === 'K2.1' ||
-        product.id === 'openapi.single' ||
-        product.id === 'documentation.offline'
+        ['openapi.single', 'bruno.handoff', 'documentation.offline'].includes(
+          product.id,
+        )
         ? 'current'
         : 'planned',
     );

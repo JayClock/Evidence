@@ -1,12 +1,15 @@
+import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { text } from 'node:stream/consumers';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { bruToEnvJsonV2, bruToJsonV2 } from '@usebruno/lang';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { buildDelivery, HAL_MEDIA_TYPE } from '@evidence/api';
+import { workspaceConfigSchema } from '@evidence/schema';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import {
   acceptancePlanDigest,
@@ -31,6 +34,7 @@ import {
 } from '../support/renderRunnerFixture.js';
 import {
   loadCommodityAuthProfiles,
+  observeCommodityReferenceServer,
   startCommodityReferenceServer,
 } from '../support/commodityReferenceServer.js';
 import {
@@ -717,7 +721,371 @@ it('rejects a separate Bruno suite and derives the collection target from the ve
     bruno.result.data.files[bruno.result.data.binding.data.environmentFile];
   expect(environment).toContain(host);
   expect(environment).not.toContain(differentHost);
+  const direct = bruno.result.data.binding.data.flows.find(
+    ({ flowId }) => flowId === 'direct-order',
+  );
+  const sign = direct?.steps.find(
+    ({ occurrenceId }) => occurrenceId === 'direct-order#sign',
+  );
+  assert(sign);
+  expect(sign.unsupported).toEqual(
+    expect.arrayContaining(['location', 'identity']),
+  );
+  const amount = sign.obligations.find((id) =>
+    id.includes('total_amount_minor'),
+  );
+  assert(amount);
+  expect(sign.unsupported).not.toContain(amount);
 });
+
+it.each([
+  ['clean', true, [], 'passed'],
+  ['schema only', true, ['schema'], 'error'],
+  ['schema only', false, ['schema'], 'failed'],
+  ['wrong ID', true, ['identity'], 'failed'],
+  ['schema and wrong ID', true, ['schema', 'identity'], 'error'],
+  ['schema and wrong ID', false, ['schema', 'identity'], 'failed'],
+  ['missing ID', true, ['schema', 'identity'], 'error'],
+  ['missing ID', false, ['schema', 'identity'], 'failed'],
+  ['wrong amount', true, ['amount'], 'failed'],
+  ['fragmented self', true, ['identity'], 'failed'],
+  ['malformed Location', true, ['identity'], 'failed'],
+  ['invalid Location escape', true, ['schema', 'identity'], 'error'],
+  [
+    'schema and fragmented self',
+    true,
+    ['schema', 'identity', 'amount'],
+    'error',
+  ],
+  [
+    'schema and malformed Location',
+    true,
+    ['schema', 'identity', 'amount'],
+    'error',
+  ],
+  [
+    'schema and invalid Location escape',
+    true,
+    ['schema', 'identity', 'amount'],
+    'error',
+  ],
+] as const)(
+  'reports generated identity independently for a 201 response with %s (strict drift: %s)',
+  async (mutation, strictDrift, failedKinds, conclusion) => {
+    const extraCurrency = mutation.startsWith('schema');
+    const malformedLocation = mutation.endsWith('malformed Location');
+    const invalidLocationEscape = mutation.endsWith('invalid Location escape');
+    const fragmentedSelf = mutation.endsWith('fragmented self');
+    const wrongAmount =
+      mutation === 'wrong amount' ||
+      (extraCurrency &&
+        (malformedLocation || invalidLocationEscape || fragmentedSelf));
+    const server = await observeCommodityReferenceServer(
+      (call, status, body) => {
+        if (
+          mutation === 'clean' ||
+          call.method !== 'POST' ||
+          call.path !== '/commodity-orders' ||
+          status !== 201
+        )
+          return;
+        const created: {
+          id?: string;
+          currency?: number;
+          total_amount_minor: number;
+          _links: { self: { href: string } };
+        } = JSON.parse(body.toString());
+        if (extraCurrency) created.currency = 13;
+        if (mutation.endsWith('wrong ID')) {
+          const { id } = created;
+          assert(id);
+          created.id = `${id.slice(0, -1)}${id.endsWith('0') ? '1' : '0'}`;
+        }
+        if (mutation === 'missing ID') delete created.id;
+        if (wrongAmount) created.total_amount_minor = 4499;
+        const { self } = created._links;
+        if (fragmentedSelf) self.href += '#fragment';
+        if (malformedLocation) {
+          // A valid escape for an incomplete UTF-8 sequence isolates ID decoding.
+          self.href = self.href.replace(/[^/]+$/, '%C3');
+        }
+        if (invalidLocationEscape) self.href += '?bad=%ZZ';
+        return {
+          status,
+          body: Buffer.from(JSON.stringify(created)),
+          ...((malformedLocation || invalidLocationEscape) && {
+            headers: { location: self.href },
+          }),
+        };
+      },
+    );
+    onTestFinished(server.close);
+    const report = await (
+      await prepareAcceptancePlan({
+        current: { plan, openApi: fixture.snapshot.openapi },
+        suitePath: 'procurement',
+        targetUrl: server.url,
+        exactFlowId: 'direct-order',
+        authProfiles: commodityAuthProfiles,
+        concurrency: 1,
+        strictDrift,
+      })
+    ).execute();
+    const [sign, next] = report.steps;
+    assert(sign && next);
+    expect(sign).toMatchObject({
+      occurrenceId: 'direct-order#sign',
+      status: 201,
+      errored: false,
+    });
+    expect(sign.failureDetails).toBeUndefined();
+    const obligations = plan.data.obligations.filter(
+      ({ flowId, occurrenceId }) =>
+        flowId === 'direct-order' && occurrenceId === sign.occurrenceId,
+    );
+    const idEquality = obligations.find(
+      ({ assertion }) =>
+        assertion.kind === 'json-equal' && assertion.target === '$["id"]',
+    );
+    const amountEquality = obligations.find(
+      ({ assertion }) =>
+        assertion.kind === 'json-equal' && assertion.target === key,
+    );
+    assert(idEquality && amountEquality);
+    expect(
+      sign.assertions.find(
+        ({ obligationId }) => obligationId === amountEquality.obligationId,
+      ),
+    ).toMatchObject({
+      expected: 4500,
+      actual: wrongAmount ? 4499 : 4500,
+      passed: !wrongAmount,
+    });
+    const expectedFailures = obligations
+      .filter(
+        ({ assertion, obligationId }) =>
+          failedKinds.some((kind) => kind === assertion.kind) ||
+          (wrongAmount && obligationId === amountEquality.obligationId),
+      )
+      .map(({ obligationId }) => obligationId);
+    const { items, evidence, disposition, findings } = report.validation.data;
+    const identityFailed = failedKinds.some((kind) => kind === 'identity');
+    expect(
+      items
+        .filter(({ observation }) => observation === 'failed')
+        .map(({ obligationId }) => obligationId),
+    ).toEqual(expectedFailures);
+    expect(
+      items
+        .filter(({ observation }) => observation === 'missing')
+        .map(({ obligationId }) => obligationId),
+    ).toEqual(identityFailed ? [idEquality.obligationId] : []);
+    expect(
+      evidence.find(
+        ({ obligationId }) => obligationId === idEquality.obligationId,
+      )?.observation,
+    ).toBe(identityFailed ? undefined : 'passed');
+    const driftPaths = extraCurrency ? ['/currency'] : [];
+    if (invalidLocationEscape) driftPaths.push('/header/location');
+    if (mutation === 'missing ID') driftPaths.push('/id');
+    expect(sign.driftIssues?.map(({ path }) => path) ?? []).toEqual(driftPaths);
+    expect(report.validation.data.conclusion).toBe(conclusion);
+    expect(findings.map(({ code }) => code)).toEqual(
+      conclusion === 'error' ? ['ACCEPTANCE_STRICT_DRIFT'] : [],
+    );
+    const flowPassed =
+      !identityFailed && !wrongAmount && conclusion !== 'error';
+    expect(report.passed).toBe(flowPassed);
+    expect(disposition.allowContinue).toBe(conclusion === 'passed');
+    if (flowPassed) {
+      expect(next).toMatchObject({ passed: true, skipped: false });
+    } else {
+      expect(server.calls.filter(({ method }) => method === 'POST')).toEqual([
+        { method: 'POST', path: '/commodity-orders' },
+      ]);
+      expect(next).toMatchObject({ skipped: true, assertions: [] });
+      const downstream = items.find(
+        ({ occurrence }) => occurrence?.occurrenceId === next.occurrenceId,
+      );
+      expect(downstream).toMatchObject({
+        observation: 'skipped',
+        code: 'ACCEPTANCE_DEPENDENCY_SKIPPED',
+        reason: 'upstream step failed: direct-order#sign',
+      });
+    }
+  },
+);
+
+it('reports an invalid replay Location alongside response schema drift', async () => {
+  const flow = plan.data.flows.find(
+    ({ derivation }) =>
+      derivation?.rule === 'idempotency.replay' &&
+      derivation.sourceFlowId === 'direct-order' &&
+      derivation.sourceStepRef === 'direct-order#sign',
+  );
+  assert(flow);
+  let signResponses = 0;
+  const server = await observeCommodityReferenceServer((call, status, body) => {
+    if (
+      call.method !== 'POST' ||
+      call.path !== '/commodity-orders' ||
+      status !== 201 ||
+      ++signResponses !== 2
+    )
+      return;
+    const created = JSON.parse(body.toString());
+    created.currency = 13;
+    return {
+      status,
+      body: Buffer.from(JSON.stringify(created)),
+      headers: { location: `${created._links.self.href}#fragment` },
+    };
+  });
+  onTestFinished(server.close);
+  const report = await (
+    await prepareAcceptancePlan({
+      current: { plan, openApi: fixture.snapshot.openapi },
+      suitePath: 'procurement',
+      targetUrl: server.url,
+      exactFlowId: flow.id,
+      authProfiles: commodityAuthProfiles,
+      concurrency: 1,
+      strictDrift: true,
+    })
+  ).execute();
+  expect(signResponses).toBe(2);
+  const [sign] = report.steps;
+  assert(sign);
+  expect(sign).toMatchObject({ status: 201, passed: false, errored: false });
+  expect(
+    sign.assertions.filter(({ passed }) => !passed).map(({ path }) => path),
+  ).toEqual(['replay.Location', 'Location', 'schema']);
+  expect(sign.assertions).toContainEqual(
+    expect.objectContaining({ path: 'replay.id', passed: true }),
+  );
+  expect(report.validation.data.findings.map(({ code }) => code)).toEqual([
+    'ACCEPTANCE_STRICT_DRIFT',
+  ]);
+});
+
+it('aborts an in-flight generated-ID response without returning a partial validation decision', async () => {
+  const controller = new AbortController();
+  const reason = new Error('cancelled during signing');
+  const server = await observeCommodityReferenceServer(
+    ({ method, path }, status) => {
+      if (method === 'POST' && path === '/commodity-orders' && status === 201)
+        controller.abort(reason);
+    },
+  );
+  onTestFinished(server.close);
+  const prepared = await prepareAcceptancePlan({
+    current: { plan, openApi: fixture.snapshot.openapi },
+    suitePath: 'procurement',
+    targetUrl: server.url,
+    exactFlowId: 'direct-order',
+    authProfiles: commodityAuthProfiles,
+    concurrency: 1,
+    signal: controller.signal,
+  });
+  await expect(prepared.execute()).rejects.toBe(reason);
+  expect(server.calls.filter(({ method }) => method === 'POST')).toEqual([
+    { method: 'POST', path: '/commodity-orders' },
+  ]);
+});
+
+it.each(['bearer', 'apiKey'] as const)(
+  'maps the actual %s request placeholders to each role and identity slot',
+  (scheme) => {
+    const { delivery: policy, acceptance: config } =
+      workspaceConfigSchema.parse({
+        delivery: { ...fixture.deliveryPolicy, auth: { scheme } },
+        acceptance: fixture.projection.execution.acceptance,
+      });
+    const delivery = buildDelivery(fixture.document, policy);
+    const projection = projectAcceptanceTests(
+      fixture.document,
+      delivery.routes,
+      undefined,
+      delivery.openapi,
+      { delivery, execution: { auth: policy.auth, acceptance: config } },
+    );
+    const compiled = compileAcceptancePlan(
+      fixture.document,
+      projection,
+      clock,
+      policy,
+    );
+    const { result, layout } = acceptance.renderBrunoPlan(compiled, delivery);
+    const { binding, files } = result.data;
+    const environment = files[binding.data.environmentFile];
+    assert(environment);
+    const { variables } = bruToEnvJsonV2(environment);
+    const credentials = variables.filter(({ name }) =>
+      name.startsWith('auth_'),
+    );
+    const readme = files['README.md'];
+    assert(readme);
+    const roles = new Set<string>();
+    const mapped = new Map<string, string>();
+    const covered = new Set<string>();
+    const header =
+      policy.auth.scheme === 'apiKey'
+        ? policy.auth.apiKeyHeader
+        : 'Authorization';
+    for (const { flow, requestPaths } of layout) {
+      for (const [index, step] of flow.steps.entries()) {
+        const actorSlot = step.actorSlot ?? 'primary';
+        const role = step.actingRoleRef;
+        const authenticated =
+          !step.omitAuth && step.route.requiresAuth !== false;
+        const key = JSON.stringify([role, actorSlot, authenticated]);
+        if (covered.has(key)) continue;
+        covered.add(key);
+        const path = requestPaths[index];
+        assert(path);
+        const source = files[path];
+        assert(source);
+        const request = bruToJsonV2(source);
+        const value = request.headers?.find(
+          ({ name }) => name === header,
+        )?.value;
+        if (!authenticated) {
+          expect(value).toBeUndefined();
+          continue;
+        }
+        const variable = /^(?:Bearer )?\{\{(auth_\w+)\}\}$/.exec(
+          value ?? '',
+        )?.[1];
+        assert(variable);
+        expect(value).toBe(
+          `${scheme === 'bearer' ? 'Bearer ' : ''}{{${variable}}}`,
+        );
+        roles.add(role);
+        const row = `| \`${variable}\` | ${role} | \`${actorSlot}\` |`;
+        expect(readme).toContain(row);
+        expect(mapped.has(variable)).toBe(false);
+        mapped.set(variable, row);
+      }
+    }
+    expect(roles.size).toBeGreaterThan(1);
+    expect(
+      [...mapped.values()].some((row) => row.endsWith('| `foreign` |')),
+    ).toBe(true);
+    expect(credentials).toEqual(
+      [...mapped.keys()]
+        .sort()
+        .map((name) => ({ name, value: '', enabled: true, secret: true })),
+    );
+    expect(
+      binding.data.environmentPlaceholders.filter((name) =>
+        name.startsWith('auth_'),
+      ),
+    ).toEqual(credentials.map(({ name }) => name));
+    expect(readme.match(/^\| `auth_.+$/gm)?.sort()).toEqual(
+      [...mapped.values()].sort(),
+    );
+  },
+);
 
 it('preserves the published indexed suite and Bruno requests, then runs the plan against the procurement reference server', async () => {
   const indexContext = { delivery: fixture.snapshot, model: fixture.document };
@@ -727,9 +1095,25 @@ it('preserves the published indexed suite and Bruno requests, then runs the plan
     '.evidence',
     'acceptance',
   );
-  for (const [file, bytes] of Object.entries(files))
-    if (!file.startsWith('index/'))
-      expect(bytes, file).toBe(await readFile(join(published, file), 'utf8'));
+  expect(files[suiteManifest]).toBe(
+    await readFile(join(published, suiteManifest), 'utf8'),
+  );
+  for (const [file, bytes] of Object.entries(files)) {
+    if (!/\/\d{3,}-[^/]+\.bru$/.test(file)) continue;
+    const original = bruToJsonV2(await readFile(join(published, file), 'utf8'));
+    const { meta, http, assertions, vars } = bruToJsonV2(bytes);
+    expect({ meta, http, assertions }, file).toEqual({
+      meta: original.meta,
+      http: original.http,
+      assertions: original.assertions,
+    });
+    if (original.vars) expect(vars, file).toEqual(original.vars);
+  }
+  expect(JSON.parse(files['bruno-tool-binding.json']!)).toEqual(
+    acceptance.projectBrunoImplementation(plan, fixture.snapshot).data.binding,
+  );
+  expect(files['README.md']).toContain(acceptancePlanDigest(plan));
+  expect(files['README.md']).toContain('--env-var "host=$BRUNO_TEST_HOST"');
   expect(parseSuite(files[suiteManifest]!).flows).toHaveLength(
     plan.data.flows.length,
   );

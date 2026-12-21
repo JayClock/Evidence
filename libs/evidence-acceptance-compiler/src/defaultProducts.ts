@@ -160,13 +160,16 @@ function deliver<Id extends string>(
   requires: string[] = [],
   cutover: Product['cutover'] = 'K2.1',
   extension?: ExtensionRequirement,
+  availability: ExportProduct['availability'] = cutover === 'K2.1'
+    ? 'current'
+    : 'planned',
 ) {
   return {
     id,
     phase: 'export',
     scope,
     implementation: { id: owner, version: '1' },
-    availability: cutover === 'K2.1' ? 'current' : 'planned',
+    availability,
     cutover,
     inputs,
     output,
@@ -321,9 +324,9 @@ export const defaultProductInventory = freezeContractData({
     deliver(
       'bruno.collection',
       'tests',
-      'bruno.plan',
+      'bruno',
       [plan, api],
-      v('BrunoPlan'),
+      v('ProjectionResult'),
       brunoFiles,
       [],
       'K2.1',
@@ -342,9 +345,21 @@ export const defaultProductInventory = freezeContractData({
       'bruno',
       [plan, api],
       v('ProjectionResult'),
-      brunoFiles,
-      ['acceptance.plan'],
+      [
+        file(`${acceptance}/README.md`),
+        file(`${acceptance}/bruno-tool-binding.json`),
+      ],
+      ['bruno.collection'],
       'P4',
+      {
+        kind: 'projector',
+        input: plan,
+        capabilities: ['bruno.occurrence-binding'],
+        outputPaths: ['acceptance'],
+        dependencies: [],
+        authorized: true,
+      },
+      'current',
     ),
     deliver(
       'implementation.legacy-index',
@@ -390,12 +405,16 @@ export const defaultProductInventory = freezeContractData({
       'acceptance.digests',
       'tests',
       'pipeline.withAcceptanceDigests',
-      [v('IndexedAcceptanceSuite'), v('BrunoPlan'), v('BrunoContractIndex')],
+      [
+        v('IndexedAcceptanceSuite'),
+        v('ProjectionResult'),
+        v('BrunoContractIndex'),
+      ],
       v('OutputDigests'),
       [file(`${acceptance}/evidence-output-digests.json`)],
       [
         'acceptance.indexed-suite',
-        'bruno.collection',
+        'bruno.handoff',
         'implementation.legacy-index',
       ],
     ),

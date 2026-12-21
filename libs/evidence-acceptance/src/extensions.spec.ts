@@ -5,18 +5,11 @@ import {
   implementationAssetsValidator,
   implementationSliceProjector,
 } from './implementationArtifacts.js';
-import {
-  brunoPlanProjector,
-  brunoProjector,
-} from './renderers/bruno/brunoToolBinding.js';
+import { brunoProjector } from './renderers/bruno/brunoToolBinding.js';
 import { nativeAcceptanceValidator } from './runner/acceptanceValidationReport.js';
 
 const registrations = {
-  projectors: [
-    implementationSliceProjector,
-    brunoProjector,
-    brunoPlanProjector,
-  ],
+  projectors: [implementationSliceProjector, brunoProjector],
   validators: [implementationAssetsValidator, nativeAcceptanceValidator],
   conformance: acceptanceExtensionConformance,
 };
@@ -26,7 +19,6 @@ it('composes the incumbent Bruno projector and formal validator in production', 
     [
       'implementation-slices',
       'bruno',
-      'bruno.plan',
       'implementation-assets',
       'acceptance.playwright',
     ],
@@ -34,7 +26,7 @@ it('composes the incumbent Bruno projector and formal validator in production', 
 });
 
 it.each([
-  ['bruno.plan', 'bruno.collection'],
+  ['bruno', 'bruno.collection'],
   ['acceptance.playwright', 'verify.acceptance'],
 ])('fails on dropping the required %s registration', (removed, product) => {
   expect(() =>
@@ -56,14 +48,34 @@ it('fails if the Bruno registration drops its declared output directory', () => 
       ...registrations,
       projectors: [
         implementationSliceProjector,
-        brunoProjector,
         {
-          ...brunoPlanProjector,
-          descriptor: { ...brunoPlanProjector.descriptor, outputPaths: [] },
+          ...brunoProjector,
+          descriptor: {
+            ...brunoProjector.descriptor,
+            outputPaths: ['implementation/bruno-tool-binding.json'],
+          },
         },
       ],
     }),
   ).toThrow('DEFAULT_PRODUCT_DESCRIPTOR: bruno.collection');
+});
+
+it('requires the obligation map capability for default Bruno handoff', () => {
+  expect(() =>
+    composeAcceptanceExtensions({
+      ...registrations,
+      projectors: [
+        implementationSliceProjector,
+        {
+          ...brunoProjector,
+          descriptor: {
+            ...brunoProjector.descriptor,
+            capabilities: ['bruno.collection'],
+          },
+        },
+      ],
+    }),
+  ).toThrow('DEFAULT_PRODUCT_DESCRIPTOR: bruno.handoff');
 });
 
 it('fails if the formal validator drops a required capability', () => {

@@ -29,7 +29,10 @@ declare module '@usebruno/lang' {
     settings: { followRedirects: boolean; timeout: number };
   }): string;
   export function bruToJsonV2(source: string): {
-    body: { json: string };
+    meta?: Omit<Metadata, 'seq'> & { seq?: string; type?: string };
+    http?: { method: string; url: string; body?: string; auth?: string };
+    assertions?: Pair[];
+    body?: { json?: string };
     headers?: Pair[];
     script?: { req?: string; res?: string };
     vars?: { res?: Pair[] };

@@ -24,13 +24,6 @@ export const acceptanceExtensionConformance = [
     capabilities: ['bruno.occurrence-binding'],
   },
   {
-    extensionId: 'bruno.plan',
-    implementationVersion: '1',
-    fixtureId: 'bruno-collection-v1',
-    fixtureVersion: '1',
-    capabilities: ['bruno.collection'],
-  },
-  {
     extensionId: 'implementation-assets',
     implementationVersion: '1',
     fixtureId: 'implementation-assets-integrity-v1',

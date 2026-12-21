@@ -6,6 +6,7 @@ import {
 } from '@evidence/acceptance-compiler';
 import { brunoProjectionOf } from './bruno/brunoProjection.js';
 import { brunoStages, layoutBrunoFlows } from './bruno/brunoRenderer.js';
+import { assertBrunoHandoff } from './bruno/brunoToolBinding.js';
 import { indexPaths } from '../implementationGuidance.js';
 
 const manifest = z.object({
@@ -68,7 +69,9 @@ export function assertAcceptanceDelivery(
   }
   for (const { tier } of projection.stages)
     content(`${brunoStages[tier].folder}/folder.bru`);
-  for (const { folder, requestPaths } of layoutBrunoFlows(projection.flows)) {
+  const layout = layoutBrunoFlows(projection.flows);
+  assertBrunoHandoff(plan, layout, files);
+  for (const { folder, requestPaths } of layout) {
     content(`${folder}/folder.bru`);
     for (const request of requestPaths) content(request);
   }
