@@ -24,7 +24,7 @@ export function checkDesktopBundle(bundle, target = 'renderer') {
         ) &&
           !(
             target === 'main' &&
-            /[/](?:evidence-runtime|@evidence[/]runtime)[/](?:src|dist)[/](?:native|localConfig|starterModels)[.](?:ts|js)(?:[?].*)?$/.test(
+            /[/](?:evidence-runtime|@evidence[/]runtime)[/](?:src|dist)[/](?:native|localConfig|starterModels|rpc|rpcTransport)[.](?:ts|js)(?:[?].*)?$/.test(
               file,
             )
           ))

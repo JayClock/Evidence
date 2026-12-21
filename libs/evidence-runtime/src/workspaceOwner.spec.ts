@@ -76,11 +76,10 @@ it('joins simultaneous opens through a symlink, keeps readers distinct, and seri
   await createWorkspace(root, createEmptyDomainModel({ name: 'before' }));
   symlinkSync(root, alias, 'junction');
   const host = createRuntimeHost(() => undefined);
-  let id = 0;
   const call = (method: Method, params: unknown) =>
-    host.handle(
-      parseRequest({ id: ++id, jsonrpc: '2.0', method, params }),
-    ) as Promise<Record<string, unknown>>;
+    host.handle(parseRequest(method, params)) as Promise<
+      Record<string, unknown>
+    >;
   try {
     const [a, b, c] = await Promise.all([
       call('workspace.open', { root }),

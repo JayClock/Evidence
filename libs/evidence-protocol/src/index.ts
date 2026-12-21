@@ -7,8 +7,12 @@ import {
 } from './agent.js';
 import { z } from 'zod';
 
-export const VERSION = { major: 1, minor: 2 } as const;
+export const VERSION = { major: 2, minor: 0 } as const;
 export const MAX_FRAME_BYTES = 4 * 1024 * 1024;
+export const MAX_HEADER_BYTES = 1024;
+export const HANDSHAKE_TIMEOUT_MS = 5000;
+export const MAX_CHUNKS = 128;
+export const CHUNK_BYTES = 1024 * 1024;
 const id = z
   .string()
   .min(1)
@@ -16,10 +20,9 @@ const id = z
   .refine((value) => value === value.trim());
 const counter = z.int().nonnegative();
 const jsonObject = z.record(z.string(), z.json());
-const version = z.strictObject({
-  major: z.literal(VERSION.major),
-  minor: counter,
-});
+const version = z.strictObject({ major: counter, minor: counter });
+export const isCurrentVersion = (value: z.infer<typeof version>) =>
+  value.major === VERSION.major && value.minor === VERSION.minor;
 const session = { sessionId: id };
 const mutation = { ...session, expectedRevision: counter, operationId: id };
 const query = {
@@ -213,27 +216,13 @@ export type Params<M extends Method> = z.infer<(typeof parameters)[M]>;
 export const methods = Object.keys(parameters) as Method[];
 const method = z.enum(methods);
 const rpc = z.literal('2.0');
-const requestId = z.union([counter, id]);
-const envelope = z.strictObject({
-  jsonrpc: rpc,
-  id: requestId,
-  method,
-  params: jsonObject,
-});
+export const requestId = z.union([counter, id]);
 export type Request = {
-  [M in Method]: {
-    jsonrpc: '2.0';
-    id: string | number;
-    method: M;
-    params: Params<M>;
-  };
+  [M in Method]: { method: M; params: Params<M> };
 }[Method];
-export function parseRequest(input: unknown): Request {
-  const request = envelope.parse(input);
-  return {
-    ...request,
-    params: parameters[request.method].parse(request.params),
-  } as Request;
+export function parseRequest(methodName: string, params: unknown): Request {
+  const name = method.parse(methodName);
+  return { method: name, params: parameters[name].parse(params) } as Request;
 }
 export const handshake = z.strictObject({
   version,
@@ -354,24 +343,11 @@ export const event = z
       return !!taskId && acceptanceInputCode.safeParse(data.code).success;
     return true;
   });
-export const failure = z.strictObject({
-  jsonrpc: rpc,
-  id: requestId.nullable(),
-  error: z.strictObject({
-    code: z.int(),
-    message: z.string(),
-    data: z.strictObject({
-      code: id,
-      retryable: z.boolean(),
-      correlationId: id,
-      currentRevision: counter.optional(),
-    }),
-  }),
-});
-const success = z.strictObject({
-  jsonrpc: rpc,
-  id: requestId,
-  result: jsonObject,
+export const errorData = z.strictObject({
+  code: id,
+  retryable: z.boolean(),
+  correlationId: id,
+  currentRevision: counter.optional(),
 });
 export const receipt = z.strictObject({
   ...session,
@@ -391,52 +367,78 @@ export const replay = z.strictObject({
   snapshotRequired: z.boolean(),
   seq: counter,
 });
-export const chunk = z
-  .strictObject({
-    ...session,
-    revision: counter,
+export const transferId = z.uuid();
+export const transfer = z.strictObject({
+  transferId,
+  ...session,
+  revision: counter,
+  count: z.int().min(2).max(MAX_CHUNKS),
+  sha256: digest,
+});
+export const chunk = transfer
+  .extend({
     index: counter,
-    count: z.int().positive(),
-    sha256: z.string().regex(/^[a-f0-9]{64}$/),
-    content: z.string(),
+    content: z
+      .base64()
+      .min(4)
+      .max(4 * Math.ceil(CHUNK_BYTES / 3)),
   })
   .refine((v) => v.index < v.count);
-export function parseResponse(input: unknown, request: Request) {
-  const response = z.union([failure, success]).parse(input);
-  if (response.id !== request.id) throw new Error('Response ID mismatch');
-  if ('result' in response) {
-    if (request.method === 'initialize') {
-      const hello = handshake.parse(response.result);
-      if (request.params.buildId && hello.buildId !== request.params.buildId)
-        throw new Error('Build mismatch');
-    } else if (
-      request.method === 'workspace.open' ||
-      request.method === 'workspace.create' ||
-      request.method === 'workspace.flush'
-    )
-      state.parse(response.result);
-    else if (
-      request.method === 'shutdown' ||
-      request.method === 'workspace.detach' ||
-      request.method === 'workspace.close'
-    )
-      empty.parse(response.result);
-    else if (request.method === 'events.resume') replay.parse(response.result);
-    else if ('operationId' in request.params) {
-      const result = receipt.parse(response.result);
-      if (result.operationId !== request.params.operationId)
-        throw new Error('Operation ID mismatch');
-    } else if ('taskId' in request.params) {
-      z.strictObject({ ...task, accepted: z.boolean() }).parse(response.result);
-      if (response.result.taskId !== request.params.taskId)
-        throw new Error('Task ID mismatch');
-    } else projection.parse(response.result);
+const taskReceipt = z.strictObject({ ...task, accepted: z.boolean() });
+export type RpcResult = z.infer<typeof jsonObject>;
+export function parseResult(input: unknown, request: Request) {
+  const result = jsonObject.parse(input);
+  if (request.method === 'initialize') {
+    const hello = handshake.parse(result);
+    if (!isCurrentVersion(hello.version))
+      throw Error('PROTOCOL_VERSION_MISMATCH');
+    if (request.params.buildId && hello.buildId !== request.params.buildId)
+      throw Error('BUILD_MISMATCH');
+  } else if (
+    request.method === 'workspace.open' ||
+    request.method === 'workspace.create' ||
+    request.method === 'workspace.flush'
+  ) {
+    state.parse(result);
+  } else if (
+    request.method === 'shutdown' ||
+    request.method === 'workspace.detach' ||
+    request.method === 'workspace.close'
+  ) {
+    empty.parse(result);
+  } else if (request.method === 'events.resume') {
+    const resumed = replay.parse(result);
     if (
-      'sessionId' in request.params &&
-      'sessionId' in response.result &&
-      response.result.sessionId !== request.params.sessionId
+      resumed.events.some(
+        (item) => item.params.sessionId !== request.params.sessionId,
+      )
     )
-      throw new Error('Session ID mismatch');
+      throw Error('Session ID mismatch');
+  } else if ('operationId' in request.params) {
+    const acknowledged = receipt.parse(result);
+    if (acknowledged.operationId !== request.params.operationId)
+      throw Error('Operation ID mismatch');
+    if (
+      'taskId' in request.params &&
+      acknowledged.data?.taskId !== request.params.taskId
+    )
+      throw Error('Task ID mismatch');
+  } else if ('taskId' in request.params) {
+    if (taskReceipt.parse(result).taskId !== request.params.taskId)
+      throw Error('Task ID mismatch');
+  } else {
+    const projected = projection.parse(result);
+    if (
+      'revision' in request.params &&
+      projected.revision !== request.params.revision
+    )
+      throw Error('Revision mismatch');
   }
-  return response;
+  if (
+    'sessionId' in request.params &&
+    'sessionId' in result &&
+    result.sessionId !== request.params.sessionId
+  )
+    throw Error('Session ID mismatch');
+  return result;
 }

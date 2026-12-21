@@ -288,6 +288,58 @@ it.skipIf(process.platform === 'win32')(
 );
 
 it.skipIf(process.platform === 'win32')(
+  'cancels an acknowledged ACP task only through its owning session',
+  async () => {
+    const a = mkdtempSync(resolve(tmpdir(), 'cancel-owner-'));
+    const b = mkdtempSync(resolve(tmpdir(), 'cancel-other-'));
+    const { call, events, terminal, close } = start(
+      undefined,
+      resolve(import.meta.dirname, 'fixtures/offline.mjs'),
+    );
+    try {
+      await call('initialize', { version: VERSION });
+      const owner = await call('workspace.create', { root: a, name: 'Owner' });
+      const other = await call('workspace.create', { root: b, name: 'Other' });
+      const taskId = 'cancel-turn';
+      await call('agent.start', {
+        sessionId: owner.sessionId,
+        operationId: 'start',
+        taskId,
+        expectedRevision: 0,
+        prompt: 'wait for cancellation',
+      });
+      await expect
+        .poll(() =>
+          events.some(
+            ({ params }) =>
+              params.taskId === taskId && params.type === 'progress',
+          ),
+        )
+        .toBe(true);
+      expect(
+        await call('task.cancel', { sessionId: other.sessionId, taskId }),
+      ).toMatchObject({ accepted: false });
+      expect(
+        await call('task.cancel', { sessionId: owner.sessionId, taskId }),
+      ).toMatchObject({ accepted: true });
+      expect(await terminal(taskId)).toMatchObject({
+        sessionId: owner.sessionId,
+        revision: 0,
+        type: 'cancelled',
+      });
+      expect(
+        await call('workspace.snapshot', { sessionId: owner.sessionId }),
+      ).toMatchObject({ revision: 0 });
+    } finally {
+      await close();
+      rmSync(a, { recursive: true, force: true });
+      rmSync(b, { recursive: true, force: true });
+    }
+  },
+  15000,
+);
+
+it.skipIf(process.platform === 'win32')(
   'deduplicates offline ACP turns, replays progress and emits one terminal event per turn',
   async () => {
     const root = mkdtempSync(resolve(tmpdir(), 'p6-offline-'));

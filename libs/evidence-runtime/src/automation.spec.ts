@@ -12,11 +12,10 @@ it('uses one lease and revision for MCP, editor undo, delivery and external-chan
   const notify = vi.fn();
   const host = createRuntimeHost(notify, { automated: true });
   const root = mkdtempSync(path.join(tmpdir(), 'server-'));
-  let id = 0;
   const call = async (method: Method, params: unknown) =>
-    host.handle(
-      parseRequest({ jsonrpc: '2.0', id: ++id, method, params }),
-    ) as Promise<Record<string, unknown>>;
+    host.handle(parseRequest(method, params)) as Promise<
+      Record<string, unknown>
+    >;
   try {
     const { sessionId } = await call('workspace.create', {
       root,

@@ -6,11 +6,10 @@ import { Publication } from '../src/workspaceOwner.js';
 export function fixture() {
   const notify = vi.fn<Parameters<typeof createRuntimeHost>[0]>();
   const host = createRuntimeHost(notify, { automated: true });
-  let id = 0;
   const call = (method: Method, params: unknown) =>
-    host.handle(
-      parseRequest({ jsonrpc: '2.0', method, params, id: ++id }),
-    ) as Promise<Record<string, unknown>>;
+    host.handle(parseRequest(method, params)) as Promise<
+      Record<string, unknown>
+    >;
   return { notify, host, call };
 }
 export function pausePublication(inside = false) {

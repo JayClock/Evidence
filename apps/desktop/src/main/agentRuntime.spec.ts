@@ -889,8 +889,6 @@ describe('ACP editor runtime', () => {
           };
           const request: EditRequest = status
             ? {
-                jsonrpc: '2.0',
-                id: 1,
                 method: 'model.apply',
                 params: {
                   ...scope,
@@ -898,7 +896,7 @@ describe('ACP editor runtime', () => {
                   input: { id: paymentDisputeId, status },
                 },
               }
-            : { jsonrpc: '2.0', id: 1, method: 'model.undo', params: scope };
+            : { method: 'model.undo', params: scope };
           return editor.edit(request);
         };
         const runReview = (

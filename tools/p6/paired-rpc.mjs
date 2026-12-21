@@ -2,15 +2,17 @@ import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createHash, randomUUID } from 'node:crypto';
-import { createInterface } from 'node:readline';
 import {
   cpSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   writeFileSync,
   rmSync,
 } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
   encoding: 'utf8',
@@ -19,13 +21,6 @@ const run = resolve('dist/p6', sha, randomUUID());
 mkdirSync(run, { recursive: true });
 console.log(run);
 const cli = resolve('apps/cli/dist/cli.js');
-const native = (root, ...args) =>
-  execFileSync(process.execPath, [cli, ...args], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    timeout: 90000,
-  }).trim();
 function hashes(root) {
   return Object.fromEntries(
     readdirSync(root, { withFileTypes: true, recursive: true })
@@ -39,49 +34,43 @@ function hashes(root) {
       }),
   );
 }
-const server = spawn(process.execPath, [cli, 'app-server', '--stdio'], {
-  stdio: ['pipe', 'pipe', 'inherit'],
-  timeout: 300000,
-});
-const closed = once(server, 'close');
-const lines = createInterface({ input: server.stdout })[Symbol.asyncIterator]();
-let id = 0;
-async function call(method, params = {}) {
-  const request = { jsonrpc: '2.0', id: ++id, method, params };
-  server.stdin.write(JSON.stringify(request) + '\n');
-  const chunks = [];
-  for (;;) {
-    const line = await lines.next();
-    assert.ok(!line.done, 'EOF during ' + method);
-    let msg = JSON.parse(line.value);
-    if (msg.method === 'event') continue;
-    if (msg.method === 'chunk') {
-      const c = msg.params;
-      assert.equal(c.id, id);
-      assert.equal(c.index, chunks.length);
-      chunks.push(Buffer.from(c.content, 'base64'));
-      if (c.count !== chunks.length) continue;
-      const bytes = Buffer.concat(chunks);
-      assert.equal(createHash('sha256').update(bytes).digest('hex'), c.sha256);
-      msg = JSON.parse(bytes.toString());
-    }
-    assert.equal(msg.id, id);
-    assert.ok(!msg.error, method + ' ' + JSON.stringify(msg.error));
-    return msg.result;
-  }
-}
 const proof = { sha, checks: [], status: 'failed' };
+let temporary;
+let server;
+let closed;
 try {
+  const [{ VERSION }, { createRuntimeRpcClient }] = await Promise.all([
+    import('../../libs/evidence-protocol/dist/index.js'),
+    import('../../libs/evidence-runtime/dist/rpc.js'),
+  ]);
+  temporary = realpathSync(mkdtempSync(join(tmpdir(), 'evidence-p6-parity-')));
+  const env = { ...process.env, HOME: temporary, USERPROFILE: temporary };
+  const native = (root, ...args) =>
+    execFileSync(process.execPath, [cli, ...args], {
+      cwd: root,
+      env,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 90000,
+    }).trim();
+  server = spawn(process.execPath, [cli, 'app-server', '--stdio'], {
+    cwd: temporary,
+    env,
+    stdio: ['pipe', 'pipe', 'inherit'],
+    timeout: 300000,
+  });
+  closed = once(server, 'close');
+  const { call } = createRuntimeRpcClient(server.stdout, server.stdin);
   proof.handshake = await call('initialize', {
-    version: { major: 1, minor: 0 },
+    version: VERSION,
   });
   for (const name of [
     'commodity-rfp',
     'column-subscription',
     'freight-dispatch',
   ]) {
-    const a = join(run, name, 'terminal'),
-      b = join(run, name, 'server');
+    const a = join(temporary, name, 'terminal'),
+      b = join(temporary, name, 'server');
     for (const root of [a, b]) {
       cpSync(
         resolve('examples', name, '.evidence/model'),
@@ -173,6 +162,11 @@ try {
   assert.equal((await closed)[0], 0);
   proof.status = 'passed';
 } finally {
-  server.stdin.end();
-  writeFileSync(join(run, 'paired-rpc.json'), JSON.stringify(proof, null, 2));
+  try {
+    server?.stdin.end();
+    await closed;
+  } finally {
+    writeFileSync(join(run, 'paired-rpc.json'), JSON.stringify(proof, null, 2));
+    if (temporary) rmSync(temporary, { recursive: true, force: true });
+  }
 }

@@ -72,6 +72,7 @@ export function checkSource(file, source) {
     ? file.slice(nativeRoot.length)
     : undefined;
   const area = native?.split('/')[0];
+  const acp = native?.startsWith('ai/acp/');
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   function checkModule(specifier, node, typeOnly = false) {
     const name = normalize(specifier);
@@ -126,8 +127,12 @@ export function checkSource(file, source) {
         reject(file, 'direct filesystem access');
       requireNames(executableProbeImports[specifier]);
     }
-    if (native === launchResolver && /^(?:node:)?module$/.test(name))
+    if (acp && /^(?:node:)?module$/.test(name))
       reject(file, 'use named imports for ACP executable detection');
+    if (main && name === '@evidence/runtime/rpc') {
+      requireNames(['createRuntimeRpcClient', 'RuntimeEvent']);
+      return;
+    }
     if (name === '@evidence/runtime/native') {
       requireNames(runtimeAccess[native]);
       return;
@@ -201,7 +206,7 @@ export function checkSource(file, source) {
       checkModule(arg.text, node);
     }
     if (
-      native === launchResolver &&
+      acp &&
       (node.kind === ts.SyntaxKind.ImportKeyword ||
         ((ts.isIdentifier(node) || ts.isStringLiteralLike(node)) &&
           (node.text === 'require' || node.text === 'getBuiltinModule')))

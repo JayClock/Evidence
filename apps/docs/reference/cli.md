@@ -27,25 +27,25 @@ covers:
 
 ## 命令总览
 
-| 命令                   | 参数概览                                                                | 用途                                                                  |
-| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `init`                 | `--name <name>`、`--no-github`                                          | 在现有空目录初始化 `.evidence/` 工作区（若目录已初始化则报错）。      |
-| `check`                | `--scope <id>`（可重复）、`--json`、`--strict`                          | 内存中运行静态模型一致性与指定上下文责任范围检查。                    |
-| `story`                | `--flow <id>`、`--format markdown\|json\|text`、`--export`、`--compact` | 离线投影故事时间线、旁白与跨合同 `plays_role` 标注。                  |
-| `test`                 | 详见 [`test`](#test)                                                    | 针对运行中的服务执行已导出的黑盒 HTTP 验收套件。                      |
-| `export`               | 详见 [`export`](#export)                                                | 生成或逐字节校验 OpenAPI 3.1、HTTP 验收清单与受管工作流。             |
-| `diff <base> <target>` | `--format markdown\|json`                                               | 用固定版本 `oasdiff` 比较两个工作区或 OpenAPI JSON 文件的接口兼容性。 |
-| `compile`              | `--compact`                                                             | 校验并写出 `.evidence/derived/model.json` 编译快照。                  |
-| `inspect`              | `--json` / `--digest`                                                   | 打印模型名称与实体、关系、规则计数。                                  |
-| `lineage`              | `--compact`                                                             | 写出 `.evidence/derived/lineage.json` 关键属性溯源图。                |
-| `model apply`          | `--input <file>` `--if-digest <sha>` `--json`                           | 提交单个算子或 JSON 批次并打印回执。                                  |
-| `assumption resolve`   | `--input <file>` `--if-digest <sha>` `--json`                           | 记录待确认假设的裁决。                                                |
-| `journey run`          | `--flow <id>`                                                           | 根据已保存的模型运行旅程。                                            |
-| `story simulate`       | `--flow <id>` `--step <ref>` [`--trigger <id>`]                         | 从指定步骤试算，不保存。                                              |
-| `agent` / `agent exec` | `--prompt <text>`                                                       | 与已授权的助手交互或执行一条指令。                                    |
-| `mcp`                  | `--stdio`，另选 `--workspace <dir>` 或 `--bridge`                       | 独立提供工具或连接已授权的编辑器。                                    |
-| `acp`                  | `--stdio`                                                               | 启动已配置的内置 ACP 提供方。                                         |
-| `app-server`           | `--stdio`                                                               | 通过本地管道提供带版本的 JSON-RPC 服务。                              |
+| 命令                   | 参数概览                                                                | 用途                                                                    |
+| ---------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `init`                 | `--name <name>`、`--no-github`                                          | 在现有空目录初始化 `.evidence/` 工作区（若目录已初始化则报错）。        |
+| `check`                | `--scope <id>`（可重复）、`--json`、`--strict`                          | 内存中运行静态模型一致性与指定上下文责任范围检查。                      |
+| `story`                | `--flow <id>`、`--format markdown\|json\|text`、`--export`、`--compact` | 离线投影故事时间线、旁白与跨合同 `plays_role` 标注。                    |
+| `test`                 | 详见 [`test`](#test)                                                    | 针对运行中的服务执行已导出的黑盒 HTTP 验收套件。                        |
+| `export`               | 详见 [`export`](#export)                                                | 生成或逐字节校验 OpenAPI 3.1、HTTP 验收清单与受管工作流。               |
+| `diff <base> <target>` | `--format markdown\|json`                                               | 用固定版本 `oasdiff` 比较两个工作区或 OpenAPI JSON 文件的接口兼容性。   |
+| `compile`              | `--compact`                                                             | 校验并写出 `.evidence/derived/model.json` 编译快照。                    |
+| `inspect`              | `--json` / `--digest`                                                   | 打印模型名称与实体、关系、规则计数。                                    |
+| `lineage`              | `--compact`                                                             | 写出 `.evidence/derived/lineage.json` 关键属性溯源图。                  |
+| `model apply`          | `--input <file>` `--if-digest <sha>` `--json`                           | 提交单个算子或 JSON 批次并打印回执。                                    |
+| `assumption resolve`   | `--input <file>` `--if-digest <sha>` `--json`                           | 记录待确认假设的裁决。                                                  |
+| `journey run`          | `--flow <id>`                                                           | 根据已保存的模型运行旅程。                                              |
+| `story simulate`       | `--flow <id>` `--step <ref>` [`--trigger <id>`]                         | 从指定步骤试算，不保存。                                                |
+| `agent` / `agent exec` | `--prompt <text>`                                                       | 与已授权的助手交互或执行一条指令。                                      |
+| `mcp`                  | `--stdio`，另选 `--workspace <dir>` 或 `--bridge`                       | 独立提供工具或连接已授权的编辑器。                                      |
+| `acp`                  | `--stdio`                                                               | 启动已配置的内置 ACP 提供方。                                           |
+| `app-server`           | `--stdio`                                                               | 通过本地管道提供使用 Content-Length 帧的 app-server 2.0 JSON-RPC 服务。 |
 
 ## 编辑已保存的项目
 

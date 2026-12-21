@@ -130,17 +130,18 @@ export async function startChainSession(
       : undefined;
   const attemptedWrites = new Set<string>();
   let invokingStepRef: string | undefined;
+  let invocationSignal = signal;
   const transport: HttpTransport = async (
     url,
     { timeout, isolated: _isolated, ...init },
   ) => {
-    signal.throwIfAborted();
+    invocationSignal.throwIfAborted();
     if (invokingStepRef && init.method !== 'GET')
       attemptedWrites.add(invokingStepRef);
     const response = await fetch(url, {
       ...init,
       redirect: 'manual',
-      signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
+      signal: AbortSignal.any([invocationSignal, AbortSignal.timeout(timeout)]),
     });
     const reader = response.body?.getReader();
     const decoder = new TextDecoder();
@@ -163,14 +164,14 @@ export async function startChainSession(
   };
   const roleOverrides = new Map<string, string>();
   async function open(subject: AcceptanceFlow, negative = false) {
-    signal.throwIfAborted();
+    invocationSignal.throwIfAborted();
     const evidenceIds = new Map<string, string>();
     const stubs = await startContractStubs(local, subject, evidenceIds, {
       roleOverrides: negative ? undefined : roleOverrides,
     });
-    if (signal.aborted) {
+    if (invocationSignal.aborted) {
       await stubs.close();
-      signal.throwIfAborted();
+      invocationSignal.throwIfAborted();
     }
     const executor = createFlowExecutor(
       subject,
@@ -198,7 +199,9 @@ export async function startChainSession(
             }
           );
         },
-        signal,
+        get signal() {
+          return invocationSignal;
+        },
         strictDrift: true,
         inspectDrift,
         authProfiles,
@@ -271,19 +274,25 @@ export async function startChainSession(
       caseReceipts: Object.fromEntries(caseReceipts),
     };
   }
-  async function exclusive<T>(run: () => Promise<T>) {
+  async function exclusive<T>(run: () => Promise<T>, task?: AbortSignal) {
     signal.throwIfAborted();
+    task?.throwIfAborted();
     if (busy) throw new Error('Another chain operation is in progress.');
     busy = true;
+    invocationSignal = task ? AbortSignal.any([signal, task]) : signal;
     try {
       return await run();
     } finally {
+      invocationSignal = signal;
       busy = false;
     }
   }
   return {
     snapshot,
-    async invoke({ stepRef, roleRef, caseId, prerequisite }: ChainInvocation) {
+    async invoke(
+      { stepRef, roleRef, caseId, prerequisite }: ChainInvocation,
+      task?: AbortSignal,
+    ) {
       return exclusive(async () => {
         const index = flow.steps.findIndex(({ ref }) => ref === stepRef);
         const step = flow.steps[index];
@@ -298,10 +307,11 @@ export async function startChainSession(
           try {
             let receipt: CallReceipt | undefined;
             for (const [i, request] of negative.steps.entries()) {
-              signal.throwIfAborted();
+              invocationSignal.throwIfAborted();
               receipt = await isolated.executor.run(request, i);
               if (!receipt.passed) break;
             }
+            invocationSignal.throwIfAborted();
             if (!receipt)
               throw new Error('Negative case contains no requests.');
             caseReceipts.set(caseId, receipt);
@@ -331,12 +341,13 @@ export async function startChainSession(
             { ...step, actingRoleRef: role },
             index,
           );
+          invocationSignal.throwIfAborted();
           receipts.set(step.ref, receipt);
           return { receipt, snapshot: snapshot() };
         } finally {
           invokingStepRef = undefined;
         }
-      });
+      }, task);
     },
     async reset() {
       return exclusive(async () => {

@@ -52,7 +52,9 @@ side effects before retrying an interrupted request.
 
 ## Local services
 
-- `evidence app-server --stdio` accepts newline-delimited JSON-RPC. Send `initialize` with `{"version":{"major":1,"minor":0}}` before opening a workspace.
+- `evidence app-server --stdio` uses JSON-RPC 2.0 over standard input and output. Precede each UTF-8 JSON message with `Content-Length: <byte count>\r\n\r\n`. Headers are limited to 1 KiB and each message to 4 MiB. Send `initialize` with `{"version":{"major":2,"minor":0}}` within five seconds. Incompatible frames and handshake versions report `PROTOCOL_VERSION_MISMATCH`. Pair Desktop with its bundled CLI.
+- To receive a large workspace result, include a UUID as `params.transferId`. The server sends ordered `chunk` notifications with that UUID, the session and revision, the chunk count, a zero-based index, the SHA-256 digest, and base64 content. Verify the final result's `transfer` metadata and the digest before using the assembled UTF-8 JSON result. Transfers contain up to 128 chunks.
+- Cancel an outstanding request with `$/cancelRequest` and cancel an acknowledged background task with `task.cancel` using its session and task IDs. After a lost connection, reopen the workspace and read its authoritative snapshot before deciding whether to issue another write.
 - `evidence mcp --stdio --workspace .` owns a standalone session until EOF. Use `evidence mcp --stdio --bridge` with the authorized desktop endpoint and token to work with the open canvas.
 - `evidence acp --stdio` serves a configured built-in provider. For a local ACP agent, set `EVIDENCE_ACP_EXECUTABLE` to its absolute path. Use `evidence agent` interactively or `evidence agent exec --prompt "Review the contract"` for one turn. Provider charges can apply.
 

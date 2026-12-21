@@ -36,12 +36,14 @@ import {
   motionEvidence,
 } from './workbench-motion.mjs';
 import pkg from '../package.json' with { type: 'json' };
+import { checkAppServer } from '../../../tools/cli-release/app-server-smoke.mjs';
 import { verifyHost } from '../../../tools/cli-release/host-bundle.mjs';
 
 const {
   values: {
     arch,
     'check-build': checkBuild,
+    'runtime-only': runtimeOnly,
     'motion-only': motionOnly,
     'questions-only': questionsOnly,
     'paired-workspace': pairedWorkspace,
@@ -50,6 +52,7 @@ const {
   options: {
     arch: { type: 'string', default: process.arch },
     'check-build': { type: 'boolean' },
+    'runtime-only': { type: 'boolean' },
     'motion-only': { type: 'boolean' },
     'questions-only': { type: 'boolean' },
     'paired-workspace': { type: 'string' },
@@ -63,7 +66,7 @@ const temp = await realpath(
   await mkdtemp(path.join(tmpdir(), 'desktop-smoke-')),
 );
 const source = path.join(out, `${pkg.productName}-${platform}-${arch}`);
-const bundle = path.join(temp, 'installed');
+const bundle = runtimeOnly ? source : path.join(temp, 'installed');
 const mac = platform === 'darwin';
 const contents = path.join(bundle, pkg.productName + '.app', 'Contents');
 const resources = mac
@@ -402,12 +405,24 @@ function checkpoint(stage) {
 }
 
 async function run() {
-  await cp(source, bundle, {
-    recursive: true,
-    verbatimSymlinks: true,
-    mode: constants.COPYFILE_FICLONE,
+  if (!runtimeOnly)
+    await cp(source, bundle, {
+      recursive: true,
+      verbatimSymlinks: true,
+      mode: constants.COPYFILE_FICLONE,
+    });
+  const buildId = await verifyHost(
+    path.join(resources, 'cli-host'),
+    platform,
+    arch,
+  );
+  checkAppServer(exe, [cliEntry], {
+    cwd: temp,
+    env: { ...env, ELECTRON_RUN_AS_NODE: '1' },
+    buildId,
   });
-  await verifyHost(path.join(resources, 'cli-host'), platform, arch);
+  checkpoint('bundled app-server handshake and protocol mismatch passed');
+  if (runtimeOnly) return;
   await mkdir(workspace);
   await mkdir(path.join(temp, '.cursor'));
   const claude = mac

@@ -1,5 +1,7 @@
 import { createEmptyDomainModel } from '@evidence/schema';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
@@ -153,16 +155,8 @@ it('carries prerequisite write protection from Desktop through the Runtime proto
   const host = createRuntimeHost(({ params }) => {
     for (const listener of events) listener(params);
   });
-  let requestId = 0;
   try {
-    const opened = await host.handle(
-      parseRequest({
-        jsonrpc: '2.0',
-        id: ++requestId,
-        method: 'workspace.open',
-        params: { root },
-      }),
-    );
+    const opened = await host.handle(parseRequest('workspace.open', { root }));
     if (
       !opened ||
       typeof opened !== 'object' ||
@@ -172,15 +166,12 @@ it('carries prerequisite write protection from Desktop through the Runtime proto
       throw new Error('Expected an open workspace');
     const handle = opened.sessionId;
     const bridge = workspaceBridge(
-      (_channel, sessionId, method, params) =>
-        host.handle(
-          parseRequest({
-            jsonrpc: '2.0',
-            id: ++requestId,
-            method,
-            params: { ...(params as object), sessionId },
-          }),
-        ),
+      (_channel, sessionId, method, params) => {
+        if (typeof method !== 'string') throw Error('INVALID_WORKSPACE_METHOD');
+        return host.handle(
+          parseRequest(method, { ...(params as object), sessionId }),
+        );
+      },
       (listener) => {
         events.add(listener);
         return () => events.delete(listener);
@@ -221,6 +212,107 @@ it('carries prerequisite write protection from Desktop through the Runtime proto
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it('cancels a dispatched chain write through the CLI without erasing its K3 record', async () => {
+  const directory =
+    process.env.P6_TEST_CLI_DIR ??
+    path.resolve(import.meta.dirname, '../../../../dist/cli-host');
+  const root = mkdtempSync(path.join(tmpdir(), 'query cancel '));
+  cpSync(
+    path.resolve(
+      import.meta.dirname,
+      '../../../../examples/commodity-rfp/.evidence/model',
+    ),
+    path.join(root, '.evidence/model'),
+    { recursive: true },
+  );
+  cpSync(
+    path.resolve(
+      import.meta.dirname,
+      '../../../../examples/commodity-rfp/.evidence/config.json',
+    ),
+    path.join(root, '.evidence/config.json'),
+  );
+  const disconnected = vi.fn();
+  let origin: string;
+  const writes: string[] = [];
+  const server = createServer((request, response) => {
+    writes.push(`${request.method} ${request.url}`);
+    response.once('close', disconnected);
+  });
+  const host = createCliSupervisor({
+    directory,
+    executable: process.env.P6_TEST_CLI_EXE ?? process.execPath,
+    native: path.resolve(directory, '../oasdiff/oasdiff'),
+    drafts: root,
+    async resolveProfiles(origins, roles) {
+      expect(origins).toEqual([origin]);
+      return JSON.stringify({
+        primary: Object.fromEntries(
+          roles.map((role) => [role, { actor: 'test-actor' }]),
+        ),
+      });
+    },
+  });
+  try {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    if (!address || typeof address === 'string')
+      throw Error('Missing loopback listener');
+    origin = `http://127.0.0.1:${address.port}`;
+    const notify = vi.fn();
+    const { handle } = await host.attach(1, root, notify);
+    const chainId = crypto.randomUUID();
+    const target = {
+      chainId,
+      revision: 0,
+      flowId: 'direct-order',
+      target: { mode: 'backend', baseUrl: origin },
+    };
+    await host.invoke(1, handle, 'debug.start', target);
+    const step = {
+      chainId,
+      revision: 0,
+      stepRef: 'direct-order#sign',
+      prerequisite: true,
+    };
+    await host.invoke(1, handle, 'debug.invoke', { ...step, taskId: 'first' });
+    await vi.waitFor(() =>
+      expect(writes).toEqual([expect.stringMatching(/^POST /)]),
+    );
+    await expect(
+      host.invoke(1, handle, 'task.cancel', { taskId: 'first' }),
+    ).resolves.toMatchObject({ accepted: true });
+    await vi.waitFor(() => expect(disconnected).toHaveBeenCalledOnce());
+    await vi.waitFor(() =>
+      expect(notify).toHaveBeenCalledWith(
+        expect.objectContaining({ taskId: 'first', type: 'cancelled' }),
+      ),
+    );
+    await expect(
+      host.invoke(1, handle, 'debug.invoke', { ...step, taskId: 'second' }),
+    ).resolves.toMatchObject({ accepted: true });
+    await vi.waitFor(() =>
+      expect(notify).toHaveBeenCalledWith(
+        expect.objectContaining({ taskId: 'second', type: 'failed' }),
+      ),
+    );
+    expect(writes).toEqual([expect.stringMatching(/^POST /)]);
+    await expect(host.invoke(1, handle, 'debug.start', target)).rejects.toThrow(
+      'CHAIN_LIMIT',
+    );
+    await host.invoke(1, handle, 'debug.stop', { chainId });
+  } finally {
+    server.closeAllConnections();
+    try {
+      await host.shutdown();
+    } finally {
+      server.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+}, 12000);
 
 it('lets independent projections complete out of order within one bound revision', async () => {
   let release: (data: unknown) => void = () => undefined;

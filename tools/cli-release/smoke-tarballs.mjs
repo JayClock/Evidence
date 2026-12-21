@@ -18,8 +18,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { version as oasdiffVersion } from '../oasdiff/platforms.mjs';
 import scalarAssets from '../../libs/evidence-delivery-pipeline/src/scalarAssets.json' with { type: 'json' };
+import { version as oasdiffVersion } from '../oasdiff/platforms.mjs';
+import { checkAppServer } from './app-server-smoke.mjs';
 import {
   cliName,
   cliVersion,
@@ -244,6 +245,12 @@ log: { type: stdout, format: pretty, level: warn }
     return stdout;
   };
   assert.equal((await evidence('--version')).trim(), `evidence/${version}`);
+  const { buildId } = await readJson(path.join(path.dirname(cli), 'host.json'));
+  assert.match(buildId, /^[0-9a-f]{64}$/);
+  checkAppServer(process.execPath, [cli], { cwd: project, env, buildId });
+  console.log(
+    'Installed CLI app-server handshake and protocol mismatch passed',
+  );
   await mkdir(path.join(project, '.evidence'));
   await cp(
     path.join(fixture, '.evidence/model'),
@@ -329,21 +336,53 @@ log: { type: stdout, format: pretty, level: warn }
 
     assert.equal(report.input.current.contractMode, 'published');
     injectDrift = true;
-    const withDrift = JSON.parse(await evidence(...testArgs, '--allow-drift'));
-    const steps = withDrift.suites.flatMap((suite) => suite.steps);
-    for (const endpoint of endpoints) {
-      const step = steps.find(
-        (step) =>
-          step.method === 'POST' && new URL(step.url).pathname === endpoint,
-      );
+    await assert.rejects(evidence(...testArgs, '--allow-drift'), (error) => {
+      assert.equal(error.code, 1);
+      const drift = JSON.parse(error.stdout);
+      assert.equal(drift.passed, false);
+      assert.equal(drift.pending, false);
+      assert.equal(drift.suites.length, 1);
+      const [{ steps, validation }] = drift.suites;
       assert.ok(
-        step?.driftIssues?.some(
-          ({ type, path }) =>
-            type === 'extraneous_field' && path === '/extra_probe_field',
-        ),
-        endpoint,
+        steps.every((step) => step.passed && !step.skipped && !step.errored),
       );
-    }
+      assert.equal(validation.data.conclusion, 'failed');
+      assert.equal(validation.data.disposition.allowContinue, false);
+      const failed = validation.data.items.filter(
+        ({ observation }) => observation === 'failed',
+      );
+      const expectedFailures = endpoints.map((endpoint) => {
+        const matching = steps.filter(
+          (step) =>
+            step.method === 'POST' && new URL(step.url).pathname === endpoint,
+        );
+        assert.equal(matching.length, 1, endpoint);
+        const [step] = matching;
+        assert.ok(
+          step.driftIssues?.some(
+            ({ type, path }) =>
+              type === 'extraneous_field' && path === '/extra_probe_field',
+          ),
+          endpoint,
+        );
+        const obligationId = `${step.flow}/${encodeURIComponent(step.occurrenceId)}/schema`;
+        assert.ok(
+          step.assertions.some(
+            (item) =>
+              item.path === 'schema' &&
+              item.obligationId === obligationId &&
+              item.passed === false,
+          ),
+          obligationId,
+        );
+        return obligationId;
+      });
+      assert.deepEqual(
+        failed.map(({ obligationId }) => obligationId).sort(),
+        expectedFailures.sort(),
+      );
+      return true;
+    });
     injectDrift = false;
     const before = requests;
     const published = path.join(project, contract);

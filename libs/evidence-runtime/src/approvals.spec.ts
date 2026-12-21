@@ -152,8 +152,6 @@ it('blocks direct field review replay and still saves and restores an ordinary a
     expect(editor.snapshot().document.manifest.name).toBe('after');
     const { sessionId } = await editor.flush();
     editor.edit({
-      id: 1,
-      jsonrpc: '2.0',
       method: 'checkpoint.restore',
       params: {
         sessionId,

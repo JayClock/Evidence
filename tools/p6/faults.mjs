@@ -6,37 +6,29 @@ import { randomUUID } from 'node:crypto';
 import {
   cpSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   writeFileSync,
   readdirSync,
 } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
   encoding: 'utf8',
 }).trim();
-const run = resolve('dist/p6', sha, randomUUID());
-mkdirSync(run, { recursive: true, mode: 0o700 });
-console.log(run);
+const archive = resolve('dist/p6', sha, randomUUID());
+mkdirSync(archive, { recursive: true });
+console.log(archive);
 const cli = resolve('apps/cli/dist/cli.js');
-// Only the test subprocess loads this hook. Stop before the first atomic replacement,
-// preserving the interrupted staging files for inspection.
-const hook = join(run, 'stop-at-publication.mjs');
-writeFileSync(
-  hook,
-  `import fs from 'node:fs';import {syncBuiltinESMExports} from 'node:module';
-function stop(phase){if(process.env.P6_PHASE!==phase)return;fs.writeFileSync('stopped',phase);process.kill(process.pid,'SIGKILL');}
-const rename=fs.promises.rename,move=fs.renameSync;
-fs.promises.rename=async(a,b)=>{if(String(b).endsWith('model.json'))stop('saving');return rename(a,b);};
-fs.renameSync=(a,b)=>{if(String(b).endsWith('.backup')||String(a).includes('.stage-'))stop('delivery');return move(a,b);};
-syncBuiltinESMExports();`,
-);
+const hookName = 'stop-at-publication.mjs';
 const report = { sha, runs: [], status: 'failed' };
-async function start(root, phase) {
+async function start(root, phase, run, { version, connect }) {
+  const hook = pathToFileURL(join(run, hookName)).href;
   const child = spawn(
     process.execPath,
-    ['--import', pathToFileURL(hook).href, cli, 'app-server', '--stdio'],
+    ['--import', hook, cli, 'app-server', '--stdio'],
     {
       cwd: root,
       timeout: 60000,
@@ -45,27 +37,9 @@ async function start(root, phase) {
     },
   );
   const exit = once(child, 'close');
-  const lines = createInterface({ input: child.stdout })[
-    Symbol.asyncIterator
-  ]();
-  let id = 0;
-  async function call(method, params = {}) {
-    child.stdin.write(
-      JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }) +
-        String.fromCharCode(10),
-    );
-    for (;;) {
-      const line = await lines.next();
-      if (line.done) throw Error('EOF');
-      const message = JSON.parse(line.value);
-      if (message.method) continue;
-      assert.equal(message.id, id);
-      assert(!message.error, JSON.stringify(message.error));
-      return message.result;
-    }
-  }
+  const { call } = connect(child.stdout, child.stdin);
   try {
-    await call('initialize', { version: { major: 1, minor: 0 } });
+    await call('initialize', { version });
     const state = await call('workspace.open', { root });
     return { call, child, exit, ...state };
   } catch (error) {
@@ -75,18 +49,18 @@ async function start(root, phase) {
 }
 // This intermediate process owns both pipe ends. Terminating it simulates loss
 // of the desktop without sending shutdown or requesting workspace.close.
-async function parentExit(root) {
+async function parentExit(root, run, version) {
   const owner = spawn(
     process.execPath,
     [
       '--input-type=module',
       '--eval',
       "import { spawn } from 'node:child_process';" +
-        "import { createInterface } from 'node:readline';" +
+        `import { createRuntimeRpcClient } from ${JSON.stringify(new URL('../../libs/evidence-runtime/dist/rpc.js', import.meta.url).href)};` +
         "const child=spawn(process.execPath,[process.argv[1],'app-server','--stdio'],{stdio:['pipe','pipe','inherit']});" +
-        "const send=(id,method,params)=>child.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+String.fromCharCode(10));" +
-        "send(1,'initialize',{version:{major:1,minor:0}});" +
-        "for await (const line of createInterface({input:child.stdout})){const msg=JSON.parse(line);if(msg.error)throw Error(msg.error.message);if(msg.id===1)send(2,'workspace.open',{root:process.cwd()});if(msg.id===2)console.log(child.pid);}",
+        'const {call}=createRuntimeRpcClient(child.stdout,child.stdin);' +
+        `await call('initialize',{version:${JSON.stringify(version)}});` +
+        "await call('workspace.open',{root:process.cwd()});console.log(child.pid);",
       cli,
     ],
     {
@@ -117,6 +91,25 @@ async function parentExit(root) {
   throw Error('CLI host survived its parent');
 }
 try {
+  const [{ VERSION: version }, { createRuntimeRpcClient: connect }] =
+    await Promise.all([
+      import('../../libs/evidence-protocol/dist/index.js'),
+      import('../../libs/evidence-runtime/dist/rpc.js'),
+    ]);
+  const rpc = { version, connect };
+  const run = mkdtempSync(join(tmpdir(), 'evidence-p6-faults-'));
+  console.log(run);
+  // Only the test subprocess loads this hook. Stop before the first atomic replacement,
+  // preserving the interrupted staging files for inspection.
+  writeFileSync(
+    join(run, hookName),
+    `import fs from 'node:fs';import {syncBuiltinESMExports} from 'node:module';
+function stop(phase){if(process.env.P6_PHASE!==phase)return;fs.writeFileSync('stopped',phase);process.kill(process.pid,'SIGKILL');}
+const rename=fs.promises.rename,move=fs.renameSync;
+fs.promises.rename=async(a,b)=>{if(String(b).endsWith('model.json'))stop('saving');return rename(a,b);};
+fs.renameSync=(a,b)=>{if(String(b).endsWith('.backup')||String(a).includes('.stage-'))stop('delivery');return move(a,b);};
+syncBuiltinESMExports();`,
+  );
   for (const phase of ['applied', 'saving', 'delivery']) {
     const root = join(run, phase);
     cpSync(
@@ -126,7 +119,7 @@ try {
       join(root, '.evidence/model'),
       { recursive: true },
     );
-    const first = await start(root, phase);
+    const first = await start(root, phase, run, rpc);
     try {
       const { call, sessionId } = first;
       const edit = async (name, n) =>
@@ -142,7 +135,9 @@ try {
       assert.equal((await edit('confirmed', 0)).revision, 1);
       if (phase === 'applied') first.child.kill('SIGKILL');
       else if (phase === 'saving')
-        await assert.rejects(call('workspace.flush', { sessionId }), /EOF/);
+        await assert.rejects(call('workspace.flush', { sessionId }), {
+          message: 'CLI_DISCONNECTED_RESULT_UNKNOWN',
+        });
       else {
         assert.equal(
           (await call('workspace.flush', { sessionId })).persistedRevision,
@@ -154,14 +149,14 @@ try {
             expectedRevision: 1,
             operationId: 'export',
           }),
-          /EOF/,
+          { message: 'CLI_DISCONNECTED_RESULT_UNKNOWN' },
         );
       }
       const [code, signal] = await first.exit;
       if (process.platform !== 'win32') assert.equal(signal, 'SIGKILL');
       if (phase !== 'applied')
         assert.equal(readFileSync(join(root, 'stopped'), 'utf8'), phase);
-      const next = await start(root, 'reopen');
+      const next = await start(root, 'reopen', run, rpc);
       try {
         assert.notEqual(next.sessionId, sessionId);
         assert.equal(next.revision, 0);
@@ -208,9 +203,9 @@ try {
       first.child.stdin.end();
     }
   }
-  await parentExit(join(run, 'delivery'));
+  await parentExit(join(run, 'delivery'), run, version);
   report.parentExit = 'passed';
   report.status = 'passed';
 } finally {
-  writeFileSync(join(run, 'faults.json'), JSON.stringify(report, null, 2));
+  writeFileSync(join(archive, 'faults.json'), JSON.stringify(report, null, 2));
 }

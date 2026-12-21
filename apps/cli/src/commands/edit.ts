@@ -43,7 +43,7 @@ export async function editCommand(
   });
   try {
     const checkpoints = new Map<string, string>();
-    const receipts = steps.map((step, i) => {
+    const receipts = steps.map((step) => {
       if (!step || typeof step !== 'object' || Array.isArray(step))
         throw Error('Invalid operation');
       const { method = 'model.apply', ...fields } = step as Record<
@@ -73,16 +73,11 @@ export async function editCommand(
           fields.checkpointId = checkpoints.get(label);
       }
       const { sessionId, revision } = editor.state();
-      const request = parseRequest({
-        jsonrpc: '2.0',
-        id: i,
-        method,
-        params: {
-          ...fields,
-          sessionId,
-          expectedRevision: revision,
-          operationId: randomUUID(),
-        },
+      const request = parseRequest(method, {
+        ...fields,
+        sessionId,
+        expectedRevision: revision,
+        operationId: randomUUID(),
       }) as EditRequest;
       const receipt = editor.edit(request);
       if (receipt.checkpointId && typeof label === 'string')

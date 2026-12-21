@@ -37,8 +37,6 @@ function rename(
 ): EditRequest {
   const { sessionId, revision } = e.state();
   return {
-    id: 1,
-    jsonrpc: '2.0',
     method: 'model.apply',
     params: {
       operationId,
@@ -55,7 +53,7 @@ it('serializes competing edits, replays only identical operations and flushes th
     b = rename(e, 'B', 'b');
   const applied = e.edit(a);
   expect(applied.revision).toBe(1);
-  expect(e.edit({ ...a, id: 3 })).toEqual(applied);
+  expect(e.edit(a)).toEqual(applied);
   expect(() => e.edit(b)).toThrow('REVISION_CONFLICT');
   expect(() => e.edit(rename(e, 'B', 'a'))).toThrow('OPERATION_ID_REUSED');
   e.edit(rename(e, 'B', 'b'));
@@ -82,23 +80,19 @@ it('restores a named checkpoint as an undoable change without resetting the vers
     };
   }
   const { checkpointId } = e.edit({
-    jsonrpc: '2.0',
-    id: 1,
     method: 'checkpoint.create',
     params: params(),
   });
   if (!checkpointId) throw Error('checkpoint');
   e.edit(rename(e, 'A', 'a'));
   e.edit({
-    jsonrpc: '2.0',
-    id: 2,
     method: 'checkpoint.restore',
     params: { ...params(), checkpointId },
   });
   expect(e.snapshot().document.manifest.name).toBe('Initial');
-  e.edit({ jsonrpc: '2.0', id: 3, method: 'model.undo', params: params() });
+  e.edit({ method: 'model.undo', params: params() });
   expect(e.snapshot().document.manifest.name).toBe('A');
-  e.edit({ jsonrpc: '2.0', id: 4, method: 'model.redo', params: params() });
+  e.edit({ method: 'model.redo', params: params() });
   expect(e.snapshot().document.manifest.name).toBe('Initial');
   expect(e.state().revision).toBe(4);
 });

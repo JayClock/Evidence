@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { type Method } from '@evidence/protocol';
+import { replay, type Method } from '@evidence/protocol';
 import { launchCli, type CliOptions, type RuntimeEvent } from './cliHost';
 
 import { workspaceMethods } from '../workspaceBridge';
@@ -13,25 +13,36 @@ type Owner = {
 };
 export function createCliSupervisor(options: CliOptions) {
   let running: ReturnType<typeof launchCli> | undefined;
+  let retired = Promise.resolve();
   const handles = new Map<string, Owner>();
   function start() {
-    return (running ??= launchCli({
-      ...options,
-      onExit() {
-        running = undefined;
-        const owners = [...handles.values()];
-        handles.clear();
-        for (const owner of owners) owner.notify({ type: 'disconnected' });
-      },
-      onEvent(message) {
-        for (const [handle, owner] of handles)
-          if (owner.sessionId === message.sessionId)
-            owner.notify({ ...message, sessionId: handle });
-      },
-    }).catch((error) => {
-      running = undefined;
-      throw error;
-    }));
+    if (running) return running;
+    const starting = retired
+      .then(() =>
+        launchCli({
+          ...options,
+          onExit(closed) {
+            if (running !== starting) return;
+            retired = closed;
+            running = undefined;
+            const owners = [...handles.values()];
+            handles.clear();
+            for (const owner of owners) owner.notify({ type: 'disconnected' });
+          },
+          onEvent(message) {
+            if (running !== starting) return;
+            for (const [handle, owner] of handles)
+              if (owner.sessionId === message.sessionId)
+                owner.notify({ ...message, sessionId: handle });
+          },
+        }),
+      )
+      .catch((error) => {
+        if (running === starting) running = undefined;
+        throw error;
+      });
+    running = starting;
+    return starting;
   }
   function ownerOf(windowId: number, handle: string, closing = false) {
     const owner = handles.get(handle);
@@ -67,7 +78,7 @@ export function createCliSupervisor(options: CliOptions) {
     handle: string,
     method: Method,
     params: Record<string, unknown> = {},
-  ) {
+  ): Promise<Record<string, unknown>> {
     const owner = ownerOf(windowId, handle);
     if ('sessionId' in params) throw Error('INVALID_WORKSPACE_METHOD');
     const host = await running;
@@ -99,8 +110,11 @@ export function createCliSupervisor(options: CliOptions) {
       typeof result.data === 'object'
     )
       Object.assign(result.data, { sessionId: handle });
-    if (method === 'events.resume' && Array.isArray(result.events))
-      for (const e of result.events) e.params.sessionId = handle;
+    if (method === 'events.resume') {
+      const resumed = replay.parse(result);
+      for (const event of resumed.events) event.params.sessionId = handle;
+      return resumed;
+    }
     return result;
   }
   return {
@@ -111,11 +125,13 @@ export function createCliSupervisor(options: CliOptions) {
       notify: Owner['notify'],
       readOnly = false,
     ) {
-      const host = await start();
+      const starting = start();
+      const host = await starting;
       const { sessionId, ...state } = await host.call('workspace.open', {
         root,
         readOnly,
       });
+      if (running !== starting) throw Error('CLI_DISCONNECTED_RESULT_UNKNOWN');
       const handle = randomUUID();
       handles.set(handle, {
         chains: new Map(),

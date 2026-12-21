@@ -33,7 +33,7 @@ function createCli(context: CommandContext): CAC {
       'app-server',
       'Serve local JSON-RPC with --stdio (initialize first)',
     )
-    .option('--stdio', 'Use newline-delimited JSON')
+    .option('--stdio', 'Use Content-Length framed JSON-RPC')
     .action(async (options: CommandOptions) => {
       if (options.stdio !== true)
         throw new Error('app-server requires --stdio');

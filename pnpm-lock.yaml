@@ -388,6 +388,9 @@ importers:
       '@evidence/protocol':
         specifier: workspace:*
         version: link:../../libs/evidence-protocol
+      '@evidence/runtime':
+        specifier: workspace:*
+        version: link:../../libs/evidence-runtime
       '@evidence/schema':
         specifier: workspace:*
         version: link:../../libs/evidence-schema
@@ -467,9 +470,6 @@ importers:
       '@evidence/model-io':
         specifier: workspace:*
         version: link:../../libs/evidence-model-io
-      '@evidence/runtime':
-        specifier: workspace:*
-        version: link:../../libs/evidence-runtime
       '@evidence/sensors':
         specifier: workspace:*
         version: link:../../libs/evidence-sensors
@@ -1442,6 +1442,9 @@ importers:
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
+      vscode-jsonrpc:
+        specifier: 10.0.2
+        version: 10.0.2
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -12552,6 +12555,10 @@ packages:
         optional: true
       jsdom:
         optional: true
+
+  vscode-jsonrpc@10.0.2:
+    resolution: {integrity: sha512-U6K7wa1t8jTZf7eoHJLKSNdHE0oi9r/+/4TSXWPSLQ2FSQVMYLR5TvzQHrYjwW/lLjq0eTm+pi8vWz4jSV7o4w==}
+    engines: {node: '>=14.17.0'}
 
   vue@3.5.47:
     resolution: {integrity: sha512-eb2WX28Y895u9wSVVDXr5pvipHb3U8wSvYqoT5UUqG5idmNjT169BDnhigOfkEP+zI6nDVnhHqZgrERpJ90M0w==}
@@ -26145,6 +26152,8 @@ snapshots:
       jsdom: 27.4.0(@noble/hashes@2.4.0)(supports-color@8.1.1)
     transitivePeerDependencies:
       - msw
+
+  vscode-jsonrpc@10.0.2: {}
 
   vue@3.5.47(typescript@6.0.3):
     dependencies:

@@ -72,8 +72,6 @@ it('isolates bridge credentials, handles and undo state', async () => {
     });
     editor.edit({
       method: 'model.undo',
-      jsonrpc: '2.0',
-      id: 1,
       params: { sessionId, operationId: 'undo', expectedRevision: 1 },
     });
     expect(

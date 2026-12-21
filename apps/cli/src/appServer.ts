@@ -5,76 +5,139 @@ import {
 } from '@evidence/runtime';
 import { agentPorts } from './commands/agent.js';
 import { randomUUID } from 'node:crypto';
-import { rpcOutput } from './rpcOutput.js';
 import type { Readable, Writable } from 'node:stream';
 import {
-  failure,
+  HANDSHAKE_TIMEOUT_MS,
+  MAX_FRAME_BYTES,
+  VERSION,
+  isCurrentVersion,
   methods,
   parseRequest,
-  parseResponse,
-  VERSION,
-  MAX_FRAME_BYTES,
+  parseResult,
+  requestId,
+  transferId,
   type Request,
 } from '@evidence/protocol';
+import {
+  BoundedReader,
+  BoundedWriter,
+  createMessageConnection,
+  isControlMethod,
+  Message,
+  rpcError,
+  sendTransfers,
+  ResponseError,
+  type CancellationToken,
+} from '@evidence/runtime/rpc';
 
-// Read raw bytes so split UTF-8 sequences survive and a missing newline cannot
-// allocate an unbounded string. Discard the entire oversized frame, then resume.
-async function* frames(input: Readable) {
-  const buffer = Buffer.allocUnsafe(MAX_FRAME_BYTES);
-  let length = 0;
-  for await (const chunk of input) {
-    const data = Buffer.from(chunk);
-    for (let offset = 0; offset < data.length; ) {
-      const delimiter = data.indexOf(10, offset);
-      const end = delimiter < 0 ? data.length : delimiter;
-      const size = end - offset;
-      if (length + size <= MAX_FRAME_BYTES)
-        data.copy(buffer, length, offset, end);
-      length += size;
-      if (delimiter >= 0) {
-        yield length > MAX_FRAME_BYTES ? null : buffer.subarray(0, length);
-        length = 0;
-      }
-      offset = end + 1;
-    }
-  }
-  if (length)
-    yield length > MAX_FRAME_BYTES ? null : buffer.subarray(0, length);
-}
-function errorReply(
-  id: string | number | null,
-  code: number,
-  message: string,
-  currentRevision?: number,
-) {
-  return failure.parse({
-    jsonrpc: '2.0',
-    id,
-    error: {
-      code,
-      message,
-      data: {
-        code: message,
-        retryable: message === 'WORKSPACE_BUSY' || message === 'SERVER_BUSY',
-        currentRevision,
-        correlationId: randomUUID(),
-      },
-    },
-  });
-}
 export async function serve(
   buildId: string,
   input: Readable = process.stdin,
   output: Writable = process.stdout,
   templates?: string,
+  handshakeMs = HANDSHAKE_TIMEOUT_MS,
 ) {
   let initialized = false;
-  let acceptsFollowUps = false;
-  const writer = rpcOutput(output, () => input.destroy());
-  const { send } = writer;
-  const inFlight = new Map<string | number, Promise<void>>();
+  let closing = false;
+  let stopped = false;
+  let failed = false;
   let retained = 0;
-  const drain = () => Promise.all(inFlight.values());
+  let calls = 0;
+  const lifetime = new AbortController();
+  const writer = new BoundedWriter(output);
+  const active = new Set<Promise<void>>();
+  // Only admission checks use wire IDs. MessageConnection owns correlation.
+  const ids = new Map<string, string | number>();
+  const transfers = new Set<string>();
+  const admission = new WeakMap<
+    object,
+    { size: number; settle?: () => void; releaseTransfer?: () => void }
+  >();
+  const rejectFrame = async (
+    id: string | number | null,
+    code: number,
+    message: string,
+  ) => {
+    await writer.write({
+      jsonrpc: '2.0',
+      id,
+      error: rpcError(code, message).toJson(),
+    });
+  };
+  const reader = new BoundedReader(input, async (frame) => {
+    if ('error' in frame) {
+      await rejectFrame(null, -32700, frame.error);
+      return undefined;
+    }
+    const value = frame.value as Message | undefined;
+    if (
+      value?.jsonrpc === '2.0' &&
+      Message.isRequest(value) &&
+      value.id !== null &&
+      !('result' in value || 'error' in value) &&
+      requestId.safeParse(value.id).success
+    ) {
+      const key = String(value.id);
+      if (ids.has(key)) {
+        await rejectFrame(null, -32600, 'REQUEST_ID_REUSED');
+        return undefined;
+      }
+      if (
+        !value.params ||
+        typeof value.params !== 'object' ||
+        Array.isArray(value.params)
+      ) {
+        await rejectFrame(value.id, -32602, 'INVALID_PARAMS');
+        return undefined;
+      }
+      admission.set(value.params, { size: frame.bytes });
+      ids.set(key, value.id);
+      return value;
+    }
+    if (
+      value?.jsonrpc === '2.0' &&
+      Message.isNotification(value) &&
+      value.method === '$/cancelRequest' &&
+      !('result' in value || 'error' in value)
+    ) {
+      const parsed = requestId.safeParse(
+        (value.params as { id?: unknown } | undefined)?.id,
+      );
+      if (parsed.success && ids.get(String(parsed.data)) === parsed.data)
+        return value;
+      return undefined;
+    }
+    await rejectFrame(null, -32600, 'INVALID_REQUEST');
+    return undefined;
+  });
+  function lost(error = Error('OUTPUT_CLOSED')) {
+    failed = true;
+    lifetime.abort(error);
+    reader.stop();
+    writer.abort(error);
+  }
+  const connection = createMessageConnection(reader, writer, undefined, {
+    messageStrategy: {
+      handleMessage(message, dispatch) {
+        const work = Promise.resolve(dispatch(message)).finally(() => {
+          active.delete(work);
+          if (Message.isRequest(message)) {
+            const slot = admission.get(message.params as object);
+            slot?.releaseTransfer?.();
+            slot?.settle?.();
+            ids.delete(String(message.id));
+            if (message.method === 'shutdown' && stopped) reader.stop();
+          }
+        });
+        active.add(work);
+        return work;
+      },
+    },
+  });
+  connection.onError(([error]) => lost(error));
+  connection.onClose(() => lost());
+  const sendResult = sendTransfers(connection, writer);
+  const disconnect = () => lost();
   // Electron uses a separate inherited IPC pipe for launch material. No launch
   // parameters or credentials are accepted by the public JSON-RPC transport.
   const automated = process.env.EVIDENCE_DESKTOP_HOST === '1' && !!process.send;
@@ -87,6 +150,7 @@ export async function serve(
         clearTimeout(timer);
         process.off('message', receive);
         process.off('disconnect', failed);
+        lifetime.signal.removeEventListener('abort', failed);
       };
       const failed = () => {
         cleanup();
@@ -100,11 +164,13 @@ export async function serve(
         if (response?.id !== id) return;
         cleanup();
         if (response.selection !== undefined) resolve(response.selection);
-        else failed();
+        else reject(Error(code));
       }
+      lifetime.signal.throwIfAborted();
       const timer = setTimeout(failed, 30000);
       process.on('message', receive);
       process.once('disconnect', failed);
+      lifetime.signal.addEventListener('abort', failed, { once: true });
       process.send?.({ id, ...fields }, (error: Error | null) => {
         if (error) failed();
       });
@@ -115,15 +181,12 @@ export async function serve(
       privateRequest({ directory }, 'AI_NOT_CONFIGURED');
   const host = createRuntimeHost(
     (message) => {
-      try {
-        void send(message).catch(writer.lost);
-      } catch {
-        writer.lost();
-      }
+      if (!lifetime.signal.aborted)
+        void connection.sendNotification('event', message.params).catch(lost);
     },
     {
       automated,
-      acceptsFollowUps: () => acceptsFollowUps,
+      acceptsFollowUps: () => initialized,
       resolveProfiles: automated
         ? (origins, roles) =>
             privateRequest<string>({ origins, roles }, 'HTTP_AUTH_UNAVAILABLE')
@@ -133,171 +196,162 @@ export async function serve(
       templates: templates ?? process.env.EVIDENCE_STARTERS_DIR,
     },
   );
-  if (automated) process.once('disconnect', writer.lost);
-  try {
-    for await (const bytes of frames(input)) {
-      if (!bytes) {
-        await send(errorReply(null, -32600, 'FRAME_TOO_LARGE'));
-        continue;
-      }
-      let value: unknown;
-      try {
-        value = JSON.parse(
-          new TextDecoder('utf8', { fatal: true }).decode(bytes),
-        );
-      } catch {
-        await send(errorReply(null, -32700, 'PARSE_ERROR'));
-        continue;
-      }
-      if (
-        !value ||
-        typeof value !== 'object' ||
-        !('jsonrpc' in value) ||
-        value.jsonrpc !== '2.0' ||
-        !('id' in value) ||
-        !('method' in value) ||
-        typeof value.method !== 'string' ||
-        !(
-          (typeof value.id === 'string' &&
-            value.id.trim() &&
-            value.id.trim() === value.id &&
-            value.id.length <= 512) ||
-          (typeof value.id === 'number' &&
-            Number.isSafeInteger(value.id) &&
-            value.id >= 0)
-        )
-      ) {
-        await send(errorReply(null, -32600, 'INVALID_REQUEST'));
-        continue;
-      }
-      const id = value.id;
-      if (inFlight.has(id)) {
-        await send(errorReply(id, -32600, 'REQUEST_ID_REUSED'));
-        continue;
-      }
-      if (!methods.some((name) => name === value.method)) {
-        await send(errorReply(id, -32601, 'METHOD_NOT_FOUND'));
-        continue;
-      }
-      let request: Request;
-      try {
-        request = parseRequest(value);
-      } catch {
-        await send(errorReply(id, -32602, 'INVALID_PARAMS'));
-        continue;
-      }
-      const success = async (result: unknown) => {
-        const response = parseResponse(
-          { jsonrpc: '2.0', id, result: JSON.parse(JSON.stringify(result)) },
-          request,
-        );
-        if (!('result' in response)) throw Error('INVALID_RESPONSE');
-        const { sessionId, revision } = response.result;
-        return send(response, { id, sessionId, revision });
-      };
-      if (request.method === 'initialize') {
-        if (initialized) {
-          await send(errorReply(id, -32600, 'ALREADY_INITIALIZED'));
-          continue;
-        }
-        if (request.params.buildId && request.params.buildId !== buildId) {
-          await send(errorReply(id, -32000, 'BUILD_MISMATCH'));
-          continue;
-        }
-        if (automated && request.params.version.minor >= 1)
-          supported = [...capabilities, 'workspace.detach'];
-        await success({
-          version: VERSION,
-          buildId,
-          capabilities: supported,
-          maxFrameBytes: MAX_FRAME_BYTES,
-        });
-        acceptsFollowUps = request.params.version.minor >= 2;
-        initialized = true;
-        continue;
-      }
-      if (!initialized) {
-        await send(errorReply(id, -32002, 'NOT_INITIALIZED'));
-        continue;
-      }
-      const reject = (error: unknown) => {
-        const message = error instanceof Error ? error.message : '';
-        const code =
-          error instanceof EditorError
-            ? error.code
-            : /^[A-Z][A-Z_]+$/.test(message)
-              ? message
-              : message.startsWith('WORKSPACE_BUSY:')
-                ? 'WORKSPACE_BUSY'
-                : 'OPERATION_FAILED';
-        return send(
-          errorReply(
-            id,
-            -32001,
-            code,
-            error instanceof EditorError ? error.currentRevision : undefined,
-          ),
-        );
-      };
-      if (request.method === 'shutdown') {
-        await drain();
-        try {
-          await host.shutdown();
-        } catch (error) {
-          await reject(error);
-          continue;
-        }
-        await success({});
-        return 0;
-      }
-      if (!supported.includes(request.method)) {
-        await send(errorReply(id, -32601, 'METHOD_NOT_FOUND'));
-        continue;
-      }
-      const control =
-        request.method === 'agent.cancel' ||
-        request.method === 'task.cancel' ||
-        request.method === 'workspace.close' ||
-        request.method === 'workspace.detach';
-      const size = bytes.length;
-      // Leave room for cancellation/close even if a caller floods the work queue.
-      if (
-        inFlight.size >= (control ? 64 : 56) ||
-        retained + size > (control ? 9 : 8) * MAX_FRAME_BYTES
-      ) {
-        await send(errorReply(id, -32003, 'SERVER_BUSY'));
-        continue;
-      }
-      const execute = async () => {
-        try {
-          await success(await host.handle(request));
-        } catch (error) {
-          await reject(error);
-        }
-      };
-      retained += size;
-      inFlight.set(
-        id,
-        execute()
-          .catch(writer.lost)
-          .finally(() => {
-            retained -= size;
-            inFlight.delete(id);
-          }),
-      );
-    }
-    await drain();
-    await host.shutdown();
-    return 0;
-  } finally {
-    if (automated) process.off('disconnect', writer.lost);
-    await drain();
+  function handleError(error: unknown) {
+    if (error instanceof ResponseError) return error;
+    const message = error instanceof Error ? error.message : '';
+    const code =
+      error instanceof EditorError
+        ? error.code
+        : /^[A-Z][A-Z_]+$/.test(message)
+          ? message
+          : message.startsWith('WORKSPACE_BUSY:')
+            ? 'WORKSPACE_BUSY'
+            : 'OPERATION_FAILED';
+    return rpcError(
+      -32001,
+      code,
+      error instanceof EditorError ? error.currentRevision : undefined,
+    );
+  }
+  const handshakeTimer = setTimeout(() => {
+    failed = true;
+    reader.stop();
+    void rejectFrame(null, -32004, 'HANDSHAKE_TIMEOUT').catch(lost);
+  }, handshakeMs);
+  async function dispatch(
+    method: string,
+    raw: object,
+    token: CancellationToken,
+  ) {
+    const { transferId: rawTransferId, ...params } = raw as Record<
+      string,
+      unknown
+    >;
+    let request: Request;
+    let transferKey: string | undefined;
     try {
-      // A broken pipe can skip the normal EOF path. Attempt persistence before
-      // giving up sessions that can no longer be reached by their parent.
-      await host.shutdown().catch(() => host.shutdown(true));
-    } finally {
-      await writer.close();
+      request = parseRequest(method, params);
+      if (rawTransferId !== undefined) {
+        if (!('sessionId' in request.params))
+          return rpcError(-32602, 'INVALID_PARAMS');
+        transferKey = transferId.parse(rawTransferId);
+      }
+    } catch {
+      return rpcError(-32602, 'INVALID_PARAMS');
     }
+    if (request.method === 'initialize') {
+      if (initialized) return rpcError(-32600, 'ALREADY_INITIALIZED');
+      if (!isCurrentVersion(request.params.version))
+        return rpcError(-32004, 'PROTOCOL_VERSION_MISMATCH');
+      if (request.params.buildId && request.params.buildId !== buildId)
+        return rpcError(-32000, 'BUILD_MISMATCH');
+      if (automated) supported = [...capabilities, 'workspace.detach'];
+      initialized = true;
+      clearTimeout(handshakeTimer);
+      return {
+        version: VERSION,
+        buildId,
+        capabilities: supported,
+        maxFrameBytes: MAX_FRAME_BYTES,
+      };
+    }
+    if (!initialized) return rpcError(-32002, 'NOT_INITIALIZED');
+    const control = isControlMethod(method);
+    if (stopped || (closing && !control))
+      return rpcError(-32001, 'HOST_CLOSING');
+    if (request.method === 'shutdown') {
+      closing = true;
+      try {
+        await Promise.allSettled(active);
+        await host.shutdown();
+        stopped = true;
+        return {};
+      } catch (error) {
+        return handleError(error);
+      } finally {
+        closing = false;
+      }
+    }
+    if (!supported.includes(request.method))
+      return rpcError(-32601, 'METHOD_NOT_FOUND');
+    const slot = admission.get(raw)!;
+    const { size } = slot;
+    if (
+      calls >= (control ? 64 : 56) ||
+      retained + size > (control ? 9 : 8) * MAX_FRAME_BYTES
+    )
+      return rpcError(-32003, 'SERVER_BUSY');
+    if (transferKey && transfers.has(transferKey))
+      return rpcError(-32602, 'TRANSFER_ID_REUSED');
+    if (transferKey) transfers.add(transferKey);
+    calls++;
+    retained += size;
+    const controller = new AbortController();
+    const cancellation = token.onCancellationRequested(() =>
+      controller.abort(),
+    );
+    if (token.isCancellationRequested) controller.abort();
+    const signal = AbortSignal.any([controller.signal, lifetime.signal]);
+    slot.settle = () => {
+      cancellation.dispose();
+      if (transferKey) transfers.delete(transferKey);
+      calls--;
+      retained -= size;
+    };
+    try {
+      if (signal.aborted) return rpcError(-32800, 'REQUEST_CANCELLED');
+      const result = await host.handle(request, signal);
+      // An accepted task or committed mutation may have a receipt even after
+      // cancellation. Keep the receipt so the caller can reconcile it.
+      return await sendResult(
+        transferKey,
+        request,
+        parseResult(result, request),
+        signal,
+        (release) => {
+          slot.releaseTransfer = release;
+        },
+      );
+    } catch (error) {
+      if (signal.aborted && error === signal.reason)
+        return rpcError(-32800, 'REQUEST_CANCELLED');
+      return handleError(error);
+    }
+  }
+  for (const method of methods)
+    connection.onRequest(method, (params: object, token: CancellationToken) =>
+      dispatch(method, params, token),
+    );
+  connection.onRequest(() =>
+    initialized
+      ? rpcError(-32601, 'METHOD_NOT_FOUND')
+      : rpcError(-32002, 'NOT_INITIALIZED'),
+  );
+  if (automated) process.once('disconnect', disconnect);
+  connection.listen();
+  try {
+    await reader.finished.catch(async (error: Error) => {
+      failed = true;
+      lifetime.abort(error);
+      const code =
+        error.message === 'PROTOCOL_VERSION_MISMATCH' ? -32004 : -32600;
+      await rejectFrame(null, code, error.message).catch(lost);
+    });
+    await Promise.allSettled(active);
+    if (!initialized) failed = true;
+    if (!stopped) {
+      try {
+        await host.shutdown();
+      } catch {
+        failed = true;
+        await host.shutdown(true);
+      }
+    }
+    await writer.drain();
+    return failed ? 1 : 0;
+  } finally {
+    clearTimeout(handshakeTimer);
+    if (automated) process.off('disconnect', disconnect);
+    connection.dispose();
   }
 }

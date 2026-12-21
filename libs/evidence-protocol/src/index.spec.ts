@@ -3,7 +3,8 @@ import {
   VERSION,
   MAX_FRAME_BYTES,
   parseRequest,
-  parseResponse,
+  parseResult,
+  errorData,
   event,
   methods,
   parameters,
@@ -12,13 +13,13 @@ const request = {
   jsonrpc: '2.0',
   id: 0,
   method: 'initialize',
-  params: { version: VERSION, buildId: 'demo' },
+  params: { version: { major: 2, minor: 0 }, buildId: 'demo' },
 };
 const response = {
   jsonrpc: '2.0',
   id: 0,
   result: {
-    version: VERSION,
+    version: { major: 2, minor: 0 },
     buildId: 'demo',
     capabilities: ['shutdown'],
     maxFrameBytes: MAX_FRAME_BYTES,
@@ -27,19 +28,19 @@ const response = {
 const roundTrip = (input: unknown) => JSON.parse(JSON.stringify(input));
 describe('app server protocol', () => {
   it('negotiates a subset of capabilities and rejects a different build', () => {
-    const r = parseRequest(roundTrip(request));
-    expect(parseResponse(roundTrip(response), r)).toEqual(response);
+    expect(VERSION).toEqual(request.params.version);
+    const r = parseRequest(request.method, roundTrip(request.params));
+    expect(parseResult(roundTrip(response.result), r)).toEqual(response.result);
     expect(() =>
-      parseResponse(
-        { ...response, result: { ...response.result, buildId: 'other' } },
-        r,
-      ),
-    ).toThrow();
-    expect(() => parseResponse({ ...response, id: 1 }, r)).toThrow();
+      parseResult({ ...response.result, buildId: 'other' }, r),
+    ).toThrow('BUILD_MISMATCH');
+    expect(() =>
+      parseResult({ ...response.result, version: { major: 1, minor: 2 } }, r),
+    ).toThrow('PROTOCOL_VERSION_MISMATCH');
   });
   it.each([
     { method: 'shell.exec' },
-    { params: { version: { major: 2, minor: 0 } } },
+    { params: { version: { major: -1, minor: 0 } } },
     {
       method: 'model.apply',
       params: { sessionId: 'a', operator: 'test', input: {} },
@@ -47,7 +48,8 @@ describe('app server protocol', () => {
     { method: 'workspace.snapshot', params: { sessionId: 'a', root: 'other' } },
     { params: { ...request.params, apiKey: 'redacted' } },
   ])('rejects invalid input %#', (changes) => {
-    expect(() => parseRequest({ ...request, ...changes })).toThrow();
+    const input = { ...request, ...changes };
+    expect(() => parseRequest(input.method, input.params)).toThrow();
   });
   it('requires method-specific parameters', () => {
     for (const name of methods)
@@ -81,30 +83,64 @@ describe('app server protocol', () => {
         },
       },
     };
-    expect(parseResponse(roundTrip(failure), parseRequest(request))).toEqual(
-      failure,
+    expect(errorData.parse(roundTrip(failure.error.data))).toEqual(
+      failure.error.data,
     );
   });
 });
+it.each([
+  ['delivery.preview', { sessionId: 'session', revision: 7 }],
+  ['story.project', { sessionId: 'session', revision: 7, flowId: 'journey' }],
+  [
+    'story.step',
+    {
+      sessionId: 'session',
+      revision: 7,
+      flowId: 'journey',
+      stepRef: 'story#step',
+    },
+  ],
+  [
+    'story.compare',
+    {
+      sessionId: 'session',
+      revision: 7,
+      flowId: 'journey',
+      variantId: 'variation',
+      checkpointId: 'checkpoint',
+    },
+  ],
+  ['sensors.latest', { sessionId: 'session' }],
+  ['sensors.run', { sessionId: 'session', revision: 7, scope: ['api'] }],
+  ['workspace.status', { sessionId: 'session' }],
+  ['events.resume', { sessionId: 'session', after: 3 }],
+] as const)(
+  'freezes the cross-process request identity for %s',
+  (method, params) => {
+    expect(parseRequest(method, roundTrip(params))).toEqual({ method, params });
+    for (const extra of [
+      { rootPath: '/private/workspace' },
+      { document: {} },
+      { transferId: 'wire-only' },
+    ])
+      expect(() => parseRequest(method, { ...params, ...extra })).toThrow();
+  },
+);
+
 it('rejects a receipt from another operation or session', () => {
-  const r = parseRequest({
-    ...request,
-    method: 'model.undo',
-    params: { sessionId: 's', operationId: 'a', expectedRevision: 2 },
+  const r = parseRequest('model.undo', {
+    sessionId: 's',
+    operationId: 'a',
+    expectedRevision: 2,
   });
   const result = { sessionId: 's', operationId: 'a', revision: 3 };
-  expect(parseResponse({ ...response, result }, r)).toEqual({
-    ...response,
-    result,
-  });
+  expect(parseResult(result, r)).toEqual(result);
   for (const changes of [
     { sessionId: 'other' },
     { operationId: 'other' },
     { revision: -1 },
   ])
-    expect(() =>
-      parseResponse({ ...response, result: { ...result, ...changes } }, r),
-    ).toThrow();
+    expect(() => parseResult({ ...result, ...changes }, r)).toThrow();
 });
 
 it('admits local HTTP targets but refuses embedded credentials and query strings', () => {

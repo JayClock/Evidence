@@ -104,16 +104,18 @@ jobs:
       - *install
       - name: Build the desktop app
         run: pnpm nx build desktop
+      - name: Compare CLI and stdio workspaces and interrupt writes
+        run: |
+          pnpm nx build cli
+          node tools/p6/faults.mjs
+          node --test --test-concurrency=2 tools/p6/faults.test.mjs tools/cli-release/host-bundle.test.mjs tools/p6/performance-metrics.test.mjs
+          node tools/p6/paired-rpc.mjs
+      - name: Verify the paired desktop runtime
+        run: pnpm nx run desktop:verify-packaged -- --check-build --runtime-only
       - name: Verify desktop motion in Chromium
         run: xvfb-run -a pnpm nx run desktop:verify-packaged -- --check-build --motion-only
       - name: Detect stale rehearsal locators and verify purchase recovery
         run: xvfb-run -a node --test apps/desktop/scripts/recording/tests/locator.desktop.mjs
-      - name: Compare CLI and stdio workspaces and interrupt writes
-        run: |
-          pnpm nx build cli
-          node --test tools/cli-release/host-bundle.test.mjs tools/p6/performance-metrics.test.mjs
-          node tools/p6/faults.mjs
-          node tools/p6/paired-rpc.mjs
       - name: Exercise the installed CLI and packaged editor in both directions
         env:
           EVIDENCE_VERIFY_DESKTOP: '1'

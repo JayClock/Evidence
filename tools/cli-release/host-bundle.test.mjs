@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, cp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { checkAppServer } from './app-server-smoke.mjs';
 import { once } from 'node:events';
 import { root, readJson } from './packages.mjs';
 import { verifyHost } from './host-bundle.mjs';
@@ -20,21 +21,8 @@ it('boots the verified host outside the repository and rejects incompatible or i
       SystemRoot: process.env.SystemRoot,
       PATH: '',
     };
-    const result = spawnSync(process.execPath, [cli, 'app-server', '--stdio'], {
-      cwd: dir,
-      encoding: 'utf8',
-      timeout: 20000,
-      env,
-      input:
-        JSON.stringify({
-          jsonrpc: '2.0',
-          id: 1,
-          method: 'initialize',
-          params: { version: protocol, buildId },
-        }) + '\n',
-    });
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(JSON.parse(result.stdout).result?.buildId, buildId);
+    assert.deepEqual(protocol, { major: 2, minor: 0 });
+    checkAppServer(process.execPath, [cli], { cwd: dir, env, buildId });
     if (process.platform !== 'win32') {
       await cp(
         path.join(

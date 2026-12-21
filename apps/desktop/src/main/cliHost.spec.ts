@@ -2,7 +2,14 @@ import { spawnSync } from 'node:child_process';
 import type { EditorSnapshot } from '@evidence/model-session';
 import { remoteProjection } from '../renderer/state/remoteProjection';
 import { workspaceBridge, type workspaceMethods } from '../workspaceBridge';
-import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
@@ -24,6 +31,39 @@ it('rejects a different host build before opening a workspace', async () => {
     rmSync(drafts, { recursive: true, force: true });
   }
 }, 25000);
+it('rejects a bundled host manifest from protocol 1 before spawning its executable', async () => {
+  const old = mkdtempSync(path.join(tmpdir(), 'old host '));
+  try {
+    mkdirSync(path.join(old, 'dist'));
+    const metadata = { protocol: { major: 1, minor: 2 } };
+    const buildId = createHash('sha256')
+      .update(JSON.stringify(metadata))
+      .digest('hex');
+    writeFileSync(
+      path.join(old, 'dist/host.json'),
+      JSON.stringify({ ...metadata, buildId }),
+    );
+    writeFileSync(
+      path.join(old, 'deployment.json'),
+      JSON.stringify({
+        buildId,
+        platform: process.platform,
+        arch: process.arch,
+      }),
+    );
+    await expect(
+      launchCli({
+        directory: old,
+        drafts: old,
+        native,
+        executable: path.join(old, 'must-not-spawn'),
+      }),
+    ).rejects.toThrow('PROTOCOL_VERSION_MISMATCH');
+  } finally {
+    rmSync(old, { recursive: true, force: true });
+  }
+});
+
 it('supervises one host for two windows, invalidates old handles and never retries writes', async () => {
   const root = mkdtempSync(path.join(tmpdir(), '工作区 cli '));
   const supervisor = createCliSupervisor({
@@ -69,11 +109,15 @@ it('supervises one host for two windows, invalidates old handles and never retri
     );
     if (!first.pid) throw Error('No PID');
     process.kill(first.pid, 'SIGKILL');
-    await first.exit;
+    await vi.waitFor(() =>
+      expect(notify).toHaveBeenCalledWith({ type: 'disconnected' }),
+    );
     await expect(
       supervisor.invoke(1, a.handle, 'workspace.snapshot'),
     ).rejects.toThrow('INVALID_WORKSPACE_HANDLE');
     const current = await supervisor.attach(1, root, notify);
+    expect(current.handle).not.toBe(a.handle);
+    await first.exit;
     expect(
       await supervisor.invoke(1, current.handle, 'model.inspect', {
         revision: 0,

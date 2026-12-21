@@ -164,7 +164,7 @@ export function createRuntimeHost(
         seq: entry.seq + 1,
         type,
         data: json(data),
-        taskId,
+        ...(taskId !== undefined && { taskId }),
       },
     });
     if (Buffer.byteLength(JSON.stringify(message)) > MAX_FRAME_BYTES) {
@@ -281,26 +281,31 @@ export function createRuntimeHost(
   function start(
     entry: Entry,
     taskId: string,
+    requestSignal: AbortSignal | undefined,
     execute: (signal: AbortSignal) => Promise<unknown>,
   ) {
+    requestSignal?.throwIfAborted();
     if (entry.seen.has(taskId)) throw Error('TASK_ID_REUSED');
     if (entry.tasks.size >= 8 || entry.seen.size >= 10000)
       throw Error('TASK_LIMIT');
     const { sessionId, revision } = entry.editor.state();
     entry.seen.add(taskId);
     const controller = new AbortController();
+    const signal = requestSignal
+      ? AbortSignal.any([requestSignal, controller.signal])
+      : controller.signal;
     const done = Promise.resolve()
-      .then(() => execute(controller.signal))
+      .then(() => execute(signal))
       .then((data) => {
-        controller.signal.throwIfAborted();
+        signal.throwIfAborted();
         emit(entry, revision, 'completed', data, taskId);
       })
       .catch((error: unknown) =>
         emit(
           entry,
           revision,
-          controller.signal.aborted ? 'cancelled' : 'failed',
-          !controller.signal.aborted && error instanceof AcceptanceInputError
+          signal.aborted ? 'cancelled' : 'failed',
+          !signal.aborted && error instanceof AcceptanceInputError
             ? { code: error.code }
             : {},
           taskId,
@@ -312,17 +317,27 @@ export function createRuntimeHost(
     entry.tasks.set(taskId, { controller, done });
     return { sessionId, taskId, accepted: true };
   }
-  async function handle(request: Request): Promise<unknown> {
+  async function handle(
+    request: Request,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
+    signal?.throwIfAborted();
     if (stopping) throw Error('HOST_CLOSING');
+    if (request.method === 'agent.cancel' || request.method === 'task.cancel')
+      return dispatch(request, signal);
     const params = request.params;
     const entry =
       'sessionId' in params ? sessions.get(params.sessionId) : undefined;
     const paths = entry ? [entry.editor.root] : [];
     if ('root' in params && params.root) paths.push(params.root);
     if ('destination' in params) paths.push(params.destination);
-    return requests.run(paths, () => dispatch(request));
+    return requests.run(paths, () => dispatch(request, signal));
   }
-  async function dispatch(request: Request): Promise<unknown> {
+  async function dispatch(
+    request: Request,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
+    signal?.throwIfAborted();
     if (request.method === 'workspace.open')
       return open(request.params.root, request.params.readOnly);
     if (request.method === 'workspace.create') {
@@ -443,7 +458,7 @@ export function createRuntimeHost(
             request.method === 'agent.start'
               ? request.params.prompt
               : request.params.message;
-          start(entry, taskId, async (signal) => {
+          start(entry, taskId, signal, async (signal) => {
             try {
               const result = await agent.run(
                 taskId,
@@ -806,7 +821,7 @@ export function createRuntimeHost(
         if (!isCurrent())
           throw new EditorError('REVISION_CONFLICT', editor.state().revision);
         const { taskId, target, scope, asOf } = request.params;
-        return start(entry, taskId, (signal) =>
+        return start(entry, taskId, signal, (signal) =>
           acceptWorkspace(root, {
             signal,
             scope,
@@ -826,11 +841,18 @@ export function createRuntimeHost(
         if (entry.chains.has(chainId) || entry.chains.size >= 8)
           throw Error('CHAIN_LIMIT');
         const controller = new AbortController();
+        const chainSignal = signal
+          ? AbortSignal.any([signal, controller.signal])
+          : controller.signal;
         const session = await startChainDebug(
           { rootPath: root, document, id: chainId, flowId, target },
-          controller.signal,
+          chainSignal,
           options.resolveProfiles,
         );
+        if (chainSignal.aborted) {
+          await session.close();
+          chainSignal.throwIfAborted();
+        }
         entry.chains.set(chainId, { session, controller, revision });
         return view(session.snapshot());
       }
@@ -846,32 +868,27 @@ export function createRuntimeHost(
           return view(await chain.session.reset());
         const { taskId, stepRef, roleRef, caseId, prerequisite } =
           request.params;
-        return start(entry, taskId, async (signal) => {
-          const stop = () =>
-            void stopChain(entry, chainId).catch(() => undefined);
-          signal.throwIfAborted();
-          signal.addEventListener('abort', stop, { once: true });
-          try {
-            const result = await chain.session.invoke({
+        return start(entry, taskId, signal, async (signal) => {
+          const result = await chain.session.invoke(
+            {
               stepRef,
               roleRef,
               caseId,
               prerequisite,
-            });
-            if (
-              entry.chains.get(chainId) !== chain ||
-              editor.state().revision !== revision
-            )
-              throw Error('CHAIN_EXPIRED');
-            return result;
-          } finally {
-            signal.removeEventListener('abort', stop);
-          }
+            },
+            signal,
+          );
+          if (
+            entry.chains.get(chainId) !== chain ||
+            editor.state().revision !== revision
+          )
+            throw Error('CHAIN_EXPIRED');
+          return result;
         });
       }
       case 'debug.run': {
         const { taskId, flowId, target } = request.params;
-        return start(entry, taskId, async (signal) => {
+        return start(entry, taskId, signal, async (signal) => {
           const chain = await startChainDebug(
             {
               rootPath: root,

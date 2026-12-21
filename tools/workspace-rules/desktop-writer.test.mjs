@@ -143,8 +143,22 @@ test('checks the original symbol and file before allowing access to host capabil
     renderer,
     "import type {EditorSnapshot} from '@evidence/model-session'",
   );
+  checkSource(
+    main,
+    "import {createRuntimeRpcClient, type RuntimeEvent} from '@evidence/runtime/rpc'",
+  );
+  assert.throws(
+    () =>
+      checkSource(
+        main,
+        "import {createRuntimeRpcServer as createRuntimeRpcClient} from '@evidence/runtime/rpc'",
+      ),
+    /unauthorized member of @evidence\/runtime\/rpc/,
+  );
   for (const [file, source] of [
     [main, "import {isDraft} from '@evidence/runtime/native'"],
+    [main, "import * as rpc from '@evidence/runtime/rpc'"],
+    [renderer, "import {createRuntimeRpcClient} from '@evidence/runtime/rpc'"],
     [main, "import type {T} from '@evidence/model-io'"],
     [
       config,
@@ -224,11 +238,12 @@ test('rejects ACP filesystem access outside the resolver allowlist', () => {
     "import {workspacePaths} from '@evidence/model-io'",
     "import {writeFileAtomically} from '@evidence/model-io'",
   ])
-    assert.throws(
-      () => checkSource(launchResolver, source),
-      /direct filesystem access|unauthorized member|unresolved dynamic module|use named imports/,
-      source,
-    );
+    for (const file of [launchResolver, root + 'ai/acp/registry.ts'])
+      assert.throws(
+        () => checkSource(file, source),
+        /direct filesystem access|unauthorized member|unresolved dynamic module|use named imports/,
+        source,
+      );
 });
 
 test('inspects Native and Runtime modules in lazy source and dist chunks', () => {
@@ -239,6 +254,8 @@ test('inspects Native and Runtime modules in lazy source and dist chunks', () =>
     'node_modules/@evidence/runtime/dist/native.js',
     'node_modules/@evidence/desktop-native/dist/config/index.js',
     'evidence-runtime/src/starterModels.ts',
+    'evidence-runtime/src/rpc.ts',
+    'evidence-runtime/dist/rpcTransport.js',
   ]) {
     const id = ('/repo/libs/' + path).replaceAll('/', String.fromCharCode(92));
     const bundle = {

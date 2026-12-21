@@ -59,6 +59,11 @@ for await (const line of createInterface({ input: process.stdin })) {
         },
       },
     });
-    send({ id, result: { stopReason: 'end_turn' } });
+    if (
+      !params.prompt.some((part) =>
+        part.text?.includes('wait for cancellation'),
+      )
+    )
+      send({ id, result: { stopReason: 'end_turn' } });
   } else send({ id, error: { code: -32601, message: 'unknown' } });
 }
