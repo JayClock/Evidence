@@ -1,12 +1,10 @@
 import { useMemo, useState } from 'react';
 import { toast, CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
 import type { CommandTarget } from '../../components/command/CommandPalette';
-import type {
-  CommandCapabilities,
-  CommandHandlers,
-  CommandItem,
+import {
+  buildCommands,
+  type CommandActions,
 } from '../../state/commandRegistry';
-import { useCommandRegistry } from '../../state/useCommandRegistry';
 import { useEditorShortcuts } from '../../state/useEditorShortcuts';
 import type { EditorSessionController } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -16,20 +14,14 @@ import type { DeliveryTab } from '@evidence/desktop-feature-delivery';
 import type { EditorPlayback } from './useEditorPlayback';
 
 interface WorkspaceCommandPorts {
+  actions: CommandActions;
+  interruptRehearsal: () => void;
   checkAgain: () => void;
   checking: boolean;
   openDeliveryArtifact: (tab: DeliveryTab) => void;
   openGlossary: () => void;
   closeGlossary: () => void;
-  openTriageInbox: () => void;
-  openComments?: () => void;
-  openWhatIf?: () => void;
-  openStoryTools?: () => void;
-  openNextTriage?: () => void;
-  openChainDebug?: () => void;
-  searchFlows: () => void;
-  openComparison?: () => void;
-  openLifecycle?: () => void;
+  openDelivery: () => void;
 }
 
 export const useWorkspaceCommands = (
@@ -41,36 +33,11 @@ export const useWorkspaceCommands = (
   ports: WorkspaceCommandPorts,
 ) => {
   const { state, flush } = session;
-  const {
-    checkAgain,
-    checking,
-    openDeliveryArtifact,
-    openGlossary,
-    closeGlossary,
-    openTriageInbox,
-    openComments,
-    openWhatIf,
-    openStoryTools,
-    openNextTriage,
-    openChainDebug,
-    searchFlows,
-    openComparison,
-    openLifecycle,
-  } = ports;
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const {
-    layout,
-    glossaryOpen,
-    deliveryOpen,
-    toggleCanvasLens,
-    toggleDelivery,
-    showDelivery,
-    selectedFlowId,
-    escapeFlow,
-    allowModelAction,
-  } = surfaces;
+  const { layout, selectedFlowId, allowModelAction, domainFocus, exitDomain } =
+    surfaces;
   const { ai, modelActionsBlocked, focusComposer, closeCanvasAi, threadOpen } =
     modeling;
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const commandTargets = useMemo<readonly CommandTarget[]>(
     () =>
@@ -87,173 +54,90 @@ export const useWorkspaceCommands = (
     [state.layout.nodes, state.graph],
   );
 
-  const commandCapabilities = useMemo<CommandCapabilities>(
-    () => ({
-      canUndo: !modelActionsBlocked && state.canUndo,
-      canRedo: !modelActionsBlocked && state.canRedo,
-      checking,
-      canFlush: !modelActionsBlocked && state.persistence.kind !== 'conflict',
-      hasSelection: state.selection.kind !== 'none',
-    }),
-    [
-      modelActionsBlocked,
-      state.canUndo,
-      state.canRedo,
-      state.selection.kind,
-      state.persistence.kind,
-      checking,
-    ],
-  );
-
-  const { toggleSidebar, toggleCompanionGraph } = layout;
-  const commandHandlers = useMemo<CommandHandlers>(
-    () => ({
-      flush: () => {
-        if (allowModelAction()) void flush();
-      },
-      undo: () => {
-        if (allowModelAction())
-          void state.session.undo().catch((e) => toast.error(String(e)));
-      },
-      redo: () => {
-        if (allowModelAction())
-          void state.session.redo().catch((e) => toast.error(String(e)));
-      },
-      openGlossary,
-      openChainDebug,
-      openTriageInbox,
-      openComments,
-      openWhatIf,
-      openStoryTools,
-      openNextTriage,
-      toggleCanvasLens,
-      toggleSidebar,
-      toggleCompanionGraph,
-      searchFlows,
-      openComparison,
-      openLifecycle,
-      showShortcuts: () => setShortcutsOpen(true),
-      openSettings: ai?.openUnifiedSettings,
-      zoomToSelection: () => requestZoom('selection'),
-      openDelivery: showDelivery,
-      rerunSensors: checkAgain,
-      startStorming: focusComposer,
-    }),
-    [
-      openGlossary,
-      openChainDebug,
-      openTriageInbox,
-      openComments,
-      openWhatIf,
-      openStoryTools,
-      openNextTriage,
-      focusComposer,
-      showDelivery,
-      requestZoom,
-      flush,
-      checkAgain,
-      state.session,
-      allowModelAction,
-      toggleCanvasLens,
-      toggleSidebar,
-      toggleCompanionGraph,
-      searchFlows,
-      openComparison,
-      openLifecycle,
-      ai?.openUnifiedSettings,
-    ],
-  );
-
-  const registeredCommands = useCommandRegistry(
-    commandCapabilities,
-    commandHandlers,
-  );
-  const commands = useMemo(() => {
-    const commands: CommandItem[] = [...registeredCommands];
-    if (ai)
-      commands.push({
-        id: 'ai-settings',
-        title: '配置大模型 / AI Settings',
-        category: 'agent',
-        shortcut: '⌘+,',
-        keywords: ['Pi', '模型', 'provider'],
-        perform: ai.openSettings,
-      });
-    commands.push(
-      ...(
-        [
-          ['openapi', 'OpenAPI 3.1 契约'],
-          ['diff', '会话变更 (Diff)'],
-          ['bruno', 'Bruno 黑盒验收'],
-        ] as const
-      ).map(
-        ([tab, title]): CommandItem => ({
-          id: `delivery.${tab}`,
-          title,
-          category: 'delivery',
-          perform: () => openDeliveryArtifact(tab),
-        }),
-      ),
-    );
-    return commands;
-  }, [registeredCommands, ai, openDeliveryArtifact]);
-
-  const available = (id: string) => {
-    const command = commands.find((item) => item.id === id);
-    return command?.disabled ? undefined : command?.perform;
-  };
-  const { domainFocus, exitDomain } = surfaces;
+  const temporaryPaneOpen = layout.sidebarOverlay || layout.companionOverlay;
+  const leaveStage = domainFocus
+    ? exitDomain
+    : surfaces.stageView.kind === 'variation_compare'
+      ? surfaces.exitStageView
+      : selectedFlowId
+        ? surfaces.escapeFlow
+        : undefined;
+  const dismiss = temporaryPaneOpen
+    ? layout.closeOverlay
+    : threadOpen
+      ? closeCanvasAi
+      : (leaveStage ??
+        (!surfaces.glossaryOpen && !surfaces.deliveryOpen
+          ? () => state.session.clearSelection()
+          : undefined));
   const readingStory = surfaces.stageView.kind === 'story';
-  const shortcuts = {
-    undo: available('model.undo'),
-    redo: available('model.redo'),
-    flush: available('model.flush'),
-    openCommandPalette: () => setPaletteOpen(true),
-    openSettings: available('view.settings'),
-    handoffModal: surfaces.handoffModal,
-    focusComposer: available('model.storming'),
-    closeTemporaryPane:
-      layout.sidebarOverlay || layout.companionOverlay
-        ? layout.closeOverlay
+  const commands = buildCommands({
+    ...ports.actions,
+    'model.flush':
+      !modelActionsBlocked && state.persistence.kind !== 'conflict'
+        ? () => {
+            if (allowModelAction()) void flush();
+          }
         : undefined,
-    closeCanvasAi: threadOpen ? closeCanvasAi : undefined,
-    rerunSensors: available('diagnostics.rerun'),
-    toggleDelivery: deliveryOpen
-      ? toggleDelivery
-      : available('delivery.contract'),
-    clearSelection: () => {
-      if (!selectedFlowId && !glossaryOpen && !deliveryOpen)
-        state.session.clearSelection();
-    },
-    zoomIn: () => requestZoom('in'),
-    zoomOut: () => requestZoom('out'),
-    resetZoom: () => requestZoom('reset'),
-    fitCanvas: () => requestZoom('fit'),
-    zoomToSelection: available('view.zoom-selection'),
-    toggleCompanionGraph: available('view.companion'),
-    toggleCanvasLens: available('view.canvas-lens'),
-    toggleSidebar: available('view.sidebar'),
-    toggleGlossary: glossaryOpen
-      ? closeGlossary
-      : available('view.concept-glossary'),
-    previousStep:
+    'model.undo':
+      !modelActionsBlocked && state.canUndo
+        ? () => {
+            if (allowModelAction())
+              void state.session
+                .undo()
+                .catch((error) => toast.error(String(error)));
+          }
+        : undefined,
+    'model.redo':
+      !modelActionsBlocked && state.canRedo
+        ? () => {
+            if (allowModelAction())
+              void state.session
+                .redo()
+                .catch((error) => toast.error(String(error)));
+          }
+        : undefined,
+    'view.canvas-lens': surfaces.toggleCanvasLens,
+    'view.sidebar': layout.toggleSidebar,
+    'view.companion': layout.toggleCompanionGraph,
+    'view.concept-glossary': surfaces.glossaryOpen
+      ? ports.closeGlossary
+      : ports.openGlossary,
+    'delivery.contract': surfaces.deliveryOpen
+      ? surfaces.toggleDelivery
+      : ports.openDelivery,
+    'delivery.openapi': () => ports.openDeliveryArtifact('openapi'),
+    'delivery.diff': () => ports.openDeliveryArtifact('diff'),
+    'delivery.bruno': () => ports.openDeliveryArtifact('bruno'),
+    'diagnostics.rerun': ports.checking ? undefined : ports.checkAgain,
+    'model.storming': focusComposer,
+    'view.settings': ai?.openUnifiedSettings,
+    'ai-settings': ai?.openSettings,
+    'view.shortcuts': () => setShortcutsOpen(true),
+    'view.palette': () => setPaletteOpen(true),
+    'view.dismiss': dismiss,
+    'view.zoom-selection':
+      state.selection.kind === 'none'
+        ? undefined
+        : () => requestZoom('selection'),
+    'view.zoom-in': () => requestZoom('in'),
+    'view.zoom-out': () => requestZoom('out'),
+    'view.zoom-fit': () => requestZoom('fit'),
+    'view.zoom-reset': () => requestZoom('reset'),
+    'story.previous-step':
       readingStory && playback.story.canPrevious
         ? playback.story.previous
         : undefined,
-    nextStep:
+    'story.next-step':
       readingStory && playback.story.canNext ? playback.story.next : undefined,
-    back: playback.controls.navigation?.back,
-    forward: playback.controls.navigation?.forward,
-    escapeFlow: domainFocus
-      ? exitDomain
-      : surfaces.stageView.kind === 'variation_compare'
-        ? surfaces.exitStageView
-        : selectedFlowId
-          ? escapeFlow
-          : undefined,
-  };
-
-  useEditorShortcuts(shortcuts);
+    'story.back': playback.controls.navigation?.back,
+    'story.forward': playback.controls.navigation?.forward,
+  });
+  useEditorShortcuts(commands, {
+    handoffModal: surfaces.handoffModal,
+    interruptRehearsal: ports.interruptRehearsal,
+    temporaryPaneOpen,
+  });
 
   return {
     commands,
@@ -262,6 +146,5 @@ export const useWorkspaceCommands = (
     setPaletteOpen,
     shortcutsOpen,
     setShortcutsOpen,
-    recheckCommand: commands.find(({ id }) => id === 'diagnostics.rerun')!,
   };
 };

@@ -190,7 +190,9 @@ const EditorWorkspace = ({
   const review = useEditorReview(state, surfaces, modeling);
   const reviewComments = useStoryReviewComments();
   const [commentListOpen, setCommentListOpen] = useState(false);
-  const [storyToolsOpenCount, setStoryToolsOpenCount] = useState(0);
+  const [rehearsalInteraction, setRehearsalInteraction] = useState(0);
+  const interruptRehearsal = () =>
+    setRehearsalInteraction((version) => version + 1);
   const [storyToolsOwner, setStoryToolsOwner] = useState<string>();
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>('openapi');
   const [deliveryTarget, setDeliveryTarget] =
@@ -1437,7 +1439,7 @@ const EditorWorkspace = ({
   const openStoryTools = storyToolsFlowId
     ? () => {
         setStoryToolsOwner(storyToolsFlowId);
-        setStoryToolsOpenCount((count) => count + 1);
+        interruptRehearsal();
       }
     : undefined;
   const storyToolsOpen =
@@ -1466,7 +1468,6 @@ const EditorWorkspace = ({
     commandTargets,
     paletteOpen,
     setPaletteOpen,
-    recheckCommand,
     shortcutsOpen,
     setShortcutsOpen,
   } = useWorkspaceCommands(
@@ -1478,21 +1479,64 @@ const EditorWorkspace = ({
     {
       checkAgain,
       checking,
+      interruptRehearsal,
       openDeliveryArtifact,
       openGlossary: glossary.openDefault,
       closeGlossary: glossary.close,
-      openTriageInbox,
-      openComments,
-      openWhatIf,
-      openStoryTools,
-      openNextTriage,
-      openChainDebug: externalConflict ? undefined : openChainDebug,
-      searchFlows: () => {
-        layout.openSidebar();
-        setSearchRequest((request) => request + 1);
+      openDelivery: () => {
+        setDiagnosticFocus(undefined);
+        showDelivery();
       },
-      openComparison,
-      openLifecycle,
+      actions: {
+        'triage.inbox': openTriageInbox,
+        'story.comments': openComments,
+        'story.what-if': openWhatIf,
+        'story.tools': openStoryTools,
+        'triage.next': openNextTriage
+          ? () => {
+              void openNextTriage();
+            }
+          : undefined,
+        'chain.debug': externalConflict
+          ? undefined
+          : readingStory &&
+              story.step &&
+              selectedFlowId &&
+              stepRouteId &&
+              deliveryDebugAnalysis
+            ? () => {
+                void openStepDebug(
+                  {
+                    mode: 'positive',
+                    stepRef: story.step!.ref,
+                    sequence: story.step!.sequence,
+                    routeId: stepRouteId,
+                  },
+                  selectedFlowId,
+                );
+              }
+            : openChainDebug,
+        'view.search-flows': () => {
+          layout.openSidebar();
+          setSearchRequest((request) => request + 1);
+        },
+        'view.compare': openComparison,
+        'view.lifecycle': openLifecycle,
+        'story.review-step': liveStoryProjection
+          ? openStepDiscussion
+          : undefined,
+        'story.review-history': () =>
+          setReviewList({ flowId: selectedFlowId ?? undefined }),
+        'story.review-fields':
+          liveStoryProjection &&
+          story.scene &&
+          (story.scene.documentCard.submittedFields.length ||
+            story.scene.documentCard.systemFields.length ||
+            story.scene.timing.rawIso)
+            ? () => requestFieldReview((count) => count + 1)
+            : undefined,
+        'story.diagnostics': openStepDiagnostics,
+      },
     },
   );
   const fields = story.scene
@@ -1529,56 +1573,21 @@ const EditorWorkspace = ({
           : !stepRouteId
             ? 'unbound'
             : 'ready',
-    actions: {
-      reviewStep: liveStoryProjection ? openStepDiscussion : undefined,
-      reviewHistory: () =>
-        setReviewList({ flowId: selectedFlowId ?? undefined }),
-      comments: openComments,
-      fieldReview: liveStoryProjection
-        ? () => requestFieldReview((count) => count + 1)
-        : undefined,
-      comparison: openComparison,
-      lifecycle: openLifecycle,
-      whatIf: openWhatIf,
-      diagnostics: openStepDiagnostics,
-      debug: () => {
-        if (
-          story.step &&
-          selectedFlowId &&
-          stepRouteId &&
-          deliveryDebugAnalysis
-        )
-          openStepDebug(
-            {
-              mode: 'positive',
-              stepRef: story.step.ref,
-              sequence: story.step.sequence,
-              routeId: stepRouteId,
-            },
-            selectedFlowId,
-          );
-      },
-      delivery: () => {
-        setDiagnosticFocus(undefined);
-        showDelivery();
-      },
-      glossary: glossary.openDefault,
-      commands: () => setPaletteOpen(true),
-    },
+    commands,
   });
   const contextualCommands = storyToolsFlowId
     ? storyToolGroups.flatMap((group) =>
         group.actions
           .filter((action) =>
             [
-              'reviewStep',
-              'reviewHistory',
-              'fieldReview',
-              'diagnostics',
+              'story.review-step',
+              'story.review-history',
+              'story.review-fields',
+              'story.diagnostics',
             ].includes(action.id),
           )
           .map((action) => ({
-            id: 'story.' + action.id,
+            id: action.id,
             title: action.label,
             icon: action.icon,
             category: 'view' as const,
@@ -1932,9 +1941,7 @@ ${intent.prompt}`,
         deliveryProgress={deliveryProgress}
         checking={checking}
         modelActionsBlocked={modelActionsBlocked}
-        openCommands={() => setPaletteOpen(true)}
-        openShortcuts={() => setShortcutsOpen(true)}
-        recheckCommand={recheckCommand}
+        commands={commands}
       />
       <div
         data-region="workspace-stage"
@@ -1990,7 +1997,7 @@ ${intent.prompt}`,
                   disabled={false}
                   onOpenChange={(open) => {
                     setReadToolsId(open ? id : undefined);
-                    if (open) setStoryToolsOpenCount((n) => n + 1);
+                    if (open) interruptRehearsal();
                   }}
                   restoreFocus={focusCommandTrigger}
                 />
@@ -2428,7 +2435,7 @@ ${intent.prompt}`,
                 !!glossaryPreview
               }
               rehearsalInterruption={storyLocation?.nonce}
-              toolInterruption={storyToolsOpenCount}
+              interactionInterruption={rehearsalInteraction}
               storyBadge={
                 playback.controls.navigation?.flows.find(
                   ({ flowId }) => flowId === selectedFlowId,
@@ -3308,7 +3315,13 @@ ${intent.prompt}`,
       <CommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
-        commands={[...commands, ...contextualCommands]}
+        commands={[
+          ...commands.filter(
+            ({ category, id, disabled }) =>
+              category && (id !== 'ai-settings' || !disabled),
+          ),
+          ...contextualCommands,
+        ]}
         targets={commandTargets}
         storyIndex={storySearchIndex}
         onOpenStory={(result) => openSearchResult(result, 'command')}
@@ -3321,7 +3334,10 @@ ${intent.prompt}`,
         restoreFocus={focusCommandTrigger}
       />
       {shortcutsOpen && (
-        <WorkbenchShortcutHelp onClose={() => setShortcutsOpen(false)} />
+        <WorkbenchShortcutHelp
+          commands={commands}
+          onClose={() => setShortcutsOpen(false)}
+        />
       )}
       <span role="status" className="sr-only">
         {announcement}

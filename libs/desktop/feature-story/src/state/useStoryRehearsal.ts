@@ -15,7 +15,7 @@ export function useStoryRehearsal({
   unavailable,
   suspended,
   interruption,
-  toolInterruption,
+  interactionInterruption,
   cursorVersion,
   onStart,
   reveal,
@@ -25,7 +25,7 @@ export function useStoryRehearsal({
   unavailable: boolean;
   suspended: boolean;
   interruption?: number;
-  toolInterruption?: number;
+  interactionInterruption?: number;
   cursorVersion?: number;
   onStart?: () => void;
   reveal: () => void;
@@ -34,8 +34,10 @@ export function useStoryRehearsal({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const expectedStep = useRef<number>(undefined);
   const running = useRef(false);
+  const transportMove = useRef(false);
   const stop = useCallback(() => {
     running.current = false;
+    transportMove.current = false;
     clearTimeout(timer.current);
     setPlaying(false);
   }, []);
@@ -53,7 +55,10 @@ export function useStoryRehearsal({
     expectedStep.current = restart ? 1 : position;
     running.current = true;
     setPlaying(true);
-    if (restart) playback.first();
+    if (restart) {
+      transportMove.current = true;
+      playback.first();
+    }
   };
   useLayoutEffect(() => {
     stop();
@@ -63,18 +68,18 @@ export function useStoryRehearsal({
   }, [interruption, stop]);
 
   useLayoutEffect(() => {
-    if (toolInterruption) stop();
-  }, [stop, toolInterruption]);
-
+    if (interactionInterruption) stop();
+  }, [stop, interactionInterruption]);
   const previousCursor = useRef({ position, cursorVersion });
   useLayoutEffect(() => {
     const previous = previousCursor.current;
     previousCursor.current = { position, cursorVersion };
-    if (
-      previous.position === position &&
-      previous.cursorVersion !== cursorVersion
-    )
-      stop();
+    if (previous.cursorVersion === cursorVersion) return;
+    if (transportMove.current) {
+      transportMove.current = false;
+      return;
+    }
+    stop();
   }, [position, cursorVersion, stop]);
 
   const advance = useEffectEvent(() => {
@@ -88,6 +93,7 @@ export function useStoryRehearsal({
     )
       return;
     expectedStep.current = position + 1;
+    transportMove.current = true;
     playback.next();
   });
   const needsChoice =
@@ -147,24 +153,15 @@ export function useStoryRehearsal({
       )
         stop();
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        ['ArrowLeft', 'ArrowRight', 'Escape'].includes(event.key) ||
-        (event.altKey && ['BracketLeft', 'BracketRight'].includes(event.code))
-      )
-        stop();
-    };
     window.addEventListener('blur', stop);
     document.addEventListener('visibilitychange', onVisibility);
     document.addEventListener('focusin', onFocus);
     document.addEventListener('click', onClick, true);
-    document.addEventListener('keydown', onKeyDown, true);
     return () => {
       window.removeEventListener('blur', stop);
       document.removeEventListener('visibilitychange', onVisibility);
       document.removeEventListener('focusin', onFocus);
       document.removeEventListener('click', onClick, true);
-      document.removeEventListener('keydown', onKeyDown, true);
     };
   }, [playing, stop]);
 

@@ -1,12 +1,18 @@
 import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Search } from 'lucide-react';
-import { Input, Kbd } from '@evidence/desktop-ui-kit';
+import {
+  ariaShortcuts,
+  commandKeys,
+  Input,
+  Kbd,
+  shortcutLabel,
+} from '@evidence/desktop-ui-kit';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { RecentProjectCard } from './RecentProjectCard';
 
 export interface RecentProjectsHandle {
   focusSearch: () => void;
-  navigate: (event: KeyboardEvent) => void;
+  navigate: (event: KeyboardEvent, direction: -1 | 0 | 1) => void;
 }
 
 export function RecentProjectsSection({
@@ -55,16 +61,8 @@ export function RecentProjectsSection({
       search.current?.focus();
       search.current?.select();
     },
-    navigate: (event) => {
-      if (
-        disabled ||
-        !activePath ||
-        event.shiftKey ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey
-      )
-        return;
+    navigate: (event, direction) => {
+      if (disabled || !activePath) return;
       const target = event.target;
       const row =
         target instanceof HTMLElement && target.matches('[data-recent-open]');
@@ -77,17 +75,15 @@ export function RecentProjectsSection({
         )
       )
         return;
-      if (event.key === 'Enter' && !row) {
+      if (direction === 0) {
+        if (row) return;
         event.preventDefault();
         onOpen(activePath);
-      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      } else {
         event.preventDefault();
         const index = Math.max(
           0,
-          Math.min(
-            openable.length - 1,
-            activeIndex + (event.key === 'ArrowDown' ? 1 : -1),
-          ),
+          Math.min(openable.length - 1, activeIndex + direction),
         );
         setSelectedPath(openable[index]?.rootPath);
         const button =
@@ -123,7 +119,7 @@ export function RecentProjectsSection({
               setSelectedPath(undefined);
             }}
             aria-label="搜索最近项目"
-            aria-keyshortcuts={shortcut === '⌘' ? 'Meta+F' : 'Control+F'}
+            aria-keyshortcuts={ariaShortcuts(commandKeys.focusRecent)}
             placeholder="过滤名称或路径…"
             className="h-8 bg-surface pr-12 pl-8"
           />
@@ -131,7 +127,10 @@ export function RecentProjectsSection({
             aria-hidden="true"
             className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2"
           >
-            {shortcut}F
+            {shortcutLabel(
+              commandKeys.focusRecent[0],
+              shortcut === '⌘',
+            ).replace('⌘+', '⌘')}
           </Kbd>
         </div>
       </div>

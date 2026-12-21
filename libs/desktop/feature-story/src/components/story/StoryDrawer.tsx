@@ -182,7 +182,7 @@ interface StoryDrawerProps {
   rehearsalUnavailable?: boolean;
   rehearsalSuspended?: boolean;
   rehearsalInterruption?: number;
-  toolInterruption?: number;
+  interactionInterruption?: number;
   onGapSlot?: (slot: FlowGapSlot) => void;
   onRehearsalPrefix?: (scope: RehearsalScope) => void;
 }
@@ -255,7 +255,7 @@ export const StoryDrawer = ({
   rehearsalUnavailable = false,
   rehearsalSuspended = false,
   rehearsalInterruption,
-  toolInterruption,
+  interactionInterruption,
   reviewStrip,
   onGapSlot,
   onRehearsalPrefix,
@@ -338,7 +338,7 @@ export const StoryDrawer = ({
     suspended: rehearsalSuspended,
     unavailable: collapsed || busy || rehearsalUnavailable,
     interruption: rehearsalInterruption,
-    toolInterruption,
+    interactionInterruption,
     cursorVersion: stepFocusVersion,
     onStart: onStartRehearsal,
     reveal: () => setRevealVersion((version) => version + 1),

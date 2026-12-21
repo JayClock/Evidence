@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Save, ShieldCheck } from 'lucide-react';
 
 import { CommandPalette } from './CommandPalette';
+import { commandKeys } from '@evidence/desktop-ui-kit';
 import type { CommandItem } from '../../state/commandRegistry';
 
 const commands: readonly CommandItem[] = [
@@ -12,7 +13,7 @@ const commands: readonly CommandItem[] = [
     title: '保存模型',
     subtitle: '保存当前画布修改',
     category: 'model',
-    shortcut: '⌘+S',
+    keys: commandKeys.flush,
     icon: Save,
     keywords: ['save'],
     perform: () => undefined,

@@ -1,6 +1,8 @@
 import type { ReactNode, RefObject } from 'react';
 import { BookOpen, Network, X } from 'lucide-react';
 import {
+  ariaShortcuts,
+  commandKeys,
   Button,
   CATEGORY_TOKENS,
   SelectField,
@@ -70,10 +72,10 @@ export function CompanionGraphPane({
               size="xs"
               variant="ghost"
               aria-haspopup="dialog"
-              aria-keyshortcuts="Meta+1 Control+1"
+              aria-keyshortcuts={ariaShortcuts(commandKeys.glossary)}
               data-workbench-trigger="glossary"
               onClick={onOpenGlossary}
-              title="业务概念词典 · ⌘/Ctrl 1"
+              title="业务概念词典"
               className="text-primary"
             >
               <BookOpen aria-hidden="true" data-icon="inline-start" />

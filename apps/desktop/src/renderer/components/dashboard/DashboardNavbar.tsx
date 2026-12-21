@@ -1,5 +1,12 @@
 import { FolderOpen } from 'lucide-react';
-import { Button, Kbd, cn } from '@evidence/desktop-ui-kit';
+import {
+  ariaShortcuts,
+  Button,
+  commandKeys,
+  Kbd,
+  shortcutLabel,
+  cn,
+} from '@evidence/desktop-ui-kit';
 import { AiModelStatusPill } from '../settings/AiModelStatusPill';
 import { SettingsButton } from '../settings/SettingsButton';
 
@@ -43,7 +50,7 @@ export function DashboardNavbar({
         <AiModelStatusPill compact />
         <SettingsButton />
         <Button
-          aria-keyshortcuts={isMac ? 'Meta+O' : 'Control+O'}
+          aria-keyshortcuts={ariaShortcuts(commandKeys.openProject)}
           variant="outline"
           disabled={openDisabled}
           onClick={onOpen}
@@ -56,7 +63,12 @@ export function DashboardNavbar({
             data-icon="inline-start"
           />
           打开本地项目
-          <Kbd aria-hidden="true">{isMac ? '⌘O' : 'Ctrl+O'}</Kbd>
+          <Kbd aria-hidden="true">
+            {shortcutLabel(commandKeys.openProject[0], isMac).replace(
+              '⌘+',
+              '⌘',
+            )}
+          </Kbd>
         </Button>
       </div>
     </header>

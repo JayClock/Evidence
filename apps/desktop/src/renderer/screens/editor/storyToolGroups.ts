@@ -1,38 +1,17 @@
-import {
-  Activity,
-  ArrowLeftRight,
-  BookOpen,
-  Eye,
-  FileText,
-  GitBranch,
-  History,
-  ListChecks,
-  MessageSquare,
-  Package,
-  Search,
-  Timer,
-} from 'lucide-react';
 import type { ComponentProps } from 'react';
+import { shortcutLabel } from '@evidence/desktop-ui-kit';
 import type { StoryToolsMenu } from '@evidence/desktop-feature-story';
-import { CHORDS } from '../../state/commandRegistry';
+import {
+  commandDefinitions,
+  type CommandId,
+  type CommandItem,
+} from '../../state/commandRegistry';
 
-const tools = {
-  reviewStep: { label: '核对本步', icon: MessageSquare },
-  reviewHistory: { label: '审阅记录', icon: History },
-  comments: { label: '修改意见', icon: MessageSquare },
-  fieldReview: { label: '字段审阅', icon: FileText },
-  comparison: { label: '双例同屏对照', icon: ArrowLeftRight },
-  lifecycle: { label: '聚合生命周期', icon: Activity },
-  whatIf: { label: '假设违约或超时', icon: Timer },
-  access: { label: '查阅权限', icon: Eye },
-  diagnostics: { label: '交付诊断', icon: ListChecks },
-  debug: { label: '链式联调', icon: GitBranch },
-  delivery: { label: '交付中心', icon: Package, shortcut: CHORDS.delivery },
-  glossary: { label: '概念词典', icon: BookOpen, shortcut: CHORDS.glossary },
-  commands: { label: '快速命令', icon: Search, shortcut: CHORDS.palette },
-} as const;
-
-type StoryToolId = keyof typeof tools;
+type StoryToolId = {
+  [Id in CommandId]: (typeof commandDefinitions)[Id] extends { icon: unknown }
+    ? Id
+    : never;
+}[CommandId];
 type StoryToolGroups = ComponentProps<typeof StoryToolsMenu>['groups'];
 type StoryToolAction = StoryToolGroups[number]['actions'][number];
 
@@ -49,7 +28,15 @@ export function readStoryTools(access: () => void): StoryToolGroups {
     {
       id: 'understand',
       label: '理解故事',
-      actions: [{ id: 'access', ...tools.access, hint: '只读', run: access }],
+      actions: [
+        {
+          id: 'story.access',
+          label: commandDefinitions['story.access'].title,
+          icon: commandDefinitions['story.access'].icon,
+          hint: '只读',
+          run: access,
+        },
+      ],
     },
   ];
 }
@@ -63,7 +50,7 @@ export function buildStoryToolGroups({
   activeFieldLabel,
   deliveryProgress,
   chainState,
-  actions,
+  commands,
 }: {
   source?: 'authored' | 'structural';
   hasStep: boolean;
@@ -73,7 +60,7 @@ export function buildStoryToolGroups({
   activeFieldLabel?: string;
   deliveryProgress?: string;
   chainState: keyof typeof debugReasons;
-  actions: Partial<Record<StoryToolId, () => void>>;
+  commands: readonly CommandItem[];
 }): StoryToolGroups {
   const tool = (
     id: StoryToolId,
@@ -87,16 +74,21 @@ export function buildStoryToolGroups({
       unavailable?: string;
     } = {},
   ): StoryToolAction => {
-    const action = actions[id];
+    const definition = commandDefinitions[id];
+    const command = commands.find((item) => item.id === id);
     const disabled =
-      unavailable ?? (action ? undefined : (reason ?? '当前不可用。'));
+      unavailable ??
+      (command && !command.disabled ? undefined : (reason ?? '当前不可用。'));
+    const primaryKey = command?.keys?.[0];
     return {
-      ...tools[id],
+      label: command?.menuLabel ?? definition.title,
+      icon: definition.icon,
       id,
+      shortcut: primaryKey && shortcutLabel(primaryKey),
       hint: disabled ? undefined : hint,
       unavailable: disabled,
       run: () => {
-        if (!disabled) action?.();
+        if (!disabled) void command?.perform();
       },
     };
   };
@@ -107,14 +99,16 @@ export function buildStoryToolGroups({
       label: '核对',
       actions: [
         ...(hasStep && source === 'authored'
-          ? [tool('reviewStep', { hint: '当前步骤' })]
+          ? [tool('story.review-step', { hint: '当前步骤' })]
           : []),
-        tool('reviewHistory', { hint: `${pendingReviewCount} 项待确认` }),
-        tool('comments', {
+        tool('story.review-history', {
+          hint: `${pendingReviewCount} 项待确认`,
+        }),
+        tool('story.comments', {
           hint: `${commentCount} 条`,
           reason: '当前故事没有可审阅的意见清单。',
         }),
-        tool('fieldReview', {
+        tool('story.review-fields', {
           hint: hasReviewableFields
             ? (activeFieldLabel ?? '选择字段')
             : undefined,
@@ -131,15 +125,13 @@ export function buildStoryToolGroups({
       id: 'understand',
       label: '理解故事',
       actions: [
-        tool('comparison', {
+        tool('view.compare', {
           hint: '按凭证对齐',
-          reason:
-            source === 'authored'
-              ? '当前故事暂时无法对照。'
-              : '仅作者故事可对照。',
+          unavailable: source === 'authored' ? undefined : '仅作者故事可对照。',
+          reason: '当前故事暂时无法对照。',
         }),
-        tool('lifecycle', { reason: '当前故事没有可追溯的领域关联。' }),
-        tool('whatIf', {
+        tool('view.lifecycle', { reason: '当前故事没有可追溯的领域关联。' }),
+        tool('story.what-if', {
           hint: '推演影响',
           reason: '当前步骤无法推演违约或超时。',
         }),
@@ -149,20 +141,20 @@ export function buildStoryToolGroups({
       id: 'delivery',
       label: '交付',
       actions: [
-        tool('diagnostics', {
+        tool('story.diagnostics', {
           hint: deliveryProgress && '示例 ' + deliveryProgress,
         }),
-        tool('debug', {
+        tool('chain.debug', {
           hint: '工程视角',
           unavailable: debugReasons[chainState],
         }),
-        tool('delivery'),
+        tool('delivery.contract'),
       ],
     },
     {
       id: 'search',
       label: '查找',
-      actions: [tool('glossary'), tool('commands')],
+      actions: [tool('view.concept-glossary'), tool('view.palette')],
     },
   ];
 }

@@ -3,7 +3,13 @@ import type {
   ProjectTemplateId,
   ProjectTemplateMeta,
 } from '@evidence/desktop-contracts/projects';
-import { Button, Kbd } from '@evidence/desktop-ui-kit';
+import {
+  ariaShortcuts,
+  Button,
+  commandKeys,
+  Kbd,
+  shortcutLabel,
+} from '@evidence/desktop-ui-kit';
 
 const icons = {
   procurement: Package,
@@ -52,9 +58,15 @@ export function TemplateStrip({
           variant="ghost"
           disabled={disabled}
           onClick={onCreate}
-          aria-keyshortcuts={shortcut === '⌘' ? 'Meta+N' : 'Control+N'}
+          aria-keyshortcuts={ariaShortcuts(commandKeys.createProject)}
         >
-          自定义新建 <Kbd aria-hidden="true">{shortcut}N</Kbd>
+          自定义新建{' '}
+          <Kbd aria-hidden="true">
+            {shortcutLabel(
+              commandKeys.createProject[0],
+              shortcut === '⌘',
+            ).replace('⌘+', '⌘')}
+          </Kbd>
         </Button>
       </div>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">

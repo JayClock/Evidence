@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
   createDesktopStoryFixture,
@@ -1664,6 +1665,110 @@ describe('Editor playback', () => {
     expect(banner.queryByRole('alert')).toBeNull();
     expect(api.story.load).toHaveBeenCalledTimes(2);
   });
+
+  it.each([
+    ['playback button', '{ArrowRight}', 1, 1],
+    ['playback button', '{ArrowLeft}', 1, 1],
+    ['playback button', '{ArrowLeft}', 2, 2],
+    ['playback button', '{Escape}', 1, 1],
+    ['playback button', '{Alt>}[BracketLeft]{/Alt}', 1, 1],
+    ['playback button', '{Alt>}[BracketRight]{/Alt}', 1, 1],
+    ['playback button', '{Enter}', 1, 1],
+    ['story reading area', '{ArrowLeft}', 1, 1],
+    ['story reading area', '{Alt>}[BracketLeft]{/Alt}', 1, 1],
+    ['story reading area', '{Alt>}[BracketRight]{/Alt}', 1, 1],
+    ['story reading area', '{ArrowRight}', 1, 2],
+    ['story reading area', '{ArrowLeft}', 2, 1],
+  ] as const)(
+    'pauses keyboard-started rehearsal in the %s with %s at step %i',
+    async (focus, key, initialStep, expectedStep) => {
+      const api = readyProject(createDesktopStoryFixture());
+      api.story.load = vi.fn(async () => storySnapshot());
+      const step = vi.spyOn(api.story, 'step');
+      const startSession = vi.spyOn(api.chainDebug, 'startSession');
+      const invoke = vi.spyOn(api.chainDebug, 'invoke');
+      const { container } = render(
+        <EditorScreen rootPath="/models/procurement" />,
+      );
+      await readyCanvas();
+      expect(
+        await screen.findByRole('article', { name: '业务单据' }),
+      ).toHaveTextContent('采购协议');
+      const group = screen.getByRole('group', { name: '故事演练' });
+      const transport = within(group);
+      expect(transport.getByRole('button', { name: '上一步' })).toBeDisabled();
+      const next = transport.getByRole('button', { name: '下一步' });
+      expect(next).toBeEnabled();
+      if (initialStep === 2) {
+        fireEvent.click(next);
+        await waitFor(() =>
+          expect(
+            screen.getByRole('article', { name: '业务单据' }),
+          ).toHaveTextContent('交付请求'),
+        );
+      }
+      expect(transport.getByText(`0${initialStep} / 03`)).toBeVisible();
+      const play = transport.getByRole('button', { name: '开始演练' });
+      const context = screen.getByRole('button', {
+        name: '流程上下文与走查历史',
+      });
+      const reading = group.closest<HTMLElement>(
+        '[data-workbench-story-reading]',
+      )!;
+      const canvas = container.querySelector('[data-region="canvas-stage"]');
+      const originalStepRequests = step.mock.calls.length;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        const press = async (keys: string) => {
+          const input = user.keyboard(keys);
+          // Testing Library drains pending updates with a zero-delay timer.
+          await vi.advanceTimersByTimeAsync(10);
+          await input;
+        };
+        act(() => context.focus());
+        await press('{Tab}');
+        expect(play).toHaveFocus();
+        await press('{Enter}');
+        expect(transport.getByRole('button', { name: '暂停演练' })).toBe(play);
+        expect(play).toHaveFocus();
+
+        if (focus === 'story reading area') {
+          act(() => reading.focus());
+          expect(reading).toHaveFocus();
+          expect(transport.getByRole('button', { name: '暂停演练' })).toBe(
+            play,
+          );
+        }
+        await press(key);
+        expect(transport.getByText(`0${expectedStep} / 03`)).toBeVisible();
+        expect(transport.getByRole('button', { name: '开始演练' })).toBe(play);
+        if (key === '{Escape}') expect(canvas).toHaveFocus();
+        else if (focus === 'playback button') expect(play).toHaveFocus();
+
+        await act(async () => vi.advanceTimersByTimeAsync(3801));
+        expect(transport.getByText(`0${expectedStep} / 03`)).toBeVisible();
+        expect(
+          transport.getByRole('button', { name: '开始演练' }),
+        ).toBeEnabled();
+        expect(
+          step.mock.calls
+            .slice(originalStepRequests)
+            .map(([request]) => request.stepRef),
+        ).toEqual(
+          expectedStep === initialStep
+            ? []
+            : [storySnapshot().selected!.flow.steps[expectedStep - 1]!.ref],
+        );
+        expect(startSession).not.toHaveBeenCalled();
+        expect(invoke).not.toHaveBeenCalled();
+        expect(api.calls.persistence).toHaveLength(0);
+        expect(api.calls.prompt).toHaveLength(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it('pauses title rehearsal for lens changes and ignores a late step after AI focus', async () => {
     const api = readyProject(createDesktopStoryFixture());

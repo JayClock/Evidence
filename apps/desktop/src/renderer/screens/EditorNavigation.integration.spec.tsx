@@ -1128,10 +1128,25 @@ describe('EditorScreen stage navigation', () => {
     expect(
       screen.queryByRole('complementary', { name: '伴随四色图' }),
     ).toBeNull();
-    fireEvent.keyDown(window, { key: '1', metaKey: true });
-    expect(await findGlossary()).toBeVisible();
+    const shiftedGlossary = {
+      key: '1',
+      code: 'Digit1',
+      ctrlKey: true,
+      shiftKey: true,
+    };
+    fireEvent.keyDown(window, shiftedGlossary);
+    expect(screen.queryByRole('dialog', { name: '业务概念词典' })).toBeNull();
+    fireEvent.keyDown(window, { key: '1', code: 'Digit1', ctrlKey: true });
+    const keyboardDialog = await findGlossary();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    closeWorkbenchDialog('业务概念词典');
+    fireEvent.keyDown(keyboardDialog, shiftedGlossary);
+    expect(keyboardDialog).toBeVisible();
+    fireEvent.keyDown(keyboardDialog, {
+      key: '1',
+      code: 'Digit1',
+      ctrlKey: true,
+    });
+    await waitFor(() => expect(keyboardDialog).not.toBeInTheDocument());
     expect(api.calls.persistence).toHaveLength(0);
   });
 
@@ -1242,7 +1257,7 @@ describe('EditorScreen stage navigation', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('resets the zoom with Cmd+0 and fits the model with Shift+1 without business RPC', async () => {
+  it('handles canvas zoom keys, including Shift-generated plus, without business RPC', async () => {
     const api = readyProject();
     const load = vi.spyOn(api.story, 'load');
     const preview = vi.spyOn(api.projects, 'deliveryLivePreview');
@@ -1270,6 +1285,20 @@ describe('EditorScreen stage navigation', () => {
     const reset = world().style.transform;
     fireEvent.keyDown(world(), { code: 'Digit1', shiftKey: true });
     await waitFor(() => expect(world().style.transform).not.toBe(reset));
+
+    const scale = () =>
+      Number(/scale\(([^)]+)\)/.exec(world().style.transform)?.[1]);
+    fireEvent.keyDown(world(), { key: '0', code: 'Digit0', metaKey: true });
+    await waitFor(() => expect(scale()).toBe(1));
+    for (const key of [
+      { key: '=', code: 'Equal' },
+      { key: '+', code: 'Equal', shiftKey: true },
+      { key: '+', code: 'NumpadAdd' },
+    ]) {
+      const before = scale();
+      fireEvent.keyDown(world(), key);
+      await waitFor(() => expect(scale()).toBeGreaterThan(before));
+    }
     for (const request of requests) expect(request).not.toHaveBeenCalled();
   });
 

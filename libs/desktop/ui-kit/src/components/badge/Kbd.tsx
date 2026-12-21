@@ -49,7 +49,7 @@ export const KbdChord = ({
       data-slot="kbd-chord"
       className={cn('flex items-center gap-0.5', className)}
     >
-      {chord.split('+').map((key) => (
+      {(chord === '+' ? [chord] : chord.split('+')).map((key) => (
         <Kbd key={key}>{isMac ? key : (pcKeyLabels[key] ?? key)}</Kbd>
       ))}
     </span>

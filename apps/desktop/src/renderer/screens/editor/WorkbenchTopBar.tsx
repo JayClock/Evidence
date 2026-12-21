@@ -20,8 +20,11 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   toast,
+  ariaShortcuts,
+  commandKeys,
+  shortcutLabel,
 } from '@evidence/desktop-ui-kit';
-import { CHORDS, type CommandItem } from '../../state/commandRegistry';
+import type { CommandItem } from '../../state/commandRegistry';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import { SettingsButton } from '../../components/settings/SettingsButton';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -40,9 +43,7 @@ export const WorkbenchTopBar = ({
   onNextAssumption,
   checking,
   modelActionsBlocked,
-  openCommands,
-  openShortcuts,
-  recheckCommand,
+  commands,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
@@ -54,10 +55,12 @@ export const WorkbenchTopBar = ({
   onNextAssumption?: () => void;
   checking: boolean;
   modelActionsBlocked: boolean;
-  openCommands: () => void;
-  openShortcuts: () => void;
-  recheckCommand: CommandItem;
+  commands: readonly CommandItem[];
 }) => {
+  const palette = commands.find(({ id }) => id === 'view.palette');
+  const help = commands.find(({ id }) => id === 'view.shortcuts');
+  const recheck = commands.find(({ id }) => id === 'diagnostics.rerun');
+  const delivery = commands.find(({ id }) => id === 'delivery.contract');
   const [saving, setSaving] = useState(false);
   const saveDraft = async () => {
     if (!state.persistenceId || saving || state.session.isDocumentLocked())
@@ -155,10 +158,10 @@ export const WorkbenchTopBar = ({
         type="single"
         segmented
         aria-label="工作台视角"
-        aria-keyshortcuts="Shift+D"
+        aria-keyshortcuts={ariaShortcuts(commandKeys.canvasLens)}
         value={surfaces.canvasLens}
         className="evidence-no-drag rounded-lg"
-        title={`切换工作台视角（${CHORDS.canvasLens}）`}
+        title={`切换工作台视角（${shortcutLabel(commandKeys.canvasLens[0])}）`}
         onValueChange={(value) => {
           if (value === 'business' || value === 'engineering')
             surfaces.setCanvasLens(value);
@@ -203,8 +206,9 @@ export const WorkbenchTopBar = ({
             type="button"
             size="icon"
             variant="ghost"
-            onClick={openCommands}
+            onClick={palette?.perform}
             aria-label="打开快速命令"
+            aria-keyshortcuts={palette?.keys && ariaShortcuts(palette.keys)}
             data-workbench-trigger="commands"
             title="搜索命令与业务对象"
           >
@@ -217,7 +221,7 @@ export const WorkbenchTopBar = ({
             aria-haspopup="dialog"
             aria-label="工作台快捷键"
             title="工作台快捷键"
-            onClick={openShortcuts}
+            onClick={help?.perform}
           >
             <CircleHelp size={14} aria-hidden="true" />
           </Button>
@@ -272,10 +276,10 @@ export const WorkbenchTopBar = ({
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem
-                disabled={recheckCommand.disabled}
-                onSelect={() => void recheckCommand.perform()}
+                disabled={!recheck || recheck.disabled}
+                onSelect={() => void recheck?.perform()}
               >
-                {recheckCommand.title}
+                {recheck?.title}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -302,7 +306,8 @@ export const WorkbenchTopBar = ({
             }
             aria-expanded={surfaces.deliveryOpen}
             data-workbench-trigger="delivery"
-            onClick={surfaces.showDelivery}
+            aria-keyshortcuts={delivery?.keys && ariaShortcuts(delivery.keys)}
+            onClick={delivery?.perform}
           >
             <Package size={14} aria-hidden="true" data-icon="inline-start" />
             <span className="hidden @min-[480px]/workspace:inline">交付</span>

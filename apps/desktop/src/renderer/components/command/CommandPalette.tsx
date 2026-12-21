@@ -13,6 +13,9 @@ import {
   CommandItem,
   CommandList,
   CommandShortcut,
+  ariaShortcuts,
+  shortcutLabel,
+  ignoredCommandKey,
 } from '@evidence/desktop-ui-kit';
 
 import {
@@ -115,6 +118,7 @@ export const CommandPalette = ({
           ...(command.keywords ?? []),
         ]}
         disabled={command.disabled}
+        aria-keyshortcuts={command.keys && ariaShortcuts(command.keys)}
         onSelect={() => {
           if (!command.disabled) dismissAndRun(() => void command.perform());
         }}
@@ -131,8 +135,8 @@ export const CommandPalette = ({
             {command.subtitle}
           </span>
         )}
-        {command.shortcut === undefined ? null : (
-          <CommandShortcut chord={command.shortcut} />
+        {command.keys?.[0] && (
+          <CommandShortcut chord={shortcutLabel(command.keys[0])} />
         )}
       </CommandItem>
     );
@@ -149,16 +153,9 @@ export const CommandPalette = ({
           : commandFilter(value, query, keywords)
       }
       onEscapeKeyDown={(event) => {
-        if (
-          event.isComposing ||
-          event.keyCode === 229 ||
-          event.repeat ||
-          query
-        ) {
-          event.preventDefault();
-          if (!event.isComposing && event.keyCode !== 229 && !event.repeat)
-            setQuery('');
-        }
+        const ignored = ignoredCommandKey(event) || event.repeat;
+        if (ignored || query) event.preventDefault();
+        if (!ignored && query) setQuery('');
       }}
       onCloseAutoFocus={(event, invoker) => {
         event.preventDefault();
@@ -172,9 +169,7 @@ export const CommandPalette = ({
       onKeyDownCapture={(event) => {
         if (
           event.key === 'Enter' &&
-          (event.repeat ||
-            event.nativeEvent.isComposing ||
-            event.nativeEvent.keyCode === 229)
+          (event.repeat || ignoredCommandKey(event.nativeEvent))
         )
           event.preventDefault();
       }}

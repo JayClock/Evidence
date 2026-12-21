@@ -1,5 +1,12 @@
 import { ArrowUpRight, UserRound } from 'lucide-react';
-import { Badge, Button, cn, httpMethodStyle } from '@evidence/desktop-ui-kit';
+import {
+  ariaShortcuts,
+  Badge,
+  Button,
+  cn,
+  commandKeys,
+  httpMethodStyle,
+} from '@evidence/desktop-ui-kit';
 import type { ChainSession } from '../state/useChainSession';
 import { stepsThrough } from '../state/stepsThrough';
 import type { ChainStep, EntityLabel } from './ChainRailContent';
@@ -66,8 +73,8 @@ export function ChainAddressBar({
           className="ml-auto h-9 shrink-0 px-3.5 font-semibold"
           variant="default"
           disabled={chain.busy}
-          title="运行当前步骤（⌘/Ctrl+Enter）"
-          aria-keyshortcuts="Meta+Enter Control+Enter"
+          title="运行当前步骤"
+          aria-keyshortcuts={ariaShortcuts(commandKeys.runChainStep)}
           onClick={() => chain.runTo(step.ref)}
         >
           {chain.runLabel(step)}

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   Badge,
@@ -22,6 +22,13 @@ import {
   NegativeCasesTable,
   type NegativeCasesView,
 } from './NegativeCasesTable';
+import {
+  activeCommandLayer,
+  commandEditor,
+  commandKeys,
+  commandLocalNavigation,
+  useCommandHotkeys,
+} from '@evidence/desktop-ui-kit';
 import { ChainAddressBar } from './ChainAddressBar';
 import { ChainContextBar } from './ChainContextBar';
 import { ChainTargetSwitch } from './ChainTargetSwitch';
@@ -459,35 +466,33 @@ export function ChainStepDrawer({
     onRehearsalPrefix,
     onGenerateScenario,
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (
-      !step ||
-      mode !== 'positive' ||
-      chain.busy ||
-      event.defaultPrevented ||
-      event.key !== 'Enter' ||
-      !(event.metaKey || event.ctrlKey) ||
-      event.altKey ||
-      event.shiftKey ||
-      event.repeat ||
-      event.nativeEvent.isComposing ||
-      event.nativeEvent.keyCode === 229 ||
-      !(event.target instanceof Element) ||
-      !event.currentTarget.contains(event.target) ||
-      event.target.closest(
-        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="combobox"], [role="separator"], [role="listbox"], [role="menu"], [role="dialog"]:not([data-workbench-chain-debug])',
-      )
-    )
-      return;
-    event.preventDefault();
-    chain.runTo(step.ref);
-  };
+  useCommandHotkeys(
+    step && mode === 'positive' && !chain.busy
+      ? [
+          {
+            keys: commandKeys.runChainStep,
+            run: (event) => {
+              const target =
+                event.target instanceof Element ? event.target : null;
+              if (
+                !target ||
+                activeCommandLayer(target) ||
+                target.closest(`${commandEditor}, ${commandLocalNavigation}`)
+              )
+                return;
+              event.preventDefault();
+              chain.runTo(step.ref);
+            },
+          },
+        ]
+      : [],
+    root,
+  );
 
   return (
     <section
       ref={root}
       aria-label="链式联调"
-      onKeyDown={onKeyDown}
       className="flex min-h-0 min-w-0 flex-1 flex-col text-xs"
     >
       <header className="flex min-h-[46px] shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2 pr-12">

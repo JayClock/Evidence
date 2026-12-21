@@ -116,7 +116,7 @@ export const StoryReviewStage = ({
   rehearsalUnavailable,
   rehearsalSuspended,
   rehearsalInterruption,
-  toolInterruption,
+  interactionInterruption,
   quickMutate,
   onOpenChainDebug,
   onOpenDiagnostics,
@@ -209,7 +209,7 @@ export const StoryReviewStage = ({
   rehearsalUnavailable?: boolean;
   rehearsalSuspended?: boolean;
   rehearsalInterruption?: number;
-  toolInterruption?: number;
+  interactionInterruption?: number;
   quickMutate?: CanvasQuickMutatorActions;
   onOpenChainDebug?: (intent: ChainStepOpenIntent) => void;
   onOpenDiagnostics?: () => void;
@@ -527,7 +527,7 @@ export const StoryReviewStage = ({
       rehearsalUnavailable={rehearsalUnavailable}
       rehearsalSuspended={rehearsalSuspended}
       rehearsalInterruption={rehearsalInterruption}
-      toolInterruption={toolInterruption}
+      interactionInterruption={interactionInterruption}
       activeReviewStep={activeFlowStep ?? undefined}
       stepFocusVersion={stepFocusVersion}
       onReviewStep={selectFlowStep}

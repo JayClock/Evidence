@@ -16,6 +16,11 @@ import {
   type SettingsTab,
 } from '../components/settings/SettingsModal';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
+import {
+  activeCommandLayer,
+  commandKeys,
+  useCommandHotkeys,
+} from '@evidence/desktop-ui-kit';
 
 type SettingsWorkspace = Pick<EvidenceProjectSummary, 'rootPath' | 'name'>;
 
@@ -67,6 +72,17 @@ export const AiConfigurationProvider = ({
         : { tab: workspace ? 'delivery' : 'builtin', open: true },
     );
   }, [workspace]);
+  useCommandHotkeys([
+    {
+      keys: commandKeys.settings,
+      run: (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (activeCommandLayer(target)) return;
+        event.preventDefault();
+        openUnifiedSettings();
+      },
+    },
+  ]);
   const selectAgent = useCallback(async (request: SelectAgentRequest) => {
     setStatus(await window.evidenceAPI.aiConfig.selectAgent(request));
   }, []);
@@ -89,27 +105,6 @@ export const AiConfigurationProvider = ({
       unsubscribe();
     };
   }, []);
-  useEffect(() => {
-    if (workspace) return;
-    const handler = (event: KeyboardEvent) => {
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        event.key === ',' &&
-        !event.altKey &&
-        !event.shiftKey &&
-        !event.repeat &&
-        !event.isComposing &&
-        event.keyCode !== 229 &&
-        !event.defaultPrevented &&
-        !document.querySelector('[role="dialog"]:not([data-state="closed"])')
-      ) {
-        event.preventDefault();
-        openUnifiedSettings();
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [openUnifiedSettings, workspace]);
   return (
     <AiConfigurationContext.Provider
       value={{

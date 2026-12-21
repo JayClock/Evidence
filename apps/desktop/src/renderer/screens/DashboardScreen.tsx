@@ -9,7 +9,13 @@ import type {
   AppPreferences,
   AppPreferencesSnapshot,
 } from '@evidence/desktop-contracts/settings';
-import { Button, cn } from '@evidence/desktop-ui-kit';
+import {
+  activeCommandLayer,
+  Button,
+  cn,
+  useCommandHotkeys,
+} from '@evidence/desktop-ui-kit';
+import { commandDefinitions } from '../state/commandRegistry';
 import { CreateProjectModal } from '../components/dashboard/CreateProjectModal';
 import {
   DashboardAiComposer,
@@ -194,53 +200,49 @@ export function DashboardScreen() {
     }
   };
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        busy ||
-        createTemplate ||
-        document.querySelector('[role="dialog"]:not([data-state="closed"])') ||
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.keyCode === 229
-      )
-        return;
-      if (!event.metaKey && !event.ctrlKey) {
-        recentList.current?.navigate(event);
-        return;
-      }
-      if (event.altKey || event.shiftKey || event.repeat) return;
-      switch (event.key.toLowerCase()) {
-        case 'o':
-          event.preventDefault();
-          void openProject();
-          break;
-        case 'n':
-          event.preventDefault();
-          if (suggested) setCreateTemplate(suggested.id);
-          break;
-        case 'i':
-          event.preventDefault();
-          composer.current?.focus();
-          break;
-        case 'f':
-          if (returning) {
-            event.preventDefault();
-            recentList.current?.focusSearch();
-          }
-          break;
-        // Settings is handled by the shared shell shortcut.
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    busy,
-    createTemplate,
-    openProject,
-    returning,
-    setCreateTemplate,
-    suggested,
+  const dashboardCommands = [
+    ['dashboard.open', openProject],
+    [
+      'dashboard.create',
+      suggested ? () => setCreateTemplate(suggested.id) : undefined,
+    ],
+    ['dashboard.composer', () => composer.current?.focus()],
+    [
+      'dashboard.recent-search',
+      returning ? () => recentList.current?.focusSearch() : undefined,
+    ],
+  ] as const;
+  const recentCommands = [
+    ['dashboard.recent-previous', -1],
+    ['dashboard.recent-next', 1],
+    ['dashboard.recent-open', 0],
+  ] as const;
+  const available = (event: KeyboardEvent) =>
+    !createTemplate &&
+    !activeCommandLayer(event.target instanceof Element ? event.target : null);
+  useCommandHotkeys([
+    ...dashboardCommands.flatMap(([id, action]) =>
+      action
+        ? [
+            {
+              keys: commandDefinitions[id].keys,
+              run: (event: KeyboardEvent) => {
+                if (!available(event) || busy) return;
+                event.preventDefault();
+                void action();
+              },
+            },
+          ]
+        : [],
+    ),
+    ...recentCommands.map(([id, direction]) => ({
+      keys: commandDefinitions[id].keys,
+      repeat: direction !== 0,
+      run: (event: KeyboardEvent) => {
+        if (!busy && available(event))
+          recentList.current?.navigate(event, direction);
+      },
+    })),
   ]);
 
   const dropFolder = useCallback(

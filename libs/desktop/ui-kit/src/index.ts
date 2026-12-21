@@ -12,6 +12,17 @@ export { Button } from './components/button/Button.js';
 export { Badge, badgeVariants } from './components/badge/Badge.js';
 export { Kbd, KbdChord } from './components/badge/Kbd.js';
 export {
+  activeCommandLayer,
+  ariaShortcuts,
+  commandEditor,
+  commandKeys,
+  commandLocalNavigation,
+  ignoredCommandKey,
+  shortcutLabel,
+  useCommandHotkeys,
+  type CommandKey,
+} from './commandHotkeys.js';
+export {
   Alert,
   AlertDescription,
   AlertTitle,

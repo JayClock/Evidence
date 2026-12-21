@@ -1,6 +1,13 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useState } from 'react';
 import {
   ACCEPTANCE_STATUS_LABELS,
+  activeCommandLayer,
+  ariaShortcuts,
+  commandEditor,
+  commandKeys,
+  commandLocalNavigation,
+  shortcutLabel,
+  useCommandHotkeys,
   Badge,
   Button,
   cn,
@@ -107,62 +114,53 @@ export function FlowActiveBanner({
   };
   const previous = playableSequence(activeIndex - 1);
   const next = playableSequence(activeIndex + 1);
-  const handleKey = useEffectEvent((event: KeyboardEvent) => {
+  useCommandHotkeys(
+    shortcuts
+      ? [
+          {
+            keys: commandKeys.dismiss,
+            run: (event) => runShortcut(event, onEscape),
+          },
+          {
+            keys: commandKeys.back,
+            run: (event) => runShortcut(event, navigation?.back),
+          },
+          {
+            keys: commandKeys.forward,
+            run: (event) => runShortcut(event, navigation?.forward),
+          },
+          {
+            keys: commandKeys.previousStep,
+            run: (event) =>
+              runShortcut(
+                event,
+                previous === null ? undefined : () => onSelectStep(previous),
+              ),
+            repeat: true,
+          },
+          {
+            keys: commandKeys.nextStep,
+            run: (event) =>
+              runShortcut(
+                event,
+                next === null ? undefined : () => onSelectStep(next),
+              ),
+            repeat: true,
+          },
+        ]
+      : [],
+  );
+  function runShortcut(event: KeyboardEvent, action?: () => void) {
+    const target = event.target instanceof Element ? event.target : null;
     if (
-      event.defaultPrevented ||
-      event.isComposing ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey
+      !action ||
+      activeCommandLayer(target) ||
+      target?.closest(`${commandEditor}, ${commandLocalNavigation}`)
     )
       return;
-    if (
-      event.target instanceof Element &&
-      event.target.closest(
-        'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="dialog"],dialog,.cm-editor,[role="tablist"],[role="menu"],[role="listbox"],[role="combobox"],[role="alertdialog"],[role="radiogroup"]',
-      )
-    )
-      return;
-    if (event.altKey) {
-      const move =
-        event.code === 'BracketLeft'
-          ? navigation?.back
-          : event.code === 'BracketRight'
-            ? navigation?.forward
-            : undefined;
-      if (!move || event.repeat) return;
-      event.preventDefault();
-      move();
-      return;
-    }
-    if (
-      (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
-      event.target instanceof Element &&
-      event.target.closest('[role="tree"], [role="separator"]')
-    )
-      return;
-    switch (event.key) {
-      case 'Escape':
-        if (event.repeat) return;
-        onEscape();
-        break;
-      case 'ArrowLeft':
-        if (previous !== null) onSelectStep(previous);
-        break;
-      case 'ArrowRight':
-        if (next !== null) onSelectStep(next);
-        break;
-      default:
-        return;
-    }
     event.preventDefault();
-  });
-  useEffect(() => {
-    if (!shortcuts) return;
-    const listener = (event: KeyboardEvent) => handleKey(event);
-    window.addEventListener('keydown', listener);
-    return () => window.removeEventListener('keydown', listener);
-  }, [shortcuts]);
+    action();
+  }
   const kind = flow.storyKind;
   const currentFlow = navigation?.flows.find(
     ({ flowId }) => flowId === flow.storyId,
@@ -219,7 +217,8 @@ export function FlowActiveBanner({
             <Button
               variant="ghost"
               size="xs"
-              aria-label="后退 (Alt+[)"
+              aria-label={`后退 (${shortcutLabel(commandKeys.back[0])})`}
+              aria-keyshortcuts={ariaShortcuts(commandKeys.back)}
               disabled={!navigation.back}
               onClick={navigation.back}
             >
@@ -228,7 +227,8 @@ export function FlowActiveBanner({
             <Button
               variant="ghost"
               size="xs"
-              aria-label="前进 (Alt+])"
+              aria-label={`前进 (${shortcutLabel(commandKeys.forward[0])})`}
+              aria-keyshortcuts={ariaShortcuts(commandKeys.forward)}
               disabled={!navigation.forward}
               onClick={navigation.forward}
             >
@@ -500,7 +500,7 @@ export function FlowActiveBanner({
           type="button"
           variant="ghost"
           size="xs"
-          aria-keyshortcuts="Escape"
+          aria-keyshortcuts={ariaShortcuts(commandKeys.dismiss)}
           onClick={onClear}
         >
           返回单据
